@@ -4,7 +4,13 @@ import {readFileSync} from "node:fs";
 import {reviewCurrentPartitionExport} from "./customer-partition-export-review.mjs";
 import {reconstructStableNativeDiary} from "./customer-partitioned-diary.mjs";
 assert(process.env.CI==="true"&&process.env.BFIT_CUSTOMER_SUBSET_SQL==="1");
-const {subject,account,trustedHead,head,pages,context}=JSON.parse(readFileSync(0,"utf8"));
+// Interactive mode keeps the disposable, rollback-only SQL transaction open.
+// Only fixed context and page requests cross this test boundary.
+const liveSql=process.argv.includes("--sql-readback");
+const input=liveSql?(await import("node:readline")).createInterface({input:process.stdin,crlfDelay:Infinity}):null;
+const stream=input?.[Symbol.asyncIterator]();
+const receive=async()=>{const line=await stream.next();assert(!line.done);return JSON.parse(line.value);};
+const {subject,account,trustedHead,head,pages,context}=liveSql?await receive():JSON.parse(readFileSync(0,"utf8"));
 const readCurrent=async ordinal=>structuredClone(ordinal===-1?head:pages[ordinal]);
 const args={subject,account,trustedHead,expectedContext:context,readCurrent,readContext:async()=>structuredClone(context)};
 const r=await reviewCurrentPartitionExport(args);
@@ -226,6 +232,30 @@ console.log("BFIT_PARTITION_EXPORT_SERVICE_PASS; exact composed delivery; replay
  const staleTicket=await issue();
  assert.equal((await post(staleTicket,stale)).status,409);
  assert.equal((await post(staleTicket)).status,409);
+ if(liveSql){
+  const sql=async(kind,ordinal=null)=>{
+   console.log("READ "+JSON.stringify([kind,ordinal]));
+   return receive();
+  };
+  const transactions={...realTransactions,
+   partitionExportContext:async cmd=>{
+    assert.deepEqual(cmd,{account,claims:fixtureClaims});return sql("context");
+   },
+   partitionExportRead:async cmd=>{
+    assert.deepEqual(cmd.claims,fixtureClaims);assert.equal(cmd.account,account);
+    assert.deepEqual(cmd.trustedHead,trustedHead);return sql("read",cmd.ordinal);
+   }};
+  const live=createPrivateCustomerHttp({...options,transactions});
+  const success=await post(await issue(),live);
+  assert.equal(success.status,200);assert.equal(await success.text(),delivered.body);
+  assert.equal(await sql("change-session-after-page"),true);
+  const grant=await issue(),blocked=await post(grant,live);
+  assert.equal(blocked.status,409);assert.equal(blocked.headers.has("content-disposition"),false);
+  assert.deepEqual(await blocked.json(),{status:"review-required",releaseAdmission:false});
+  assert.equal((await post(grant,live)).status,409);
+  console.log("BFIT_EXPORT_SQL_FETCH_PASS; current PostgreSQL reads, exact bytes, session change after page zero denied without partial download");
+  input.close();process.stdin.unref?.();
+ }
  db.close();
  console.log("BFIT_EXPORT_HTTP_PASS; one SQLite ticket, two simultaneous Fetch requests, one exact archive; stale session and replay held");
 }

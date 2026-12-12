@@ -638,10 +638,63 @@ def check(db):
                             except ExportContextRollback:pass
                             assert discover_export()==export_discovered
 
-                            export_test=subprocess.run(["node",str(ROOT/"check-customer-partition-export.fixture.mjs")],input=raw(dict(subject=SUBJECT,account=account,trustedHead=export_discovered["trustedHead"],head=export_head,pages=export_pages,context=export_discovered["context"])),text=True,capture_output=True,timeout=30)
-                            assert export_test.returncode==0,"private current partition export review failed"
-                            assert "BFIT_PARTITION_EXPORT_REVIEW_PASS;" in export_test.stdout
-                            print(export_test.stdout.strip())
+                            # Keep restricted history reads in this uncommitted fixture. The
+                            # child can request only the current account and pinned head.
+                            import selectors
+                            packet_for_export=dict(subject=SUBJECT,account=account,trustedHead=export_trusted_head,head=export_head,pages=export_pages,context=export_context)
+                            export_test=subprocess.Popen(["node",str(ROOT/"check-customer-partition-export.fixture.mjs"),"--sql-readback"],stdin=subprocess.PIPE,stdout=subprocess.PIPE,bufsize=0)
+                            try:
+                                with db.transaction(), selectors.DefaultSelector() as poll:
+                                    poll.register(export_test.stdout,selectors.EVENT_READ)
+                                    def respond(value):
+                                        data=memoryview((raw(value)+"\n").encode())
+                                        while data:
+                                            sent=export_test.stdin.write(data)
+                                            assert sent
+                                            data=data[sent:]
+                                    respond(packet_for_export)
+                                    armed=changed=denied=False
+                                    markers=set()
+                                    for _ in range(100):
+                                        assert poll.select(30),"export fixture response timeout"
+                                        line=export_test.stdout.readline(2048).decode().strip()
+                                        if not line:break
+                                        if line.startswith("BFIT_"):
+                                            marker=line.split(";")[0]
+                                            markers.add(marker)
+                                            print(marker+"; disposable SQL fixture")
+                                            continue
+                                        assert line.startswith("READ ")
+                                        kind,ordinal=json.loads(line[5:])
+                                        if kind=="change-session-after-page":
+                                            assert not armed and ordinal is None
+                                            armed=True
+                                            respond(True)
+                                            continue
+                                        if kind=="context":
+                                            assert ordinal is None
+                                            result=discover_export()
+                                        else:
+                                            assert kind=="read" and type(ordinal) is int and -1<=ordinal<len(export_pages)
+                                            result=current_read(rev,item["rootDigest"],item["manifestDigest"],ordinal)
+                                        if changed:
+                                            assert result==HOLD
+                                            denied=True
+                                        elif armed and ordinal==0:
+                                            assert result==export_pages[0]
+                                            set_claims(db,dict(claims(db),session_id=str(uuid4())))
+                                            changed=True
+                                        respond(result)
+                                    export_test.stdin.close()
+                                    assert export_test.wait(timeout=5)==0
+                                    assert changed and denied and {"BFIT_PARTITION_EXPORT_REVIEW_PASS","BFIT_EXPORT_SQL_FETCH_PASS","BFIT_WORKER_RETRY_PASS"}<=markers
+                                    raise ExportContextRollback()
+                            except ExportContextRollback:pass
+                            finally:
+                                if export_test.poll() is None:export_test.kill();export_test.wait(timeout=5)
+                                export_test.stdin.close()
+                                export_test.stdout.close()
+                            assert discover_export()==export_discovered
 
 
 
