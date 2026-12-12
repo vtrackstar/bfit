@@ -73,6 +73,7 @@ async function inspect({subject,manifestRaw,pages,trustedManifestDigest},stable=
  const supplied=new Map();for(const p of pages){need(Array.isArray(p)&&p.length===2&&digest(p[0])&&typeof p[1]==="string"&&bytes(p[1])<=PAGE_BYTES&&!supplied.has(p[0]));supplied.set(p[0],p[1]);}
  if(stable)need(uint(m.nextSequence)&&m.nextSequence>=m.entryCount&&Array.isArray(m.retiredIds)&&m.retiredIds.length<=MAX_ENTRIES&&m.retiredIds.every((id,i)=>typeof id==="string"&&/^[A-Za-z0-9_-]{1,96}$/.test(id)&&(i===0||id>m.retiredIds[i-1])));
  const retired=new Set(stable?m.retiredIds:[]);
+ if(stable)need(m.nextSequence===m.entryCount+retired.size);
  const ordered=new Map(),ids=new Set(),days=new Map(),seen=new Set();let total=bytes(m.shellRaw),previous="",idx=-1,count=0;
  for(const d of m.pages){
   need(exact(d,["month","index","count","bytes","digest"])&&typeof d.month==="string"&&/^\d{4}-\d{2}$/.test(d.month)&&uint(d.index)&&uint(d.count)&&d.count>=1&&d.count<=PAGE_ENTRIES&&uint(d.bytes)&&d.bytes<=PAGE_BYTES&&digest(d.digest)&&!seen.has(d.digest));
@@ -123,7 +124,8 @@ async function stableManifest(subject,shell,descriptors,pages,entryCount,nextSeq
 export async function upgradePartitionOrdinals(args){
  try{
   const r=await inspect(args);
-  const next=await stableManifest(args.subject,r.shell,r.manifest.pages,r.manifest.pages.map(d=>[d.digest,new Map(args.pages).get(d.digest)]),r.entries.length,r.entries.length,[]);
+  const supplied=new Map(args.pages);
+  const next=await stableManifest(args.subject,r.shell,r.manifest.pages,r.manifest.pages.map(d=>[d.digest,supplied.get(d.digest)]),r.entries.length,r.entries.length,[]);
   const checked=await inspect({...next,subject:args.subject,trustedManifestDigest:next.manifestDigest},true);
   need(JSON.stringify(checked.entries)===JSON.stringify(r.entries)&&checked.manifest.shellRaw===r.manifest.shellRaw);
   return {status:"stable-ordinal-upgrade-reviewed",...next,previousManifestDigest:args.trustedManifestDigest,...flags};
