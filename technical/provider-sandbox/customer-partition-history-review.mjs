@@ -1,0 +1,37 @@
+// Independent partition history review. Trusted initial cutover and final head
+// must come from separately verified receipts, not the history packet itself.
+// Replays the deterministic partition mutation codec; not restore authority.
+import {strict,sha,digest} from "./customer-edge-native-replay.mjs";
+import {verifyStablePartitionDiary,reviewStablePartitionMutation} from "./customer-partitioned-diary.mjs";
+const exact=(v,ks)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
+const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
+const need=v=>{if(!v)throw Error("partition history held");};
+const flags={restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
+export async function reviewPartitionHistory({subject,account,initial,trustedInitialDigest,trustedHead,readPage}={}){
+ try{
+  need(uid(subject)&&uid(account)&&subject!==account&&digest(trustedInitialDigest)&&typeof readPage==="function");
+  need(exact(trustedHead,["subject","account","revision","generation","digest"])&&trustedHead.subject===subject&&trustedHead.account===account&&trustedHead.generation===1&&Number.isSafeInteger(trustedHead.revision)&&trustedHead.revision>=2&&trustedHead.revision<=5001&&digest(trustedHead.digest));
+  let root=strict(initial.rootRaw),part={manifestRaw:initial.manifestRaw,manifestDigest:initial.manifestDigest,pages:initial.pages},rev=2,hash=trustedInitialDigest,pageCount=0;
+  need(await sha(initial.rootRaw)===hash&&root.domain==="customer-partition-root-v3"&&root.subject===subject&&root.account===account&&root.revision===2&&root.generation===1&&root.legacyRevision===1&&digest(root.legacyDigest)&&root.nutritionManifestDigest===part.manifestDigest);
+  need((await verifyStablePartitionDiary({subject,...part,trustedManifestDigest:part.manifestDigest})).status==="stable-partition-diary-reviewed");
+  const intents=new Set();
+  while(rev<trustedHead.revision){
+   const page=await readPage(rev);
+   need(exact(page,["status","revision","digest","generation","after","nextAfter","complete","events","releaseAdmission"])&&page.status==="partition-event-page-ready"&&page.revision===trustedHead.revision&&page.digest===trustedHead.digest&&page.generation===1&&page.after===rev&&page.releaseAdmission===false&&Array.isArray(page.events)&&page.events.length>=1&&page.events.length<=16&&new TextEncoder().encode(JSON.stringify(page)).length<=10485760);
+   need(page.nextAfter===rev+page.events.length&&page.nextAfter<=trustedHead.revision&&page.complete===(page.nextAfter===trustedHead.revision));
+   for(const e of page.events){
+    need(exact(e,["revision","intent","base_digest","next_digest","fingerprint","body"])&&e.revision===rev+1&&e.base_digest===hash&&digest(e.next_digest)&&digest(e.fingerprint)&&typeof e.intent==="string"&&e.intent.startsWith("customer-partition-diary-v3:")&&uid(e.intent.slice("customer-partition-diary-v3:".length))&&!intents.has(e.intent));
+    const b=e.body;need(exact(b,["domain","revision","rootRaw","manifestDigest","actionRaw"])&&b.domain==="customer-partition-diary-v3"&&b.revision===e.revision&&digest(b.manifestDigest)&&await sha(b.rootRaw)===e.next_digest);
+    const action=strict(b.actionRaw);need(JSON.stringify(action)===b.actionRaw);
+    const next=await reviewStablePartitionMutation({subject,...part,trustedManifestDigest:part.manifestDigest,expectedRevision:strict(part.manifestRaw).revision,action});
+    need(next.status==="stable-partition-mutation-reviewed"&&next.manifestDigest===b.manifestDigest);
+    const newRoot={...root,revision:rev+1,nutritionManifestDigest:next.manifestDigest};
+    need(JSON.stringify(newRoot)===b.rootRaw);
+    root=newRoot;part=next;hash=e.next_digest;rev++;intents.add(e.intent);
+   }
+   pageCount++;
+  }
+  need(hash===trustedHead.digest);
+  return {status:"partition-complete-history-reviewed",revision:rev,digest:hash,eventCount:rev-2,pageCount,manifestDigest:part.manifestDigest,semanticVerified:false,...flags};
+ }catch{return {status:"review-required",...flags};}
+}
