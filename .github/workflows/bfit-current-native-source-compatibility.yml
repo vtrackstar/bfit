@@ -4,6 +4,8 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/provider-sandbox/check-current-native-source-compatibility.mjs'
+      - 'technical/native-reliability/check-current-native-runtime.mjs'
+      - 'technical/native-reliability/check-connected-release2-native-browser.mjs'
       - 'technical/provider-sandbox/build-portable-native-review.mjs'
       - 'technical/provider-sandbox/build-request-clock-native-review-candidate.mjs'
       - 'technical/provider-sandbox/build-portable-increment-replay-candidate.mjs'
@@ -13,7 +15,7 @@ permissions:
 jobs:
   current-source:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     env:
       BFIT_SERVER_NATIVE_REVIEW: '1'
     steps:
@@ -34,3 +36,10 @@ jobs:
           set -euo pipefail
           while IFS= read -r -d '' file; do node --check "$file"; done < <(find "$RUNNER_TEMP/bfit-portable-native-review" "$RUNNER_TEMP/bfit-request-clock-native-review-candidate" "$RUNNER_TEMP/bfit-portable-increment-replay-candidate" -type f \( -name '*.mjs' -o -name '*.js' \) -print0)
           echo "Current native source compatibility only; no consent, cloud write or deployment authority"
+      - name: Install pinned browser tooling
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Review actual current native browser source and independent replay
+        run: node technical/native-reliability/check-current-native-runtime.mjs
