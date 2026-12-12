@@ -76,8 +76,28 @@ function history(c){
   return {status:"history-integrity-verified",revision:head.revision,digest:head.digest,rows:strict(raw),semanticVerified:false,restoreAuthorized:false,releaseAdmission:false};
  }};
 }
-export function createCustomerEdgeTransactions({enabled=false,connectLane}={}){
- if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),writer:async()=>HOLD()});
+// Fixed SQL, existing restricted history lane. Candidate grants remain separate.
+function partitionExportContext(c){
+ need(exact(c,["claims","account"])&&claimsOk(c.claims)&&uid(c.account));
+ return {sql:"SELECT bfit_account.customer_partition_export_context($1::uuid) AS result",args:[c.account],ok:v=>{
+  if(isHold(v))return true;
+  if(!exact(v,["status","context","trustedHead","releaseAdmission"])||v.status!=="partition-export-context-ready"||v.releaseAdmission!==false)return false;
+  const x=v.context,h=v.trustedHead;
+  return exact(x,["subject","account","session","identityRevision","epoch","lifecycle"])&&x.subject===c.claims.sub&&x.account===c.account&&x.session===c.claims.session_id&&uint(x.identityRevision)&&x.identityRevision>=1&&uint(x.epoch)&&x.epoch>=1&&["active","paused"].includes(x.lifecycle)&&exact(h,["revision","generation","digest","manifestDigest"])&&h.generation===1&&uint(h.revision)&&h.revision>=2&&h.revision<=5001&&digest(h.digest)&&digest(h.manifestDigest);
+ }};
+}
+function partitionExportRead(c){
+ need(exact(c,["claims","account","trustedHead","ordinal"])&&claimsOk(c.claims)&&uid(c.account));
+ const h=c.trustedHead,o=c.ordinal;
+ need(exact(h,["revision","generation","digest","manifestDigest"])&&h.generation===1&&uint(h.revision)&&h.revision>=2&&h.revision<=5001&&digest(h.digest)&&digest(h.manifestDigest)&&Number.isInteger(o)&&o>=-1&&o<=4095);
+ return {sql:"SELECT bfit_account.customer_partition_current_read($1::uuid,$2,$3,$4,$5) AS result",args:[c.account,h.revision,h.digest,h.manifestDigest,o],ok:v=>{
+  if(isHold(v))return true;
+  if(o===-1)return exact(v,["status","revision","generation","rootRaw","manifestRaw","releaseAdmission"])&&v.status==="partition-current-root-ready"&&v.revision===h.revision&&v.generation===1&&typeof v.rootRaw==="string"&&new TextEncoder().encode(v.rootRaw).length<=300000&&typeof v.manifestRaw==="string"&&new TextEncoder().encode(v.manifestRaw).length<=2000000&&v.releaseAdmission===false;
+  return exact(v,["status","ordinal","digest","raw","releaseAdmission"])&&v.status==="partition-page-ready"&&v.ordinal===o&&digest(v.digest)&&typeof v.raw==="string"&&new TextEncoder().encode(v.raw).length<=262144&&v.releaseAdmission===false;
+ }};
+}
+export function createCustomerEdgeTransactions({enabled=false,connectLane,partitionExportEnabled=false}={}){
+ if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
   let db,begun=false,committed=false;
@@ -112,5 +132,5 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane}={}){
    if(db){if(begun&&!committed)try{await db.query("ROLLBACK",[]);}catch{}try{await db.close();}catch{}}
   }
  }
- return Object.freeze({control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt),history:c=>run("history",c,history),writer:(c,reviewExact)=>run("writer",c,v=>writer(v,reviewExact))});
+ return Object.freeze({control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt),history:c=>run("history",c,history),writer:(c,reviewExact)=>run("writer",c,v=>writer(v,reviewExact)),partitionExportContext:c=>partitionExportEnabled===true?run("history",c,partitionExportContext):Promise.resolve(HOLD()),partitionExportRead:c=>partitionExportEnabled===true?run("history",c,partitionExportRead):Promise.resolve(HOLD())});
 }
