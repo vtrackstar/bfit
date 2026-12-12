@@ -4,7 +4,7 @@ Verified 2026-12-12. This is the canonical resume index, not a new release autho
 ## Resume first
 - Main at observation: aa3371198f8317a273c41490dacfc1f9ffb28271 (PR143 published).
 - Active integration: integration/advanced-workout-controlled-2026-12-10 at dfe9eca234f35e45e20a10216c903a2ce41590d3. Protected readiness run 48980404402, owner package 48980563178, SQL admission 48980661399, and inactive host staging 48980777496 passed.
-- Next: prepare and qualify attended owner-only authentication activation using exact inactive Cloudflare version cec22d1a-403b-442c-9cda-b18b27672b01. Read-only run 48981017200 (job 150653645642) passed: active version ed157dc0-5331-4b1c-8c82-020d650180c5 unchanged; no traffic shift. Verify owner-only admission, flags, guest preservation and no training writes before activation. No public enrollment or sync authorized by this checkpoint.
+- Next: reconcile configured edge owner subject with the correct existing eligible provider identity using a protected read-only check, then qualify attended owner-only activation. Live Supabase readback Dec 12 confirmed owner pilot schema/helper already installed, gate RLS forced, public and owner admission false, database owner subject NULL. Do not rerun migration or guess owner identity. Exact inactive Cloudflare version cec22d1a-403b-442c-9cda-b18b27672b01; readback run 48981017200 passed. No public enrollment or sync authorized.
 - Public app: https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html
 - Authoritative public feature scope: config/bfit-app-guide.json on main. Actual deployed evidence takes precedence over older draft branch descriptions.
 
