@@ -4,6 +4,8 @@ on:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
       - 'technical/provider-sandbox/customer-owner-pilot-entry.ts'
+      - 'technical/provider-sandbox/owner-readiness-probe.mjs'
+      - 'technical/provider-sandbox/owner-readiness-probe.test.mjs'
       - 'technical/provider-sandbox/customer-runtime-composition.mjs'
       - 'technical/provider-sandbox/build-owner-account-pilot.mjs'
       - '.github/workflows/bfit-owner-account-pilot-build.yml'
