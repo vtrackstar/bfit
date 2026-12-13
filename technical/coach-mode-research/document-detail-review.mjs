@@ -30,11 +30,15 @@ function documentDetailReview(input,weekdayDocumentReview){
    if(seconds<=3600)return {kind:"sets-duration",exercise:t[1].replace(/\s*-\s*$/,""),sets:+t[2],seconds,qualifier:t[5]??null};
   }
   const m=/^(.+?)\s+(?:@\s*)?(\d{1,3})\s*[x×]\s*(\d{1,3})(?:\s*-\s*(\d{1,3}))?(?:\s*(per (?:leg|arm|side)))?(?:\s*@\s*(.+))?$/i.exec(s);
-  if(m&&safeName(m[1])&&positive(m[2],999)&&positive(m[3],999)&&(!m[4]||positive(m[4],999)&&+m[4]>=+m[3]))return {kind:"sets-reps",exercise:m[1].trim(),sets:+m[2],dose:[+m[3],+(m[4]??m[3])],side:m[5]?.toLowerCase().replace(" ","-")??null,load:load(m[6])};
+  if(m&&safeName(m[1])&&positive(m[2],999)&&positive(m[3],999)&&(!m[4]||positive(m[4],999)&&+m[4]>=+m[3]))return {kind:"sets-reps",exercise:m[1].trim().replace(/\s+-$/,""),sets:+m[2],dose:[+m[3],+(m[4]??m[3])],side:m[5]?.toLowerCase().replace(" ","-")??null,load:load(m[6])};
   const r=/^(.+?)\s+[x×]\s*(\d{1,3})(?:\s*(per (?:leg|arm|side)))?(?:\s*@\s*(.+))?$/i.exec(s);
   if(r&&safeName(r[1])&&positive(r[2],999))return {kind:"reps-without-sets",exercise:r[1],reps:+r[2],side:r[3]?.toLowerCase().replace(" ","-")??null,load:load(r[4])};
   const d=/^(.+?)\s+-\s+(\d{1,3})\s*(seconds?|secs?|minutes?|mins?)\b(?:\s+(.+))?$/i.exec(s);
   if(d&&safeName(d[1])&&positive(d[2],999)){const seconds=+d[2]*(/^min/i.test(d[3])?60:1);if(seconds<=3600)return {kind:"duration-without-sets",exercise:d[1],seconds,qualifier:d[4]??null};}
+  const h=/^(.+?)\s+\((\d{1,3})\s*seconds?\s+contractions?(?:\s+(per (?:leg|arm|side)))?\)$/i.exec(s);
+  if(h&&safeName(h[1])&&positive(h[2],3600))return {kind:"contraction-duration-without-count",exercise:h[1],seconds:+h[2],side:h[3]?.toLowerCase().replace(" ","-")??null};
+  const dist=/^(.+?)\s+@\s+(\d+(?:\.\d{1,3})?)\s*(meters?|metres?|m)$/i.exec(s);
+  if(dist&&safeName(dist[1])&&positive(dist[2],100000))return {kind:"distance-without-count",exercise:dist[1],metres:+dist[2],distanceBasis:null};
   return {kind:"unresolved"};
  }
  try{
@@ -50,7 +54,7 @@ function documentDetailReview(input,weekdayDocumentReview){
     if(!l.material){lines.push(record);continue;}
     material++;const s=body.trim();
     // Narrow heading shape only. No inference about termination of a group.
-    if(/^[a-z][a-z -]{0,80}\b(?:circuit|ladder)\s*(?:[-:]?\s*|\(\d+ rounds?[^()]*\)|-\s*\d+ rounds?[^()]*)$/i.test(s)){
+    if(/^(?:[a-z][a-z -]{0,80}\s+)?(?:circuit|ladder)\s*(?:[-:]?\s*|\(\d+ rounds?[^()]*\)|-\s*\d+ rounds?[^()]*)$/i.test(s)){
      context={line:i+1,raw:body};record.context=context;record.kind="group-heading";record.reasons.push("GROUP_SCOPE_AND_COUNT_REVIEW");
     }else if(/\b(?:circuit|ladder)\b/i.test(s)){
      record.kind="compound-group";record.reasons.push("NESTED_GROUP_REVIEW");
@@ -67,7 +71,9 @@ function documentDetailReview(input,weekdayDocumentReview){
       if(record.fragments.some(p=>p.proposal.load?.kind==="unresolved"))record.reasons.push("AMBIGUOUS_LOAD_TEXT");
       if(record.fragments.some(p=>p.proposal.load&&p.proposal.load.kind!=="unresolved"))record.reasons.push("LOAD_BASIS_REVIEW");
       if(record.fragments.some(p=>["sets-reps","reps-without-sets"].includes(p.proposal.kind)&&p.proposal.side===null))record.reasons.push("SIDE_BASIS_REVIEW");
-      if(record.fragments.some(p=>["reps-without-sets","duration-without-sets"].includes(p.proposal.kind)))record.reasons.push("DOSE_SCOPE_REVIEW");
+      if(record.fragments.some(p=>["reps-without-sets","duration-without-sets","contraction-duration-without-count","distance-without-count"].includes(p.proposal.kind)))record.reasons.push("DOSE_SCOPE_REVIEW");
+      if(record.fragments.some(p=>p.proposal.kind==="distance-without-count"))record.reasons.push("DISTANCE_BASIS_REVIEW");
+      if(record.fragments.some(p=>p.proposal.kind==="contraction-duration-without-count"))record.reasons.push("CONTRACTION_COUNT_AND_REST_REVIEW");
       if(record.fragments.some(p=>p.proposal.kind==="sets-duration"))record.reasons.push("DURATION_EXECUTION_TYPE_REVIEW");
       if(context)record.reasons.push("PRECEDING_GROUP_SCOPE_REVIEW");
      }
@@ -104,6 +110,10 @@ function documentDetailTests(weekdayDocumentReview){
  ["unbalanced parentheses held",()=>run("Row (band 3x5").lines[0].kind==="unresolved"],
  ["compound plus exercise retained",()=>p("Pushup+Row 3x5").exercise==="Pushup+Row"],
  ["all material requires review",()=>run("Squat 3x5").lines[0].reasons.includes("COACH_CONFIRMATION_REQUIRED")],
+ ["bare circuit heading retained as context",()=>run("Circuit (3 rounds at every station)\nRow x8").lines[1].reasons.includes("PRECEDING_GROUP_SCOPE_REVIEW")],
+ ["contraction duration has no count",()=>{const x=p("Wall sit (5 second contractions per leg)");return x.kind==="contraction-duration-without-count"&&x.seconds===5&&x.side==="per-leg"&&!Object.hasOwn(x,"sets")}],
+ ["distance basis remains unknown",()=>{const x=p("Multi-directional hops (forward, backward) @ 10 meters");return x.kind==="distance-without-count"&&x.metres===10&&x.distanceBasis===null}],
+ ["separating dash not part of suggested exercise",()=>p("Power snatch - 6x2 per arm @ 60lb").exercise==="Power snatch"],
  ["no authority",()=>{const x=run("Squat 3x5");return !x.assignmentAuthorized&&!x.writeAuthorized&&!x.actualHistoryChanged&&!x.prescriptions.length}]
  ];
  return cases.map(([name,fn])=>{try{return{name,pass:!!fn()}}catch(e){return{name,pass:false,error:String(e)}}});
