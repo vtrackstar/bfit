@@ -196,16 +196,18 @@ export function createScopedMixedReviewHost({root,resolveContext,loadVerifiedExp
    const guardedBridge=Object.freeze({...bridge,read:async date=>{
     const g=generation,captured=active,request=new AbortController();
     const check=async()=>{
-     require(g===generation&&isCurrent()&&!request.signal.aborted);
-     const latest=structuredClone(await resolveContext({signal:request.signal}));
-     require(g===generation&&isCurrent()&&!request.signal.aborted&&valid(latest)&&sameIdentity(captured,latest)&&latest.checkedAtMs>=captured.checkedAtMs);
+     try{
+      require(g===generation&&isCurrent()&&!request.signal.aborted);
+      const latest=structuredClone(await resolveContext({signal:request.signal}));
+      require(g===generation&&isCurrent()&&!request.signal.aborted&&valid(latest)&&sameIdentity(captured,latest)&&latest.checkedAtMs>=captured.checkedAtMs);
+     }catch(error){
+      if(g===generation&&!closed)invalidate();
+      throw error;
+     }
     };
     dateReads.add(request);
     try{
      await check();const report=await bridge.read(date);await check();return report;
-    }catch(error){
-     if(g===generation&&!closed)invalidate();
-     throw error;
     }finally{dateReads.delete(request);}
    }});
    view=mountMixedWorkspaceReview({root,bridge:guardedBridge,isCurrent});
