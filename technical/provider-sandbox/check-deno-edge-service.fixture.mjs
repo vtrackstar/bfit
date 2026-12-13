@@ -248,7 +248,7 @@ const runBrowser=async packet=>{
  await input.write(new TextEncoder().encode(JSON.stringify({...packet,origin:"http://127.0.0.1:"+bridge.addr.port,...packet.phase==="history"?{}:{scope:{subject:claims.sub,account},intent:packet.intent}})));
  await input.close();
  const result=await child.output();
- const marker=packet.journal?"BFIT_JOURNAL_BROWSER_PASS;":packet.familyPull?"BFIT_PEER_FAMILY_APPLY_PASS;":packet.order?"BFIT_PEER_WORKOUT_APPLY_PASS;":packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
+ const marker=packet.afterCatchup?"BFIT_ORIGINAL_DISK_CATCHUP_RESTART_PASS;":packet.diskReview&&packet.familyPull?"BFIT_ORIGINAL_DISK_FAMILY_CATCHUP_PASS;":packet.journal?"BFIT_JOURNAL_BROWSER_PASS;":packet.familyPull?"BFIT_PEER_FAMILY_APPLY_PASS;":packet.order?"BFIT_PEER_WORKOUT_APPLY_PASS;":packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
  if(!result.success){
   const log=new TextDecoder().decode(result.stderr);
   for(const step of ["guest","saved","account","returned","status-ok","bytes","digest-ok","rendered","cleared","pull","received","applied"]){
@@ -259,7 +259,7 @@ const runBrowser=async packet=>{
  assert(new TextDecoder().decode(result.stdout).includes(marker));
  if(packet.journal){for(const marker of ["BFIT_JOURNAL_NAVIGATION_PASS;","BFIT_JOURNAL_SESSION_LIFECYCLE_PASS;","BFIT_JOURNAL_EXPORT_BROWSER_PASS;","BFIT_JOURNAL_CONFLICT_REVIEW_PASS;"]){assert(new TextDecoder().decode(result.stdout).includes(marker));console.log(marker);}}
  if(packet.order){assert(new TextDecoder().decode(result.stdout).includes("BFIT_PEER_DIARY_APPLY_PASS;"));console.log("BFIT_PEER_DIARY_APPLY_PASS;");}
- if(packet.diskReview){assert(new TextDecoder().decode(result.stdout).includes("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;"));console.log("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;");}
+ if(packet.diskReview&&!packet.familyPull&&!packet.afterCatchup){assert(new TextDecoder().decode(result.stdout).includes("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;"));console.log("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;");}
  console.log(marker);
 };
 // The isolated mixed link uses only the exact output of the sealed
@@ -622,6 +622,40 @@ if(packet.mixedInitialOnly===true){
     }
    }
    assert.equal(bridgeCalls,beforePull+18);
+   // Apply one nonconflicting missing program to the actual peer profile.
+   // Its independently edited diary is not the account's diary base.
+   assert(Number.isSafeInteger(packet.peerCatchup.sourceRevision)&&/^[a-f0-9]{64}$/.test(packet.peerCatchup.sourceDigest));
+   const catchupRequest={...familyRequest,...packet.peerCatchup};
+   bridgeScope=()=>scopeRequest(reader,cookie);
+   bridgeExpected=issuePull(catchupRequest);
+   let catchupRedeem,catchupSpent;
+   bridgeForward=async body=>{
+    bridgeExpected=null;
+    const reply=await post(body);assert.equal(reply.status,200);
+    const value=await reply.clone().json();
+    if(!catchupRedeem){
+     assert.equal(value.status,"family-pull-ready");assert.equal(value.revision,5);assert.equal(value.digest,i.nextDigest);
+     assert.equal(value.eventRevision,familyEvent.revision);assert.equal(value.afterDigest,familyEvent.newBlobDigest);
+     assert(!Object.hasOwn(value,"entry"));
+     catchupRedeem=JSON.stringify({...catchupRequest,...Object.fromEntries(["revision","digest","eventRevision","afterDigest","identityRevision","consentRevision","epoch","confirmation"].map(k=>[k,value[k]]))});
+     bridgeExpected=catchupRedeem;
+    }else{
+     assert.equal(value.status,"family-entry-verified");assert.deepEqual(value.entry,{key:familyEvent.key,raw:familyEvent.newRaw});
+     catchupSpent=body;
+    }
+    return reply;
+   };
+   await runBrowser({phase:"mixed-readback",device:"peer",diskReview:true,familyPull:true,key:familyEvent.key,familyDigest:familyEvent.newBlobDigest});
+   assert.equal(bridgeCalls,beforePull+20);assert.equal(catchupSpent,catchupRedeem);
+   assert.equal((await post(catchupSpent)).status,409);
+   // Reopen the very same now-updated profile, not an imported snapshot.
+   // Its original divergent diary is still held and the added program survives.
+   bridgeExpected=issuePull({...request,beforeDigest:packet.offlineDigest});
+   bridgeForward=async body=>{
+    bridgeExpected=null;const reply=await post(body);assert.equal(reply.status,409);return reply;
+   };
+   await runBrowser({phase:"mixed-readback",device:"peer",diskReview:true,pull:true,conflict:true,afterCatchup:true,familyKey:familyEvent.key,familyDigest:familyEvent.newBlobDigest});
+   assert.equal(bridgeCalls,beforePull+21);
    assert(!lanes.slice(mark).includes("writer")&&lanes.slice(mark).includes("history"));
    assert(await vault.revoke(primaryRef));
    assert.equal((await scopeRequest(primaryReader,primaryCookie)).status,503);

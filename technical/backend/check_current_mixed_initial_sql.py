@@ -1380,6 +1380,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         packet["expectedSessionDigest"]=sha(dict(json.loads(follow["nextRaw"]))["bfit-first-pushup-v1"])
         packet["offlineDigest"]=p["peerDiary"]["offlineDigest"]
         packet["primaryOfflineDigest"]=p["primaryOfflineDigest"]
+        packet["peerCatchup"]=p["peerCatchup"]
         with db.transaction():
             for pull_sid in (packet["pullSession"],packet["primaryPullSession"]):
                 db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(pull_sid,SUBJECT))
@@ -1413,6 +1414,10 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
                 assert b"BFIT_JOURNAL_CONFLICT_REVIEW_PASS;" in result.stdout
                 assert result.stdout.count(b"BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;")==4
                 assert b"BFIT_ACCOUNT_TWO_DISK_REVIEW_PASS;" in result.stdout
+                assert b"BFIT_ORIGINAL_DISK_FAMILY_CATCHUP_PASS;" in result.stdout
+                assert b"BFIT_ORIGINAL_DISK_CATCHUP_RESTART_PASS;" in result.stdout
+                print("BFIT_ORIGINAL_DISK_FAMILY_CATCHUP_PASS; verified disjoint program transfer to original independently edited device; original food diary unchanged")
+                print("BFIT_ORIGINAL_DISK_CATCHUP_RESTART_PASS; same disk process restart, exact new program and original diary, incompatible diary append held")
                 print("BFIT_ACCOUNT_TWO_DISK_REVIEW_PASS; both original disk profiles, distinct authenticated sessions and independent revocation, both reconnect orders, exact local records retained against current account; no automatic merge")
                 print("BFIT_JOURNAL_CONFLICT_REVIEW_PASS; synthetic stale pending intent, actual account readback, explicit discard after newer history, no write")
                 print("BFIT_JOURNAL_EXPORT_BROWSER_PASS; explicit verified journal-only JSON download, exact eight-command history, no write or credentials")

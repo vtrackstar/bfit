@@ -1,7 +1,7 @@
 // Disposable browser-to-Deno-to-PostgreSQL recovery test. Invoked only by
 // the synthetic Deno fixture; loopback relay uses server-owned test sessions.
 import assert from "node:assert/strict";
-import {readFileSync,rmSync,mkdtempSync} from "node:fs";
+import {readFileSync,writeFileSync,rmSync,mkdtempSync} from "node:fs";
 import {join} from "node:path";
 import {chromium} from "playwright";
 assert.equal(process.env.CI,"true");
@@ -10,7 +10,9 @@ const p=JSON.parse(readFileSync(0,"utf8"));
 assert(/^http:\/\/127\.0\.0\.1:[0-9]+$/.test(p.origin));
 assert(["write","recover","history","mixed-readback"].includes(p.phase));
 const diskReview=p.diskReview===true;
-if(diskReview)assert(p.phase==="mixed-readback"&&p.pull===true&&p.conflict===true&&["primary","peer"].includes(p.device));
+if(diskReview)assert(p.phase==="mixed-readback"&&["primary","peer"].includes(p.device)&&
+ ((p.pull===true&&p.conflict===true)||(p.device==="peer"&&p.familyPull===true)));
+if(p.afterCatchup)assert(diskReview&&p.device==="peer"&&p.pull===true&&p.conflict===true);
 const profile=diskReview?join(process.env.RUNNER_TEMP,"bfit-account-disk-"+p.device):["history","mixed-readback"].includes(p.phase)?mkdtempSync(join(process.env.RUNNER_TEMP,"bfit-live-account-")):join(process.env.RUNNER_TEMP,"bfit-live-receipt-profile");
 let context,browser;
 const mixed=p.phase==="mixed-readback";
@@ -97,7 +99,8 @@ try{
   if(mixed){
   await page.goto(guestOrigin+guestPrefix+"app/index.html#today");
   const guestBefore=await readGuest();
-  if(diskReview)assert.equal(digest(JSON.stringify(guestBefore)),readFileSync(profile+".sha256","utf8"));
+  if(diskReview)assert.equal(digest(JSON.stringify(guestBefore)),readFileSync(profile+(p.afterCatchup?".caught-up.sha256":".sha256"),"utf8"));
+  if(p.afterCatchup)assert.equal(digest(new Map(guestBefore.rows).get(p.familyKey)),p.familyDigest);
   console.error("browser-stage=guest");
   await page.getByRole("button",{name:"More",exact:true}).click();
   await page.getByRole("link",{name:"Account settings",exact:true}).click();
@@ -236,7 +239,10 @@ try{
    await panel.getByRole("button",{name:"Check for a new program from another device",exact:true}).waitFor();
    assert.equal(await panel.locator('option[value="'+p.key+'"]').count(),0);
    assert.deepEqual(await readGuest(),local);
-   console.log("BFIT_PEER_FAMILY_APPLY_PASS; explicit missing-key native add, previous rows exact, persisted across reload and offline, duplicate not offered");
+   if(diskReview){
+    writeFileSync(profile+".caught-up.sha256",digest(JSON.stringify(local)),{flag:"wx",mode:0o600});
+    console.log("BFIT_ORIGINAL_DISK_FAMILY_CATCHUP_PASS; same independently edited peer, disjoint missing program added, original diary and all other rows exact");
+   }else console.log("BFIT_PEER_FAMILY_APPLY_PASS; explicit missing-key native add, previous rows exact, persisted across reload and offline, duplicate not offered");
   }else if(p.pull){
    const check=food=>panel.getByRole("button",{name:food?"Check for a food entry from another device":"Check for a session from another device · Your First Push-Up",exact:true});
    let before=guestBefore;
@@ -261,7 +267,8 @@ try{
      assert.deepEqual(await readGuest(),before);
      assert.deepEqual(operations,requested);
      console.log(food?"BFIT_PEER_DIARY_CONFLICT_PASS; original divergent guest records preserved":"BFIT_PEER_WORKOUT_APPLY_PASS; exact append and duplicate held");
-     if(diskReview)console.log("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS; original independently edited disk profile, current account review, no matching append, exact local records preserved");
+     if(p.afterCatchup)console.log("BFIT_ORIGINAL_DISK_CATCHUP_RESTART_PASS; full process restart after disjoint apply, exact saved program and divergent local diary retained");
+     else if(diskReview)console.log("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS; original independently edited disk profile, current account review, no matching append, exact local records preserved");
      break;
     }
     const add=panel.getByRole("button",{name:food?"Add one food entry to this device":"Add one session to this device"});
