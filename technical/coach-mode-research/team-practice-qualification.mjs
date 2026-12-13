@@ -8,8 +8,9 @@ import {livePracticeSession,livePracticeSessionTests} from './live-practice-sess
 import {practiceFlow,practiceFlowTests} from './practice-flow-preview.mjs';
 import {teamPracticeOverview,teamPracticeOverviewTests} from './team-practice-overview.mjs';
 import {stationPracticeResponse,stationPracticeTests} from './station-practice-response.mjs';
-const deps={practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,practiceFlow,teamPracticeOverview,stationPracticeResponse};
-const tests=[...practiceHeatTests(),...fieldAttemptTests(),...practiceQueueTests(),...practicePilotTests(deps),...technicalPracticeTests(deps),...livePracticeSessionTests(deps),...practiceFlowTests(),...teamPracticeOverviewTests(deps),...stationPracticeTests(deps)];
+import {recordAndNext,recordAndNextTests} from './record-and-next-preview.mjs';
+const deps={practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,practiceFlow,teamPracticeOverview,stationPracticeResponse,recordAndNext};
+const tests=[...practiceHeatTests(),...fieldAttemptTests(),...practiceQueueTests(),...practicePilotTests(deps),...technicalPracticeTests(deps),...livePracticeSessionTests(deps),...practiceFlowTests(),...teamPracticeOverviewTests(deps),...stationPracticeTests(deps),...recordAndNextTests(deps)];
 for(const t of tests)console.log((t.pass?'PASS ':'FAIL ')+t.name);
 console.log(tests.filter(t=>t.pass).length+'/'+tests.length);
 if(tests.some(t=>!t.pass))process.exitCode=1;
