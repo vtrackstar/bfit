@@ -441,6 +441,25 @@ async function openJournal(scope,fetcher,active){
    finally{busy=false;download.disabled=false;buttons.forEach(b=>b.disabled=false);}
   };
   results.append(element("p","Journal download includes confirmed journal history only. It does not include other training records, nutrition, pending entries or account credentials."));
+  const combined=element("button","Download training, nutrition and journal (JSON)");
+  combined.type="button";results.append(combined);
+  results.append(element("p","This separate download includes current confirmed account workout and nutrition records and journal history. It excludes pending entries, device-only records, credentials and other account information. By selecting Download, you request both training and nutrition records. Keep the file private."));
+  combined.onclick=async()=>{
+   if(busy||!active()||client.state().pending)return;
+   busy=true;combined.disabled=true;buttons.forEach(b=>b.disabled=true);
+   try{
+    if(await outbox.read()||await createCustomerReceiptOutbox(scope).read())throw Error();
+    const archive=await adapter.exportCombined({explicitTraining:true,explicitNutrition:true});
+    if(!active()||archive.journal.version!==view.version||await outbox.read()||await createCustomerReceiptOutbox(scope).read()||!active())throw Error();
+    const url=URL.createObjectURL(new Blob([JSON.stringify(archive)],{type:"application/json"}));
+    try{
+     const link=document.createElement("a");link.href=url;link.download="bfit-current-training-journal.json";
+     results.append(link);link.click();link.remove();
+    }finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    message.textContent="Training, nutrition and journal export prepared. Keep the downloaded file private.";
+   }catch{if(active())message.textContent="Combined export could not be verified. Reopen your journal and try again.";}
+   finally{busy=false;combined.disabled=false;buttons.forEach(b=>b.disabled=false);}
+  };
   const sessions=view.day.workout.sessions??[];
   if(!sessions.length){
    results.append(element("p",view.day.source?.saved?"No reviewed workout is assigned to this date.":"No workout is planned for this date."));

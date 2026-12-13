@@ -125,8 +125,27 @@ try{
   const panel=page.locator("[data-connected-training]");
   const recoverButton=panel.getByRole("button",{name:"Verify interrupted save",exact:true});
   console.error("browser-stage=account");
-  if(!p.journal)await panel.getByRole("button",{name:"Review device records"}).click();
-  if(p.journal){
+  if(!p.journal&&!p.combined)await panel.getByRole("button",{name:"Review device records"}).click();
+  if(p.combined){
+   await panel.getByLabel("Journal date").fill("2027-09-01");
+   await panel.getByRole("button",{name:"Open account journal"}).click();
+   await panel.getByRole("status").filter({hasText:"Journal version 8"}).waitFor({timeout:60000});
+   const button=panel.getByRole("button",{name:"Download training, nutrition and journal (JSON)",exact:true});
+   const pending=page.waitForEvent("download",{timeout:90000});
+   await button.click();
+   const download=await pending;
+   assert.equal(download.suggestedFilename(),"bfit-current-training-journal.json");
+   const bytes=readFileSync(await download.path(),"utf8"),archive=JSON.parse(bytes);
+   assert.equal(digest(bytes),p.archiveDigest);
+   assert.equal(archive.mixedRevision,5);assert.equal(archive.mixedDigest,p.mixedDigest);
+   assert.equal(digest(JSON.stringify(archive.rows)),p.mixedDigest);
+   assert.equal(archive.journal.version,8);assert.equal(archive.journal.journalDigest,p.journalDigest);
+   assert.equal(digest(JSON.stringify([archive.journal.scope,archive.journal.commands])),p.journalDigest);
+   assert.deepEqual(operations,["journal-read","journal-read","confirm-training","mixed-journal-export","journal-read"]);
+   assert.deepEqual(await readGuest(),guestBefore);
+   await download.delete();
+   console.log("BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_BROWSER_PASS; actual private JSON download, exact archive and both history digests, no native writes");
+  }else if(p.journal){
    const open=panel.getByRole("button",{name:"Open account journal"});
    await panel.getByLabel("Journal date").fill("2027-09-01");
    await open.click();
@@ -215,6 +234,7 @@ try{
    const rejected=await readQueue();
    assert.equal(rejected.conflict,true);assert.equal(rejected.receipt,null);assert.deepEqual(rejected.command,stale);
    assert.equal(await panel.getByRole("button",{name:"Download verified journal (JSON)",exact:true}).count(),0);
+   assert.equal(await panel.getByRole("button",{name:"Download training, nutrition and journal (JSON)",exact:true}).count(),0);
    assert.deepEqual(JSON.parse(await panel.locator("pre").innerText()),stale);
    await page.reload();await open.click();await discard.waitFor();
    assert.deepEqual(await readQueue(),rejected);

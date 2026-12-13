@@ -468,5 +468,32 @@ export async function createAccountJournalTransport({scope,replayWorkspace,expli
   return {schema:"bfit-account-journal-export-v1",version:first.version,
    scope:structuredClone(workspace),journalDigest:first.journalDigest,commands:structuredClone(first.commands)};
  };
- return {transport,preview,exportJournal,scope:structuredClone(workspace)};
+ // Read-only combined export, bound to the exact current mixed head and
+ // journal. Never persist archive bytes, grants, credentials or a download URL.
+ const exportCombined=async({explicitTraining=false,explicitNutrition=false}={})=>{
+  requireMatch(explicitTraining===true&&explicitNutrition===true);
+  const first=await verified();
+  const report=replayWorkspace({scope:workspace,history:first.commands});
+  requireMatch(report?.status==="fixture-workspace-report"&&report.version===first.version&&report.trainingAuthorized===false);
+  const request={operation:"mixed-journal-export",account,explicitTraining:true,explicitNutrition:true};
+  const grant=await send({operation:"confirm-training",payload:request});
+  requireMatch(exact(grant,["status","archiveDigest","identityRevision","consentRevision","epoch","confirmation","releaseAdmission"])&&grant.status==="mixed-journal-export-ready"&&grant.releaseAdmission===false&&hash(grant.archiveDigest)&&hash(grant.confirmation)&&
+   ["identityRevision","consentRevision","epoch"].every(k=>grant[k]===first[k]));
+  await check();
+  const signal=AbortSignal.timeout(120000);
+  const response=await fetcher("/bfit/api/customer-service",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",
+   headers:{"content-type":"application/json","accept":"application/json"},signal,
+   body:JSON.stringify({...request,archiveDigest:grant.archiveDigest,identityRevision:grant.identityRevision,consentRevision:grant.consentRevision,epoch:grant.epoch,confirmation:grant.confirmation})});
+  requireMatch(response.headers.get("content-disposition")==='attachment; filename="bfit-current-training-journal.json"'&&response.headers.get("cache-control")==="private, no-store");
+  const archive=await readPrivateReply(response,signal,7000000);
+  requireMatch(exact(archive,["schema","mixedRevision","mixedDigest","rows","journal"])&&archive.schema==="bfit-current-mixed-journal-export-v1"&&
+   archive.mixedRevision===first.revision&&archive.mixedDigest===first.digest&&Array.isArray(archive.rows)&&archive.rows.length>=2&&archive.rows.length<=10&&
+   await hashValue(archive.rows)===first.digest&&await hashValue(archive)===grant.archiveDigest&&
+   exact(archive.journal,["scope","version","journalDigest","commands"])&&same(archive.journal.scope,workspace)&&archive.journal.version===first.version&&
+   archive.journal.journalDigest===first.journalDigest&&same(archive.journal.commands,first.commands));
+  requireMatch(same(first,await verified()));
+  await check();
+  return archive;
+ };
+ return {transport,preview,exportJournal,exportCombined,scope:structuredClone(workspace)};
 }

@@ -248,7 +248,7 @@ const runBrowser=async packet=>{
  await input.write(new TextEncoder().encode(JSON.stringify({...packet,origin:"http://127.0.0.1:"+bridge.addr.port,...packet.phase==="history"?{}:{scope:{subject:claims.sub,account},intent:packet.intent}})));
  await input.close();
  const result=await child.output();
- const marker=packet.afterCatchup?"BFIT_ORIGINAL_DISK_CATCHUP_RESTART_PASS;":packet.diskReview&&packet.familyPull?"BFIT_ORIGINAL_DISK_FAMILY_CATCHUP_PASS;":packet.journal?"BFIT_JOURNAL_BROWSER_PASS;":packet.familyPull?"BFIT_PEER_FAMILY_APPLY_PASS;":packet.order?"BFIT_PEER_WORKOUT_APPLY_PASS;":packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
+ const marker=packet.combined?"BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_BROWSER_PASS;":packet.afterCatchup?"BFIT_ORIGINAL_DISK_CATCHUP_RESTART_PASS;":packet.diskReview&&packet.familyPull?"BFIT_ORIGINAL_DISK_FAMILY_CATCHUP_PASS;":packet.journal?"BFIT_JOURNAL_BROWSER_PASS;":packet.familyPull?"BFIT_PEER_FAMILY_APPLY_PASS;":packet.order?"BFIT_PEER_WORKOUT_APPLY_PASS;":packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
  if(!result.success){
   const log=new TextDecoder().decode(result.stderr);
   for(const match of log.matchAll(/browser-nav-hold=(more|account-link|account-url|native-readback):(timeout|assertion|other)/g)){
@@ -511,6 +511,27 @@ if(packet.mixedInitialOnly===true){
    assert.equal((await combinedPost(get)).status,409);
    assert.deepEqual(await current(),saved);
    console.log("BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_HTTP_PASS; dual consent, exact archive bound to one-use confirmation, private download, replay held, no training writes");
+   // A fresh browser downloads via the actual private account UI, using
+   // journal reads only and the separate read-only combined export runtime.
+   const beforeCombinedBrowser=bridgeCalls;
+   bridgeScope=ownScope;
+   bridgeExpected=JSON.stringify(get);
+   bridgeForward=async body=>{
+    const n=bridgeCalls-beforeCombinedBrowser;
+    bridgeExpected=null;
+    const reply=n===3||n===4?await combinedPost(strict(body)):await journalPost(strict(body));
+    assert.equal(reply.status,200);
+    if(n===1||n===4)bridgeExpected=JSON.stringify(get);
+    else if(n===2)bridgeExpected=JSON.stringify(combinedIssue(combinedRequest));
+    else if(n===3){
+     const g=await reply.clone().json();assert.equal(g.archiveDigest,reviewed.archiveDigest);
+     bridgeExpected=JSON.stringify({...combinedRequest,...Object.fromEntries(["archiveDigest","identityRevision","consentRevision","epoch","confirmation"].map(k=>[k,g[k]]))});
+    }
+    return reply;
+   };
+   await runBrowser({phase:"mixed-readback",device:"device",combined:true,archiveDigest:reviewed.archiveDigest,mixedDigest:i.nextDigest,journalDigest:saved.journalDigest});
+   assert.equal(bridgeCalls,beforeCombinedBrowser+5);
+   assert.deepEqual(await current(),saved);
    console.log("BFIT_ACCOUNT_JOURNAL_PASS;");
    }
    const now=Math.floor(Date.now()/1000),peerClaims={...claims,session_id:packet.pullSession,iat:now-1,exp:now+240};
