@@ -55,10 +55,11 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
   return {retry:r.retry};
  }
  function action(x,principal=actor){
+  const generation=Object.hasOwn(x??{},'generation')?x.generation:null;if(generation!==null&&!rev(generation))deny();if(x&&Object.hasOwn(x,'generation')){x={...x};delete x.generation;}
   if(!id(x?.id))deny();
   if(x.kind==='record'){
    if(!exact(x,['kind','id','slot','fieldBase','queueBase','state','value'])||!rev(x.fieldBase)||!rev(x.queueBase)||!slots.some(s=>s.id===x.slot)||!['valid','foul','pass','unmeasured'].includes(x.state)||!(x.state==='valid'?typeof x.value==='number'&&Number.isFinite(x.value)&&x.value>0:x.value===null))deny();
-   return store.submitRecordAndNext(tenant,session,principal,{id:x.id,field,queue,fieldBase:x.fieldBase,queueBase:x.queueBase,result:{id:x.id+'-event',slot:x.slot,previous:null,state:x.state,value:x.value,source:'coach-reported',method:'manual',note:''}});
+   return store.submitRecordAndNext(tenant,session,principal,{id:x.id,field,queue,fieldBase:x.fieldBase,queueBase:x.queueBase,result:{id:x.id+'-event',slot:x.slot,previous:null,state:x.state,value:x.value,source:'coach-reported',method:'manual',note:''}},null,generation);
   }
   const common=['kind','id','queueBase'];
   if(!rev(x.queueBase))deny();
@@ -68,7 +69,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
   else if(x.kind==='availability'&&exact(x,[...common,'athlete','away']))e={kind:'availability',athlete:x.athlete,away:x.away};
   else if(x.kind==='return'&&exact(x,[...common,'slot']))e={kind:'release',slot:x.slot,disposition:'return'};
   else deny();
-  const r=store.submit(tenant,session,principal,{id:x.id,stream:queue,streamBase:x.queueBase,events:[{id:x.id+'-event',...e}]});
+  const r=store.submit(tenant,session,principal,{id:x.id,stream:queue,streamBase:x.queueBase,events:[{id:x.id+'-event',...e}]},null,generation);
   return {retry:r.retry}; // no global revision
  }
  function respond(res,status,body,type='application/json; charset=utf-8'){
@@ -103,7 +104,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
     return respond(res,200,{receipt:{retry:receipt.retry},view:headView()});
    }
    if(req.url==='/api/handoff'){
-    return respond(res,200,store.handoffFieldStation(tenant,session,head.actor,x));
+    const receipt=store.handoffFieldStation(tenant,session,head.actor,x);return respond(res,200,{...receipt,view:headView()});
    }
    if(req.url==='/api/backup-action'){
     const receipt=action(x,backup.actor);return respond(res,200,{receipt,view:store.stationSnapshot(tenant,session,backup.actor)});

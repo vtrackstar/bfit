@@ -21,12 +21,18 @@ try{
   await text(t,'#turn','View only');
   const req={id:'fixture-handoff',station:'fixture-field',base:1,from:'fixture-assistant',to:'fixture-backup-assistant',reason:'Shift change',confirmDrained:true};
   const invalid=await post(h,'/api/handoff',{...req,base:0});assert.equal(invalid.status(),409);
-  const ok=await post(h,'/api/handoff',req);assert.equal(ok.status(),200);assert.equal((await ok.json()).generation,2);
+  const section=h.getByRole('region',{name:'Field station handoff'});await section.getByText('Change recording coach').tap();await section.getByLabel('Handoff reason').fill('Shift change');await section.getByLabel('I confirmed the previous coach synchronized all pending recordings.').check();await section.getByRole('button',{name:'Confirm station handoff'}).tap();await saved(h);
+  assert.match(await section.innerText(),/Backup assistant/);
   await text(s,'#turn','View only');await t.getByLabel('Distance (meters)').waitFor();
   const old=await post(s,'/api/action',{kind:'record',id:'fixture-ui-old',slot:'fixture-slot',fieldBase:0,queueBase:1,state:'valid',value:12});assert.equal(old.status(),409);
   await t.getByLabel('Distance (meters)').fill('12.4');await button(t,'Record & next');
   await text(h,'#groups','1 of 1 attempts recorded');await text(s,'#results','12.4 m');
-  const retry=await post(h,'/api/handoff',req);assert.equal((await retry.json()).retry,true);
+  const stale=await post(t,'/api/backup-action',{kind:'availability',id:'fixture-ui-stale',queueBase:3,athlete:'fixture-a',away:true,generation:1});assert.equal(stale.status(),409);
+  // Return ownership; an old generation must still be refused.
+  const back={id:'fixture-return',station:'fixture-field',base:2,from:'fixture-backup-assistant',to:'fixture-assistant',reason:'Return',confirmDrained:true};
+  const result=await post(h,'/api/handoff',back);assert.equal(result.status(),200);assert.equal((await result.json()).generation,3);
+  const retry=await post(h,'/api/handoff',back);assert.equal((await retry.json()).retry,true);
+  assert.equal((await post(s,'/api/action',{kind:'availability',id:'fixture-ui-stale-return',queueBase:3,athlete:'fixture-a',away:true,generation:1})).status(),409);
  });
  await check('connection loss visible; reconnect restores scoped snapshot',async()=>{
   await r.route('**/api/runner',route=>route.abort('failed'));await text(r,'#sync-state','Disconnected');await r.unroute('**/api/runner');await text(r,'#sync-state','Connected');

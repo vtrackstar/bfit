@@ -97,8 +97,8 @@ function openLivePracticeStore(path,deps){
   if(r.status!=="REVIEWED_DRAFT_ONLY")hold();return {l,t};
  }
  function ownershipRows(tenant,session){return db.prepare('SELECT * FROM station_ownership WHERE tenant=? AND session=? ORDER BY station').all(tenant,session);}
- function scopedOwner(tenant,session,actor,streams){
-  for(const r of ownershipRows(tenant,session))if(JSON.parse(r.streams).some(s=>streams.includes(s))&&r.owner!==actor)hold();
+ function scopedOwner(tenant,session,actor,streams,generation){
+  for(const r of ownershipRows(tenant,session))if(JSON.parse(r.streams).some(s=>streams.includes(s))&&(r.owner!==actor||generation!==r.generation))hold();
  }
  function checkStationPrincipal(tenant,session,actor,streams){
   const l=load(tenant,session,actor,null);
@@ -152,7 +152,7 @@ function openLivePracticeStore(path,deps){
   return tx(()=>{
    const l=load(tenant,session,actor,null),t=loadTeam(tenant,session);if(!t)hold();
    const r=deps.teamPracticeOverview({flow:t.flow,practice:{session:l.definition,revision:l.s.revision,accepted:l.accepted,request:null},bindings:t.d.bindings},{flow:flowContext(tenant,session,actor),practice:l.context},deps);
-   if(r.status!=="REVIEWED_DRAFT_ONLY"||!r.view)hold();return r.view;
+   if(r.status!=="REVIEWED_DRAFT_ONLY"||!r.view)hold();return {...r.view,fieldOwnership:ownershipRows(tenant,session).map(o=>({station:o.station,owner:o.owner,generation:o.generation}))};
   });
  }
  function replaceFlowContext(tenant,session,actor,context){
@@ -355,13 +355,13 @@ function openLivePracticeStore(path,deps){
    return {...r.report,practiceRevision:snapshot.practiceRevision,flowRevision:snapshot.flowRevision,reviewed:true};
   });
  }
- function submit(tenant,session,actor,request,fault=null){
+ function submit(tenant,session,actor,request,fault=null,generation=null){
   if(!request||typeof request.id!=="string"||(request.id.startsWith("fixture-pair-")||request.id.startsWith("fixture-review-"))||Buffer.byteLength(json(request))>262144)hold();
   return tx(()=>{
    const {s,accepted,r}=load(tenant,session,actor,request);
    if(json(r.draft.accepted.slice(0,accepted.length))!==json(accepted))hold();
    if(r.retry){if(r.revision!==s.revision)hold();return {revision:r.revision,retry:true};}
-   requireActivePhase(tenant,session,[request.stream]);scopedOwner(tenant,session,actor,[request.stream]);
+   requireActivePhase(tenant,session,[request.stream]);scopedOwner(tenant,session,actor,[request.stream],generation);
    if(r.revision!==s.revision+1||json(r.draft.accepted.at(-1))!==json({actor,request}))hold();
    db.prepare('INSERT INTO live_request VALUES(?,?,?,?,?,?)').run(tenant,session,r.revision,request.id,actor,json(request));
    if(fault==='rollback')hold();if(fault==='exit-before-commit')process.exit(71);
@@ -370,7 +370,7 @@ function openLivePracticeStore(path,deps){
   });
  }
  // Internal fixture API. Authenticate actor and derive current context before calling in a real server.
- function submitRecordAndNext(tenant,session,actor,operation,fault=null){
+ function submitRecordAndNext(tenant,session,actor,operation,fault=null,generation=null){
   if(!operation||!id(operation.id)||Buffer.byteLength(json(operation))>262144||typeof deps.recordAndNext!=="function")hold();
   return tx(()=>{
    const {s,accepted,definition,context}=load(tenant,session,actor,null);
@@ -384,7 +384,7 @@ function openLivePracticeStore(path,deps){
     if(r.draft.revision!==s.revision||r.draft.accepted.length!==s.revision||pair.length!==2||pair[0].actor!==actor||pair[1].actor!==actor||pair[0].request.id!==prefix+"-result"||pair[1].request.id!==prefix+"-next")hold();
     return {...r.view,retry:true};
    }
-   requireActivePhase(tenant,session,[operation.field,operation.queue]);scopedOwner(tenant,session,actor,[operation.field,operation.queue]);
+   requireActivePhase(tenant,session,[operation.field,operation.queue]);scopedOwner(tenant,session,actor,[operation.field,operation.queue],generation);
    if(r.draft.revision!==s.revision+2||r.draft.accepted.length!==s.revision+2)hold();
    const pair=r.draft.accepted.slice(accepted.length);
    if(pair[0].actor!==actor||pair[1].actor!==actor||pair[0].request.id!==prefix+"-result"||pair[1].request.id!==prefix+"-next")hold();

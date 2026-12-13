@@ -54,6 +54,7 @@ async function refresh(){
  finally{busy=false;render();}
 }
 async function perform(payload){
+ if(!pending&&view?.ownership?.length)payload={...payload,generation:view.ownership[0].generation};
  if(busy||pending&&payload!==pending)return;
  pending=payload;busy=true;status('Saving…');render();
  try{const r=await fetch(actionUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const data=await r.json();view=data.view;pending=null;mark='';status(data.receipt.retry?'Already saved.':'Saved.');}
@@ -63,4 +64,4 @@ async function perform(payload){
 $('retry').addEventListener('click',()=>{if(pending)perform(pending);});$('refresh').addEventListener('click',refresh);refresh();
 
 const syncIndicator=document.createElement('p');syncIndicator.id='sync-state';syncIndicator.setAttribute('role','status');syncIndicator.className='meta';$('status').after(syncIndicator);syncIndicator.textContent='Checking connection…';
-watchSnapshot({url:stateUrl,blocked:()=>busy||!!pending||mark!=='',accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
+watchSnapshot({snapshot:()=>view,url:stateUrl,blocked:()=>busy||!!pending||mark!=='',accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
