@@ -97,12 +97,11 @@ try{
   const flowCtx={tenant,session:occurrence,actor:coach,role:'head',groups:[],active:true,asOf:date,from,through:null};
   const plan={tenant,session:occurrence,date,mode:'testing',resources:[],groups:[{id:'fixture-runners',label:'Runners',athletes:a,blocks:[{id:'fixture-timing-block',label:'Timing',resource:null}]}],shared:[]};
   const makeTrial=(id,athlete,assignment,block,repetition)=>({id,athlete,assignment,block,repetition});
-  const trials=[makeTrial('fixture-east-trial',a[0],x,'fixture-speed',1),makeTrial('fixture-west-trial',a[1],y,'fixture-speed',1),makeTrial('fixture-west-unbound',a[1],y,'fixture-extra',1),makeTrial('fixture-west-excess',a[1],y,'fixture-speed',2),makeTrial('fixture-foreign',a[0],y,'fixture-speed',1)];
-  // Assignment ownership is enforced in the practice engine too, so use a nonexistent
-  // foreign identifier for the last trial and separately test the canonical resolver.
-  trials.pop();
-  const sessionDef={tenant,id:occurrence,date,athletes:a,streams:[{id:'fixture-heat',kind:'heat',definition:{tenant,session:occurrence,id:'fixture-heat',mode:'shared',unit:'m',checkpoints:[{id:'fixture-finish',distance:20}],trials}}]};
-  live.seed(sessionDef,[headCtx],{plan,bindings:[{stream:'fixture-heat',block:'fixture-timing-block'}],contexts:[flowCtx]});
+  const makeHeat=(id,trials)=>({id,kind:'heat',definition:{tenant,session:occurrence,id,mode:'shared',unit:'m',checkpoints:[{id:'fixture-finish',distance:20}],trials}});
+  // One athlete per heat; separate heats represent separate repetitions or tests.
+  const streams=[makeHeat('fixture-heat',[makeTrial('fixture-east-trial',a[0],x,'fixture-speed',1),makeTrial('fixture-west-trial',a[1],y,'fixture-speed',1)]),makeHeat('fixture-extra-heat',[makeTrial('fixture-west-unbound',a[1],y,'fixture-extra',1)]),makeHeat('fixture-repeat-heat',[makeTrial('fixture-west-excess',a[1],y,'fixture-speed',2)])];
+  const sessionDef={tenant,id:occurrence,date,athletes:a,streams};
+  live.seed(sessionDef,[headCtx],{plan,bindings:streams.map(s=>({stream:s.id,block:'fixture-timing-block'})),contexts:[flowCtx]});
   const phase=(action,base)=>live.submitPhase(tenant,occurrence,coach,{id:'fixture-phase-'+base,base,group:'fixture-runners',block:'fixture-timing-block',action});
   phase('start',0);
   live.submit(tenant,occurrence,coach,{id:'fixture-practice-capture',stream:'fixture-heat',streamBase:0,events:[{id:'fixture-practice-start',kind:'start',epoch:'fixture-practice-clock',tick:0,trial:null},{id:'fixture-practice-finish',kind:'capture',epoch:'fixture-practice-clock',tick:2300,checkpoint:'fixture-finish'},{id:'fixture-practice-attribution',kind:'attribute',capture:'fixture-practice-finish',previous:'fixture-practice-finish',trial:'fixture-west-trial'}]});
