@@ -10,7 +10,7 @@ const dir=mkdtempSync(join(tmpdir(),'bfit-station-browser-'));let demo,browser,n
 const check=async(name,fn)=>{await fn();n++;console.log('PASS '+name);};
 try{
  demo=await startStationDemo({path:join(dir,'demo.sqlite')});browser=await chromium.launch({headless:true});
- const page=await browser.newPage({viewport:{width:375,height:667},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ const context=await browser.newContext({viewport:{width:375,height:667},deviceScaleFactor:2,isMobile:true,hasTouch:true});const page=await context.newPage();
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  const turn=page.locator('#turn'),status=page.locator('#status');
  const waitStatus=async(text)=>page.waitForFunction(t=>document.getElementById('status').textContent===t,text);
