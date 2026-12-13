@@ -3,6 +3,7 @@
 // query(fixedSql,params)->rows and close(). No pool reuse, caller SQL or DSN.
 // No customer route, secrets or provider-side activation in this module.
 import {canonical,strict,sha,replay} from "./customer-edge-native-replay.mjs";
+import {bindMixedInitialReceipt,reviewMixedInitialReadback} from "./customer-mixed-history-review.mjs";
 const HOLD=()=>({status:"review-required",releaseAdmission:false});
 const roles=Object.freeze({control:"bfit_customer_control_gateway",receipt:"bfit_customer_receipt_gateway",history:"bfit_customer_history_gateway",writer:"bfit_customer_native_write_gateway",deletion:"bfit_reviewed_deletion_gateway",deletionJob:"bfit_deletion_job_gateway",deletionWorker:"bfit_deletion_worker_gateway"});
 const F=["sub","session_id","iss","aud","role","is_anonymous","iat","exp"];
@@ -40,6 +41,32 @@ function receipt(c){
  if(initial)need(a.length===3&&digest(a[2]));
  else need(c.name==="increment-receipt"&&a.length===6&&uint(a[2])&&a[2]>=1&&a[2]<Number.MAX_SAFE_INTEGER&&a.slice(3).every(digest)&&a[3]!==a[4]);
  return {sql:initial?"SELECT bfit_account.customer_initial_native_receipt($1::uuid,$2::uuid,$3) AS result":"SELECT bfit_account.customer_native_receipt($1::uuid,$2::uuid,$3,$4,$5,$6) AS result",args:a,ok:v=>isHold(v)||exact(v,["status","revision","digest","releaseAdmission"])&&v.status==="receipt-verified"&&v.revision===(initial?1:a[2]+1)&&v.digest===(initial?a[2]:a[4])&&v.releaseAdmission===false};
+}
+// Dedicated, opt-in revision-one mixed readers. Use the existing fixed
+// role lanes; neither this module nor these methods install SQL grants.
+function mixedReadIntent(c){
+ need(exact(c,["claims","intent"])&&claimsOk(c.claims));
+ const i=c.intent;
+ need(exact(i,["operation","account","request","sourceDigest","nextDigest"])&&i.operation==="mixed-initial-receipt"&&uid(i.account)&&i.account!==c.claims.sub&&uid(i.request)&&digest(i.sourceDigest)&&digest(i.nextDigest));
+ return i;
+}
+function mixedInitialReceipt(c){
+ const i=mixedReadIntent(c);
+ return {async read(one){
+  const row=await one("SELECT bfit_account.customer_initial_mixed_receipt($1::uuid,$2::uuid,$3,$4) AS result",[i.account,i.request,i.sourceDigest,i.nextDigest]);
+  need(exact(row,["result"]));
+  return bindMixedInitialReceipt({account:i.account,intent:i,receipt:row.result});
+ }};
+}
+function mixedInitialHistory(c){
+ const i=mixedReadIntent(c);
+ return {async read(one){
+  const result=async(sql,args)=>{const row=await one(sql,args);need(exact(row,["result"]));return row.result;};
+  return reviewMixedInitialReadback({subject:c.claims.sub,account:i.account,intent:i,
+   readHead:account=>result("SELECT bfit_account.customer_mixed_history_head($1::uuid) AS result",[account]),
+   readSnapshot:(account,revision,digest)=>result("SELECT bfit_account.customer_mixed_history_snapshot($1::uuid,$2,$3) AS result",[account,revision,digest])
+  });
+ }};
 }
 async function writer(c,reviewExact){
  need(exact(c,["claims","review"])&&claimsOk(c.claims));
@@ -123,8 +150,8 @@ async function deletionWorkerRecord(c,verifyExact){
  need(typeof verifyExact==="function"&&await verifyExact(JSON.stringify(binding))===true);
  return {sql:"SELECT bfit_account.customer_record_verified_revocation($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8) AS result",args:[c.jobId,c.account,c.subject,c.identityRevision,c.consentRevision,c.epoch,c.reviewDigest,true],ok:v=>typeof v==="boolean"};
 }
-export function createCustomerEdgeTransactions({enabled=false,connectLane,partitionExportEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
- if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
+export function createCustomerEdgeTransactions({enabled=false,connectLane,partitionExportEnabled=false,mixedInitialReadEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
+ if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
   let db,begun=false,committed=false;
@@ -159,5 +186,5 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,partit
    if(db){if(begun&&!committed)try{await db.query("ROLLBACK",[]);}catch{}try{await db.close();}catch{}}
   }
  }
- return Object.freeze({control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt),history:c=>run("history",c,history),writer:(c,reviewExact)=>run("writer",c,v=>writer(v,reviewExact)),partitionExportContext:c=>partitionExportEnabled===true?run("history",c,partitionExportContext):Promise.resolve(HOLD()),partitionExportRead:c=>partitionExportEnabled===true?run("history",c,partitionExportRead):Promise.resolve(HOLD()),reviewedDeletion:(c,reviewExact)=>reviewedDeletionEnabled===true?run("deletion",c,v=>reviewedDeletion(v,reviewExact)):Promise.resolve(HOLD()),reviewedDeletionJob:(c,reviewExact)=>deletionJobEnabled===true?run("deletionJob",c,v=>reviewedDeletionJob(v,reviewExact)):Promise.resolve(HOLD()),deletionWorkerRead:c=>deletionWorkerEnabled===true?run("deletionWorker",c,deletionWorkerRead):Promise.resolve(HOLD()),deletionWorkerRecord:(c,verifyExact)=>deletionWorkerEnabled===true?run("deletionWorker",c,v=>deletionWorkerRecord(v,verifyExact)):Promise.resolve(HOLD())});
+ return Object.freeze({control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt),history:c=>run("history",c,history),mixedInitialReceipt:c=>mixedInitialReadEnabled===true?run("receipt",c,mixedInitialReceipt):Promise.resolve(HOLD()),mixedInitialHistory:c=>mixedInitialReadEnabled===true?run("history",c,mixedInitialHistory):Promise.resolve(HOLD()),writer:(c,reviewExact)=>run("writer",c,v=>writer(v,reviewExact)),partitionExportContext:c=>partitionExportEnabled===true?run("history",c,partitionExportContext):Promise.resolve(HOLD()),partitionExportRead:c=>partitionExportEnabled===true?run("history",c,partitionExportRead):Promise.resolve(HOLD()),reviewedDeletion:(c,reviewExact)=>reviewedDeletionEnabled===true?run("deletion",c,v=>reviewedDeletion(v,reviewExact)):Promise.resolve(HOLD()),reviewedDeletionJob:(c,reviewExact)=>deletionJobEnabled===true?run("deletionJob",c,v=>reviewedDeletionJob(v,reviewExact)):Promise.resolve(HOLD()),deletionWorkerRead:c=>deletionWorkerEnabled===true?run("deletionWorker",c,deletionWorkerRead):Promise.resolve(HOLD()),deletionWorkerRecord:(c,verifyExact)=>deletionWorkerEnabled===true?run("deletionWorker",c,v=>deletionWorkerRecord(v,verifyExact)):Promise.resolve(HOLD())});
 }
