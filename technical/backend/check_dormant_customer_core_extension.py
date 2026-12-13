@@ -20,6 +20,23 @@ def check_trial(db):
     db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(session,subject))
     db.execute("INSERT INTO bfit_account.identity(account_id,auth_subject) VALUES (%s,%s),(%s,%s)",(aid,A,foreign,subject))
     db.execute("INSERT INTO bfit_training_candidate.consent(account_id,enabled,revision,epoch) VALUES (%s,false,0,1),(%s,false,0,1)",(aid,foreign))
+
+    # Rehearse creation of a fresh disposable mapping without opening either
+    # gate or creating a provider user. An existing account cannot be reused.
+    bootstrap=runpy.run_path(str(ROOT.parents[1]/"restricted-trial-initialize-review.py"))
+    fresh,empty=map(str,(uuid4(),uuid4()))
+    with db.transaction(force_rollback=True):
+        db.execute("INSERT INTO auth.users VALUES (%s,'fresh-trial-fixture@example.invalid','authenticated',now(),false,NULL,NULL)",(fresh,))
+        assert bootstrap["initialize"](db,fresh,"fresh-trial-fixture@example.invalid",empty,"a"*64)
+        assert one(db,"SELECT NOT enabled AND NOT owner_pilot_enabled AND NOT restricted_trial_enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
+        from psycopg.errors import RaiseException
+        try:
+            with db.transaction():
+                db.execute("SELECT pg_temp.bfit_initialize_empty_trial(%s::uuid,%s,%s::uuid,%s)",(fresh,"fresh-trial-fixture@example.invalid",str(uuid4()),"a"*64))
+            raise AssertionError("existing identity accepted")
+        except RaiseException:pass
+    assert one(db,"SELECT NOT EXISTS(SELECT 1 FROM bfit_account.identity WHERE account_id=%s::uuid) AS result",(empty,))
+    print("BFIT_DISPOSABLE_TRIAL_INITIALIZATION_ROLLBACK_PASS; fresh mapping only, existing identity denied, all gates off, no provider access")
     def invoke(lane,statement,args=(),who=A,sid=S,approval="a"*64):
         t=one(db,"SELECT floor(extract(epoch FROM clock_timestamp()))::bigint AS result")
         claims=dict(sub=who,session_id=sid,iss="https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud="authenticated",role="authenticated",is_anonymous=False,iat=t-1,exp=t+240)
