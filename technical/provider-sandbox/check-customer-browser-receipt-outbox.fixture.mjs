@@ -145,6 +145,35 @@ try{
  assert.equal(await tab.evaluate(()=>q.read()),null);assert.equal(await peer.evaluate(()=>q.read()),null);
  console.log("BFIT_RECEIPT_EVIDENCE_RACE_PASS; captured receipt, intent and readback; stale tab cannot clear replacement; separate contexts preserved");
  console.log("BFIT_BROWSER_RECEIPT_OUTBOX_PASS; real IndexedDB, offline page reopen, separate contexts, exact receipt and readback, no write transport, "+(evidence?"recorded disposable PostgreSQL receipt and head":"synthetic receipt")+"; live authenticated browser transport not qualified");
+ // Exercise mixed initial intent in the existing single account slot, without
+ // enabling a network route or using any real account data.
+ const mixed={operation:"mixed-initial-receipt",account:scope.account,request:"66666666-6666-4666-8666-666666666666",sourceDigest:"e".repeat(64),nextDigest:intent.nextDigest};
+ const mixedReceipt={status:"receipt-verified",...mixed,revision:1,digest:mixed.nextDigest,releaseAdmission:false};
+ delete mixedReceipt.nextDigest;
+ const mixedHead={...scope,operation:mixed.operation,request:mixed.request,sourceDigest:mixed.sourceDigest,revision:1,digest:mixed.nextDigest};
+ await p.evaluate(i=>q.reserveNew(i),mixed);
+ await p.reload();await setup(p);
+ assert.deepEqual(await p.evaluate(()=>q.read()),{intent:mixed,receipt:null});
+ assert.deepEqual(await tab.evaluate(()=>q.read()),{intent:mixed,receipt:null});
+ assert.equal(await peer.evaluate(()=>q.read()),null);
+ const mixedDenials=await p.evaluate(async ({scope,mixed,intent,mixedReceipt})=>{
+  const denied=async action=>{try{await action();return false;}catch{return true;}};
+  let calls=0;
+  const m=await import("/module.mjs");
+  const nativeRecovery=await recover({outbox:q,scope,readScope:async()=>scope,fetcher:async()=>{calls++;throw Error("unexpected request");}});
+  return {nativeRecovery,calls,otherIntent:await denied(()=>q.reserveNew(intent)),unboundReceipt:await denied(()=>q.accept(mixed,{status:"receipt-verified",revision:1,digest:mixed.nextDigest,releaseAdmission:false})),wrongSource:await denied(()=>q.accept(mixed,{...mixedReceipt,sourceDigest:"f".repeat(64)})),wrongRequest:await denied(()=>q.accept(mixed,{...mixedReceipt,request:crypto.randomUUID()}))};
+ },{scope,mixed,intent,mixedReceipt});
+ assert.deepEqual(mixedDenials,{nativeRecovery:{status:"review-required"},calls:0,otherIntent:true,unboundReceipt:true,wrongSource:true,wrongRequest:true});
+ await tab.evaluate(({i,r})=>q.accept(i,r),{i:mixed,r:mixedReceipt});
+ assert.deepEqual(await p.evaluate(()=>q.read()),{intent:mixed,receipt:mixedReceipt});
+ const retireDenials=await p.evaluate(async ({scope,mixed,mixedHead})=>{
+  const denied=async h=>{try{await q.retire(mixed,h);return false;}catch{return true;}};
+  return [await denied({...scope,revision:1,digest:mixed.nextDigest}),await denied({...mixedHead,sourceDigest:"f".repeat(64)}),await denied({...mixedHead,revision:2})];
+ },{scope,mixed,mixedHead});
+ assert.deepEqual(retireDenials,[true,true,true]);
+ await p.evaluate(({i,h})=>q.retire(i,h),{i:mixed,h:mixedHead});
+ assert.equal(await tab.evaluate(()=>q.read()),null);
+ console.log("BFIT_MIXED_INITIAL_OUTBOX_PASS; persistent account slot; native transport held; bound mixed proof required; synthetic storage only");
  // Simulate a confirmed write that commits but loses its response. Two
  // tabs compete for the same intent; exactly one may issue a mutation.
  const request={...intent,operation:"increment",identityRevision:2,consentRevision:1,epoch:2,sourceRevision:3,explicit:true,source:"{}",confirmation:"fictional-ephemeral-grant"};
