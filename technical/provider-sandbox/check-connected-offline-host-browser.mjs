@@ -1,4 +1,4 @@
-// Private transport integration rehearsal only. No provider, SQL, host deployment,
+// Private transport integration rehearsal only. Optional disposable SQL runtime. No live provider, deployment,
 // account cache, or real device. Reuse the exact sealed account transport, Worker
 // and receiver, and the pinned offline reducer and sync driver.
 import assert from "node:assert/strict";
@@ -13,7 +13,8 @@ import {chromium} from "playwright";
 import {resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 assert.equal(process.env.CI,"true");
-const [hostRoot,runtimeRoot]=process.argv.slice(2).map(p=>resolve(p));
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await exerciseBrowser(...process.argv.slice(2).map(p=>resolve(p)));
+export async function exerciseBrowser(hostRoot,runtimeRoot,sql){
 const pin=JSON.parse(readFileSync("technical/backend/advanced-workout-runtime-manifest.json","utf8"));
 assert.equal(pin.sourceCommit,"35793e5feb085106e4875ae6acee93d96a650d5e");assert.equal(pin.productionAdmission,false);
 const checked=new Set();
@@ -35,7 +36,7 @@ const {createAccountJournalTransport}=await load(hostRoot,"assets/technical/prov
 const {createRestrictedHost}=await load(hostRoot,"worker/restricted-host-review.mjs");
 const {createCustomerProxyReceiver}=await load(runtimeRoot,"technical/provider-sandbox/customer-proxy-receiver.mjs");
 const origin="https://bfit-connected-qa.trainwithbfit.workers.dev",edge="https://plymigufepnnlzgybpuh.supabase.co/functions/v1/bfit-connected-restricted-qa";
-const account="22222222-2222-4222-8222-222222222222",subject="11111111-1111-4111-8111-111111111111";
+const account=sql?.account??"22222222-2222-4222-8222-222222222222",subject=sql?.subject??"11111111-1111-4111-8111-111111111111";
 const scope={subject,account},hash=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex");
 const workspace={tenant:"fixture-bfit-personal",subject:"fixture-"+hash(["bfit-workspace-scope-v1",account,0]).slice(0,48),epoch:1};
 const date="2027-09-03",commands=[];
@@ -51,7 +52,7 @@ const rows=[
  {exercise:"fixture-run",quality:"conditioning",setup:{surface:"fixture-track",effortReference:"perceived-effort",recovery:"walk",finalRecovery:false}}
 ];assert.equal(lines.length,rows.length);
 seed("assign-day",{date,confirmed:true,rows:rows.map((r,i)=>({...r,draftLineId:lines[i].id,role:"develop",basis:"total",confirmed:true}))});
-const start=commands.length,secret="a".repeat(64),session="b".repeat(64);
+const start=commands.length,secret="a".repeat(64),session=sql?.cookie??"b".repeat(64);
 let connected=true,admitted=true,lose=false,grants=0,writes=0,requests=0,confirmation=null,identityRevision=1,consentRevision=1;
 const state=()=>({account,revision:1,digest:"c".repeat(64),identityRevision,consentRevision,epoch:1,version:commands.length,journalDigest:hash([workspace,commands]),commands:structuredClone(commands)});
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"content-type":"application/json","cache-control":"private, no-store"}});
@@ -82,7 +83,9 @@ const runtime=async req=>{
  throw Error("unexpected operation");
 };
 const receiver=createCustomerProxyReceiver({enabled:true,secret,runtime});
-const worker=createRestrictedHost((u,o)=>{assert.equal(u,edge);return receiver(new Request(u,{...o,...o.body?{duplex:"half"}:{}}));});
+if(sql)await sql.seed(commands);
+const worker=createRestrictedHost((u,o)=>{assert.equal(u,edge);if(sql)return sql.edge(new Request(u,{...o,...o.body?{duplex:"half"}:{}}));
+ return receiver(new Request(u,{...o,...o.body?{duplex:"half"}:{}}));});
 const env={BFIT_RESTRICTED_HOST_PREVIEW:"enabled",BFIT_CONNECTED_PROXY:"enabled",BFIT_PROXY_SECRET:secret,BFIT_CUSTOMER_PUBLISHABLE_KEY:"sb_publishable_fixture-only",ASSETS:{fetch:async()=>{throw Error("unexpected asset");}}};
 
 const host=new URL(origin).hostname,assetRoot=resolve(hostRoot,"assets"),dir=mkdtempSync(join(tmpdir(),"bfit-connected-offline-host-"));
@@ -94,12 +97,25 @@ env.ASSETS={fetch:async req=>{try{
  const u=new URL(req.url);assert.equal(u.origin,origin);assert(!u.search);const p=resolve(assetRoot,"."+u.pathname);assert(p.startsWith(assetRoot+sep));
  return new Response(readFileSync(p),{headers:{"content-type":types[extname(p)]??"application/octet-stream","cache-control":"no-store","x-content-type-options":"nosniff"}});
 }catch{return new Response("Not found",{status:404});}}};
+let failedAsset=null,failUpdate=false,interrupted=0;
 const server=createServer({key:readFileSync(key),cert:readFileSync(cert)},async(req,res)=>{try{
  assert.equal(req.headers.host,host);
  if(!(req.headers.cookie??"").includes("CF_Authorization=fictional-access")){res.writeHead(403,{"cache-control":"no-store"});return res.end();}
+ if((failUpdate&&req.url==="/bfit/app/install-worker.js")||req.url===failedAsset){
+  interrupted++;res.writeHead(503,{"cache-control":"no-store"});return res.end();
+ }
  const chunks=[];for await(const b of req)chunks.push(b);
  const request=new Request(origin+req.url,{method:req.method,headers:req.headers,...req.method==="POST"?{body:Buffer.concat(chunks)}:{}});
- const response=await worker.fetch(request,env);
+ const body=sql&&req.url==="/bfit/api/customer-service"?await request.clone().json():null;
+ let response=await worker.fetch(request,env);
+ if(body&&response.status===200){
+  const result=await response.clone().json();
+  if(result.status==="confirmation-ready")grants++;
+  if(result.status==="journal-committed"){
+   writes++;commands.push(...body.commands);
+   if(lose){lose=false;response=json({status:"review-required",releaseAdmission:false},503);}
+  }
+ }
  res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
 }catch(e){errors.push(String(e));res.writeHead(500);res.end();}});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
@@ -126,7 +142,7 @@ try{
  await click("Prepare offline opening");await msg("Offline opening prepared on this browser.");
  const workerProof=await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration(location.href);return {scope:r?.scope,active:r?.active?.state,script:navigator.serviceWorker.controller?.scriptURL};});
  assert.deepEqual(workerProof,{scope:base+"downloaded-workout/",active:"activated",script:base+"downloaded-workout/worker.js"});
- console.log("BFIT_NESTED_WORKER_READY_PASS; exact nested controller active before disconnect");
+ if(!sql)console.log("BFIT_NESTED_WORKER_READY_PASS; exact nested controller active before disconnect");
  await ctx.close();ctx=null;
  await launch(true);const response=await p.goto(shellURL);assert.equal(response.status(),200);
  await click("Open saved workout on this device");await p.getByRole("heading",{name:"Downloaded training day — offline logging"}).waitFor();
@@ -142,9 +158,36 @@ try{
  assert.equal(new Set(pending.map(c=>c.id)).size,7);
  assert.equal(writes,0);
  await ctx.close();ctx=null;await launch();
+ if(sql){
+  await p.goto(base+"install/download.html");
+  const status=p.getByRole("status");
+  await status.filter({hasText:"Saved download verified."}).waitFor();
+  const active=()=>p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration(location.href);return [r.active.scriptURL,r.active.state,!!r.waiting];});
+  const prior=await active();
+  failUpdate=true;await click("Check for an update");
+  await status.filter({hasText:"Download could not be confirmed"}).waitFor();
+  failUpdate=false;assert(interrupted>0);assert.deepEqual(await active(),prior);
+  // Lose one static cache entry only. Neither database is touched.
+  failedAsset=await p.evaluate(async()=>{
+   const name=(await caches.keys()).find(n=>n.startsWith("bfit-mobile-training-v1-"));
+   const c=await caches.open(name),url=new URL("icon-180.png",location.href);
+   if(!await c.delete(url.href))throw Error("Missing guest icon");
+   return url.pathname;
+  });
+  const attempts=interrupted;
+  await click("Repair downloaded files");await status.filter({hasText:"Download could not be confirmed"}).waitFor();
+  assert(interrupted>attempts);failedAsset=null;
+  await click("Repair downloaded files");await status.filter({hasText:"Saved download verified."}).waitFor();
+  assert.deepEqual(await active(),prior);
+  await ctx.close();ctx=null;await launch(true);await p.goto(shellURL);
+  await click("Open saved workout on this device");
+  const restored=await p.evaluate(async()=>{const m=await import("./technical/provider-sandbox/account-complex-offline-store.generated.mjs");const q=await m.discoverAccountComplexOffline();return (await m.createAccountComplexOfflineStore(q.scope).read()).package.entries.map(e=>e.command);});
+  assert.deepEqual(restored,pending);assert.equal(writes,0);
+  await ctx.close();ctx=null;await launch();
+ }
  await p.goto(accountURL);await p.locator("[data-connected-training]").waitFor({state:"visible"});
  // Changed consent must hold before sealing or granting.
- consentRevision++;await click("Review and synchronize downloaded workout");await msg("We couldn’t verify your account records. Keep your local copy and check again before saving.");assert.equal(writes,0);assert.equal(grants,0);consentRevision--;
+ if(sql)sql.admit(false);else consentRevision++;await click("Review and synchronize downloaded workout");await msg("We couldn’t verify your account records. Keep your local copy and check again before saving.");assert.equal(writes,0);assert.equal(grants,0);if(sql)sql.admit(true);else consentRevision--;
  lose=true;await click("Review and synchronize downloaded workout");await msg("Workout needs review. Pending entries remain on this device.");assert.equal(writes,1);
  await ctx.close();ctx=null;await launch();await p.goto(accountURL);await p.locator("[data-connected-training]").waitFor({state:"visible"});
  await click("Review and synchronize downloaded workout");await msg("Downloaded workout synchronized.");
@@ -154,5 +197,8 @@ try{
  assert(keys.names.some(n=>n.startsWith("bfit-mobile-training-v1-"))&&keys.names.some(n=>n.startsWith("bfit-account-downloaded-shell-")));
  assert(!keys.urls.some(p=>p==="/bfit/app/app/account.html"||p.startsWith("/bfit/api/")));
  assert.deepEqual(errors,[]);
+ if(sql)return commands;
  console.log("BFIT_CONNECTED_OFFLINE_HOST_BROWSER_PASS; exact assembled host, synthetic authenticated proxy/receiver, existing guest and nested shell coexist, offline three-session original disk, changed consent held, lost response exact recovery, seven unique writes and verified clear");
 }finally{if(ctx)await ctx.close();await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});}
+
+}

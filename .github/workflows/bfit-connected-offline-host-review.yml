@@ -18,11 +18,32 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 16
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Distinguish fixture-only updates from application changes
+        id: source
+        run: |
+          if git cat-file -e 889c3dc479a8e7795f9f2d0ae9aaf9c6686a3f73^{commit} && git diff --quiet 889c3dc479a8e7795f9f2d0ae9aaf9c6686a3f73 HEAD -- . ':!.github/workflows/bfit-seal-connected-offline-review.yml' ':!technical/provider-sandbox/check-connected-offline-host-browser.mjs' ':!.github/workflows/bfit-connected-offline-host-review.yml' ':!.github/workflows/bfit-sealed-restricted-runtime-sql.yml' ':!technical/backend/check_dormant_customer_core_extension.py' ':!technical/backend/check_sealed_restricted_runtime_sql.py' ':!technical/provider-sandbox/check-sealed-restricted-runtime-sql.mjs'; then
+            echo "sealed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify existing sealed pair for fixture-only change
+        if: steps.source.outputs.sealed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh run download 49160973506 --repo vtrackstar/bfit --name bfit-private-connected-offline-sealed-review --dir sealed
+          cd sealed
+          echo '913ab58b83f2235b9e1ef382684568be4a8441eebce62fb8be5e037eb2d56924  qualified-private-host.zip' | sha256sum -c -
+          echo '77a0c6775af5a8aa728b80c238b919a569b166c02cdf49ca2331c91f94218576  qualified-runtime.zip' | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/connected-offline"
+          unzip -q qualified-private-host.zip -d "$RUNNER_TEMP/connected-offline/host"
+          unzip -q qualified-runtime.zip -d "$RUNNER_TEMP/connected-offline/runtime"
       - name: Retrieve exact prior host and assemble private derivative
+        if: steps.source.outputs.sealed != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

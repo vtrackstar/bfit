@@ -68,6 +68,23 @@ const read=async()=>{
 const {commands:empty,status,releaseAdmission,...base}=await read();
 assert.deepEqual(empty,[]);assert.equal(base.version,0);assert.equal(releaseAdmission,false);
 const sha=s=>createHash("sha256").update(s).digest("hex");
+let verifiedCommands;
+if(cfg.browserCase){
+ const {exerciseBrowser}=await import("./check-connected-offline-host-browser.mjs");
+ verifiedCommands=await exerciseBrowser(resolve(root,"host"),resolve(root,"runtime"),{
+  subject,account,cookie,admit:value=>{admitted=value;},edge:req=>runtime(req),
+  seed:async commands=>{
+   assert.equal(commands.length,4);
+   const payload={operation:"journal-append",...base,explicitTraining:true,commands};
+   const grant=await post({operation:"confirm-training",payload});assert.equal(grant.status,200);
+   const response=await post({...payload,confirmation:(await grant.json()).confirmation});
+   assert.equal(response.status,200);assert.equal((await response.json()).version,4);
+   assert.deepEqual((await read()).commands,commands);
+  }
+ });
+ const fresh=await read();
+ assert.equal(fresh.version,11);assert.deepEqual(fresh.commands,verifiedCommands);
+}else{
 // Same reviewed exercise and assignment as the two-disk Deno qualification.
 const date="2027-09-01",commands=[];
 const log=(type,values)=>commands.push({id:"fixture-command-"+(commands.length+1),epoch:1,expectedVersion:commands.length,type,...values});
@@ -108,5 +125,7 @@ assert.equal(current.version,6);assert.deepEqual(current.commands,commands);
 assert.equal(current.journalDigest,sha(JSON.stringify([scope,commands])));
 const archive=await restarted.exportJournal({explicit:true});
 assert.deepEqual(archive.commands,commands);assert.equal(archive.journalDigest,current.journalDigest);
+verifiedCommands=commands;
+}
 admitted=false;assert.notEqual((await post({operation:"journal-read",account,explicitTraining:true})).status,200);
-process.stdout.write(JSON.stringify({kind:"done",commands,marker:"BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS",identityRevision:enabled.identityRevision,consentRevision:enabled.consentRevision,epoch:enabled.epoch})+"\n");
+process.stdout.write(JSON.stringify({kind:"done",commands:verifiedCommands,marker:"BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS",identityRevision:enabled.identityRevision,consentRevision:enabled.consentRevision,epoch:enabled.epoch})+"\n");

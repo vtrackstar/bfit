@@ -9,12 +9,12 @@ from pathlib import Path
 from psycopg import sql
 from .check_current_mixed_initial_sql import one
 LANES={"control":"bfit_customer_control_login","writer":"bfit_customer_native_write_login","history":"bfit_customer_history_login","receipt":"bfit_customer_receipt_login","state":"bfit_customer_state_login"}
-def exercise(db,account,subject,session,invoke):
+def exercise(db,account,subject,session,invoke,*,browser_case=False):
     from uuid import uuid4
     assert os.environ.get("CI")=="true" and os.environ.get("GITHUB_ACTIONS")=="true"
     assert os.environ.get("BFIT_SYNTHETIC_DSN")=="postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic"
     assert one(db,"SELECT current_database()='bfit_synthetic' AND session_user='bfit_fixture' AS result")
-    root=Path(os.environ["RUNNER_TEMP"])/"sealed-runtime-sql"
+    root=Path(os.environ["RUNNER_TEMP"])/("sealed-browser-sql" if browser_case else "sealed-runtime-sql")
     root.mkdir()
     src=Path(os.environ["RUNNER_TEMP"])/"sealed-connected-review"
     for filename,dirname,digest,count in (
@@ -56,10 +56,10 @@ def exercise(db,account,subject,session,invoke):
         db.execute("CREATE ROLE bfit_customer_state_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION")
         db.execute("GRANT bfit_customer_state_gateway TO bfit_customer_state_login WITH INHERIT FALSE, SET TRUE")
         db.execute("SELECT set_config('request.jwt.claims','',true)")
-        proc=subprocess.Popen(["node",str(Path(__file__).resolve().parents[1]/"provider-sandbox/check-sealed-restricted-runtime-sql.mjs")],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,bufsize=1,env={"CI":"true","PATH":os.environ["PATH"]})
+        proc=subprocess.Popen(["node",str(Path(__file__).resolve().parents[1]/"provider-sandbox/check-sealed-restricted-runtime-sql.mjs")],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,bufsize=1,env={"CI":"true","PATH":os.environ["PATH"],"HOME":os.environ["HOME"]})
         def reply(v):
             proc.stdin.write(json.dumps(v,separators=(",",":"))+"\n");proc.stdin.flush()
-        reply(dict(root=str(root),account=account,subject=subject,session=session,server=server,browser=browser,head=head))
+        reply(dict(root=str(root),account=account,subject=subject,session=session,server=server,browser=browser,browserCase=browser_case,head=head))
         current=None;tx=None;done=None;queries=0;failures=[];last_kind=None;last_lane=None
         try:
             for line in proc.stdout:
@@ -77,7 +77,7 @@ def exercise(db,account,subject,session,invoke):
                         assert current is not None
                         statement=request["statement"];args=request["args"]
                         assert isinstance(statement,str) and len(statement)<4096 and isinstance(args,list) and len(args)<20
-                        queries+=1;assert queries<12000
+                        queries+=1;assert queries<(35000 if browser_case else 12000)
                         if statement=="BEGIN":
                             assert tx is None
                             tx=db.transaction();tx.__enter__()
@@ -116,13 +116,13 @@ def exercise(db,account,subject,session,invoke):
             err=proc.stderr.read()
             if code!=0 or done is None:
                 # No raw exception text, SQL, parameters or credentials in logs.
-                locations=re.findall(r"check-sealed-restricted-runtime-sql[.]mjs:(\d+):(\d+)",err)
+                locations=re.findall(r"check-(sealed-restricted-runtime-sql|connected-offline-host-browser)[.]mjs:(\d+):(\d+)",err)
                 categories=re.findall(r"\b(?:AssertionError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND|SyntaxError|RangeError)\b",err)
                 raise AssertionError(("sealed runtime fixture",code,locations[:4],categories[:4],queries,last_lane,last_kind,failures[:8]))
             assert done["marker"]=="BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS"
             assert current is None and tx is None and not failures
             saved=db.execute("SELECT version,command_raw,mixed_revision,mixed_digest FROM bfit_training_candidate.customer_journal WHERE account_id=%s ORDER BY version",(account,)).fetchall()
-            assert len(saved)==len(done["commands"])==6
+            assert len(saved)==len(done["commands"])==(11 if browser_case else 6)
             for v,row in enumerate(saved,1):
                 assert row["version"]==v and row["mixed_revision"]==2 and row["mixed_digest"]==head
                 assert row["command_raw"]==encode(done["commands"][v-1])
@@ -139,5 +139,8 @@ def exercise(db,account,subject,session,invoke):
     assert one(db,"SELECT jsonb_build_array(i.revision,c.revision,c.epoch) AS result FROM bfit_account.identity i JOIN bfit_training_candidate.consent c USING(account_id) WHERE account_id=%s",(account,))==initial
     assert one(db,"SELECT count(*)=0 AS result FROM bfit_customer_state.credential WHERE account=%s",(account,))
     assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
+    if browser_case:
+        print("BFIT_SEALED_BROWSER_JOURNAL_PG_PASS; exact sealed Worker and runtime, Chromium offline restart, interrupted update and repair, admission hold, lost response, seven new commands on original mixed head, PG17 verified rollback")
+        return
     print("BFIT_EXACT_RESTRICTED_JOURNAL_SQL_PASS; sealed host and runtime, six ordered commands on mixed revision two, replay without duplicate, independently verified SQL binding and rollback")
     print("BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS; exact archived Worker/runtime and client; actual PG17 scope, encrypted state and control confirmations, wrong digest and revoked admission held; savepoint adapter and synthetic provider; all fixture changes rolled back")

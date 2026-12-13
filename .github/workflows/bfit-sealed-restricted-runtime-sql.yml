@@ -31,6 +31,7 @@ jobs:
       BFIT_SYNTHETIC_DSN: postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic
       BFIT_NATIVE_DURABLE_REHEARSAL: '1'
       BFIT_COMBINED_DURABLE_HTTP: '1'
+      BFIT_SEALED_BROWSER_SQL: '1'
       BFIT_EXACT_RESTRICTED_RUNTIME_SQL_REVIEW: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -48,5 +49,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 49160973506 --repo vtrackstar/bfit --name bfit-private-connected-offline-sealed-review --dir "$RUNNER_TEMP/sealed-connected-review"
+      - name: Install locked Chromium test dependencies
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
       - name: Rehearse exact runtime against rollback-only database
         run: python -m technical.backend.check_dormant_customer_core_extension
