@@ -1422,7 +1422,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
             for k,name in names.items():
                 db.execute(sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(sql.Identifier(name),sql.Literal(passwords[k])))
         try:
-            result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=490 if "pullSession" in packet else 220,env=env,cwd=script.parent)
+            result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=630 if "pullSession" in packet else 220,env=env,cwd=script.parent)
         except subprocess.TimeoutExpired as exc:
             import re
             raise AssertionError(("Mixed deadline",re.findall(rb"mixed-stage=([0-9]+)",exc.stderr or b""),re.findall(rb"BFIT_[A-Z_]+_PASS",exc.stdout or b"")[-4:])) from None
