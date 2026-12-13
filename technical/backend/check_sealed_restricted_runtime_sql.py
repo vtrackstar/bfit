@@ -41,12 +41,13 @@ def exercise(db,account,subject,session,invoke,*,browser_case=False):
         before=rows([])
         after=rows([dict(id="fixture-breakfast",date="2027-09-01",meal="Breakfast",item=dict(kind="note",text="Banana",portionNote="one"))])
         prior,head=digest(before),digest(after)
-        first=invoke("writer","SELECT bfit_account.customer_link_reviewed_mixed_initial(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s) AS result",
-                     (account,str(uuid4()),*initial,digest("fixture-source-1"),before,prior,True,True))
-        assert first==dict(status="committed",revision=1,digest=prior,releaseAdmission=False),"mixed origin"
-        second=invoke("writer","SELECT bfit_account.customer_append_reviewed_mixed_diary(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result",
-                      (account,str(uuid4()),*initial,1,prior,before,after,digest("fixture-source-2"),head,True,True))
-        assert second==dict(status="committed",revision=2,digest=head,releaseAdmission=False),"mixed diary"
+        if not browser_case:
+            first=invoke("writer","SELECT bfit_account.customer_link_reviewed_mixed_initial(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s) AS result",
+                         (account,str(uuid4()),*initial,digest("fixture-source-1"),before,prior,True,True))
+            assert first==dict(status="committed",revision=1,digest=prior,releaseAdmission=False),"mixed origin"
+            second=invoke("writer","SELECT bfit_account.customer_append_reviewed_mixed_diary(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result",
+                          (account,str(uuid4()),*initial,1,prior,before,after,digest("fixture-source-2"),head,True,True))
+            assert second==dict(status="committed",revision=2,digest=head,releaseAdmission=False),"mixed diary"
         def replay_path(package):
             paths=list((root/package).rglob("durable-workspace-replay.fixture.mjs"))
             assert len(paths)==1,(package,len(paths))
@@ -118,9 +119,12 @@ def exercise(db,account,subject,session,invoke,*,browser_case=False):
                 # No raw exception text, SQL, parameters or credentials in logs.
                 locations=re.findall(r"check-(sealed-restricted-runtime-sql|connected-offline-host-browser)[.]mjs:(\d+):(\d+)",err)
                 categories=re.findall(r"\b(?:AssertionError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND|SyntaxError|RangeError)\b",err)
-                raise AssertionError(("sealed runtime fixture",code,locations[:4],categories[:4],queries,last_lane,last_kind,failures[:8]))
+                raise AssertionError(("sealed runtime fixture",code,locations[:4],categories[:4],re.findall(r"mixed-check=([a-z-]+-[0-9]{3})",err)[-6:],queries,last_lane,last_kind,failures[:8]))
             assert done["marker"]=="BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS"
             assert current is None and tx is None and not failures
+            if browser_case:
+                head=one(db,"SELECT digest AS result FROM bfit_training_candidate.head WHERE account_id=%s AND revision=2",(account,))
+                assert head==done["head"] and one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
             saved=db.execute("SELECT version,command_raw,mixed_revision,mixed_digest FROM bfit_training_candidate.customer_journal WHERE account_id=%s ORDER BY version",(account,)).fetchall()
             assert len(saved)==len(done["commands"])==(11 if browser_case else 6)
             for v,row in enumerate(saved,1):
@@ -140,7 +144,7 @@ def exercise(db,account,subject,session,invoke,*,browser_case=False):
     assert one(db,"SELECT count(*)=0 AS result FROM bfit_customer_state.credential WHERE account=%s",(account,))
     assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
     if browser_case:
-        print("BFIT_SEALED_BROWSER_JOURNAL_PG_PASS; exact sealed Worker and runtime, Chromium offline restart, interrupted update and repair, admission hold, lost response, seven new commands on original mixed head, PG17 verified rollback")
+        print("BFIT_SEALED_BROWSER_JOURNAL_PG_PASS; exact sealed Worker and runtime, Chromium offline restart, interrupted update and repair, admission hold, lost response, real guest cancellation, initial link and diary increment, seven new commands on original mixed head, PG17 verified rollback")
         return
     print("BFIT_EXACT_RESTRICTED_JOURNAL_SQL_PASS; sealed host and runtime, six ordered commands on mixed revision two, replay without duplicate, independently verified SQL binding and rollback")
     print("BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS; exact archived Worker/runtime and client; actual PG17 scope, encrypted state and control confirmations, wrong digest and revoked admission held; savepoint adapter and synthetic provider; all fixture changes rolled back")

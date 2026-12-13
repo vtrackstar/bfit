@@ -33,6 +33,13 @@ const never=async()=>{throw Error("not part of control-only rehearsal");};
 const options={enabled:true,scope:{subject,account,email:"fixture-customer@example.invalid",disposable:true},admitTrial:async()=>admitted,trialApprovalDigest:"a".repeat(64),secret,connectLane,key,flowKey,publishableKey:"sb_publishable_fixture-only",fetcher:async(url,o)=>{
  assert.equal(url,claims.iss+"/user");assert.equal(o.headers.authorization,authorization);providerCalls++;return Response.json({id:subject,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"});
 },createRequestSnapshotReview:never,validateNutritionRow:never,transition:never,replayStrength:never,replayWorkspace:serverReplay};
+if(cfg.browserCase){
+ const {createRequestSnapshotReview}=await get("runtime/server-review/native/review.mjs");
+ const {validateNutritionRow}=await get("runtime/server-review/guest/nutrition/nutrition-authority-bridge.mjs");
+ const {transition}=await get("runtime/server-review/guest/nutrition/nutrition-local-adapter.mjs");
+ const {replayStrength}=await get("runtime/server-review/replay/strength-replay.mjs");
+ Object.assign(options,{createRequestSnapshotReview,validateNutritionRow,transition,replayStrength});
+}
 let runtime=createRestrictedConnectedRuntime(options);
 const origin="https://bfit-connected-qa.trainwithbfit.workers.dev",edge="https://plymigufepnnlzgybpuh.supabase.co/functions/v1/bfit-connected-restricted-qa";
 const worker=createRestrictedHost((url,o)=>{assert.equal(url,edge);return runtime(new Request(url,{...o,...o.body?{duplex:"half"}:{}}));});
@@ -65,15 +72,20 @@ const read=async()=>{
  for(const field of ["identityRevision","consentRevision","epoch"])assert.equal(state[field],enabled[field]);
  return state;
 };
+async function emptyHead(){
 const {commands:empty,status,releaseAdmission,...base}=await read();
 assert.deepEqual(empty,[]);assert.equal(base.version,0);assert.equal(releaseAdmission,false);
+return base;
+}
 const sha=s=>createHash("sha256").update(s).digest("hex");
 let verifiedCommands;
 if(cfg.browserCase){
  const {exerciseBrowser}=await import("./check-connected-offline-host-browser.mjs");
  verifiedCommands=await exerciseBrowser(resolve(root,"host"),resolve(root,"runtime"),{
   subject,account,cookie,admit:value=>{admitted=value;},edge:req=>runtime(req),
-  seed:async commands=>{
+  seed:async (commands,digest)=>{
+   assert.match(digest,/^[a-f0-9]{64}$/);cfg.head=digest;
+   const base=await emptyHead();
    assert.equal(commands.length,4);
    const payload={operation:"journal-append",...base,explicitTraining:true,commands};
    const grant=await post({operation:"confirm-training",payload});assert.equal(grant.status,200);
@@ -85,6 +97,7 @@ if(cfg.browserCase){
  const fresh=await read();
  assert.equal(fresh.version,11);assert.deepEqual(fresh.commands,verifiedCommands);
 }else{
+const base=await emptyHead();
 // Same reviewed exercise and assignment as the two-disk Deno qualification.
 const date="2027-09-01",commands=[];
 const log=(type,values)=>commands.push({id:"fixture-command-"+(commands.length+1),epoch:1,expectedVersion:commands.length,type,...values});
@@ -128,4 +141,4 @@ assert.deepEqual(archive.commands,commands);assert.equal(archive.journalDigest,c
 verifiedCommands=commands;
 }
 admitted=false;assert.notEqual((await post({operation:"journal-read",account,explicitTraining:true})).status,200);
-process.stdout.write(JSON.stringify({kind:"done",commands:verifiedCommands,marker:"BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS",identityRevision:enabled.identityRevision,consentRevision:enabled.consentRevision,epoch:enabled.epoch})+"\n");
+process.stdout.write(JSON.stringify({kind:"done",head:cfg.head,commands:verifiedCommands,marker:"BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS",identityRevision:enabled.identityRevision,consentRevision:enabled.consentRevision,epoch:enabled.epoch})+"\n");

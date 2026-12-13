@@ -83,7 +83,7 @@ const runtime=async req=>{
  throw Error("unexpected operation");
 };
 const receiver=createCustomerProxyReceiver({enabled:true,secret,runtime});
-if(sql)await sql.seed(commands);
+const mixed=[];let mixedDigest;
 const worker=createRestrictedHost((u,o)=>{assert.equal(u,edge);if(sql)return sql.edge(new Request(u,{...o,...o.body?{duplex:"half"}:{}}));
  return receiver(new Request(u,{...o,...o.body?{duplex:"half"}:{}}));});
 const env={BFIT_RESTRICTED_HOST_PREVIEW:"enabled",BFIT_CONNECTED_PROXY:"enabled",BFIT_PROXY_SECRET:secret,BFIT_CUSTOMER_PUBLISHABLE_KEY:"sb_publishable_fixture-only",ASSETS:{fetch:async()=>{throw Error("unexpected asset");}}};
@@ -109,7 +109,11 @@ const server=createServer({key:readFileSync(key),cert:readFileSync(cert)},async(
  const request=new Request(origin+req.url,{method:req.method,headers:req.headers,...req.method==="POST"&&chunks.length?{body:Buffer.concat(chunks)}:{}});
  const body=sql&&req.url==="/bfit/api/customer-service"?await request.clone().json():null;
  let response=await worker.fetch(request,env);
- if(body&&response.status===200){
+ if(body&&body.operation!=="journal-read"&&body.operation!=="journal-append"&&body.payload?.operation!=="journal-append"){
+  mixed.push(body.operation);
+  console.error("mixed-check="+body.operation+"-"+response.status);
+  if(body.operation==="mixed-diary-add"&&response.status===200)mixedDigest=(await response.clone().json()).digest;
+ }else if(body&&response.status===200){
   const result=await response.clone().json();
   if(result.status==="confirmation-ready")grants++;
   if(result.status==="journal-committed"){
@@ -135,6 +139,78 @@ try{
  // Install the existing guest cohort first; the nested shell must coexist.
  await p.goto(base+"install/download.html");
  await click("Download training");await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor({timeout:90000});
+ let guestSnapshot;
+ const guest=()=>p.evaluate(async()=>{
+  const x=await (await import("/bfit/app/runtime/common-transaction.fixture.mjs")).inspectFixture(indexedDB);
+  if(x.status!=="ready")throw Error("guest unavailable");
+  return x.snapshot;
+ });
+ if(sql){
+  const note="Disposable guest workout";
+  await p.goto(base+"app/index.html#today");
+  await p.getByRole("checkbox",{name:/starting fresh/i}).check();
+  await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
+  await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
+  await p.goto(base+"guides/build-your-glutes/index.html");
+  const idle=()=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
+  await idle();await p.locator("#week").selectOption("4");await idle();await p.locator("#day").selectOption("B");await idle();
+  await ctx.setOffline(true);
+  assert.equal(await p.evaluate(()=>navigator.onLine),false);
+  await p.locator("#note").fill(note);await p.locator("#note").blur();await idle();
+  await ctx.setOffline(false);
+  await p.goto(base+"nutrition/full-session-preview.html");
+  const diary=p.frameLocator("#diary-frame");
+  await diary.locator("#mode").selectOption("search");await diary.locator("#query").fill("banana");
+  await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+  await ctx.setOffline(true);
+  await diary.locator("#food-unit").selectOption("g");await diary.locator("#food-amount").fill("100");await diary.locator("#save-entry").click();
+  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+
+  const history=diary.locator("#history");
+  await history.getByRole("button",{name:"Edit",exact:true}).click();
+  await diary.locator("#food-amount").fill("125");await diary.locator("#save-entry").click();
+  await history.getByText(/125/).first().waitFor();
+  await diary.locator("#saved-name").fill("Fixture meal");await diary.locator("#save-meal").click();
+  await diary.locator("#saved-list").getByText("Fixture meal",{exact:true}).waitFor();
+  await history.getByRole("button",{name:"Remove",exact:true}).click();
+  await diary.locator("#undo-remove").click();
+  await history.getByText(/125/).first().waitFor();
+  guestSnapshot=await guest();
+  assert(guestSnapshot.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes(note)));
+  await ctx.close();ctx=null;await launch(true);
+  await p.goto(base+"app/index.html#today");assert.deepEqual(await guest(),guestSnapshot);
+  await ctx.setOffline(false);
+  const panel=p.locator("[data-connected-training]");
+  async function link(add){
+   await p.goto(accountURL);await panel.waitFor();
+   const choose=async()=>{
+    await click("Review device records");
+    if(add)await panel.getByLabel("Only add the latest food entry to an existing account").check();
+    await panel.getByLabel(add?"Keep account workouts unchanged":"Include my workout records").check();
+    const check=panel.getByRole("button",{name:add?"Check food entry":"Check eligibility for first save"});
+    assert(await check.isDisabled());
+    await panel.getByLabel(add?"Add only my latest food entry":"Include my nutrition records").check();
+    await check.click();
+   };
+   if(!add){
+    await choose();await panel.getByRole("button",{name:"Save workouts and nutrition"}).waitFor();
+    await click("Cancel device review");assert.deepEqual(mixed,["review-mixed-initial"]);
+    assert.deepEqual(await guest(),guestSnapshot);
+   }
+   mixed.length=0;await choose();await click(add?"Save food entry":"Save workouts and nutrition");
+   await panel.getByRole("status").filter({hasText:add?"Food entry saved and verified":"Workouts and nutrition saved and verified"}).waitFor();
+   assert.deepEqual(mixed,add?["review-mixed-diary","confirm-training","mixed-diary-add","mixed-diary-receipt","current-mixed-diary-head"]:["review-mixed-initial","confirm-training","mixed-initial-link","mixed-initial-receipt","current-mixed-initial-head"]);
+   assert.deepEqual(await guest(),guestSnapshot);
+  }
+  await link(false);
+  await p.goto(base+"nutrition/full-session-preview.html");
+  await diary.locator("#mode").selectOption("search");await diary.locator("#query").fill("banana");
+  await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+  await diary.locator("#food-unit").selectOption("g");await diary.locator("#food-amount").fill("150");await diary.locator("#save-entry").click();
+  await history.getByText("Bananas, raw",{exact:true}).nth(1).waitFor();
+  guestSnapshot=await guest();await link(true);
+  await sql.seed(commands,mixedDigest);
+ }
  await p.goto(accountURL);await p.locator("[data-connected-training]").waitFor({state:"visible"});
  await p.locator("[data-journal-date]").fill(date);await click("Download selected training day");
  await msg("3 sessions saved locally. Open the downloaded workout and prepare offline opening before disconnecting.");
@@ -198,7 +274,7 @@ try{
  assert(keys.names.some(n=>n.startsWith("bfit-mobile-training-v1-"))&&keys.names.some(n=>n.startsWith("bfit-account-downloaded-shell-")));
  assert(!keys.urls.some(p=>p==="/bfit/app/app/account.html"||p.startsWith("/bfit/api/")));
  assert.deepEqual(errors,[]);
- if(sql)return commands;
+ if(sql){assert.deepEqual(await guest(),guestSnapshot);return commands;}
  console.log("BFIT_CONNECTED_OFFLINE_HOST_BROWSER_PASS; exact assembled host, synthetic authenticated proxy/receiver, existing guest and nested shell coexist, offline three-session original disk, changed consent held, lost response exact recovery, seven unique writes and verified clear");
 }finally{if(ctx)await ctx.close();await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});}
 
