@@ -174,6 +174,32 @@ try{
  await p.evaluate(({i,h})=>q.retire(i,h),{i:mixed,h:mixedHead});
  assert.equal(await tab.evaluate(()=>q.read()),null);
  console.log("BFIT_MIXED_INITIAL_OUTBOX_PASS; persistent account slot; native transport held; bound mixed proof required; synthetic storage only");
+ // Synthetic same-origin responses exercise the explicit mixed recovery
+ // client, not the real server or any write transport.
+ await p.evaluate(i=>q.reserveNew(i),mixed);
+ const attempt=async mode=>p.evaluate(async ({scope,mixedReceipt,mixedHead,mode})=>{
+  const {recoverMixedInitialReceipt}=await import("/module.mjs");
+  const operations=[];
+  const result=await recoverMixedInitialReceipt({outbox:q,scope,explicit:mode!=="implicit",fetcher:async(path,opts)=>{
+   if(opts.method!=="POST"||opts.cache!=="no-store"||opts.credentials!=="same-origin")throw Error("request boundary");
+   const headers={"content-type":"application/json","cache-control":"private, no-store"};
+   if(path==="/bfit/api/customer-auth/receipt-scope")return new Response(JSON.stringify({status:"receipt-scope-verified",scope,releaseAdmission:false}),{headers});
+   if(path!=="/bfit/api/customer-service")throw Error("unexpected path");
+   const body=JSON.parse(opts.body);operations.push(body.operation);
+   if(body.operation==="mixed-initial-receipt")return new Response(JSON.stringify(mixedReceipt),{headers});
+   if(body.operation!=="current-mixed-initial-head")throw Error("unexpected operation");
+   const value={status:"mixed-initial-head-verified",...mixedHead,releaseAdmission:false};
+   if(mode==="stale")value.revision=2;
+   return new Response(JSON.stringify(value),{headers});
+  }});
+  return {result,operations};
+ },{scope,mixedReceipt,mixedHead,mode});
+ assert.deepEqual(await attempt("implicit"),{result:{status:"review-required",releaseAdmission:false},operations:[]});
+ assert.deepEqual(await attempt("stale"),{result:{status:"review-required",releaseAdmission:false},operations:["mixed-initial-receipt","current-mixed-initial-head"]});
+ assert.deepEqual(await tab.evaluate(()=>q.read()),{intent:mixed,receipt:mixedReceipt});
+ assert.deepEqual(await attempt("valid"),{result:{status:"receipt-reconciled",releaseAdmission:false},operations:["mixed-initial-receipt","current-mixed-initial-head"]});
+ assert.equal(await tab.evaluate(()=>q.read()),null);
+ console.log("BFIT_MIXED_INITIAL_BROWSER_RECOVERY_PASS; explicit read only; stale head holds persistent receipt; exact readback retires; synthetic transport");
  // Simulate a confirmed write that commits but loses its response. Two
  // tabs compete for the same intent; exactly one may issue a mutation.
  const request={...intent,operation:"increment",identityRevision:2,consentRevision:1,epoch:2,sourceRevision:3,explicit:true,source:"{}",confirmation:"fictional-ephemeral-grant"};
