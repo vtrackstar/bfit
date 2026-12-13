@@ -46,6 +46,10 @@ function documentDecisionReview(input,approval,deps){
     if(!Array.isArray(v)||v.length!==spec.length)return false;
     const seen=new Set(),members=new Set();
     for(const g of v){
+     if(exact(g,["heading","retainInstruction"])&&g.retainInstruction===true){
+      if(seen.has(g.heading)||!spec.some(x=>x.heading===g.heading))return false;
+      seen.add(g.heading);continue;
+     }
      if(!exact(g,["heading","members","rounds","restSeconds"])||seen.has(g.heading)||!Array.isArray(g.members)||!g.members.length||new Set(g.members).size!==g.members.length||!int(g.rounds,1,999)||!(g.restSeconds===null||int(g.restSeconds,0,3600)))return false;
      const s=spec.find(x=>x.heading===g.heading);
      if(!s||s.statedRounds!==null&&s.statedRounds!==g.rounds||g.members.some(n=>!s.eligible.includes(n)||members.has(n))||g.members.some((n,i)=>i&&n<=g.members[i-1]))return false;
@@ -80,20 +84,29 @@ function documentDecisionReview(input,approval,deps){
    }
   }
  }
- const challenge=JSON.stringify(["bfit-document-decisions-v1",input,d.lines,questions]);
- const common={status:"REVIEW_REQUIRED",authority:"none",challenge,questions,sourceLineCount:d.counts.material,decisions:[],remaining:questions.map(q=>q.id),writeAuthorized:false,assignmentAuthorized:false,actualHistoryChanged:false,executionAuthorized:false};
+ // Bulk is explicit opt-in across enumerated fields of the same semantic type.
+ const bulkTypes=["side-basis","mass-basis","percent-basis","rep-count-scope","duration-type"];
+ const bulkGroups=bulkTypes.map(type=>({type,ids:questions.filter(q=>q.type===type).map(q=>q.id)})).filter(g=>g.ids.length>1);
+ const challenge=JSON.stringify(["bfit-document-decisions-v2",input,d.lines,questions,bulkGroups]);
+ const common={status:"REVIEW_REQUIRED",authority:"none",challenge,questions,bulkGroups,sourceLineCount:d.counts.material,decisions:[],remaining:questions.map(q=>q.id),writeAuthorized:false,assignmentAuthorized:false,actualHistoryChanged:false,executionAuthorized:false};
  if(approval===null)return common;
- if(!exact(approval,["challenge","decisions"])||approval.challenge!==challenge||!Array.isArray(approval.decisions)||approval.decisions.length>questions.length)return hold("stale or invalid decision review");
+ if(!(exact(approval,["challenge","decisions"])||exact(approval,["challenge","decisions","batches"]))||approval.challenge!==challenge||!Array.isArray(approval.decisions)||approval.decisions.length>questions.length||Object.hasOwn(approval,"batches")&&(!Array.isArray(approval.batches)||approval.batches.length>questions.length))return hold("stale or invalid decision review");
  const answered=new Map();
  for(const a of approval.decisions){
   if(!exact(a,["id","value"])||answered.has(a.id)||!validators.has(a.id)||!validators.get(a.id)(a.value))return hold("invalid scoped decision");
   answered.set(a.id,a.value);
  }
+ for(const b of approval.batches??[]){
+  if(!exact(b,["type","ids","value"])||!bulkTypes.includes(b.type)||!Array.isArray(b.ids)||b.ids.length<2||b.ids.length>questions.length||new Set(b.ids).size!==b.ids.length)return hold("invalid explicit bulk selection");
+  const group=bulkGroups.find(g=>g.type===b.type);
+  if(!group||b.ids.some(id=>answered.has(id)||!group.ids.includes(id)||!validators.get(id)(b.value)))return hold("bulk choices conflict or cross semantic types");
+  for(const id of b.ids)answered.set(id,b.value);
+ }
  // Acknowledged instructions and unknown rests are NOT executable resolution.
- const retained=questions.filter(q=>answered.get(q.id)==="retain-instruction").map(q=>q.id);
+ const retained=questions.filter(q=>answered.get(q.id)==="retain-instruction"||q.type==="group-membership"&&Array.isArray(answered.get(q.id))&&answered.get(q.id).some(g=>g.retainInstruction===true)).map(q=>q.id);
  const unknownRest=questions.filter(q=>{
   const v=answered.get(q.id);
-  return q.type==="group-membership"&&Array.isArray(v)&&v.some(g=>g.restSeconds===null)||q.type==="contraction-count-and-rest"&&v&&v.restSeconds===null;
+  return q.type==="group-membership"&&Array.isArray(v)&&v.some(g=>g.restSeconds===null&&g.retainInstruction!==true)||q.type==="contraction-count-and-rest"&&v&&v.restSeconds===null;
  }).map(q=>q.id);
  return {...common,decisions:questions.filter(q=>answered.has(q.id)).map(q=>({id:q.id,value:answered.get(q.id)})),remaining:questions.filter(q=>!answered.has(q.id)).map(q=>q.id),retainedInstruction:retained,unknownRest,executionAuthorized:false};
  }catch{return hold("invalid document decisions");}
@@ -123,6 +136,11 @@ function documentDecisionTests(deps){
  ["unknown question rejected",()=>answer(f(),"foreign","confirm").status==="HOLD"],
  ["duplicate answer rejected",()=>{const x=f(),a={id:"day-2",value:["saturday"]};return run(x,{challenge:run(x).challenge,decisions:[a,a]}).status==="HOLD"}],
  ["no automatic approval",()=>{const r=run(f());return r.decisions.length===0&&r.remaining.length===r.questions.length&&!r.writeAuthorized&&!r.assignmentAuthorized&&!r.executionAuthorized}],
+ ["unsupported group can remain instruction without invented rounds",()=>{const x=fixture("Plyo circuit -\n2x ladder circuit (5x hops)");return answer(x,"groups-2-2",[{heading:1,retainInstruction:true}]).retainedInstruction.includes("groups-2-2")}],
+ ["bulk only selected identical field types",()=>{const x=fixture("Squat 3x5\nPress 3x5\nRow 3x5"),p=run(x),ids=p.bulkGroups.find(g=>g.type==="side-basis").ids;const r=run(x,{challenge:p.challenge,decisions:[],batches:[{type:"side-basis",ids:ids.slice(0,2),value:"total"}]});return r.decisions.length===2&&r.remaining.includes(ids[2])}],
+ ["bulk cannot cross field types",()=>{const x=f(),p=run(x);return run(x,{challenge:p.challenge,decisions:[],batches:[{type:"side-basis",ids:["side-2-2-2-1","load-2-2-2-2"],value:"total"}]}).status==="HOLD"}],
+ ["bulk cannot override individual choice",()=>{const x=f(),p=run(x),ids=p.bulkGroups.find(g=>g.type==="side-basis").ids;return run(x,{challenge:p.challenge,decisions:[{id:ids[0],value:"total"}],batches:[{type:"side-basis",ids,value:"per-leg"}]}).status==="HOLD"}],
+ ["bulk invalid choice rejected",()=>{const x=f(),p=run(x),ids=p.bulkGroups.find(g=>g.type==="side-basis").ids;return run(x,{challenge:p.challenge,decisions:[],batches:[{type:"side-basis",ids,value:"one-rep-max"}]}).status==="HOLD"}],
  ["source immutable",()=>{const x=f(),s=JSON.stringify(x);answer(x,"day-2",["saturday"]);return JSON.stringify(x)===s}]
  ];return cases.map(([name,fn])=>{try{return{name,pass:!!fn()}}catch(e){return{name,pass:false,error:String(e)}}});
 }
