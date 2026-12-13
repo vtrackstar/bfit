@@ -1,7 +1,7 @@
 // Disposable fixture only: consume actual restricted SQL reader output on stdin.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {reviewInitialMixedHistory,reviewRecurringMixedHistory,bindMixedInitialReceipt,reviewMixedInitialReadback} from "./customer-mixed-history-review.mjs";
+import {reviewInitialMixedHistory,reviewRecurringMixedHistory,reviewRecurringMixedReadback,bindMixedInitialReceipt,reviewMixedInitialReadback} from "./customer-mixed-history-review.mjs";
 import {createCustomerEdgeService} from "./customer-edge-service-candidate.mjs";
 import {createCustomerEdgeHttp} from "./customer-edge-http-candidate.mjs";
 assert(process.env.CI==="true"&&process.env.BFIT_CUSTOMER_SUBSET_SQL==="1");
@@ -20,6 +20,41 @@ if(input.trustedRevision!==undefined){
  for(const mutate of mutations){const x=structuredClone(input);mutate(x);assert.deepEqual(await reviewRecurringMixedHistory(x),{status:"review-required",restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false});}
  assert.equal(JSON.stringify(input),original);
  console.log("BFIT_CURRENT_MIXED_RECURRING_HISTORY_PASS; exact event replay; denials="+mutations.length+"; no restore");
+ // Use the actual restricted SQL history packet already verified above.
+ // Trusted head/baseline inputs stay independent of the returned packet.
+ const account="22222222-2222-4222-8222-222222222222";
+ const initial={operation:"mixed-initial-receipt",account,request:input.trustedRequest,sourceDigest:input.trustedSourceDigest,nextDigest:input.trustedInitialDigest};
+ const expectedHead={revision:input.trustedRevision,generation:0,digest:input.trustedDigest};
+ const head={status:"head-verified",...expectedHead,releaseAdmission:false};
+ let heads=0,snapshots=0;
+ const args={subject:input.subject,account,initial,expectedHead,readHead:async a=>{assert.equal(a,account);heads++;return head;},readSnapshot:async(a,r,d)=>{assert.equal(a,account);assert.equal(r,expectedHead.revision);assert.equal(d,expectedHead.digest);snapshots++;return input.packet;}};
+ const hold={status:"review-required",restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
+ const proof={status:"mixed-recurring-readback-verified",subject:input.subject,account,...expectedHead,recordCount:ok.recordCount,semanticVerified:false,restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
+ assert.deepEqual(await reviewRecurringMixedReadback(args),proof);
+ assert.equal(heads,2);assert.equal(snapshots,1);
+ const failures=[
+  {account:input.subject},
+  {initial:{...initial,nextDigest:"0".repeat(64)}},
+  {initial:{...initial,sourceDigest:"0".repeat(64)}},
+  {initial:{...initial,request:"00000000-0000-4000-8000-000000000000"}},
+  {expectedHead:{...expectedHead,revision:1}},
+  {readHead:async()=>({...head,generation:1})},
+  {readHead:async()=>({...head,releaseAdmission:true})},
+  {readSnapshot:async()=>({...input.packet,events:input.packet.events.slice(1)})}
+ ];
+ for(const bad of failures)assert.deepEqual(await reviewRecurringMixedReadback({...args,...bad}),hold);
+ let n=0;
+ assert.deepEqual(await reviewRecurringMixedReadback({...args,readHead:async()=>++n===1?head:{...head,revision:head.revision+1}}),hold);
+ assert.equal(n,2);
+ // Mutating the original packet after calling the asynchronous replay must
+ // not replace the observed bytes mid-verification.
+ const observed=structuredClone(input);
+ const pending=reviewRecurringMixedHistory(observed);
+ observed.packet.events[0].base_digest="0".repeat(64);
+ assert.deepEqual(await pending,ok);
+ assert.equal(JSON.stringify(input),original);
+ console.log("BFIT_RECURRING_MIXED_READBACK_PASS; actual restricted SQL packet, exact baseline, two head observations, stale/foreign/tampered evidence held; no apply or semantic authorization");
+
 }else{
 const ok=await reviewInitialMixedHistory(input);
 assert.deepEqual(ok,{status:"mixed-initial-history-integrity-verified",revision:1,digest:input.trustedDigest,recordCount:input.packet.anchors[0].body.rows.length,semanticVerified:false,restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false});
