@@ -35,6 +35,23 @@ try{
   assert.equal(digest(assets.get(guestPrefix+"app/package-inventory.json")),manifest.guestSeal);
   const guestMime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript; charset=utf-8":p.endsWith(".css")?"text/css":p.endsWith(".json")||p.endsWith(".webmanifest")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":p.endsWith(".webp")?"image/webp":p.endsWith(".jpg")?"image/jpeg":"application/octet-stream";
   const calls=[];
+  let delivered;
+  // Chromium may evict the debugging protocol's copy of a completed
+  // response. Observe a clone of the actual in-page response before the
+  // renderer consumes it. Never replace the response or synthesize data.
+  await page.addInitScript(()=>{
+   if(window!==window.top||location.pathname!=="/bfit/app/app/account.html")return;
+   const network=window.fetch.bind(window);
+   window.fetch=async(...args)=>{
+    const reply=await network(...args);
+    if(new URL(reply.url).pathname==="/bfit/api/customer-service"&&reply.ok){
+     const copy=reply.clone();
+     window.archiveReadback=copy.arrayBuffer().then(bytes=>crypto.subtle.digest("SHA-256",bytes))
+      .then(hash=>Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join(""));
+    }
+    return reply;
+   };
+  });
   await context.route("**/*",async route=>{
    const req=route.request(),u=new URL(req.url()),path=u.pathname;
    if(u.origin!==guestOrigin||u.username||u.password)return route.abort();
@@ -51,6 +68,7 @@ try{
    // checks the exact bytes and uses only its own synthetic session.
    const reply=await context.request.post(p.origin+path,{headers:{origin:p.origin,...(scope?{}:{"content-type":"application/json"})},
     ...(scope?{}:{data:body}),maxRedirects:0,maxRetries:0,timeout:120000});
+   if(path==="/bfit/api/customer-service")delivered=await reply.body();
    await route.fulfill({response:reply});
   });
   const readGuest=()=>page.evaluate(async()=>{
@@ -98,10 +116,11 @@ try{
   console.error("browser-stage=returned");
   assert.equal(response.status(),200);
   console.error("browser-stage=status-ok");
-  const bytes=await response.body();
+  assert.equal(digest(delivered),p.archiveDigest);
   console.error("browser-stage=bytes");
-  assert.equal(createHash("sha256").update(bytes).digest("hex"),p.archiveDigest);
-  const archive=JSON.parse(bytes.toString());
+  await page.waitForFunction(()=>!!window.archiveReadback);
+  assert.equal(await page.evaluate(()=>window.archiveReadback),p.archiveDigest);
+  const archive=JSON.parse(delivered.toString("utf8"));
   assert.equal(archive.revision,p.revision);
   console.error("browser-stage=digest-ok");
   const expected="Account revision "+p.revision+" contains "+archive.workouts.length+" workout records and "+archive.nutrition.diary.entries.length+" food diary entries. Your device records are unchanged.";
