@@ -1,4 +1,6 @@
 const $=id=>document.getElementById(id),athlete=location.pathname==='/athlete',uid=()=> 'fixture-ui-'+crypto.randomUUID();
+const sessionLabel=s=>({'fixture-am':'AM','fixture-midday':'MID','fixture-pm':'PM'})[s]??s;
+const sessionTitle=s=>({'fixture-am':'Morning','fixture-midday':'Midday','fixture-pm':'Afternoon'})[s]??s;
 let file='',workbookFile=null,workbookReview=null,sourceMode='csv',sourceSelection=null,rows=[],choices=[],preview=null,pin=null,assignmentReview=null,schedule=[],busy=false,pending=null,assigned=false;
 const add=(p,t,v)=>{const x=document.createElement(t);x.textContent=v;p.append(x);return x;};
 const status=(t,e=false)=>{$('status').textContent=t;$('status').className=e?'error':'';};
@@ -16,7 +18,7 @@ function render(){
   if(assigned){add(root,'p','Workout assigned to Blair.');return;}
   if(!pin){const s=section(root,'1. Select a workout file');const upload=field(s,'BFit CSV file','file','file','');upload.accept='.csv,text/csv';upload.onchange=async()=>{const f=upload.files?.[0];if(!f)return;if(f.size>4000000){status('File too large.',true);return;}file=await f.text();sourceMode='csv';workbookFile=null;workbookReview=null;rows=[];preview=null;action('/api/scan',{csv:file},x=>{rows=x;},'File reviewed.');};const link=add(s,'a','Example BFit CSV');link.href='/sample.csv';
    const xlsx=field(s,'Excel workbook (.xlsx)','xlsx-file','file','');xlsx.accept='.xlsx';
-   add(s,'p','Excel preview supports one visible sheet with five planned-workout columns (date, session, exercise, sets, reps). Use ISO text dates and AM/PM. Rename or reorder headers using column mapping.');
+   add(s,'p','Excel preview supports one visible sheet with five planned-workout columns (date, session, exercise, sets, reps). Use ISO text dates and AM, MID (midday) or PM. Rename or reorder headers using column mapping.');
    const mapDetails=add(s,'details','');add(mapDetails,'summary','Custom Excel column names');
    const mappingFields=Object.entries({date:'Date',session:'Session',exercise:'Movement',sets:'Sets',reps:'Reps'}).map(([key,value])=>({key,field:field(mapDetails,'Excel '+key+' column header','xlsx-map-'+key,'text',value)}));
    add(mapDetails,'p','Enter the exact headers in your workbook. All five must be different. Files with additional columns need advanced review.');
@@ -31,7 +33,7 @@ function render(){
     const r=section(root,'2. Review rows'),selected=[];
     if(sourceMode==='xlsx')add(r,'p','Workbook source verified · '+workbookReview.otherDateRows+' rows on other dates.');
     if(sourceMode==='docx'){add(r,'p','Word source verified · '+workbookReview.omissions.unselectedMaterialLines+' material lines not imported.');for(const l of workbookReview.heldLines)add(r,'p','Held line '+l.line+': '+l.raw+' — '+l.reason);}
-    for(const row of rows){const d=add(r,'div','');const choose=ack(d,row.exercise+' · '+(row.session==='fixture-am'?'AM':'PM'));const supported=row.kind==='sets-reps'&&row.sideBasis==='total'&&row.load===null;choose.disabled=!supported||busy||!!pending;if(!supported){add(d,'p','Requires advanced review.');continue;}
+    for(const row of rows){const d=add(r,'div','');const choose=ack(d,row.exercise+' · '+sessionLabel(row.session));const supported=row.kind==='sets-reps'&&row.sideBasis==='total'&&row.load===null;choose.disabled=!supported||busy||!!pending;if(!supported){add(d,'p','Requires advanced review.');continue;}
      if(row.locator)add(d,'p',sourceMode==='docx'?'Source: table 1 · row '+row.locator.row+' · line '+row.locator.line:'Source: sheet '+(row.locator.sheet+1)+' · '+JSON.parse(row.locator.reference)[1]+' (row)');
      add(d,'p',row.dose.join('–')+' repetitions per set');const sets=field(d,'Set count','sets-'+row.id,'number',row.sets[0]);sets.min=row.sets[0];sets.max=row.sets[1];const rest=field(d,'Rest seconds','rest-'+row.id,'number','');rest.min=0;selected.push({choose,sets,rest,row});
     }
@@ -43,7 +45,7 @@ function render(){
   return;
  }
  if(!schedule.length){add(root,'p','No assigned workouts yet.');button(root,'Refresh workouts',load);return;}
- for(const card of schedule){const s=section(root,(card.session==='fixture-am'?'Morning':'Afternoon')+' · '+card.exercise);add(s,'p',card.steps.filter(x=>x.kind==='work').length+' planned sets · '+card.actuals.filter(x=>x.status==='recorded'&&x.effectiveResult?.kind==='reps').length+' recorded sets');
+ for(const card of schedule){const s=section(root,sessionTitle(card.session)+' · '+card.exercise);add(s,'p',card.steps.filter(x=>x.kind==='work').length+' planned sets · '+card.actuals.filter(x=>x.status==='recorded'&&x.effectiveResult?.kind==='reps').length+' recorded sets');
   if(!card.attempt){button(s,'Open workout',()=>action('/api/admit',{assignment:card.assignment,block:card.block},x=>schedule=x.schedule,'Workout opened.'),false,true);continue;}
   if(card.cursor.state==='finished'){add(s,'p','Workout finished.');continue;}
   const step=card.steps.find(x=>x.key===card.cursor.step);if(step.kind==='rest'){add(s,'p','Planned recovery: '+step.seconds+' seconds');const v=field(s,'Actual recovery seconds','rest-'+card.block,'number','');v.min=0;button(s,'Record recovery',()=>complete(card,step,{seconds:+v.value},v));}
