@@ -1,5 +1,6 @@
 // Native unified flow + practice store, synthetic data only.
 import assert from 'node:assert/strict';
+import {qualifyConcurrentPractice} from './concurrent-practice-qualification.mjs';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -40,3 +41,5 @@ try{
  check('retirement denies both journals',()=>{s.retire(tenant,session);assert.throws(view);assert.throws(()=>s.submitRecordAndNext(tenant,session,assistant,op));});
  console.log(n+'/'+n+' unified team store checks passed');
 }finally{s.close();rmSync(dir,{recursive:true,force:true});}
+
+await qualifyConcurrentPractice();
