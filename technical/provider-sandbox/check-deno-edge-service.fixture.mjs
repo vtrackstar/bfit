@@ -296,6 +296,28 @@ if(populated){
  const replay=await download();
  assert.equal(replay.status,409);assert.deepEqual(await replay.json(),hold);
  assert(!lanes.includes("writer"));
+ // The original initial mixed intent is real, but this account has since
+ // advanced to partition history. A verified session must not retire it
+ // using the current partition digest or a native receipt. This exercises
+ // the actual restricted history lane in disposable PostgreSQL.
+ const initial=packet.initialIntent;
+ assert.equal(initial.operation,"mixed-initial-receipt");
+ assert.equal(initial.account,account);
+ const stale={...initial,operation:"current-mixed-initial-head"};
+ const historyCalls=()=>lanes.filter(l=>l==="history").length;
+ const beforeMixed=historyCalls();
+ const disabledMixed=await runtimePost(stale,exportRuntime,"customer-service");
+ assert.equal(disabledMixed.status,409);assert.deepEqual(await disabledMixed.json(),hold);
+ assert.equal(historyCalls(),beforeMixed);
+ const mixedRuntime=createCustomerRuntime({...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true});
+ const deniedAccount=await runtimePost({...stale,account:crypto.randomUUID()},mixedRuntime,"customer-service");
+ assert.equal(deniedAccount.status,409);assert.deepEqual(await deniedAccount.json(),hold);
+ assert.equal(historyCalls(),beforeMixed);
+ const staleReply=await runtimePost(stale,mixedRuntime,"customer-service");
+ assert.equal(staleReply.status,409);assert.deepEqual(await staleReply.json(),hold);
+ assert.equal(historyCalls(),beforeMixed+1);
+ assert(!lanes.includes("writer"));
+ console.log("BFIT_LIVE_MIXED_STALE_HEAD_HOLD_PASS; authenticated restricted history lane; original initial intent held at later partition head; no writes");
  // Leave one real unconsumed grant per session for the deletion fence.
  const pending=await runtimePost(exportRequest);
  assert.equal(pending.status,200);
