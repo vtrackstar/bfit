@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {reviewInitialMixedHistory,reviewRecurringMixedHistory,bindMixedInitialReceipt,reviewMixedInitialReadback} from "./customer-mixed-history-review.mjs";
+import {createCustomerEdgeService} from "./customer-edge-service-candidate.mjs";
+import {createCustomerEdgeHttp} from "./customer-edge-http-candidate.mjs";
 assert(process.env.CI==="true"&&process.env.BFIT_CUSTOMER_SUBSET_SQL==="1");
 const input=JSON.parse(readFileSync(0,"utf8")),original=JSON.stringify(input);
 if(input.trustedRevision!==undefined){
@@ -59,4 +61,35 @@ console.log("BFIT_CURRENT_MIXED_HISTORY_INTEGRITY_PASS; exact restricted SQL pac
  assert.deepEqual(await reviewMixedInitialReadback({...args,readHead:async()=>++n===1?head:{...head,revision:2}}),hold);
  assert.equal(JSON.stringify(input),original);
  console.log("BFIT_MIXED_INITIAL_BOUND_READBACK_PASS; exact restricted packet; independent head reread; stale and mismatched evidence held; synthetic adapter callbacks");
+ // Compose the private HTTP service with the already verified restricted SQL
+ // packet. The session and adapter callbacks are synthetic here; the live
+ // driver test is separate. No writes are admitted.
+ const now=1700000000,claims={sub:input.subject,session_id:"44444444-4444-4444-8444-444444444444",iss:"https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud:"authenticated",role:"authenticated",is_anonymous:false,iat:now-1,exp:now+300};
+ const live={account,claims};let session=live,receiptReads=0,historyReads=0;
+ const unexpected=()=>{throw Error("unexpected operation");};
+ const tx={control:unexpected,receipt:unexpected,history:unexpected,writer:unexpected,
+  mixedInitialReceipt:async c=>{assert.deepEqual(c,{claims,intent});receiptReads++;return bindMixedInitialReceipt({account,intent,receipt});},
+  mixedInitialHistory:async c=>{assert.deepEqual(c,{claims,intent});historyReads++;return reviewMixedInitialReadback(args);}
+ };
+ const serviceOptions={enabled:true,transactions:tx,resolveSession:async()=>session,consumeConfirmation:unexpected,reviewNative:unexpected,reviewTransition:unexpected,clock:()=>now};
+ const server=createCustomerEdgeService({...serviceOptions,allowMixedInitialRead:true});
+ const handler=createCustomerEdgeHttp({enabled:true,service:server,mixedInitialReadEnabled:true});
+ const origin="https://bfit-app.trainwithbfit.workers.dev";
+ const post=async (body,app=handler)=>{
+  const response=await app(new Request(origin+"/bfit/api/customer-service",{method:"POST",headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie:"__Host-bfit-customer="+"a".repeat(64)},body:JSON.stringify(body)}));
+  assert.equal(response.headers.get("cache-control"),"private, no-store");return [response.status,await response.json()];
+ };
+ const bound=bindMixedInitialReceipt({account,intent,receipt});
+ assert.deepEqual(await post(intent),[200,bound]);
+ assert.deepEqual(await post({...intent,operation:"current-mixed-initial-head"}),[200,{status:"mixed-initial-head-verified",...proof,releaseAdmission:false}]);
+ assert.equal(receiptReads,1);assert.equal(historyReads,1);
+ for(const bad of [{...intent,account:"55555555-5555-4555-8555-555555555555"},{...intent,subject:input.subject}])assert.deepEqual(await post(bad),[409,hold]);
+ const off=createCustomerEdgeHttp({enabled:true,service:createCustomerEdgeService(serviceOptions),mixedInitialReadEnabled:true});
+ assert.deepEqual(await post(intent,off),[409,hold]);
+ session=null;assert.deepEqual(await post(intent),[409,hold]);session=live;
+ assert.equal(receiptReads,1);assert.equal(historyReads,1);
+ const switched=createCustomerEdgeService({...serviceOptions,allowMixedInitialRead:true,transactions:{...tx,mixedInitialHistory:async c=>{const r=await tx.mixedInitialHistory(c);session={...live,claims:{...claims,session_id:"66666666-6666-4666-8666-666666666666"}};return r;}}});
+ const switchedHttp=createCustomerEdgeHttp({enabled:true,service:switched,mixedInitialReadEnabled:true});
+ assert.deepEqual(await post({...intent,operation:"current-mixed-initial-head"},switchedHttp),[409,hold]);
+ console.log("BFIT_MIXED_INITIAL_SESSION_READBACK_PASS; restricted SQL packet through HTTP and session fence; synthetic session and reader callbacks; no writes");
 }
