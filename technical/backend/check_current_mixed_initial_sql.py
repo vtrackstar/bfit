@@ -174,6 +174,10 @@ def check(db,*,stage=False):
                 db.execute("GRANT EXECUTE ON FUNCTION "+name+" TO bfit_customer_native_write_gateway")
             db.execute((ROOT/"customer-mixed-recurring-history-candidate.sql").read_text())
             db.execute((ROOT/"customer-mixed-diary-receipt-candidate.sql").read_text())
+            origin_sig="bfit_account.customer_mixed_origin(uuid)"
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_history_gateway","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,\'EXECUTE\') AS result",(role,origin_sig))
+            db.execute("GRANT EXECUTE ON FUNCTION "+origin_sig+" TO bfit_customer_history_gateway")
             for name,role in ((RECUR_HEAD,"bfit_customer_history_gateway"),(RECUR_SNAP,"bfit_customer_history_gateway"),(RECUR_RECEIPT,"bfit_customer_receipt_gateway"),(FAMILY_RECEIPT,"bfit_customer_receipt_gateway"),(WORKOUT_RECEIPT,"bfit_customer_receipt_gateway")):
                 for tested in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
                     assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(tested,name))
@@ -1635,6 +1639,14 @@ def concurrent_diary(db):
                 db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
                 try:return one(db,"SELECT bfit_account.customer_journal_export_read(%s::uuid,%s,%s) AS result",(requested,training,nutrition))
                 finally:db.execute("RESET ROLE")
+            def origin_read(session,requested=account):
+                set_claims(db,dict(claims(db),session_id=session))
+                db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                try:return one(db,"SELECT bfit_account.customer_mixed_origin(%s::uuid) AS result",(requested,))
+                finally:db.execute("RESET ROLE")
+            origin=origin_read(sessions[winner])
+            assert origin["operation"]=="mixed-initial-receipt" and origin["account"]==account
+            assert origin_read(revoked)==HOLD and origin_read(sessions[winner],str(uuid4()))==HOLD
             assert journal_read(revoked)==HOLD
             active=journal_read(sessions[winner])
             assert len(active["commands"])==8
@@ -1651,6 +1663,7 @@ def concurrent_diary(db):
             paused=dict(disabled,identityRevision=active["identityRevision"]+1)
             assert journal_read(sessions[winner])==HOLD
             assert export_read(sessions[winner])==paused
+            assert origin_read(sessions[winner])==origin
             assert export_read(revoked)==HOLD
             assert one(db,"SELECT NOT enabled AS result FROM bfit_training_candidate.consent WHERE account_id=%s",(account,))
             assert one(db,"SELECT lifecycle='paused' AS result FROM bfit_account.identity WHERE account_id=%s",(account,))
@@ -1659,9 +1672,11 @@ def concurrent_diary(db):
             db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=revision+1 WHERE account_id=%s",(account,))
             assert journal_read(sessions[winner])==HOLD
             assert export_read(sessions[winner])==HOLD
+            assert origin_read(sessions[winner])==HOLD
         with db.transaction():
             assert journal_read(sessions[winner])==active
             assert export_read(sessions[winner])==active
+        print("BFIT_MIXED_ORIGIN_SCOPE_SQL_PASS; own original receipt binding, paused unchanged, foreign/revoked/deletion held")
         print("BFIT_JOURNAL_EXPORT_LIFECYCLE_SQL_PASS; exact current commands, active enabled and disabled and paused export, revoked/foreign/deletion and missing consent denied; active sync reader unchanged; disposable rollback only")
         # Qualify the existing reviewed training purge against the real
         # journal commands above, not a synthetic empty journal. All effects

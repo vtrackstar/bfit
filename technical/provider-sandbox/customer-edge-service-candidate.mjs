@@ -51,7 +51,7 @@ export function createCustomerEdgeService({enabled=false,combinedExport=false,is
     const before=await fence();
     const {lifecycle,enabled,...revisions}=before;
     if(!issuing&&!preview){need(digest(r.archiveDigest)&&Object.entries(revisions).every(([k,v])=>r[k]===v));await confirm();}
-    const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account});
+    const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account,claims:c});
     const reviewed=await transactions.mixedJournalExportRead({claims:c,account,initial,explicitTraining:true,explicitNutrition:true});
     need(reviewed.status==="mixed-journal-export-reviewed"&&reviewed.deliveryAuthorized===false&&reviewed.restoreAuthorized===false&&reviewed.completeAccountExport===false&&reviewed.historyComplete===false&&reviewed.releaseAdmission===false);
     need(raw(reviewed.fence)===raw(revisions));
@@ -76,7 +76,7 @@ export function createCustomerEdgeService({enabled=false,combinedExport=false,is
     if(append)keys.push("revision","digest","identityRevision","consentRevision","epoch","version","journalDigest","commands");
     if(append&&!issuing)keys.push("confirmation");
     need(exact(r,keys)&&r.explicitTraining===true);
-    const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account});
+    const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account,claims:c});
     const state=await transactions.journalRead({claims:c,account,initial});
     need(state.subject===c.sub&&state.account===account&&Array.isArray(state.commands)&&state.commands.length<=1000);
     const scope={tenant:"fixture-bfit-personal",subject:"fixture-"+(await sha(raw(["bfit-workspace-scope-v1",account,0]))).slice(0,48),epoch:1};
@@ -129,7 +129,7 @@ export function createCustomerEdgeService({enabled=false,combinedExport=false,is
     };
     const fence=await control();
     if(!issuing){need(Object.entries(fence).every(([k,v])=>v===r[k]));await confirm();}
-    const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account});
+    const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account,claims:c});
     const delta=await transactions.nextFamilyEntry({claims:c,account,initial,key:r.key});
     need(delta.status==="mixed-family-delivery-reviewed"&&delta.subject===c.sub&&delta.account===account&&delta.key===r.key&&
      delta.applyAuthorized===false&&delta.releaseAdmission===false&&uint(delta.revision)&&uint(delta.eventRevision)&&delta.eventRevision>=2&&
@@ -175,7 +175,7 @@ export function createCustomerEdgeService({enabled=false,combinedExport=false,is
     };
     const fence=await control();
     if(!issuing){need(Object.entries(fence).every(([k,v])=>v===r[k]));await confirm();}
-    const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account});
+    const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account,claims:c});
     let delta=workout?await transactions.nextWorkoutEntry({claims:c,account,initial,key:r.key,beforeDigest:r.beforeDigest}):await transactions.nextDiaryEntry({claims:c,account,initial,beforeDigest:r.beforeDigest,keepBoth});
     if(keepBoth){
      need(delta.revision===3&&digest(delta.digest)&&delta.chain?.length===3);
@@ -208,7 +208,7 @@ export function createCustomerEdgeService({enabled=false,combinedExport=false,is
     const matched=await transactions.recurringReceipt({claims:c,intent});
     need(matched?.status==="receipt-verified"&&matched.revision===r.baseRevision+1&&matched.digest===r.nextDigest&&matched.releaseAdmission===false);
     const proof=receipt?matched:
-     await transactions.recurringHistory({claims:c,intent,initial:await readMixedOrigin({subject:c.sub,session:c.session_id,account})});
+     await transactions.recurringHistory({claims:c,intent,initial:await readMixedOrigin({subject:c.sub,session:c.session_id,account,claims:c})});
     await same();
     need(proof?.revision===r.baseRevision+1&&proof.digest===r.nextDigest&&proof.releaseAdmission===false&&
      (receipt?proof.status==="receipt-verified":proof.status==="mixed-recurring-readback-verified"&&proof.subject===c.sub&&proof.account===account));

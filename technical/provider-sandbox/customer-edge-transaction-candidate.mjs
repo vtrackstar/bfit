@@ -264,7 +264,7 @@ async function deletionWorkerRecord(c,verifyExact){
  return {sql:"SELECT bfit_account.customer_record_verified_revocation($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8) AS result",args:[c.jobId,c.account,c.subject,c.identityRevision,c.consentRevision,c.epoch,c.reviewDigest,true],ok:v=>typeof v==="boolean"};
 }
 export function createCustomerEdgeTransactions({enabled=false,connectLane,journal=false,journalExport=false,replayExportWorkspace,workoutPull=false,diaryPull=false,familyPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
- if(enabled!==true)return Object.freeze({mixedJournalExportRead:async()=>HOLD(),nextFamilyEntry:async()=>HOLD(),control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
+ if(enabled!==true)return Object.freeze({mixedOrigin:async()=>HOLD(),mixedJournalExportRead:async()=>HOLD(),nextFamilyEntry:async()=>HOLD(),control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
   let db,begun=false,committed=false;
@@ -311,6 +311,10 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,journa
  }
  const readable=c=>c?.intent?.operation==="mixed-workout-receipt"?workoutRead===true:c?.intent?.operation==="mixed-family-receipt"?familyRead===true:diaryRead===true;
  return Object.freeze({
+  mixedOrigin:c=>mixedInitialReadEnabled===true?run("history",c,v=>{
+   need(exact(v,["claims","account"])&&claimsOk(v.claims)&&uid(v.account)&&v.account!==v.claims.sub);
+   return {sql:"SELECT bfit_account.customer_mixed_origin($1::uuid) AS result",args:[v.account],ok:r=>isHold(r)||exact(r,["operation","account","request","sourceDigest","nextDigest"])&&r.operation==="mixed-initial-receipt"&&r.account===v.account&&uid(r.request)&&digest(r.sourceDigest)&&digest(r.nextDigest)};
+  }):Promise.resolve(HOLD()),
   // Internal export review only. No runtime/HTTP admission, new SQL grant,
   // delivery authority, restore permission or complete personal-data claim.
   mixedJournalExportRead:c=>journalExport===true&&journal===true&&typeof replayExportWorkspace==="function"?run("history",c,input=>({async read(one){

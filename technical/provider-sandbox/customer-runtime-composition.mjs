@@ -12,7 +12,7 @@ import {createCustomerEdgeHttp} from "./customer-edge-http-candidate.mjs";
 import {sha,strict} from "./customer-edge-native-replay.mjs";
 const ORIGIN="https://bfit-app.trainwithbfit.workers.dev";
 const hold=()=>new Response(JSON.stringify({status:"review-required",releaseAdmission:false}),{status:503,headers:{"content-type":"application/json","cache-control":"private, no-store","referrer-policy":"no-referrer"}});
-export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,publishableKey,admit,reviewNative,reviewTransition,fetcher=fetch,admitSubject=async()=>true,admitEmail=async()=>true,allowFirstEnrollment=true,allowProviderCreation=true,allowAccountExport=false,allowTrainingConfirmation=false,allowHistoryHead=false,allowReceiptRecovery=false,allowMixedInitialRecovery=false,allowMixedLink=false,reviewMixedLink,allowMixedDiary=false,reviewMixedDiary,allowMixedFamily=false,reviewMixedFamily,allowMixedWorkout=false,reviewMixedWorkout,allowJournal=false,allowCombinedExport=false,replayWorkspace,allowWorkoutPull=false,replayWorkoutPull,allowDiaryPull=false,replayDiaryPull,allowFamilyPull=false,readMixedOrigin,allowTrainingWrites=allowAccountExport!==true&&allowReceiptRecovery!==true,createPartitionExport}={}){
+export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,publishableKey,admit,reviewNative,reviewTransition,fetcher=fetch,admitSubject=async()=>true,admitEmail=async()=>true,allowFirstEnrollment=true,allowProviderCreation=true,allowAccountExport=false,allowTrainingConfirmation=false,allowHistoryHead=false,allowReceiptRecovery=false,allowMixedInitialRecovery=false,allowMixedLink=false,reviewMixedLink,allowMixedDiary=false,reviewMixedDiary,allowMixedFamily=false,reviewMixedFamily,allowMixedWorkout=false,reviewMixedWorkout,allowJournal=false,allowCombinedExport=false,replayWorkspace,allowWorkoutPull=false,replayWorkoutPull,allowDiaryPull=false,replayDiaryPull,allowFamilyPull=false,readMixedOrigin,readMixedOriginFromHistory=false,allowTrainingWrites=allowAccountExport!==true&&allowReceiptRecovery!==true,createPartitionExport}={}){
  if(enabled!==true)return async()=>hold();
  if(![connectLane,admit,reviewNative,reviewTransition,fetcher,admitSubject,admitEmail].every(f=>typeof f==="function"))throw Error("private runtime configuration");
  const {vault,confirmations,flows}=createHostedState({connectLane,key,flowKey});
@@ -20,6 +20,16 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
  // account pilot and ordinary training services do not import it or opt in.
  const canExport=allowAccountExport===true&&typeof createPartitionExport==="function";
  const canReadMixed=allowReceiptRecovery===true&&allowMixedInitialRecovery===true;
+ // Only resolved server claims are accepted; no browser-supplied origin.
+ // Use the existing dedicated history lane; never a second writer.
+ if(readMixedOriginFromHistory===true){
+  if(!canReadMixed)throw Error("mixed history reader unavailable");
+  readMixedOrigin=async ({subject,session,account,claims})=>{
+   if(claims?.sub!==subject||claims?.session_id!==session)return null;
+   const origin=await transactions.mixedOrigin({claims,account});
+   return origin?.operation==="mixed-initial-receipt"?origin:null;
+  };
+ }
  const canLink=allowMixedLink===true&&canReadMixed&&allowTrainingConfirmation===true&&allowTrainingWrites===true&&typeof reviewMixedLink==="function";
  const workoutRead=allowMixedWorkout===true&&canReadMixed&&typeof readMixedOrigin==="function";
  const workoutWrite=workoutRead&&allowTrainingWrites===true&&allowTrainingConfirmation===true&&typeof reviewMixedWorkout==="function";

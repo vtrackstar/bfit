@@ -601,7 +601,10 @@ if(packet.mixedInitialOnly===true){
    // Exercise the same combined archive via the existing private HTTP
    // boundary, with training writes disabled and one-use confirmation.
    const combinedRequest={operation:"mixed-journal-export",account,explicitTraining:true,explicitNutrition:true};
-   const combinedRuntime=createCustomerRuntime({...audit.config,allowCombinedExport:true,allowTrainingConfirmation:true,allowTrainingWrites:false,replayWorkspace});
+   const originReader=createCustomerEdgeTransactions({enabled:true,connectLane:connect,mixedInitialReadEnabled:true});
+   assert.deepEqual(await originReader.mixedOrigin({claims:audit.live,account}),packet.initialIntent);
+   assert.deepEqual(await originReader.mixedOrigin({claims:audit.live,account:crypto.randomUUID()}),hold);
+   const combinedRuntime=createCustomerRuntime({...audit.config,readMixedOriginFromHistory:true,allowCombinedExport:true,allowTrainingConfirmation:true,allowTrainingWrites:false,replayWorkspace});
    const combinedPost=payload=>audit.post(payload,combinedRuntime);
    const combinedIssue=payload=>({operation:"confirm-training",payload});
    const previewRequest={...combinedRequest,operation:"mixed-journal-export-preview"};
@@ -651,7 +654,7 @@ if(packet.mixedInitialOnly===true){
      assert.equal(url,claims.iss+"/user");assert.equal(opts.headers.authorization,exportAuth);
      return Response.json({id:claims.sub,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"});
     },allowTrainingConfirmation:true,replayWorkspace};
-   const exportOnly=createCustomerRuntime({...exportOptions,allowCombinedExport:true,allowTrainingWrites:false});
+   const exportOnly=createCustomerRuntime({...exportOptions,readMixedOriginFromHistory:true,allowCombinedExport:true,allowTrainingWrites:false});
    const exportJournalReader=createCustomerRuntime({...exportOptions,allowJournal:true,allowTrainingWrites:true});
    const exportPost=(payload,runtime)=>runtime(new Request(origin+"/bfit/api/customer-service",{method:"POST",
     headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie:exportCookie},body:JSON.stringify(payload)}));

@@ -57,3 +57,38 @@ END;
 $snapshot$;
 ALTER FUNCTION bfit_account.customer_mixed_history_snapshot(uuid,bigint,text) OWNER TO bfit_customer_history_reader;
 REVOKE ALL ON FUNCTION bfit_account.customer_mixed_history_snapshot(uuid,bigint,text) FROM PUBLIC,anon,authenticated,service_role,authenticator;
+
+-- Discover the immutable original mixed-link binding from the existing
+-- protected receipt and revision-one anchor. No training rows or write
+-- permission returned; current authenticated own-account scope only.
+CREATE FUNCTION bfit_account.customer_mixed_origin(p_account uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $origin$
+DECLARE sub uuid; result jsonb;
+ hold constant jsonb:='{"status":"review-required","releaseAdmission":false}';
+BEGIN
+ IF p_account IS NULL OR coalesce(current_setting('bfit.training_subject',true),'')<>'' OR coalesce(current_setting('bfit.training_account',true),'')<>'' THEN RETURN hold;END IF;
+ sub:=bfit_account.customer_session_subject();IF sub IS NULL OR sub=p_account THEN RETURN hold;END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_account::text,58241029));
+ IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RETURN hold;END IF;
+ PERFORM set_config('bfit.training_subject',sub::text,true);
+ PERFORM set_config('bfit.training_account',p_account::text,true);
+ SELECT jsonb_build_object('operation','mixed-initial-receipt','account',p_account,
+ 'request',substring(r.intent from 1+length('customer-mixed-link-v1:')),'sourceDigest',a.body->>'sourceDigest','nextDigest',a.digest)
+ INTO result FROM bfit_training_candidate.head h JOIN bfit_account.identity i USING(account_id)
+ JOIN bfit_training_candidate.anchor a ON a.account_id=h.account_id AND a.revision=1
+ JOIN bfit_training_candidate.initial_receipt r ON r.account_id=h.account_id AND r.revision=1
+ WHERE h.account_id=p_account AND i.auth_subject=sub AND i.lifecycle IN ('active','paused')
+ AND h.generation=0 AND h.revision BETWEEN 1 AND 1025 AND h.digest ~ '^[a-f0-9]{64}$'
+ AND a.body->>'domain'='customer-mixed-initial-v1' AND a.body->'revision'='1'::jsonb
+ AND a.body->>'digest'=a.digest AND a.digest ~ '^[a-f0-9]{64}$'
+ AND a.body->>'sourceDigest' ~ '^[a-f0-9]{64}$'
+ AND r.digest=a.digest AND r.fingerprint ~ '^[a-f0-9]{64}$'
+ AND r.intent ~ '^customer-mixed-link-v1:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+ AND (h.revision>1 OR h.digest=a.digest);
+ PERFORM set_config('bfit.training_subject','',true);PERFORM set_config('bfit.training_account','',true);
+ IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RETURN hold;END IF;
+ RETURN coalesce(result,hold);
+END;
+$origin$;
+ALTER FUNCTION bfit_account.customer_mixed_origin(uuid) OWNER TO bfit_customer_history_reader;
+REVOKE ALL ON FUNCTION bfit_account.customer_mixed_origin(uuid) FROM PUBLIC,anon,authenticated,service_role,authenticator,bfit_customer_history_gateway,bfit_customer_native_write_gateway,bfit_customer_receipt_gateway;
