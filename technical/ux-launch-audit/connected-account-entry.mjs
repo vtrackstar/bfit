@@ -373,6 +373,15 @@ async function openJournal(scope,fetcher,active){
    finally{busy=false;buttons.forEach(b=>b.disabled=false);button.disabled=false;}
   };
  }
+ async function submitReviewed(type,fields,version){
+  if(picker.value!==fields.date)throw Error();
+  const command={id:"fixture-"+crypto.randomUUID(),epoch:1,type,expectedVersion:version,...fields};
+  if(!await adapter.preview(command)){
+   message.textContent="This change is not available for the reviewed session. Nothing was sent.";
+   return {status:"invalid"};
+  }
+  return client.submit(type,fields,version);
+ }
  function render(saved=false){
   const {date,pending,snapshot:view,status}=client.state();
   results.replaceChildren();picker.value=date;
@@ -387,8 +396,40 @@ async function openJournal(scope,fetcher,active){
   }
   if(!view?.day)throw Error();
   message.textContent=(saved?"Journal entry verified. ":"")+"Journal version "+view.version+" for "+date+".";
-  for(const s of view.day.workout.sessions??[]){
+  const range=view.program?.plan;
+  if(range){
+   picker.min=range.start;picker.max=range.end;
+   const move=offset=>new Date(Date.parse(date)+offset*86400000).toISOString().slice(0,10);
+   if(date>range.start)control("Previous journal day",()=>client.read(move(-1)));
+   if(date<range.end)control("Next journal day",()=>client.read(move(1)));
+  }
+  const sessions=view.day.workout.sessions??[];
+  if(!sessions.length){
+   results.append(element("p",view.day.source?.saved?"No reviewed workout is assigned to this date.":"No workout is planned for this date."));
+   return;
+  }
+  const paused=view.paused.includes(date);
+  if(paused)results.append(element("p","Training is paused for this date. Review before resuming."));
+  for(const s of sessions){
    results.append(element("h3",s.title),element("p",s.status.completedBouts+" of "+s.status.plannedBouts+" completed"));
+   if(s.status.lifecycle==="closed"){
+    results.append(element("p","Session closed: "+s.status.completion+"."));
+   }else if(s.status.lifecycle==="scheduled"&&!paused){
+    control("Start session · "+s.title,()=>submitReviewed("start",{date,sessionId:s.id},view.version));
+   }
+   if(!paused&&["scheduled","started"].includes(s.status.lifecycle)&&!view.drafts.some(d=>d.sessionId===s.id)){
+    const outcomes=s.status.lifecycle==="scheduled"?["missed"]:["completed","partial","missed"];
+    const attempts=s.lines.flatMap(l=>l.attempts);
+    const allowed=outcomes.filter(completion=>completion==="completed"?s.status.completedBouts===s.status.plannedBouts:
+     completion==="partial"?attempts.some(a=>["completed","partial","invalid"].includes(a.status)):
+     attempts.every(a=>a.status==="skipped"));
+    if(allowed.length){
+     const group=element("fieldset","");
+     group.append(element("legend","Close session · "+s.title));
+     for(const completion of allowed)control("Close as "+completion,()=>submitReviewed("close",{date,sessionId:s.id,completion},view.version),group);
+     results.append(group);
+    }
+   }
    for(const t of s.sequence){
     const line=s.lines.find(l=>l.id===t.lineId),prev=line.attempts.find(a=>a.bout===t.bout);
     const block=element("fieldset","");

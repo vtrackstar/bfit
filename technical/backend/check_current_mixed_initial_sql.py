@@ -1404,6 +1404,8 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
                 assert b"BFIT_PEER_FAMILY_APPLY_PASS;" in result.stdout
                 assert b"BFIT_ACCOUNT_JOURNAL_PASS;" in result.stdout
                 assert b"BFIT_JOURNAL_BROWSER_PASS;" in result.stdout
+                assert b"BFIT_JOURNAL_NAVIGATION_PASS;" in result.stdout
+                print("BFIT_JOURNAL_NAVIGATION_PASS; adjacent unplanned day and return to saved day, unchanged journal version and native records")
                 print("BFIT_JOURNAL_BROWSER_PASS; Account settings, verified day, one committed set, acknowledgement lost, offline then reload, persistent outbox reconciled with no second write")
                 assert result.stdout.count(b"BFIT_PEER_WORKOUT_APPLY_PASS;")==2
                 print("BFIT_PEER_WORKOUT_APPLY_PASS; workout then food and food then workout, exact local transactions, offline persistence and duplicate hold")

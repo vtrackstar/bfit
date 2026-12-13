@@ -134,6 +134,16 @@ try{
    assert.deepEqual(await readGuest(),guestBefore);
    await first.getByText(/completed .*60/).waitFor();
    assert.equal(await panel.getByRole("button",{name:"Save completed bout 1 to account"}).count(),0);
+   await panel.getByRole("button",{name:"Next journal day",exact:true}).click();
+   await status.filter({hasText:"Journal version 6 for 2027-09-02."}).waitFor({timeout:60000});
+   await panel.getByText("No workout is planned for this date.",{exact:true}).waitFor();
+   assert.equal(await panel.getByRole("button",{name:/^Save completed bout/}).count(),0);
+   await panel.getByRole("button",{name:"Previous journal day",exact:true}).click();
+   await status.filter({hasText:"Journal version 6 for 2027-09-01."}).waitFor({timeout:60000});
+   await first.getByText(/completed .*60/).waitFor();
+   assert.deepEqual(operations.slice(6),["journal-read","journal-read"]);
+   assert.deepEqual(await readGuest(),guestBefore);
+   console.log("BFIT_JOURNAL_NAVIGATION_PASS; adjacent unplanned day and return, verified same version, completed result retained, no write");
    console.log("BFIT_JOURNAL_BROWSER_PASS; native persistent outbox, one confirmed record, lost reply, reload and verified receipt");
   }else if(p.familyPull){
    const choice=panel.getByLabel("Program to check on your account",{exact:false});
