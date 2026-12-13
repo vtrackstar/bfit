@@ -35,7 +35,7 @@ async function launch(){
 async function setup(p){
  await p.evaluate(async s=>{
   const m=await import("/technical/provider-sandbox/.account-complex-offline-store.generated.mjs");
-  window.discover=m.discoverAccountComplexOffline;
+  window.discover=m.discoverAccountComplexOffline;window.storeScope=s;window.createStore=m.createAccountComplexOfflineStore;
   window.store=m.createAccountComplexOfflineStore(s);
   const {createWorkspaceOutbox}=await import("/technical/advanced-tracking/workspace-outbox.fixture.mjs");
   window.online=createWorkspaceOutbox(s);
@@ -63,9 +63,52 @@ try{
  // Attempt a new account on the same browser, without altering the original.
  assert(await p.evaluate(async()=>{const m=await import("/technical/provider-sandbox/.account-complex-offline-store.generated.mjs");return reject(()=>m.createAccountComplexOfflineStore({...window.storeScope,tenant:"fixture-bfit-personal",subject:"fixture-foreign",device:"fixture-browser",epoch:1}).read());}));
  assert.deepEqual(await p.evaluate(()=>store.read()),saved);
+ // Drive the existing sync driver using real browser storage and independently
+ // replayed synthetic remote history. Deny premature clear, hold on first
+ // interrupted receipt, then verify exact replay and atomic removal of index.
+ const synced=await p.evaluate(async ({report,binding,history,ws,date})=>{
+  const {syncComplexPackage}=await import("/technical/advanced-tracking/complex-offline-sync.fixture.mjs");
+  const {replayWorkspace}=await import("/technical/advanced-tracking/durable-workspace-replay.fixture.mjs");
+  if(!await reject(()=>act("clear",{report})))throw Error("premature clear");
+  const commands=structuredClone(history);let lost=true,writes=0;
+  const transport={
+   read:async d=>replayWorkspace({scope:ws,history:commands,readDate:d}),
+   append:async c=>{
+    const receipt={scope:ws,commandId:c.id,version:c.expectedVersion+1};
+    if(c.expectedVersion<commands.length){
+     if(JSON.stringify(commands[c.expectedVersion])!==JSON.stringify(c))throw Error("different command");
+     return {...receipt,status:"replayed"};
+    }
+    if(c.expectedVersion!==commands.length||replayWorkspace({scope:ws,history:commands,command:c}).status!=="fixture-validated")throw Error("invalid command");
+    commands.push(c);writes++;
+    if(lost){lost=false;throw Error("synthetic lost receipt");}
+    return {...receipt,status:"applied"};
+   }
+  };
+  const first=await syncComplexPackage({store,transport,confirmed:true});
+  if(first.status!=="held"||writes!==1||!(await discover())||(await store.read()).package.entries.length!==2)throw Error("lost receipt did not preserve index");
+  const last=await syncComplexPackage({store,transport,confirmed:true});
+  if(last.status!=="synced"||writes!==2||await discover()!==null||(await store.read()).package!==null)throw Error("sync cleanup failed");
+  const next=await transport.read(date);
+  await act("prepare",{report:next,sessionIds:next.day.workout.sessions.map(s=>s.id),packageId:"fixture-next",binding:{...binding,baseVersion:next.version,packageId:"fixture-next"}});
+  await act("discard-empty",{confirmed:true});
+  if(await discover()!==null||(await store.read()).package!==null)throw Error("empty discard cleanup failed");
+  await act("prepare",{report,sessionIds:report.day.workout.sessions.map(s=>s.id),packageId:binding.packageId,binding});
+  const s=(await store.read()).package.packets[0];
+  await act("append",{sessionId:s.sessionId,kind:"start",id:"fixture-orphan-start",fields:{}});
+  return {writes,entries:(await store.read()).package.entries.length};
+ },{report,binding,history,ws,date});
+ assert.deepEqual(synced,{writes:2,entries:1});
  // Delete only the synthetic binding in the test profile to model torn/legacy data;
  // both discovery and direct capture must hold without altering pending commands.
  await p.evaluate(async()=>{const db=await new Promise((res,rej)=>{const r=indexedDB.open("bfit-workspace-fixture-outbox-v1",1);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});try{await new Promise((res,rej)=>{const t=db.transaction("pending","readwrite");t.objectStore("pending").delete("account-complex-download-v1");t.oncomplete=res;t.onabort=()=>rej(t.error);});}finally{db.close();}});
  assert(await p.evaluate(()=>reject(()=>discover())));assert(await p.evaluate(()=>reject(()=>store.read())));
+ // New-account prepare must hold in the same transaction even without pointer.
+ assert(await p.evaluate(async ({report,binding})=>{
+  const foreign={...storeScope,subject:"fixture-foreign"},other=createStore(foreign);
+  return reject(()=>other.apply({type:"prepare",expectedRevision:0,packageId:"fixture-foreign-day",binding:{...binding,packageId:"fixture-foreign-day"},report:{...report,scope:{tenant:foreign.tenant,subject:foreign.subject,epoch:foreign.epoch}},sessionIds:report.day.workout.sessions.map(s=>s.id)}));
+ },{report,binding}));
+ assert(await p.evaluate(()=>reject(()=>discover())));
+ console.log("BFIT_ACCOUNT_COMPLEX_ATOMIC_CLEANUP_PASS; real IndexedDB exact replay, verified clear, empty discard and orphaned cross-account prepare held");
  console.log("BFIT_ACCOUNT_COMPLEX_PERSISTENT_BINDING_PASS; real original Chromium profile restart, atomic package and binding, stale tab and online outbox denied, foreign scope and missing pointer held; synthetic report and static route only");
 }finally{if(ctx)await ctx.close();rmSync(dir,{recursive:true,force:true});}
