@@ -110,6 +110,27 @@ try{
   assert.deepEqual(calls,[]);
   console.error("browser-stage=account");
   const panel=page.locator("[data-connected-training]");
+  // Read the actual persisted device source using the normal account UI,
+  // not sealed input passed through page.evaluate to a write helper.
+  const review=panel.getByRole("button",{name:"Review device records",exact:true});
+  const cancel=panel.getByRole("button",{name:"Cancel device review",exact:true});
+  await review.click();
+  await panel.getByRole("status").filter({hasText:"Device revision "+guestBefore.revision+" contains"}).waitFor();
+  assert((await panel.getByRole("status").textContent()).includes("No records have been sent."));
+  assert((await panel.getByRole("status").textContent()).includes(guestBefore.rows.filter(([k])=>k.startsWith("bfit-nutrition-v1:")).length+" nutrition record groups."));
+  assert.deepEqual(calls,[]);
+  assert.deepEqual(await readGuest(),guestBefore);
+  await cancel.click();
+  await panel.getByText("Device review cancelled. Your records are unchanged.",{exact:true}).waitFor();
+  assert.equal(await cancel.isVisible(),false);
+  await review.click();
+  await panel.getByRole("status").filter({hasText:"No records have been sent."}).waitFor();
+  await page.evaluate(()=>{const channel=new BroadcastChannel("bfit-account-review-change-v1");channel.postMessage("changed");channel.close();});
+  await cancel.waitFor({state:"hidden"});
+  assert.equal(await panel.getByRole("status").textContent(),"");
+  assert.deepEqual(calls,[]);
+  assert.deepEqual(await readGuest(),guestBefore);
+  console.log("BFIT_DEVICE_SOURCE_REVIEW_CANCEL_PASS; real mixed rows retained, no request");
   const read=page.waitForResponse(r=>r.url()===guestOrigin+"/bfit/api/customer-service",{timeout:125000});
   await panel.getByRole("button",{name:"Check account records"}).click();
   const response=await read;
