@@ -130,6 +130,18 @@ function openLivePracticeStore(path,deps){
    return {template:request.template,version,label:request.label,retry:false};
   });
  }
+ function listPracticeTemplates(tenant,actor){
+  if(![tenant,actor].every(id))hold();
+  return tx(()=>db.prepare('SELECT id,version,label FROM practice_template WHERE tenant=? AND owner=? ORDER BY id,version DESC LIMIT 200').all(tenant,actor).flatMap(r=>{
+   try{templateRow(tenant,actor,r.id,r.version);return [{template:r.id,version:r.version,label:r.label}];}catch{return [];}
+  }));
+ }
+ function listTemplatePractices(tenant,actor){
+  if(![tenant,actor].every(id))hold();
+  return tx(()=>db.prepare('SELECT destination,template,version FROM practice_template_use WHERE tenant=? AND actor=? ORDER BY destination DESC LIMIT 200').all(tenant,actor).flatMap(r=>{
+   try{const {l,t}=headAccess(tenant,r.destination,actor);return [{...r,date:l.definition.date,groups:t.d.plan.groups.map(g=>({label:g.label,athletes:g.athletes.length,activities:g.blocks.map(b=>b.label)})),shared:t.d.plan.shared.map(b=>b.label),practiceRevision:l.s.revision,flowRevision:t.t.revision}];}catch{return [];}
+  }));
+ }
  function getPracticeTemplate(tenant,actor,template,version){
   return tx(()=>{const {row,body}=templateRow(tenant,actor,template,version);return {template,version,label:row.label,body};});
  }
@@ -538,6 +550,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,savePracticeTemplate,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};

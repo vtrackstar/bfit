@@ -55,3 +55,4 @@ jobs:
           node technical/coach-mode-research/timing-ownership-browser-qualification.mjs
           node technical/coach-mode-research/replacement-tracking-browser-qualification.mjs
           node technical/coach-mode-research/capture-conflict-browser-qualification.mjs
+          node technical/coach-mode-research/practice-template-browser-qualification.mjs

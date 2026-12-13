@@ -1,0 +1,34 @@
+// Loopback-only fictional roster provisioning. No actual account or assignment authority.
+import {createHash} from 'node:crypto';
+const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const roster=[{id:'fixture-a',name:'Alex',group:'fixture-throws'},{id:'fixture-e',name:'Taylor',group:'fixture-throws'},{id:'fixture-b',name:'Jordan',group:'fixture-runs'},{id:'fixture-c',name:'Sam',group:'fixture-runs'},{id:'fixture-d',name:'Casey',group:'fixture-runs'}];
+function templateDemoRoutes(store,tenant,session,actor){
+ const get=()=>({templates:store.listPracticeTemplates(tenant,actor),practices:store.listTemplatePractices(tenant,actor),roster});
+ function provision(x){
+  if(!exact(x,['template','version','date','athletes','adjustments'])||!id(x.template)||!Number.isSafeInteger(x.version)||typeof x.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!Array.isArray(x.athletes)||new Set(x.athletes).size!==x.athletes.length||x.athletes.some(a=>!roster.some(r=>r.id===a))||!Array.isArray(x.adjustments))throw Error('held');
+  const {body}=store.getPracticeTemplate(tenant,actor,x.template,x.version),next='fixture-practice-'+x.date;
+  const groupRosters=body.groups.map(g=>({group:g.id,athletes:roster.filter(r=>r.group===g.id&&x.athletes.includes(r.id)).map(r=>r.id)}));
+  if(groupRosters.some(g=>!g.athletes.length)||groupRosters.flatMap(g=>g.athletes).length!==x.athletes.length)throw Error('held');
+  const fresh=(...parts)=>'fixture-'+createHash('sha256').update(JSON.stringify([tenant,next,...parts])).digest('hex').slice(0,40);
+  const members=s=>{const block=body.bindings.find(b=>b.stream===s.id)?.block,g=body.groups.find(g=>g.blocks.some(b=>b.id===block));return g?groupRosters.find(r=>r.group===g.id).athletes:groupRosters.flatMap(g=>g.athletes);};
+  const byField=new Map();
+  for(const s of body.streams.filter(s=>s.kind==='field')){
+   const slots=members(s).flatMap(athlete=>s.configuration.protocols.map((protocol,i)=>({id:fresh(s.id,athlete,i,'slot'),athlete,assignment:fresh(s.id,athlete,i,'assignment'),block:fresh(s.id,i,'block'),attempt:1,...protocol})));
+   byField.set(s.id,slots);
+  }
+  const streams=body.streams.map(s=>{
+   const base={tenant,session:next};
+   if(s.kind==='field')return {id:s.id,kind:s.kind,definition:{...base,id:s.id,slots:byField.get(s.id)}};
+   if(s.kind==='queue')return {id:s.id,kind:s.kind,definition:{...base,station:s.id,slots:s.configuration.fieldStreams.flatMap(f=>byField.get(f).map(({id,athlete,assignment,block,attempt})=>({id,athlete,assignment,block,attempt})))}};
+   if(s.kind==='heat')return {id:s.id,kind:s.kind,definition:{...base,id:s.id,...s.configuration,trials:members(s).map(athlete=>({id:fresh(s.id,athlete,'trial'),athlete,assignment:fresh(s.id,athlete,'assignment'),block:fresh(s.id,'block'),repetition:1}))}};
+   throw Error('held');
+  });
+  const definition={tenant,id:next,date:x.date,athletes:groupRosters.flatMap(g=>g.athletes),streams},capture=[{tenant,actor,asOf:x.date,active:true,grants:definition.athletes.map(athlete=>({athlete,actions:['practice-record','practice-review','attendance'],from:x.date,through:null}))}],flow=[{tenant,session:next,actor,role:'head',groups:[],active:true,asOf:x.date,from:x.date,through:null}];
+  return {target:{definition,groupRosters,adjustments:x.adjustments},contexts:{capture,flow}};
+ }
+ function preview(x){const {target,contexts}=provision(x),r=store.previewPracticeFromTemplate(tenant,actor,x.template,x.version,target,contexts);return {challenge:r.challenge,summary:r.summary,changes:r.changes,date:x.date,groups:r.draft.plan.groups.map(g=>({label:g.label,athletes:g.athletes.map(a=>roster.find(r=>r.id===a).name),activities:g.blocks.map(b=>b.label)})),shared:r.draft.plan.shared.map(b=>b.label)};}
+ function create(x){if(!exact(x,['selection','approval']))throw Error('held');const v=x.selection,{target,contexts}=provision(v);return store.createPracticeFromTemplate(tenant,actor,v.template,v.version,target,contexts,x.approval);}
+ return {get,save:x=>store.savePracticeTemplate(tenant,session,actor,x),template:(id,version)=>store.getPracticeTemplate(tenant,actor,id,version),preview,create};
+}
+export {templateDemoRoutes};

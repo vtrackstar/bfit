@@ -15,6 +15,7 @@ import {practiceFlow} from './practice-flow-preview.mjs';
 import {teamPracticeOverview} from './team-practice-overview.mjs';
 import {teamDemoFixture,runnerContext as singleRunnerContext,multiRunnerFixture} from './team-demo-fixture.mjs';
 import {practiceReviewDraft} from './practice-review-draft.mjs';
+import {templateDemoRoutes} from './template-demo-adapter.mjs';
 import {practiceReport,appendReplacementReport} from './practice-report-preview.mjs';
 const deps={practiceReviewDraft,practiceReport,appendReplacementReport,practiceFlow,teamPracticeOverview,practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,recordAndNext,stationPracticeResponse};
 const tenant='fixture-org',session='fixture-session',date='2027-02-01',actor='fixture-station',field='fixture-field',queue='fixture-queue';
@@ -44,6 +45,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
  const reviewScript=teamMode?readFileSync(new URL('./team-review-client.mjs',import.meta.url)):null;
  const store=openLivePracticeStore(path,deps);
  try{if(!resume){store.seed(definition,teamMode?[head,station,runnerContext,backup,runnerBackup]:[head,station],team);if(teamMode)store.configureFieldStation(tenant,session,head.actor,field,actor,[field,queue]);if(teamMode)store.configureTimingStation(tenant,session,head.actor,'fixture-heat',runnerContext.actor);if(teamMode)store.setExportGrant(tenant,session,head.actor,{tenant,session,actor:head.actor,active:true,from:definition.date,through:null,athletes:definition.athletes,streams:definition.streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true,replacementBlocks:[...team.plan.groups.flatMap(g=>g.blocks.map(b=>b.id)),...team.plan.shared.map(b=>b.id)]});}store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
+ const templates=teamMode?templateDemoRoutes(store,tenant,session,head.actor):null;
  const get=()=>store.stationSnapshot(tenant,session,actor);
  const headView=()=>store.teamOverview(tenant,session,head.actor);
  const runnerView=(principal=runnerContext.actor)=>({...store.stationSnapshot(tenant,session,principal),outboxScope:store.runnerOutboxScope(tenant,session,principal,'fixture-heat')});
@@ -82,6 +84,10 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(req.headers.host!==origin.slice(7))return respond(res,403,{error:'Host not allowed'});
    if(req.method==='GET'&&req.url==='/')return respond(res,200,teamMode?headHtml:html,'text/html; charset=utf-8');
    if(teamMode&&req.method==='GET'&&['/station','/backup'].includes(req.url))return respond(res,200,html.toString('utf8').replace('Standing broad jump','Shot put').replace('<main>','<nav><a href="/">Head coach overview</a></nav><main>'),'text/html; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&req.url==='/templates')return respond(res,200,readFileSync(new URL('./template-demo.html',import.meta.url)),'text/html; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&req.url==='/template-demo-client.mjs')return respond(res,200,readFileSync(new URL('./template-demo-client.mjs',import.meta.url)),'text/javascript; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&req.url==='/api/templates')return respond(res,200,templates.get());
+   if(teamMode&&req.method==='GET'&&req.url.startsWith('/api/template?')){const q=new URL(req.url,origin).searchParams;return respond(res,200,templates.template(q.get('id'),Number(q.get('version'))));}
    if(teamMode&&req.method==='GET'&&req.url==='/team-demo-client.mjs')return respond(res,200,headScript,'text/javascript; charset=utf-8');
    if(teamMode&&req.method==='GET'&&['/runner','/runner-backup'].includes(req.url))return respond(res,200,runnerHtml,'text/html; charset=utf-8');
    if(teamMode&&req.method==='GET'&&req.url==='/runner-demo-client.mjs')return respond(res,200,runnerScript,'text/javascript; charset=utf-8');
@@ -97,11 +103,14 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(req.method==='GET'&&req.url==='/station-demo-client.mjs')return respond(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&req.url==='/api/state')return respond(res,200,get());
    if(teamMode&&req.method==='GET'&&req.url==='/api/backup')return respond(res,200,store.stationSnapshot(tenant,session,backup.actor));
-   if(req.method!=='POST'||!(req.url==='/api/action'||teamMode&&['/api/phase','/api/review-edit','/api/review-seal','/api/report','/api/runner-action','/api/handoff','/api/backup-action','/api/timing-handoff','/api/runner-backup-action','/api/runner-inspect','/api/runner-backup-inspect'].includes(req.url)))return respond(res,404,{error:'Not found'});
+   if(req.method!=='POST'||!(req.url==='/api/action'||teamMode&&['/api/phase','/api/review-edit','/api/review-seal','/api/report','/api/runner-action','/api/handoff','/api/backup-action','/api/timing-handoff','/api/runner-backup-action','/api/runner-inspect','/api/runner-backup-inspect','/api/template-save','/api/template-preview','/api/template-create'].includes(req.url)))return respond(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return respond(res,403,{error:'Same-origin JSON required'});
    const chunks=[];let size=0;
    for await(const chunk of req){size+=chunk.length;if(size>8192){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
    const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+   if(req.url==='/api/template-save')return respond(res,200,templates.save(x));
+   if(req.url==='/api/template-preview')return respond(res,200,templates.preview(x));
+   if(req.url==='/api/template-create')return respond(res,200,templates.create(x));
    if(req.url==='/api/phase'){
     if(!exact(x,x.action==='replacement-record'?['id','base','action','group','block','athlete','previous','state','value']:x.action==='replace-batch'?['id','base','action','changes','confirmDrained']:x.action==='substitute'?['id','base','group','block','action','replacement']:['id','base','group','block','action'])||!id(x.id)||!rev(x.base))deny();
     const receipt=store.submitPhase(tenant,session,head.actor,x);
