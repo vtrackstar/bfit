@@ -195,6 +195,17 @@ function openLivePracticeStore(path,deps){
    return {athlete,session,practiceRevision:snapshot.practiceRevision,links,historyPublished:false,writeAuthorized:false};
   });
  }
+ function historyReconcilePreview(tenant,session,actor,athlete,selection){
+  return tx(()=>{
+   reviewState(tenant,session,actor);
+   const {snapshot}=sealedSnapshot(tenant,session,actor),a=snapshot.draft.athletes.find(x=>x.athlete===athlete);
+   if(!a||!selection||typeof deps.inspectCanonicalActuals!=="function"||typeof deps.reconcilePracticeRecord!=="function")hold();
+   const record=a.records.find(r=>r.stream===selection.stream&&r.id===selection.slot);if(!record)hold();
+   const b=deps.inspectCanonicalActuals(db,tenant,record.assignment,athlete,record.block,deps);
+   if(b.publication.occurrence!==session||b.publication.date!==snapshot.draft.date)hold();
+   return deps.reconcilePracticeRecord(record,b,selection);
+  });
+ }
  function reviewedReport(tenant,session,actor,selection){
   return tx(()=>{
    const {l,snapshot}=sealedSnapshot(tenant,session,actor),g=db.prepare('SELECT context FROM team_export_grant WHERE tenant=? AND session=? AND actor=?').get(tenant,session,actor);
@@ -261,6 +272,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};

@@ -20,4 +20,22 @@ function inspectPublishedBinding(conn,tenant,assignment,principal,block){
  if(!row||row.active!==1||row.subject!==principal||b.attempt!==scope.attempt||row.pinned!==json({manifestInput:d.manifestRequest,acceptedManifest:d.manifest}))hold();
  return {state:'admitted',publication:d.publication,protocol:d.protocol,variant:d.variant,attempt:b.attempt,attemptRevision:row.revision,workSteps:d.manifest.steps.filter(s=>s.kind==='work').length};
 }
-export {resolvePublishedAssignment,inspectPublishedBinding};
+// Internal replay of the canonical attempt under the caller's existing transaction.
+function inspectCanonicalActuals(conn,tenant,assignment,principal,block,deps){
+ const b=inspectPublishedBinding(conn,tenant,assignment,principal,block);
+ if(b.state!=="admitted")hold();
+ const d=resolvePublishedAssignment(conn,tenant,assignment,principal,block);
+ const entries=conn.prepare('SELECT seq,id,kind,body FROM events WHERE attempt=? ORDER BY seq').all(b.attempt);
+ const work=[],corrections=[];
+ for(const [i,e] of entries.entries()){
+  const body=JSON.parse(e.body);if(e.seq!==i||body.id!==e.id||!["work","correction"].includes(e.kind))hold();
+  (e.kind==="work"?work:corrections).push(body);
+ }
+ const input={ledger:{manifestInput:d.manifestRequest,acceptedManifest:d.manifest,accepted:work,baseCount:work.length,incoming:[]},accepted:corrections,incoming:[],baseCorrectionCount:corrections.length,baseWorkoutCount:work.length};
+ const q=deps.actualCorrectionPreview(input,null,deps);
+ if(q.status!=="REVIEW_REQUIRED")hold();
+ const r=deps.actualCorrectionPreview(input,{challenge:q.challenge,confirm:true},deps);
+ if(r.status!=="REVIEWED_DRAFT_ONLY"||!r.draft||json(r.draft.originalEvents)!==json(work)||json(r.draft.corrections)!==json(corrections))hold();
+ return {...b,steps:d.manifest.steps,actuals:r.draft.effective,cursor:r.draft.cursor};
+}
+export {resolvePublishedAssignment,inspectPublishedBinding,inspectCanonicalActuals};

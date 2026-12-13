@@ -18,7 +18,7 @@ import {multimodalManifest} from './multimodal-ledger-preview.mjs';
 import {sidedManifest,sidedLedgerPreview} from './sided-execution-preview.mjs';
 import {workoutLedgerPreview} from './workout-ledger-preview.mjs';
 import {actualCorrectionPreview} from './actual-correction-preview.mjs';
-import {inspectPublishedBinding} from './published-assignment-binding.mjs';
+import {inspectPublishedBinding,inspectCanonicalActuals} from './published-assignment-binding.mjs';
 import {openLivePracticeStore} from './live-practice-store.mjs';
 import {practiceHeatPreview} from './practice-heat-preview.mjs';
 import {fieldAttemptPreview} from './field-attempt-preview.mjs';
@@ -27,7 +27,8 @@ import {livePracticeSession} from './live-practice-session.mjs';
 import {practiceFlow} from './practice-flow-preview.mjs';
 import {teamPracticeOverview} from './team-practice-overview.mjs';
 import {practiceReviewDraft} from './practice-review-draft.mjs';
-const deps={inspectPublishedBinding,practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,practiceFlow,teamPracticeOverview,practiceReviewDraft,publishedAttemptPreview,rosterSelector,rosterConfirmation,facilityAssignmentPreview,recurringRosterPreview,recurringFacilityPreview,assignmentAdmission,typedDose,groupedDose,modalityManifest,multimodalManifest,sidedManifest,sidedLedgerPreview,workoutLedgerPreview,actualCorrectionPreview};
+import {reconcilePracticeRecord} from './practice-reconciliation-preview.mjs';
+const deps={inspectCanonicalActuals,reconcilePracticeRecord,inspectPublishedBinding,practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,practiceFlow,teamPracticeOverview,practiceReviewDraft,publishedAttemptPreview,rosterSelector,rosterConfirmation,facilityAssignmentPreview,recurringRosterPreview,recurringFacilityPreview,assignmentAdmission,typedDose,groupedDose,modalityManifest,multimodalManifest,sidedManifest,sidedLedgerPreview,workoutLedgerPreview,actualCorrectionPreview};
 const tenant='fixture-org',coach='fixture-coach',program='fixture-plan',occurrence='fixture-day',date='2027-01-05',from='2027-01-01',a=['fixture-alex','fixture-blair'];
 const roster={tenant,actor:coach,action:'assign',asOf:'2027-01-04',rosterRevision:1,permissionRevision:1,athletes:a.map((id,i)=>({tenant,id,name:'Athlete '+i,active:true,memberships:[]})),grants:a.map(athlete=>({tenant,actor:coach,athlete,actions:['assign'],from,through:null}))};
 const rule={tenant,id:'fixture-rule',version:1,program,mode:'fixed',fixed:a,filters:[],excluded:[],effectiveFrom:from,effectiveThrough:null,recurringOptIn:false};
@@ -111,6 +112,13 @@ try{
   check('reviewed practice links existing admitted assignment without rewriting athlete actuals',()=>{const p=live.historyLinkPreview(tenant,occurrence,coach,a[1]);assert.equal(p.historyPublished,false);assert.equal(p.writeAuthorized,false);const link=p.links.find(l=>l.slot==='fixture-west-trial');assert.equal(link.state,'identity-linked');assert.equal(link.canonical.attempt,west.attempt);assert.equal(link.canonical.protocol.id,west.protocol.id);assert.equal(link.reason,'existing-athlete-actuals-need-reconciliation');assert.deepEqual(store.snapshot(tenant,west.attempt,a[1]).effective[0].effectiveResult,result);});
   check('unbound block and excess repetition cannot become history',()=>{const p=live.historyLinkPreview(tenant,occurrence,coach,a[1]);assert.equal(p.links.find(l=>l.slot==='fixture-west-unbound').state,'held');assert.equal(p.links.find(l=>l.slot==='fixture-west-excess').reason,'work-step-not-present');});
   check('head review scoped to athlete and foreign identity denied',()=>{const p=live.historyLinkPreview(tenant,occurrence,coach,a[0]);assert.equal(p.links.length,1);assert.equal(p.links[0].canonical.attempt,east.attempt);assert.throws(()=>live.historyLinkPreview(tenant,occurrence,coach,'fixture-other'));assert.throws(()=>live.historyLinkPreview(tenant,occurrence,a[1],a[1]));const db=new DatabaseSync(path);try{assert.throws(()=>inspectPublishedBinding(db,tenant,y,a[0],'fixture-speed'));}finally{db.close();}});
+  const mapping={stream:'fixture-heat',slot:'fixture-west-trial',step,attemptRevision:1,protocol:{id:west.protocol.id,version:west.protocol.version,method:west.protocol.method},measurementScope:'timed-zone-only',confirmed:true};
+  const reconcile=(sel=mapping)=>live.historyReconcilePreview(tenant,occurrence,coach,a[1],sel);
+  check('explicit exact mapping exposes conflicting coach and athlete measurements',()=>{const r=reconcile();assert.equal(r.state,'conflicting-actual');assert.equal(r.proposed.elapsedMilliseconds,2300);assert.equal(r.existing.result.elapsedMilliseconds,2200);assert.equal(r.provenance.capture,'fixture-practice-finish');assert.equal(r.writeAuthorized,false);});
+  check('stale mapping and wrong step or protocol held',()=>{assert.equal(reconcile({...mapping,attemptRevision:0}).state,'held');assert.equal(reconcile({...mapping,step:'foreign'}).reason,'wrong-work-step');assert.equal(reconcile({...mapping,protocol:{...mapping.protocol,method:'electronic'}}).reason,'protocol-mismatch');assert.equal(reconcile({...mapping,confirmed:false}).state,'held');});
+  check('measurement scope must match and no inferred acceleration distance',()=>{assert.equal(reconcile({...mapping,measurementScope:'prescribed-segment'}).reason,'geometry-mismatch');assert.equal(reconcile().proposed.runInMetres,null);assert.equal(reconcile().proposed.runOutMetres,null);});
+  check('athlete correction changes canonical revision and matching result does not duplicate',()=>{store.submit(tenant,west.attempt,a[1],{id:'fixture-athlete-correction',base:1,kind:'correction',events:[{id:'fixture-athlete-corrected',step,previous:'fixture-done',reason:'measurement-review',result:{...result,elapsedMilliseconds:2300}}]});assert.equal(reconcile().state,'held');const r=reconcile({...mapping,attemptRevision:2});assert.equal(r.state,'matching-actual');assert.equal(r.reason,'retain-existing-no-duplicate');assert.equal(r.existing.head,'fixture-athlete-corrected');assert.equal(store.snapshot(tenant,west.attempt,a[1]).revision,2);});
+  check('foreign athlete cannot reconcile another athlete record',()=>assert.throws(()=>live.historyReconcilePreview(tenant,occurrence,coach,a[0],mapping)));
  }finally{live.close();}
  console.log(n+'/'+n+' native published workflow assertions passed');
 }finally{store.close();rmSync(dir,{recursive:true,force:true});}
