@@ -171,16 +171,19 @@ try{
   // The DB has already committed the fictional initial state. Seed only
   // its exact pending metadata, not a write or a fabricated receipt.
   await context.route("**/*",route=>new URL(route.request().url()).origin===p.origin?route.continue():route.abort());
-  await page.goto(p.origin);
+  await page.goto(p.origin+"/bfit/app/app/account.html");
+  const panel=page.locator("[data-connected-training]");
+  const recoverButton=panel.getByRole("button",{name:"Verify interrupted save",exact:true});
+  await recoverButton.waitFor();
   await page.evaluate(async ({scope,intent})=>{
-   const m=await import("/module.mjs");
+   const m=await import("/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs");
    const live=await m.readCustomerReceiptScope();
    if(JSON.stringify(live)!==JSON.stringify(scope))throw Error("scope mismatch");
    const q=m.createCustomerReceiptOutbox(live);
    await q.reserveNew(intent);
   },p);
   await page.reload();
-  const pending=()=>page.evaluate(async scope=>(await import("/module.mjs")).createCustomerReceiptOutbox(scope).read(),p.scope);
+  const pending=()=>page.evaluate(async scope=>(await import("/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs")).createCustomerReceiptOutbox(scope).read(),p.scope);
   assert.deepEqual(await pending(),{intent:p.intent,receipt:null});
   const operations=[];
   let beforeReadback;
@@ -189,15 +192,14 @@ try{
    if(op==="current-mixed-initial-head")beforeReadback=await pending();
    await route.continue();
   });
-  const result=await page.evaluate(async scope=>{
-   const m=await import("/module.mjs");
-   return m.recoverMixedInitialReceipt({outbox:m.createCustomerReceiptOutbox(scope),scope,explicit:true});
-  },p.scope);
-  assert.deepEqual(result,{status:"receipt-reconciled",releaseAdmission:false});
+  assert.equal(await panel.getByRole("status").textContent(),"");
+  assert.deepEqual(operations,[]);
+  await recoverButton.click();
+  await panel.getByText("Your interrupted save matches the current account records. Nothing was sent again.",{exact:true}).waitFor({timeout:60000});
   assert.deepEqual(operations,["mixed-initial-receipt","current-mixed-initial-head"]);
   assert.deepEqual(beforeReadback,{intent:p.intent,receipt:p.receipt});
   assert.equal(await pending(),null);
-  console.log("BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS; real Chromium IndexedDB reload, exact live restricted receipt and history readback, no write");
+  console.log("BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS; real account button, Chromium IndexedDB reload, exact live restricted receipt and history readback, no write");
  }else{
  await context.route("**/*",route=>new URL(route.request().url()).origin===p.origin?route.continue():route.abort());
  await page.goto(p.phase==="recover"?p.origin+"/bfit/app/app/account.html":p.origin);
