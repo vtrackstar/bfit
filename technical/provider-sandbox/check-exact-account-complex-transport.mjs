@@ -30,7 +30,7 @@ const {createRestrictedHost}=await load(hostRoot,"worker/restricted-host-review.
 const {createCustomerProxyReceiver}=await load(runtimeRoot,"technical/provider-sandbox/customer-proxy-receiver.mjs");
 const origin="https://bfit-connected-qa.trainwithbfit.workers.dev",edge="https://plymigufepnnlzgybpuh.supabase.co/functions/v1/bfit-connected-restricted-qa";
 const account="22222222-2222-4222-8222-222222222222",subject="11111111-1111-4111-8111-111111111111";
-const scope={account,subject},hash=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex");
+const scope={subject,account},hash=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex");
 const workspace={tenant:"fixture-bfit-personal",subject:"fixture-"+hash(["bfit-workspace-scope-v1",account,0]).slice(0,48),epoch:1};
 const date="2027-09-03",commands=[];
 function seed(type,fields){const command={id:"fixture-seed-"+commands.length,epoch:1,expectedVersion:commands.length,type,...fields};const r=replayWorkspace({scope:workspace,history:commands,command});assert.equal(r.status,"fixture-validated",r.reason);commands.push(command);}
