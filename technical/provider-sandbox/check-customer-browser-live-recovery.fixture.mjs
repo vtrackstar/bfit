@@ -71,7 +71,8 @@ try{
       headers.origin!==guestOrigin||headers.authorization||headers.cookie||
       (headers["sec-fetch-site"]&&headers["sec-fetch-site"]!=="same-origin"))return route.abort();
    const body=req.postDataBuffer(),scope=path.endsWith("/receipt-scope");
-   if(scope?body?.length:(!body||body.length>1024||headers["content-type"]!=="application/json"))return route.abort();
+   const review=mixed&&path==="/bfit/api/customer-service"&&["review-mixed-initial","review-mixed-diary","review-mixed-family","review-mixed-workout"].includes(req.postDataJSON()?.operation);
+   if(scope?body?.length:(!body||body.length>(review?8500000:1024)||headers["content-type"]!=="application/json"))return route.abort();
    calls.push(path);
    const op=mixed&&!scope?req.postDataJSON().operation:null;
    if(op)operations.push(op);

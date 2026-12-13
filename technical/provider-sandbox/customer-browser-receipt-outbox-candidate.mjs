@@ -146,10 +146,8 @@ export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=glo
  }catch{return {status:"review-required"};}
 }
 
-// Browser sends metadata only. The service independently resolves the
-// trusted review and binds its exact rows to a single-use grant.
-// Ask for a server-owned review of this exact snapshot. No device rows,
-// mapped records or authority claims are submitted by this lookup.
+// The explicit review sends untrusted device records once. Only the server
+// derives the account changes. Grants and the persistent outbox use digests.
 export async function requestMixedReview({scope,source,diary=false,family=false,explicitTraining,explicitNutrition,fetcher=globalThis.fetch}){
  if(diary&&family)return null;
  const recurring=diary||family;
@@ -158,7 +156,7 @@ export async function requestMixedReview({scope,source,diary=false,family=false,
  if(!bytes.length||bytes.length>8000000)return null;
  const sourceDigest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
  const response=await requestPrivateReply(fetcher,"/bfit/api/customer-service",{
-  operation:family?"review-mixed-family":diary?"review-mixed-diary":"review-mixed-initial",account:scope.account,sourceRevision:source.revision,sourceDigest,explicitTraining,explicitNutrition});
+  operation:family?"review-mixed-family":diary?"review-mixed-diary":"review-mixed-initial",account:scope.account,sourceRevision:source.revision,sourceDigest,explicitTraining,explicitNutrition,source:JSON.parse(source.raw)});
  if(!exact(response,["status","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","releaseAdmission",...recurring?["baseRevision","baseDigest"]:[]]))return null;
  if(recurring&&(!uint(response.baseRevision)||response.baseRevision>1024||!hash(response.baseDigest)||response.baseDigest===response.nextDigest))return null;
  const {status,releaseAdmission,...review}=response;

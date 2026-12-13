@@ -45,7 +45,7 @@ export async function reviewInitialMixedHistory({subject,packet,trustedDigest,tr
 
 // Recurring diary additions and new native family events. The independently trusted initial receipt and
 // current head bind exact history; semantic replay remains a separate gate.
-export async function reviewRecurringMixedHistory({subject,packet,trustedRevision,trustedDigest,trustedInitialDigest,trustedSourceDigest,trustedRequest}={}){
+export async function reviewRecurringMixedHistory({subject,packet,trustedRevision,trustedDigest,trustedInitialDigest,trustedSourceDigest,trustedRequest,onVerifiedRows}={}){
  const hold={status:"review-required",restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
  try{
   need(uid(subject)&&uid(trustedRequest)&&[trustedDigest,trustedInitialDigest,trustedSourceDigest].every(digest));
@@ -85,6 +85,8 @@ export async function reviewRecurringMixedHistory({subject,packet,trustedRevisio
    if((r-1)%16===0){const a=anchors.get(r);fields(a.body,["revision","digest","rows"]);need(a.digest===current&&a.body.revision===r&&a.body.digest===current&&canonicalMixed(a.body.rows,subject)===raw);}
   }
   need(current===trustedDigest);
+  // Private in-process handoff only, after all anchors and events verify.
+  if(typeof onVerifiedRows==="function")onVerifiedRows([...rows].sort(([a],[b])=>a<b?-1:a>b?1:0));
   return {status:"mixed-recurring-history-integrity-verified",revision:trustedRevision,digest:trustedDigest,recordCount:rows.size,semanticVerified:false,restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
  }catch{return hold;}
 }

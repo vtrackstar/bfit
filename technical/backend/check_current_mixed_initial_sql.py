@@ -1330,9 +1330,27 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
     command.insert(-1,"--allow-run="+node)
     env.update(BFIT_BROWSER_RECEIPT_LIVE_FIXTURE="1",BFIT_BROWSER_NODE=node,
                BFIT_BROWSER_HOME=os.environ["HOME"],BFIT_BROWSER_SCRIPT=str(ROOT/"check-customer-browser-live-recovery.fixture.mjs"))
-    packet=dict(populated=True,mixedInitialOnly=True,account=account,reviewedRows=p["raw"],reviewBinding=p["reviewBinding"],reviewSource=p["reviewSource"],initialIntent=dict(operation="mixed-initial-receipt",account=account,request=initial,sourceDigest=p["sourceDigest"],nextDigest=p["digest"]))
+    # Supply the authenticated account base, never the reviewed candidate.
+    # Expected request/digests below are assertions for the relay only.
     if follow:
-        packet.update(follow={k:v for k,v in follow.items() if k!="program"},diaryIntent=dict(operation="mixed-family-receipt" if family else "mixed-diary-receipt",account=account,request=str(uuid4()),baseRevision=base,baseDigest=follow["baseDigest"],sourceDigest=follow["sourceDigest"],nextDigest=follow["nextDigest"]))
+        with db.transaction():
+            set_claims(db,dict(claims(db),session_id=sid))
+            db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+            head_sql="SELECT bfit_account.customer_mixed_recurring_history_head(%s::uuid) AS result"
+            current=one(db,head_sql,(account,))
+            assert current==dict(status="head-verified",revision=base,generation=0,digest=follow["baseDigest"],releaseAdmission=False)
+            snapshot=one(db,"SELECT bfit_account.customer_mixed_recurring_history_snapshot(%s::uuid,%s,%s) AS result",(account,base,current["digest"]))
+            assert one(db,head_sql,(account,))==current
+            db.execute("RESET ROLE")
+            destination=dict(subject=SUBJECT,account=account,revision=base,digest=current["digest"],snapshot=snapshot)
+    else:
+        for table in ("head","initial_receipt","anchor","event"):
+            assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate."+table+" WHERE account_id=%s",(account,))
+        destination=dict(subject=SUBJECT,account=account,verified=True,fresh=True,history="verified-empty",revision=0,rows=[])
+    packet=dict(populated=True,mixedInitialOnly=True,account=account,destination=destination,serverTime=(follow or {}).get("serverTime",p["serverTime"]),
+                reviewBinding={k:p["reviewBinding"][k] for k in ("controlRevision","sessionEpoch","consentGeneration","sourceRevision")},initialIntent=dict(operation="mixed-initial-receipt",account=account,request=initial,sourceDigest=p["sourceDigest"],nextDigest=p["digest"]))
+    if follow:
+        packet.update(follow={k:follow[k] for k in ("sourceRevision","label")},diaryIntent=dict(operation="mixed-family-receipt" if family else "mixed-diary-receipt",account=account,request=str(uuid4()),baseRevision=base,baseDigest=follow["baseDigest"],sourceDigest=follow["sourceDigest"],nextDigest=follow["nextDigest"]))
     try:
         with db.transaction():
             for k,name in names.items():
@@ -1342,6 +1360,8 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
             import re
             lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
             raise AssertionError(("Mixed browser Deno",follow["label"] if follow else "initial",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-4])",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved)",result.stderr)))
+        assert b"BFIT_FRESH_DEVICE_ADMISSION_PASS;" in result.stdout
+        print("BFIT_FRESH_DEVICE_ADMISSION_PASS; independently derived account change from device submission",follow["label"] if follow else "initial")
         assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout
         assert b"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;" in result.stdout
         if follow:

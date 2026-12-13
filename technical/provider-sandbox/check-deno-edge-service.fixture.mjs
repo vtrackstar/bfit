@@ -22,6 +22,10 @@ import {createCustomerEdgeService} from "./customer-edge-service-candidate.mjs";
 import {createCustomerEdgeHttp} from "./customer-edge-http-candidate.mjs";
 import {reviewCustomerNativeSource} from "./customer-native-source-subset-review.mjs";
 import {reviewMilestoneTransition} from "../app-integration/milestone-transition-review.fixture.mjs";
+import {createDeviceAdmission} from "./customer-mixed-diary-increment-review.mjs";
+import {createMixedLinkReview} from "./customer-mixed-link-review.mjs";
+import {mixedGuestSourceDigest} from "./customer-mixed-guest-source-review.mjs";
+import {reviewRecurringMixedHistory} from "./customer-mixed-history-review.mjs";
 import {sha,strict} from "./customer-edge-native-replay.mjs";
 assert.equal(process.env.CI,"true");
 assert.equal(process.env.BFIT_CUSTOMER_SUBSET_SQL,"1");
@@ -220,7 +224,15 @@ const bridge=browserLive?Deno.serve({hostname:"127.0.0.1",port:0,onListen:()=>{}
  if(req.method!=="POST"||u.pathname!==route||req.headers.get("origin")!==u.origin||req.headers.get("content-type")!=="application/json"||!bridgeForward)
   return new Response(JSON.stringify(hold),{status:409,headers:{"content-type":"application/json"}});
  const body=await req.text();
- if(body!==bridgeExpected)return new Response(JSON.stringify(hold),{status:409,headers:{"content-type":"application/json"}});
+ let matched=body===bridgeExpected;
+ if(packet.mixedInitialOnly===true&&bridgeCalls===0&&new TextEncoder().encode(body).length<=8500000){
+  try{
+   const {source,...metadata}=strict(body);
+   matched=JSON.stringify(metadata)===bridgeExpected&&source.revision===metadata.sourceRevision&&
+    await mixedGuestSourceDigest(source)===metadata.sourceDigest;
+  }catch{matched=false;}
+ }
+ if(!matched)return new Response(JSON.stringify(hold),{status:409,headers:{"content-type":"application/json"}});
  bridgeCalls++;
  return await bridgeForward(body);
 }):null;
@@ -254,13 +266,31 @@ if(packet.mixedInitialOnly===true){
  const headOperation=family?"current-mixed-family-head":recurring?"current-mixed-diary-head":"current-mixed-initial-head";
  const headStatus=family?"mixed-family-head-verified":recurring?"mixed-diary-head-verified":"mixed-initial-head-verified";
  assert.equal(i.account,account);assert.equal(i.operation,family?"mixed-family-receipt":recurring?"mixed-diary-receipt":"mixed-initial-receipt");
- assert.equal(await sha(packet.reviewedRows),packet.initialIntent.nextDigest);
- assert.equal(await sha(packet.reviewSource),packet.initialIntent.sourceDigest);
+ // Load only the sealed guest modules from the verified package. No browser
+ // validator output, proposed account rows or reviewed flags are supplied.
+ const guest=name=>pathToFileURL(join(root,"bfit-private-connected/guest/nutrition",name)).href;
+ const {validateNutritionRow}=await import(guest("nutrition-authority-bridge.mjs"));
+ const {transition}=await import(guest("nutrition-local-adapter.mjs"));
+ const {snapshot,...base}=packet.destination;
  if(recurring){
-  assert.equal(await sha(follow.priorRaw),i.baseDigest);
-  assert.equal(await sha(follow.nextRaw),i.nextDigest);
-  assert.equal(follow.status,family?"mixed-workout-transition-reviewed":"mixed-diary-addition-reviewed");
+  const originIntent=packet.initialIntent;
+  const history=await reviewRecurringMixedHistory({subject:claims.sub,packet:snapshot,trustedRevision:base.revision,
+   trustedDigest:base.digest,trustedInitialDigest:originIntent.nextDigest,trustedSourceDigest:originIntent.sourceDigest,
+   trustedRequest:originIntent.request,onVerifiedRows:rows=>{base.rows=rows;}});
+  assert.equal(history.status,"mixed-recurring-history-integrity-verified");
+  assert(Array.isArray(base.rows));
  }
+ const admitSource=createDeviceAdmission({fictional:true,subject:claims.sub,session:claims.session_id,account,base,requestId:i.request,
+  reviewNative:createRequestSnapshotReview(packet.serverTime).reviewNative,validateNutrition:validateNutritionRow,
+  replayDiary:(before,owner,entry)=>transition(before,owner,before.revision,{type:"diary",action:{type:"add",entry}}),
+  createMixedLinkReview,reviewCustomerNativeSource,mixedGuestSourceDigest,
+  reviewStrength:async t=>{
+   if(!["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(t.key))return false;
+   const prior=new Map(strict(t.priorRaw)).get(t.key),next=new Map(strict(t.nextRaw)).get(t.key);
+   const result=await reviewMilestoneTransition({key:t.key,prior,next,fictional:true,
+    replayNative:({prior,entry})=>replayStrength(t.key,prior,entry,packet.serverTime)});
+   return result.status==="milestone-transition-reviewed"&&result.derived===next;
+  }});
  const review={account,request:i.request,identityRevision:b.controlRevision,consentRevision:b.consentGeneration,
   epoch:b.sessionEpoch,sourceRevision:recurring?follow.sourceRevision:b.sourceRevision,sourceDigest:i.sourceDigest,nextDigest:i.nextDigest,
   ...recurring?{baseRevision:i.baseRevision,baseDigest:i.baseDigest}:{}};
@@ -271,14 +301,7 @@ if(packet.mixedInitialOnly===true){
   readMixedOrigin:async r=>r.subject===claims.sub&&r.session===claims.session_id&&r.account===account?packet.initialIntent:null};
  const mixedRuntime=createCustomerRuntime(options);
  const writer=createCustomerRuntime({...options,allowTrainingWrites:true,allowTrainingConfirmation:true,allowMixedLink:!recurring,
-  [family?"reviewMixedFamily":"reviewMixedDiary"]:async({subject,session,request})=>{
-   if(!recurring||subject!==claims.sub||session!==claims.session_id||![payload,lookup].some(v=>JSON.stringify(request)===JSON.stringify(v)))return null;
-   return {...follow,subject,account,request:i.request,baseRevision:i.baseRevision,identityRevision:b.controlRevision,consentRevision:b.consentGeneration,epoch:b.sessionEpoch};
-  },
-  reviewMixedLink:async({subject,session,request})=>{
-   if(subject!==claims.sub||session!==claims.session_id||![payload,lookup].some(v=>JSON.stringify(request)===JSON.stringify(v)))return null;
-   return {status:"mixed-link-evidence-reviewed",request:i.request,binding:b,reviewedRows:packet.reviewedRows,nextDigest:i.nextDigest,releaseAdmission:false};
-  }});
+  [family?"reviewMixedFamily":"reviewMixedDiary"]:admitSource,reviewMixedLink:admitSource});
  const send=value=>runtimePost(value,writer,"customer-service");
  const read=async payload=>{
   const response=await runtimePost(payload,mixedRuntime,"customer-service");
@@ -306,6 +329,7 @@ if(packet.mixedInitialOnly===true){
   const reply=await runtimePost(JSON.parse(body),step<=2?writer:mixedRuntime,"customer-service");
   if(step===0){
    assert.deepEqual(await reply.clone().json(),{status:"mixed-review-ready",...review,releaseAdmission:false});
+   console.log("BFIT_FRESH_DEVICE_ADMISSION_PASS;");
    bridgeExpected=JSON.stringify(issue);
   }else if(step===1){
    const grant=await reply.clone().json();

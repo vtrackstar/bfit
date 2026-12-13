@@ -67,7 +67,8 @@ async function reviewLocal(){
   if(first.raw!==second.raw)throw Error("device records changed");
   deviceReview=first;
   message.textContent="Device revision "+first.revision+" contains "+first.workouts+" workout record groups and "+first.nutrition+" nutrition record groups. No records have been sent.";
-  if(first.nutrition&&navigator.onLine)offerSave(first,ticket);
+  if(first.nutrition&&!first.other&&navigator.onLine)offerSave(first,ticket);
+  else if(first.other)message.textContent+=" Some records need review before account saving is available.";
  }catch{if(ticket===generation){clear();message.textContent="Device records could not be reviewed. Keep your local copy and try again.";}}
  finally{busy=false;buttons.forEach(b=>b.disabled=false);}
 }
@@ -77,6 +78,9 @@ function offerSave(source,ticket){
   const label=document.createElement("label"),input=document.createElement("input");
   input.type="checkbox";label.append(input," "+text);results.append(label,document.createElement("br"));return input;
  };
+ const notice=document.createElement("p");
+ notice.textContent="Checking sends this device’s workout records, nutrition records and save history for private validation. Only the change you confirm will be saved to your account.";
+ results.append(notice);
  const diary=consent("Only add the latest food entry to an existing account");
  diary.checked=!source.workouts;diary.disabled=!source.workouts;
  const family=consent("Only add a new workout program to an existing account");

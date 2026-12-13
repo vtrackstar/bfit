@@ -81,7 +81,7 @@ export function createCustomerEdgeHttp({enabled=false,service,familyRead=false,f
     if(recurring&&((request.operation==="review-mixed-family"?familyWrite:diaryWrite)!==true||!uint(result?.baseRevision)||result.baseRevision<1||result.baseRevision>1024||
        !digest(result.baseDigest)||result.baseDigest===result.nextDigest))return reply(409);
     if(trainingConfirmationEnabled!==true||mixedInitialReadEnabled!==true||
-       !exact(request,["operation","account","sourceRevision","sourceDigest","explicitTraining","explicitNutrition"])||
+       !exact(request,["operation","account","sourceRevision","sourceDigest","explicitTraining","explicitNutrition","source"])||
        request.explicitTraining!==true||request.explicitNutrition!==true||
        !exact(result,["status","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","releaseAdmission",...recurring?["baseRevision","baseDigest"]:[]])||
        result.status!=="mixed-review-ready"||result.releaseAdmission!==false||result.account!==request.account||
