@@ -141,6 +141,7 @@ export function createScopedMixedReviewHost({root,resolveContext,loadVerifiedExp
  require(root?.ownerDocument?.defaultView&&[resolveContext,loadVerifiedExport,subscribe,clock].every(x=>typeof x==="function"));
  const doc=root.ownerDocument,win=doc.defaultView;
  let generation=0,view=null,closed=false,timer=null,active=null,controller=null;
+ const dateReads=new Set();
  const contextOk=c=>exact(c,["account","subject","session","head","validUntilMs","checkedAtMs","releaseAdmission"])&&uuid(c.account)&&uuid(c.subject)&&uuid(c.session)&&c.account!==c.subject&&headOk(c.head)&&c.releaseAdmission===false&&Number.isSafeInteger(c.validUntilMs)&&Number.isSafeInteger(c.checkedAtMs);
  function valid(c){
   const now=clock();
@@ -150,12 +151,13 @@ export function createScopedMixedReviewHost({root,resolveContext,loadVerifiedExp
  function notice(text){const p=doc.createElement("p");p.setAttribute("role","status");p.textContent=text;root.replaceChildren(p);}
  function invalidate(){
   generation++;controller?.abort();controller=null;active=null;
+  for(const request of dateReads)request.abort();dateReads.clear();
   if(timer!==null){win.clearTimeout(timer);timer=null;}
   view?.invalidate();view=null;
   notice("Training review closed. Sign in and review again if needed.");
  }
  function isCurrent(){
-  try{return !closed&&active!==null&&valid(active)&&doc.visibilityState==="visible";}catch{return false;}
+  try{return !closed&&active!==null&&valid(active)&&doc.visibilityState==="visible"&&win.navigator.onLine!==false;}catch{return false;}
  }
  function schedule(){
   if(timer!==null)win.clearTimeout(timer);
@@ -169,11 +171,12 @@ export function createScopedMixedReviewHost({root,resolveContext,loadVerifiedExp
  require(typeof unsubscribe==="function");
  doc.addEventListener("visibilitychange",onHide);
  win.addEventListener("pagehide",onPageHide);
+ win.addEventListener("offline",onPageHide);
  notice("Review your saved training when signed in.");
  async function open(){
   if(closed)return false;
   invalidate();const g=generation;
-  if(doc.visibilityState!=="visible")return false;
+  if(doc.visibilityState!=="visible"||win.navigator.onLine===false)return false;
   const abort=new AbortController();controller=abort;
   notice("Checking your account and saved training…");
   try{
@@ -187,7 +190,25 @@ export function createScopedMixedReviewHost({root,resolveContext,loadVerifiedExp
    const bridge=await createMixedWorkspaceReadReview(packet,{account:after.account,subject:after.subject,head:after.head});
    require(g===generation&&valid(after)&&doc.visibilityState==="visible");
    active=after;schedule();
-   view=mountMixedWorkspaceReview({root,bridge,isCurrent});
+   // An explicit date review must check the current server-owned context,
+   // not merely rely on the initial five-minute view lease. A changed
+   // session or head closes the review; no automatic reopen or local apply.
+   const guardedBridge=Object.freeze({...bridge,read:async date=>{
+    const g=generation,captured=active,request=new AbortController();
+    const check=async()=>{
+     require(g===generation&&isCurrent()&&!request.signal.aborted);
+     const latest=structuredClone(await resolveContext({signal:request.signal}));
+     require(g===generation&&isCurrent()&&!request.signal.aborted&&valid(latest)&&sameIdentity(captured,latest)&&latest.checkedAtMs>=captured.checkedAtMs);
+    };
+    dateReads.add(request);
+    try{
+     await check();const report=await bridge.read(date);await check();return report;
+    }catch(error){
+     if(g===generation&&!closed)invalidate();
+     throw error;
+    }finally{dateReads.delete(request);}
+   }});
+   view=mountMixedWorkspaceReview({root,bridge:guardedBridge,isCurrent});
    return true;
   }catch{
    if(g===generation){invalidate();notice("Saved training could not be verified. No records were changed.");}
@@ -197,7 +218,7 @@ export function createScopedMixedReviewHost({root,resolveContext,loadVerifiedExp
  function dispose(){
   if(closed)return;
   closed=true;invalidate();unsubscribe();
-  doc.removeEventListener("visibilitychange",onHide);win.removeEventListener("pagehide",onPageHide);
+  doc.removeEventListener("visibilitychange",onHide);win.removeEventListener("pagehide",onPageHide);win.removeEventListener("offline",onPageHide);
  }
  // Compare only against the account head that was independently replayed
  // by open(). No receipt retirement, mutation or local apply authority.
