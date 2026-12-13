@@ -1,5 +1,45 @@
 # Launch-day owner handoff — December 11, 2026
 
+## Owner quick start — updated December 13, 2026
+
+**No owner action required while Q00 remains open.** This is the condensed operator handoff for the next authorized release candidate, not a second acceptance framework. Always recheck [the canonical current state](../../docs/BFIT-CURRENT-STATE.md) and its Q00–Q07 register; historical packages and approvals below are evidence only. Do not execute the old activation archive, reuse expired approval, rerun a successful trial, or perform an arbitrary production deployment.
+
+### Already completed — do not repeat routinely
+
+- Existing local preparation, official CA, scoped credential setup and owner-reported preflight passed December 11. The recorded accessible-log custody check and isolated hosted trial passed; the latter was retired and its minimal historical evidence retained. Do not run that trial again.
+- Dormant customer backend and protected runtime-state setup were recorded; owner provisioning/connection probe reported PASS. Those historical observations are not proof of current deployed runtime or gate state. Re-read actual current metadata and expiry before the next authorized operation; only request new setup for a specifically demonstrated missing prerequisite.
+- Public guest Release 2 already supports local workouts, food/habits, offline training and a local archive. Owner reported iPhone Home Screen installation. That report is not physical-device functional acceptance or connected account qualification.
+- Latest private disposable application test [49094491854](https://github.com/vtrackstar/bfit/actions/runs/49094491854) qualified fresh source admission, five authenticated account revisions, and one explicit peer diary addition applied locally with reload/offline persistence and conflict hold. Full workout/food bidirectional synchronization, advanced journals and Q00 are still open. These results are not hosted customer authorization.
+
+### Owner involvement, in order — only when prerequisite is met
+
+| Trigger from existing register | Agent must bring to owner | Owner action | Stop condition |
+|---|---|---|---|
+| Q00–Q03 passed on one exact candidate; Q04 restricted hosted trial needs authorization | Exact candidate commit, artifact/configuration and runtime/schema identifiers, intended isolated disposable scope, actual current provider gate and custody evidence, qualified operator instructions and recovery/cleanup plan | Approve only that restricted trial and use the existing secure local environment if an attended step is necessary | Missing evidence, expired approval, changed source, wrong scope, ambiguous result or unavailable secure credentials: HOLD; no retry of unknown mutation |
+| Q04 passed and Q05 device access is approved | Exact authorized private HTTPS URL and artifact identity, safe fictional test context that cannot reset the owner's public guest records, and existing D01–D10 cases | Test on existing iPhone and, where available, Android. Record actual observed cases and device/accessibility results; no need to purchase devices | Missing platform, unsupported operation, unavailable isolated context, data loss, wrong version or accessibility failure: HOLD/FAIL as applicable |
+| Q06 and Q07 technical evidence complete | Single candidate-bound register with all 13 technical gate passes, declared enabled and disabled scope, verified compatible rollback and recovery limits, cost/capacity decision, exact proposed release notice, explicit outstanding limitations | Review and explicitly approve the exact candidate and scope in Step 5, or defer | Any applicable technical gate missing, stale, failed or unverified: no release approval request |
+| Step 5 exact approved deployment requires owner-host access | Verified deployment package and instructions for existing authorized host, current main reconciliation, matching artifact and rollback IDs, no additional spending, live verification plan | Perform only the specific necessary attended host action when asked; otherwise agent uses the existing authorized pipeline | Mismatch, unexplained state, unexpected charge, incompatible schema/writer or unknown receipt: HOLD and use reviewed recovery; no blind redeploy |
+
+Device case descriptions and evidence rows: [physical-device protocol](../app-integration/PASS-3-PHYSICAL-DEVICE-CLOSEOUT.md) and [D01–D10 canonical acceptance](../ux-launch-audit/UX-INTEGRATION-HANDOFF.md). No personal training or food data, secrets, access tokens, customer identifiers, unredacted screenshots or credential material in submitted evidence. Record only sanitized build/case/device/OS/browser/result and reference. A physical platform that cannot be accessed remains unqualified; emulation is not a substitute.
+
+### Step 5 owner approval record — fill only after Q07
+
+- Exact candidate commit, artifact SHA-256, configuration SHA-256: PENDING.
+- Exact approved production origin, enabled scope and disabled scope: PENDING.
+- Links to 13 verified technical gate records and Q07 closeout: PENDING.
+- Approved release/rollback compatibility and recoverable pending-save plan: PENDING.
+- Final customer wording and no-additional-spend/capacity decision: PENDING.
+- Owner's explicit decision, scope and timestamp: PENDING.
+
+Suggested approval wording **for the owner to complete only when ready**: “I approve release of the exact candidate [commit/artifact/configuration] to [approved origin] with [qualified enabled scope]; keep [unqualified/disabled scope] disabled. I approve only the reviewed deployment and post-release checks, within the existing approved cost limit.” No approval is implied by this template or any previous trial. Candidate or scope changes invalidate the approval until reviewed again.
+
+### Customer communication and release-day closeout
+
+Prepare the actual update notice only after the final candidate's feature scope is known. Reconcile the existing public app guide, privacy/terms and update history against Q06: make clear which features are local, which require an optional account, how consent and conflicts work, which resources are available offline, and the actual qualified account export/deletion behavior. Do not claim automatic sync, all-device support, backup/restore, or an unlimited plan if not qualified. Keep questionnaire/video retention terms distinct from active synchronized training records. Don't replace the live notice or refresh the publication fingerprint on the basis of private CI.
+
+After approved deployment, compare actual hosted byte/hash inventory, version, scope, route responses and schema to the approved artifact, and record sanitized results in the current-state and contractor handoff. If a discrepancy arises, protect local and account originals and reconcile any unknown receipts before selecting a compatible reviewed rollback. No additional monitoring service or paid subscription is authorized.
+
+
 Use this as the current entrypoint rather than repeating the older connection
 setup checklists. Existing password, scoped token, Python/psycopg and official
 CA setup may already be complete; do not reset or reinstall simply because an
