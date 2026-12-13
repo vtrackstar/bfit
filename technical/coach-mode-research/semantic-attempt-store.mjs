@@ -7,17 +7,7 @@ const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const exact=(o,ks)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const held=()=>{throw Error('request held');};
-function openAttemptStore(path,deps){
- const db=new DatabaseSync(path);db.exec(`PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
- CREATE TABLE IF NOT EXISTS attempts(id TEXT PRIMARY KEY, subject TEXT NOT NULL, revision INTEGER NOT NULL, active INTEGER NOT NULL, pinned TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS events(attempt TEXT REFERENCES attempts(id), seq INTEGER, id TEXT, kind TEXT, body TEXT NOT NULL, PRIMARY KEY(attempt,seq), UNIQUE(attempt,id));
- CREATE TABLE IF NOT EXISTS receipts(attempt TEXT REFERENCES attempts(id), id TEXT, actor TEXT NOT NULL, digest TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(attempt,id));`);
- function transaction(fn){db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}}
- function seed(key,manifestInput){
-  const m=deps.sidedManifest(manifestInput,deps);
-  if(!id(key)||m.status!=='REVIEW_REQUIRED'||!id(m.scope.subject)||m.scope.attempt!==key)held();
-  db.prepare('INSERT INTO attempts VALUES(?,?,0,1,?)').run(key,m.scope.subject,JSON.stringify({manifestInput,acceptedManifest:m}));
- }
+function attemptOperations(db,deps){
  function read(key,principal){
   const row=db.prepare('SELECT * FROM attempts WHERE id=?').get(key);
   if(!row||row.subject!==principal||row.active!==1)held();
@@ -29,10 +19,10 @@ function openAttemptStore(path,deps){
   return {revision:row.revision,pinned,work,corrections,count:entries.length};
  }
  function review(fn,input){const q=fn(input,null,deps);if(q.status!=='REVIEW_REQUIRED')held();const r=fn(input,{challenge:q.challenge,confirm:true},deps);if(r.status!=='REVIEWED_DRAFT_ONLY'||!r.draft)held();return r.draft;}
- function submit(key,principal,request,fault=false){
+ function append(key,principal,request,fault=false,practiceAdmission=false){
   if(!id(key)||!id(principal)||!exact(request,['id','base','kind','events'])||!id(request.id)||!Number.isSafeInteger(request.base)||request.base<0||!['work','correction'].includes(request.kind)||!Array.isArray(request.events)||!request.events.length||request.events.length>100)held();
   const payload=JSON.stringify(request);if(Buffer.byteLength(payload)>262144)held();
-  return transaction(()=>{
+  if(!practiceAdmission&&[request.id,...request.events.map(e=>e?.id)].some(x=>typeof x==='string'&&x.startsWith('fixture-admission-')))held();
    const s=read(key,principal),hash=digest(payload);
    const old=db.prepare('SELECT actor,digest,revision FROM receipts WHERE attempt=? AND id=?').get(key,request.id);
    if(old){if(old.actor!==principal||old.digest!==hash)held();return {revision:old.revision,retry:true};}
@@ -56,11 +46,27 @@ function openAttemptStore(path,deps){
    if(db.prepare('UPDATE attempts SET revision=revision+1 WHERE id=? AND revision=? AND active=1').run(key,s.revision).changes!==1)held();
    db.prepare('INSERT INTO receipts VALUES(?,?,?,?,?)').run(key,request.id,principal,hash,s.revision+1);
    return {revision:s.revision+1,retry:false};
-  });
  }
+ return {read,review,append};
+}
+// Internal only: caller owns transaction and current authorization.
+function appendAttemptInTransaction(db,key,principal,request,deps,fault=false){if(typeof deps.authorizeAttempt!=='function')held();return attemptOperations(db,deps).append(key,principal,request,fault,true);}
+function openAttemptStore(path,deps){
+ const db=new DatabaseSync(path);db.exec(`PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
+ CREATE TABLE IF NOT EXISTS attempts(id TEXT PRIMARY KEY, subject TEXT NOT NULL, revision INTEGER NOT NULL, active INTEGER NOT NULL, pinned TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS events(attempt TEXT REFERENCES attempts(id), seq INTEGER, id TEXT, kind TEXT, body TEXT NOT NULL, PRIMARY KEY(attempt,seq), UNIQUE(attempt,id));
+ CREATE TABLE IF NOT EXISTS receipts(attempt TEXT REFERENCES attempts(id), id TEXT, actor TEXT NOT NULL, digest TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(attempt,id));`);
+ function transaction(fn){db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}}
+ function seed(key,manifestInput){
+  const m=deps.sidedManifest(manifestInput,deps);
+  if(!id(key)||m.status!=='REVIEW_REQUIRED'||!id(m.scope.subject)||m.scope.attempt!==key)held();
+  db.prepare('INSERT INTO attempts VALUES(?,?,0,1,?)').run(key,m.scope.subject,JSON.stringify({manifestInput,acceptedManifest:m}));
+ }
+ const {read,review,append}=attemptOperations(db,deps);
+ function submit(key,principal,request,fault=false){return transaction(()=>append(key,principal,request,fault));}
  function snapshot(key,principal){return transaction(()=>{const s=read(key,principal);return {revision:s.revision,...review(deps.actualCorrectionPreview,{ledger:{...s.pinned,accepted:s.work,baseCount:s.work.length,incoming:[]},accepted:s.corrections,incoming:[],baseCorrectionCount:s.corrections.length,baseWorkoutCount:s.work.length})};});}
  // Test-only retirement; not a lifecycle or erasure implementation.
  function retire(key){db.prepare('UPDATE attempts SET active=0 WHERE id=?').run(key);}
  return {seed,submit,snapshot,retire,close:()=>db.close()};
 }
-export {openAttemptStore};
+export {openAttemptStore,appendAttemptInTransaction};
