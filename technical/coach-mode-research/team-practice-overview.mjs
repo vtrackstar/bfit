@@ -6,7 +6,7 @@ function teamPracticeOverview(input,contexts,deps){
  const exact=(o,k)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
  const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
  try{
- if(!exact(input,["flow","practice","bindings"])||!exact(contexts,["flow","practice"])||input.flow?.request!==null||input.practice?.request!==null||contexts.flow?.role!=="head"||contexts.flow.actor!==contexts.practice?.actor||contexts.flow.asOf!==contexts.practice.asOf||!Array.isArray(input.bindings)||input.bindings.length>40)return hold();
+ if(!exact(input,["flow","practice","bindings"])||!exact(contexts,["flow","practice"])||input.flow?.request!==null||input.practice?.request!==null||Object.hasOwn(contexts.practice??{},"stationStreams")||contexts.flow?.role!=="head"||contexts.flow.actor!==contexts.practice?.actor||contexts.flow.asOf!==contexts.practice.asOf||!Array.isArray(input.bindings)||input.bindings.length>40)return hold();
  const flow=deps.practiceFlow(input.flow,contexts.flow),practice=deps.livePracticeSession(input.practice,contexts.practice,deps);
  if(flow.status!=="REVIEWED_DRAFT_ONLY"||practice.status!=="REVIEWED_DRAFT_ONLY")return hold();
  const p=input.flow.plan,s=input.practice.session;
@@ -78,6 +78,7 @@ function teamPracticeOverviewTests(deps){
  ["queue and field cannot bind to different blocks",()=>{const x=f();x.input.bindings[1].block="fixture-core";return run(x).status==="HOLD"}],
  ["missing stream binding held",()=>{const x=f();x.input.bindings.pop();return run(x).status==="HOLD"}],
  ["roster mismatch held",()=>{const x=f();x.input.flow.plan.groups[0].athletes=["fixture-other"];return run(x).status==="HOLD"}],
+ ["station scoped capture context cannot access whole team overview",()=>{const x=f();x.contexts.practice.stationStreams=x.input.practice.session.streams.map(s=>s.id);return run(x).status==="HOLD"}],
  ["group actor cannot get head overview",()=>{const x=f();x.contexts.flow.role="group";x.contexts.flow.groups=["fixture-throws"];return run(x).status==="HOLD"}],
  ["revoked review held",()=>{const x=f();x.contexts.practice.grants.pop();return run(x).status==="HOLD"}],
  ["different actor contexts held",()=>{const x=f();x.contexts.practice.actor="fixture-other";return run(x).status==="HOLD"}],
