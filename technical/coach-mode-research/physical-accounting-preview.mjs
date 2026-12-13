@@ -26,7 +26,7 @@ function physicalAccounting(input,attempt,projection){
   const emit=(measure,amount,actualMetric)=>{if(amount!==null&&amount>0)rows.push({id:"fixture-exp-"+(rows.length+1),...input.scope,plan:input.plan,revision:input.revision,...base,measure,unit:projection.units[measure],amount,role:"develop",context:"fixture-context-"+measure.replaceAll("_","-"),source:"planned",kind:b.kind,basis:b.basis,protocol:b.protocol,mapping:"fixture-map-v1",actualMetric})};
   const s=b.spec;
   if(b.kind==="sprint"){
-   if(!exact(s,["mode","runInM","timedZoneM","runOutM","totalM","scopeComplete"])||!["fly","acceleration"].includes(s.mode)||![s.runInM,s.timedZoneM,s.runOutM,s.totalM].every(nullable)||typeof s.scopeComplete!=="boolean")return hold("unsupported sprint scope");
+   if(!exact(s,["mode","runInM","timedZoneM","runOutM","totalM","scopeComplete","actualDistanceScope"])||!["fly","acceleration"].includes(s.mode)||![s.runInM,s.timedZoneM,s.runOutM,s.totalM].every(nullable)||typeof s.scopeComplete!=="boolean"||!["unknown","total-reviewed","components-only-reviewed"].includes(s.actualDistanceScope))return hold("unsupported sprint scope");
    let knownPlan,knownActual,completePlan,completeActual,runIn=null,zone=null;
    if(s.mode==="fly"){
     if(s.runInM===null||s.runInM<=0||s.timedZoneM===null||s.timedZoneM<=0)return hold("explicit fly segments required");
@@ -38,19 +38,19 @@ function physicalAccounting(input,attempt,projection){
     // Existing attempt contract has no run-out measure. Do not derive it or add parent to children.
     const knownChildren=sum([runIn,zone].filter(x=>x!==null));
     if([runIn,zone,total].some(x=>x!==null&&!qty(x)))return hold("actual distance out of bounds");
-    if(total!==null&&(total+1e-7<knownChildren||(s.scopeComplete&&s.runOutM===0&&runIn!==null&&zone!==null&&!close(total,knownChildren))))return hold("actual parent/child conflict");
+    if(total!==null&&(total+1e-7<knownChildren||(s.actualDistanceScope==="components-only-reviewed"&&runIn!==null&&zone!==null&&!close(total,knownChildren))))return hold("actual parent/child conflict");
     // Total metric is only a same-bout aggregate under explicit planned scope convention; actual completion not inferred.
     knownActual=total!==null?total:runIn!==null||zone!==null?knownChildren:null;
-    completeActual=Boolean(observed&&o.status==="completed"&&s.scopeComplete&&total!==null&&runIn!==null&&zone!==null);
+    completeActual=Boolean(observed&&o.status==="completed"&&((s.actualDistanceScope==="total-reviewed"&&total!==null)||(s.actualDistanceScope==="components-only-reviewed"&&runIn!==null&&zone!==null)));
     emit("sprint_run_in",s.runInM,"run_in");emit("max_velocity_fast_zone",s.timedZoneM,"timed_zone");
    }else{
     if(s.runInM!==null||s.timedZoneM!==null||s.runOutM!==null||s.totalM===null||s.totalM<=0||s.scopeComplete!==true)return hold("explicit acceleration distance required");
-    knownPlan=s.totalM;completePlan=true;knownActual=metric("distance");if(knownActual!==null&&!qty(knownActual))return hold("actual distance out of bounds");completeActual=Boolean(observed&&o.status==="completed"&&knownActual!==null);
+    knownPlan=s.totalM;completePlan=true;knownActual=metric("distance");if(knownActual!==null&&!qty(knownActual))return hold("actual distance out of bounds");completeActual=Boolean(observed&&o.status==="completed"&&knownActual!==null&&s.actualDistanceScope==="total-reviewed");
     emit("acceleration_distance",s.totalM,"distance");
    }
    running.push({...base,mode:s.mode,plannedKnownM:knownPlan,plannedComplete:completePlan,actualKnownM:knownActual,actualComplete:completeActual,actualRunInM:runIn,actualTimedZoneM:zone,measuredHighSpeedM:null});
   }else if(b.kind==="strength"){
-   if(!exact(s,["reps","loadKg","implements","loadBasis","setClass"])||!Number.isSafeInteger(s.reps)||s.reps<1||s.reps>1000||!nullable(s.loadKg)||!["combined","per-implement"].includes(s.loadBasis)||!Number.isSafeInteger(s.implements)||s.implements<1||s.implements>2||!["work","warmup"].includes(s.setClass))return hold("explicit resistance counting convention required");
+   if(!exact(s,["reps","loadKg","implements","loadBasis","setClass","executionBasis"])||!Number.isSafeInteger(s.reps)||s.reps<1||s.reps>1000||!nullable(s.loadKg)||!["combined","per-implement"].includes(s.loadBasis)||!Number.isSafeInteger(s.implements)||s.implements<1||s.implements>2||!["work","warmup"].includes(s.setClass)||s.executionBasis!=="simultaneous-total-reps")return hold("explicit resistance counting convention required");
    // Only bilateral simultaneous total repetitions; sequential/unilateral, bodyweight and assistance excluded.
    const factor=s.loadBasis==="per-implement"?s.implements:1;
    const ar=metric("reps"),al=metric("load");if(ar!==null&&(!Number.isSafeInteger(ar)||ar<0||ar>1000)||al!==null&&!qty(al))return hold("actual resistance metric bounds");
@@ -64,13 +64,13 @@ function physicalAccounting(input,attempt,projection){
  const projected=projection.project({scope:input.scope,plan:input.plan,revision:input.revision,from:input.from,to:input.to,rows,observations:input.observations,complete:true});
  if(projected.status!=="fixture-projection")return hold("existing workload projection rejected mapping");
  const known=(list,k)=>{const xs=list.map(x=>x[k]).filter(x=>x!==null);return xs.length?sum(xs):null;};
- return {status:"REVIEW_REQUIRED",authority:"none",running:{bouts:running,plannedKnownM:known(running,"plannedKnownM"),plannedComplete:running.length>0&&running.every(x=>x.plannedComplete),actualKnownM:known(running,"actualKnownM"),actualComplete:running.length>0&&running.every(x=>x.actualComplete),measuredHighSpeedM:null},strength:{bouts:strength,plannedPhysicalWorkSets:strength.filter(x=>x.setClass==="work").length,plannedVolumeLoadKg:known(strength,"plannedVolumeLoadKg"),actualKnownVolumeLoadKg:known(strength,"actualVolumeLoadKg"),actualVolumeCoverage:strength.filter(x=>x.actualVolumeLoadKg!==null).length,actualQualifyingWorkSets:known(strength,"actualQualifyingSet")},projection:projected,writeAuthorized:false};
+ return {status:"REVIEW_REQUIRED",authority:"none",running:{bouts:running,plannedKnownM:known(running,"plannedKnownM"),plannedComplete:running.length>0&&running.every(x=>x.plannedComplete),actualKnownM:known(running,"actualKnownM"),actualComplete:running.length>0&&running.every(x=>x.actualComplete),measuredHighSpeedM:null},strength:{bouts:strength,plannedPhysicalWorkSets:strength.filter(x=>x.setClass==="work").length,plannedVolumeLoadKg:known(strength,"plannedVolumeLoadKg"),plannedVolumeCoverage:strength.filter(x=>x.plannedVolumeLoadKg!==null).length,actualKnownVolumeLoadKg:known(strength,"actualVolumeLoadKg"),actualVolumeCoverage:strength.filter(x=>x.actualVolumeLoadKg!==null).length,actualQualifyingWorkSets:known(strength,"actualQualifyingSet")},projection:projected,writeAuthorized:false};
  }catch{return hold("invalid accounting input")}
 }
 function accountingTests(attempt,projection){
  const scope={tenant:"fixture-team",subject:"fixture-person"},plan="fixture-plan",revision=1,date="2027-01-04";
- const fly=(n=1,extra={})=>({session:"fixture-track",line:"fixture-fly",bout:n,date,protocol:"fixture-fly-protocol",kind:"sprint",basis:"total",spec:{mode:"fly",runInM:25,timedZoneM:15,runOutM:null,totalM:null,scopeComplete:false,...extra}});
- const lift=(n=1,extra={})=>({session:"fixture-gym",line:"fixture-lift",bout:n,date,protocol:"fixture-lift-protocol",kind:"strength",basis:"total",spec:{reps:10,loadKg:20,implements:2,loadBasis:"per-implement",setClass:"work",...extra}});
+ const fly=(n=1,extra={})=>({session:"fixture-track",line:"fixture-fly",bout:n,date,protocol:"fixture-fly-protocol",kind:"sprint",basis:"total",spec:{mode:"fly",runInM:25,timedZoneM:15,runOutM:null,totalM:null,scopeComplete:false,actualDistanceScope:"unknown",...extra}});
+ const lift=(n=1,extra={})=>({session:"fixture-gym",line:"fixture-lift",bout:n,date,protocol:"fixture-lift-protocol",kind:"strength",basis:"total",spec:{reps:10,loadKg:20,implements:2,loadBasis:"per-implement",setClass:"work",executionBasis:"simultaneous-total-reps",...extra}});
  const obs=(b,metrics,extra={})=>({id:"fixture-obs-"+b.line.slice(8)+"-"+b.bout,...scope,plan,revision,session:b.session,line:b.line,bout:b.bout,kind:b.kind,status:"completed",basis:b.basis,protocol:b.protocol,metrics:metrics.map(([key,value,unit])=>({key,value,unit})),supersedes:null,...extra});
  const run=(bouts,observations=[],extra={})=>physicalAccounting({scope,plan,revision,from:date,to:"2027-01-10",bouts,observations,externalOverlapResolved:true,...extra},attempt,projection);
  const six=Array.from({length:6},(_,i)=>fly(i+1));
@@ -88,6 +88,11 @@ function accountingTests(attempt,projection){
  ["explicit zero run-out complete plan",()=>run([fly(1,{scopeComplete:true,runOutM:0,totalM:40})]).running.plannedComplete],
  ["complete planned scope requires run-out",()=>run([fly(1,{scopeComplete:true})]).status==="HOLD"],
  ["partial actual no completion",()=>{const b=fly(1,{scopeComplete:true,runOutM:0});return !run([b],[obs(b,[["run_in",25,"m"],["timed_zone",15,"m"],["distance",40,"m"]],{status:"partial"})]).running.actualComplete}],
+ ["complete planned scope does not establish actual scope",()=>{const b=fly(1,{scopeComplete:true,runOutM:0});return !run([b],[obs(b,[["run_in",25,"m"],["timed_zone",15,"m"],["distance",40,"m"]])]).running.actualComplete}],
+ ["actual total explicitly reviewed independent of planned scope",()=>{const b=fly(1,{actualDistanceScope:"total-reviewed"});return run([b],[obs(b,[["distance",42,"m"]])]).running.actualComplete}],
+ ["reviewed components-only scope conflict held",()=>{const b=fly(1,{actualDistanceScope:"components-only-reviewed"});return run([b],[obs(b,[["run_in",25,"m"],["timed_zone",15,"m"],["distance",42,"m"]])]).status==="HOLD"}],
+ ["sequential unilateral convention held",()=>run([lift(1,{executionBasis:"sequential-per-side"})]).status==="HOLD"],
+ ["unknown planned load coverage",()=>{const x=run([lift(),lift(2,{loadKg:null})]);return x.strength.plannedVolumeLoadKg===400&&x.strength.plannedVolumeCoverage===1}],
  ["correction replaces old head",()=>{const b=fly(),o=obs(b,[["run_in",25,"m"],["timed_zone",15,"m"]]);return run([b],[o,{...o,id:"fixture-correction",supersedes:o.id,metrics:[{key:"run_in",value:23,unit:"m"},{key:"timed_zone",value:14,unit:"m"}]}]).running.actualKnownM===37}],
  ["duplicate physical bout held",()=>run([fly(),fly()]).status==="HOLD"],
  ["unresolved external overlap held",()=>run([fly()],[],{externalOverlapResolved:false}).status==="HOLD"],
