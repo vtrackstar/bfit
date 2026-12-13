@@ -1363,6 +1363,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
     if follow and workout:
         packet["pullSession"]=str(uuid4())
         packet["primaryPullSession"]=str(uuid4())
+        packet["combinedBrowserSession"]=str(uuid4())
         # Load only the unchanged manifest-pinned advanced runtime. Verify the
         # Git blobs again in this same disposable account job before import.
         manifest_bytes=(ROOT.parent/"backend/advanced-workout-runtime-manifest.json").read_bytes()
@@ -1382,7 +1383,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         packet["primaryOfflineDigest"]=p["primaryOfflineDigest"]
         packet["peerCatchup"]=p["peerCatchup"]
         with db.transaction():
-            for pull_sid in (packet["pullSession"],packet["primaryPullSession"]):
+            for pull_sid in (packet["pullSession"],packet["primaryPullSession"],packet["combinedBrowserSession"]):
                 db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(pull_sid,SUBJECT))
     try:
         with db.transaction():
@@ -1396,7 +1397,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         if result.returncode:
             import re
             lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
-            raise AssertionError(("Mixed browser Deno",follow["label"] if follow else "initial",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-9]+)",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved|pull|received|applied)",result.stderr),re.findall(rb"fixture-nav-hold=(more|account-link|account-url|native-readback):(timeout|assertion|other)",result.stderr)))
+            raise AssertionError(("Mixed browser Deno",follow["label"] if follow else "initial",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-9]+)",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved|pull|received|applied)",result.stderr),re.findall(rb"fixture-nav-hold=(more|account-link|account-url|native-readback):(timeout|assertion|other)",result.stderr),re.findall(rb"combined-browser-hold=([1-5]):([1-5][0-9]{2})",result.stderr)))
         assert b"BFIT_FRESH_DEVICE_ADMISSION_PASS;" in result.stdout
         print("BFIT_FRESH_DEVICE_ADMISSION_PASS; independently derived account change from device submission",follow["label"] if follow else "initial")
         assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout

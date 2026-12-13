@@ -513,13 +513,39 @@ if(packet.mixedInitialOnly===true){
    console.log("BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_HTTP_PASS; dual consent, exact archive bound to one-use confirmation, private download, replay held, no training writes");
    // A fresh browser downloads via the actual private account UI, using
    // journal reads only and the separate read-only combined export runtime.
+   // Give the new browser its own established session, without extending
+   // the earlier session or weakening the real runtime's expiry checks.
+   const exportNow=Math.floor(Date.now()/1000);
+   const exportClaims={...claims,session_id:packet.combinedBrowserSession,iat:exportNow-1,exp:exportNow+240};
+   assert(exportClaims.session_id&&exportClaims.session_id!==claims.session_id&&exportClaims.session_id!==packet.pullSession&&exportClaims.session_id!==packet.primaryPullSession);
+   const exportAuth="Bearer "+enc({alg:"ES256"})+"."+enc(exportClaims)+".fictional";
+   const exportFlow=await flows.begin({explicit:true,kind:"established-sign-in"}),exportCode=crypto.randomUUID();
+   assert(exportFlow);
+   const exportSigned=await createSignin(exportFlow,exportCode,exportAuth)({code:exportCode,flowRef:exportFlow.state,browserProof:exportFlow.cookie.split(";")[0].split("=")[1]});
+   assert(exportSigned);
+   const exportCookie=exportSigned.cookie.split(";")[0],exportRef=await sha(exportCookie.split("=")[1]);
+   assert.notEqual(exportRef,ref);assert.equal((await vault.binding(exportRef)).account,account);
+   const exportOptions={...options,readMixedOrigin:async r=>r.subject===claims.sub&&r.session===exportClaims.session_id&&r.account===account?packet.initialIntent:null,
+    fetcher:async(url,opts)=>{
+     assert.equal(url,claims.iss+"/user");assert.equal(opts.headers.authorization,exportAuth);
+     return Response.json({id:claims.sub,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"});
+    },allowTrainingConfirmation:true,replayWorkspace};
+   const exportOnly=createCustomerRuntime({...exportOptions,allowCombinedExport:true,allowTrainingWrites:false});
+   const exportJournalReader=createCustomerRuntime({...exportOptions,allowJournal:true,allowTrainingWrites:true});
+   const exportPost=(payload,runtime)=>runtime(new Request(origin+"/bfit/api/customer-service",{method:"POST",
+    headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie:exportCookie},body:JSON.stringify(payload)}));
    const beforeCombinedBrowser=bridgeCalls;
-   bridgeScope=ownScope;
+   bridgeScope=()=>scopeRequest(exportOnly,exportCookie);
+   assert.equal((await bridgeScope()).status,200);
    bridgeExpected=JSON.stringify(get);
    bridgeForward=async body=>{
     const n=bridgeCalls-beforeCombinedBrowser;
+    assert(n>=1&&n<=5);
     bridgeExpected=null;
-    const reply=n===3||n===4?await combinedPost(strict(body)):await journalPost(strict(body));
+    const payload=strict(body);
+    if(n!==3&&n!==4)assert.deepEqual(payload,get);
+    const reply=await exportPost(payload,n===3||n===4?exportOnly:exportJournalReader);
+    if(reply.status!==200)console.error("combined-browser-hold="+n+":"+reply.status);
     assert.equal(reply.status,200);
     if(n===1||n===4)bridgeExpected=JSON.stringify(get);
     else if(n===2)bridgeExpected=JSON.stringify(combinedIssue(combinedRequest));
@@ -531,7 +557,9 @@ if(packet.mixedInitialOnly===true){
    };
    await runBrowser({phase:"mixed-readback",device:"device",combined:true,archiveDigest:reviewed.archiveDigest,mixedDigest:i.nextDigest,journalDigest:saved.journalDigest});
    assert.equal(bridgeCalls,beforeCombinedBrowser+5);
-   assert.deepEqual(await current(),saved);
+   const afterExport=await exportPost(get,exportJournalReader);
+   assert.equal(afterExport.status,200);assert.deepEqual(await afterExport.json(),saved);
+   assert(await vault.revoke(exportRef));assert.equal((await scopeRequest(exportOnly,exportCookie)).status,503);
    console.log("BFIT_ACCOUNT_JOURNAL_PASS;");
    }
    const now=Math.floor(Date.now()/1000),peerClaims={...claims,session_id:packet.pullSession,iat:now-1,exp:now+240};
