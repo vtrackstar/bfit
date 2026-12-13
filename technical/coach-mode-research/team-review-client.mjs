@@ -20,9 +20,9 @@ function render(){
    button(section,'Save attendance',()=>{if(!reason.value.trim()){reason.focus();status('Enter a correction reason.',true);return;}edit('attendance',reason.value,[{id:id(),athlete:a.athlete,previous:a.attendanceHead,state:sel.value}]);});
   }
   for(const r of a.records){
-   const e=add(section,'div','','entry');add(e,'h3',r.kind==='field'?r.drill:'Timed trial');
-   add(e,'p',r.kind==='field'?(r.state??'unrecorded')+(r.value!==null?' · '+r.value+' '+r.unit:''):(r.state+' · '+(r.finishMilliseconds===null?'No finish recorded':r.finishMilliseconds+' ms')));
-   if(!view.sealed&&r.kind==='field'&&r.metric==='distance'){
+   const e=add(section,'div','','entry');add(e,'h3',r.recordType==='field'?r.drill:'Timed trial');
+   add(e,'p',r.recordType==='field'?(r.state??'unrecorded')+(r.value!==null?' · '+r.value+' '+r.unit:''):(r.state+' · '+(r.finishMilliseconds===null?'No finish recorded':r.finishMilliseconds+' ms')));
+   if(!view.sealed&&r.recordType==='field'&&r.metric==='distance'){
     const value=input(e,'Corrected measurement ('+r.unit+')','v-'+r.id,'number',r.value??'');value.step='any';value.min='0';
     const why=input(e,'Measurement correction reason','why-'+r.id);
     button(e,'Save measurement correction',()=>{if(!why.value.trim()||value.value.trim()===''||!Number.isFinite(Number(value.value))||Number(value.value)<0){status('Enter a valid measurement and correction reason.',true);return;}edit(r.stream,why.value,[{id:id(),slot:r.id,previous:r.head,state:'valid',value:Number(value.value),source:'coach-reported',method:'manual',note:''}]);});

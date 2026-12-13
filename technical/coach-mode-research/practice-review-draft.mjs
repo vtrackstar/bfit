@@ -15,11 +15,11 @@ function practiceReviewDraft(input,context,deps){
     if(st.kind==="field"){
      summary.fieldRecords++;if(row.state===null||row.state==="unfinished")summary.unresolved++;
      const {note,...data}=row; // note remains in internal capture journal, not default history
-     a.records.push({stream:st.id,kind:"field",...data});
+     a.records.push({...data,stream:st.id,recordType:"field"});
     }else{
      summary.timedRecords++;if(!["finished","dns","dnf"].includes(row.state))summary.unresolved++;
      const d=input.session.streams.find(x=>x.id===st.id).definition;
-     a.records.push({stream:st.id,kind:"heat",...row,distanceUnit:d.unit,mode:d.mode});
+     a.records.push({...row,stream:st.id,recordType:"heat",distanceUnit:d.unit,mode:d.mode});
     }
    }
   }
