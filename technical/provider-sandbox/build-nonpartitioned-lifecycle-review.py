@@ -15,7 +15,7 @@ PINS={
   "customer-deletion-job-gateway-candidate.sql": "1345ff173164b7d5a3494dc60843a27960779d37",
   "customer-reviewed-deletion-worker-candidate.sql": "2f212453e539b685bf3552df7837600a4fd680d0"
 }
-TABLES=("customer_journal","initial_receipt","anchor","event","head")
+TABLES=("restore_review","customer_journal","initial_receipt","anchor","event","head")
 def build():
     parts=["""DO $pre$
 DECLARE t text;
@@ -23,10 +23,12 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM bfit_account.customer_release_gate WHERE singleton AND NOT enabled AND NOT owner_pilot_enabled AND NOT restricted_trial_enabled FOR UPDATE) THEN RAISE EXCEPTION 'lifecycle gate not dormant'; END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname LIKE 'bfit_partition_%' OR rolname LIKE 'bfit_deletion_%' OR rolname LIKE 'bfit_reviewed_deletion_%' OR rolname='bfit_credential_issuer_guard') OR to_regnamespace('bfit_deletion_job') IS NOT NULL THEN RAISE EXCEPTION 'lifecycle already installed or drifted'; END IF;
  IF EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='bfit_training_candidate' AND c.relname IN ('partition_entry_index','partition_manifest_page','partition_manifest','partition_page')) THEN RAISE EXCEPTION 'unexpected partition schema'; END IF;
- FOREACH t IN ARRAY ARRAY['bfit_account.identity','bfit_training_candidate.consent','bfit_training_candidate.customer_journal','bfit_training_candidate.initial_receipt','bfit_training_candidate.anchor','bfit_training_candidate.event','bfit_training_candidate.head','bfit_customer_state.credential','bfit_customer_state.confirmation'] LOOP
+ FOREACH t IN ARRAY ARRAY['bfit_account.identity','bfit_training_candidate.consent','bfit_training_candidate.restore_review','bfit_training_candidate.customer_journal','bfit_training_candidate.initial_receipt','bfit_training_candidate.anchor','bfit_training_candidate.event','bfit_training_candidate.head','bfit_customer_state.credential','bfit_customer_state.confirmation'] LOOP
  IF NOT EXISTS(SELECT 1 FROM pg_class WHERE oid=to_regclass(t) AND relrowsecurity AND relforcerowsecurity) THEN RAISE EXCEPTION 'lifecycle protected relation missing'; END IF;
  END LOOP;
  IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='bfit_training_candidate.customer_journal'::regclass AND confrelid='bfit_training_candidate.head'::regclass AND contype='f' AND confdeltype='c') THEN RAISE EXCEPTION 'journal ownership constraint drift'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='bfit_training_candidate.restore_review'::regclass AND confrelid='bfit_training_candidate.head'::regclass AND contype='f' AND pg_get_constraintdef(oid)='FOREIGN KEY (account_id) REFERENCES bfit_training_candidate.head(account_id)') THEN RAISE EXCEPTION 'restore-review dependency drift'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_constraint WHERE contype='f' AND confrelid IN ('bfit_training_candidate.head'::regclass,'bfit_training_candidate.anchor'::regclass,'bfit_training_candidate.event'::regclass,'bfit_training_candidate.initial_receipt'::regclass,'bfit_training_candidate.customer_journal'::regclass,'bfit_training_candidate.restore_review'::regclass) AND conrelid NOT IN ('bfit_training_candidate.head'::regclass,'bfit_training_candidate.anchor'::regclass,'bfit_training_candidate.event'::regclass,'bfit_training_candidate.initial_receipt'::regclass,'bfit_training_candidate.customer_journal'::regclass,'bfit_training_candidate.restore_review'::regclass)) THEN RAISE EXCEPTION 'unreviewed inbound history dependency'; END IF;
 END;
 $pre$;"""]
     for name,pin in PINS.items():

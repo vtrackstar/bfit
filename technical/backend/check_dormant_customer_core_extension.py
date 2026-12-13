@@ -15,6 +15,16 @@ def check_trial(db):
     if one(db,"SELECT to_regnamespace('bfit_customer_state') IS NULL AS result"):
         raw=(ROOT.parents[1]/"customer-hosted-state-dormant-candidate.sql").read_text()
         db.execute(raw.replace("BEGIN;","",1).rsplit("COMMIT;",1)[0])
+    # Existing provider relation with non-cascading head FK, reproduced only in CI.
+    if one(db,"SELECT to_regclass('bfit_training_candidate.restore_review') IS NULL AS result"):
+        db.execute("""CREATE TABLE bfit_training_candidate.restore_review(
+            account_id uuid PRIMARY KEY REFERENCES bfit_training_candidate.head(account_id),
+            review_digest text NOT NULL CHECK(review_digest ~ '^[a-f0-9]{64}$'),
+            body jsonb NOT NULL CHECK(jsonb_typeof(body)='object' AND octet_length(body::text)<=8192),
+            consumed boolean NOT NULL)""")
+        db.execute("ALTER TABLE bfit_training_candidate.restore_review ENABLE ROW LEVEL SECURITY")
+        db.execute("ALTER TABLE bfit_training_candidate.restore_review FORCE ROW LEVEL SECURITY")
+        db.execute("REVOKE ALL ON bfit_training_candidate.restore_review FROM PUBLIC,anon,authenticated,service_role,authenticator")
     lifecycle=runpy.run_path(str(ROOT.parents[1]/"build-nonpartitioned-lifecycle-review.py"))
     db.execute(lifecycle["build"]())
     db.execute("CREATE ROLE bfit_restricted_deletion_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION")
@@ -103,6 +113,7 @@ def check_trial(db):
             db.execute("INSERT INTO bfit_training_candidate.anchor(account_id,revision,digest,body) VALUES (%s,1,%s,'{}')",(acct,h))
             db.execute("INSERT INTO bfit_training_candidate.initial_receipt(account_id,intent,fingerprint,digest) VALUES (%s,'fixture',%s,%s)",(acct,h,h))
             db.execute("INSERT INTO bfit_training_candidate.customer_journal VALUES (%s,1,'fixture-delete','{}',1,%s)",(acct,h))
+            db.execute("INSERT INTO bfit_training_candidate.restore_review(account_id,review_digest,body,consumed) VALUES (%s,%s,'{}',true)",(acct,h))
         cred_a,cred_b="1"*64,"2"*64
         for cref,acct,subj,ss in ((cred_a,aid,A,S),(cred_b,foreign,subject,session)):
             db.execute("INSERT INTO bfit_customer_state.credential(ref,account,subject,session,generation,issued_at,expires_at,local_until,state,nonce,ciphertext) VALUES(%s,%s,%s,%s,0,1,61,121,'ready',%s,%s)",(cref,acct,subj,ss,b"0"*12,b"1"*17))
@@ -134,7 +145,7 @@ def check_trial(db):
         assert deletion((str(uuid4()),*args[1:]))==HOLD
         for table in lifecycle["TABLES"]:
             assert one(db,"SELECT count(*) AS result FROM bfit_training_candidate."+table+" WHERE account_id=%s",(aid,))==0
-        for table in ("head","anchor","initial_receipt","customer_journal"):
+        for table in ("head","anchor","initial_receipt","customer_journal","restore_review"):
             assert one(db,"SELECT count(*) AS result FROM bfit_training_candidate."+table+" WHERE account_id=%s",(foreign,))==1
         assert one(db,"SELECT state='retired' AND nonce IS NULL AND ciphertext IS NULL AS result FROM bfit_customer_state.credential WHERE ref=%s",(cred_a,))
         assert one(db,"SELECT state='ready' AS result FROM bfit_customer_state.credential WHERE ref=%s",(cred_b,))
@@ -147,7 +158,7 @@ def check_trial(db):
             assert not one(db,"SELECT bfit_account.customer_record_verified_revocation(%s::uuid,%s::uuid,%s::uuid,%s,%s,%s,%s,false) AS result",args[:-1])
         finally:db.execute("RESET ROLE")
         assert one(db,"SELECT state='database-complete' AS result FROM bfit_deletion_job.job WHERE job_id=%s",(job,))
-        print("BFIT_NONPARTITIONED_TRIAL_DELETION_ROLLBACK_PASS; exact five training tables, scoped credential retirement, durable one-job retry, foreign/wrong approval/active denial; provider revocation not claimed")
+        print("BFIT_NONPARTITIONED_TRIAL_DELETION_ROLLBACK_PASS; exact six training/review tables, scoped credential retirement, durable one-job retry, foreign/wrong approval/active denial; provider revocation not claimed")
     db.execute("UPDATE bfit_account.customer_release_gate SET restricted_trial_expires=clock_timestamp()-interval '1 second'")
     assert invoke("control",lookup)==HOLD
     assert invoke("history",base,(aid,))==HOLD
