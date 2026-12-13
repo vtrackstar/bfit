@@ -102,6 +102,82 @@ try{
  ]);
  console.log("BFIT_JOURNAL_EXPORT_CONTRACT_PASS; explicit consent, digest, stable head/lifecycle, live scope and replay required; synthetic read-only transport");
 
+ // Independent combined-export browser boundary. Fictional rows and
+ // synthetic replay deliberately do not stand in for native validation.
+ const combinedExportCases=await p.evaluate(async scope=>{
+  const {createAccountJournalTransport}=await import("/module.mjs");
+  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(value)))),v=>v.toString(16).padStart(2,"0")).join("");
+  const workspace={tenant:"fixture-bfit-personal",subject:"fixture-"+(await digest(["bfit-workspace-scope-v1",scope.account,0])).slice(0,48),epoch:1};
+  const commands=[{id:"fixture-combined-export",epoch:1,expectedVersion:0,type:"pause",date:"2027-09-01"}];
+  const rows=[["bfit-first-pushup-v1","{}"],["bfit-nutrition-v1:"+scope.subject,"{}"]];
+  const archive={schema:"bfit-current-mixed-journal-export-v1",mixedRevision:5,mixedDigest:await digest(rows),rows,journal:{scope:workspace,version:1,journalDigest:await digest([workspace,commands]),commands}};
+  const base={status:"journal-verified",account:scope.account,revision:5,digest:archive.mixedDigest,identityRevision:2,consentRevision:1,epoch:2,version:1,journalDigest:archive.journal.journalDigest,commands,releaseAdmission:false};
+  const request={operation:"mixed-journal-export",account:scope.account,explicitTraining:true,explicitNutrition:true};
+  const grant={status:"mixed-journal-export-ready",archiveDigest:await digest(archive),identityRevision:2,consentRevision:1,epoch:2,confirmation:"c".repeat(64),releaseAdmission:false};
+  const headers={"content-type":"application/json","cache-control":"private, no-store"};
+  const modes=["valid","no-training","no-nutrition","replay-denied","grant-denied","bad-grant-fence","scope-switch","bad-filename","cached","tampered-row","tampered-journal","bad-archive-digest","changed-head","changed-lifecycle","changed-journal"];
+  const output=[];
+  for(const mode of modes){
+   let reads=0,granted=false;const operations=[];
+   const sentGrant={...grant};
+   if(mode==="bad-grant-fence")sentGrant.epoch++;
+   if(mode==="bad-archive-digest")sentGrant.archiveDigest="0".repeat(64);
+   const fetcher=async(path,opts)=>{
+    if(opts.method!=="POST"||opts.credentials!=="same-origin"||opts.cache!=="no-store"||opts.redirect!=="error"||!opts.signal)throw Error("unsafe request");
+    if(path==="/bfit/api/customer-auth/receipt-scope"){
+     if(opts.body!==undefined)throw Error("unexpected scope body");
+     const current=mode==="scope-switch"&&granted?{...scope,account:"99999999-9999-4999-8999-999999999999"}:scope;
+     return new Response(JSON.stringify({status:"receipt-scope-verified",scope:current,releaseAdmission:false}),{headers});
+    }
+    if(path!=="/bfit/api/customer-service")throw Error("unexpected endpoint");
+    const body=JSON.parse(opts.body);operations.push(body.operation);
+    if(body.operation==="journal-read"){
+     if(JSON.stringify(body)!==JSON.stringify({operation:"journal-read",account:scope.account,explicitTraining:true}))throw Error("read");
+     reads++;
+     const state=structuredClone(base);
+     if(reads===2&&mode==="changed-head"){state.revision++;state.digest="b".repeat(64);}
+     if(reads===2&&mode==="changed-lifecycle")state.consentRevision++;
+     if(reads===2&&mode==="changed-journal"){
+      state.commands.push({id:"fixture-new-command",epoch:1,expectedVersion:1,type:"resume",date:"2027-09-01"});
+      state.version++;state.journalDigest=await digest([workspace,state.commands]);
+     }
+     return new Response(JSON.stringify(state),{headers});
+    }
+    if(body.operation==="confirm-training"){
+     if(JSON.stringify(body)!==JSON.stringify({operation:"confirm-training",payload:request}))throw Error("confirmation");
+     if(mode==="grant-denied")return new Response(null,{status:409});
+     granted=true;
+     return new Response(JSON.stringify(sentGrant),{headers});
+    }
+    const expected={...request,archiveDigest:sentGrant.archiveDigest,identityRevision:sentGrant.identityRevision,consentRevision:sentGrant.consentRevision,epoch:sentGrant.epoch,confirmation:sentGrant.confirmation};
+    if(body.operation!=="mixed-journal-export"||JSON.stringify(body)!==JSON.stringify(expected))throw Error("delivery");
+    const value=structuredClone(archive);
+    if(mode==="tampered-row")value.rows[0][1]="{\"changed\":true}";
+    if(mode==="tampered-journal")value.journal.commands[0].type="resume";
+    return new Response(JSON.stringify(value),{headers:{...headers,
+     "cache-control":mode==="cached"?"max-age=60":"private, no-store",
+     "content-disposition":mode==="bad-filename"?'attachment; filename="unexpected.json"':'attachment; filename="bfit-current-training-journal.json"'}});
+   };
+   const adapter=await createAccountJournalTransport({scope,explicitTraining:true,fetcher,replayWorkspace:input=>JSON.stringify(input.scope)===JSON.stringify(workspace)&&JSON.stringify(input.history)===JSON.stringify(commands)&&mode!=="replay-denied"?{status:"fixture-workspace-report",version:1,trainingAuthorized:false}:{status:"review"}});
+   try{
+    const value=await adapter.exportCombined({explicitTraining:mode!=="no-training",explicitNutrition:mode!=="no-nutrition"});
+    output.push({mode,ok:JSON.stringify(value)===JSON.stringify(archive),operations});
+   }catch{output.push({mode,ok:false,operations});}
+  }
+  return output;
+ },scope);
+ const readOnly=["journal-read"],issued=[...readOnly,"confirm-training"],delivered=[...issued,"mixed-journal-export"],verified=[...delivered,"journal-read"];
+ assert.deepEqual(combinedExportCases,[
+  {mode:"valid",ok:true,operations:verified},
+  ...["no-training","no-nutrition"].map(mode=>({mode,ok:false,operations:[]})),
+  {mode:"replay-denied",ok:false,operations:readOnly},
+  ...["grant-denied","bad-grant-fence","scope-switch"].map(mode=>({mode,ok:false,operations:issued})),
+  ...["bad-filename","cached","tampered-row","tampered-journal","bad-archive-digest"].map(mode=>({mode,ok:false,operations:delivered})),
+  ...["changed-head","changed-lifecycle","changed-journal"].map(mode=>({mode,ok:false,operations:verified}))
+ ]);
+ console.log("BFIT_COMBINED_EXPORT_BROWSER_CONTRACT_PASS; fifteen synthetic cases, explicit dual consent, live scope and grant fence, exact download bytes and final unchanged history; no hosted claims");
+
+
  assert.deepEqual(await p.evaluate(r=>q.reserve(r),intent),{intent,receipt:null});
  assert.equal(await peer.evaluate(()=>q.read()),null);
  assert.equal(await p.evaluate(async r=>{try{await q.reserve({...r,sourceDigest:"d".repeat(64)});return false;}catch{return true;}},intent),true);
