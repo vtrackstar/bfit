@@ -135,6 +135,36 @@ try{
    await first.getByText(/completed .*60/).waitFor();
    assert.equal(await panel.getByRole("button",{name:"Save completed bout 1 to account"}).count(),0);
    console.log("BFIT_JOURNAL_BROWSER_PASS; native persistent outbox, one confirmed record, lost reply, reload and verified receipt");
+  }else if(p.familyPull){
+   const choice=panel.getByLabel("Program to check on your account",{exact:false});
+   await choice.selectOption(p.key);
+   const before=new Map(guestBefore.rows);assert(!before.has(p.key));
+   await panel.getByRole("button",{name:"Check for a new program from another device",exact:true}).click();
+   const add=panel.getByRole("button",{name:"Add new program to this device",exact:true});
+   await add.waitFor({timeout:60000});
+   assert.deepEqual(await readGuest(),guestBefore);
+   assert.deepEqual(operations,["confirm-training"]);
+   await add.click();
+   await panel.getByRole("status").filter({hasText:"Program added to this device."}).waitFor({timeout:60000});
+   const local=await readGuest(),after=new Map(local.rows);
+   assert.equal(local.revision,guestBefore.revision+1);
+   assert.equal(after.size,before.size+2);
+   assert.equal(digest(after.get(p.key)),p.familyDigest);
+   for(const [k,v] of before)assert.equal(after.get(k),v);
+   const receipt=[...after].filter(([k])=>!before.has(k)&&k.startsWith("bfit-fixture-receipt:"));
+   assert.equal(receipt.length,1);assert.equal(JSON.parse(receipt[0][1]).action,"workout:family-add");
+   await page.reload();
+   await context.setOffline(true);
+   await page.waitForFunction(()=>!navigator.onLine);
+   assert.deepEqual(await readGuest(),local);
+   await context.setOffline(false);
+   await page.waitForFunction(()=>navigator.onLine);
+   assert.deepEqual(operations,["confirm-training","mixed-family-pull"]);
+   await panel.getByRole("button",{name:"Review device records"}).click();
+   await panel.getByRole("button",{name:"Check for a new program from another device",exact:true}).waitFor();
+   assert.equal(await panel.locator('option[value="'+p.key+'"]').count(),0);
+   assert.deepEqual(await readGuest(),local);
+   console.log("BFIT_PEER_FAMILY_APPLY_PASS; explicit missing-key native add, previous rows exact, persisted across reload and offline, duplicate not offered");
   }else if(p.pull){
    const check=food=>panel.getByRole("button",{name:food?"Check for a food entry from another device":"Check for a session from another device · Your First Push-Up",exact:true});
    let before=guestBefore;

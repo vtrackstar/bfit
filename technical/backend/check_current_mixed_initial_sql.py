@@ -1385,7 +1385,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
             for k,name in names.items():
                 db.execute(sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(sql.Identifier(name),sql.Literal(passwords[k])))
         try:
-            result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=360 if "pullSession" in packet else 220,env=env,cwd=script.parent)
+            result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=420 if "pullSession" in packet else 220,env=env,cwd=script.parent)
         except subprocess.TimeoutExpired as exc:
             import re
             raise AssertionError(("Mixed deadline",re.findall(rb"mixed-stage=([0-9]+)",exc.stderr or b""),re.findall(rb"BFIT_[A-Z_]+_PASS",exc.stdout or b"")[-4:])) from None
@@ -1401,12 +1401,14 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
             if workout:
                 assert b"BFIT_AUTHENTICATED_MIXED_WORKOUT_PASS;" in result.stdout
                 assert b"BFIT_PEER_DIARY_APPLY_PASS;" in result.stdout
+                assert b"BFIT_PEER_FAMILY_APPLY_PASS;" in result.stdout
                 assert b"BFIT_ACCOUNT_JOURNAL_PASS;" in result.stdout
                 assert b"BFIT_JOURNAL_BROWSER_PASS;" in result.stdout
                 print("BFIT_JOURNAL_BROWSER_PASS; Account settings, verified day, one committed set, acknowledgement lost, offline then reload, persistent outbox reconciled with no second write")
                 assert result.stdout.count(b"BFIT_PEER_WORKOUT_APPLY_PASS;")==2
                 print("BFIT_PEER_WORKOUT_APPLY_PASS; workout then food and food then workout, exact local transactions, offline persistence and duplicate hold")
                 print("BFIT_PEER_DIARY_APPLY_PASS; independent account session and browser, matching local base, one sealed diary append, reload and offline persistence, replay and conflict held")
+                print("BFIT_PEER_FAMILY_APPLY_PASS; actual restricted history and native semantic review, one confirmed new family, exact unrelated local rows, offline and reload persistence, replay held")
                 assert one(db,"SELECT revision=5 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(follow["nextDigest"],account))
                 assert one(db,"SELECT count(*)=4 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
                 print("BFIT_AUTHENTICATED_MIXED_WORKOUT_PASS; server replayed real third push-up session at revision five, exact prior history, nutrition and other programs preserved, dropped response recovered")

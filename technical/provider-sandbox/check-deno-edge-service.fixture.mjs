@@ -248,7 +248,7 @@ const runBrowser=async packet=>{
  await input.write(new TextEncoder().encode(JSON.stringify({...packet,origin:"http://127.0.0.1:"+bridge.addr.port,...packet.phase==="history"?{}:{scope:{subject:claims.sub,account},intent:packet.intent}})));
  await input.close();
  const result=await child.output();
- const marker=packet.journal?"BFIT_JOURNAL_BROWSER_PASS;":packet.order?"BFIT_PEER_WORKOUT_APPLY_PASS;":packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
+ const marker=packet.journal?"BFIT_JOURNAL_BROWSER_PASS;":packet.familyPull?"BFIT_PEER_FAMILY_APPLY_PASS;":packet.order?"BFIT_PEER_WORKOUT_APPLY_PASS;":packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
  if(!result.success){
   const log=new TextDecoder().decode(result.stderr);
   for(const step of ["guest","saved","account","returned","status-ok","bytes","digest-ok","rendered","cleared","pull","received","applied"]){
@@ -447,7 +447,8 @@ if(packet.mixedInitialOnly===true){
    assert(peer);
    const cookie=peer.cookie.split(";")[0],peerRef=await sha(cookie.split("=")[1]);assert.notEqual(peerRef,ref);
    const reader=createCustomerRuntime({...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true,
-    allowTrainingConfirmation:true,allowDiaryPull:true,allowTrainingWrites:false,
+    allowTrainingConfirmation:true,allowDiaryPull:true,allowFamilyPull:true,allowTrainingWrites:false,
+    reviewNative:async(who,body)=>reviewCustomerNativeSource({subject:who,snapshot:strict(body),reviewNative:createRequestSnapshotReview(packet.serverTime).reviewNative}),
     readMixedOrigin:async r=>r.subject===claims.sub&&r.session===peerClaims.session_id&&r.account===account?packet.initialIntent:null,
     fetcher:async(url,opts)=>{
      assert.equal(url,claims.iss+"/user");assert.equal(opts.headers.authorization,peerAuth);
@@ -523,6 +524,34 @@ if(packet.mixedInitialOnly===true){
    }
    await conflict();
    assert.equal(bridgeCalls,beforePull+12);
+   // Same real restricted reader and original linked device snapshot.
+   // Deliver only the new family at revision four, not the full head.
+   const familyEvent=snapshot.events.find(e=>e.body.domain==="customer-mixed-family-addition-v1").body;
+   const familyRequest={operation:"mixed-family-pull",account,key:familyEvent.key,sourceRevision:packet.reviewBinding.sourceRevision,
+    sourceDigest:packet.initialIntent.sourceDigest,explicitTraining:true};
+   assert.equal((await post(issuePull({...familyRequest,explicitTraining:false}))).status,409);
+   assert.equal((await post(issuePull({...familyRequest,key:"bfit-first-pushup-v1"}))).status,409);
+   bridgeExpected=issuePull(familyRequest);
+   let familyRedeem,spentFamily;
+   bridgeForward=async body=>{
+    bridgeExpected=null;
+    const reply=await post(body);assert.equal(reply.status,200);
+    const value=await reply.clone().json();
+    if(!familyRedeem){
+     assert.equal(value.status,"family-pull-ready");assert.equal(value.revision,5);assert.equal(value.digest,i.nextDigest);
+     assert.equal(value.eventRevision,familyEvent.revision);assert.equal(value.afterDigest,familyEvent.newBlobDigest);
+     assert(!Object.hasOwn(value,"entry"));
+     familyRedeem=JSON.stringify({...familyRequest,...Object.fromEntries(["revision","digest","eventRevision","afterDigest","identityRevision","consentRevision","epoch","confirmation"].map(k=>[k,value[k]]))});
+     bridgeExpected=familyRedeem;
+    }else{
+     assert.equal(value.status,"family-entry-verified");assert.deepEqual(value.entry,{key:familyEvent.key,raw:familyEvent.newRaw});
+     spentFamily=body;
+    }
+    return reply;
+   };
+   await runBrowser({phase:"mixed-readback",device:"device",familyPull:true,key:familyEvent.key,familyDigest:familyEvent.newBlobDigest});
+   assert.equal(bridgeCalls,beforePull+14);assert.equal(spentFamily,familyRedeem);
+   assert.equal((await post(spentFamily)).status,409);
    assert(!lanes.slice(mark).includes("writer")&&lanes.slice(mark).includes("history"));
    assert(await vault.revoke(peerRef));
   }
