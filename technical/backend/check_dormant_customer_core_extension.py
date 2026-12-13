@@ -5,6 +5,79 @@ import os,runpy
 from .store import connect
 from .test_provider_enrollment_session_candidate import A,B,S,ROOT
 from .check_current_mixed_initial_sql import HOLD,one
+def check_trial(db):
+    from uuid import uuid4
+    import json
+    from psycopg.errors import CheckViolation
+    gate=runpy.run_path(str(ROOT.parents[1]/"build-restricted-trial-gate-review.py"))
+    db.execute(gate["build"]())
+    lanes={"control":"bfit_customer_control","writer":"bfit_customer_native_write","history":"bfit_customer_history","receipt":"bfit_customer_receipt"}
+    for lane in lanes.values():
+        db.execute("CREATE ROLE "+lane+"_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION")
+        db.execute("GRANT "+lane+"_gateway TO "+lane+"_login WITH INHERIT FALSE, SET TRUE")
+    aid,foreign,subject,session=map(str,(uuid4(),uuid4(),uuid4(),uuid4()))
+    db.execute("INSERT INTO auth.users VALUES (%s,'other-trial-fixture@example.invalid','authenticated',now(),false,NULL,NULL)",(subject,))
+    db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(session,subject))
+    db.execute("INSERT INTO bfit_account.identity(account_id,auth_subject) VALUES (%s,%s),(%s,%s)",(aid,A,foreign,subject))
+    db.execute("INSERT INTO bfit_training_candidate.consent(account_id,enabled,revision,epoch) VALUES (%s,false,0,1),(%s,false,0,1)",(aid,foreign))
+    def invoke(lane,statement,args=(),who=A,sid=S):
+        t=one(db,"SELECT floor(extract(epoch FROM clock_timestamp()))::bigint AS result")
+        claims=dict(sub=who,session_id=sid,iss="https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud="authenticated",role="authenticated",is_anonymous=False,iat=t-1,exp=t+240)
+        db.execute("SELECT set_config('request.jwt.claims',%s,true)",(json.dumps(claims),))
+        db.execute("SET SESSION AUTHORIZATION "+lanes[lane]+"_login")
+        try:
+            db.execute("SET LOCAL ROLE "+lanes[lane]+"_gateway")
+            return one(db,statement,args)
+        finally:
+            db.execute("RESET ROLE")
+            db.execute("RESET SESSION AUTHORIZATION")
+    lookup="SELECT bfit_account.customer_own_account() AS result"
+    base="SELECT bfit_account.customer_mixed_review_base(%s::uuid) AS result"
+    enroll="SELECT bfit_account.customer_enroll(true) AS result"
+    control="SELECT bfit_account.customer_consent_control(%s::uuid,%s,%s,%s,%s,%s) AS result"
+    inspect=(aid,"inspect",None,None,None,False)
+    enable=(aid,"enable-sync",1,0,1,True)
+    assert invoke("control",lookup)==HOLD
+    assert invoke("history",base,(aid,))==HOLD
+    # Preserve the existing owner authentication-only behavior.
+    db.execute("UPDATE bfit_account.customer_release_gate SET owner_pilot_enabled=true,owner_pilot_subject=%s",(A,))
+    assert invoke("control",lookup)["accountId"]==aid
+    assert invoke("control",control,enable)==HOLD
+    assert invoke("history",base,(aid,))==HOLD
+    db.execute("UPDATE bfit_account.customer_release_gate SET owner_pilot_enabled=false,owner_pilot_subject=NULL")
+    # Only fictional CI activation, rolled back with all DDL and records.
+    db.execute("UPDATE bfit_account.customer_release_gate SET restricted_trial_enabled=true,restricted_trial_subject=%s,restricted_trial_account=%s,restricted_trial_expires=clock_timestamp()+interval '1 hour',restricted_trial_approval_digest=%s",(A,aid,"a"*64))
+    assert invoke("control",lookup)["accountId"]==aid
+    assert invoke("control",control,inspect)["enabled"] is False
+    assert invoke("control",enroll)==HOLD
+    assert invoke("control",lookup,who=subject,sid=session)==HOLD
+    assert invoke("control",control,(foreign,"enable-sync",1,0,1,True))==HOLD
+    assert invoke("control",lookup,who=A,sid=session)==HOLD
+    assert invoke("control",control,enable)["enabled"] is True
+    assert invoke("history",base,(aid,))["status"]=="mixed-review-empty"
+    assert invoke("history",base,(foreign,))==HOLD
+    assert invoke("history",base,(aid,),who=subject,sid=session)==HOLD
+    assert invoke("receipt","SELECT bfit_account.customer_initial_mixed_receipt(%s::uuid,%s::uuid,%s,%s) AS result",(aid,str(uuid4()),"b"*64,"c"*64))==HOLD
+    assert invoke("writer","SELECT bfit_account.customer_journal_append(%s::uuid,%s::jsonb,%s::jsonb,false) AS result",(aid,"{}","[]"))==HOLD
+    for patch in ("enabled=true","owner_pilot_enabled=true,owner_pilot_subject=restricted_trial_subject"):
+        try:
+            with db.transaction():
+                db.execute("UPDATE bfit_account.customer_release_gate SET "+patch)
+            raise AssertionError("exclusive admission constraint failed")
+        except CheckViolation:pass
+    db.execute("UPDATE bfit_account.customer_release_gate SET restricted_trial_expires=clock_timestamp()-interval '1 second'")
+    assert invoke("control",lookup)==HOLD
+    assert invoke("history",base,(aid,))==HOLD
+    db.execute("UPDATE bfit_account.customer_release_gate SET restricted_trial_expires=clock_timestamp()+interval '25 hours'")
+    assert invoke("control",lookup)==HOLD
+    db.execute("UPDATE bfit_account.customer_release_gate SET restricted_trial_expires=clock_timestamp()+interval '1 hour'")
+    db.execute("DELETE FROM auth.sessions WHERE id=%s",(S,))
+    assert invoke("control",lookup)==HOLD
+    assert invoke("history",base,(aid,))==HOLD
+    db.execute("UPDATE bfit_account.customer_release_gate SET restricted_trial_enabled=false")
+    assert one(db,"SELECT NOT enabled AND NOT owner_pilot_enabled AND NOT restricted_trial_enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
+    print("BFIT_RESTRICTED_TRIAL_GATE_ROLLBACK_PASS; actual restricted login identities, existing owner path, exact trial scope, enrollment denial, expiry and revoked session, exclusive gates; disposable rollback only")
+
 def main():
     assert os.environ.get("CI")=="true" and os.environ.get("BFIT_SYNTHETIC_DSN")=="postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic"
     ext=runpy.run_path(str(ROOT.parents[1]/"build-customer-dormant-core-extension.py"))
@@ -86,9 +159,11 @@ def main():
         assert db.execute("SELECT enabled FROM bfit_account.customer_release_gate WHERE singleton").fetchone()["enabled"] is False
         print("BFIT_CUSTOMER_DISABLED_DEPLOYMENT_BUNDLE_PASS; customer_gate=false; hosted_shape_fk=true; no_api_grants=true")
 
-        # Model the actual observed dormant gate columns. The deployed
-        # owner-only gate body is separately reviewed; never turn it on here.
-        db.execute("ALTER TABLE bfit_account.customer_release_gate ADD COLUMN owner_pilot_enabled boolean NOT NULL DEFAULT false, ADD COLUMN owner_pilot_subject uuid REFERENCES auth.users(id)")
+        # Install the exact existing owner-only function definitions in the
+        # disposable baseline; omit only the provider-specific operator/hash
+        # wrapper, which is not simulated by the CI superuser.
+        owner=(ROOT.parents[1]/"customer-owner-pilot-gate-review.sql").read_text()
+        db.execute(owner[owner.index("ALTER TABLE bfit_account.customer_release_gate"):owner.index("DO $postflight$")])
         before=one(db,"SELECT count(*) AS result FROM bfit_training_candidate.head")
         with db.transaction(force_rollback=True):
             db.execute(ext["build"]())
@@ -107,6 +182,7 @@ def main():
             db.execute("RESET ROLE")
             for gateway in ext["GRANTS"]:
                 assert not one(db,"SELECT has_table_privilege(%s,'bfit_training_candidate.customer_journal','SELECT,INSERT,UPDATE,DELETE') AS result",(gateway,))
+            check_trial(db)
         assert one(db,"SELECT to_regclass('bfit_training_candidate.customer_journal') IS NULL AND to_regprocedure('bfit_account.customer_mixed_origin(uuid)') IS NULL AS result")
         assert one(db,"SELECT NOT enabled AND NOT owner_pilot_enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
     print("BFIT_DORMANT_CORE_EXTENSION_ROLLBACK_PASS; exact pinned core sources, narrow gateway grants, default-off, rollback, no provider access")
