@@ -20,6 +20,8 @@ function openLivePracticeStore(path,deps){
  CREATE TABLE IF NOT EXISTS practice_template_use(tenant TEXT, destination TEXT, template TEXT NOT NULL, version INTEGER NOT NULL, actor TEXT NOT NULL, challenge TEXT NOT NULL, PRIMARY KEY(tenant,destination), FOREIGN KEY(tenant,destination) REFERENCES team_definition(tenant,session), FOREIGN KEY(tenant,template,version) REFERENCES practice_template(tenant,id,version));
  CREATE TABLE IF NOT EXISTS station_ownership(tenant TEXT, session TEXT, station TEXT, owner TEXT NOT NULL, generation INTEGER NOT NULL, streams TEXT NOT NULL, PRIMARY KEY(tenant,session,station), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS station_handoff(tenant TEXT, session TEXT, id TEXT, station TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, generation INTEGER NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session,station) REFERENCES station_ownership(tenant,session,station));
+ CREATE TABLE IF NOT EXISTS capture_case(tenant TEXT, session TEXT, id TEXT, actor TEXT NOT NULL, stream TEXT NOT NULL, payload TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
+ CREATE TABLE IF NOT EXISTS capture_case_decision(tenant TEXT, session TEXT, id TEXT, actor TEXT NOT NULL, body TEXT NOT NULL, receipt TEXT NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session,id) REFERENCES capture_case(tenant,session,id));
  CREATE TABLE IF NOT EXISTS team_review_edit(tenant TEXT, session TEXT, id TEXT, actor TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS team_review(tenant TEXT, session TEXT, id TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, snapshot TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,session), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS report_preset(tenant TEXT, actor TEXT, id TEXT, label TEXT NOT NULL, selection TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,actor,id));
@@ -312,6 +314,7 @@ function openLivePracticeStore(path,deps){
    const {l,t,draft}=reviewState(tenant,session,actor);
    const prior=db.prepare('SELECT * FROM team_review WHERE tenant=? AND session=?').get(tenant,session);
    if(prior){if(prior.actor!==actor||prior.body!==json(approval)||digest(JSON.parse(prior.snapshot))!==prior.fingerprint)hold();return {retry:true,summary:draft.summary,historyPublished:false};}
+   if(db.prepare('SELECT c.id FROM capture_case c LEFT JOIN capture_case_decision d USING(tenant,session,id) WHERE c.tenant=? AND c.session=? AND d.id IS NULL LIMIT 1').get(tenant,session))hold();
    if(approval.practiceRevision!==l.s.revision||approval.flowRevision!==t.t.revision||draft.summary.unresolved>0&&!approval.acknowledgeUnresolved)hold();
    const snapshot={practiceRevision:l.s.revision,flowRevision:t.t.revision,draft};
    db.prepare('INSERT INTO team_review VALUES(?,?,?,?,?,?,?)').run(tenant,session,approval.id,actor,json(approval),json(snapshot),digest(snapshot));
@@ -505,11 +508,12 @@ function openLivePracticeStore(path,deps){
   return tx(()=>{const p=reportPresetRow(tenant,actor,preset);return {selection:p.selection,report:reviewedReportInTransaction(tenant,session,actor,p.selection)};});
  }
  function submit(tenant,session,actor,request,fault=null,generation=null){
-  if(!request||typeof request.id!=="string"||(request.id.startsWith("fixture-pair-")||request.id.startsWith("fixture-review-"))||Buffer.byteLength(json(request))>262144)hold();
+  if(!request||typeof request.id!=="string"||(request.id.startsWith("fixture-pair-")||request.id.startsWith("fixture-review-")||request.id.startsWith("fixture-recovery-"))||Buffer.byteLength(json(request))>262144)hold();
   return tx(()=>{
    const {s,accepted,r}=load(tenant,session,actor,request);
    if(json(r.draft.accepted.slice(0,accepted.length))!==json(accepted))hold();
    if(r.retry){if(r.revision!==s.revision)hold();return {revision:r.revision,retry:true};}
+   if(db.prepare('SELECT id FROM capture_case WHERE tenant=? AND session=? AND id=?').get(tenant,session,request.id))hold();
    requireActivePhase(tenant,session,[request.stream]);scopedOwner(tenant,session,actor,[request.stream],generation);
    if(r.revision!==s.revision+1||json(r.draft.accepted.at(-1))!==json({actor,request}))hold();
    db.prepare('INSERT INTO live_request VALUES(?,?,?,?,?,?)').run(tenant,session,r.revision,request.id,actor,json(request));
@@ -561,6 +565,88 @@ function openLivePracticeStore(path,deps){
   });
  }
  // Read-only diagnosis for immutable local capture requests. Never rebase clocks.
+ // A submitted conflict is evidence, not an athlete actual. The original capture ID,
+ // clock epoch and tick are immutable. Only explicit head review can append it.
+ function captureCaseRow(tenant,session,caseId){
+  const c=db.prepare('SELECT * FROM capture_case WHERE tenant=? AND session=? AND id=?').get(tenant,session,caseId);
+  if(!c)hold();const payload=JSON.parse(c.payload);if(digest([c.actor,c.stream,payload])!==c.fingerprint||payload.id!==c.id)hold();
+  const d=db.prepare('SELECT * FROM capture_case_decision WHERE tenant=? AND session=? AND id=?').get(tenant,session,caseId);
+  return {c,payload,decision:d?JSON.parse(d.receipt):null,decisionRow:d};
+ }
+ function submitCaptureCase(tenant,session,actor,stream,payload){
+  if(!payload||Object.keys(payload).length!==4||!['id','base','scope','event'].every(k=>Object.hasOwn(payload,k))||!id(payload.id)||!payload.id.startsWith('fixture-ui-')||!Number.isSafeInteger(payload.base)||payload.base<0||typeof payload.scope!=='string'||!payload.event||Object.keys(payload.event).length!==4||payload.event.kind!=='capture'||!id(payload.event.epoch)||!id(payload.event.checkpoint)||!Number.isSafeInteger(payload.event.tick)||payload.event.tick<0)hold();
+  return tx(()=>{
+   const l=load(tenant,session,actor,null),st=l.r.draft.streams.find(s=>s.id===stream);
+   if(!l.context.stationStreams?.includes(stream)||st?.kind!=='heat'||l.context.grants.some(g=>!g.actions.includes('practice-record')))hold();
+   const old=db.prepare('SELECT id FROM capture_case WHERE tenant=? AND session=? AND id=?').get(tenant,session,payload.id);
+   if(old){const q=captureCaseRow(tenant,session,payload.id);if(q.c.actor!==actor||q.c.stream!==stream||q.c.payload!==json(payload))hold();return {id:payload.id,state:q.decision?.state??'pending',retry:true};}
+   requireUnsealed(tenant,session);
+   const nonce=db.prepare('SELECT nonce FROM live_outbox_scope WHERE tenant=? AND session=?').get(tenant,session)?.nonce,owner=ownershipRows(tenant,session).find(o=>JSON.parse(o.streams).includes(stream));
+   if(!nonce||payload.scope!==digest([nonce,tenant,session,actor,stream,owner?.generation??0])||owner&&owner.owner!==actor||payload.base>=st.streamRevision)hold();
+   const def=l.definition.streams.find(s=>s.id===stream).definition;
+   if(!def.checkpoints.some(c=>c.id===payload.event.checkpoint))hold();
+   const streamRequests=l.accepted.filter(x=>x.request.stream===stream);
+   const starts=streamRequests.slice(0,payload.base).flatMap(x=>x.request.events).filter(e=>e.kind==='start'&&e.epoch===payload.event.epoch);
+   if(!starts.length||!starts.some(e=>payload.event.tick>e.tick&&payload.event.tick-e.tick<=86400000))hold();
+   if(l.accepted.some(x=>x.request.id===payload.id)||db.prepare('SELECT count(*) AS n FROM capture_case WHERE tenant=? AND session=?').get(tenant,session).n>=200)hold();
+   db.prepare('INSERT INTO capture_case VALUES(?,?,?,?,?,?,?)').run(tenant,session,payload.id,actor,stream,json(payload),digest([actor,stream,payload]));
+   return {id:payload.id,state:'pending',retry:false};
+  });
+ }
+ function caseRecovery(tenant,session,head,caseRow,l){
+  const {c,payload,decision}=caseRow;if(decision)return null;
+  if(l.accepted.some(x=>x.request.id===payload.id||x.request.events.some(e=>e.id===payload.id+'-event')))return null;
+  try{
+   requireActivePhase(tenant,session,[c.stream]);
+   const original=load(tenant,session,c.actor,null),owner=ownershipRows(tenant,session).find(o=>JSON.parse(o.streams).includes(c.stream)),nonce=db.prepare('SELECT nonce FROM live_outbox_scope WHERE tenant=? AND session=?').get(tenant,session)?.nonce;
+   if(!original.context.stationStreams?.includes(c.stream)||original.context.grants.some(g=>!g.actions.includes('practice-record'))||!nonce||payload.scope!==digest([nonce,tenant,session,c.actor,c.stream,owner?.generation??0])||owner&&owner.owner!==c.actor)return null;
+   const request={id:'fixture-recovery-'+digest([tenant,session,c.id]).slice(0,40),base:l.s.revision,stream:c.stream,events:[{id:payload.id+'-event',...payload.event}]};
+   const r=review(l.definition,l.s.revision,l.accepted,request,l.context);
+   if(r.retry||r.revision!==l.s.revision+1||json(r.draft.accepted.slice(0,l.accepted.length))!==json(l.accepted)||json(r.draft.accepted.at(-1))!==json({actor:head,request}))return null;
+   return {request,revision:r.revision};
+  }catch{return null;}
+ }
+ function coachInbox(tenant,session,actor){
+  return tx(()=>{
+   const {l,t}=headAccess(tenant,session,actor),sealed=!!db.prepare('SELECT id FROM team_review WHERE tenant=? AND session=?').get(tenant,session);
+   const ended=t.replay.view.ended,items=[],cases=[];
+   const add=(type,count,label)=>{if(count)items.push({type,count,label});};
+   add('attendance',l.r.draft.roster.filter(r=>r.attendance===null).length,'Attendance not recorded');
+   for(const st of l.r.draft.streams){
+    if(st.kind==='heat')add('unattributed',st.view.unmatched.length,'Unassigned timing captures');
+    if(st.kind==='queue')add('away',st.view.rows.filter(r=>r.queueState==='away').length,'Athletes temporarily away');
+    if(ended&&st.kind==='field')add('field',st.view.rows.filter(r=>r.state===null||r.state==='unfinished').length,'Field attempts needing review');
+    if(ended&&st.kind==='heat')add('heat',st.view.rows.filter(r=>!['finished','dns','dnf'].includes(r.state)).length,'Timing trials needing review');
+   }
+   if(ended)add('replacement',(t.replay.view.replacementResults??[]).filter(r=>r.state===null).length,'Replacement results missing');
+   if(ended&&!sealed)add('review',1,'Practice review not approved');
+   for(const row of db.prepare('SELECT id FROM capture_case WHERE tenant=? AND session=? ORDER BY id').all(tenant,session)){
+    const q=captureCaseRow(tenant,session,row.id);
+    cases.push({id:row.id,stream:q.c.stream,sourceCoach:q.c.actor,checkpoint:q.payload.event.checkpoint,tick:q.payload.event.tick,base:q.payload.base,state:q.decision?.state??'pending',reason:q.decision?.reason??null,canRecover:!!caseRecovery(tenant,session,actor,q,l)});
+   }
+   add('conflict',cases.filter(c=>c.state==='pending').length,'Disconnected captures awaiting decision');
+   return {session,date:l.definition.date,practiceRevision:l.s.revision,flowRevision:t.t.revision,sealed,ended,items,cases};
+  });
+ }
+ function decideCaptureCase(tenant,session,actor,request,fault=null){
+  if(!request||Object.keys(request).length!==6||!['id','practiceRevision','flowRevision','decision','reason','confirm'].every(k=>Object.hasOwn(request,k))||!id(request.id)||!Number.isSafeInteger(request.practiceRevision)||!Number.isSafeInteger(request.flowRevision)||!['recover','retain-unrecorded'].includes(request.decision)||typeof request.reason!=='string'||!request.reason.trim()||request.reason.length>500||request.confirm!==true)hold();
+  return tx(()=>{
+   const {l,t}=headAccess(tenant,session,actor),q=captureCaseRow(tenant,session,request.id);
+   if(q.decision){if(q.decisionRow.actor!==actor||q.decisionRow.body!==json(request))hold();return {...q.decision,retry:true};}
+   requireUnsealed(tenant,session);
+   if(request.practiceRevision!==l.s.revision||request.flowRevision!==t.t.revision)hold();
+   let revision=l.s.revision;
+   if(request.decision==='recover'){
+    const r=caseRecovery(tenant,session,actor,q,l);if(!r)hold();
+    db.prepare('INSERT INTO live_request VALUES(?,?,?,?,?,?)').run(tenant,session,r.revision,r.request.id,actor,json(r.request));
+    if(db.prepare('UPDATE live_session SET revision=? WHERE tenant=? AND id=? AND revision=? AND active=1').run(r.revision,tenant,session,l.s.revision).changes!==1)hold();revision=r.revision;
+   }
+   const receipt={id:request.id,state:request.decision==='recover'?'recovered':'retained-unrecorded',reason:request.reason,practiceRevision:revision};
+   if(fault==='rollback')hold();
+   db.prepare('INSERT INTO capture_case_decision VALUES(?,?,?,?,?,?)').run(tenant,session,request.id,actor,json(request),json(receipt));
+   return {...receipt,retry:false};
+  });
+ }
  function inspectPendingCapture(tenant,session,actor,stream,payload){
   if(!payload||!id(payload.id)||!Number.isSafeInteger(payload.base)||payload.base<0||typeof payload.scope!=='string'||!payload.event||Object.keys(payload.event).length!==4||payload.event.kind!=='capture'||!id(payload.event.epoch)||!id(payload.event.checkpoint)||!Number.isSafeInteger(payload.event.tick)||payload.event.tick<0)hold();
   return tx(()=>{
@@ -595,6 +681,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,submitCaptureCase,coachInbox,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};
