@@ -260,9 +260,9 @@ const runBrowser=async packet=>{
  }
  assert(result.success,"disposable browser phase "+packet.phase+" failed (exit "+result.code+")");
  assert(new TextDecoder().decode(result.stdout).includes(marker));
- if(packet.journal){for(const marker of ["BFIT_JOURNAL_NAVIGATION_PASS;","BFIT_JOURNAL_SESSION_LIFECYCLE_PASS;","BFIT_JOURNAL_EXPORT_BROWSER_PASS;","BFIT_JOURNAL_CONFLICT_REVIEW_PASS;"]){assert(new TextDecoder().decode(result.stdout).includes(marker));console.log(marker);}}
+ if(packet.journal){for(const marker of packet.journal==="conflict"?["BFIT_JOURNAL_CONFLICT_REVIEW_PASS;"]:packet.journal==="win5"?["BFIT_JOURNAL_NAVIGATION_PASS;"]:packet.journal==="win6"?["BFIT_JOURNAL_SESSION_LIFECYCLE_PASS;","BFIT_JOURNAL_EXPORT_BROWSER_PASS;"]:[]){assert(new TextDecoder().decode(result.stdout).includes(marker));console.log(marker);}}
  if(packet.order){assert(new TextDecoder().decode(result.stdout).includes("BFIT_PEER_DIARY_APPLY_PASS;"));console.log("BFIT_PEER_DIARY_APPLY_PASS;");}
- if(packet.diskReview&&!packet.familyPull&&!packet.afterCatchup){assert(new TextDecoder().decode(result.stdout).includes("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;"));console.log("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;");}
+ if(packet.diskReview&&!packet.journal&&!packet.familyPull&&!packet.afterCatchup){assert(new TextDecoder().decode(result.stdout).includes("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;"));console.log("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;");}
  console.log(marker);
 };
 // The isolated mixed link uses only the exact output of the sealed
@@ -370,7 +370,7 @@ if(packet.mixedInitialOnly===true){
    {
    const {replayWorkspace}=await import(pathToFileURL(join(root,"bfit-verified-workspace","durable-workspace-replay.fixture.mjs")).href);
    const journalOptions={...options,allowJournal:true,replayWorkspace,allowTrainingConfirmation:true,allowTrainingWrites:true};
-   const journalPost=async data=>runtimePost(data,createCustomerRuntime(journalOptions),"customer-service");
+   let journalPost=async data=>runtimePost(data,createCustomerRuntime(journalOptions),"customer-service");
    const get={operation:"journal-read",account,explicitTraining:true};
    assert.equal((await send(get)).status,409);
    const current=async()=>{
@@ -412,14 +412,31 @@ if(packet.mixedInitialOnly===true){
    const {commands:priorCommands,status:verified,releaseAdmission:release,...cursor}=await current();
    assert.equal(cursor.journalDigest,receipt.journalDigest);
    assert.deepEqual(priorCommands,commands.slice(0,5));
-   bridgeScope=ownScope;
+   const establish=async session_id=>{
+    const now=Math.floor(Date.now()/1000),live={...claims,session_id,iat:now-1,exp:now+240};
+    const token="Bearer "+enc({alg:"ES256"})+"."+enc(live)+".fictional";
+    const flow=await flows.begin({explicit:true,kind:"established-sign-in"}),code=crypto.randomUUID();
+    const login=await createSignin(flow,code,token)({code,flowRef:flow.state,browserProof:flow.cookie.split(";")[0].split("=")[1]});
+    const cookie=login.cookie.split(";")[0],ref=await sha(cookie.split("=")[1]);
+    const config={...options,allowTrainingConfirmation:true,replayWorkspace,
+     readMixedOrigin:async r=>r.subject===live.sub&&r.session===session_id&&r.account===account?packet.initialIntent:null,
+     fetcher:async(url,opts)=>{
+      assert.equal(url,live.iss+"/user");assert.equal(opts.headers.authorization,token);
+      return Response.json({id:live.sub,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"});
+     }};
+    const runtime=createCustomerRuntime({...config,allowJournal:true,allowTrainingWrites:true});
+    return {ref,live,config,scope:()=>scopeRequest(runtime,cookie),
+     post:(data,handler=runtime)=>handler(new Request(origin+"/bfit/api/customer-service",{method:"POST",body:JSON.stringify(data),
+      headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie}}))};
+   };
    const begin=bridgeCalls;
+   let offset=0,start=0;
    let confirmedEntry,lifecycleGrant;
    const lifecycle=[{type:"close",date,sessionId:session.id,completion:"partial"},{type:"start",date,sessionId:secondSession.id}];
    const lifecycleSaved=[];
    bridgeExpected=JSON.stringify(get);
    bridgeForward=async body=>{
-    const n=bridgeCalls-begin;
+    const n=offset+bridgeCalls-start;
     console.error("mixed-stage="+(20+n));
     bridgeExpected=null;
     const response=await journalPost(strict(body));
@@ -460,8 +477,28 @@ if(packet.mixedInitialOnly===true){
     }else if(n<21)bridgeExpected=JSON.stringify(get);
     return response;
    };
-   await runBrowser({phase:"mixed-readback",device:"device",journal:true});
-   assert.equal(bridgeCalls,begin+21);
+   const disk=async(actor,device,journal,version,base,count,fields={})=>{
+    journalPost=actor.post;bridgeScope=actor.scope;
+    offset=base;start=bridgeCalls;bridgeExpected=JSON.stringify(get);
+    await runBrowser({phase:"mixed-readback",device,journal,workspace:scope,version,diskReview:true,...fields});
+    assert.equal(bridgeCalls,start+count);
+   };
+   const [left,right,other,last]=packet.journalSessions;
+   const first=await establish(left),second=await establish(right);
+   await disk(first,"primary","queue",5,0,1,{bout:1,load:60});
+   await disk(second,"peer","queue",5,0,1,{bout:1,load:55});
+   await disk(first,"primary","win5",5,1,7);
+   await disk(second,"peer","conflict",5,18,3,{load:55});
+   assert(await vault.revoke(first.ref));assert(await vault.revoke(second.ref));
+   const third=await establish(other),fourth=await establish(last);
+   await disk(third,"primary","queue",6,0,1,{bout:2,load:58});
+   await disk(fourth,"peer","queue",6,0,1,{close:true});
+   await disk(fourth,"peer","win6",6,8,10);
+   await disk(third,"primary","conflict",6,18,3,{load:58});
+   assert.equal(bridgeCalls,begin+27);
+   assert(await vault.revoke(third.ref));assert(await vault.revoke(fourth.ref));
+   const audit=await establish(packet.auditSession);
+   journalPost=audit.post;
    commands[5]=confirmedEntry.commands[0];
    commands.push(...lifecycleSaved);
    const saved=await current();assert.equal(saved.version,8);
@@ -472,7 +509,7 @@ if(packet.mixedInitialOnly===true){
    assert.equal(verifiedDay.day.workout.sessions[1].status.lifecycle,"started");
    // Combine the current verified mixed records and complete journal at
    // the same locked head. Internal candidate only; no HTTP delivery.
-   const request={claims,account,initial:packet.initialIntent,explicitTraining:true,explicitNutrition:true};
+   const request={claims:audit.live,account,initial:packet.initialIntent,explicitTraining:true,explicitNutrition:true};
    const exportReader=createCustomerEdgeTransactions({enabled:true,connectLane:connect,journal:true,journalExport:true,replayExportWorkspace:replayWorkspace});
    assert.deepEqual(await createCustomerEdgeTransactions({enabled:true,connectLane:connect,journal:true}).mixedJournalExportRead(request),hold);
    assert.deepEqual(await exportReader.mixedJournalExportRead({...request,explicitNutrition:false}),hold);
@@ -494,8 +531,8 @@ if(packet.mixedInitialOnly===true){
    // Exercise the same combined archive via the existing private HTTP
    // boundary, with training writes disabled and one-use confirmation.
    const combinedRequest={operation:"mixed-journal-export",account,explicitTraining:true,explicitNutrition:true};
-   const combinedRuntime=createCustomerRuntime({...options,allowCombinedExport:true,allowTrainingConfirmation:true,allowTrainingWrites:false,replayWorkspace});
-   const combinedPost=payload=>runtimePost(payload,combinedRuntime,"customer-service");
+   const combinedRuntime=createCustomerRuntime({...audit.config,allowCombinedExport:true,allowTrainingConfirmation:true,allowTrainingWrites:false,replayWorkspace});
+   const combinedPost=payload=>audit.post(payload,combinedRuntime);
    const combinedIssue=payload=>({operation:"confirm-training",payload});
    assert.equal((await send(combinedIssue(combinedRequest))).status,409);
    assert.equal((await combinedPost(combinedIssue({...combinedRequest,explicitNutrition:false}))).status,409);
@@ -511,6 +548,7 @@ if(packet.mixedInitialOnly===true){
    assert.equal((await combinedPost(get)).status,409);
    assert.deepEqual(await current(),saved);
    console.log("BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_HTTP_PASS; dual consent, exact archive bound to one-use confirmation, private download, replay held, no training writes");
+   assert(await vault.revoke(audit.ref));
    // A fresh browser downloads via the actual private account UI, using
    // journal reads only and the separate read-only combined export runtime.
    // Give the new browser its own established session, without extending

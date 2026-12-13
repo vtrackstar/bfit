@@ -50,7 +50,13 @@ function clear(){
  message.textContent="";results.replaceChildren();deviceReview=null;cancelButton.hidden=true;
 }
 addEventListener("pagehide",clear);
-addEventListener("offline",clear);
+addEventListener("offline",()=>{
+ if(!busy&&results.querySelector("[data-queue-journal]")){
+  results.querySelectorAll("button:not([data-queue-journal])").forEach(b=>b.disabled=true);
+  message.textContent="Offline. Queue your entry here and reopen the journal online to confirm it.";
+ }else clear();
+});
+addEventListener("online",()=>{if(results.querySelector("[data-queue-journal]"))clear();});
 document.addEventListener("visibilitychange",clear);
 const channel=typeof BroadcastChannel==="function"?new BroadcastChannel("bfit-account-review-change-v1"):null;
 channel?.addEventListener("message",clear);
@@ -321,7 +327,7 @@ async function review(action){
   const outbox=createCustomerReceiptOutbox(scope);
   if(action==="journal"){
    if(await outbox.read())throw Error();
-   return await openJournal(scope,fetcher,active);
+   return await openJournal(scope,fetcher,active,()=>ticket===generation&&!document.hidden);
   }
   let summary,records;
   if(action==="history"){
@@ -355,7 +361,7 @@ async function review(action){
 }
 for(const button of buttons)button.addEventListener("click",()=>review(button.dataset.action));
 
-async function openJournal(scope,fetcher,active){
+async function openJournal(scope,fetcher,active,visible){
  const [{createDurableClient},{replayWorkspace},{createWorkspaceOutbox}]=await Promise.all([
   import("../advanced-tracking/durable-workspace-client.fixture.mjs"),
   import("../advanced-tracking/durable-workspace-replay.fixture.mjs"),
@@ -389,6 +395,23 @@ async function openJournal(scope,fetcher,active){
    return {status:"invalid"};
   }
   return client.submit(type,fields,version);
+ }
+ function queueButton(parent,label,build,version){
+  const button=element("button",label);button.type="button";button.dataset.queueJournal="";parent.append(button);
+  button.onclick=async()=>{
+   if(busy||!visible())return;
+   busy=true;
+   try{
+    const command={id:"fixture-"+crypto.randomUUID(),epoch:1,expectedVersion:version,...build()};
+    if(command.date!==picker.value||!adapter.previewLocal(command)){
+     message.textContent="Check the entry before queuing it.";return;
+    }
+    if(await createCustomerReceiptOutbox(scope).read()||!visible())throw Error();
+    await outbox.reserve(command.date,command);
+    if(visible()){clear();message.textContent="Journal entry queued on this device. Reopen online to verify or send it.";}
+   }catch{if(visible())message.textContent="Could not queue this entry. Check pending saves.";}
+   finally{busy=false;}
+  };
  }
  function render(saved=false){
   const {date,pending,snapshot:view,status}=client.state();
@@ -484,6 +507,7 @@ async function openJournal(scope,fetcher,active){
      const group=element("fieldset","");
      group.append(element("legend","Close session · "+s.title));
      for(const completion of allowed)control("Close as "+completion,()=>submitReviewed("close",{date,sessionId:s.id,completion},view.version),group);
+     if(allowed.includes("partial"))queueButton(group,"Queue partial close on this device",()=>({type:"close",date,sessionId:s.id,completion:"partial"}),view.version);
      results.append(group);
     }
    }
@@ -500,6 +524,10 @@ async function openJournal(scope,fetcher,active){
      const input=document.createElement("input");input.type="number";input.step="any";input.inputMode="decimal";input.dataset.metric=field.key;
      label.append(input);block.append(label);inputs.set(field.key,input);
     }
+    queueButton(block,"Queue bout "+t.bout+" on this device",()=>({
+     type:"record",date,sessionId:s.id,lineId:line.id,bout:t.bout,status:"completed",
+     values:Object.fromEntries([...inputs].filter(([,i])=>i.value.trim()).map(([k,i])=>[k,i.valueAsNumber])),correctionId:null
+    }),view.version);
     control("Save completed bout "+t.bout+" to account",async()=>{
      if(picker.value!==date)throw Error();
      const values={};

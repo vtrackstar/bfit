@@ -450,7 +450,9 @@ export async function createAccountJournalTransport({scope,replayWorkspace,expli
   }
  };
  const preview=async command=>{
-  await check();
+  await check();return previewLocal(command);
+ };
+ const previewLocal=command=>{
   if(prior.length!==command.expectedVersion)return false;
   const checked=replayWorkspace({scope:workspace,history:prior,command});
   return checked.status==="fixture-validated"&&checked.version===prior.length+1;
@@ -495,5 +497,5 @@ export async function createAccountJournalTransport({scope,replayWorkspace,expli
   await check();
   return archive;
  };
- return {transport,preview,exportJournal,exportCombined,scope:structuredClone(workspace)};
+ return {transport,preview,previewLocal,exportJournal,exportCombined,scope:structuredClone(workspace)};
 }

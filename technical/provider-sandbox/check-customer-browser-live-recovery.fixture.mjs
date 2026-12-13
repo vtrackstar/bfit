@@ -11,7 +11,7 @@ assert(/^http:\/\/127\.0\.0\.1:[0-9]+$/.test(p.origin));
 assert(["write","recover","history","mixed-readback"].includes(p.phase));
 const diskReview=p.diskReview===true;
 if(diskReview)assert(p.phase==="mixed-readback"&&["primary","peer"].includes(p.device)&&
- ((p.pull===true&&p.conflict===true)||(p.device==="peer"&&p.familyPull===true)));
+ (p.journal||(p.pull===true&&p.conflict===true)||(p.device==="peer"&&p.familyPull===true)));
 if(p.afterCatchup)assert(diskReview&&p.device==="peer"&&p.pull===true&&p.conflict===true);
 const profile=diskReview?join(process.env.RUNNER_TEMP,"bfit-account-disk-"+p.device):["history","mixed-readback"].includes(p.phase)?mkdtempSync(join(process.env.RUNNER_TEMP,"bfit-live-account-")):join(process.env.RUNNER_TEMP,"bfit-live-receipt-profile");
 let context,browser;
@@ -87,7 +87,7 @@ try{
    const reply=await context.request.post(p.origin+path,{headers:{origin:p.origin,...(scope?{}:{"content-type":"application/json"})},
     ...(scope?{}:{data:body}),maxRedirects:0,maxRetries:0,timeout:120000});
    if(path==="/bfit/api/customer-service")delivered=await reply.body();
-   if((op==="journal-append"&&(!p.journal||operations.filter(v=>v==="journal-append").length===1))||op==="mixed-initial-link"||op==="mixed-diary-add"||op==="mixed-family-add"||op==="mixed-workout-edit"){observed=reply.status();return route.abort();}
+   if((op==="journal-append"&&(!p.journal||p.journal==="win5"))||op==="mixed-initial-link"||op==="mixed-diary-add"||op==="mixed-family-add"||op==="mixed-workout-edit"){observed=reply.status();return route.abort();}
    await route.fulfill({response:reply});
   });
   const readGuest=()=>page.evaluate(async()=>{
@@ -150,32 +150,57 @@ try{
    await panel.getByLabel("Journal date").fill("2027-09-01");
    await open.click();
    const status=panel.getByRole("status");
-   await status.filter({hasText:"Journal version 5"}).waitFor();
-   console.error("browser-stage=rendered");
-   const first=panel.locator("fieldset").filter({hasText:"Bout 1"}).first();
-   for(const [metric,value] of Object.entries({reps:5,load:60,strength_direct_set:1})){
-    await first.locator('[data-metric="'+metric+'"]').fill(String(value));
-   }
-   await panel.getByRole("button",{name:"Save completed bout 1 to account"}).click();
    const recover=panel.getByRole("button",{name:"Verify or retry this exact entry"});
-   await recover.waitFor({timeout:60000});
-   assert.equal(observed,200);
-   assert.deepEqual(operations,["journal-read","journal-read","confirm-training","journal-append"]);
-   console.error("browser-stage=saved");
-   await context.setOffline(true);
-   await page.waitForFunction(()=>!navigator.onLine);
-   assert.deepEqual(await readGuest(),guestBefore);
-   await context.setOffline(false);
-   await page.reload();
-   await open.click();
-   await recover.waitFor();
-   assert.equal(operations.length,4);
-   await recover.click();
-   await status.filter({hasText:"Journal entry verified. Journal version 6"}).waitFor({timeout:60000});
-   assert.deepEqual(operations.slice(4),["journal-read","journal-read"]);
-   assert.deepEqual(await readGuest(),guestBefore);
+   const first=panel.locator("fieldset").filter({hasText:"Bout 1"}).first();
+   const readQueue=()=>page.evaluate(async scope=>(await import("/technical/advanced-tracking/workspace-outbox.fixture.mjs")).createWorkspaceOutbox({...scope,device:"fixture-browser"}).read(),p.workspace);
+   const v=p.version;
+   if(p.journal==="queue"){
+    await status.filter({hasText:"Journal version "+v+" for"}).waitFor();
+    await context.setOffline(true);await page.waitForFunction(()=>!navigator.onLine);
+    if(p.close)await panel.getByRole("button",{name:"Queue partial close on this device"}).click();
+    else{
+     const block=panel.locator("fieldset").filter({hasText:"Bout "+p.bout}).first();
+     for(const [metric,value] of Object.entries({reps:5,load:p.load,strength_direct_set:1}))await block.locator('[data-metric="'+metric+'"]').fill(String(value));
+     await block.getByRole("button",{name:"Queue bout "+p.bout+" on this device"}).click();
+    }
+    await status.filter({hasText:"Journal entry queued"}).waitFor();
+    const q=await readQueue();assert.equal(q.command.expectedVersion,v);
+    assert.equal(q.receipt,null);assert(!q.conflict);
+    if(p.close)assert.equal(q.command.completion,"partial");else assert.equal(q.command.values.load,p.load);
+    assert.deepEqual(operations,["journal-read"]);
+   }else{
+    await recover.waitFor();
+    const stale=(await readQueue()).command;
+    assert.equal(stale.expectedVersion,v);assert.deepEqual(operations,[]);
+    await recover.click();
+    if(p.journal==="conflict"){
+     assert.equal(stale.values.load,p.load);
+   const discard=panel.getByRole("button",{name:"Discard pending entry and review account",exact:true});
+   await discard.waitFor({timeout:60000});
+   const rejected=await readQueue();
+   assert.equal(rejected.conflict,true);assert.equal(rejected.receipt,null);assert.deepEqual(rejected.command,stale);
+   assert.equal(await panel.getByRole("button",{name:"Download verified journal (JSON)",exact:true}).count(),0);
+   assert.equal(await panel.getByRole("button",{name:"Download training, nutrition and journal (JSON)",exact:true}).count(),0);
+   assert.deepEqual(JSON.parse(await panel.locator("pre").innerText()),stale);
+   await page.reload();await open.click();await discard.waitFor();
+   assert.deepEqual(await readQueue(),rejected);
+   await discard.click();
+   await status.filter({hasText:"Journal version "+(v+1)+" for 2027-09-01."}).waitFor({timeout:60000});
+   assert.equal(await readQueue(),null);
+   assert.deepEqual(operations,["journal-read","journal-read","journal-read"]);
    await first.getByText(/completed .*60/).waitFor();
-   assert.equal(await panel.getByRole("button",{name:"Save completed bout 1 to account"}).count(),0);
+   assert.deepEqual(await readGuest(),guestBefore);
+   console.log("BFIT_JOURNAL_CONFLICT_REVIEW_PASS; offline stale pending command, real current account history, durable conflict across reload, explicit discard, no write");
+
+    }else if(p.journal==="win5"){
+     await status.filter({hasText:"A journal save needs review."}).waitFor();
+     await page.waitForFunction(()=>document.querySelector('[data-action="history"]').disabled===false);
+     assert.equal(observed,200);assert.deepEqual(operations,["journal-read","confirm-training","journal-append"]);
+     await context.setOffline(true);await page.waitForFunction(()=>!navigator.onLine);
+     assert.deepEqual((await readQueue()).command,stale);
+     await context.setOffline(false);await page.reload();await open.click();await recover.click();
+     await status.filter({hasText:"Journal entry verified. Journal version 6"}).waitFor({timeout:60000});
+     assert.deepEqual(operations.slice(3),["journal-read","journal-read"]);assert.equal(await readQueue(),null);
    await panel.getByRole("button",{name:"Next journal day",exact:true}).click();
    await status.filter({hasText:"Journal version 6 for 2027-09-02."}).waitFor({timeout:60000});
    await panel.getByText("No workout is planned for this date.",{exact:true}).waitFor();
@@ -183,18 +208,18 @@ try{
    await panel.getByRole("button",{name:"Previous journal day",exact:true}).click();
    await status.filter({hasText:"Journal version 6 for 2027-09-01."}).waitFor({timeout:60000});
    await first.getByText(/completed .*60/).waitFor();
-   assert.deepEqual(operations.slice(6),["journal-read","journal-read"]);
+   assert.deepEqual(operations.slice(5),["journal-read","journal-read"]);
    assert.deepEqual(await readGuest(),guestBefore);
    console.log("BFIT_JOURNAL_NAVIGATION_PASS; adjacent unplanned day and return, verified same version, completed result retained, no write");
    assert.equal(await panel.getByRole("button",{name:"Close as completed",exact:true}).count(),0);
-   await panel.getByRole("button",{name:"Close as partial",exact:true}).click();
-   await status.filter({hasText:"Journal entry verified. Journal version 7"}).waitFor({timeout:60000});
-   await panel.getByText("Session closed: partial.",{exact:true}).waitFor();
+
+    }else{
+     await status.filter({hasText:"Journal entry verified. Journal version 7"}).waitFor({timeout:60000});
    await panel.getByRole("button",{name:/^Start session · /}).click();
    await status.filter({hasText:"Journal entry verified. Journal version 8"}).waitFor({timeout:60000});
    assert.equal(await panel.getByRole("button",{name:/^Start session · /}).count(),0);
    await panel.getByRole("button",{name:"Save completed bout 1 to account",exact:true}).waitFor();
-   assert.deepEqual(operations.slice(8),["journal-read","confirm-training","journal-append","journal-read","journal-read","confirm-training","journal-append","journal-read"]);
+   assert.deepEqual(operations,["journal-read","confirm-training","journal-append","journal-read","journal-read","confirm-training","journal-append","journal-read"]);
    await first.getByText(/completed .*60/).waitFor();
    assert.deepEqual(await readGuest(),guestBefore);
    console.log("BFIT_JOURNAL_SESSION_LIFECYCLE_PASS; partial close and separate scheduled session start, verified account history, original result preserved");
@@ -209,43 +234,15 @@ try{
    assert.equal(digest(JSON.stringify([archive.scope,archive.commands])),archive.journalDigest);
    assert.equal(archive.commands[5].values.load,60);
    assert.equal(archive.commands[6].type,"close");assert.equal(archive.commands[7].type,"start");
-   assert.deepEqual(operations.slice(16),["journal-read","journal-read"]);
+   assert.deepEqual(operations.slice(8),["journal-read","journal-read"]);
    assert.deepEqual(await readGuest(),guestBefore);
    await download.delete();
    console.log("BFIT_JOURNAL_EXPORT_BROWSER_PASS; explicit JSON download of verified eight-command history, exact digest, read only, no credentials or native-row changes");
-   // Seed a deliberately stale fictional pending intent using the actual
-   // durable outbox reservation API, never alter server history or native
-   // guest authority. This tests the UI conflict review, not a second editor.
-   const stale={...archive.commands[5],id:"fixture-"+crypto.randomUUID(),values:{...archive.commands[5].values,load:55}};
-   const queueScope={...archive.scope,device:"fixture-browser"};
-   await page.evaluate(async ({scope,command})=>{
-    const {createWorkspaceOutbox}=await import("/technical/advanced-tracking/workspace-outbox.fixture.mjs");
-    await createWorkspaceOutbox(scope).reserve(command.date,command);
-   },{scope:queueScope,command:stale});
-   const readQueue=()=>page.evaluate(async scope=>(await import("/technical/advanced-tracking/workspace-outbox.fixture.mjs")).createWorkspaceOutbox(scope).read(),queueScope);
-   assert.deepEqual((await readQueue()).command,stale);
-   await page.reload();
-   await open.click();
-   await recover.waitFor();
-   assert.deepEqual((await readQueue()).command,stale);
-   await recover.click();
-   const discard=panel.getByRole("button",{name:"Discard pending entry and review account",exact:true});
-   await discard.waitFor({timeout:60000});
-   const rejected=await readQueue();
-   assert.equal(rejected.conflict,true);assert.equal(rejected.receipt,null);assert.deepEqual(rejected.command,stale);
-   assert.equal(await panel.getByRole("button",{name:"Download verified journal (JSON)",exact:true}).count(),0);
-   assert.equal(await panel.getByRole("button",{name:"Download training, nutrition and journal (JSON)",exact:true}).count(),0);
-   assert.deepEqual(JSON.parse(await panel.locator("pre").innerText()),stale);
-   await page.reload();await open.click();await discard.waitFor();
-   assert.deepEqual(await readQueue(),rejected);
-   await discard.click();
-   await status.filter({hasText:"Journal version 8 for 2027-09-01."}).waitFor({timeout:60000});
-   assert.equal(await readQueue(),null);
-   assert.deepEqual(operations.slice(18),["journal-read","journal-read","journal-read"]);
-   await first.getByText(/completed .*60/).waitFor();
+
+    }
+   }
    assert.deepEqual(await readGuest(),guestBefore);
-   console.log("BFIT_JOURNAL_CONFLICT_REVIEW_PASS; synthetic stale pending command, real current account history, durable conflict across reload, explicit discard, no write");
-   console.log("BFIT_JOURNAL_BROWSER_PASS; native persistent outbox, one confirmed record, lost reply, reload and verified receipt");
+   console.log("BFIT_JOURNAL_BROWSER_PASS;");
   }else if(p.familyPull){
    const choice=panel.getByLabel("Program to check on your account",{exact:false});
    await choice.selectOption(p.key);

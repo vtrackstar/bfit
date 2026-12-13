@@ -1364,6 +1364,8 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         packet["pullSession"]=str(uuid4())
         packet["primaryPullSession"]=str(uuid4())
         packet["combinedBrowserSession"]=str(uuid4())
+        packet["auditSession"]=str(uuid4())
+        packet["journalSessions"]=[str(uuid4()) for _ in range(4)]
         # Load only the unchanged manifest-pinned advanced runtime. Verify the
         # Git blobs again in this same disposable account job before import.
         manifest_bytes=(ROOT.parent/"backend/advanced-workout-runtime-manifest.json").read_bytes()
@@ -1383,14 +1385,14 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         packet["primaryOfflineDigest"]=p["primaryOfflineDigest"]
         packet["peerCatchup"]=p["peerCatchup"]
         with db.transaction():
-            for pull_sid in (packet["pullSession"],packet["primaryPullSession"],packet["combinedBrowserSession"]):
+            for pull_sid in (packet["pullSession"],packet["primaryPullSession"],packet["combinedBrowserSession"],packet["auditSession"],*packet["journalSessions"]):
                 db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(pull_sid,SUBJECT))
     try:
         with db.transaction():
             for k,name in names.items():
                 db.execute(sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(sql.Identifier(name),sql.Literal(passwords[k])))
         try:
-            result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=420 if "pullSession" in packet else 220,env=env,cwd=script.parent)
+            result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=490 if "pullSession" in packet else 220,env=env,cwd=script.parent)
         except subprocess.TimeoutExpired as exc:
             import re
             raise AssertionError(("Mixed deadline",re.findall(rb"mixed-stage=([0-9]+)",exc.stderr or b""),re.findall(rb"BFIT_[A-Z_]+_PASS",exc.stdout or b"")[-4:])) from None
@@ -1426,7 +1428,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
                 print("BFIT_ORIGINAL_DISK_FAMILY_CATCHUP_PASS; verified disjoint program transfer to original independently edited device; original food diary unchanged")
                 print("BFIT_ORIGINAL_DISK_CATCHUP_RESTART_PASS; same disk process restart, exact new program and original diary, incompatible diary append held")
                 print("BFIT_ACCOUNT_TWO_DISK_REVIEW_PASS; both original disk profiles, distinct authenticated sessions and independent revocation, both reconnect orders, exact local records retained against current account; no automatic merge")
-                print("BFIT_JOURNAL_CONFLICT_REVIEW_PASS; synthetic stale pending intent, actual account readback, explicit discard after newer history, no write")
+                print("BFIT_JOURNAL_CONFLICT_REVIEW_PASS; two original disks, offline edits, both reconnect orders, stale measurements retained through restart until explicit discard")
                 print("BFIT_JOURNAL_EXPORT_BROWSER_PASS; explicit verified journal-only JSON download, exact eight-command history, no write or credentials")
                 print("BFIT_JOURNAL_SESSION_LIFECYCLE_PASS; reviewed partial close and independent second-session start, original measured result retained")
                 print("BFIT_JOURNAL_NAVIGATION_PASS; adjacent unplanned day and return to saved day, unchanged journal version and native records")
