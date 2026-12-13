@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const roster=[{id:'fixture-a',name:'Alex',group:'fixture-throws'},{id:'fixture-e',name:'Taylor',group:'fixture-throws'},{id:'fixture-b',name:'Jordan',group:'fixture-runs'},{id:'fixture-c',name:'Sam',group:'fixture-runs'},{id:'fixture-d',name:'Casey',group:'fixture-runs'}];
+const customTimerActor=(station,role)=>'fixture-timer-'+createHash('sha256').update(JSON.stringify([station,role])).digest('hex').slice(0,40);
 function templateDemoRoutes(store,tenant,session,actor){
  const get=()=>({templates:store.listPracticeTemplates(tenant,actor),practices:store.listTemplatePractices(tenant,actor),roster});
  function provision(x){
@@ -33,7 +34,8 @@ function templateDemoRoutes(store,tenant,session,actor){
   const definition={tenant,id:next,date:x.date,athletes:groupRosters.flatMap(g=>g.athletes),streams},capture=[{tenant,actor,asOf:x.date,active:true,grants:definition.athletes.map(athlete=>({athlete,actions:['practice-record','practice-review','attendance'],from:x.date,through:null}))}],flow=[{tenant,session:next,actor,role:'head',groups:[],active:true,asOf:x.date,from:x.date,through:null}];
   const stationSetup=[];
   if(x.assistants){
-   for(const [station,owner,backup,ids] of [['fixture-field','fixture-assistant','fixture-backup-assistant',['fixture-field','fixture-queue']],['fixture-heat','fixture-runner-timer','fixture-backup-timer',['fixture-heat']]]){
+   const extra=body.streams.filter(s=>s.kind==='heat'&&s.id!=='fixture-heat').map(s=>[s.id,customTimerActor(s.id,'primary'),customTimerActor(s.id,'backup'),[s.id]]);
+   for(const [station,owner,backup,ids] of [['fixture-field','fixture-assistant','fixture-backup-assistant',['fixture-field','fixture-queue']],['fixture-heat','fixture-runner-timer','fixture-backup-timer',['fixture-heat']],...extra]){
     const st=body.streams.find(s=>s.id===station);if(!st||ids.some(id=>!body.streams.some(s=>s.id===id)))throw Error('held');
     const athletes=members(st);
     for(const actor of [owner,backup])capture.push({tenant,actor,asOf:x.date,active:true,stationStreams:ids,grants:athletes.map(athlete=>({athlete,actions:['practice-record','practice-review'],from:x.date,through:null}))});
@@ -47,4 +49,4 @@ function templateDemoRoutes(store,tenant,session,actor){
  function create(x){if(!exact(x,['selection','approval']))throw Error('held');const v=x.selection,{target,contexts}=provision(v);return store.createPracticeFromTemplate(tenant,actor,v.template,v.version,target,contexts,x.approval);}
  return {get,save:x=>store.savePracticeTemplate(tenant,session,actor,x),template:(id,version)=>store.getPracticeTemplate(tenant,actor,id,version),preview,create};
 }
-export {templateDemoRoutes};
+export {templateDemoRoutes,customTimerActor};

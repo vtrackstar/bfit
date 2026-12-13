@@ -2,13 +2,14 @@ const practicePrefix=/^\/practice\/fixture-practice-\d{4}-\d{2}-\d{2}(?=\/)/.exe
 const scopedFetch=(url,opts)=>fetch(practicePrefix+url,opts);
 import {openCaptureOutbox} from './capture-outbox.mjs';
 import {watchSnapshot} from './practice-sync-client.mjs';
-const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),epoch='fixture-clock-'+uid(),newId=()=> 'fixture-ui-'+uid(),name=a=>({'fixture-b':'Jordan','fixture-c':'Sam','fixture-d':'Casey'})[a]??'Fictional athlete';
-const backup=location.pathname.endsWith('/runner-backup'),stateUrl=backup?'/api/runner-backup':'/api/runner',actionUrl=backup?'/api/runner-backup-action':'/api/runner-action';
+const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),epoch='fixture-clock-'+uid(),newId=()=> 'fixture-ui-'+uid(),name=a=>({'fixture-a':'Alex','fixture-e':'Taylor','fixture-b':'Jordan','fixture-c':'Sam','fixture-d':'Casey'})[a]??'Fictional athlete';
+const custom=/^\/timing\/(fixture-[a-z0-9-]{1,80})\/(primary|backup)$/.exec(location.pathname.slice(practicePrefix.length)),customApi=custom?'/api/timing/'+custom[1]+'/'+custom[2]:null;
+const backup=location.pathname.endsWith('/runner-backup'),stateUrl=customApi??(backup?'/api/runner-backup':'/api/runner'),actionUrl=customApi?customApi+'/action':backup?'/api/runner-backup-action':'/api/runner-action';
 const canRecord=()=>!view?.ownership?.some(o=>!o.canRecord);
 let view=null,pending=null,busy=false,startedAt=null,queue=[],queueBlocked=false,storageBlocked=false;
 let outbox=null,scope=null,diagnosis=null,caseReceipt=null;
-const caseUrl=backup?'/api/backup-capture-case':'/api/capture-case';
-const inspectUrl=backup?'/api/runner-backup-inspect':'/api/runner-inspect';
+const caseUrl=customApi?customApi+'/case':backup?'/api/backup-capture-case':'/api/capture-case';
+const inspectUrl=customApi?customApi+'/inspect':backup?'/api/runner-backup-inspect':'/api/runner-inspect';
 const explanations={'already-recorded':'This exact measurement is already saved. Retry to confirm the receipt.','retry-eligible':'This measurement can be retried unchanged.','revision-conflict':'The station changed while this device was disconnected. Do not change the original timestamp. Ask the head coach to review.','scope-changed':'The practice or station ownership changed. Keep this measurement for review.','ownership-changed':'Another coach owns the station. Keep this measurement for review.','request-conflict':'The request identity does not match a saved measurement. Review required.','capture-held':'The original capture cannot be accepted in the current practice state. Review required.'};
 async function ensureOutbox(next){
  if(outbox){if(scope!==next.outboxScope){storageBlocked=true;throw Error('scope changed');}return;}

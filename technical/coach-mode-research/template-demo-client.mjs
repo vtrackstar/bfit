@@ -76,7 +76,7 @@ function render(){
    }
    }
    const custom=add(s,'details','');add(custom,'summary','Add a practice station');
-   add(custom,'p','Add one activity or timing station to the new rotation. Timing stations use the listed split distances in meters. New timing stations are head-coach backend capture only until a generic station interface is connected.');
+   add(custom,'p','Add one activity or timing station to the new rotation. Timing stations use the listed split distances in meters. Select fictional assistants above to enable mobile recording and backup-coach handoff for new timing stations. Without assistants, new timing stations remain head-coach backend only.');
    const customName=field(custom,'New station name','custom-name','text','');customName.maxLength=120;
    const option=(parent,label,value)=>{const o=add(parent,'option',label);o.value=value;};
    function select(parent,label,id){const l=add(parent,'label',label),v=add(parent,'select','');v.id=id;l.htmlFor=id;v.disabled=busy||!!pending;return v;}
@@ -102,7 +102,7 @@ function render(){
    for(const g of review.groups){add(s,'h3',g.label+' — '+g.athletes.join(', '));add(s,'p',g.activities.join(' → '));}
    add(s,'p','Whole team: '+review.shared.join(' → '));
    for(const c of review.changes)add(s,'p','Adjusted: '+(c.kind?c.kind+' · ':'')+c.original+' → '+c.replacement);
-   add(s,'p',review.assistants?'Field and timing assistants will be provisioned for this roster.':'Head coach only; no assistant recording access.');
+   add(s,'p',review.assistants?'Field and timing assistants (including custom timing stations) will be provisioned for this roster.':'Head coach only; no assistant recording access.');
    add(s,'p','All attendance and results start unrecorded. Existing practices are unchanged.');
    const ack=check(s,'I confirm the roster and planned activities.');
    const b=button(s,'Create new practice',()=>action('/api/template-create',{selection,approval:{challenge:review.challenge,confirm:true}},async()=>{data=await get('/api/templates');selected=null;review=null;selection=null;},'Practice created.'),true,true);
