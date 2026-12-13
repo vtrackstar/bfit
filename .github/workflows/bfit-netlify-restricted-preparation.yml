@@ -1,0 +1,55 @@
+name: BFit Netlify restricted hosting preparation
+on:
+  push:
+    branches: [prep/netlify-connected-qa-2026-12-13]
+    paths:
+      - 'technical/provider-sandbox/*netlify*'
+      - '.github/workflows/bfit-netlify-restricted-preparation.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  adapter-and-inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Test private adapter without network or customer data
+        run: node technical/provider-sandbox/check-netlify-restricted-host-adapter.mjs
+      - name: Read exact sealed candidate and enumerate host migration dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49160973506 --repo vtrackstar/bfit --name bfit-private-connected-offline-sealed-review --dir "$RUNNER_TEMP/sealed"
+          python - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"sealed"
+          digest=lambda b:hashlib.sha256(b).hexdigest()
+          inv=json.loads((root/"review-inventory.json").read_text())
+          assert inv["deploy"] is False and inv["releaseAdmission"] is False
+          for item in inv["files"]:
+              p=root/item["path"]
+              assert p.stat().st_size==item["bytes"] and digest(p.read_bytes())==item["sha256"]
+          manifest=json.loads((root/"qualified-private-host-manifest.json").read_text())
+          assert manifest["source"]=="889c3dc479a8e7795f9f2d0ae9aaf9c6686a3f73"
+          old=b"https://bfit-connected-qa.trainwithbfit.workers.dev"
+          for file,expected,count in [
+              ("qualified-private-host.zip","913ab58b83f2235b9e1ef382684568be4a8441eebce62fb8be5e037eb2d56924",217),
+              ("qualified-runtime.zip","77a0c6775af5a8aa728b80c238b919a569b166c02cdf49ca2331c91f94218576",77)]:
+              data=(root/file).read_bytes()
+              assert digest(data)==expected
+              with zipfile.ZipFile(root/file) as z:
+                  assert len(z.namelist())==len(set(z.namelist()))==count
+                  print(file, "verified", count)
+                  for name in sorted(z.namelist()):
+                      raw=z.read(name)
+                      if old in raw:
+                          print("ORIGIN_DEPENDENCY",name,raw.count(old))
+          print("BFIT_NETLIFY_SEALED_ORIGIN_INVENTORY_PASS; no retarget, provider calls, activation or deploy")
+          PY
