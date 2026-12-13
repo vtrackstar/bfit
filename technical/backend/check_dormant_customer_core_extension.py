@@ -104,7 +104,7 @@ def check_hosted_operator(db):
             for f in db.execute("SELECT p.oid::regprocedure::text AS sig FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname=%s AND p.proowner='bfit_fixture'::regrole",(schema,)).fetchall():
                 db.execute("ALTER FUNCTION "+f["sig"]+" OWNER TO postgres")
         db.execute("GRANT USAGE ON SCHEMA auth TO postgres")
-        db.execute("GRANT SELECT,UPDATE ON auth.users,auth.sessions TO postgres")
+        db.execute("GRANT SELECT,UPDATE,REFERENCES ON auth.users,auth.sessions TO postgres")
         for role in wrapper["OWNERS"]:
             db.execute("GRANT "+role+" TO supabase_admin WITH ADMIN TRUE, INHERIT FALSE, SET FALSE")
             db.execute("GRANT "+role+" TO postgres WITH ADMIN TRUE, INHERIT FALSE, SET FALSE GRANTED BY supabase_admin")
