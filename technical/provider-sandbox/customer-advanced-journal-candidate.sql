@@ -75,3 +75,43 @@ END;
 $append$;
 ALTER FUNCTION bfit_account.customer_journal_append(uuid,jsonb,jsonb,boolean) OWNER TO bfit_training_writer;
 REVOKE ALL ON FUNCTION bfit_account.customer_journal_append(uuid,jsonb,jsonb,boolean) FROM PUBLIC,anon,authenticated,service_role,authenticator;
+
+-- Private export-only journal read. Unlike the active training reader,
+-- this does not require enabled sync. No gateway grant or live route.
+-- Reuse the existing export consent policy and read-only history owner.
+GRANT SELECT(revision) ON bfit_training_candidate.consent TO bfit_customer_history_reader;
+GRANT SELECT(account_id,version,command_raw) ON bfit_training_candidate.customer_journal TO bfit_customer_history_reader;
+CREATE POLICY journal_export_scope ON bfit_training_candidate.customer_journal FOR SELECT TO bfit_customer_history_reader
+ USING(account_id=nullif(current_setting('bfit.training_account',true),'')::uuid
+ AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=customer_journal.account_id
+ AND i.auth_subject=nullif(current_setting('bfit.training_subject',true),'')::uuid AND i.lifecycle IN ('active','paused')));
+CREATE FUNCTION bfit_account.customer_journal_export_read(a uuid,explicit_training boolean,explicit_nutrition boolean) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $export$
+DECLARE sub uuid; result jsonb;
+ held constant jsonb:='{"status":"review-required","releaseAdmission":false}';
+BEGIN
+ IF a IS NULL OR explicit_training IS DISTINCT FROM true OR explicit_nutrition IS DISTINCT FROM true
+ OR coalesce(current_setting('bfit.training_subject',true),'')<>'' OR coalesce(current_setting('bfit.training_account',true),'')<>'' THEN RETURN held;END IF;
+ sub:=bfit_account.customer_session_subject();
+ IF sub IS NULL THEN RETURN held;END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(a::text,58241029));
+ IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RETURN held;END IF;
+ PERFORM set_config('bfit.training_subject',sub::text,true);
+ PERFORM set_config('bfit.training_account',a::text,true);
+ SELECT jsonb_build_object('account',a,'subject',sub,'identityRevision',i.revision,
+  'consentRevision',c.revision,'epoch',c.epoch,'revision',h.revision,'digest',h.digest,
+  'commands',coalesce((SELECT jsonb_agg(j.command_raw ORDER BY j.version)
+    FROM bfit_training_candidate.customer_journal j WHERE j.account_id=a),'[]'::jsonb))
+ INTO result FROM bfit_account.identity i JOIN bfit_training_candidate.consent c USING(account_id)
+ JOIN bfit_training_candidate.head h USING(account_id)
+ WHERE i.account_id=a AND i.auth_subject=sub AND i.lifecycle IN ('active','paused')
+ AND h.generation=0 AND h.revision BETWEEN 2 AND 1025 AND h.digest ~ '^[a-f0-9]{64}$'
+ AND EXISTS(SELECT 1 FROM bfit_training_candidate.anchor WHERE account_id=a AND revision=1 AND body->>'domain'='customer-mixed-initial-v1');
+ PERFORM set_config('bfit.training_subject','',true);
+ PERFORM set_config('bfit.training_account','',true);
+ IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RETURN held;END IF;
+ RETURN coalesce(result,held);
+END;
+$export$;
+ALTER FUNCTION bfit_account.customer_journal_export_read(uuid,boolean,boolean) OWNER TO bfit_customer_history_reader;
+REVOKE ALL ON FUNCTION bfit_account.customer_journal_export_read(uuid,boolean,boolean) FROM PUBLIC,anon,authenticated,service_role,authenticator,bfit_customer_native_write_gateway,bfit_customer_history_gateway,bfit_customer_receipt_gateway,bfit_partition_write_gateway,bfit_partition_migration_gateway;

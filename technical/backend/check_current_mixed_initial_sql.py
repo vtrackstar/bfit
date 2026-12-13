@@ -217,6 +217,12 @@ def check(db,*,stage=False):
             if stage=="rival":
                 db.execute((ROOT/"customer-advanced-journal-candidate.sql").read_text())
                 db.execute("GRANT EXECUTE ON FUNCTION bfit_account.customer_journal_read(uuid) TO bfit_customer_history_gateway")
+                export_sig="bfit_account.customer_journal_export_read(uuid,boolean,boolean)"
+                for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway","bfit_partition_write_gateway","bfit_partition_migration_gateway"):
+                    assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,export_sig))
+                assert not one(db,"SELECT has_table_privilege('bfit_customer_history_gateway','bfit_training_candidate.customer_journal','SELECT,INSERT,UPDATE,DELETE') AS result")
+                assert not one(db,"SELECT has_table_privilege('bfit_customer_history_reader','bfit_training_candidate.customer_journal','INSERT,UPDATE,DELETE') AS result")
+                db.execute("GRANT EXECUTE ON FUNCTION "+export_sig+" TO bfit_customer_history_gateway")
                 db.execute("GRANT EXECUTE ON FUNCTION bfit_account.customer_journal_append(uuid,jsonb,jsonb,boolean) TO bfit_customer_native_write_gateway")
             assert history()==HOLD and history("snapshot")==HOLD
             assert receipt()==HOLD
@@ -1624,13 +1630,39 @@ def concurrent_diary(db):
                 db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
                 try:return one(db,"SELECT bfit_account.customer_journal_read(%s::uuid) AS result",(account,))
                 finally:db.execute("RESET ROLE")
+            def export_read(session,requested=account,training=True,nutrition=True):
+                set_claims(db,dict(claims(db),session_id=session))
+                db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                try:return one(db,"SELECT bfit_account.customer_journal_export_read(%s::uuid,%s,%s) AS result",(requested,training,nutrition))
+                finally:db.execute("RESET ROLE")
             assert journal_read(revoked)==HOLD
-            assert len(journal_read(sessions[winner])["commands"])==8
+            active=journal_read(sessions[winner])
+            assert len(active["commands"])==8
+            assert export_read(sessions[winner])==active
+            assert export_read(revoked)==HOLD
+            assert export_read(sessions[winner],str(uuid4()))==HOLD
+            assert export_read(sessions[winner],training=False)==HOLD
+            assert export_read(sessions[winner],nutrition=False)==HOLD
             db.execute("UPDATE bfit_training_candidate.consent SET enabled=false,revision=revision+1,epoch=epoch+1 WHERE account_id=%s",(account,))
             assert journal_read(sessions[winner])==HOLD
+            disabled=dict(active,consentRevision=active["consentRevision"]+1,epoch=active["epoch"]+1)
+            assert export_read(sessions[winner])==disabled
+            db.execute("UPDATE bfit_account.identity SET lifecycle='paused',revision=revision+1 WHERE account_id=%s",(account,))
+            paused=dict(disabled,identityRevision=active["identityRevision"]+1)
+            assert journal_read(sessions[winner])==HOLD
+            assert export_read(sessions[winner])==paused
+            assert export_read(revoked)==HOLD
+            assert one(db,"SELECT NOT enabled AS result FROM bfit_training_candidate.consent WHERE account_id=%s",(account,))
+            assert one(db,"SELECT lifecycle='paused' AS result FROM bfit_account.identity WHERE account_id=%s",(account,))
+            assert one(db,"SELECT count(*)=8 AS result FROM bfit_training_candidate.customer_journal WHERE account_id=%s",(account,))
         with db.transaction(force_rollback=True):
             db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=revision+1 WHERE account_id=%s",(account,))
             assert journal_read(sessions[winner])==HOLD
+            assert export_read(sessions[winner])==HOLD
+        with db.transaction():
+            assert journal_read(sessions[winner])==active
+            assert export_read(sessions[winner])==active
+        print("BFIT_JOURNAL_EXPORT_LIFECYCLE_SQL_PASS; exact current commands, active enabled and disabled and paused export, revoked/foreign/deletion and missing consent denied; active sync reader unchanged; disposable rollback only")
         # Qualify the existing reviewed training purge against the real
         # journal commands above, not a synthetic empty journal. All effects
         # roll back in this disposable PostgreSQL database; no provider call.
