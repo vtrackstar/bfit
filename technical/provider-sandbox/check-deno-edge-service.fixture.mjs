@@ -500,9 +500,9 @@ if(packet.mixedInitialOnly===true){
    assert.equal((await send(combinedIssue(combinedRequest))).status,409);
    assert.equal((await combinedPost(combinedIssue({...combinedRequest,explicitNutrition:false}))).status,409);
    const grantResponse=await combinedPost(combinedIssue(combinedRequest));assert.equal(grantResponse.status,200);
-   const grant=await grantResponse.json();assert.equal(grant.status,"mixed-journal-export-ready");assert.equal(grant.archiveDigest,reviewed.archiveDigest);
-   assert.deepEqual(Object.keys(grant).sort(),["archiveDigest","confirmation","consentRevision","epoch","identityRevision","releaseAdmission","status"]);
-   const downloadRequest={...combinedRequest,...Object.fromEntries(["archiveDigest","identityRevision","consentRevision","epoch","confirmation"].map(k=>[k,grant[k]]))};
+   const combinedGrant=await grantResponse.json();assert.equal(combinedGrant.status,"mixed-journal-export-ready");assert.equal(combinedGrant.archiveDigest,reviewed.archiveDigest);
+   assert.deepEqual(Object.keys(combinedGrant).sort(),["archiveDigest","confirmation","consentRevision","epoch","identityRevision","releaseAdmission","status"]);
+   const downloadRequest={...combinedRequest,...Object.fromEntries(["archiveDigest","identityRevision","consentRevision","epoch","confirmation"].map(k=>[k,combinedGrant[k]]))};
    const download=await combinedPost(downloadRequest);assert.equal(download.status,200);
    assert.equal(download.headers.get("content-disposition"),'attachment; filename="bfit-current-training-journal.json"');
    assert.equal(download.headers.get("cache-control"),"private, no-store");assert.equal(download.headers.get("set-cookie"),null);
