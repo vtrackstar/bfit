@@ -50,16 +50,30 @@ function previewImport(input, options={}) {
     if(v.id){if(seen.has(v.id))check("id","DUPLICATE_SOURCE_ID");seen.add(v.id);}
     else check("id","STABLE_SOURCE_ID_REQUIRED_FOR_MIGRATION");
     const target=quantity("target","targetUnit"),actual=quantity("actual","actualUnit");
+    const dimensions={time:["s","sec","min","h"],distance:["m","km","yd","ft","in","mi","cm","mm"],load:["kg","lb"],reps:["reps","count"],count:["reps","count"],effort:["%","rpe"],rpe:["rpe"],speed:[]};
+    const metricKey=v.metric?.toLowerCase();
+    if((target||actual)&&metricKey){
+      if(!Object.hasOwn(dimensions,metricKey)||dimensions[metricKey].length===0)check("metric","METRIC_REQUIRES_REVIEW");
+      else for(const [name,q] of [["target",target],["actual",actual]])if(q&&!dimensions[metricKey].includes(q.unit))check(name,"METRIC_UNIT_MISMATCH");
+    }
+    const canonicalUnit=u=>u==="sec"?"s":u;
     const status=v.status?.toLowerCase()??null;
     if(status&&!["completed","partial","skipped","not-started","unknown"].includes(status))check("status","UNKNOWN_STATUS");
     if(actual&&!v.metric)check("metric","MISSING_ACTUAL_METRIC");
     if(target&&!v.metric)check("metric","MISSING_TARGET_METRIC");
-    if(actual&&target&&actual.unit!==target.unit)check("actualUnit","TARGET_ACTUAL_UNIT_DIFFER");
+    if(actual&&target&&canonicalUnit(actual.unit)!==canonicalUnit(target.unit))check("actualUnit","TARGET_ACTUAL_UNIT_DIFFER");
     if(status==="completed"&&!v.date)check("date","COMPLETION_DATE_REQUIRED");
     if((mode==="history"||mode==="combined")&&actual&&!v.date)check("date","ACTUAL_DATE_REQUIRED");
     if(mode==="prescription"&&(actual||status))check("actual","HISTORY_OUTSIDE_SELECTED_MODE");
     if(mode==="history"&&(!actual&&!status))check("actual","NO_EXPLICIT_HISTORY");
     const prescription={sets:num("sets",true),reps:num("reps",true),distance:quantity("distance","distanceUnit"),rest:quantity("rest","restUnit"),hold:quantity("hold","holdUnit"),effort:quantity("effort","effortUnit"),target,protocol:v.protocol??null,surface:v.surface??null,equipment:v.equipment??null,notes:v.notes??null};
+    for(const [name,allowed] of [["distance",dimensions.distance],["rest",dimensions.time],["hold",dimensions.time],["effort",dimensions.effort]]){
+      const q=prescription[name];if(q&&!allowed.includes(q.unit))check(name,"FIELD_UNIT_MISMATCH");
+      if(q&&q.value===0&&(name==="distance"||name==="hold"))check(name,"ZERO_PRESCRIPTION_REQUIRES_REVIEW");
+    }
+    if(prescription.effort&&((prescription.effort.unit==="%"&&prescription.effort.value>100)||(prescription.effort.unit==="rpe"&&prescription.effort.value>10)))check("effort","EFFORT_OUT_OF_RANGE");
+    for(const k of ["sets","reps"])if(prescription[k]===0)check(k,"ZERO_PRESCRIPTION_REQUIRES_REVIEW");
+    if(metricKey==="time"&&actual?.value===0)check("actual","ZERO_TIME_REQUIRES_REVIEW");
     records.push({sourceRow:n,sourceId:v.id??null,source,phase:v.phase??null,week:v.week??null,day:v.day??null,date:v.date??null,session:v.session??null,exercise:v.exercise??null,metric:v.metric??null,prescription:mode==="history"?null:prescription,observation:mode==="prescription"?null:((actual||status)?{actual,status,provenance:"imported-unverified"}:null)});
   }
   if(!records.length)issue(null,null,"NO_DATA_ROWS");
@@ -94,6 +108,15 @@ function runTests(previewImport){
   test("no authority even when no issues",()=>p(sample).authority==="none");
   test("input unchanged and deterministic",()=>JSON.stringify(p(sample))===JSON.stringify(p(sample)));
   test("effort, hold, rest, terrain, equipment",()=>{const r=p("id,day,exercise,protocol,surface,equipment,hold,hold unit,effort,effort unit,rest,rest unit\na,Mon,isometric,overcoming,flat,bar,6,s,95,%,3,min");return r.records[0].prescription.effort.value===95&&r.records[0].prescription.hold.unit==="s"&&r.records[0].prescription.rest.value===3;});
+  test("rest weight unit rejected",()=>codes(p("id,day,exercise,rest,rest unit\na,Mon,sprint,3,kg")).includes("FIELD_UNIT_MISMATCH"));
+  test("metric dimension mismatch held",()=>codes(p(h+"\na,2026-12-01,A,sprint,time,4,kg,4,kg,partial,")).includes("METRIC_UNIT_MISMATCH"));
+  test("unknown metrics not guessed",()=>codes(p(h+"\na,2026-12-01,A,sprint,custom,4,s,4,s,partial,")).includes("METRIC_REQUIRES_REVIEW"));
+  test("seconds aliases compatible",()=>!codes(p(h+"\na,2026-12-01,A,sprint,time,4,sec,4,s,partial,")).includes("TARGET_ACTUAL_UNIT_DIFFER"));
+  test("zero time preserved but held",()=>{const r=p(h+"\na,2026-12-01,A,sprint,time,4,s,0,s,partial,");return r.records[0].observation.actual.value===0&&codes(r).includes("ZERO_TIME_REQUIRES_REVIEW");});
+  test("effort above supported range held",()=>codes(p("id,day,exercise,effort,effort unit\na,Mon,isometric,120,%")).includes("EFFORT_OUT_OF_RANGE"));
+  test("zero prescribed sets held",()=>codes(p("id,day,exercise,sets\na,Mon,squat,0")).includes("ZERO_PRESCRIPTION_REQUIRES_REVIEW"));
+  test("row count bound",()=>{try{p("id,day,exercise\n"+"a,Mon,squat\n".repeat(5001));return false;}catch{return true;}});
+  test("source row width mismatch preserved",()=>{const r=p("id,day,exercise\na,Mon,squat,extra");return codes(r).includes("ROW_WIDTH")&&r.records[0].source[3].raw==="extra";});
   return tests;
 }
 
