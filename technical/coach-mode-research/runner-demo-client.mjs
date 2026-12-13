@@ -78,7 +78,7 @@ async function drain(){
  finally{busy=false;render();if(queue.length)$('retry').focus();}
 }
 async function inspect(){
- if(busy||!queue.length)return;busy=true;render();
+ if(busy||!queue.length)return;busy=true;diagnosis=null;status('Inspecting pending capture…');render();
  try{const r=await fetch(inspectUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(queue[0])});if(!r.ok)throw Error();diagnosis=await r.json();status('Pending capture reviewed. No measurement changed.');}
  catch{status('Cannot inspect while disconnected. Pending measurements retained.',true);}
  finally{busy=false;render();}

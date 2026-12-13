@@ -21,7 +21,7 @@ try{
  await check('competing revision holds original payload and blocks unsafe retry',async()=>{
   const [p]=await queued(),v=await state(),u=v.stations[0].controls.unmatched[0];
   const response=await post('/api/runner-action',{id:'fixture-ui-other',base:2,scope:p.scope,event:{kind:'attribute',capture:u.capture,previous:u.head,trial:'fixture-trial'}});assert.equal(response.status(),200);
-  await click(r,'Inspect pending capture','Pending capture reviewed. No measurement changed.');assert.match(await r.locator('#outbox').innerText(),/station changed/);assert(await r.getByRole('button',{name:'Retry same action'}).isDisabled());assert.deepEqual(await queued(),[p]);assert.equal((await state()).stations[0].revision,3);
+  await click(r,'Inspect pending capture','Pending capture reviewed. No measurement changed.');await r.waitForFunction(()=>document.getElementById('outbox').textContent.includes('station changed'));assert.match(await r.locator('#outbox').innerText(),/station changed/);assert(await r.getByRole('button',{name:'Retry same action'}).isDisabled());assert.deepEqual(await queued(),[p]);assert.equal((await state()).stations[0].revision,3);
   const wrong=await post('/api/runner-backup-inspect',p);assert.equal((await wrong.json()).state,'scope-changed');
  });
  console.log(n+'/'+n+' disconnected capture conflict browser checks passed');

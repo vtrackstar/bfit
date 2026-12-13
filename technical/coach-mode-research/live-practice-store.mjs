@@ -2,6 +2,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {createHash,randomUUID} from 'node:crypto';
 import {appendAttemptInTransaction} from './semantic-attempt-store.mjs';
+import {plannedTemplate,previewTemplate} from './practice-template-preview.mjs';
 const json=JSON.stringify, digest=x=>createHash('sha256').update(json(x)).digest('hex');
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const hold=()=>{throw Error('request held');};
@@ -15,6 +16,8 @@ function openLivePracticeStore(path,deps){
  CREATE TABLE IF NOT EXISTS team_definition(tenant TEXT, session TEXT, definition TEXT NOT NULL, fingerprint TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(tenant,session), FOREIGN KEY(tenant,session) REFERENCES live_session(tenant,id));
  CREATE TABLE IF NOT EXISTS team_grant(tenant TEXT, session TEXT, actor TEXT, context TEXT NOT NULL, PRIMARY KEY(tenant,session,actor), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS team_request(tenant TEXT, session TEXT, seq INTEGER, id TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,session,seq), UNIQUE(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
+ CREATE TABLE IF NOT EXISTS practice_template(tenant TEXT, id TEXT, version INTEGER, owner TEXT NOT NULL, source TEXT NOT NULL, label TEXT NOT NULL, body TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,id,version), FOREIGN KEY(tenant,source) REFERENCES team_definition(tenant,session));
+ CREATE TABLE IF NOT EXISTS practice_template_use(tenant TEXT, destination TEXT, template TEXT NOT NULL, version INTEGER NOT NULL, actor TEXT NOT NULL, challenge TEXT NOT NULL, PRIMARY KEY(tenant,destination), FOREIGN KEY(tenant,destination) REFERENCES team_definition(tenant,session), FOREIGN KEY(tenant,template,version) REFERENCES practice_template(tenant,id,version));
  CREATE TABLE IF NOT EXISTS station_ownership(tenant TEXT, session TEXT, station TEXT, owner TEXT NOT NULL, generation INTEGER NOT NULL, streams TEXT NOT NULL, PRIMARY KEY(tenant,session,station), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS station_handoff(tenant TEXT, session TEXT, id TEXT, station TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, generation INTEGER NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session,station) REFERENCES station_ownership(tenant,session,station));
  CREATE TABLE IF NOT EXISTS team_review_edit(tenant TEXT, session TEXT, id TEXT, actor TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
@@ -30,7 +33,8 @@ function openLivePracticeStore(path,deps){
   const r=deps.livePracticeSession({session,revision,accepted,request},context,deps);
   if(r.status!=='REVIEWED_DRAFT_ONLY'||!r.draft||!Array.isArray(r.draft.accepted)||json(r.draft.session)!==json(session)||r.revision!==r.draft.accepted.length)hold();return r;
  }
- function seed(session,contexts,team=null){
+ function seed(session,contexts,team=null){return tx(()=>seedInTransaction(session,contexts,team));}
+ function seedInTransaction(session,contexts,team=null){
   if(!session||![session.tenant,session.id].every(id)||!Array.isArray(contexts)||!contexts.length||contexts.length>40||Buffer.byteLength(json(session))>1000000)hold();
   // Team definition is bound at creation, never attached later to an existing journal.
   review(session,0,[],null,contexts[0]);
@@ -43,7 +47,6 @@ function openLivePracticeStore(path,deps){
     if(!contexts.some(x=>x.actor===c.actor)||deps.practiceFlow({plan:team.plan,revision:0,accepted:[],request:null},c).status!=="REVIEWED_DRAFT_ONLY")hold();
    }
   }
-  tx(()=>{
    db.prepare('INSERT INTO live_session VALUES(?,?,0,1,?,?)').run(session.tenant,session.id,json(session),digest(session));
    db.prepare('INSERT INTO live_outbox_scope VALUES(?,?,?)').run(session.tenant,session.id,randomUUID());
    for(const c of contexts){if(c.tenant!==session.tenant||!id(c.actor)||Buffer.byteLength(json(c))>1000000)hold();db.prepare('INSERT INTO live_grant VALUES(?,?,?,?)').run(session.tenant,session.id,c.actor,json(c));}
@@ -53,7 +56,6 @@ function openLivePracticeStore(path,deps){
     db.prepare('INSERT INTO team_definition VALUES(?,?,?,?,0)').run(session.tenant,session.id,json(d),digest(d));
     for(const c of team.contexts)db.prepare('INSERT INTO team_grant VALUES(?,?,?,?)').run(session.tenant,session.id,c.actor,json(c));
    }
-  });
  }
  function load(tenant,session,actor,request){
   if(![tenant,session,actor].every(id))hold();
@@ -106,6 +108,51 @@ function openLivePracticeStore(path,deps){
   const l=load(tenant,session,actor,null);
   if(!Array.isArray(l.context.stationStreams)||json([...l.context.stationStreams].sort())!==json([...streams].sort())||l.context.grants.some(g=>!g.actions.includes("practice-record")))hold();
   return l;
+ }
+ // Saved templates are owner-scoped, versioned, and contain only original plan geometry.
+ function templateRow(tenant,actor,template,version){
+  if(![tenant,actor,template].every(id)||!Number.isSafeInteger(version)||version<1)hold();
+  const row=db.prepare('SELECT * FROM practice_template WHERE tenant=? AND id=? AND version=? AND owner=?').get(tenant,template,version,actor);if(!row)hold();
+  const {l,t}=headAccess(tenant,row.source,actor),body=JSON.parse(row.body);
+  if(digest(body)!==row.fingerprint||json(plannedTemplate(t.d.plan,l.definition,t.d.bindings))!==json(body))hold();
+  return {row,body,l};
+ }
+ function savePracticeTemplate(tenant,session,actor,request){
+  if(!request||Object.keys(request).length!==3||![request.template].every(id)||!Number.isSafeInteger(request.baseVersion)||request.baseVersion<0||request.baseVersion>=200||typeof request.label!=='string'||!request.label.trim()||request.label.length>120||/[\u0000-\u001f\u007f]/.test(request.label))hold();
+  return tx(()=>{
+   const {l,t}=headAccess(tenant,session,actor),body=plannedTemplate(t.d.plan,l.definition,t.d.bindings),version=request.baseVersion+1,fp=digest(body);
+   const previous=db.prepare('SELECT * FROM practice_template WHERE tenant=? AND id=? ORDER BY version DESC LIMIT 1').get(tenant,request.template);
+   if(previous&&previous.owner!==actor)hold();
+   if(previous?.version===version){if(previous.source!==session||previous.label!==request.label||previous.fingerprint!==fp||previous.body!==json(body))hold();return {template:request.template,version,label:request.label,retry:true};}
+   if((previous?.version??0)!==request.baseVersion)hold();
+   if(previous)templateRow(tenant,actor,request.template,previous.version);
+   db.prepare('INSERT INTO practice_template VALUES(?,?,?,?,?,?,?,?)').run(tenant,request.template,version,actor,session,request.label,json(body),fp);
+   return {template:request.template,version,label:request.label,retry:false};
+  });
+ }
+ function getPracticeTemplate(tenant,actor,template,version){
+  return tx(()=>{const {row,body}=templateRow(tenant,actor,template,version);return {template,version,label:row.label,body};});
+ }
+ function templateDraft(tenant,actor,template,version,target,contexts){
+  const {body,l}=templateRow(tenant,actor,template,version);
+  // Contexts are trusted fixture provisioning inputs, never copied from the source.
+  if(!contexts||!Array.isArray(contexts.capture)||!Array.isArray(contexts.flow)||contexts.capture[0]?.actor!==actor||contexts.flow[0]?.actor!==actor)hold();
+  const r=previewTemplate(body,l.definition,target,{capture:contexts.capture[0],flow:contexts.flow[0]},deps);
+  if(r.status!=='REVIEW_REQUIRED')hold();
+  return {...r,challenge:digest([template,version,r.challenge,contexts])};
+ }
+ function previewPracticeFromTemplate(tenant,actor,template,version,target,contexts){return tx(()=>templateDraft(tenant,actor,template,version,target,contexts));}
+ function createPracticeFromTemplate(tenant,actor,template,version,target,contexts,approval,fault=null){
+  return tx(()=>{
+   const r=templateDraft(tenant,actor,template,version,target,contexts);
+   if(!approval||Object.keys(approval).length!==2||approval.confirm!==true||approval.challenge!==r.challenge)hold();
+   const destination=r.draft.definition.id,prior=db.prepare('SELECT * FROM practice_template_use WHERE tenant=? AND destination=?').get(tenant,destination);
+   if(prior){if(prior.actor!==actor||prior.template!==template||prior.version!==version||prior.challenge!==r.challenge)hold();headAccess(tenant,destination,actor);return {destination,template,version,retry:true};}
+   seedInTransaction(r.draft.definition,contexts.capture,{plan:r.draft.plan,bindings:r.draft.bindings,contexts:contexts.flow});
+   if(fault==='rollback')hold();
+   db.prepare('INSERT INTO practice_template_use VALUES(?,?,?,?,?,?)').run(tenant,destination,template,version,actor,r.challenge);
+   return {destination,template,version,retry:false};
+  });
  }
  function configureFieldStation(tenant,session,actor,station,owner,streams){
   if(![station,owner].every(id)||!Array.isArray(streams)||streams.length!==2||new Set(streams).size!==2||!streams.every(id))hold();
@@ -491,6 +538,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,savePracticeTemplate,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};
