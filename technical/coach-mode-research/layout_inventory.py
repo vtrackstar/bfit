@@ -1,6 +1,7 @@
 """Read-only bounded OOXML layout inventory; never executes formulas or follows links."""
 import io, re, posixpath, zipfile
 from pathlib import PurePosixPath
+from visibility_inventory import worksheet_visibility
 from xml.etree import ElementTree as ET
 S='{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 W='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
@@ -53,6 +54,16 @@ def inventory_xlsx(data):
             path=t.lstrip('/') if t.startswith('/') else posixpath.normpath('xl/'+t)
             if not path.startswith('xl/worksheets/') or not path.endswith('.xml'): raise Hold('unexpected worksheet target')
             root=xml(z,path); cells=[]; headers=[]; seen=set()
+            try:
+                visibility=worksheet_visibility(root)
+                # A cell's coordinate must agree with its enclosing row before visibility is trusted.
+                for vr in root.findall(S+'sheetData/'+S+'row'):
+                    if any(not re.fullmatch(r'[A-Z]{1,3}'+re.escape(vr.get('r','')) , vc.get('r','')) for vc in vr.findall(S+'c')):
+                        raise ValueError('cell row mismatch')
+                if s.get('state','visible') not in ('visible','hidden','veryHidden'):
+                    raise ValueError('unknown sheet state')
+            except ValueError:
+                visibility={'complete':False,'rows':[],'columns':[]}
             for row in root.findall('.//'+S+'sheetData/'+S+'row'):
                 for c in row.findall(S+'c'):
                     a=c.get('r',''); v=c.find(S+'v'); f=c.find(S+'f'); i=c.find(S+'is'); typ=c.get('t','n')
@@ -69,7 +80,7 @@ def inventory_xlsx(data):
                     cells.append({'address':a,'kind':kind,'type':typ,'value':raw,'formula':f.text if f is not None else None})
                     if kind=='literal' and raw and int(re.search(r'\d+',a).group())<=5: headers.append(raw)
             merges=[m.get('ref') for m in root.findall('.//'+S+'mergeCell')]
-            out.append({'name':s.get('name'),'state':s.get('state','visible'),'layout':classify(headers,s.get('name','')),'merges':merges,'cells':cells,'review_required':True})
+            out.append({'name':s.get('name'),'state':s.get('state','visible'),'layout':classify(headers,s.get('name','')),'merges':merges,'cells':cells,'visibility':visibility,'review_required':True})
         return {'kind':'xlsx','sheets':out,'authority':'none','external_parts':sum('externalLinks/' in n for n in z.namelist())}
 
 def inventory_docx(data):
