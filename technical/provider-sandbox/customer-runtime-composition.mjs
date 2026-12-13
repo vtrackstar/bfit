@@ -12,9 +12,9 @@ import {createCustomerEdgeHttp} from "./customer-edge-http-candidate.mjs";
 import {sha,strict} from "./customer-edge-native-replay.mjs";
 const ORIGIN="https://bfit-app.trainwithbfit.workers.dev";
 const hold=()=>new Response(JSON.stringify({status:"review-required",releaseAdmission:false}),{status:503,headers:{"content-type":"application/json","cache-control":"private, no-store","referrer-policy":"no-referrer"}});
-export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,publishableKey,admit,reviewNative,reviewTransition,fetcher=fetch,admitSubject=async()=>true,admitEmail=async()=>true,allowFirstEnrollment=true,allowProviderCreation=true,allowAccountExport=false,allowTrainingConfirmation=false,allowHistoryHead=false,allowReceiptRecovery=false,allowMixedInitialRecovery=false,allowMixedLink=false,reviewMixedLink,allowMixedDiary=false,reviewMixedDiary,allowMixedFamily=false,reviewMixedFamily,allowMixedWorkout=false,reviewMixedWorkout,allowJournal=false,allowCombinedExport=false,replayWorkspace,allowWorkoutPull=false,replayWorkoutPull,allowDiaryPull=false,replayDiaryPull,allowFamilyPull=false,readMixedOrigin,readMixedOriginFromHistory=false,allowTrainingWrites=allowAccountExport!==true&&allowReceiptRecovery!==true,createPartitionExport}={}){
+export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,publishableKey,admit,reviewNative,reviewTransition,fetcher=fetch,admitSubject=async()=>true,admitEmail=async()=>true,admitAccount=async()=>true,admitServiceOperation=async()=>true,allowFirstEnrollment=true,allowProviderCreation=true,allowAccountExport=false,allowTrainingConfirmation=false,allowHistoryHead=false,allowReceiptRecovery=false,allowMixedInitialRecovery=false,allowMixedLink=false,reviewMixedLink,allowMixedDiary=false,reviewMixedDiary,allowMixedFamily=false,reviewMixedFamily,allowMixedWorkout=false,reviewMixedWorkout,allowJournal=false,allowCombinedExport=false,replayWorkspace,allowWorkoutPull=false,replayWorkoutPull,allowDiaryPull=false,replayDiaryPull,allowFamilyPull=false,readMixedOrigin,readMixedOriginFromHistory=false,allowTrainingWrites=allowAccountExport!==true&&allowReceiptRecovery!==true,createPartitionExport}={}){
  if(enabled!==true)return async()=>hold();
- if(![connectLane,admit,reviewNative,reviewTransition,fetcher,admitSubject,admitEmail].every(f=>typeof f==="function"))throw Error("private runtime configuration");
+ if(![connectLane,admit,reviewNative,reviewTransition,fetcher,admitSubject,admitEmail,admitAccount,admitServiceOperation].every(f=>typeof f==="function"))throw Error("private runtime configuration");
  const {vault,confirmations,flows}=createHostedState({connectLane,key,flowKey});
  // A private host must provide the reviewed export implementation. The
  // account pilot and ordinary training services do not import it or opt in.
@@ -49,16 +49,16 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
  const accountForSubject=async claims=>{
   if(await admitSubject(claims.sub)!==true)return null;
   const r=await transactions.control({claims,name:"own-account",args:[]});
-  return r.status==="own-account-verified"?r.accountId:null;
+  return r.status==="own-account-verified"&&await admitAccount({subject:claims.sub,account:r.accountId})===true?r.accountId:null;
  };
  const verifyLive=async(binding,claims)=>{
-  if(binding.subject!==claims.sub||await admitSubject(claims.sub)!==true)return false;
+  if(binding.subject!==claims.sub||await admitSubject(claims.sub)!==true||await admitAccount({subject:claims.sub,account:binding.account})!==true)return false;
   const r=await transactions.control({claims,name:"control",args:[binding.account,"inspect",null,null,null,false]});
   return r.status==="account-state"&&["active","paused"].includes(r.lifecycle);
  };
  const provider=createCustomerProviderAuth({enabled:true,publishableKey,fetcher});
  const signIn=createEstablishedSignIn({enabled:true,publishableKey,vault,accountForSubject,verifyLive,consumeFlow:flows.consume,allowFirstEnrollment:allowFirstEnrollment===true,
-  enrollFirst:async claims=>{if(await admitSubject(claims.sub)!==true)return null;const r=await transactions.control({claims,name:"enroll",args:[true]});return r.status==="account-ready"?r.accountId:null;},fetcher});
+  enrollFirst:async claims=>{if(await admitSubject(claims.sub)!==true)return null;const r=await transactions.control({claims,name:"enroll",args:[true]});return r.status==="account-ready"&&await admitAccount({subject:claims.sub,account:r.accountId})===true?r.accountId:null;},fetcher});
  const resolve=createCustomerSessionResolver({enabled:true,vault,publishableKey,verifyLive,fetcher});
  const renew=createCustomerRenewal({enabled:true,vault,publishableKey,verifyLive,fetcher});
  const auth=createCustomerAuthRoutes({enabled:true,signIn,vault,confirmations,flows,revokeProvider:provider.revoke,beginProvider:async v=>await admitEmail(v.email,v.kind)===true&&(allowFirstEnrollment===true||v.kind==="established-sign-in")&&await provider.begin(allowProviderCreation===true?v:{...v,kind:"established-sign-in"}),admit});
@@ -119,6 +119,8 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
  const http=createCustomerEdgeHttp({enabled:true,journal,combinedExport,workoutPull,diaryPull,familyPull,partitionExportEnabled:canExport,
   workoutRead,workoutWrite,familyRead,familyWrite,diaryRead,diaryWrite,trainingConfirmationEnabled:canConfirm||combinedExport||workoutPull||diaryPull||familyPull,headReadEnabled:canReadHead,mixedInitialReadEnabled:canReadMixed,
   service:async(ref,body)=>{
+   const envelope=strict(body),operation=envelope?.operation,targetOperation=operation==="confirm-training"?envelope.payload?.operation:operation;
+   if(await admitServiceOperation(targetOperation,operation)!==true)return {status:"review-required",releaseAdmission:false};
    if(allowTrainingWrites!==true){
     const request=strict(body),op=request?.operation;
     const target=op==="confirm-training"?request.payload?.operation:op;
