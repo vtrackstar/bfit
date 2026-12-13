@@ -24,7 +24,7 @@ def run(dependencies,out):
     def add(p):
         p=name(p)
         if p in files:return
-        assert re.fullmatch(r"technical/(provider-sandbox|app-integration|advanced-tracking)/[A-Za-z0-9_.-]+\.mjs",p),p
+        assert p=="technical/provider-sandbox/hosted-history-preflight/provider-auth-http.mjs" or re.fullmatch(r"technical/(provider-sandbox|app-integration|advanced-tracking)/[A-Za-z0-9_.-]+\.mjs",p),p
         body=(ROOT/p).read_bytes()
         if p.startswith("technical/advanced-tracking/"):
             assert hashlib.sha1(b"blob "+str(len(body)).encode()+b"\0"+body).hexdigest()==advanced["files"][p],p
