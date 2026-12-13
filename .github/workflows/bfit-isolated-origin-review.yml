@@ -5,6 +5,7 @@ on:
     paths:
       - 'technical/provider-sandbox/package-isolated-origin-review.py'
       - 'technical/provider-sandbox/check-isolated-origin-proxy.mjs'
+      - 'technical/provider-sandbox/check-isolated-access-browser.mjs'
       - '.github/workflows/bfit-isolated-origin-review.yml'
       - 'technical/ux-launch-audit/package_reviewed_presentation.py'
       - 'technical/provider-sandbox/package-connected-host-review.py'
@@ -152,6 +153,12 @@ jobs:
           export DENO_DIR="$RUNNER_TEMP/restricted-runtime-deno-cache"
           deno check --lock=deno.lock --frozen index.ts
           echo BFIT_ISOLATED_ORIGIN_DENO_CHECK_PASS
+      - name: Qualify Access-protected isolated browser offline cohort
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+          node technical/provider-sandbox/check-isolated-access-browser.mjs "$RUNNER_TEMP/isolated-host-check"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: bfit-private-isolated-origin-review

@@ -98,6 +98,12 @@ assert.notEqual(next.id,old.id);
 assert.deepEqual(next.entries.map(e=>e.path),paths);
 assert(!paths.includes("app/account.html")&&!paths.some(p=>p.startsWith("technical/")));
 const generated=mobileManager({origin:input.origin,cohort:next});
+// Private Access-protected host only. Auth cookie is necessary on same-origin
+// static downloads, never on arbitrary destinations. Preserve hash checking,
+// redirect:error, the exact 118-entry cohort and the public manager bytes.
+const worker=generated.get("install-worker.js").toString("utf8");
+assert.equal(worker.split('credentials:"omit"').length,3);
+generated.set("install-worker.js",Buffer.from(worker.replaceAll('credentials:"omit"','credentials:"same-origin"')));
 console.log(JSON.stringify({id:next.id,oldId:old.id,entries:next.entries,files:Object.fromEntries([...generated].map(([p,b])=>[p,b.toString("base64")]))}));
 '''
     encode=lambda f:{p:base64.b64encode(b).decode() for p,b in f.items()}
@@ -155,7 +161,23 @@ def main(runtime_dir,host_dir,out):
     print("BFIT_ISOLATED_GUEST_DERIVATIVE_PASS "+json.dumps(guest_review))
     proxy=h["worker/customer-host-proxy.mjs"]
     assert proxy.count(OLD)==1 and proxy.count(OLD_EDGE)==1
-    h["worker/customer-host-proxy.mjs"]=proxy.replace(OLD,ORIGIN).replace(OLD_EDGE,EDGE)
+    proxy=proxy.replace(OLD,ORIGIN).replace(OLD_EDGE,EDGE)
+    # Never send Cloudflare Access or unrelated site cookies to the provider.
+    anchor=b'for(const k of ["cookie","origin","sec-fetch-site","content-type","content-length"]){const v=req.headers.get(k);if(v!==null)h.set(k,v);}'
+    replacement=b'''for(const k of ["origin","sec-fetch-site","content-type","content-length"]){const v=req.headers.get(k);if(v!==null)h.set(k,v);}
+  const raw=req.headers.get("cookie")??"";
+  if(raw.length>32768)return HOLD();
+  const ownCookies=new Map();
+  for(const part of raw.split(";")){
+   const item=part.trim(),i=item.indexOf("="),name=i<0?item:item.slice(0,i);
+   if(name!=="__Host-bfit-flow"&&name!=="__Host-bfit-customer")continue;
+   if(i<0||! /^[a-f0-9]{64}$/.test(item.slice(i+1))||ownCookies.has(name))return HOLD();
+   ownCookies.set(name,item.slice(i+1));
+  }
+  if(ownCookies.size)h.set("cookie",[...ownCookies].map(([k,v])=>k+"="+v).join("; "));'''
+    assert proxy.count(anchor)==1
+    proxy=proxy.replace(anchor,replacement)
+    h["worker/customer-host-proxy.mjs"]=proxy
     # Explicit isolation gate around all routes, independent of API switch.
     wrapper=b'''import {createCustomerHostProxy} from "./customer-host-proxy.mjs";
 const ORIGIN="https://bfit-connected-qa.trainwithbfit.workers.dev";
@@ -170,7 +192,7 @@ export default createRestrictedHost();
     # Candidate-only settings for review, not Wrangler deployment config.
     config={"proposedWorker":"bfit-connected-qa","proposedOrigin":ORIGIN.decode(),"proposedEdgeFunction":"bfit-connected-restricted-qa","proposedCallback":ORIGIN.decode()+"/bfit/api/customer-auth/callback","verifyJwt":False,"customProxyAuthenticationRequired":True,"hostAccessPolicyVerified":False,"hostExistsVerified":False,"assetsBinding":"ASSETS","runWorkerFirst":["/*"],"vars":{"BFIT_RESTRICTED_HOST_PREVIEW":"disabled","BFIT_CONNECTED_PROXY":"disabled"},"previewUrls":False,"publicAdmission":False,"deploy":False}
     c=(json.dumps(config,sort_keys=True,indent=2)+"\n").encode()
-    proof={"commit":spec["commit"],"baseRuntimeSHA256":sha(rp.read_bytes()),"baseHostSHA256":sha(hp.read_bytes()),"baseRuntimeManifestSHA256":sha(original_manifest),"originRewrites":sorted(REWRITE),"retainedServerBrowserGuardSHA256":sha(r[retained]),"guestDerivative":guest_review,"guestRollbackSourceSHA256":host_spec["guestRollbackSourceSHA256"],"configurationSHA256":sha(c),"runtimeFiles":manifest(r),"hostFiles":manifest(h),"privateHostPolicyRequired":True,"releaseAdmission":False,"deploy":False}
+    proof={"commit":spec["commit"],"baseRuntimeSHA256":sha(rp.read_bytes()),"baseHostSHA256":sha(hp.read_bytes()),"baseRuntimeManifestSHA256":sha(original_manifest),"originRewrites":sorted(REWRITE),"retainedServerBrowserGuardSHA256":sha(r[retained]),"guestDerivative":guest_review,"guestRollbackSourceSHA256":host_spec["guestRollbackSourceSHA256"],"configurationSHA256":sha(c),"runtimeFiles":manifest(r),"hostFiles":manifest(h),"privateHostPolicyRequired":True,"accessProtectedDownloads":True,"forwardOnlyBfitCookies":True,"releaseAdmission":False,"deploy":False}
     proof["runtimeArchiveSHA256"]=archive(out/"PRIVATE-ONLY-isolated-runtime-review.zip",r)
     proof["hostArchiveSHA256"]=archive(out/"PRIVATE-ONLY-isolated-host-review.zip",h)
     (out/"configuration-review.json").write_bytes(c)
