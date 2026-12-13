@@ -1,3 +1,4 @@
+import {longitudinalPerformance} from './longitudinal-performance.mjs';
 // Disposable SQLite adapter. Only fixture admin methods; no production API or auth.
 import {DatabaseSync} from 'node:sqlite';
 import {createHash,randomUUID} from 'node:crypto';
@@ -606,8 +607,8 @@ function openLivePracticeStore(path,deps){
    return {request,revision:r.revision};
   }catch{return null;}
  }
- function coachInbox(tenant,session,actor){
-  return tx(()=>{
+ function coachInbox(tenant,session,actor){return tx(()=>coachInboxInTransaction(tenant,session,actor));}
+ function coachInboxInTransaction(tenant,session,actor){
    const {l,t}=headAccess(tenant,session,actor),sealed=!!db.prepare('SELECT id FROM team_review WHERE tenant=? AND session=?').get(tenant,session);
    const ended=t.replay.view.ended,items=[],cases=[];
    const add=(type,count,label)=>{if(count)items.push({type,count,label});};
@@ -626,6 +627,41 @@ function openLivePracticeStore(path,deps){
    }
    add('conflict',cases.filter(c=>c.state==='pending').length,'Disconnected captures awaiting decision');
    return {session,date:l.definition.date,practiceRevision:l.s.revision,flowRevision:t.t.revision,sealed,ended,items,cases};
+ }
+ // Discover only current head-authorized occurrences, not every tenant session.
+ function coachPracticeIds(tenant,actor){
+  if(![tenant,actor].every(id))hold();
+  const candidates=db.prepare('SELECT session FROM team_grant WHERE tenant=? AND actor=? ORDER BY session LIMIT 201').all(tenant,actor);
+  if(candidates.length>200)hold();
+  return candidates.flatMap(r=>{try{headAccess(tenant,r.session,actor);return [r.session];}catch{return [];}});
+ }
+ function coachInboxOverview(tenant,actor){
+  return tx(()=>{
+   const practices=coachPracticeIds(tenant,actor).map(session=>{
+    const {date,sealed,ended,items}=coachInboxInTransaction(tenant,session,actor);
+    return {session,date,sealed,ended,items,attention:items.reduce((n,x)=>n+x.count,0)};
+   }).sort((a,b)=>b.date.localeCompare(a.date)||a.session.localeCompare(b.session));
+   return {practices};
+  });
+ }
+ function analyticsCatalog(tenant,actor){
+  return tx(()=>coachPracticeIds(tenant,actor).flatMap(session=>{
+   try{const r=reviewedReportInTransaction(tenant,session,actor,{athletes:null,streams:null,attendance:false});
+    return [{session,date:r.date,athletes:r.scope.athletes}];}catch{return [];}
+  }).sort((a,b)=>a.date.localeCompare(b.date)||a.session.localeCompare(b.session)));
+ }
+ function coachPerformance(tenant,actor,selection){
+  if(!selection||Object.keys(selection).length!==2||!Array.isArray(selection.sessions)||!selection.sessions.length||selection.sessions.length>30||new Set(selection.sessions).size!==selection.sessions.length||!selection.sessions.every(id)||!id(selection.athlete))hold();
+  return tx(()=>{
+   const sources=selection.sessions.map(session=>{
+    headAccess(tenant,session,actor);
+    const {l,snapshot}=sealedSnapshot(tenant,session,actor);
+    // Explicit selection: fail closed if any selected session loses access.
+    const r=reviewedReportInTransaction(tenant,session,actor,{athletes:[selection.athlete],streams:null,attendance:false});
+    const a=snapshot.draft.athletes.find(x=>x.athlete===selection.athlete);if(!a)hold();
+    return {session,date:r.date,records:a.records.filter(x=>r.scope.streams.includes(x.stream)),streams:l.definition.streams.filter(x=>r.scope.streams.includes(x.id))};
+   });
+   return longitudinalPerformance(selection.athlete,sources);
   });
  }
  function decideCaptureCase(tenant,session,actor,request,fault=null){
@@ -681,6 +717,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,submitCaptureCase,coachInbox,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,submitCaptureCase,coachInbox,coachInboxOverview,analyticsCatalog,coachPerformance,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};
