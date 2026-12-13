@@ -13,7 +13,7 @@ import {recordAndNext} from './record-and-next-preview.mjs';
 import {stationPracticeResponse} from './station-practice-response.mjs';
 import {practiceFlow} from './practice-flow-preview.mjs';
 import {teamPracticeOverview} from './team-practice-overview.mjs';
-import {teamDemoFixture,runnerContext} from './team-demo-fixture.mjs';
+import {teamDemoFixture,runnerContext as singleRunnerContext,multiRunnerFixture} from './team-demo-fixture.mjs';
 import {practiceReviewDraft} from './practice-review-draft.mjs';
 import {practiceReport} from './practice-report-preview.mjs';
 const deps={practiceReviewDraft,practiceReport,practiceFlow,teamPracticeOverview,practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,recordAndNext,stationPracticeResponse};
@@ -30,8 +30,10 @@ const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).len
 const rev=x=>Number.isSafeInteger(x)&&x>=0;
 const deny=()=>{throw Error('held')};
 const solo={tenant,session,actor,field,queue,slots,definition,head,station,team:null};
-async function startStationDemo({path,resume=false,port=0,teamMode=false}){
- const {tenant,session,actor,field,queue,slots,definition,head,station,team}=teamMode?teamDemoFixture:solo;
+async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRunner=false}){
+ const selected=teamMode?(multiRunner?multiRunnerFixture:teamDemoFixture):solo;
+ const {tenant,session,actor,field,queue,slots,definition,head,station,team}=selected;
+ const runnerContext=selected.runner??singleRunnerContext;
  const headHtml=teamMode?readFileSync(new URL('./team-demo.html',import.meta.url)):null;
  const headScript=teamMode?readFileSync(new URL('./team-demo-client.mjs',import.meta.url)):null;
  const runnerHtml=teamMode?readFileSync(new URL('./runner-demo.html',import.meta.url)):null;
@@ -117,7 +119,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false}){
  return {url:'http://127.0.0.1:'+server.address().port,close:()=>new Promise((resolve,reject)=>server.close(e=>{store.close();e?reject(e):resolve();}))};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
- const dir=mkdtempSync(join(tmpdir(),'bfit-station-demo-')),d=await startStationDemo({path:join(dir,'demo.sqlite'),port:0,teamMode:process.argv.includes('--team')});
+ const dir=mkdtempSync(join(tmpdir(),'bfit-station-demo-')),d=await startStationDemo({path:join(dir,'demo.sqlite'),port:0,teamMode:process.argv.includes('--team'),multiRunner:process.argv.includes('--multi-runner')});
  console.log('Fictional BFit practice demo: '+d.url);
  const stop=async()=>{await d.close();rmSync(dir,{recursive:true,force:true});};
  process.once('SIGINT',()=>{stop().catch(console.error);});process.once('SIGTERM',()=>{stop().catch(console.error);});

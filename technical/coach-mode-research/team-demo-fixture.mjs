@@ -12,3 +12,9 @@ const team={plan,bindings:binding,contexts:[hf,af]};
 export {tenant,session,date,a,b,head,assistant,plan,slot,definition,binding,hc,ac,hf,af,team};
 export const runnerContext={...hc,actor:'fixture-runner-timer',grants:[grant(b)],stationStreams:['fixture-heat']};
 export const teamDemoFixture={tenant,session,actor:assistant,field:'fixture-field',queue:'fixture-queue',slots:[slot],definition,head:hc,station:ac,team};
+
+// Separate larger fixture so existing two-athlete team tests stay unchanged.
+const extraRunners=['fixture-c','fixture-d'];
+const multiDefinition={...definition,athletes:[...definition.athletes,...extraRunners],streams:definition.streams.map(s=>s.kind!=='heat'?s:{...s,definition:{...s.definition,trials:[...s.definition.trials,...extraRunners.map((athlete,i)=>({id:'fixture-trial-'+(i+2),athlete,assignment:'fixture-run-plan-'+(i+2),block:'fixture-speed',repetition:1}))]}})};
+const multiPlan={...plan,groups:plan.groups.map(g=>g.id==='fixture-runs'?{...g,athletes:[...g.athletes,...extraRunners]}:g)};
+export const multiRunnerFixture={...teamDemoFixture,definition:multiDefinition,head:{...hc,grants:[...hc.grants,...extraRunners.map(grant)]},team:{...team,plan:multiPlan},runner:{...runnerContext,grants:[...runnerContext.grants,...extraRunners.map(grant)]}};

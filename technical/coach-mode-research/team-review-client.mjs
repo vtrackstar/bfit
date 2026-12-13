@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id),names={'fixture-a':'Alex','fixture-b':'Jordan'},name=a=>names[a]??'Fictional athlete';
+const $=id=>document.getElementById(id),names={'fixture-a':'Alex','fixture-b':'Jordan','fixture-c':'Sam','fixture-d':'Casey'},name=a=>names[a]??'Fictional athlete';
 let view=null,busy=false,pending=null,report=null;
 const id=()=> 'fixture-ui-'+crypto.randomUUID();
 const add=(p,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;p.append(e);return e;};

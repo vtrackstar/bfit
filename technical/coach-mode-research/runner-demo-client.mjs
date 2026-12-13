@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),epoch='fixture-clock-'+uid(),newId=()=> 'fixture-ui-'+uid(),name=a=>a==='fixture-b'?'Jordan':'Fictional athlete';
+const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),epoch='fixture-clock-'+uid(),newId=()=> 'fixture-ui-'+uid(),name=a=>({'fixture-b':'Jordan','fixture-c':'Sam','fixture-d':'Casey'})[a]??'Fictional athlete';
 let view=null,pending=null,busy=false,startedAt=null;
 const tick=()=>Math.floor(performance.now());
 const status=(t,e=false)=>{$('status').textContent=t;$('status').className=e?'error':'';};
@@ -23,12 +23,12 @@ function render(){
   add(row,'p',cp.distance+' '+c.unit+' capture');
   const l=add(row,'label','Assign to athlete');const sel=document.createElement('select');sel.id='capture-'+u.capture;l.htmlFor=sel.id;
   const blank=add(sel,'option','Choose athlete');blank.value='';
-  for(const r of s.rows){if(r.splits.some(p=>p.checkpoint===u.checkpoint&&p.capture===null)){const o=add(sel,'option',name(r.athlete));o.value=r.trial;}}
+  for(const r of s.rows){if(r.state!=='dns'&&!(r.state==='dnf'&&u.checkpoint===c.checkpoints.at(-1).id)&&r.splits.some(p=>p.checkpoint===u.checkpoint&&p.capture===null)){const o=add(sel,'option',name(r.athlete));o.value=r.trial;}}
   sel.disabled=busy||pending!==null;row.append(sel);
   const assign=button(row,'Assign capture',()=>send({kind:'attribute',capture:u.capture,previous:u.head,trial:sel.value}),true);
   sel.addEventListener('change',()=>{assign.disabled=busy||pending!==null||!sel.value;});
  }
- for(const r of s.rows){const row=add(results,'div','','entry');add(row,'h3',name(r.athlete));add(row,'p','Status: '+r.state);for(const split of r.splits)add(row,'p',split.distance+' '+c.unit+': '+seconds(split.cumulativeMilliseconds)+(split.segmentMilliseconds===null?'':' · segment '+seconds(split.segmentMilliseconds)));add(row,'strong','Finish: '+seconds(r.finishMilliseconds));}
+ for(const r of s.rows){const row=add(results,'div','','entry');add(row,'h3',name(r.athlete));add(row,'p','Status: '+r.state);for(const split of r.splits){add(row,'p',split.distance+' '+c.unit+': '+seconds(split.cumulativeMilliseconds)+(split.segmentMilliseconds===null?'':' · segment '+seconds(split.segmentMilliseconds)));if(split.capture&&split.attributionHead)button(row,'Unassign '+split.distance+' '+c.unit+' capture for '+name(r.athlete),()=>send({kind:'attribute',capture:split.capture,previous:split.attributionHead,trial:null}));}add(row,'strong','Finish: '+seconds(r.finishMilliseconds));}
 }
 function send(event){if(busy||pending)return;perform({id:newId(),base:st().revision,event});}
 async function perform(payload){if(busy||pending&&payload!==pending)return;pending=payload;busy=true;status('Saving…');render();
