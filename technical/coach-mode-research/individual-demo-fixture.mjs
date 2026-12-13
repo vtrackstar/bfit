@@ -22,6 +22,6 @@ function openIndividualDemo(path,resume=false){
   if(f.status!=='REVIEW_REQUIRED')throw Error('held');
   return {request:'fixture-demo-assignment',baseRevision:state.revision,reviewInput,approval:{challenge:f.challenge,confirm:true,include:[athlete],acknowledgeCapacityWarnings:false}};
  };
- return {store,tenant,occurrence,coach,athlete,scan,assignmentRequest,sample:csv,close:()=>store.close()};
+ return {store,tenant,occurrence,coach,athlete,program,lineage:rule.id,scan,assignmentRequest,sample:csv,close:()=>store.close()};
 }
 export {openIndividualDemo};
