@@ -62,3 +62,22 @@ jobs:
           node technical/coach-mode-research/native-import-browser-qualification.mjs
           node technical/coach-mode-research/native-document-browser-qualification.mjs
           node technical/coach-mode-research/bulk-assignment-browser-qualification.mjs
+
+  connected-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 'efc95863e7b42e6ce8d95649d88b04745f32b262'
+          path: connected-reference
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.16.0'
+      - run: |
+          test "$(git -C connected-reference rev-parse HEAD)" = "efc95863e7b42e6ce8d95649d88b04745f32b262"
+          node technical/coach-mode-research/connected-contract-qualification.mjs connected-reference

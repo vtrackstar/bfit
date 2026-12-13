@@ -1,0 +1,68 @@
+// Exact connected-app reference compatibility rehearsal. No production writer or credentials.
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import {openIndividualDemo} from './individual-demo-fixture.mjs';
+const candidate=resolve(process.argv[2]??'connected-reference');
+const {checkAttempt,observationHeads}=await import(pathToFileURL(join(candidate,'technical/advanced-tracking/attempt-contract.mjs')));
+const dir=mkdtempSync(join(tmpdir(),'bfit-connected-contract-'));
+let demo;
+const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+// Mapping is trusted fictional test input, not identity resolution by display name.
+// Narrow representability only: actual target authorization, provenance and sync are not granted.
+function compareRecord(card,actual,mapping,scope){
+ const held=reason=>({status:'held',reason,writeAuthorized:false,assignmentAuthorized:false});
+ const work=card.steps.filter(x=>x.kind==='work'),index=work.findIndex(x=>x.key===actual.step);
+ if(!mapping||mapping.assignment!==card.assignment||mapping.block!==card.block||mapping.sourceSession!==card.session||mapping.tenant!==scope.tenant||mapping.subject!==scope.subject)return held('explicit-identity-binding-required');
+ if(actual.status!=='recorded'||!actual.effectiveResult||index<0)return held('not-a-measured-work-step');
+ const r=actual.effectiveResult;
+ if(actual.correctionCount!==0)return held('correction-chain-mapping-required');
+ if(r.kind!=='reps'||r.sideBasis!=='total'||r.load!==null||work[index].dose.kind!=='reps'||work[index].load!==null)return held('unsupported-dose-or-load-basis');
+ if(!Number.isSafeInteger(r.amount)||r.amount<0)return held('invalid-repetitions');
+ const record={id:'fixture-compat-'+digest([card.attempt,actual.originalEvent]).slice(0,40),tenant:scope.tenant,subject:scope.subject,plan:mapping.plan,revision:mapping.revision,session:mapping.session,line:mapping.line,bout:index+1,kind:'strength',status:'completed',basis:'total',protocol:mapping.protocol,metrics:[{key:'reps',value:r.amount,unit:'repetitions'}],supersedes:null};
+ try{checkAttempt(record,scope);}catch{return held('destination-contract-rejected');}
+ return {status:'representation-candidate-only',record,source:{assignment:card.assignment,block:card.block,attempt:card.attempt,session:card.session,head:actual.head,originalEvent:actual.originalEvent,digest:digest(actual)},writeAuthorized:false,assignmentAuthorized:false};
+}
+try{
+ demo=openIndividualDemo(join(dir,'coach.sqlite'));
+ const {store,tenant,occurrence,coach,athlete,sample}=demo;
+ const rows=demo.scan(sample),choices=rows.map(r=>({row:r.id,setCount:2,betweenSetsSeconds:60,sidePolicy:null,protocol:{id:'fixture-count-protocol',version:1,method:'manual',metric:'reps',unit:'count'}}));
+ const review=store.previewIndividualImport(tenant,occurrence,coach,sample,choices);
+ const pin=store.registerIndividualImport(tenant,occurrence,coach,{id:'fixture-compat-import',csv:sample,choices,approval:{challenge:review.challenge,confirm:true}});
+ const assigned=store.submitAssignment(tenant,occurrence,coach,{publicationDigest:pin.digest,request:demo.assignmentRequest()});
+ const assignment=assigned.result.accepted[0].assignment;
+ for(const [i,row] of rows.entries()){
+  const admitted=store.admit(tenant,assignment,athlete,row.id),card=store.athleteSchedule(tenant,occurrence,athlete).find(c=>c.block===row.id),step=card.cursor.step;
+  store.submit(tenant,admitted.attempt,athlete,{id:'fixture-compat-command-'+i,base:0,kind:'work',events:[{id:'fixture-compat-start-'+i,step,action:'start',result:null},{id:'fixture-compat-done-'+i,step,action:'complete',result:{kind:'reps',amount:i===0?0:7,sideBasis:'total',load:null}}]});
+ }
+ const schedule=store.athleteSchedule(tenant,occurrence,athlete),before=JSON.stringify(schedule),scope={tenant,subject:athlete};
+ assert.equal(schedule.length,2);
+ const bind=(c,i)=>({tenant,subject:athlete,assignment:c.assignment,block:c.block,sourceSession:c.session,plan:'fixture-destination-plan',revision:1,session:'fixture-destination-session-'+i,line:'fixture-destination-line-'+i,protocol:'fixture-destination-protocol'});
+ const actual=c=>c.actuals.find(a=>a.status==='recorded');
+ const results=schedule.map((c,i)=>compareRecord(c,actual(c),bind(c,i),scope));
+ assert(results.every(x=>x.status==='representation-candidate-only'&&!x.writeAuthorized&&!x.assignmentAuthorized));
+ assert.deepEqual(results.map(x=>x.record.metrics[0].value),[0,7]);
+ assert.notEqual(results[0].record.session,results[1].record.session);
+ assert.equal(observationHeads(results.map(x=>x.record),scope).length,2);
+ assert.deepEqual(compareRecord(schedule[0],actual(schedule[0]),bind(schedule[0],0),scope),results[0]);
+ assert.throws(()=>observationHeads([results[0].record,results[0].record],scope));
+ assert.throws(()=>checkAttempt(results[0].record,{tenant:'fixture-other',subject:athlete}));
+ console.log('PASS exact reference attempt validator accepts two distinct explicitly mapped fictional session observations, including measured zero; duplicates and wrong scope held');
+ const c=schedule[0],v=actual(c),m=bind(c,0);
+ for(const [label,result] of [
+  ['missing mapping',compareRecord(c,v,null,scope)],
+  ['wrong source session',compareRecord(c,v,{...m,sourceSession:'fixture-pm'},scope)],
+  ['wrong subject',compareRecord(c,v,{...m,subject:'fixture-other'},scope)],
+  ['correction',compareRecord(c,{...v,correctionCount:1},m,scope)],
+  ['unmeasured',compareRecord(c,{...v,status:'skipped'},m,scope)],
+  ['load',compareRecord(c,{...v,effectiveResult:{...v.effectiveResult,load:{value:20,unit:'lb',basis:'per-implement'}}},m,scope)],
+  ['per side',compareRecord(c,{...v,effectiveResult:{...v.effectiveResult,sideBasis:'per-leg'}},m,scope)],
+  ['hold',compareRecord(c,{...v,effectiveResult:{kind:'hold',amount:30,sideBasis:'total',load:null}},m,scope)],
+  ['bad destination identifier',compareRecord(c,v,{...m,protocol:'unverified'},scope)]
+ ])assert.equal(result.status,'held',label);
+ assert.equal(JSON.stringify(store.athleteSchedule(tenant,occurrence,athlete)),before);
+ console.log('PASS nine unsafe or unsupported translations held; canonical coaching schedule unchanged; destination was validator only');
+}finally{demo?.close();rmSync(dir,{recursive:true,force:true});}
