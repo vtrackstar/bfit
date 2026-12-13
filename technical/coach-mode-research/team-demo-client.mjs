@@ -58,6 +58,17 @@ function render(){
   const b=control(d,'Confirm station handoff',()=>{if(!reason.value.trim()||!cb.checked){status('Confirm pending recordings and enter reason.',true);return;}perform({id:'fixture-ui-'+crypto.randomUUID(),station:o.station,base:o.generation,from:o.owner,to,reason:reason.value,confirmDrained:true},'/api/handoff');},true);
   cb.addEventListener('change',()=>{b.disabled=!cb.checked||busy||!!pending;});
  }
+ for(const o of view.timingOwnership??[]){
+  const el=add(groups,'section',''),h=add(el,'h2','Timing station handoff');h.id='timing-'+o.station;el.setAttribute('aria-labelledby',h.id);
+  const first=o.owner==='fixture-runner-timer',to=first?'fixture-backup-timer':'fixture-runner-timer';
+  add(el,'p','Recording coach: '+(first?'Runner timer':'Backup timer'));
+  if(!o.canTransfer){add(el,'p','Clock active — close or interrupt before changing coaches.');continue;}
+  const d=add(el,'details','');add(d,'summary','Change timing coach');
+  const l=add(d,'label','Timing handoff reason'),reason=document.createElement('input');reason.id='timing-reason';reason.maxLength=120;l.htmlFor=reason.id;d.append(reason);
+  const ack=add(d,'label',''),cb=document.createElement('input');cb.type='checkbox';ack.append(cb,document.createTextNode(' I confirmed pending timing captures are synchronized.'));
+  const b=control(d,'Confirm timing handoff',()=>{if(!reason.value.trim()||!cb.checked){status('Confirm captures and enter reason.',true);return;}perform({id:'fixture-ui-'+crypto.randomUUID(),station:o.station,base:o.generation,from:o.owner,to,reason:reason.value,confirmDrained:true},'/api/timing-handoff');},true);
+  cb.onchange=()=>{b.disabled=!cb.checked||busy||!!pending;};
+ }
  const sp=view.shared.progress;
  if(!sp.groupsReady)add(shared,'p','Waiting for all groups to finish.');
  if(sp.current)control(shared,(sp.state==='active'?'Finish ':'Start ')+sp.current.label,()=>phase('shared',sp.current.id,sp.state==='active'?'finish':'start'),!sp.groupsReady);

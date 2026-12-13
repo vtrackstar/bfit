@@ -118,16 +118,33 @@ function openLivePracticeStore(path,deps){
    return {station,owner,generation:1};
   });
  }
+ // A timing station can transfer only before a clock starts or after it is closed.
+ function configureTimingStation(tenant,session,actor,station,owner){
+  if(![station,owner].every(id))hold();
+  return tx(()=>{
+   const {l,t}=headAccess(tenant,session,actor);requireUnsealed(tenant,session);
+   if(l.definition.streams.find(s=>s.id===station)?.kind!=='heat'||!t.d.bindings.some(b=>b.stream===station)||l.accepted.some(e=>e.request.stream===station)||ownershipRows(tenant,session).some(r=>JSON.parse(r.streams).includes(station)))hold();
+   checkStationPrincipal(tenant,session,owner,[station]);
+   db.prepare('INSERT INTO station_ownership VALUES(?,?,?,?,?,?)').run(tenant,session,station,owner,1,json([station]));
+   return {station,owner,generation:1};
+  });
+ }
+ function handoffTimingStation(tenant,session,actor,request,fault=null){
+  return handoffStation(tenant,session,actor,request,fault,'heat');
+ }
  function handoffFieldStation(tenant,session,actor,request,fault=null){
+  return handoffStation(tenant,session,actor,request,fault,'field');
+ }
+ function handoffStation(tenant,session,actor,request,fault,kind){
   const keys=["id","station","base","from","to","reason","confirmDrained"];
   if(!request||Object.keys(request).length!==keys.length||!keys.every(k=>Object.hasOwn(request,k))||![request.id,request.station,request.from,request.to].every(id)||request.from===request.to||!Number.isSafeInteger(request.base)||typeof request.reason!=="string"||!request.reason.trim()||request.reason.length>120||request.confirmDrained!==true)hold();
   return tx(()=>{
-   headAccess(tenant,session,actor);requireUnsealed(tenant,session);
-   const row=db.prepare('SELECT * FROM station_ownership WHERE tenant=? AND session=? AND station=?').get(tenant,session,request.station);if(!row)hold();
+   const {l}=headAccess(tenant,session,actor);requireUnsealed(tenant,session);
+   const row=db.prepare('SELECT * FROM station_ownership WHERE tenant=? AND session=? AND station=?').get(tenant,session,request.station);if(!row||l.definition.streams.find(s=>s.id===row.station)?.kind!==kind)hold();
    const prior=db.prepare('SELECT * FROM station_handoff WHERE tenant=? AND session=? AND id=?').get(tenant,session,request.id);
    if(prior){if(prior.actor!==actor||prior.body!==json(request))hold();return {station:row.station,owner:row.owner,generation:row.generation,retry:true};}
    if(row.owner!==request.from||row.generation!==request.base)hold();
-   const streams=JSON.parse(row.streams);requireActivePhase(tenant,session,streams);checkStationPrincipal(tenant,session,request.to,streams);
+   const streams=JSON.parse(row.streams);if(kind==='heat'){const st=l.r.draft.streams.find(s=>s.id===row.station);if(!st||st.streamRevision>0&&!st.view.closed)hold();}else requireActivePhase(tenant,session,streams);checkStationPrincipal(tenant,session,request.to,streams);
    db.prepare('INSERT INTO station_handoff VALUES(?,?,?,?,?,?,?)').run(tenant,session,request.id,row.station,actor,json(request),row.generation+1);
    if(fault==="rollback")hold();
    if(db.prepare('UPDATE station_ownership SET owner=?,generation=generation+1 WHERE tenant=? AND session=? AND station=? AND generation=?').run(request.to,tenant,session,row.station,row.generation).changes!==1)hold();
@@ -165,7 +182,7 @@ function openLivePracticeStore(path,deps){
   return tx(()=>{
    const l=load(tenant,session,actor,null),t=loadTeam(tenant,session);if(!t)hold();
    const r=deps.teamPracticeOverview({flow:t.flow,practice:{session:l.definition,revision:l.s.revision,accepted:l.accepted,request:null},bindings:t.d.bindings},{flow:flowContext(tenant,session,actor),practice:l.context},deps);
-   if(r.status!=="REVIEWED_DRAFT_ONLY"||!r.view)hold();return {...r.view,fieldOwnership:ownershipRows(tenant,session).map(o=>({station:o.station,owner:o.owner,generation:o.generation}))};
+   if(r.status!=="REVIEWED_DRAFT_ONLY"||!r.view)hold();return {...r.view,fieldOwnership:ownershipRows(tenant,session).filter(o=>JSON.parse(o.streams).length===2).map(o=>({station:o.station,owner:o.owner,generation:o.generation})),timingOwnership:ownershipRows(tenant,session).filter(o=>JSON.parse(o.streams).length===1).map(o=>{const st=l.r.draft.streams.find(s=>s.id===o.station);return {station:o.station,owner:o.owner,generation:o.generation,canTransfer:!!st&&(st.streamRevision===0||st.view.closed)};})};
   });
  }
  function replaceFlowContext(tenant,session,actor,context){
@@ -420,7 +437,8 @@ function openLivePracticeStore(path,deps){
    if(!l.context.stationStreams?.includes(stream)||l.definition.streams.find(s=>s.id===stream)?.kind!=="heat")hold();
    db.prepare('INSERT OR IGNORE INTO live_outbox_scope VALUES(?,?,?)').run(tenant,session,randomUUID());
    const nonce=db.prepare('SELECT nonce FROM live_outbox_scope WHERE tenant=? AND session=?').get(tenant,session).nonce;
-   return digest([nonce,tenant,session,actor,stream]);
+   const ownership=ownershipRows(tenant,session).find(o=>JSON.parse(o.streams).includes(stream));
+   return digest([nonce,tenant,session,actor,stream,ownership?.generation??0]);
   });
  }
  function stationSnapshot(tenant,session,actor){
@@ -437,6 +455,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};
