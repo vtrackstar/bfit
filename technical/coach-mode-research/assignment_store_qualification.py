@@ -148,6 +148,27 @@ def qualify(path):
     check('lost acknowledgement returns durable receipt', send('crash',rr)[1]=='retry' and count('assignment')==6 and count('receipt')==3)
     db.execute("UPDATE occurrence SET active=0 WHERE tenant='org' AND id='day'")
     check('retired occurrence denies receipt', rejected(lambda:send('crash',rr)))
+    # Exercise the same 400-recipient shape as the organizational preview, without
+    # claiming real equipment semantics or production throughput.
+    db.execute("INSERT INTO occurrence VALUES('scale','day','plan',2,0,1,1)")
+    cohort = [f'athlete-{i:04d}' for i in range(400)]
+    db.executemany("INSERT INTO grant_row VALUES('scale','day','coach',?)", [(a,) for a in cohort])
+    large = review(0,cohort[:200],[],cohort[200:])
+    def large_send(req, r, fault=None):
+        return submit(db,'scale','day','coach',req,r,fault)
+    def large_count():
+        return db.execute("SELECT count(*) FROM assignment WHERE tenant='scale' AND occurrence='day'").fetchone()[0]
+    check('400-recipient bulk fault leaves zero assignments', rejected(lambda:large_send('bulk',large,'rollback')) and large_count()==0)
+    bulk, status = large_send('bulk',large)
+    check('400-recipient reviewed partition stored exactly', status=='new' and large_count()==200 and len(bulk['accepted'])==200 and len(bulk['excluded'])==200)
+    check('large retry leaves exactly 200 assignments', large_send('bulk',large)==(bulk,'retry') and large_count()==200)
+    db.execute("DELETE FROM grant_row WHERE tenant='scale' AND occurrence='day' AND actor='coach' AND athlete=?", (cohort[-1],))
+    db.execute("UPDATE occurrence SET context_revision=2 WHERE tenant='scale' AND id='day'")
+    follow = review(1,cohort[200:],cohort[:200],[],2)
+    check('one revoked recipient holds entire second batch', rejected(lambda:large_send('follow',follow)) and large_count()==200)
+    db.execute("INSERT INTO grant_row VALUES('scale','day','coach',?)", (cohort[-1],))
+    check('second authorized reviewed batch preserves first 200', large_send('follow',follow)[1]=='new' and large_count()==400)
+    check('large assignment identities globally distinct', db.execute("SELECT count(DISTINCT id) FROM assignment WHERE tenant='scale'").fetchone()==(400,))
     db.close()
     print(f'{n}/{n} native assignment transaction assertions passed')
 
