@@ -3,7 +3,7 @@ import argparse
 import html
 import json
 from pathlib import Path
-from . import optimizer, pricing, grandfathering, simulator, acquisition, forecast, finance, programming, cohort_value, universal_builder, advanced_bi
+from . import optimizer, pricing, grandfathering, simulator, acquisition, forecast, finance, programming, cohort_value, universal_builder, advanced_bi, executive, decision_support
 from .portfolio import inventory
 
 def build():
@@ -11,7 +11,9 @@ def build():
     prices=pricing.demo()
     protected=grandfathering.demo()
     stress=simulator.stress_report()
-    return dict(environment="synthetic",production_enabled=False,
+    executive_report=executive.build()
+    executive_report['adapter']=executive.adapter_summary(decision_support.demo())
+    return dict(environment="synthetic",production_enabled=False,executive=executive_report,
                 actual_metrics={"actual_mrr_cents":None,"actual_conversion":None,"actual_profit_cents":None,
                                 "actual_acquisition_cost_cents":None,"actual_retention":None},
                 catalog_count=len(inventory()),optimization=mix,
@@ -39,8 +41,9 @@ def render(report):
     fin=report["finance"]
     finrows="".join("<tr>"+ "".join(f"<td>{esc(v)}</td>" for v in (r["name"],money(r["report"]["totals"]["gross_receipts"]),money(r["report"]["totals"]["ending_operating_cash"]),money(r["minimum_uncommitted_cash"])))+"</tr>" for r in fin["stress"]["scenarios"])
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BFit synthetic business intelligence</title>
-<style>body{{font:16px/1.6 system-ui,sans-serif;color:#172334;background:#f5f7fa;margin:0}}main{{max-width:1120px;margin:auto;padding:24px}}section{{background:white;border:1px solid #dce2e9;border-radius:12px;padding:20px;margin:20px 0}}h1,h2{{line-height:1.2}}.notice{{border-left:4px solid #9a6700;padding:12px;background:#fff6dc}}.metrics{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}}.metric{{font-size:1.5rem;font-weight:bold;display:block}}table{{width:100%;border-collapse:collapse;text-align:left}}th,td{{padding:8px;border-bottom:1px solid #dce2e9}}th{{background:#eff3f7}}.scroll{{overflow-x:auto}}small{{color:#4a586b}}</style></head>
+<style>body{{font:16px/1.6 system-ui,sans-serif;color:#172334;background:#f5f7fa;margin:0}}main{{max-width:1120px;margin:auto;padding:24px}}section{{background:white;border:1px solid #dce2e9;border-radius:12px;padding:20px;margin:20px 0}}h1,h2{{line-height:1.2}}.notice{{border-left:4px solid #9a6700;padding:12px;background:#fff6dc}}.metrics{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}}.metric{{font-size:1.5rem;font-weight:bold;display:block}}table{{width:100%;border-collapse:collapse;text-align:left}}th,td{{padding:8px;border-bottom:1px solid #dce2e9}}th{{background:#eff3f7}}.scroll{{overflow-x:auto}}small{{color:#4a586b}}caption{{text-align:left;font-weight:600;padding:8px 0}}.scroll:focus-visible{{outline:3px solid #175b88;outline-offset:2px}}th[scope=row]{{background:#fff}}a{{color:#175b88}}td,th{{vertical-align:top}}</style></head>
 <body><main><h1>BFit business intelligence</h1><p class="notice"><strong>Synthetic demonstration only.</strong> Separate scenarios, not actual sales or forecasts. Do not add revenue across sections. No live pricing, checkout or customer action.</p>
+{executive.render(report['executive'])}
 <section><h2>Portfolio planning</h2><div class="metrics"><div>Incremental four-week gross<span class="metric">{money(mix["incremental_gross_cents"])}</span></div><div>Incremental contribution<span class="metric">{money(mix["incremental_contribution_cents"])}</span></div><div>Unused weekly minutes<span class="metric">{mix["unused_weekly_minutes"]}</span></div><div>Ongoing new coaching minutes/week<span class="metric">{mix["ongoing_weekly_minutes"]}</span></div></div><p>Best mix for these specific fictional limits and costs; existing commitments reserved first. No existing revenue included.</p><div class="scroll"><table><thead><tr><th scope="col">Service</th><th scope="col">Unit basis</th><th scope="col">Units</th><th scope="col">Weekly minutes</th><th scope="col">Four-week gross</th><th scope="col">Contribution</th></tr></thead><tbody>{rows}</tbody></table></div></section>
 <section><h2>Pricing intelligence</h2><p>Viral scenario: {esc(report["pricing"]["viral"]["status"])}.</p><p>Sustained scenario: {esc(report["pricing"]["sustained"]["status"])}. Fictional candidate: {money(price["price_cents"] if price else None)}. Owner approval required; no price action.</p></section>
 <section><h2>Grandfathered rates</h2><p>Separate fictional roster: {after["active_clients"]} clients; locked list MRR {money(after["locked_list_mrr_cents"])}. Actual billed MRR: not measured.</p></section>
