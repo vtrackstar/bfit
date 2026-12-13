@@ -1,11 +1,16 @@
+import {openCaptureOutbox} from './capture-outbox.mjs';
 import {watchSnapshot} from './practice-sync-client.mjs';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),epoch='fixture-clock-'+uid(),newId=()=> 'fixture-ui-'+uid(),name=a=>({'fixture-b':'Jordan','fixture-c':'Sam','fixture-d':'Casey'})[a]??'Fictional athlete';
 let view=null,pending=null,busy=false,startedAt=null,queue=[],queueBlocked=false,storageBlocked=false;
-const queueKey='bfit-fixture-runner-outbox-v1';
-try{const saved=JSON.parse(sessionStorage.getItem(queueKey)??'[]');if(!Array.isArray(saved)||saved.length>100||saved.some((x,i)=>!x||typeof x.id!=='string'||!Number.isSafeInteger(x.base)||x.base<0||x.event?.kind!=='capture'||!Number.isSafeInteger(x.event.tick)||typeof x.event.epoch!=='string'||typeof x.event.checkpoint!=='string'||i>0&&x.base!==saved[i-1].base+1))throw Error();queue=saved;queueBlocked=queue.length>0;}catch{storageBlocked=true;}
-function persist(next){try{sessionStorage.setItem(queueKey,JSON.stringify(next));queue=next;return true;}catch{storageBlocked=true;status('Local storage unavailable. Stop recording; unsaved captures need review.',true);return false;}}
-function queueStatus(){const e=$('outbox');e.textContent=storageBlocked?'Local storage unavailable.':queue.length?queue.length+' capture(s) pending on this tab.':'No pending captures.';}
-
+let outbox=null,scope=null;
+async function ensureOutbox(next){
+ if(outbox){if(scope!==next.outboxScope)throw Error('scope changed');return;}
+ if(storageBlocked)throw Error('storage blocked');
+ try{outbox=await openCaptureOutbox(next.outboxScope);scope=next.outboxScope;queue=outbox.queue;queueBlocked=queue.length>0;}
+ catch{storageBlocked=true;throw Error('storage unavailable or another tab owns queue');}
+}
+function persist(next){try{if(!outbox)throw Error();outbox.write(next);queue=next;return true;}catch{storageBlocked=true;status('Local storage unavailable. Stop recording; unsaved captures need review.',true);return false;}}
+function queueStatus(){const e=$('outbox');e.textContent=storageBlocked?'Local storage unavailable or another tab owns this queue.':queue.length?queue.length+' capture(s) pending on this device.':'No pending captures.';}
 const tick=()=>Math.floor(performance.now());
 const status=(t,e=false)=>{$('status').textContent=t;$('status').className=e?'error':'';};
 const add=(p,tag,t,c)=>{const e=document.createElement(tag);e.textContent=t;if(c)e.className=c;p.append(e);return e;};
@@ -41,9 +46,9 @@ function render(){
  }
  for(const r of s.rows){const row=add(results,'div','','entry');add(row,'h3',name(r.athlete));add(row,'p','Status: '+r.state);for(const split of r.splits){add(row,'p',split.distance+' '+c.unit+': '+seconds(split.cumulativeMilliseconds)+(split.segmentMilliseconds===null?'':' · segment '+seconds(split.segmentMilliseconds)));if(split.capture&&split.attributionHead)button(row,'Unassign '+split.distance+' '+c.unit+' capture for '+name(r.athlete),()=>send({kind:'attribute',capture:split.capture,previous:split.attributionHead,trial:null}));}add(row,'strong','Finish: '+seconds(r.finishMilliseconds));}
 }
-function send(event){if(busy||pending||queue.length||storageBlocked)return;perform({id:newId(),base:st().revision,event});}
+function send(event){if(!outbox||busy||pending||queue.length||storageBlocked)return;perform({id:newId(),base:st().revision,event});}
 function capture(checkpoint){
- const at=tick();if(startedAt===null||pending||queueBlocked||storageBlocked||queue.length>=100||!view||view.phaseChanges?.length||st().controls.closed)return;
+ const at=tick();if(!outbox||startedAt===null||pending||queueBlocked||storageBlocked||queue.length>=100||!view||view.phaseChanges?.length||st().controls.closed)return;
  const base=queue.length?queue.at(-1).base+1:st().revision;
  const payload={id:newId(),base,event:{kind:'capture',epoch,tick:at,checkpoint}};
  if(!persist([...queue,payload])){render();return;}queueStatus();
@@ -71,8 +76,8 @@ async function perform(payload){if(busy||pending&&payload!==pending)return;pendi
  try{const r=await fetch('/api/runner-action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const x=await r.json();view=x.view;if(payload.event.kind==='start')startedAt=payload.event.tick;pending=null;status(x.receipt.retry?'Already saved.':'Saved.');}
  catch{status('Save not confirmed. Retry the same action or refresh to inspect.',true);}finally{busy=false;render();if(pending)$('retry').focus();}
 }
-async function refresh(){if(busy)return;busy=true;render();try{const r=await fetch('/api/runner');if(!r.ok)throw Error();view=await r.json();status(pending?'Refreshed. Retry same action.':queue.length?'Pending captures retained. Retry to synchronize.':'Station up to date.');}catch{status('Unable to refresh station.',true);}finally{busy=false;render();}}
+async function refresh(){if(busy)return;busy=true;render();try{const r=await fetch('/api/runner');if(!r.ok)throw Error();const next=await r.json();await ensureOutbox(next);view=next;status(pending?'Refreshed. Retry same action.':queue.length?'Pending captures retained. Retry to synchronize.':'Station up to date.');}catch{status(storageBlocked?'Capture storage unavailable. Close other timing tabs or review local data.':'Unable to refresh station.',true);}finally{busy=false;render();}}
 $('refresh').addEventListener('click',refresh);$('retry').addEventListener('click',()=>{if(pending)perform(pending);else if(queue.length)drain();});setInterval(()=>{const s=st();$('clock').textContent=startedAt===null||!s||s.controls.closed?'—':seconds(Math.max(0,tick()-startedAt));},100);refresh();
 
 const syncIndicator=document.createElement('p');syncIndicator.id='sync-state';syncIndicator.setAttribute('role','status');syncIndicator.className='meta';$('status').after(syncIndicator);syncIndicator.textContent='Checking connection…';
-watchSnapshot({snapshot:()=>view,url:'/api/runner',blocked:()=>busy||!!pending||queue.length>0||document.activeElement?.tagName==='SELECT',accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
+watchSnapshot({snapshot:()=>view,url:'/api/runner',blocked:()=>busy||!!pending||queue.length>0||document.activeElement?.tagName==='SELECT',accept:next=>{if(outbox&&next.outboxScope===scope&&JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});

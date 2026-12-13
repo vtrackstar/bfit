@@ -14,7 +14,7 @@ try{
   let release;const gate=new Promise(x=>release=x);let first=true;await r.route('**/api/runner-action',async route=>{if(first){first=false;await gate;await route.abort('failed');}else await route.continue();});
   const cap=r.getByRole('button',{name:'Capture 350 m',exact:true});
   await cap.tap();await cap.tap();await cap.tap();
-  const queued=await r.evaluate(()=>JSON.parse(sessionStorage.getItem('bfit-fixture-runner-outbox-v1')));
+  const queued=await r.evaluate(()=>JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('bfit-fixture-runner-outbox-v2:')))));
   assert.equal(queued.length,3);assert(queued.every((q,i)=>i===0||q.event.tick>queued[i-1].event.tick));assert.deepEqual(queued.map(q=>q.base),[1,2,3]);
   assert.match(await r.locator('#outbox').innerText(),/3 capture/);
   release();await status(r,'Captures retained locally. Retry the same actions or review a conflict.');

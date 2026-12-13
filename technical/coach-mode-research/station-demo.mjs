@@ -46,7 +46,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
  try{if(!resume){store.seed(definition,teamMode?[head,station,runnerContext,backup]:[head,station],team);if(teamMode)store.configureFieldStation(tenant,session,head.actor,field,actor,[field,queue]);if(teamMode)store.setExportGrant(tenant,session,head.actor,{tenant,session,actor:head.actor,active:true,from:definition.date,through:null,athletes:definition.athletes,streams:definition.streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true});}store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
  const get=()=>store.stationSnapshot(tenant,session,actor);
  const headView=()=>store.teamOverview(tenant,session,head.actor);
- const runnerView=()=>store.stationSnapshot(tenant,session,runnerContext.actor);
+ const runnerView=()=>({...store.stationSnapshot(tenant,session,runnerContext.actor),outboxScope:store.runnerOutboxScope(tenant,session,runnerContext.actor,'fixture-heat')});
  function runnerAction(x){
   if(!exact(x,['id','base','event'])||!id(x.id)||!rev(x.base)||!x.event||Object.hasOwn(x.event,'id'))deny();
   const e=x.event,keys={start:['kind','epoch','tick','trial'],capture:['kind','epoch','tick','checkpoint'],attribute:['kind','capture','previous','trial'],disposition:['kind','trial','previous','state'],interrupt:['kind','epoch'],close:['kind']};
@@ -89,6 +89,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(teamMode&&req.method==='GET'&&req.url==='/team-review-client.mjs')return respond(res,200,reviewScript,'text/javascript; charset=utf-8');
    if(teamMode&&req.method==='GET'&&req.url==='/api/review')return respond(res,200,store.reviewPreview(tenant,session,head.actor));
    if(teamMode&&req.method==='GET'&&req.url==='/api/head')return respond(res,200,headView());
+   if(teamMode&&req.method==='GET'&&req.url==='/capture-outbox.mjs')return respond(res,200,readFileSync(new URL('./capture-outbox.mjs',import.meta.url)),'text/javascript; charset=utf-8');
    if(req.method==='GET'&&req.url==='/practice-sync-client.mjs')return respond(res,200,syncScript,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&req.url==='/station-demo-client.mjs')return respond(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&req.url==='/api/state')return respond(res,200,get());

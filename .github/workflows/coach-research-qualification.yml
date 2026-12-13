@@ -51,3 +51,4 @@ jobs:
           node technical/coach-mode-research/individual-browser-qualification.mjs
           node technical/coach-mode-research/rapid-capture-browser-qualification.mjs
           node technical/coach-mode-research/practice-sync-browser-qualification.mjs
+          node technical/coach-mode-research/persistent-capture-browser-qualification.mjs

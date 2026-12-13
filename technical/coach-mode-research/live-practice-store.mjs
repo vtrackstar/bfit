@@ -1,6 +1,6 @@
 // Disposable SQLite adapter. Only fixture admin methods; no production API or auth.
 import {DatabaseSync} from 'node:sqlite';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {appendAttemptInTransaction} from './semantic-attempt-store.mjs';
 const json=JSON.stringify, digest=x=>createHash('sha256').update(json(x)).digest('hex');
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
@@ -8,6 +8,7 @@ const hold=()=>{throw Error('request held');};
 function openLivePracticeStore(path,deps){
  const db=new DatabaseSync(path);db.exec(`PRAGMA foreign_keys=ON; PRAGMA busy_timeout=10000;
  CREATE TABLE IF NOT EXISTS live_session(tenant TEXT, id TEXT, revision INTEGER NOT NULL, active INTEGER NOT NULL, definition TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,id));
+ CREATE TABLE IF NOT EXISTS live_outbox_scope(tenant TEXT, session TEXT, nonce TEXT NOT NULL, PRIMARY KEY(tenant,session), FOREIGN KEY(tenant,session) REFERENCES live_session(tenant,id));
  CREATE TABLE IF NOT EXISTS live_grant(tenant TEXT, session TEXT, actor TEXT, context TEXT NOT NULL, PRIMARY KEY(tenant,session,actor), FOREIGN KEY(tenant,session) REFERENCES live_session(tenant,id));
  CREATE TABLE IF NOT EXISTS live_request(tenant TEXT, session TEXT, seq INTEGER, id TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,session,seq), UNIQUE(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES live_session(tenant,id));
  CREATE TABLE IF NOT EXISTS live_operation(tenant TEXT, session TEXT, id TEXT, actor TEXT NOT NULL, body TEXT NOT NULL, first_seq INTEGER NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session,first_seq) REFERENCES live_request(tenant,session,seq));
@@ -44,6 +45,7 @@ function openLivePracticeStore(path,deps){
   }
   tx(()=>{
    db.prepare('INSERT INTO live_session VALUES(?,?,0,1,?,?)').run(session.tenant,session.id,json(session),digest(session));
+   db.prepare('INSERT INTO live_outbox_scope VALUES(?,?,?)').run(session.tenant,session.id,randomUUID());
    for(const c of contexts){if(c.tenant!==session.tenant||!id(c.actor)||Buffer.byteLength(json(c))>1000000)hold();db.prepare('INSERT INTO live_grant VALUES(?,?,?,?)').run(session.tenant,session.id,c.actor,json(c));}
    if(team!==null){
     // Immutable founding context is for INTERNAL historical replay only, never current authorization.
@@ -401,6 +403,15 @@ function openLivePracticeStore(path,deps){
  }
  function snapshot(tenant,session,actor){return tx(()=>{const {s,r}=load(tenant,session,actor,null);if(r.revision!==s.revision)hold();return {revision:r.revision,roster:r.draft.roster,streams:r.draft.streams};});}
  // Scoped client projection. Never serialize snapshot() or submit() globally to station clients.
+ // Stable per-database occurrence scope for fictional local outbox; no global journal.
+ function runnerOutboxScope(tenant,session,actor,stream){
+  return tx(()=>{const l=load(tenant,session,actor,null);
+   if(!l.context.stationStreams?.includes(stream)||l.definition.streams.find(s=>s.id===stream)?.kind!=="heat")hold();
+   db.prepare('INSERT OR IGNORE INTO live_outbox_scope VALUES(?,?,?)').run(tenant,session,randomUUID());
+   const nonce=db.prepare('SELECT nonce FROM live_outbox_scope WHERE tenant=? AND session=?').get(tenant,session).nonce;
+   return digest([nonce,tenant,session,actor,stream]);
+  });
+ }
  function stationSnapshot(tenant,session,actor){
   return tx(()=>{
    const {s,definition,context,accepted}=load(tenant,session,actor,null);
@@ -415,6 +426,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};
