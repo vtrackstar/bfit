@@ -77,8 +77,18 @@ function openLivePracticeStore(path,deps){
   });
  }
  function snapshot(tenant,session,actor){return tx(()=>{const {s,r}=load(tenant,session,actor,null);if(r.revision!==s.revision)hold();return {revision:r.revision,roster:r.draft.roster,streams:r.draft.streams};});}
+ // Scoped client projection. Never serialize snapshot() or submit() globally to station clients.
+ function stationSnapshot(tenant,session,actor){
+  return tx(()=>{
+   const {s,definition,context,accepted}=load(tenant,session,actor,null);
+   if(typeof deps.stationPracticeResponse!=="function"||!Array.isArray(context.stationStreams)||!context.stationStreams.length)hold();
+   const r=deps.stationPracticeResponse({session:definition,revision:s.revision,accepted,request:null},context,deps);
+   if(r.status!=="REVIEWED_DRAFT_ONLY"||!r.view||!Array.isArray(r.view.stations))hold();
+   return r.view;
+  });
+ }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,submit,submitRecordAndNext,snapshot,replaceContext,retire,close:()=>db.close()};
+ return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};

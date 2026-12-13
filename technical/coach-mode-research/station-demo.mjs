@@ -1,0 +1,75 @@
+// Local loopback-only fictional station demo. NOT a production auth/API route.
+import {createServer} from 'node:http';
+import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {openLivePracticeStore} from './live-practice-store.mjs';
+import {practiceHeatPreview} from './practice-heat-preview.mjs';
+import {fieldAttemptPreview} from './field-attempt-preview.mjs';
+import {practiceQueuePreview} from './practice-queue-preview.mjs';
+import {livePracticeSession} from './live-practice-session.mjs';
+import {recordAndNext} from './record-and-next-preview.mjs';
+import {stationPracticeResponse} from './station-practice-response.mjs';
+const deps={practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,recordAndNext,stationPracticeResponse};
+const tenant='fixture-org',session='fixture-session',date='2027-02-01',actor='fixture-station',field='fixture-field',queue='fixture-queue';
+const athletes=['fixture-athlete-1','fixture-athlete-2','fixture-athlete-3'];
+const slots=athletes.map((athlete,i)=>({id:'fixture-slot-'+(i+1),athlete,assignment:'fixture-plan-'+(i+1),block:'fixture-jump',attempt:1,event:'fixture-lj',kind:'jump',metric:'distance',unit:'m',implement:null,drill:'Standing broad jump',protocol:'fixture-tape'}));
+const definition={tenant,id:session,date,athletes,streams:[{id:field,kind:'field',definition:{tenant,session,id:field,slots}},{id:queue,kind:'queue',definition:{tenant,session,station:queue,slots:slots.map(({id,athlete,assignment,block,attempt})=>({id,athlete,assignment,block,attempt}))}}]};
+const head={tenant,actor:'fixture-head',asOf:date,active:true,grants:athletes.map(athlete=>({athlete,actions:['practice-review','practice-record','attendance'],from:date,through:null}))};
+const station={...head,actor,stationStreams:[field,queue]};
+const html=readFileSync(new URL('./station-demo.html',import.meta.url));
+const script=readFileSync(new URL('./station-demo-client.mjs',import.meta.url));
+const id=x=>typeof x==='string'&&/^fixture-ui-[a-z0-9-]{1,48}$/.test(x);
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const rev=x=>Number.isSafeInteger(x)&&x>=0;
+const deny=()=>{throw Error('held')};
+async function startStationDemo({path,resume=false,port=0}){
+ const store=openLivePracticeStore(path,deps);
+ try{if(!resume)store.seed(definition,[head,station]);store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
+ const get=()=>store.stationSnapshot(tenant,session,actor);
+ function action(x){
+  if(!id(x?.id))deny();
+  if(x.kind==='record'){
+   if(!exact(x,['kind','id','slot','fieldBase','queueBase','state','value'])||!rev(x.fieldBase)||!rev(x.queueBase)||!slots.some(s=>s.id===x.slot)||!['valid','foul','pass','unmeasured'].includes(x.state)||!(x.state==='valid'?typeof x.value==='number'&&Number.isFinite(x.value)&&x.value>0:x.value===null))deny();
+   return store.submitRecordAndNext(tenant,session,actor,{id:x.id,field,queue,fieldBase:x.fieldBase,queueBase:x.queueBase,result:{id:x.id+'-event',slot:x.slot,previous:null,state:x.state,value:x.value,source:'coach-reported',method:'manual',note:''}});
+  }
+  const common=['kind','id','queueBase'];
+  if(!rev(x.queueBase))deny();
+  let e;
+  if(x.kind==='call'&&exact(x,[...common,'slot']))e={kind:'call',slot:x.slot};
+  else if(x.kind==='move'&&exact(x,[...common,'slot','before']))e={kind:'move',slot:x.slot,before:x.before};
+  else if(x.kind==='availability'&&exact(x,[...common,'athlete','away']))e={kind:'availability',athlete:x.athlete,away:x.away};
+  else if(x.kind==='return'&&exact(x,[...common,'slot']))e={kind:'release',slot:x.slot,disposition:'return'};
+  else deny();
+  const r=store.submit(tenant,session,actor,{id:x.id,stream:queue,streamBase:x.queueBase,events:[{id:x.id+'-event',...e}]});
+  return {retry:r.retry}; // no global revision
+ }
+ function respond(res,status,body,type='application/json; charset=utf-8'){
+  res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});res.end(type.startsWith('application/json')?JSON.stringify(body):body);
+ }
+ const server=createServer(async(req,res)=>{
+  const origin='http://127.0.0.1:'+server.address().port;
+  try{
+   if(req.headers.host!==origin.slice(7))return respond(res,403,{error:'Host not allowed'});
+   if(req.method==='GET'&&req.url==='/')return respond(res,200,html,'text/html; charset=utf-8');
+   if(req.method==='GET'&&req.url==='/station-demo-client.mjs')return respond(res,200,script,'text/javascript; charset=utf-8');
+   if(req.method==='GET'&&req.url==='/api/state')return respond(res,200,get());
+   if(req.method!=='POST'||req.url!=='/api/action')return respond(res,404,{error:'Not found'});
+   if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return respond(res,403,{error:'Same-origin JSON required'});
+   const chunks=[];let size=0;
+   for await(const chunk of req){size+=chunk.length;if(size>8192){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
+   const x=JSON.parse(Buffer.concat(chunks).toString('utf8')),receipt=action(x);
+   return respond(res,200,{receipt,view:get()});
+  }catch{return respond(res,409,{error:'Action not accepted or could not be confirmed. Refresh or retry the same action.'});}
+ });
+ try{await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});}catch(e){store.close();throw e;}
+ return {url:'http://127.0.0.1:'+server.address().port,close:()=>new Promise((resolve,reject)=>server.close(e=>{store.close();e?reject(e):resolve();}))};
+}
+if(process.argv[1]===fileURLToPath(import.meta.url)){
+ const dir=mkdtempSync(join(tmpdir(),'bfit-station-demo-')),d=await startStationDemo({path:join(dir,'demo.sqlite'),port:0});
+ console.log('Fictional BFit station demo: '+d.url);
+ const stop=async()=>{await d.close();rmSync(dir,{recursive:true,force:true});};
+ process.once('SIGINT',()=>{stop().catch(console.error);});process.once('SIGTERM',()=>{stop().catch(console.error);});
+}
+export {startStationDemo};

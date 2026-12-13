@@ -1,0 +1,59 @@
+const $=id=>document.getElementById(id);
+const names={'fixture-athlete-1':'Alex','fixture-athlete-2':'Jordan','fixture-athlete-3':'Sam'};
+const name=a=>names[a]??'Fictional athlete';
+let view=null,pending=null,busy=false,mark='';
+const status=(message,error=false)=>{$('status').textContent=message;$('status').className=error?'error':'';};
+const add=(parent,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e;};
+const button=(parent,label,fn,cls='')=>{const b=add(parent,'button',label,cls);b.type='button';b.disabled=busy||pending!==null;b.addEventListener('click',fn);return b;};
+const newId=()=> 'fixture-ui-'+crypto.randomUUID();
+const streams=()=>({field:view.stations.find(s=>s.kind==='field'),queue:view.stations.find(s=>s.kind==='queue')});
+function render(){
+ $('retry').hidden=!pending;$('retry').disabled=busy;$('refresh').disabled=busy;
+ if(!view)return;
+ const {field,queue}=streams(),turn=$('turn'),list=$('queue'),results=$('results');
+ turn.replaceChildren();list.replaceChildren();results.replaceChildren();
+ const recorded=field.rows.filter(r=>r.state!==null);
+ $('progress').textContent=recorded.length+' of '+field.rows.length+' attempts recorded';
+ const active=queue.rows.find(r=>r.slot===queue.controls.active),next=queue.rows.find(r=>r.slot===queue.controls.next);
+ const record=(state,value)=>perform({kind:'record',id:newId(),slot:active.slot,fieldBase:field.revision,queueBase:queue.revision,state,value});
+ const queueAction=(kind,extra)=>perform({kind,id:newId(),queueBase:queue.revision,...extra});
+ if(active){
+  add(turn,'p',name(active.athlete),'athlete');add(turn,'p','Attempt '+active.attempt);
+  const lab=add(turn,'label','Distance (meters)');lab.htmlFor='distance';
+  const input=document.createElement('input');input.id='distance';input.inputMode='decimal';input.type='number';input.min='0.01';input.step='any';input.placeholder='2.85';input.value=mark;input.disabled=busy||pending!==null;turn.append(input);
+  const save=button(turn,'Record & next',()=>record('valid',Number(mark)),'primary');
+  const validate=()=>{mark=input.value;save.disabled=busy||pending!==null||!Number.isFinite(Number(mark))||Number(mark)<=0;};input.addEventListener('input',validate);validate();
+  const row=add(turn,'div','','row actions');
+  button(row,'Foul',()=>record('foul',null));button(row,'Pass',()=>record('pass',null));button(row,'No measurement',()=>record('unmeasured',null));
+  button(turn,'Return to queue',()=>queueAction('return',{slot:active.slot}));
+ }else if(next){
+  add(turn,'p',name(next.athlete),'athlete');add(turn,'p','Ready for next attempt');
+  button(turn,'Call next athlete',()=>queueAction('call',{slot:next.slot}),'primary');
+ }else add(turn,'p',recorded.length===field.rows.length?'All attempts recorded':'No waiting athlete. Return an away athlete.');
+ for(const r of queue.rows){
+  const e=add(list,'div','','entry');add(e,'strong',name(r.athlete));add(e,'div',r.state,'meta');
+  if(r.state==='waiting'||r.state==='away'){
+   const row=add(e,'div','','row actions');
+   if(r.state==='waiting'){
+    button(row,'Temporarily away',()=>queueAction('availability',{athlete:r.athlete,away:true}));
+    if(queue.rows.slice(queue.rows.indexOf(r)+1).some(s=>s.state==='waiting'||s.state==='away'))button(row,'Move to end',()=>queueAction('move',{slot:r.slot,before:null}));
+   }else button(row,'Return',()=>queueAction('availability',{athlete:r.athlete,away:false}));
+  }
+ }
+ if(!recorded.length)add(results,'p','No results yet.');
+ for(const r of recorded){const e=add(results,'div','','entry');add(e,'strong',name(r.athlete));add(e,'div',r.state==='valid'?r.value+' m':r.state);}
+}
+async function refresh(){
+ if(busy)return;busy=true;render();
+ try{const r=await fetch('/api/state');if(!r.ok)throw Error();view=await r.json();status(pending?'Station refreshed. Retry same action to confirm, or reload to inspect current results.':'Station up to date.');}
+ catch{status('Unable to load station. Refresh when connected.',true);}
+ finally{busy=false;render();}
+}
+async function perform(payload){
+ if(busy||pending&&payload!==pending)return;
+ pending=payload;busy=true;status('Saving…');render();
+ try{const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const data=await r.json();view=data.view;pending=null;mark='';status(data.receipt.retry?'Already saved.':'Saved.');}
+ catch{status('Save not confirmed. Retry the same action; do not enter it again.',true);}
+ finally{busy=false;render();}
+}
+$('retry').addEventListener('click',()=>{if(pending)perform(pending);});$('refresh').addEventListener('click',refresh);refresh();
