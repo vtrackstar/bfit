@@ -7,7 +7,7 @@ function sourceCircuitReview(input,compile){
  const duration=x=>x===null||integer(x,0,3600);
  try{
  if(!exact(input,["source","review"])||!exact(input.source,["fingerprint","column","header","timing","stations"])||typeof input.source.fingerprint!=="string"||!/^[a-f0-9]{64}$/.test(input.source.fingerprint)||!integer(input.source.column,1,100)||!Array.isArray(input.source.timing)||input.source.timing.length>50||!Array.isArray(input.source.stations)||!input.source.stations.length||input.source.stations.length>100)return hold("bounded selected table column required");
- const src=input.source, all=[src.header,...src.timing,...src.stations],ranges=[];
+ const src=input.source, snapshot=JSON.stringify([src.fingerprint,src.column,[src.header.start,src.header.end,src.header.text],src.timing.map(x=>[x.start,x.end,x.text]),src.stations.map(x=>[x.start,x.end,x.text])]), all=[src.header,...src.timing,...src.stations],ranges=[];
  for(const x of all){
   if(!exact(x,["start","end","text"])||!integer(x.start,1,10000000)||!integer(x.end,x.start+1,10000001)||typeof x.text!=="string"||x.text.length>2000||x.end-x.start!==x.text.length)return hold("invalid source span");
   ranges.push([x.start,x.end]);
@@ -48,10 +48,10 @@ function sourceCircuitReview(input,compile){
  if(lapBasis==="circuit"||breakBasis==="circuits")decisions.push("total-circuit-count");
  if(breakBasis!==null&&/^\d+ laps$/.test(breakBasis))decisions.push("break-frequency");
  if(unknown.length)decisions.push("unmapped-source-lines");
- const result={status:"REVIEW_REQUIRED",authority:"none",proposal,source:{fingerprint:src.fingerprint,column:src.column,header:{...src.header},timing:src.timing.map(x=>({...x})),stations:src.stations.map(x=>({...x}))},decisions,schedule:null,writeAuthorized:false};
+ const result={status:"REVIEW_REQUIRED",authority:"none",proposal,source:{fingerprint:src.fingerprint,column:src.column,header:{...src.header},timing:src.timing.map(x=>({...x})),stations:src.stations.map(x=>({...x}))},decisions,snapshot,schedule:null,writeAuthorized:false};
  if(input.review===null)return result;
  const r=input.review;
- if(!exact(r,["fingerprint","column","confirmed","restPlacement","stationRestSeconds","lapRestSeconds","reverseTimingLaps","reverseStationLaps"])||r.fingerprint!==src.fingerprint||r.column!==src.column||r.confirmed!==true||!["between-sets","after-each-set","none"].includes(r.restPlacement)||!duration(r.stationRestSeconds)||!duration(r.lapRestSeconds)||!Array.isArray(r.reverseTimingLaps)||!Array.isArray(r.reverseStationLaps))return hold("explicit matching review required");
+ if(!exact(r,["fingerprint","column","snapshot","confirmed","restPlacement","stationRestSeconds","lapRestSeconds","reverseTimingLaps","reverseStationLaps"])||r.fingerprint!==src.fingerprint||r.column!==src.column||r.snapshot!==snapshot||r.confirmed!==true||!["between-sets","after-each-set","none"].includes(r.restPlacement)||!duration(r.stationRestSeconds)||!duration(r.lapRestSeconds)||!Array.isArray(r.reverseTimingLaps)||!Array.isArray(r.reverseStationLaps))return hold("explicit matching review required");
  // Narrow scheduler cannot represent periodic breaks or multiple circuits. Never flatten these.
  if(unknown.length||lapBasis==="circuit"||breakBasis==="circuits"||breakBasis!==null&&/^\d+ laps$/.test(breakBasis))return {...result,reason:"unsupported source structure preserved"};
  if(breakBasis==="laps"&&r.lapRestSeconds!==breakSeconds)return hold("review contradicts explicit lap break");
@@ -59,7 +59,7 @@ function sourceCircuitReview(input,compile){
  const block={id:"fixture-imported-circuit",kind:"circuit",label:header[2],stations,laps,setsPerStation:sets,timing,reverseTimingLaps:r.reverseTimingLaps,reverseStationLaps:r.reverseStationLaps,restPlacement:r.restPlacement,lapRestSeconds:r.lapRestSeconds,stationRestSeconds:r.stationRestSeconds};
  const schedule=compile({sessionId:"fixture-import-session",revision:1,blocks:[block]});
  if(schedule.status!=="REVIEW_REQUIRED")return hold("scheduler rejected reviewed source");
- return {...result,reviewedChoices:{...r},schedule,decisions:[],individualExposure:null};
+ return {...result,reviewedChoices:{...r},schedule,decisions:[...(r.stationRestSeconds===null&&stations.length>1?["station-transition-duration-unknown"]:[]),...(laps>1&&r.lapRestSeconds===null?["lap-break-duration-unknown"]:[]),...(timing.some(t=>t.rest===null)&&r.restPlacement!=="none"?["set-rest-duration-unknown"]:[])],individualExposure:null};
  }catch{return hold("invalid source review")}
 }
 function sourceCircuitTests(compile){
@@ -67,8 +67,8 @@ function sourceCircuitTests(compile){
  let pos=1;const span=t=>{const text=t+"\n",x={start:pos,end:pos+text.length,text};pos=x.end+1;return x;};
  return {fingerprint:"a".repeat(64),column:1,header:span("Day 1 - cardio"),timing:timing.map(span),stations:stationTexts.map(span)};
  };
- const src=mk(),r={fingerprint:src.fingerprint,column:1,confirmed:true,restPlacement:"between-sets",stationRestSeconds:0,lapRestSeconds:45,reverseTimingLaps:[2],reverseStationLaps:[]};
- const run=(source=src,review=null)=>sourceCircuitReview({source,review},compile);
+ const src=mk(),r={fingerprint:src.fingerprint,column:1,snapshot:sourceCircuitReview({source:src,review:null},compile).snapshot,confirmed:true,restPlacement:"between-sets",stationRestSeconds:0,lapRestSeconds:45,reverseTimingLaps:[2],reverseStationLaps:[]};
+ const run=(source=src,review=null)=>sourceCircuitReview({source,review:review&&source!==src?{...review,snapshot:sourceCircuitReview({source,review:null},compile).snapshot}:review},compile);
  const tests=[
  ["unreviewed source produces no schedule",()=>run().schedule===null],
  ["source spans retained",()=>run().source.timing[2].text===src.timing[2].text],
@@ -91,6 +91,10 @@ function sourceCircuitTests(compile){
  ["duplicate source ranges held",()=>run({...src,stations:[src.stations[0],src.stations[0]]}).status==="HOLD"],
  ["duplicate timing declaration held",()=>run(mk([...src.timing.map(x=>x.text.trim()),"3 sets per station"])).status==="HOLD"],
  ["not silently dropping mixed timing",()=>run(mk([...src.timing.map(x=>x.text.trim()),"20 seconds of work"])).status==="HOLD"],
+ ["changed source with old review rejected",()=>{const s=mk(undefined,["1. Station X","2. Station B"]);return sourceCircuitReview({source:s,review:r},compile).status==="HOLD"}],
+ ["unknown transition remains explicit decision",()=>run(src,{...r,stationRestSeconds:null}).decisions.includes("station-transition-duration-unknown")],
+ ["unknown lap break remains explicit decision",()=>{const s=mk(["1 set per station","2 laps around room","40 seconds of work","20 seconds of rest"]);return run(s,{...r,lapRestSeconds:null,reverseTimingLaps:[]}).decisions.includes("lap-break-duration-unknown")}],
+ ["snapshot key order invariant for span records",()=>{const s={...src,header:{text:src.header.text,end:src.header.end,start:src.header.start}};return sourceCircuitReview({source:s,review:r},compile).schedule!==null}],
  ["no measured exposure or write authority",()=>run(src,r).individualExposure===null&&!run(src,r).writeAuthorized]
  ];return tests.map(([name,f])=>{try{return{name,pass:!!f()}}catch(e){return{name,pass:false,error:String(e)}}});
 }
