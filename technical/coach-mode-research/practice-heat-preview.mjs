@@ -34,7 +34,8 @@ function practiceHeatPreview(input,approval=null){
   for(const [capture,l] of links){
    if(l.trial===null)continue;
    const c=captures.get(capture),ms=elapsed(c,l.trial);
-   if(ms===null||terminals.has(l.trial))throw Error();
+   const state=terminals.get(l.trial)?.state;
+   if(ms===null||state==="dns"||state==="dnf"&&c.checkpoint===h.checkpoints.at(-1).id)throw Error();
    const list=byTrial.get(l.trial)??[];
    if(list.some(x=>x.cp===c.checkpoint))throw Error();
    list.push({cp:c.checkpoint,distance:cps.get(c.checkpoint),ms});byTrial.set(l.trial,list);
@@ -47,7 +48,7 @@ function practiceHeatPreview(input,approval=null){
    if(!exact(e,["id","kind","epoch","tick","trial"])||closed||interrupted||captures.size&&h.mode==="shared")throw Error();
    clock(e);
    if(h.mode==="shared"){if(e.trial!==null||starts.size)throw Error();for(const t of trials.keys())starts.set(t,{epoch:e.epoch,tick:e.tick});}
-   else{if(!trials.has(e.trial)||starts.has(e.trial)||terminals.has(e.trial))throw Error();starts.set(e.trial,{epoch:e.epoch,tick:e.tick});}
+   else{if(!trials.has(e.trial)||starts.has(e.trial)||terminals.get(e.trial)?.state)throw Error();starts.set(e.trial,{epoch:e.epoch,tick:e.tick});}
   }else if(e.kind==="capture"){
    if(!exact(e,["id","kind","epoch","tick","checkpoint"])||closed||interrupted||!starts.size||!cps.has(e.checkpoint))throw Error();
    clock(e);captures.set(e.id,{epoch:e.epoch,tick:e.tick,checkpoint:e.checkpoint});links.set(e.id,{head:e.id,trial:null});
@@ -59,8 +60,9 @@ function practiceHeatPreview(input,approval=null){
    if(!exact(e,["id","kind","trial","previous","state"])||!trials.has(e.trial)||!["dns","dnf","unresolved",null].includes(e.state)||!(e.previous===null||id(e.previous)))throw Error();
    const prior=terminals.get(e.trial);
    if((prior?.head??null)!==e.previous||(prior?.state??null)===e.state||e.state==="dns"&&starts.has(e.trial)&&h.mode==="rolling")throw Error();
-   // Dispositions do not silently clear an attributed measurement. Explicitly unlink first.
-   if(e.state===null)terminals.delete(e.trial);else terminals.set(e.trial,{head:e.id,state:e.state});
+   // DNS cannot have captured measurements; DNF retains intermediate splits but not a finish.
+   // Disposition corrections preserve their head even when cleared.
+   terminals.set(e.trial,{head:e.id,state:e.state});
    attributionValid();
   }else if(e.kind==="interrupt"){
    if(!exact(e,["id","kind","epoch"])||closed||interrupted||epoch===null||!id(e.epoch)||e.epoch===epoch)throw Error();
@@ -127,6 +129,9 @@ function practiceHeatTests(){
  ["backward clock held",()=>{const x=f();x.incoming=[start(),cap(1,350,999)];return run(x).status==="HOLD"}],
  ["closed heat does not accept fresh capture",()=>{const x=f();x.incoming=[start(),close,cap(1,350,42000)];return run(x).status==="HOLD"}],
  ["DNS explicit without fabricated finish",()=>{const x=f();x.incoming=[{id:"fixture-dns",kind:"disposition",trial:"fixture-t2",previous:null,state:"dns"},start(),close];const r=run(x);return r.rows[2].state==="dns"&&r.rows[2].finishMilliseconds===null}],
+ ["DNF retains intermediate split",()=>{const x=f();x.incoming=[start(),cap(1,100,12000),link(1,1,0),{id:"fixture-dnf",kind:"disposition",trial:"fixture-t0",previous:null,state:"dnf"},close];const r=run(x);return r.rows[0].state==="dnf"&&r.rows[0].splits[0].cumulativeMilliseconds===11000&&r.rows[0].finishMilliseconds===null}],
+ ["DNF cannot silently retain finish",()=>{const x=setup();x.incoming.push({id:"fixture-dnf",kind:"disposition",trial:"fixture-t0",previous:null,state:"dnf"});return run(x).status==="HOLD"}],
+ ["cleared disposition keeps correction head",()=>{const x=f();x.incoming=[{id:"fixture-dns",kind:"disposition",trial:"fixture-t0",previous:null,state:"dns"},{id:"fixture-clear",kind:"disposition",trial:"fixture-t0",previous:"fixture-dns",state:null},{id:"fixture-again",kind:"disposition",trial:"fixture-t0",previous:null,state:"dns"}];return run(x).status==="HOLD"}],
  ["exact retry no duplicate",()=>{const x=setup();const p=run(x),r=run(x,{challenge:p.challenge,confirm:true});x.accepted=r.draft.events;x.baseCount=x.accepted.length;const v=run(x);return v.counts.captured===4&&v.rows[0].finishMilliseconds===41000}],
  ["stale writer held",()=>{const x=f();x.accepted=[start()];x.incoming=[cap(1,350,42000)];return run(x).status==="HOLD"}],
  ["wrong checkpoint held",()=>{const x=f();x.incoming=[start(),cap(1,999,42000)];return run(x).status==="HOLD"}],
