@@ -134,6 +134,39 @@ try{
       return {opened,visible,cleared,removed,reads};
      },{entry,fixture,plan});
      assert.deepEqual(lifecycle,{opened:true,visible:true,cleared:true,removed:true,reads:1});
+     // Do not rely solely on a broadcast: a fresh explicit date review
+     // must reject a changed authoritative head even if no event arrives.
+     await page.evaluate(async({entry,fixture,plan})=>{
+      const {buildFictionalExport}=await import(fixture);
+      const {createScopedMixedReviewHost}=await import(entry);
+      const {exportResponse,trusted}=await buildFictionalExport(plan);
+      const now=Date.now(),root=document.getElementById("root");
+      const sample={...trusted,session:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",checkedAtMs:now,validUntilMs:now+60000,releaseAdmission:false};
+      let reads=0,mode="stable";
+      const host=createScopedMixedReviewHost({root,clock:()=>now,resolveContext:async()=>{
+       reads++;
+       return mode==="changed-before"||mode==="changed-after"&&reads===4?{...sample,head:{...sample.head,revision:sample.head.revision+1}}:sample;
+      },loadVerifiedExport:async()=>exportResponse,subscribe(){return ()=>{};}});
+      window.reopenAdvanced=async()=>{reads=0;mode="stable";return host.open();};
+      window.changeAdvanced=which=>{mode=which;};
+      window.readAdvancedChecks=()=>reads;
+      window.disposeAdvanced=()=>host.dispose();
+      if(!await window.reopenAdvanced())throw Error("scope open");
+     },{entry,fixture,plan});
+     await date.fill("2027-09-01");await review.click();await output.getByText("Sleep: 7.25 hours",{exact:true}).waitFor();
+     assert.equal(await page.evaluate(()=>window.readAdvancedChecks()),4);
+     await page.evaluate(()=>window.changeAdvanced("changed-before"));await review.click();
+     await page.getByRole("status").filter({hasText:"Training review closed"}).waitFor();
+     assert.equal(await output.count(),0);
+     assert(await page.evaluate(()=>window.reopenAdvanced()));
+     await page.evaluate(()=>window.changeAdvanced("changed-after"));await date.fill("2027-09-01");await review.click();
+     await page.getByRole("status").filter({hasText:"Training review closed"}).waitFor();
+     assert.equal(await output.count(),0);
+     assert(await page.evaluate(()=>window.reopenAdvanced()));
+     await page.evaluate(()=>window.dispatchEvent(new Event("offline")));
+     await page.getByRole("status").filter({hasText:"Training review closed"}).waitFor();
+     assert.equal(await output.count(),0);await page.evaluate(()=>window.disposeAdvanced());
+     console.log("BFIT_ADVANCED_DATE_CONTEXT_FENCE_PASS; fresh context before/after explicit date review; changed head and offline close view; fictional history only");
      // Candidate account interface using only a synthetic verified context.
      await page.evaluate(async({entry,fixture,plan})=>{
       const {buildFictionalExport}=await import(fixture);
