@@ -156,6 +156,21 @@ try{
    await first.getByText(/completed .*60/).waitFor();
    assert.deepEqual(await readGuest(),guestBefore);
    console.log("BFIT_JOURNAL_SESSION_LIFECYCLE_PASS; partial close and separate scheduled session start, verified account history, original result preserved");
+   const downloadPromise=page.waitForEvent("download");
+   await panel.getByRole("button",{name:"Download verified journal (JSON)",exact:true}).click();
+   const download=await downloadPromise;
+   assert.equal(download.suggestedFilename(),"bfit-account-journal.json");
+   const archive=JSON.parse(readFileSync(await download.path(),"utf8"));
+   assert.deepEqual(Object.keys(archive).sort(),["commands","journalDigest","schema","scope","version"]);
+   assert.equal(archive.schema,"bfit-account-journal-export-v1");assert.equal(archive.version,8);
+   assert.equal(archive.commands.length,8);
+   assert.equal(digest(JSON.stringify([archive.scope,archive.commands])),archive.journalDigest);
+   assert.equal(archive.commands[5].values.load,60);
+   assert.equal(archive.commands[6].type,"close");assert.equal(archive.commands[7].type,"start");
+   assert.deepEqual(operations.slice(16),["journal-read","journal-read"]);
+   assert.deepEqual(await readGuest(),guestBefore);
+   await download.delete();
+   console.log("BFIT_JOURNAL_EXPORT_BROWSER_PASS; explicit JSON download of verified eight-command history, exact digest, read only, no credentials or native-row changes");
    console.log("BFIT_JOURNAL_BROWSER_PASS; native persistent outbox, one confirmed record, lost reply, reload and verified receipt");
   }else if(p.familyPull){
    const choice=panel.getByLabel("Program to check on your account",{exact:false});

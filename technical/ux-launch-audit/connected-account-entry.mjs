@@ -403,6 +403,26 @@ async function openJournal(scope,fetcher,active){
    if(date>range.start)control("Previous journal day",()=>client.read(move(-1)));
    if(date<range.end)control("Next journal day",()=>client.read(move(1)));
   }
+  const download=element("button","Download verified journal (JSON)");
+  download.type="button";results.append(download);
+  download.onclick=async()=>{
+   if(busy||!active()||client.state().pending)return;
+   busy=true;download.disabled=true;buttons.forEach(b=>b.disabled=true);
+   try{
+    if(await outbox.read()||await createCustomerReceiptOutbox(scope).read())throw Error();
+    const archive=await adapter.exportJournal({explicit:true});
+    if(!active()||archive.version!==view.version||await outbox.read()||await createCustomerReceiptOutbox(scope).read()||
+      !active())throw Error();
+    const url=URL.createObjectURL(new Blob([JSON.stringify(archive,null,2)+"\n"],{type:"application/json"}));
+    try{
+     const link=document.createElement("a");link.href=url;link.download="bfit-account-journal.json";
+     results.append(link);link.click();link.remove();
+    }finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    message.textContent="Journal export prepared. This file contains journal history only, not all account data. Keep the downloaded file private.";
+   }catch{if(active())message.textContent="Journal export could not be verified. Reopen your journal and try again.";}
+   finally{busy=false;download.disabled=false;buttons.forEach(b=>b.disabled=false);}
+  };
+  results.append(element("p","Journal download includes confirmed journal history only. It does not include other training records, nutrition, pending entries or account credentials."));
   const sessions=view.day.workout.sessions??[];
   if(!sessions.length){
    results.append(element("p",view.day.source?.saved?"No reviewed workout is assigned to this date.":"No workout is planned for this date."));

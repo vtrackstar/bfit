@@ -455,5 +455,18 @@ export async function createAccountJournalTransport({scope,replayWorkspace,expli
   const checked=replayWorkspace({scope:workspace,history:prior,command});
   return checked.status==="fixture-validated"&&checked.version===prior.length+1;
  };
- return {transport,preview,scope:structuredClone(workspace)};
+ // Explicit journal-only export: two independent current reads, exact
+ // revision/digest and lifecycle fence, full semantic replay, no credentials.
+ const exportJournal=async({explicit=false}={})=>{
+  requireMatch(explicit===true);
+  const first=await verified();
+  const report=replayWorkspace({scope:workspace,history:first.commands});
+  requireMatch(report?.status==="fixture-workspace-report"&&report.version===first.version&&report.trainingAuthorized===false);
+  const second=await verified();
+  requireMatch(same(first,second));
+  await check();
+  return {schema:"bfit-account-journal-export-v1",version:first.version,
+   scope:structuredClone(workspace),journalDigest:first.journalDigest,commands:structuredClone(first.commands)};
+ };
+ return {transport,preview,exportJournal,scope:structuredClone(workspace)};
 }

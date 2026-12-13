@@ -1406,6 +1406,8 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
                 assert b"BFIT_JOURNAL_BROWSER_PASS;" in result.stdout
                 assert b"BFIT_JOURNAL_NAVIGATION_PASS;" in result.stdout
                 assert b"BFIT_JOURNAL_SESSION_LIFECYCLE_PASS;" in result.stdout
+                assert b"BFIT_JOURNAL_EXPORT_BROWSER_PASS;" in result.stdout
+                print("BFIT_JOURNAL_EXPORT_BROWSER_PASS; explicit verified journal-only JSON download, exact eight-command history, no write or credentials")
                 print("BFIT_JOURNAL_SESSION_LIFECYCLE_PASS; reviewed partial close and independent second-session start, original measured result retained")
                 print("BFIT_JOURNAL_NAVIGATION_PASS; adjacent unplanned day and return to saved day, unchanged journal version and native records")
                 print("BFIT_JOURNAL_BROWSER_PASS; Account settings, verified day, one committed set, acknowledgement lost, offline then reload, persistent outbox reconciled with no second write")
