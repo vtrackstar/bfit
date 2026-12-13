@@ -178,6 +178,10 @@ def check(db,*,stage=False):
             for role in ("anon","authenticated","service_role","authenticator","bfit_customer_history_gateway","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway"):
                 assert not one(db,"SELECT has_function_privilege(%s,%s,\'EXECUTE\') AS result",(role,origin_sig))
             db.execute("GRANT EXECUTE ON FUNCTION "+origin_sig+" TO bfit_customer_history_gateway")
+            base_sig="bfit_account.customer_mixed_review_base(uuid)"
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_history_gateway","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,\'EXECUTE\') AS result",(role,base_sig))
+            db.execute("GRANT EXECUTE ON FUNCTION "+base_sig+" TO bfit_customer_history_gateway")
             for name,role in ((RECUR_HEAD,"bfit_customer_history_gateway"),(RECUR_SNAP,"bfit_customer_history_gateway"),(RECUR_RECEIPT,"bfit_customer_receipt_gateway"),(FAMILY_RECEIPT,"bfit_customer_receipt_gateway"),(WORKOUT_RECEIPT,"bfit_customer_receipt_gateway")):
                 for tested in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
                     assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(tested,name))
@@ -228,10 +232,18 @@ def check(db,*,stage=False):
                 assert not one(db,"SELECT has_table_privilege('bfit_customer_history_reader','bfit_training_candidate.customer_journal','INSERT,UPDATE,DELETE') AS result")
                 db.execute("GRANT EXECUTE ON FUNCTION "+export_sig+" TO bfit_customer_history_gateway")
                 db.execute("GRANT EXECUTE ON FUNCTION bfit_account.customer_journal_append(uuid,jsonb,jsonb,boolean) TO bfit_customer_native_write_gateway")
+            def review_base(requested=account):
+                db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                try:return one(db,"SELECT bfit_account.customer_mixed_review_base(%s::uuid) AS result",(requested,))
+                finally:db.execute("RESET ROLE")
+            assert review_base()==HOLD
             assert history()==HOLD and history("snapshot")==HOLD
             assert receipt()==HOLD
             assert call()==HOLD;empty()
             db.execute("UPDATE bfit_account.customer_release_gate SET enabled=true")
+            observed=review_base()
+            assert observed["status"]=="mixed-review-empty" and observed["state"]["account"]==account and observed["state"]["subject"]==SUBJECT
+            assert review_base(str(uuid4()))==HOLD
             assert call(args[:-2]+(False,True))==HOLD
             assert call(args[:-2]+(True,False))==HOLD
             assert call(args[:2]+(args[2]+1,)+args[3:])==HOLD
@@ -276,6 +288,9 @@ def check(db,*,stage=False):
             assert result.returncode==0,"independent mixed history review failed"
             assert "BFIT_CURRENT_MIXED_HISTORY_INTEGRITY_PASS;" in result.stdout
             print(result.stdout.strip())
+            observed=review_base()
+            assert observed["status"]=="mixed-review-head" and observed["head"]=={"revision":1,"generation":0,"digest":p["digest"]}
+            print("BFIT_MIXED_REVIEW_BASE_SQL_PASS; explicit own empty and populated observations, disabled and foreign denial")
             # Existing workout-only read and receipt lanes cannot reinterpret mixed history.
             assert one(db,"SELECT bfit_account.customer_history_head(%s::uuid) AS result",(account,))==HOLD
             assert one(db,"SELECT bfit_account.customer_initial_native_receipt(%s::uuid,%s::uuid,%s) AS result",(account,args[1],p["digest"]))==HOLD

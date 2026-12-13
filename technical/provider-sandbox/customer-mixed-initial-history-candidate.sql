@@ -92,3 +92,40 @@ END;
 $origin$;
 ALTER FUNCTION bfit_account.customer_mixed_origin(uuid) OWNER TO bfit_customer_history_reader;
 REVOKE ALL ON FUNCTION bfit_account.customer_mixed_origin(uuid) FROM PUBLIC,anon,authenticated,service_role,authenticator,bfit_customer_history_gateway,bfit_customer_native_write_gateway,bfit_customer_receipt_gateway;
+
+-- Internal read-only destination observation. Reuse the protected history
+-- reader and account lock; absence of readable history alone is not empty.
+GRANT SELECT(enabled,revision) ON bfit_training_candidate.consent TO bfit_customer_history_reader;
+CREATE FUNCTION bfit_account.customer_mixed_review_base(p_account uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $base$
+DECLARE sub uuid; state jsonb; h jsonb; result jsonb;
+ hold constant jsonb:='{"status":"review-required","releaseAdmission":false}';
+BEGIN
+ IF p_account IS NULL OR coalesce(current_setting('bfit.training_subject',true),'')<>'' OR coalesce(current_setting('bfit.training_account',true),'')<>'' THEN RETURN hold;END IF;
+ sub:=bfit_account.customer_session_subject();IF sub IS NULL OR sub=p_account THEN RETURN hold;END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_account::text,58241029));
+ IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RETURN hold;END IF;
+ PERFORM set_config('bfit.training_subject',sub::text,true);PERFORM set_config('bfit.training_account',p_account::text,true);
+ SELECT jsonb_build_object('subject',sub,'account',p_account,'identityRevision',i.revision,'consentRevision',c.revision,'epoch',c.epoch)
+ INTO state FROM bfit_account.identity i JOIN bfit_training_candidate.consent c USING(account_id)
+ WHERE i.account_id=p_account AND i.auth_subject=sub AND i.lifecycle='active' AND c.enabled;
+ IF state IS NOT NULL THEN
+  SELECT jsonb_build_object('revision',revision,'generation',generation,'digest',digest) INTO h
+  FROM bfit_training_candidate.head WHERE account_id=p_account;
+  IF h IS NULL THEN
+   IF NOT EXISTS(SELECT 1 FROM bfit_training_candidate.anchor WHERE account_id=p_account)
+    AND NOT EXISTS(SELECT 1 FROM bfit_training_candidate.event WHERE account_id=p_account)
+    AND NOT EXISTS(SELECT 1 FROM bfit_training_candidate.initial_receipt WHERE account_id=p_account)
+   THEN result:=jsonb_build_object('status','mixed-review-empty','state',state,'releaseAdmission',false);END IF;
+  ELSIF h->'generation'='0'::jsonb AND (h->>'revision')::bigint BETWEEN 1 AND 1025
+   AND h->>'digest' ~ '^[a-f0-9]{64}$'
+   AND EXISTS(SELECT 1 FROM bfit_training_candidate.anchor a JOIN bfit_training_candidate.initial_receipt r ON r.account_id=a.account_id AND r.revision=1 AND r.digest=a.digest WHERE a.account_id=p_account AND a.revision=1 AND a.body->>'domain'='customer-mixed-initial-v1')
+  THEN result:=jsonb_build_object('status','mixed-review-head','state',state,'head',h,'releaseAdmission',false);END IF;
+ END IF;
+ PERFORM set_config('bfit.training_subject','',true);PERFORM set_config('bfit.training_account','',true);
+ IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RETURN hold;END IF;
+ RETURN coalesce(result,hold);
+END;
+$base$;
+ALTER FUNCTION bfit_account.customer_mixed_review_base(uuid) OWNER TO bfit_customer_history_reader;
+REVOKE ALL ON FUNCTION bfit_account.customer_mixed_review_base(uuid) FROM PUBLIC,anon,authenticated,service_role,authenticator,bfit_customer_history_gateway,bfit_customer_native_write_gateway,bfit_customer_receipt_gateway;

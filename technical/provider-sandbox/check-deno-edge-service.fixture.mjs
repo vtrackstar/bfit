@@ -603,6 +603,10 @@ if(packet.mixedInitialOnly===true){
    const combinedRequest={operation:"mixed-journal-export",account,explicitTraining:true,explicitNutrition:true};
    const originReader=createCustomerEdgeTransactions({enabled:true,connectLane:connect,mixedInitialReadEnabled:true});
    assert.deepEqual(await originReader.mixedOrigin({claims:audit.live,account}),packet.initialIntent);
+   const observedBase=await originReader.mixedReviewBase({claims:audit.live,account});
+   assert.equal(observedBase.status,"mixed-review-base-verified");
+   assert.deepEqual(observedBase.base,{subject:audit.live.sub,account,verified:true,fresh:true,history:"verified-mixed",revision:archive.mixedRevision,digest:archive.mixedDigest,rows:archive.rows});
+   assert.deepEqual(await originReader.mixedReviewBase({claims:audit.live,account:crypto.randomUUID()}),hold);
    assert.deepEqual(await originReader.mixedOrigin({claims:audit.live,account:crypto.randomUUID()}),hold);
    const combinedRuntime=createCustomerRuntime({...audit.config,readMixedOriginFromHistory:true,allowCombinedExport:true,allowTrainingConfirmation:true,allowTrainingWrites:false,replayWorkspace});
    const combinedPost=payload=>audit.post(payload,combinedRuntime);

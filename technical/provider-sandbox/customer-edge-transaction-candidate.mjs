@@ -3,7 +3,7 @@
 // query(fixedSql,params)->rows and close(). No pool reuse, caller SQL or DSN.
 // No customer route, secrets or provider-side activation in this module.
 import {canonical,strict,sha,replay} from "./customer-edge-native-replay.mjs";
-import {bindMixedInitialReceipt,reviewMixedInitialReadback,reviewRecurringMixedReadback,reviewMixedFamilyDelivery,canonicalMixed} from "./customer-mixed-history-review.mjs";
+import {bindMixedInitialReceipt,reviewInitialMixedHistory,reviewMixedInitialReadback,reviewRecurringMixedReadback,reviewMixedFamilyDelivery,canonicalMixed} from "./customer-mixed-history-review.mjs";
 const HOLD=()=>({status:"review-required",releaseAdmission:false});
 const roles=Object.freeze({control:"bfit_customer_control_gateway",receipt:"bfit_customer_receipt_gateway",history:"bfit_customer_history_gateway",writer:"bfit_customer_native_write_gateway",deletion:"bfit_reviewed_deletion_gateway",deletionJob:"bfit_deletion_job_gateway",deletionWorker:"bfit_deletion_worker_gateway"});
 const F=["sub","session_id","iss","aud","role","is_anonymous","iat","exp"];
@@ -264,7 +264,7 @@ async function deletionWorkerRecord(c,verifyExact){
  return {sql:"SELECT bfit_account.customer_record_verified_revocation($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8) AS result",args:[c.jobId,c.account,c.subject,c.identityRevision,c.consentRevision,c.epoch,c.reviewDigest,true],ok:v=>typeof v==="boolean"};
 }
 export function createCustomerEdgeTransactions({enabled=false,connectLane,journal=false,journalExport=false,replayExportWorkspace,workoutPull=false,diaryPull=false,familyPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
- if(enabled!==true)return Object.freeze({mixedOrigin:async()=>HOLD(),mixedJournalExportRead:async()=>HOLD(),nextFamilyEntry:async()=>HOLD(),control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
+ if(enabled!==true)return Object.freeze({mixedReviewBase:async()=>HOLD(),mixedOrigin:async()=>HOLD(),mixedJournalExportRead:async()=>HOLD(),nextFamilyEntry:async()=>HOLD(),control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
   let db,begun=false,committed=false;
@@ -311,6 +311,41 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,journa
  }
  const readable=c=>c?.intent?.operation==="mixed-workout-receipt"?workoutRead===true:c?.intent?.operation==="mixed-family-receipt"?familyRead===true:diaryRead===true;
  return Object.freeze({
+  mixedReviewBase:c=>mixedInitialReadEnabled===true?run("history",c,input=>({async read(one){
+   need(exact(input,["claims","account"])&&claimsOk(input.claims)&&uid(input.account)&&input.account!==input.claims.sub);
+   const {claims,account}=input;
+   const observe=async()=>structuredClone((await one("SELECT bfit_account.customer_mixed_review_base($1::uuid) AS result",[account])).result);
+   const first=await observe(),state=first?.state;
+   need(exact(state,["subject","account","identityRevision","consentRevision","epoch"])&&state.subject===claims.sub&&state.account===account&&[state.identityRevision,state.consentRevision,state.epoch].every(uint)&&state.identityRevision>=1&&state.epoch>=1&&first.releaseAdmission===false);
+   let base;
+   if(first.status==="mixed-review-empty"){
+    need(exact(first,["status","state","releaseAdmission"]));
+    base={subject:claims.sub,account,verified:true,fresh:true,history:"verified-empty",revision:0,rows:[]};
+   }else{
+    need(exact(first,["status","state","head","releaseAdmission"])&&first.status==="mixed-review-head");
+    const head=first.head;
+    need(exact(head,["revision","generation","digest"])&&uint(head.revision)&&head.revision>=1&&head.revision<=1025&&head.generation===0&&digest(head.digest));
+    const initial=(await one("SELECT bfit_account.customer_mixed_origin($1::uuid) AS result",[account])).result;
+    need(exact(initial,["operation","account","request","sourceDigest","nextDigest"])&&initial.operation==="mixed-initial-receipt"&&initial.account===account&&uid(initial.request)&&digest(initial.sourceDigest)&&digest(initial.nextDigest));
+    let rows;
+    if(head.revision===1){
+     const packet=(await one("SELECT bfit_account.customer_mixed_history_snapshot($1::uuid,$2,$3) AS result",[account,1,head.digest])).result;
+     const proof=await reviewInitialMixedHistory({subject:claims.sub,packet,trustedDigest:initial.nextDigest,trustedSourceDigest:initial.sourceDigest,trustedRequest:initial.request});
+     need(proof.status==="mixed-initial-history-integrity-verified"&&proof.digest===head.digest);
+     rows=structuredClone(packet.anchors[0].body.rows);
+    }else{
+     const proof=await reviewRecurringMixedReadback({subject:claims.sub,account,initial,expectedHead:head,
+      readHead:async()=>(await one("SELECT bfit_account.customer_mixed_recurring_history_head($1::uuid) AS result",[account])).result,
+      readSnapshot:async(a,r,d)=>(await one("SELECT bfit_account.customer_mixed_recurring_history_snapshot($1::uuid,$2,$3) AS result",[a,r,d])).result,
+      onVerifiedRows:value=>{rows=structuredClone(value);}});
+     need(proof.status==="mixed-recurring-readback-verified");
+    }
+    need(Array.isArray(rows)&&await sha(canonicalMixed(rows,claims.sub))===head.digest);
+    base={subject:claims.sub,account,verified:true,fresh:true,history:"verified-mixed",revision:head.revision,digest:head.digest,rows};
+   }
+   need(JSON.stringify(await observe())===JSON.stringify(first));
+   return {status:"mixed-review-base-verified",state,base,releaseAdmission:false};
+  }})):Promise.resolve(HOLD()),
   mixedOrigin:c=>mixedInitialReadEnabled===true?run("history",c,v=>{
    need(exact(v,["claims","account"])&&claimsOk(v.claims)&&uid(v.account)&&v.account!==v.claims.sub);
    return {sql:"SELECT bfit_account.customer_mixed_origin($1::uuid) AS result",args:[v.account],ok:r=>isHold(r)||exact(r,["operation","account","request","sourceDigest","nextDigest"])&&r.operation==="mixed-initial-receipt"&&r.account===v.account&&uid(r.request)&&digest(r.sourceDigest)&&digest(r.nextDigest)};
