@@ -1,7 +1,7 @@
 """Separate restricted host review derived from exact sealed archives.
 Proposed names only; no provider creation, deployment or activation.
 """
-import hashlib,json,os,sys,zipfile
+import hashlib,json,os,sys,zipfile,base64,subprocess
 from pathlib import Path,PurePosixPath
 OLD=b"https://bfit-app.trainwithbfit.workers.dev"
 ORIGIN=b"https://bfit-connected-qa.trainwithbfit.workers.dev"
@@ -32,6 +32,93 @@ def manifest(files):
 def write(root,files):
     for n,b in files.items():
         p=root/safe(n);p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
+# Exact guest file hashes/counts from run 49148536516, not a global rewrite.
+GUEST_SEAL="c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619"
+GUEST_PINS={
+ "app/native-recovery-review.mjs":("f575c657413f63f0c484b5166c95af493a69deea97d2369c8381a801c666667d",1),
+ "destination-record-review.mjs":("8c7be51f69aa661945202b7e0f2695dddfcfd28e5dd338bbf77dc1dd2747237c",1),
+ "install-worker.js":("b71101cb2b2ea6a89dc6a6e4059a0b8fb184c8ccf9ed193ac213f4b7cb82f9b1",1),
+ "install/download.mjs":("679baa32b6e32a8346abc1598dda121db2e9ab345990783bb8428a0ce305c406",1),
+ "nutrition/full-preview-bridge.mjs":("b6736b9d5b5119d463fe42c6e30fb51cd62c1ccd9d8a0f77aeb4ece6c68b288b",1),
+ "nutrition/full-session-preview.mjs":("a78c0a6bdac593e087f5b74d56f90b2c7ad324ffc60456a955fe9afee7c8f36f",1),
+ "runtime/common-5k-lifecycle.fixture.mjs":("3aae3ce7b7cf67f4dec3cacfb5c5511b129aef4542f3d3185155bca059f1cadb",1),
+ "runtime/common-safety-actions.mjs":("f2098a71164dd9ccc2beb761728adbc75d810bbcf838914c1be3f5885a6eccd2",1),
+ "runtime/common-transaction.fixture.mjs":("3e1a61a23849f65bc800895b77f7fc13cc7ce44561d318bb419e1e5b531146bc",4),
+ "runtime/local-record-backup.fixture.mjs":("d5a59b8eae248188ad08d147e1fedda39038e0bd37bf428d40b1c30f882d7efc",1),
+ "runtime/native-snapshot-workout-runtime.mjs":("6b869a0495047ca73e01cf62a1c802fd524bdb251104c0d2d7510195120a0be1",1),
+ "runtime/pistol-action-recovery.fixture.mjs":("9494b36867edd30951dd6438d014207fab23730b8f0a5e5b310036b19f79d5db",1),
+ "runtime/routine-transaction-runtime.mjs":("6764fceb9fe10b6aa111556e803204382cf899b184208fbdeeb3d5e3894199f5",1)}
+def isolated_guest(h):
+    root=Path("combined-guest-release2-source")
+    inv="app/package-inventory.json"
+    prefix="assets/bfit/app/"
+    raw=(root/inv).read_bytes()
+    assert sha(raw)==GUEST_SEAL and h[prefix+inv]==raw
+    spec=json.loads(raw)
+    original={e["path"]:(root/safe(e["path"])).read_bytes() for e in spec["entries"]}
+    assert len(original)==173
+    for e in spec["entries"]:
+        p=e["path"];b=original[p]
+        assert len(b)==e["bytes"] and sha(b)==e["sha256"]
+        if p!="app/account.html":assert h[prefix+p]==b
+    observed={p for p,b in original.items() if p.endswith((".mjs",".js",".html",".json",".css",".txt",".webmanifest")) and OLD in b}
+    assert observed==set(GUEST_PINS),{"unexpectedGuest":sorted(observed-set(GUEST_PINS)),"missingGuest":sorted(set(GUEST_PINS)-observed)}
+    files=dict(original)
+    for p,(digest,count) in GUEST_PINS.items():
+        assert sha(original[p])==digest and original[p].count(OLD)==count,p
+        if p not in ("install-worker.js","install/download.mjs"):
+            files[p]=original[p].replace(OLD,ORIGIN)
+    # Keep the account overlay online-only; the existing cohort builder
+    # excludes account/auth/technical and preserves the reviewed byte budget.
+    files["app/account.html"]=h[prefix+"app/account.html"]
+    assert b"data-connected-training" in files["app/account.html"]
+    old_worker=original["install-worker.js"].splitlines()[0]
+    assert old_worker.startswith(b"const COHORT=") and old_worker.endswith(b";")
+    old_cohort=json.loads(old_worker[len(b"const COHORT="):-1])
+    assert len(old_cohort["entries"])==118
+    # Reuse the actual production builder, checking the unmodified guest
+    # worker/manager round trip before emitting any derivative.
+    js=r'''
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {buildMobileCohort} from "./technical/mobile-offline/build-mobile-cohort.mjs";
+import {mobileManager} from "./technical/mobile-offline/mobile-installation-adapter.mjs";
+const input=JSON.parse(readFileSync(0,"utf8")),digest=b=>createHash("sha256").update(b).digest("hex");
+const decode=o=>new Map(Object.entries(o).map(([p,b])=>[p,Buffer.from(b,"base64")]));
+const original=decode(input.original),candidate=decode(input.candidate);
+const paths=input.oldCohort.entries.map(e=>e.path);
+const build=files=>{const entries=[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:digest(b)}));const inventory=Buffer.from(JSON.stringify({releaseAdmission:false,entries})),inventorySha256=digest(inventory);return buildMobileCohort({inventory,inventorySha256,review:{inventorySha256,releaseAdmission:false,paths},readBytes:p=>files.get(p)});};
+const old=build(original);
+assert.equal(old.id,input.oldCohort.id);
+assert.deepEqual(old.entries,input.oldCohort.entries);
+for(const [p,b] of mobileManager({origin:input.oldOrigin,cohort:old}))assert.deepEqual(b,original.get(p),"old manager round-trip "+p);
+const next=build(candidate);
+assert.notEqual(next.id,old.id);
+assert.deepEqual(next.entries.map(e=>e.path),paths);
+assert(!paths.includes("app/account.html")&&!paths.some(p=>p.startsWith("technical/")));
+const generated=mobileManager({origin:input.origin,cohort:next});
+console.log(JSON.stringify({id:next.id,oldId:old.id,entries:next.entries,files:Object.fromEntries([...generated].map(([p,b])=>[p,b.toString("base64")]))}));
+'''
+    encode=lambda f:{p:base64.b64encode(b).decode() for p,b in f.items()}
+    data={"original":encode(original),"candidate":encode(files),"oldCohort":old_cohort,"oldOrigin":OLD.decode(),"origin":ORIGIN.decode()}
+    result=subprocess.run(["node","--input-type=module","-e",js],input=json.dumps(data),text=True,capture_output=True,check=False)
+    assert result.returncode==0,result.stderr[-3500:]
+    rebuilt=json.loads(result.stdout)
+    for p,b in rebuilt["files"].items():files[p]=base64.b64decode(b,validate=True)
+    for e in rebuilt["entries"]:
+        b=files[e["path"]];assert len(b)==e["bytes"] and sha(b)==e["sha256"]
+    assert len(files)==173
+    changes=[p for p in sorted(files) if files[p]!=original[p]]
+    permitted=set(GUEST_PINS)|{"app/account.html","install/download-info.json"}
+    assert set(changes)<=permitted,sorted(set(changes)-permitted)
+    for p,b in files.items():h[prefix+p]=b
+    new_entries=manifest(files)
+    qa={"scope":"private isolated disposable trial review; not a public release","localBetaAdmission":False,"releaseAdmission":False,"stats":{"files":len(files),"bytes":sum(len(b) for b in files.values())},"entries":new_entries}
+    new_raw=(json.dumps(qa,sort_keys=True,indent=2)+"\\n").encode()
+    h[prefix+inv]=new_raw
+    return {"baseGuestSeal":GUEST_SEAL,"isolatedGuestSeal":sha(new_raw),"oldCohort":rebuilt["oldId"],"isolatedCohort":rebuilt["id"],"cohortEntries":len(rebuilt["entries"]),"changedGuestPaths":changes,"accountOverlayOnlineOnly":True,"physicalOfflineQualified":False}
+
 def main(runtime_dir,host_dir,out):
     out.mkdir(parents=True,exist_ok=False)
     rp=runtime_dir/"PRIVATE-ONLY-restricted-runtime-source.zip"
@@ -56,22 +143,13 @@ def main(runtime_dir,host_dir,out):
     retained="server-review/native/runtime/common-transaction.fixture.mjs"
     assert observed==REWRITE|{retained},{"unexpectedOriginPaths":sorted(observed-REWRITE-{retained}),"missingOriginPaths":sorted((REWRITE|{retained})-observed),"counts":{p:r[p].count(OLD) for p in sorted(observed)}}
     assert sha(r[retained])=="3e1a61a23849f65bc800895b77f7fc13cc7ce44561d318bb419e1e5b531146bc" and r[retained].count(OLD)==4
-    # Browser assets remain source-only until their separate origin-bound
-    # derivative, offline cohort and data preservation are qualified.
-    # Emit a narrow server review artifact independently of the host HOLD.
-    server_review={"commit":spec["commit"],"baseRuntimeSHA256":sha(rp.read_bytes()),"retainedBrowserGuardPath":retained,"retainedBrowserGuardSHA256":sha(r[retained]),"retainedGuardCount":4,"rewrittenRuntimePaths":sorted(REWRITE),"hostQualification":"HOLD","deploy":False,"releaseAdmission":False}
     for p in REWRITE:
         assert r[p].count(OLD)==1,p
         r[p]=r[p].replace(OLD,ORIGIN)
-    # The original host archive is not suitable for an isolated browser.
-    # Record the server derivative for review without certifying host assets.
-    server_review["runtimeFiles"]=manifest(r)
-    server_review["runtimeArchiveSHA256"]=archive(out/"PRIVATE-ONLY-isolated-runtime-review.zip",r)
-    (out/"server-origin-review.json").write_text(json.dumps(server_review,sort_keys=True,indent=2)+"\n")
-    print("BFIT_ISOLATED_SERVER_ORIGIN_REVIEW_PASS "+json.dumps({k:server_review[k] for k in ("commit","runtimeArchiveSHA256","retainedBrowserGuardSHA256","hostQualification","deploy","releaseAdmission")}))
-    # Stop before emitting a misleading host package. A separate resealed
-    # browser derivative and offline cohort qualification are still required.
-    return
+    # Independently reseal the isolated guest/overlay assets. Do not touch
+    # the public guest source, public manifest or server fixture guards.
+    guest_review=isolated_guest(h)
+    print("BFIT_ISOLATED_GUEST_DERIVATIVE_PASS "+json.dumps(guest_review))
     proxy=h["worker/customer-host-proxy.mjs"]
     assert proxy.count(OLD)==1 and proxy.count(OLD_EDGE)==1
     h["worker/customer-host-proxy.mjs"]=proxy.replace(OLD,ORIGIN).replace(OLD_EDGE,EDGE)
@@ -89,7 +167,7 @@ export default createRestrictedHost();
     # Candidate-only settings for review, not Wrangler deployment config.
     config={"proposedWorker":"bfit-connected-qa","proposedOrigin":ORIGIN.decode(),"proposedEdgeFunction":"bfit-connected-restricted-qa","proposedCallback":ORIGIN.decode()+"/bfit/api/customer-auth/callback","verifyJwt":False,"customProxyAuthenticationRequired":True,"hostAccessPolicyVerified":False,"hostExistsVerified":False,"assetsBinding":"ASSETS","runWorkerFirst":["/*"],"vars":{"BFIT_RESTRICTED_HOST_PREVIEW":"disabled","BFIT_CONNECTED_PROXY":"disabled"},"previewUrls":False,"publicAdmission":False,"deploy":False}
     c=(json.dumps(config,sort_keys=True,indent=2)+"\n").encode()
-    proof={"commit":spec["commit"],"baseRuntimeSHA256":sha(rp.read_bytes()),"baseHostSHA256":sha(hp.read_bytes()),"baseRuntimeManifestSHA256":sha(original_manifest),"originRewrites":sorted(REWRITE),"guestRollbackSourceSHA256":host_spec["guestRollbackSourceSHA256"],"configurationSHA256":sha(c),"runtimeFiles":manifest(r),"hostFiles":manifest(h),"privateHostPolicyRequired":True,"releaseAdmission":False,"deploy":False}
+    proof={"commit":spec["commit"],"baseRuntimeSHA256":sha(rp.read_bytes()),"baseHostSHA256":sha(hp.read_bytes()),"baseRuntimeManifestSHA256":sha(original_manifest),"originRewrites":sorted(REWRITE),"retainedServerBrowserGuardSHA256":sha(r[retained]),"guestDerivative":guest_review,"guestRollbackSourceSHA256":host_spec["guestRollbackSourceSHA256"],"configurationSHA256":sha(c),"runtimeFiles":manifest(r),"hostFiles":manifest(h),"privateHostPolicyRequired":True,"releaseAdmission":False,"deploy":False}
     proof["runtimeArchiveSHA256"]=archive(out/"PRIVATE-ONLY-isolated-runtime-review.zip",r)
     proof["hostArchiveSHA256"]=archive(out/"PRIVATE-ONLY-isolated-host-review.zip",h)
     (out/"configuration-review.json").write_bytes(c)
