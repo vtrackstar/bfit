@@ -1555,6 +1555,47 @@ def concurrent_diary(db):
         with db.transaction(force_rollback=True):
             db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=revision+1 WHERE account_id=%s",(account,))
             assert journal_read(sessions[winner])==HOLD
+        # Qualify the existing reviewed training purge against the real
+        # journal commands above, not a synthetic empty journal. All effects
+        # roll back in this disposable PostgreSQL database; no provider call.
+        with db.transaction(force_rollback=True):
+            db.execute((ROOT/"customer-partition-purge-candidate.sql").read_text())
+            purge_sig="bfit_account.customer_purge_reviewed_training(uuid,uuid,bigint,bigint,bigint,boolean)"
+            purge_stmt="SELECT bfit_account.customer_purge_reviewed_training(%s::uuid,%s::uuid,%s,%s,%s,%s) AS result"
+            for role in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_history_gateway","bfit_customer_receipt_gateway"):
+                assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(role,purge_sig))
+            db.execute("CREATE ROLE bfit_journal_purge_fixture NOLOGIN NOINHERIT NOBYPASSRLS")
+            db.execute("GRANT USAGE ON SCHEMA bfit_account TO bfit_journal_purge_fixture")
+            db.execute("GRANT EXECUTE ON FUNCTION "+purge_sig+" TO bfit_journal_purge_fixture")
+            set_claims(db,dict(claims(db),session_id=sessions[winner]))
+            identity=one(db,"SELECT revision AS result FROM bfit_account.identity WHERE account_id=%s",(account,))
+            consent=one(db,"SELECT jsonb_build_array(revision,epoch) AS result FROM bfit_training_candidate.consent WHERE account_id=%s",(account,))
+            tables=("customer_journal","partition_entry_index","partition_manifest_page","partition_manifest","partition_page","initial_receipt","anchor","event","head")
+            def inventory(own):
+                return [one(db,"SELECT count(*) AS result FROM bfit_training_candidate."+t+(" WHERE account_id=%s" if own else " WHERE account_id<>%s"),(account,)) for t in tables]
+            before,foreign=inventory(True),inventory(False)
+            assert before[0]==8 and before[-1]==1
+            def purge(args):
+                db.execute("SET LOCAL ROLE bfit_journal_purge_fixture")
+                try:return one(db,purge_stmt,args)
+                finally:db.execute("RESET ROLE")
+            assert purge((account,SUBJECT,identity,*consent,True))==HOLD
+            assert inventory(True)==before
+            db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=revision+1 WHERE account_id=%s",(account,))
+            db.execute("UPDATE bfit_training_candidate.consent SET enabled=false,revision=revision+1,epoch=epoch+1 WHERE account_id=%s",(account,))
+            args=(account,SUBJECT,identity+1,consent[0]+1,consent[1]+1,True)
+            for denied in [args[:-1]+(False,),(account,SUBJECT,identity,*args[3:]),(account,str(uuid4()),*args[2:])]:
+                assert purge(denied)==HOLD
+                assert inventory(True)==before
+            assert purge(args)=={"status":"training-data-purged","identityRetained":True,"providerErasureComplete":False,"releaseAdmission":False}
+            assert inventory(True)==[0]*len(tables)
+            assert inventory(False)==foreign
+            assert journal_read(sessions[winner])==HOLD
+            assert one(db,"SELECT lifecycle='deletion-review' AS result FROM bfit_account.identity WHERE account_id=%s",(account,))
+            assert purge(args)=={"status":"training-data-purged","identityRetained":True,"providerErasureComplete":False,"releaseAdmission":False}
+            assert inventory(True)==[0]*len(tables)
+        assert one(db,"SELECT count(*)=8 AS result FROM bfit_training_candidate.customer_journal WHERE account_id=%s",(account,))
+        print("BFIT_ACCOUNT_JOURNAL_PURGE_PASS; actual eight commands, reviewed restricted training purge, cascade, stale and foreign denial, unrelated inventory retained, fixture rollback; provider and device erasure not claimed")
         print("BFIT_ACCOUNT_JOURNAL_PASS; eight pinned commands on mixed revision five, fresh authenticated readback, stale version, revoked session, paused consent and deletion review held")
     finally:
         db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
