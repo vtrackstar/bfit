@@ -28,7 +28,7 @@ function previewTemplate(body,source,target,context,deps){
   const originalSlots=new Set(source.streams.flatMap(s=>(s.kind==='heat'?s.definition.trials:s.definition.slots).map(r=>r.id)));
   if(d.streams.some(s=>(s.kind==='heat'?s.definition.trials:s.definition.slots).some(r=>originalAssignments.has(r.assignment)||originalSlots.has(r.id))))return hold();
   if(!same(plannedTemplate(plan,d,body.bindings),body))return hold();
-  const v=deps.teamPracticeOverview({flow:{plan,revision:0,accepted:[],request:null},practice:{session:d,revision:0,accepted:[],request:null},bindings:body.bindings},context,deps);
+  const v=deps.teamPracticeOverview({flow:{plan,revision:0,accepted:[],request:null},practice:{session:d,revision:0,accepted:[],request:null},bindings:body.bindings},{flow:context.flow,practice:context.capture},deps);
   if(v.status!=='REVIEWED_DRAFT_ONLY')return hold();
   const draft={plan,bindings:body.bindings,definition:d},challenge=digest(['practice-template-v1',body,draft,context]);
   return {status:'REVIEW_REQUIRED',challenge,draft,summary:{athletes:d.athletes.length,groups:plan.groups.length,stations:d.streams.length,attendance:v.view.attendance,practiceRevision:0,flowRevision:0},writeAuthorized:false};
