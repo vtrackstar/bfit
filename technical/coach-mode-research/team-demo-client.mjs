@@ -13,7 +13,9 @@ function render(){
  $('refresh').disabled=busy;$('retry').hidden=!pending;$('retry').disabled=busy;
  if(!view)return;
  const a=view.attendance;$('attendance').textContent=a.present+' present · '+a.absent+' absent · '+a.partial+' partial · '+a.unknown+' unknown';
- const groups=$('groups'),shared=$('shared');groups.replaceChildren();shared.replaceChildren();
+ const groups=$('groups'),shared=$('shared'),management=$('management');groups.replaceChildren();shared.replaceChildren();management.replaceChildren();
+ const activeCount=view.groups.filter(g=>g.progress.state==='active').length,readyCount=view.groups.filter(g=>g.progress.current===null).length;
+ $('practice-glance').textContent=activeCount+' active · '+(view.groups.length-activeCount-readyCount)+' waiting to start a phase · '+readyCount+' ready for shared activities';
  let unresolved=0,unmatched=0,unconfigured=0;
  function coverage(p,b){const el=add(p,'div','','block');add(el,'h3',b.label);if(b.substitution)add(el,'p','Replaces '+b.substitution.originalLabel+' · '+b.substitution.reason+(b.substitution.interrupted?' · original activity interrupted':'')+(b.replacementWork?' · tracked replacement':' · replacement not individually tracked'),'meta');add(el,'p',workText(b.work),'meta');if(b.replacementWork){const w=b.replacementWork;add(el,'p',w.exercise+' · target '+w.target+' '+w.metric+' · '+w.recorded+' of '+w.planned+' replacement results recorded','meta');unresolved+=w.unrecorded;}if(b.work){unresolved+=b.work.unrecordedAttempts+b.work.openTrials+b.work.unresolvedTrials+b.work.unfinished;unmatched+=b.work.unmatchedCaptures;}else if(!b.replacementWork)unconfigured++;}
  for(const g of view.groups){
@@ -22,6 +24,9 @@ function render(){
   const curr=g.blocks.find(b=>b.block===g.progress.current);
   if(curr){add(el,'p',(g.progress.state==='active'?'Current: ':'Next: ')+curr.label);control(el,(g.progress.state==='active'?'Finish ':'Start ')+curr.label,()=>phase(g.id,curr.block,g.progress.state==='active'?'finish':'start'));}
   else add(el,'p','Group ready for shared activities');
+  if(curr){const next=g.blocks[g.blocks.indexOf(curr)+1];if(next)add(el,'p','After this: '+next.label,'meta group-next');
+   for(const o of view.stationShortcuts??[])if(o.block===curr.block&&!curr.substitution){const link=add(el,'a','Go to '+o.label+' recording','station-shortcut');link.href=practicePrefix+o.path;}}
+
   if(curr&&g.progress.state==='waiting'){
    const d=add(el,'details','');add(d,'summary','Modify upcoming activity');
    const input=(label,key)=>{const l=add(d,'label',label);const x=document.createElement('input');x.id=key+'-'+g.id;l.htmlFor=x.id;x.maxLength=120;x.disabled=busy||!!pending;d.append(x);return x;};
@@ -50,7 +55,7 @@ function render(){
  }
  const eligible=view.groups.filter(g=>g.progress.current!==null);
  if(eligible.length){
-  const section=add(groups,'section','');const heading=add(section,'h2','Rain-day group changes');heading.id='rain-group-change';section.setAttribute('aria-labelledby',heading.id);
+  const section=add(management,'section','');const heading=add(section,'h2','Rain-day group changes');heading.id='rain-group-change';section.setAttribute('aria-labelledby',heading.id);
   const d=add(section,'details','');add(d,'summary','Replace multiple current activities');
   const selected=[];
   for(const g of eligible){
@@ -70,7 +75,7 @@ function render(){
   cb.addEventListener('change',()=>{btn.disabled=!cb.checked||busy||!!pending;});
  }
  for(const o of (view.fieldOwnership??[]).filter(o=>o.station==='fixture-field')){
-  const el=add(groups,'section','');const h=add(el,'h2','Field station handoff');h.id='handoff-'+o.station;el.setAttribute('aria-labelledby',h.id);
+  const el=add(management,'section','');const h=add(el,'h2','Field station handoff');h.id='handoff-'+o.station;el.setAttribute('aria-labelledby',h.id);
   const owner=o.owner==='fixture-assistant'?'Assistant':'Backup assistant',to=o.owner==='fixture-assistant'?'fixture-backup-assistant':'fixture-assistant';
   add(el,'p','Current recording coach: '+owner);const d=add(el,'details','');add(d,'summary','Change recording coach');
   const l=add(d,'label','Handoff reason');const reason=document.createElement('input');reason.id='handoff-reason-'+o.station;reason.maxLength=120;l.htmlFor=reason.id;d.append(reason);
@@ -79,7 +84,7 @@ function render(){
   cb.addEventListener('change',()=>{b.disabled=!cb.checked||busy||!!pending;});
  }
  for(const o of (view.timingOwnership??[]).filter(o=>o.station==='fixture-heat')){
-  const el=add(groups,'section',''),h=add(el,'h2','Timing station handoff');h.id='timing-'+o.station;el.setAttribute('aria-labelledby',h.id);
+  const el=add(management,'section',''),h=add(el,'h2','Timing station handoff');h.id='timing-'+o.station;el.setAttribute('aria-labelledby',h.id);
   const first=o.owner==='fixture-runner-timer',to=first?'fixture-backup-timer':'fixture-runner-timer';
   add(el,'p','Recording coach: '+(first?'Runner timer':'Backup timer'));
   if(!o.canTransfer){add(el,'p','Clock active — close or interrupt before changing coaches.');continue;}
@@ -90,7 +95,7 @@ function render(){
   cb.onchange=()=>{b.disabled=!cb.checked||busy||!!pending;};
  }
  if(view.customField?.length){
-  const section=add(groups,'section',''),heading=add(section,'h2','Custom field stations');heading.id='custom-field-stations';section.setAttribute('aria-labelledby',heading.id);
+  const section=add(management,'section',''),heading=add(section,'h2','Custom field stations');heading.id='custom-field-stations';section.setAttribute('aria-labelledby',heading.id);
   for(const o of view.customField){
    const box=add(section,'div','','block');add(box,'h3',o.label??'Field station');add(box,'p',(o.groupLabel??'')+' · Recording coach: '+o.ownerRole);
    for(const role of ['primary','backup']){const link=add(box,'a','Open '+role+' field station');link.href=practicePrefix+'/field/'+encodeURIComponent(o.station)+'/'+role;add(box,'p','');}
@@ -100,7 +105,7 @@ function render(){
   }
  }
  if(view.customTiming?.length){
-  const section=add(groups,'section',''),heading=add(section,'h2','Custom timing stations');heading.id='custom-timing-stations';section.setAttribute('aria-labelledby',heading.id);
+  const section=add(management,'section',''),heading=add(section,'h2','Custom timing stations');heading.id='custom-timing-stations';section.setAttribute('aria-labelledby',heading.id);
   for(const o of view.customTiming){
    const box=add(section,'div','','block');add(box,'h3',o.label??'Timing station');add(box,'p',(o.groupLabel??'')+' · Recording coach: '+o.ownerRole);
    for(const role of ['primary','backup']){const link=add(box,'a','Open '+role+' timing station');link.href=practicePrefix+'/timing/'+encodeURIComponent(o.station)+'/'+role;add(box,'p','');}
@@ -111,6 +116,7 @@ function render(){
    cb.onchange=()=>{b.disabled=!cb.checked||busy||!!pending;};
   }
  }
+ $('management-empty').hidden=management.childElementCount!==0;
  const sp=view.shared.progress;
  if(!sp.groupsReady)add(shared,'p','Waiting for all groups to finish.');
  if(sp.current)control(shared,(sp.state==='active'?'Finish ':'Start ')+sp.current.label,()=>phase('shared',sp.current.id,sp.state==='active'?'finish':'start'),!sp.groupsReady);
@@ -199,4 +205,4 @@ async function perform(payload,path='/api/phase'){if(busy||pending&&payload!==pe
 $('refresh').addEventListener('click',refresh);$('retry').addEventListener('click',()=>{if(pending)perform(pending,pendingPath);});refresh();
 
 const syncIndicator=document.createElement('p');syncIndicator.id='sync-state';syncIndicator.setAttribute('role','status');syncIndicator.className='meta';$('status').after(syncIndicator);syncIndicator.textContent='Checking connection…';
-watchSnapshot({snapshot:()=>view,url:practicePrefix+'/api/head',blocked:()=>busy||!!pending||document.querySelector('#groups details[open],#shared details[open]')!==null,accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
+watchSnapshot({snapshot:()=>view,url:practicePrefix+'/api/head',blocked:()=>busy||!!pending||document.querySelector('#groups details[open],#shared details[open],#management details[open]')!==null,accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
