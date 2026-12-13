@@ -22,8 +22,34 @@ jobs:
           persist-credentials: false
       - run: python technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
       - run: python technical/ux-launch-audit/package_reviewed_presentation.py "$RUNNER_TEMP/ux-handoff" --combined
+      # Separate exact authenticated application assembly, not the review-only navigation overlay.
+      - run: python technical/ux-launch-audit/package_reviewed_presentation.py "$RUNNER_TEMP/connected-handoff" --connected
+      - name: Seal private connected source and proxy inventory
+        run: |
+          python - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(".")
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"connected-handoff"
+          names=["technical/provider-sandbox/customer-host-proxy.mjs","technical/provider-sandbox/customer-proxy-receiver.mjs","technical/provider-sandbox/customer-runtime-composition.mjs","technical/provider-sandbox/customer-edge-service-candidate.mjs","technical/provider-sandbox/customer-edge-http-candidate.mjs","technical/provider-sandbox/customer-edge-transaction-candidate.mjs","technical/provider-sandbox/customer-hosted-runtime-entry.ts","technical/provider-sandbox/customer-owner-pilot-entry.ts","technical/provider-sandbox/customer-advanced-journal-candidate.sql","technical/backend/advanced-workout-runtime-manifest.json","wrangler.jsonc"]
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          files=[{"path":name,"sha256":sha(root/name)} for name in names]
+          manifest=json.loads((out/"combined-manifest.json").read_text())
+          assert manifest["sourceRevision"]==os.environ["GITHUB_SHA"] and manifest["releaseAdmission"] is False and manifest["deploy"] is False
+          evidence={"commit":os.environ["GITHUB_SHA"],"connectedArchiveSHA256":sha(out/"PRIVATE-ONLY-connected-account.zip"),"connectedManifestSHA256":sha(out/"combined-manifest.json"),"sourcePins":files,"hostConfigurationQualified":False,"deploy":False,"releaseAdmission":False}
+          (out/"connected-source-pins.json").write_text(json.dumps(evidence,sort_keys=True,indent=2)+"\n")
+          print("BFIT_CONNECTED_ASSEMBLY_SOURCE_PINS "+json.dumps(evidence,sort_keys=True))
+          PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: bfit-ux-review-package
           path: ${{ runner.temp }}/ux-handoff
+          retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-connected-account-assembly
+          path: |
+            ${{ runner.temp }}/connected-handoff/PRIVATE-ONLY-connected-account.zip
+            ${{ runner.temp }}/connected-handoff/combined-manifest.json
+            ${{ runner.temp }}/connected-handoff/connected-source-pins.json
           retention-days: 7
