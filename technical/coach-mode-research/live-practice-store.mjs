@@ -14,6 +14,8 @@ function openLivePracticeStore(path,deps){
  CREATE TABLE IF NOT EXISTS team_definition(tenant TEXT, session TEXT, definition TEXT NOT NULL, fingerprint TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(tenant,session), FOREIGN KEY(tenant,session) REFERENCES live_session(tenant,id));
  CREATE TABLE IF NOT EXISTS team_grant(tenant TEXT, session TEXT, actor TEXT, context TEXT NOT NULL, PRIMARY KEY(tenant,session,actor), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS team_request(tenant TEXT, session TEXT, seq INTEGER, id TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,session,seq), UNIQUE(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
+ CREATE TABLE IF NOT EXISTS station_ownership(tenant TEXT, session TEXT, station TEXT, owner TEXT NOT NULL, generation INTEGER NOT NULL, streams TEXT NOT NULL, PRIMARY KEY(tenant,session,station), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
+ CREATE TABLE IF NOT EXISTS station_handoff(tenant TEXT, session TEXT, id TEXT, station TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, generation INTEGER NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session,station) REFERENCES station_ownership(tenant,session,station));
  CREATE TABLE IF NOT EXISTS team_review_edit(tenant TEXT, session TEXT, id TEXT, actor TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS team_review(tenant TEXT, session TEXT, id TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, snapshot TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,session), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS team_export_grant(tenant TEXT, session TEXT, actor TEXT, context TEXT NOT NULL, PRIMARY KEY(tenant,session,actor), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
@@ -87,6 +89,48 @@ function openLivePracticeStore(path,deps){
    if(stream==="attendance")continue;
    const b=t.d.bindings.find(x=>x.stream===stream);if(!b||!active.has(b.block)||t.replay.view.substitutions.some(s=>s.block===b.block))hold();
   }
+ }
+ // Field/queue ownership only. Timing clocks deliberately cannot be handed off.
+ function headAccess(tenant,session,actor){
+  const l=load(tenant,session,actor,null),t=loadTeam(tenant,session);if(!t)hold();
+  const r=deps.teamPracticeOverview({flow:t.flow,practice:{session:l.definition,revision:l.s.revision,accepted:l.accepted,request:null},bindings:t.d.bindings},{flow:flowContext(tenant,session,actor),practice:l.context},deps);
+  if(r.status!=="REVIEWED_DRAFT_ONLY")hold();return {l,t};
+ }
+ function ownershipRows(tenant,session){return db.prepare('SELECT * FROM station_ownership WHERE tenant=? AND session=? ORDER BY station').all(tenant,session);}
+ function scopedOwner(tenant,session,actor,streams){
+  for(const r of ownershipRows(tenant,session))if(JSON.parse(r.streams).some(s=>streams.includes(s))&&r.owner!==actor)hold();
+ }
+ function checkStationPrincipal(tenant,session,actor,streams){
+  const l=load(tenant,session,actor,null);
+  if(!Array.isArray(l.context.stationStreams)||json([...l.context.stationStreams].sort())!==json([...streams].sort())||l.context.grants.some(g=>!g.actions.includes("practice-record")))hold();
+  return l;
+ }
+ function configureFieldStation(tenant,session,actor,station,owner,streams){
+  if(![station,owner].every(id)||!Array.isArray(streams)||streams.length!==2||new Set(streams).size!==2||!streams.every(id))hold();
+  return tx(()=>{
+   const {l,t}=headAccess(tenant,session,actor);requireUnsealed(tenant,session);
+   const defs=streams.map(s=>l.definition.streams.find(x=>x.id===s));
+   if(defs.some(d=>!d)||!defs.some(d=>d.kind==="field")||!defs.some(d=>d.kind==="queue")||new Set(streams.map(s=>t.d.bindings.find(b=>b.stream===s)?.block)).size!==1||!streams.includes(station)||l.accepted.some(e=>streams.includes(e.request.stream))||ownershipRows(tenant,session).some(r=>JSON.parse(r.streams).some(s=>streams.includes(s))))hold();
+   checkStationPrincipal(tenant,session,owner,streams);
+   db.prepare('INSERT INTO station_ownership VALUES(?,?,?,?,?,?)').run(tenant,session,station,owner,1,json(streams));
+   return {station,owner,generation:1};
+  });
+ }
+ function handoffFieldStation(tenant,session,actor,request,fault=null){
+  const keys=["id","station","base","from","to","reason","confirmDrained"];
+  if(!request||Object.keys(request).length!==keys.length||!keys.every(k=>Object.hasOwn(request,k))||![request.id,request.station,request.from,request.to].every(id)||request.from===request.to||!Number.isSafeInteger(request.base)||typeof request.reason!=="string"||!request.reason.trim()||request.reason.length>120||request.confirmDrained!==true)hold();
+  return tx(()=>{
+   headAccess(tenant,session,actor);requireUnsealed(tenant,session);
+   const row=db.prepare('SELECT * FROM station_ownership WHERE tenant=? AND session=? AND station=?').get(tenant,session,request.station);if(!row)hold();
+   const prior=db.prepare('SELECT * FROM station_handoff WHERE tenant=? AND session=? AND id=?').get(tenant,session,request.id);
+   if(prior){if(prior.actor!==actor||prior.body!==json(request))hold();return {station:row.station,owner:row.owner,generation:row.generation,retry:true};}
+   if(row.owner!==request.from||row.generation!==request.base)hold();
+   const streams=JSON.parse(row.streams);requireActivePhase(tenant,session,streams);checkStationPrincipal(tenant,session,request.to,streams);
+   db.prepare('INSERT INTO station_handoff VALUES(?,?,?,?,?,?,?)').run(tenant,session,request.id,row.station,actor,json(request),row.generation+1);
+   if(fault==="rollback")hold();
+   if(db.prepare('UPDATE station_ownership SET owner=?,generation=generation+1 WHERE tenant=? AND session=? AND station=? AND generation=?').run(request.to,tenant,session,row.station,row.generation).changes!==1)hold();
+   return {station:row.station,owner:request.to,generation:row.generation+1,retry:false};
+  });
  }
  function submitPhase(tenant,session,actor,request,fault=null){
   if(!request||Buffer.byteLength(json(request))>262144)hold();
@@ -317,7 +361,7 @@ function openLivePracticeStore(path,deps){
    const {s,accepted,r}=load(tenant,session,actor,request);
    if(json(r.draft.accepted.slice(0,accepted.length))!==json(accepted))hold();
    if(r.retry){if(r.revision!==s.revision)hold();return {revision:r.revision,retry:true};}
-   requireActivePhase(tenant,session,[request.stream]);
+   requireActivePhase(tenant,session,[request.stream]);scopedOwner(tenant,session,actor,[request.stream]);
    if(r.revision!==s.revision+1||json(r.draft.accepted.at(-1))!==json({actor,request}))hold();
    db.prepare('INSERT INTO live_request VALUES(?,?,?,?,?,?)').run(tenant,session,r.revision,request.id,actor,json(request));
    if(fault==='rollback')hold();if(fault==='exit-before-commit')process.exit(71);
@@ -340,7 +384,7 @@ function openLivePracticeStore(path,deps){
     if(r.draft.revision!==s.revision||r.draft.accepted.length!==s.revision||pair.length!==2||pair[0].actor!==actor||pair[1].actor!==actor||pair[0].request.id!==prefix+"-result"||pair[1].request.id!==prefix+"-next")hold();
     return {...r.view,retry:true};
    }
-   requireActivePhase(tenant,session,[operation.field,operation.queue]);
+   requireActivePhase(tenant,session,[operation.field,operation.queue]);scopedOwner(tenant,session,actor,[operation.field,operation.queue]);
    if(r.draft.revision!==s.revision+2||r.draft.accepted.length!==s.revision+2)hold();
    const pair=r.draft.accepted.slice(accepted.length);
    if(pair[0].actor!==actor||pair[1].actor!==actor||pair[0].request.id!==prefix+"-result"||pair[1].request.id!==prefix+"-next")hold();
@@ -365,11 +409,12 @@ function openLivePracticeStore(path,deps){
    if(r.status!=="REVIEWED_DRAFT_ONLY"||!r.view||!Array.isArray(r.view.stations))hold();
    const t=loadTeam(tenant,session);if(!t)return r.view;
    const phaseChanges=r.view.stations.flatMap(st=>{const binding=t.d.bindings.find(b=>b.stream===st.id);const change=t.replay.view.substitutions.find(s=>s.block===binding?.block);return change?[{station:st.id,...change}]:[];});
-   return {...r.view,phaseChanges};
+   const ownership=ownershipRows(tenant,session).filter(o=>JSON.parse(o.streams).some(s=>context.stationStreams.includes(s))).map(o=>({station:o.station,generation:o.generation,canRecord:o.owner===actor}));
+   return {...r.view,phaseChanges,ownership};
   });
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};

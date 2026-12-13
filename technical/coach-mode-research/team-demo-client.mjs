@@ -1,3 +1,4 @@
+import {watchSnapshot} from './practice-sync-client.mjs';
 const $=id=>document.getElementById(id);
 let view=null,busy=false,pending=null;
 const add=(p,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;p.append(e);return e;};
@@ -38,3 +39,6 @@ function render(){
 async function refresh(){if(busy)return;busy=true;render();try{const r=await fetch('/api/head');if(!r.ok)throw Error();view=await r.json();status(pending?'Refreshed. Retry same action to confirm.':'Practice up to date.');}catch{status('Unable to refresh practice.',true);}finally{busy=false;render();}}
 async function perform(payload){if(busy||pending&&payload!==pending)return;busy=true;pending=payload;status('Saving…');render();try{const r=await fetch('/api/phase',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const x=await r.json();view=x.view;pending=null;status(x.receipt.retry?'Already saved.':'Saved.');}catch{status('Action not confirmed. Refresh or retry the same action; reload to inspect if blocked.',true);}finally{busy=false;render();(pending?$('retry'):$('refresh')).focus();}}
 $('refresh').addEventListener('click',refresh);$('retry').addEventListener('click',()=>{if(pending)perform(pending);});refresh();
+
+const syncIndicator=document.createElement('p');syncIndicator.id='sync-state';syncIndicator.setAttribute('role','status');syncIndicator.className='meta';$('status').after(syncIndicator);syncIndicator.textContent='Checking connection…';
+watchSnapshot({url:'/api/head',blocked:()=>busy||!!pending||document.querySelector('details[open]')!==null,accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});

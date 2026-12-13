@@ -1,6 +1,8 @@
+import {watchSnapshot} from './practice-sync-client.mjs';
 const $=id=>document.getElementById(id);
 const names={'fixture-a':'Alex','fixture-b':'Jordan','fixture-athlete-1':'Alex','fixture-athlete-2':'Jordan','fixture-athlete-3':'Sam'};
 const name=a=>names[a]??'Fictional athlete';
+const backup=location.pathname==='/backup',stateUrl=backup?'/api/backup':'/api/state',actionUrl=backup?'/api/backup-action':'/api/action';
 let view=null,pending=null,busy=false,mark='';
 const status=(message,error=false)=>{$('status').textContent=message;$('status').className=error?'error':'';};
 const add=(parent,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e;};
@@ -17,7 +19,8 @@ function render(){
  const active=queue.rows.find(r=>r.slot===queue.controls.active),next=queue.rows.find(r=>r.slot===queue.controls.next);
  const record=(state,value)=>perform({kind:'record',id:newId(),slot:active.slot,fieldBase:field.revision,queueBase:queue.revision,state,value});
  const queueAction=(kind,extra)=>perform({kind,id:newId(),queueBase:queue.revision,...extra});
- if(view.phaseChanges?.length){add(turn,'p','Practice changed: '+view.phaseChanges[0].label+' · '+view.phaseChanges[0].reason+'. Original recording station inactive.');}
+ if(view.ownership?.some(o=>!o.canRecord)){add(turn,'p','Station handed to another coach. View only.');}
+ else if(view.phaseChanges?.length){add(turn,'p','Practice changed: '+view.phaseChanges[0].label+' · '+view.phaseChanges[0].reason+'. Original recording station inactive.');}
  else if(active){
   add(turn,'p',name(active.athlete),'athlete');add(turn,'p','Attempt '+active.attempt);
   const lab=add(turn,'label','Distance (meters)');lab.htmlFor='distance';
@@ -33,7 +36,7 @@ function render(){
  }else add(turn,'p',recorded.length===field.rows.length?'All attempts recorded':'No waiting athlete. Return an away athlete.');
  for(const r of queue.rows){
   const e=add(list,'div','','entry');add(e,'strong',name(r.athlete));add(e,'div',r.state,'meta');
-  if(!view.phaseChanges?.length&&(r.state==='waiting'||r.state==='away')){
+  if(!view.ownership?.some(o=>!o.canRecord)&&!view.phaseChanges?.length&&(r.state==='waiting'||r.state==='away')){
    const row=add(e,'div','','row actions');
    if(r.state==='waiting'){
     button(row,'Temporarily away',()=>queueAction('availability',{athlete:r.athlete,away:true}));
@@ -46,15 +49,18 @@ function render(){
 }
 async function refresh(){
  if(busy)return;busy=true;render();
- try{const r=await fetch('/api/state');if(!r.ok)throw Error();view=await r.json();status(pending?'Station refreshed. Retry same action to confirm, or reload to inspect current results.':'Station up to date.');}
+ try{const r=await fetch(stateUrl);if(!r.ok)throw Error();view=await r.json();status(pending?'Station refreshed. Retry same action to confirm, or reload to inspect current results.':'Station up to date.');}
  catch{status('Unable to load station. Refresh when connected.',true);}
  finally{busy=false;render();}
 }
 async function perform(payload){
  if(busy||pending&&payload!==pending)return;
  pending=payload;busy=true;status('Saving…');render();
- try{const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const data=await r.json();view=data.view;pending=null;mark='';status(data.receipt.retry?'Already saved.':'Saved.');}
+ try{const r=await fetch(actionUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const data=await r.json();view=data.view;pending=null;mark='';status(data.receipt.retry?'Already saved.':'Saved.');}
  catch{status('Save not confirmed. Retry the same action; do not enter it again.',true);}
  finally{busy=false;render();if(pending)$('retry').focus();else {const target=$('turn').querySelector('input:not(:disabled),button.primary:not(:disabled)');target?.focus();}}
 }
 $('retry').addEventListener('click',()=>{if(pending)perform(pending);});$('refresh').addEventListener('click',refresh);refresh();
+
+const syncIndicator=document.createElement('p');syncIndicator.id='sync-state';syncIndicator.setAttribute('role','status');syncIndicator.className='meta';$('status').after(syncIndicator);syncIndicator.textContent='Checking connection…';
+watchSnapshot({url:stateUrl,blocked:()=>busy||!!pending||mark!=='',accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
