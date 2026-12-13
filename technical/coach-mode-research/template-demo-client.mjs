@@ -29,6 +29,24 @@ function render(){
    const groupDetails=add(s,'details','');add(groupDetails,'summary','Change practice group for an athlete');
    add(groupDetails,'p','Optional: each attending athlete belongs to exactly one rotation group in this practice. Saved template groups remain unchanged.');
    const groupFields=choices.map(({r})=>{const l=add(groupDetails,'label',r.name+' practice group'),v=add(groupDetails,'select','');v.id='group-for-'+r.id;l.htmlFor=v.id;for(const g of selected.body.groups){const o=add(v,'option',g.label);o.value=g.id;}v.value=r.group;v.disabled=busy||!!pending;return {r,v};});
+   const groupLib=add(s,'details','');add(groupLib,'summary','Reusable training groups');
+   add(groupLib,'p','Use a saved group to select athletes, then review each individual and their rotation group. Saving a selection requires current practice roster access.');
+   const groupSelect=add(groupLib,'select','');groupSelect.id='practice-saved-group';const groupLabel=add(groupLib,'label','Saved training group');groupLabel.htmlFor=groupSelect.id;groupLib.insertBefore(groupLabel,groupSelect);
+   const opt=(select,label,value)=>{const o=add(select,'option',label);o.value=value;};opt(groupSelect,'Choose a group','');
+   const saved=data.savedGroups,visible=saved.groups.filter(g=>g.members.every(id=>data.roster.some(r=>r.id===id)));
+   for(const g of visible)opt(groupSelect,(g.parent?'↳ ':'')+g.label+' ('+g.members.length+')',g.id);
+   const destination=add(groupLib,'select','');destination.id='practice-group-destination';const destLabel=add(groupLib,'label','Place selected group in');destLabel.htmlFor=destination.id;groupLib.insertBefore(destLabel,destination);
+   opt(destination,'Keep existing rotation choices','');for(const g of selected.body.groups)opt(destination,g.label,g.id);
+   const groupName=field(groupLib,'New saved group name','practice-group-name','text');groupName.maxLength=80;
+   const parent=add(groupLib,'select','');parent.id='practice-group-parent';const parentLabel=add(groupLib,'label','Saved parent group (optional)');parentLabel.htmlFor=parent.id;groupLib.insertBefore(parentLabel,parent);opt(parent,'No parent','');for(const g of visible.filter(g=>g.parent===null))opt(parent,g.label,g.id);
+   for(const x of [groupSelect,destination,parent])x.disabled=busy||!!pending;
+   button(groupLib,'Add saved group to practice',()=>{const g=visible.find(g=>g.id===groupSelect.value);if(!g){status('Choose a saved group.',true);return;}for(const item of choices)if(g.members.includes(item.r.id))item.check.checked=true;if(destination.value)for(const item of groupFields)if(g.members.includes(item.r.id))item.v.value=destination.value;status('Saved group added. Review individual rotation choices.');},!visible.length);
+   const command=(kind,group)=>{draftForm=rememberForm();action('/api/practice-group-save',{id:'fixture-group-'+crypto.randomUUID(),base:saved.revision,rosterChallenge:saved.rosterChallenge,kind,group},async x=>{data={...data,savedGroups:x};},kind==='archive'?'Saved group archived.':'Training group saved.');};
+   const members=()=>choices.filter(x=>x.check.checked).map(x=>x.r.id);
+   function validMembers(){const ids=members();if(!ids.length||ids.some(id=>!saved.eligible.includes(id))){status('Select only athletes authorized in this practice to save a group.',true);return null;}return ids;}
+   button(groupLib,'Save selected athletes as group',()=>{const ids=validMembers();if(!ids)return;if(!groupName.value.trim()){status('Enter a saved group name.',true);return;}command('save',{id:'fixture-group-'+crypto.randomUUID(),label:groupName.value.trim(),parent:parent.value||null,members:ids});});
+   button(groupLib,'Update saved group members',()=>{const g=visible.find(g=>g.id===groupSelect.value),ids=validMembers();if(!g||!ids)return;command('save',{...g,members:ids});},!visible.length);
+   button(groupLib,'Archive saved group',()=>{const g=visible.find(g=>g.id===groupSelect.value);if(!g){status('Choose a saved group.',true);return;}command('archive',{id:g.id});},!visible.length);
    const assistants=check(s,'Assign fictional field and timing assistants');
    const details=add(s,'details','');add(details,'summary','Adjust untracked activity names');
    const blocks=[...selected.body.groups.flatMap(g=>g.blocks),...selected.body.shared].filter(b=>!selected.body.bindings.some(x=>x.block===b.id));
@@ -117,7 +135,7 @@ function render(){
    // Preserve the unsubmitted form across server review errors or explicit Change selection.
    const formControls=()=>[...s.querySelectorAll('input,select')];
    const rememberForm=()=>({controls:formControls().map(x=>({value:x.value,checked:x.checked})),details:[...s.querySelectorAll('details')].map(x=>x.open)});
-   if(draftForm){const controls=formControls();if(controls.length===draftForm.controls.length){controls.forEach((x,i)=>{x.value=draftForm.controls[i].value;if(x.type==='checkbox')x.checked=draftForm.controls[i].checked;});for(const x of controls)if(x.onchange)x.onchange();[...s.querySelectorAll('details')].forEach((x,i)=>x.open=!!draftForm.details[i]);}}
+   if(draftForm){const controls=formControls();if(controls.length===draftForm.controls.length){controls.forEach((x,i)=>{const v=draftForm.controls[i].value;if(x.tagName!=='SELECT'||[...x.options].some(o=>o.value===v))x.value=v;if(x.type==='checkbox')x.checked=draftForm.controls[i].checked;});for(const x of controls)if(x.onchange)x.onchange();[...s.querySelectorAll('details')].forEach((x,i)=>x.open=!!draftForm.details[i]);}}
    button(s,'Review new practice',()=>{
     const athletes=choices.filter(x=>x.check.checked).map(x=>x.r.id),adjustments=fields.filter(x=>x.input.value.trim()&&x.input.value.trim()!==x.b.label).map(x=>({block:x.b.id,label:x.input.value.trim()}));
     if(!date.value||!athletes.length){status('Choose a date and athletes.',true);return;}

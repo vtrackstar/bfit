@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createHash,randomUUID} from 'node:crypto';
 import {appendAttemptInTransaction} from './semantic-attempt-store.mjs';
 import {plannedTemplate,previewTemplate} from './practice-template-preview.mjs';
+import {savedGroupOperations} from './saved-group-store.mjs';
 const json=JSON.stringify, digest=x=>createHash('sha256').update(json(x)).digest('hex');
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const hold=()=>{throw Error('request held');};
@@ -105,6 +106,16 @@ function openLivePracticeStore(path,deps){
   const r=deps.teamPracticeOverview({flow:t.flow,practice:{session:l.definition,revision:l.s.revision,accepted:l.accepted,request:null},bindings:t.d.bindings},{flow:flowContext(tenant,session,actor),practice:l.context},deps);
   if(r.status!=="REVIEWED_DRAFT_ONLY")hold();return {l,t};
  }
+ // Saved selections are scoped to the current head coach's live roster and attendance grants.
+ // The shared storage has no grant or assignment authority of its own.
+ const practiceGroups=savedGroupOperations(db,tx,(tenant,session,actor)=>{
+  const {l}=headAccess(tenant,session,actor),c=l.context;
+  const grants=c.grants.filter(g=>g.actions.includes('attendance')&&g.actions.includes('practice-record')&&g.from<=c.asOf&&(g.through===null||g.through>=c.asOf));
+  const allowed=new Set(l.definition.athletes.filter(a=>grants.some(g=>g.athlete===a)));
+  return {allowed,rosterChallenge:json(['practice-saved-selection-v1',tenant,session,actor,c.asOf,[...allowed].sort(),grants.filter(g=>allowed.has(g.athlete)).sort((a,b)=>a.athlete.localeCompare(b.athlete))])};
+ });
+ function practiceSavedGroups(tenant,session,actor){return practiceGroups.view(tenant,session,actor);}
+ function savePracticeGroup(tenant,session,actor,request){return practiceGroups.save(tenant,session,actor,request);}
  function ownershipRows(tenant,session){return db.prepare('SELECT * FROM station_ownership WHERE tenant=? AND session=? ORDER BY station').all(tenant,session);}
  function scopedOwner(tenant,session,actor,streams,generation){
   for(const r of ownershipRows(tenant,session))if(JSON.parse(r.streams).some(s=>streams.includes(s))&&(r.owner!==actor||generation!==r.generation))hold();
@@ -756,6 +767,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,submitCaptureCase,coachInbox,coachInboxOverview,analyticsCatalog,coachPerformance,exportCoachPerformance,saveAnalyticsPreset,listAnalyticsPresets,useAnalyticsPreset,deleteAnalyticsPreset,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,practiceSavedGroups,savePracticeGroup,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,submitCaptureCase,coachInbox,coachInboxOverview,analyticsCatalog,coachPerformance,exportCoachPerformance,saveAnalyticsPreset,listAnalyticsPresets,useAnalyticsPreset,deleteAnalyticsPreset,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};

@@ -7,28 +7,24 @@ const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).len
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const hold=()=>{throw Error('request held');};
 const label=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=80&&!/[\u0000-\u001f\u007f]/.test(x);
-function openSavedGroups(path){
- const db=new DatabaseSync(path);db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=10000;');
+// Shared storage operations; authorization comes exclusively from the server-side scope loader.
+function savedGroupOperations(db,tx,scopeContext){
  db.exec(`CREATE TABLE IF NOT EXISTS saved_group_scope(tenant TEXT, actor TEXT, revision INTEGER NOT NULL, PRIMARY KEY(tenant,actor));
  CREATE TABLE IF NOT EXISTS saved_group(tenant TEXT, actor TEXT, id TEXT, body TEXT NOT NULL, PRIMARY KEY(tenant,actor,id));
  CREATE TABLE IF NOT EXISTS saved_group_receipt(tenant TEXT, actor TEXT, id TEXT, digest TEXT NOT NULL, PRIMARY KEY(tenant,actor,id));`);
- function tx(fn){db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');return x;}catch(e){db.exec('ROLLBACK');throw e;}}
  function scope(tenant,occurrence,actor){
   if(![tenant,occurrence,actor].every(id))hold();
-  const row=db.prepare('SELECT body FROM roster WHERE tenant=? AND occurrence=? AND actor=?').get(tenant,occurrence,actor),o=db.prepare('SELECT active FROM occurrence WHERE tenant=? AND id=?').get(tenant,occurrence);
-  if(!row||!o||o.active!==1)hold();
-  const context=JSON.parse(row.body);if(context.tenant!==tenant||context.actor!==actor||context.action!=='assign')hold();
-  const q=rosterSelector({filters:[],search:'',selected:[],operation:{kind:'select-filtered',ids:[]},page:1,pageSize:1,selectedOnly:false},context);
-  if(q.status!=='REVIEW_REQUIRED')hold();
+  const authorized=scopeContext(tenant,occurrence,actor);
+  if(!(authorized?.allowed instanceof Set)||typeof authorized.rosterChallenge!=='string')hold();
   const revision=db.prepare('SELECT revision FROM saved_group_scope WHERE tenant=? AND actor=?').get(tenant,actor)?.revision??0;
   const groups=db.prepare('SELECT body FROM saved_group WHERE tenant=? AND actor=? ORDER BY id').all(tenant,actor).map(r=>JSON.parse(r.body));
-  return {revision,groups,allowed:new Set(q.selected),rosterChallenge:q.challenge};
+  return {revision,groups,allowed:authorized.allowed,rosterChallenge:authorized.rosterChallenge};
  }
  function visible(s){
   const parents=new Map(s.groups.filter(g=>g.parent===null&&g.members.every(x=>s.allowed.has(x))).map(g=>[g.id,g]));
   return s.groups.filter(g=>g.members.every(x=>s.allowed.has(x))&&(g.parent===null||parents.has(g.parent))).sort((a,b)=>a.label.localeCompare(b.label)||a.id.localeCompare(b.id));
  }
- function result(s){return {revision:s.revision,groups:visible(s),rosterChallenge:hash(s.rosterChallenge)};}
+ function result(s){return {revision:s.revision,groups:visible(s),rosterChallenge:hash(s.rosterChallenge),eligible:[...s.allowed].sort()};}
  function view(tenant,occurrence,actor){return tx(()=>result(scope(tenant,occurrence,actor)));}
  function save(tenant,occurrence,actor,input){
   if(!exact(input,['id','base','rosterChallenge','kind','group'])||!id(input.id)||!Number.isSafeInteger(input.base)||input.base<0||typeof input.rosterChallenge!=='string'||!/^[0-9a-f]{64}$/.test(input.rosterChallenge)||!['save','archive'].includes(input.kind)||Buffer.byteLength(json(input))>100000)hold();
@@ -57,6 +53,21 @@ function openSavedGroups(path){
    return {...result(scope(tenant,occurrence,actor)),retry:false};
   });
  }
- return {view,save,close:()=>db.close()};
+ return {view,save};
 }
-export {openSavedGroups};
+
+function openSavedGroups(path){
+ const db=new DatabaseSync(path);db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=10000;');
+ function tx(fn){db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');return x;}catch(e){db.exec('ROLLBACK');throw e;}}
+ function scopeContext(tenant,occurrence,actor){
+  if(![tenant,occurrence,actor].every(id))hold();
+  const row=db.prepare('SELECT body FROM roster WHERE tenant=? AND occurrence=? AND actor=?').get(tenant,occurrence,actor),o=db.prepare('SELECT active FROM occurrence WHERE tenant=? AND id=?').get(tenant,occurrence);
+  if(!row||!o||o.active!==1)hold();
+  const context=JSON.parse(row.body);if(context.tenant!==tenant||context.actor!==actor||context.action!=='assign')hold();
+  const q=rosterSelector({filters:[],search:'',selected:[],operation:{kind:'select-filtered',ids:[]},page:1,pageSize:1,selectedOnly:false},context);
+  if(q.status!=='REVIEW_REQUIRED')hold();
+  return {allowed:new Set(q.selected),rosterChallenge:q.challenge};
+ }
+ return {...savedGroupOperations(db,tx,scopeContext),close:()=>db.close()};
+}
+export {openSavedGroups,savedGroupOperations};
