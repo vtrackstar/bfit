@@ -429,6 +429,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     // Read the native authority and real diary page, retaining distinct
     // device ownership and exact independently edited rows.
     assert(peerSaved);
+    const sealedAppPrefix=new URL("/bfit/app/",p.url()).href;
     await c.close();
     const profiles={primary:{path:primaryProfile,expected:third},peer:{path:peerProfile,expected:peerSaved}};
     for(const order of [["primary","peer"],["peer","primary"]]){
@@ -437,7 +438,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
       for(const label of order){
        const {path,expected}=profiles[label];
        const disk=await kind.launchPersistentContext(path,diskOptions);reopened.push(disk);
-       await disk.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(base))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
+       await disk.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(sealedAppPrefix))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
        const page=disk.pages()[0]??await disk.newPage();page.setDefaultTimeout(15000);
        await go(page,"nutrition/full-session-preview.html");
        await page.frameLocator("#diary-frame").locator("#history").getByText("Bananas, raw",{exact:true}).first().waitFor();
