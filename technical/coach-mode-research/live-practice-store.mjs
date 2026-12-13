@@ -456,6 +456,27 @@ function openLivePracticeStore(path,deps){
    return digest([nonce,tenant,session,actor,stream,ownership?.generation??0]);
   });
  }
+ // Read-only diagnosis for immutable local capture requests. Never rebase clocks.
+ function inspectPendingCapture(tenant,session,actor,stream,payload){
+  if(!payload||!id(payload.id)||!Number.isSafeInteger(payload.base)||payload.base<0||typeof payload.scope!=='string'||!payload.event||Object.keys(payload.event).length!==4||payload.event.kind!=='capture'||!id(payload.event.epoch)||!id(payload.event.checkpoint)||!Number.isSafeInteger(payload.event.tick)||payload.event.tick<0)hold();
+  return tx(()=>{
+   const l=load(tenant,session,actor,null),st=l.r.draft.streams.find(s=>s.id===stream);
+   if(!l.context.stationStreams?.includes(stream)||st?.kind!=='heat')hold();
+   const nonce=db.prepare('SELECT nonce FROM live_outbox_scope WHERE tenant=? AND session=?').get(tenant,session)?.nonce;
+   const ownership=ownershipRows(tenant,session).find(o=>JSON.parse(o.streams).includes(stream));
+   if(!nonce)hold();
+   const current=digest([nonce,tenant,session,actor,stream,ownership?.generation??0]);
+   const request={id:payload.id,stream,streamBase:payload.base,events:[{id:payload.id+'-event',...payload.event}]};
+   const prior=l.accepted.find(e=>e.request.id===payload.id);
+   if(payload.scope!==current)return {id:payload.id,state:'scope-changed',retryAllowed:false};
+   if(prior)return {id:payload.id,state:prior.actor===actor&&json(prior.request)===json(request)?'already-recorded':'request-conflict',retryAllowed:prior.actor===actor&&json(prior.request)===json(request)};
+   if(ownership&&ownership.owner!==actor)return {id:payload.id,state:'ownership-changed',retryAllowed:false};
+   if(payload.base!==st.streamRevision)return {id:payload.id,state:'revision-conflict',retryAllowed:false};
+   try{requireActivePhase(tenant,session,[stream]);scopedOwner(tenant,session,actor,[stream],ownership?.generation??null);const r=review(l.definition,l.s.revision,l.accepted,request,l.context);if(r.retry||r.revision!==l.s.revision+1)hold();}
+   catch{return {id:payload.id,state:'capture-held',retryAllowed:false};}
+   return {id:payload.id,state:'retry-eligible',retryAllowed:true};
+  });
+ }
  function stationSnapshot(tenant,session,actor){
   return tx(()=>{
    const {s,definition,context,accepted}=load(tenant,session,actor,null);
@@ -470,6 +491,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};

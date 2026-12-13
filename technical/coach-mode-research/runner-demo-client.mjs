@@ -4,15 +4,17 @@ const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),epoch='fixtu
 const backup=location.pathname==='/runner-backup',stateUrl=backup?'/api/runner-backup':'/api/runner',actionUrl=backup?'/api/runner-backup-action':'/api/runner-action';
 const canRecord=()=>!view?.ownership?.some(o=>!o.canRecord);
 let view=null,pending=null,busy=false,startedAt=null,queue=[],queueBlocked=false,storageBlocked=false;
-let outbox=null,scope=null;
+let outbox=null,scope=null,diagnosis=null;
+const inspectUrl=backup?'/api/runner-backup-inspect':'/api/runner-inspect';
+const explanations={'already-recorded':'This exact measurement is already saved. Retry to confirm the receipt.','retry-eligible':'This measurement can be retried unchanged.','revision-conflict':'The station changed while this device was disconnected. Do not change the original timestamp. Ask the head coach to review.','scope-changed':'The practice or station ownership changed. Keep this measurement for review.','ownership-changed':'Another coach owns the station. Keep this measurement for review.','request-conflict':'The request identity does not match a saved measurement. Review required.','capture-held':'The original capture cannot be accepted in the current practice state. Review required.'};
 async function ensureOutbox(next){
  if(outbox){if(scope!==next.outboxScope){storageBlocked=true;throw Error('scope changed');}return;}
  if(storageBlocked)throw Error('storage blocked');
  try{outbox=await openCaptureOutbox(next.outboxScope);scope=next.outboxScope;queue=outbox.queue;queueBlocked=queue.length>0;}
  catch{storageBlocked=true;throw Error('storage unavailable or another tab owns queue');}
 }
-function persist(next){try{if(!outbox)throw Error();outbox.write(next);queue=next;return true;}catch{storageBlocked=true;status('Local storage unavailable. Stop recording; unsaved captures need review.',true);return false;}}
-function queueStatus(){const e=$('outbox');e.textContent=storageBlocked?'Local storage unavailable or another tab owns this queue.':queue.length?queue.length+' capture(s) pending on this device.':'No pending captures.';}
+function persist(next){try{if(!outbox)throw Error();outbox.write(next);queue=next;diagnosis=null;return true;}catch{storageBlocked=true;status('Local storage unavailable. Stop recording; unsaved captures need review.',true);return false;}}
+function queueStatus(){const e=$('outbox');e.textContent=storageBlocked?'Local storage unavailable or another tab owns this queue.':queue.length?queue.length+' capture(s) pending on this device.':'No pending captures.';if(diagnosis&&queue.length)e.textContent+=' '+(explanations[diagnosis.state]??'Review required.');}
 const tick=()=>Math.floor(performance.now());
 const status=(t,e=false)=>{$('status').textContent=t;$('status').className=e?'error':'';};
 const add=(p,tag,t,c)=>{const e=document.createElement(tag);e.textContent=t;if(c)e.className=c;p.append(e);return e;};
@@ -20,7 +22,7 @@ const button=(p,label,fn,disabled=false,cls='')=>{const b=add(p,'button',label,c
 const st=()=>view?.stations[0];
 const seconds=ms=>ms===null?'Not recorded':(ms/1000).toFixed(3)+' s';
 function render(){
- queueStatus();$('retry').hidden=!pending&&!queue.length;$('retry').disabled=busy||storageBlocked;$('refresh').disabled=busy;if(!view)return;
+ queueStatus();$('inspect-pending').hidden=!queue.length;$('inspect-pending').disabled=busy;$('retry').hidden=!pending&&!queue.length;$('retry').disabled=busy||storageBlocked||diagnosis?.retryAllowed===false;$('refresh').disabled=busy;if(!view)return;
  const s=st(),c=s.controls,root=$('controls'),cap=$('captures'),results=$('results');root.replaceChildren();cap.replaceChildren();results.replaceChildren();
  const fresh=s.revision===0,own=startedAt!==null;
  if(!canRecord()){add(root,'p','Timing station assigned to another coach. View only.');}
@@ -58,7 +60,7 @@ function capture(checkpoint){
  if(!busy)drain();
 }
 async function drain(){
- if(busy||pending||!queue.length||storageBlocked)return;
+ if(busy||pending||!queue.length||storageBlocked||diagnosis?.retryAllowed===false)return;
  busy=true;queueBlocked=false;status('Saving captures…');render();
  let lastRetry=false;
  try{
@@ -75,12 +77,18 @@ async function drain(){
  }catch{queueBlocked=true;status('Captures retained locally. Retry the same actions or review a conflict.',true);}
  finally{busy=false;render();if(queue.length)$('retry').focus();}
 }
+async function inspect(){
+ if(busy||!queue.length)return;busy=true;render();
+ try{const r=await fetch(inspectUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(queue[0])});if(!r.ok)throw Error();diagnosis=await r.json();status('Pending capture reviewed. No measurement changed.');}
+ catch{status('Cannot inspect while disconnected. Pending measurements retained.',true);}
+ finally{busy=false;render();}
+}
 async function perform(payload){if(busy||pending&&payload!==pending)return;pending=payload;busy=true;status('Saving…');render();
  try{const r=await fetch(actionUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const x=await r.json();view=x.view;if(payload.event.kind==='start')startedAt=payload.event.tick;pending=null;status(x.receipt.retry?'Already saved.':'Saved.');}
  catch{status('Save not confirmed. Retry the same action or refresh to inspect.',true);}finally{busy=false;render();if(pending)$('retry').focus();}
 }
 async function refresh(){if(busy)return;busy=true;render();try{const r=await fetch(stateUrl);if(!r.ok)throw Error();const next=await r.json();await ensureOutbox(next);view=next;status(pending?'Refreshed. Retry same action.':queue.length?'Pending captures retained. Retry to synchronize.':'Station up to date.');}catch{status(storageBlocked?'Capture storage unavailable. Close other timing tabs or review local data.':'Unable to refresh station.',true);}finally{busy=false;render();}}
-$('refresh').addEventListener('click',refresh);$('retry').addEventListener('click',()=>{if(pending)perform(pending);else if(queue.length)drain();});setInterval(()=>{const s=st();$('clock').textContent=startedAt===null||!s||s.controls.closed?'—':seconds(Math.max(0,tick()-startedAt));},100);refresh();
+$('inspect-pending').addEventListener('click',inspect);$('refresh').addEventListener('click',refresh);$('retry').addEventListener('click',()=>{if(pending)perform(pending);else if(queue.length)drain();});setInterval(()=>{const s=st();$('clock').textContent=startedAt===null||!s||s.controls.closed?'—':seconds(Math.max(0,tick()-startedAt));},100);refresh();
 
 const syncIndicator=document.createElement('p');syncIndicator.id='sync-state';syncIndicator.setAttribute('role','status');syncIndicator.className='meta';$('status').after(syncIndicator);syncIndicator.textContent='Checking connection…';
 watchSnapshot({snapshot:()=>view,url:stateUrl,blocked:()=>busy||!!pending||queue.length>0||document.activeElement?.tagName==='SELECT',accept:next=>{if(outbox&&next.outboxScope!==scope){storageBlocked=true;view=next;status('Practice scope changed. Reload to review local captures.',true);render();return;}if(outbox&&next.outboxScope===scope&&JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});

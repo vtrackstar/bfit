@@ -97,7 +97,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(req.method==='GET'&&req.url==='/station-demo-client.mjs')return respond(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&req.url==='/api/state')return respond(res,200,get());
    if(teamMode&&req.method==='GET'&&req.url==='/api/backup')return respond(res,200,store.stationSnapshot(tenant,session,backup.actor));
-   if(req.method!=='POST'||!(req.url==='/api/action'||teamMode&&['/api/phase','/api/review-edit','/api/review-seal','/api/report','/api/runner-action','/api/handoff','/api/backup-action','/api/timing-handoff','/api/runner-backup-action'].includes(req.url)))return respond(res,404,{error:'Not found'});
+   if(req.method!=='POST'||!(req.url==='/api/action'||teamMode&&['/api/phase','/api/review-edit','/api/review-seal','/api/report','/api/runner-action','/api/handoff','/api/backup-action','/api/timing-handoff','/api/runner-backup-action','/api/runner-inspect','/api/runner-backup-inspect'].includes(req.url)))return respond(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return respond(res,403,{error:'Same-origin JSON required'});
    const chunks=[];let size=0;
    for await(const chunk of req){size+=chunk.length;if(size>8192){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
@@ -113,6 +113,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(req.url==='/api/backup-action'){
     const receipt=action(x,backup.actor);return respond(res,200,{receipt,view:store.stationSnapshot(tenant,session,backup.actor)});
    }
+   if(['/api/runner-inspect','/api/runner-backup-inspect'].includes(req.url)){if(!exact(x,['id','base','scope','event']))deny();return respond(res,200,store.inspectPendingCapture(tenant,session,req.url==='/api/runner-inspect'?runnerContext.actor:runnerBackup.actor,'fixture-heat',x));}
    if(req.url==='/api/timing-handoff'){const receipt=store.handoffTimingStation(tenant,session,head.actor,x);return respond(res,200,{receipt,view:headView()});}
    if(req.url==='/api/runner-backup-action'){const receipt=runnerAction(x,runnerBackup.actor);return respond(res,200,{receipt,view:runnerView(runnerBackup.actor)});}
    if(req.url==='/api/runner-action'){
