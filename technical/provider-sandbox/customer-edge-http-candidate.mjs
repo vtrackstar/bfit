@@ -26,7 +26,7 @@ function responseOk(v){
  if(["account-state","control-applied"].includes(v?.status))return consent(v,v.status);
  return exact(v,["status","revision","digest","releaseAdmission"])&&["committed","replay-noop","receipt-verified"].includes(v.status)&&uint(v.revision)&&v.revision>=1&&digest(v.digest)&&v.releaseAdmission===false;
 }
-export function createCustomerEdgeHttp({enabled=false,service,trainingConfirmationEnabled=false,headReadEnabled=false,partitionExportEnabled=false}={}){
+export function createCustomerEdgeHttp({enabled=false,service,trainingConfirmationEnabled=false,headReadEnabled=false,partitionExportEnabled=false,mixedInitialReadEnabled=false}={}){
  if(enabled!==true)return async()=>reply(503);
  if(typeof service!=="function")throw Error("private service required");
  return async req=>{
@@ -59,7 +59,20 @@ export function createCustomerEdgeHttp({enabled=false,service,trainingConfirmati
    const data=new Uint8Array(total);let offset=0;
    for(const p of parts){data.set(p,offset);offset+=p.length;}parts=[];
    const body=new TextDecoder("utf-8",{fatal:true}).decode(data);
+   const request=strict(body);
+   const mixed=["mixed-initial-receipt","current-mixed-initial-head"].includes(request?.operation);
+   if(mixed&&(mixedInitialReadEnabled!==true||!exact(request,["operation","account","request","sourceDigest","nextDigest"])||!uid(request.account)||!uid(request.request)||!digest(request.sourceDigest)||!digest(request.nextDigest)))return reply(409);
    const result=await service(await sha(token),body);
+   if(mixed){
+    const receipt=request.operation==="mixed-initial-receipt";
+    const keys=["status","operation","account","request","sourceDigest","revision","digest","releaseAdmission",...receipt?[]:["subject"]];
+    if(!exact(result,keys)||result.status!==(receipt?"receipt-verified":"mixed-initial-head-verified")||
+       result.operation!=="mixed-initial-receipt"||result.account!==request.account||result.request!==request.request||
+       result.sourceDigest!==request.sourceDigest||result.revision!==1||result.digest!==request.nextDigest||result.releaseAdmission!==false||
+       (!receipt&&(!uid(result.subject)||result.subject===result.account)))return reply(409);
+    return reply(200,result);
+   }
+   if(result?.operation==="mixed-initial-receipt"||result?.status==="mixed-initial-head-verified")return reply(409);
    if(result?.status==="current-export-delivery-ready"){
     if(partitionExportEnabled!==true||strict(body)?.operation!=="current-training-export"||
        !exact(result,["status","contentType","contentDisposition","cacheControl","body","archiveDigest","historyComplete","restoreAuthorized","releaseAdmission"])||
