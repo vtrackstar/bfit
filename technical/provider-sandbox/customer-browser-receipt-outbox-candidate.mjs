@@ -7,7 +7,15 @@ const hash=v=>typeof v==="string"&&/^[0-9a-f]{64}$/.test(v);
 const uint=v=>Number.isSafeInteger(v)&&v>=1&&v<Number.MAX_SAFE_INTEGER;
 const copy=v=>structuredClone(v);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// Mixed initial recovery uses its own domain and includes the full source
+// digest. It shares the account's single pending slot so native and mixed
+// operations cannot both be outstanding. No mixed network route is enabled.
+const mixedIntent=r=>r?.operation==="mixed-initial-receipt";
 function intentFor(account,r){
+ if(mixedIntent(r)){
+  if(!exact(r,["operation","account","request","sourceDigest","nextDigest"])||r.account!==account||!uid(r.request)||!hash(r.sourceDigest)||!hash(r.nextDigest))throw Error("invalid mixed receipt intent");
+  return {operation:r.operation,account,request:r.request,sourceDigest:r.sourceDigest,nextDigest:r.nextDigest};
+ }
  const first=r?.operation==="initial-receipt";
  if(!exact(r,first?["operation","account","request","nextDigest"]:["operation","account","request","baseRevision","baseDigest","nextDigest","sourceDigest"])||
   (!first&&r.operation!=="increment-receipt")||r.account!==account||!uid(r.request)||!hash(r.nextDigest)||
@@ -16,6 +24,9 @@ function intentFor(account,r){
  {operation:r.operation,account,request:r.request,baseRevision:r.baseRevision,baseDigest:r.baseDigest,nextDigest:r.nextDigest,sourceDigest:r.sourceDigest};
 }
 function receiptFor(intent,r){
+ // Only a trusted, independently verified mixed receipt adapter may supply
+ // this bound evidence. A generic native receipt is insufficient.
+ if(mixedIntent(intent))return exact(r,["status","operation","account","request","sourceDigest","revision","digest","releaseAdmission"])&&r.status==="receipt-verified"&&r.operation===intent.operation&&r.account===intent.account&&r.request===intent.request&&r.sourceDigest===intent.sourceDigest&&r.revision===1&&r.digest===intent.nextDigest&&r.releaseAdmission===false;
  const revision=intent.operation==="initial-receipt"?1:intent.baseRevision+1;
  return exact(r,["status","revision","digest","releaseAdmission"])&&r.status==="receipt-verified"&&r.revision===revision&&r.digest===intent.nextDigest&&r.releaseAdmission===false;
 }
@@ -68,7 +79,9 @@ export function createCustomerReceiptOutbox({subject,account,indexedDB:factory=g
   const captured=intentFor(account,copy(intent)),proof=copy(head);
   return run(current=>{
    if(!current||!current.receipt||!same(current.intent,captured)||
-     !exact(proof,["subject","account","revision","digest"])||proof.subject!==subject||proof.account!==account||
+     !exact(proof,mixedIntent(captured)?["subject","account","operation","request","sourceDigest","revision","digest"]:["subject","account","revision","digest"])||
+     (mixedIntent(captured)&&(proof.operation!==captured.operation||proof.request!==captured.request||proof.sourceDigest!==captured.sourceDigest))||
+     proof.subject!==subject||proof.account!==account||
      proof.revision!==current.receipt.revision||proof.digest!==current.receipt.digest)throw Error("readback mismatch");
    return null;
   });
@@ -114,7 +127,7 @@ export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=glo
   // exposing queue state or dispatching a request under the new session.
   if(!match(await readScope()))return {status:"review-required"};
   if(!pending)return {status:"empty"};
-  if(pending.intent.account!==scope.account)return {status:"review-required"};
+  if(pending.intent.account!==scope.account||mixedIntent(pending.intent))return {status:"review-required"};
   const receipt=await requestPrivateReply(fetcher,"/bfit/api/customer-service",pending.intent);
   if(!receiptFor(pending.intent,receipt)||!match(await readScope()))return {status:"review-required"};
   await outbox.accept(pending.intent,receipt);
@@ -189,7 +202,7 @@ export async function reconcileCustomerReceipt({outbox,scope,explicit,fetcher=gl
   const current=async()=>outbox.matchesScope(scope)&&outbox.matchesScope(await readCustomerReceiptScope({fetcher}));
   if(explicit!==true||!await current())return hold;
   const pending=await outbox.read();
-  if(!pending?.receipt||!receiptFor(pending.intent,pending.receipt)||!await current())return hold;
+  if(!pending?.receipt||mixedIntent(pending.intent)||!receiptFor(pending.intent,pending.receipt)||!await current())return hold;
   const head=await requestPrivateReply(fetcher,"/bfit/api/customer-service",{operation:"current-training-head",account:scope.account});
   if(!exact(head,["status","revision","digest","releaseAdmission"])||head.status!=="current-head-verified"||
      head.releaseAdmission!==false||head.revision!==pending.receipt.revision||head.digest!==pending.receipt.digest||
