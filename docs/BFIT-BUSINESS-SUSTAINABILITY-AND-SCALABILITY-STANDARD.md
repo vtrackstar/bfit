@@ -269,3 +269,8 @@ Remaining synthetic closeout: latest CI including actual cross-engine fixture, s
 
 ## 27. Qualification and private data contract
 See [qualification and data contract](BFIT-BUSINESS-QUALIFICATION-AND-DATA-CONTRACT.md) for source authority, metric definitions, evidence matrix and remaining release gates. At checkpoint 0b844532795e8b782638fcb293d62b68447fd63e the technical foundation (including the actual dated decision fixture and full dashboard generation), synthetic PostgreSQL backend and coaching regression passed; site smoke was still in progress. Standalone generated markup passed Chromium layout checks at 375/768/1280px (no page overflow, external requests or page errors; seven captioned tables and labeled focusable regions). Direct file navigation blocked in environment; generated-markup checks only, not a full wrapper or assistive-technology audit. No actual source mapping, provider recovery, authorization or deployment. Recheck final draft CI before merge consideration.
+
+
+## 28. Consolidated operating guide and visual reporting
+
+See [business framework closeout](BFIT-BUSINESS-FRAMEWORK-CLOSEOUT.md) for model ownership/overlap decisions, operating cadence, dashboard instructions and final qualification gates. No models deleted; preserve distinct scope/horizon, use existing helpers rather than new independent demos. Executive visual module and tests added; 29/29 combined local tests and three standalone Chromium viewport checks passed on verified code. Prior technical workflows passed at c1a315a, site smoke in progress; newest CI, full wrapper/browser and independent accessibility qualification remain pending. Actual source ingestion, verified provider restore and live commercial decisions separate. No spending or release changes.
