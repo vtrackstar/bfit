@@ -3,7 +3,7 @@
 // query(fixedSql,params)->rows and close(). No pool reuse, caller SQL or DSN.
 // No customer route, secrets or provider-side activation in this module.
 import {canonical,strict,sha,replay} from "./customer-edge-native-replay.mjs";
-import {bindMixedInitialReceipt,reviewMixedInitialReadback,reviewRecurringMixedReadback,canonicalMixed} from "./customer-mixed-history-review.mjs";
+import {bindMixedInitialReceipt,reviewMixedInitialReadback,reviewRecurringMixedReadback,reviewMixedFamilyDelivery,canonicalMixed} from "./customer-mixed-history-review.mjs";
 const HOLD=()=>({status:"review-required",releaseAdmission:false});
 const roles=Object.freeze({control:"bfit_customer_control_gateway",receipt:"bfit_customer_receipt_gateway",history:"bfit_customer_history_gateway",writer:"bfit_customer_native_write_gateway",deletion:"bfit_reviewed_deletion_gateway",deletionJob:"bfit_deletion_job_gateway",deletionWorker:"bfit_deletion_worker_gateway"});
 const F=["sub","session_id","iss","aud","role","is_anonymous","iat","exp"];
@@ -135,6 +135,19 @@ function recurringHistory(c){
 }
 // Read one account diary delta from the independently replayed chain. Do not
 // return an archive or make arbitrary account rows available for device apply.
+function nextFamilyEntry(c){
+ const {claims,account,initial,key}=c;
+ need(exact(c,["claims","account","initial","key"])&&claimsOk(claims)&&uid(account)&&account!==claims.sub);
+ canonical([[key,"{}"]]);
+ return {async read(one){
+  const head=async()=>(await one("SELECT bfit_account.customer_mixed_recurring_history_head($1::uuid) AS result",[account])).result;
+  const h=await head();
+  need(h.status==="head-verified"&&h.generation===0&&h.releaseAdmission===false&&uint(h.revision)&&h.revision>=2&&h.revision<=1025&&digest(h.digest));
+  return reviewMixedFamilyDelivery({subject:claims.sub,account,initial,key,
+   expectedHead:{revision:h.revision,generation:0,digest:h.digest},readHead:head,
+   readSnapshot:async(a,r,d)=>(await one("SELECT bfit_account.customer_mixed_recurring_history_snapshot($1::uuid,$2,$3) AS result",[a,r,d])).result});
+ }};
+}
 function nextDeviceEntry(c,workoutKey=null){
  const {claims,account,initial,beforeDigest}=c;
  need(claimsOk(claims)&&uid(account)&&account!==claims.sub&&digest(beforeDigest));
@@ -246,8 +259,8 @@ async function deletionWorkerRecord(c,verifyExact){
  need(typeof verifyExact==="function"&&await verifyExact(JSON.stringify(binding))===true);
  return {sql:"SELECT bfit_account.customer_record_verified_revocation($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8) AS result",args:[c.jobId,c.account,c.subject,c.identityRevision,c.consentRevision,c.epoch,c.reviewDigest,true],ok:v=>typeof v==="boolean"};
 }
-export function createCustomerEdgeTransactions({enabled=false,connectLane,journal=false,workoutPull=false,diaryPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
- if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
+export function createCustomerEdgeTransactions({enabled=false,connectLane,journal=false,workoutPull=false,diaryPull=false,familyPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
+ if(enabled!==true)return Object.freeze({nextFamilyEntry:async()=>HOLD(),control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
   let db,begun=false,committed=false;
@@ -311,6 +324,8 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,journa
     args:[account,JSON.stringify(state),JSON.stringify(batch),true],
     ok:r=>r?.status==="journal-committed"&&r.version===state.commands.length+batch.length&&r.releaseAdmission===false};
   }):Promise.resolve(HOLD()),
+  // Internal only. No customer service or HTTP admission is enabled here.
+  nextFamilyEntry:c=>familyPull===true?run("history",c,nextFamilyEntry):Promise.resolve(HOLD()),
   nextWorkoutEntry:c=>workoutPull===true&&["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(c.key)?run("history",c,v=>nextDeviceEntry(v,c.key)):Promise.resolve(HOLD()),
   nextDiaryEntry:c=>diaryPull===true?run("history",c,nextDeviceEntry):Promise.resolve(HOLD()),
   recurringReceipt:c=>readable(c)?run("receipt",c,recurringReceipt):Promise.resolve(HOLD()),

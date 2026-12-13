@@ -161,3 +161,34 @@ export async function reviewRecurringMixedReadback({subject,account,initial,expe
   return {status:"mixed-recurring-readback-verified",subject,account,revision:expected.revision,generation:0,digest:expected.digest,recordCount:proof.recordCount,semanticVerified:false,restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
  }catch{return hold;}
 }
+
+
+// Internal candidate for one original new-family event, not an archive or
+// device apply authority. A later edit must be delivered by its own verified
+// transition; do not replace the original addition with the current row.
+// The caller supplies independent restricted head/snapshot readers and the
+// original receipt. A separate native semantic check, current consent,
+// one-use grant and local missing-key transaction remain required.
+export async function reviewMixedFamilyDelivery({subject,account,initial,expectedHead,key,readHead,readSnapshot}={}){
+ const hold={status:"review-required",applyAuthorized:false,releaseAdmission:false};
+ try{
+  canonical([[key,"{}"]]); // existing exact native family allowlist
+  let observed;
+  const proof=await reviewRecurringMixedReadback({subject,account,initial,expectedHead,readHead,
+   readSnapshot:async(a,r,d)=>{
+    observed=structuredClone(await readSnapshot(a,r,d));
+    return observed;
+   }});
+  need(proof.status==="mixed-recurring-readback-verified"&&proof.subject===subject&&proof.account===account);
+  const first=observed.anchors.find(a=>a.revision===1);
+  need(first&&!new Map(first.body.rows).has(key));
+  const additions=observed.events.filter(e=>e.body.domain==="customer-mixed-family-addition-v1"&&e.body.key===key);
+  need(additions.length===1);
+  const event=additions[0],b=event.body;
+  need(b.revision===event.revision&&digest(b.newBlobDigest)&&digest(b.sourceDigest)&&await sha(b.newRaw)===b.newBlobDigest);
+  canonical([[key,b.newRaw]]);
+  return {status:"mixed-family-delivery-reviewed",account,subject,revision:proof.revision,digest:proof.digest,key,
+   eventRevision:event.revision,afterDigest:b.newBlobDigest,sourceDigest:b.sourceDigest,raw:b.newRaw,
+   applyAuthorized:false,releaseAdmission:false};
+ }catch{return hold;}
+}
