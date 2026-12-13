@@ -1,5 +1,12 @@
 // Presentation-only overlay. Apply before cohort inventory/sealing; not a release.
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+// Build-time only: derive presentation from the canonical shared design authority.
+const design=readFileSync(new URL("../../assets/bfit-design.css",import.meta.url),"utf8");
+const token=(name,pattern)=>{const matches=[...design.matchAll(new RegExp(name+":("+pattern+")(?=[;}])","g"))];assert.equal(matches.length,1,"Unique canonical token "+name);return matches[0][1];};
+const radius=token("--bfit-radius","[0-9]+px"),control=token("--bfit-control-radius","[0-9]+px");
+const dark=design.match(/html\[data-bfit-surface="dark"\]\{([^}]+)\}/);assert(dark,"Canonical dark theme");
+const heading=dark[1].match(/--bfit-heading:(#[a-fA-F0-9]{6})(?=[;}]|$)/)?.[1];assert(heading,"Canonical heading token");
 const once=(s,a,b)=>{assert.equal(s.split(a).length,2,"Exact homepage anchor: "+a);return s.replace(a,b);};
 export function beginnerHomeShell(shell){
 shell=once(shell,"Find your starting point, build your routine and make progress at your own pace.","Choose workouts, log meals and habits, and track your progress at your own pace. No account needed to start.");
@@ -10,7 +17,7 @@ shell=once(shell,'help.append(steps,','help.append(el("p","Coming from Twitch, D
 return shell;
 }
 export function beginnerHomeIndex(index){
-index=once(index,"</head>",'<style id="bfit-home-entry">.bfit-nutrition-shortcut{width:100%;max-width:760px;margin:0 auto;padding:0 16px 12px;overflow-wrap:anywhere}.bfit-nutrition-shortcut p{margin:.5rem 0}.bfit-nutrition-shortcut a{min-height:48px;text-align:center}.bfit-nutrition-shortcut a:focus-visible{outline:3px solid #f9cd80;outline-offset:3px}body:has(#screen .home-cards) .bfit-nutrition-shortcut{display:none}</style></head>');
+index=once(index,"</head>",'<style id="bfit-home-entry">#screen:has(.home-cards) h1,.home-cards h2{color:'+heading+'}.home-cards section,.home-help{border-radius:'+radius+'}.home-cards .action{border-radius:'+control+'}.bfit-nutrition-shortcut{width:100%;max-width:760px;margin:0 auto;padding:0 16px 12px;overflow-wrap:anywhere}.bfit-nutrition-shortcut p{margin:.5rem 0}.bfit-nutrition-shortcut a{min-height:48px;text-align:center}.bfit-nutrition-shortcut a:focus-visible{outline:3px solid #f9cd80;outline-offset:3px}body:has(#screen .home-cards) .bfit-nutrition-shortcut{display:none}</style></head>');
 index=once(index,'<nav class="navigation"','<aside class="bfit-nutrition-shortcut" aria-label="Nutrition"><a class="action secondary-action" href="../nutrition/full-session-preview.html">Open nutrition</a><p>Start saving workouts on this device before opening the local nutrition test.</p></aside><nav class="navigation"');
 return index;
 }
