@@ -23,7 +23,7 @@ function roundtripMerge(input){
  };
  const base=normalize(input.base),app=normalize(input.app),sheet=normalize(input.sheet);
  if(input.base.baseRevision!==input.base.revision||input.app.baseRevision!==input.base.revision||input.sheet.baseRevision!==input.base.revision||input.app.revision<input.base.revision||input.sheet.revision<input.base.revision)return hold("last shared base mismatch");
- for(const [k,v] of base)if(!app.has(k)||!sheet.has(k))return hold("missing base row; absence is not deletion");
+ for(const [k,v] of base){if(!app.has(k)||!sheet.has(k))return hold("missing base row; absence is not deletion");if(v.state==="deleted"&&(app.get(k).state!=="deleted"||sheet.get(k).state!=="deleted"))return hold("deleted identity cannot be reused");}
  for(const m of [app,sheet])for(const [k,v] of m)if(!base.has(k)&&v.state==="deleted")return hold("unknown tombstone");
  const locks=new Map();
  for(const l of input.locks){
@@ -98,10 +98,11 @@ function roundtripTests(){
  ["individual override protected",()=>resolve({locks:[{id:b.id,reason:"individual-override"}]},[{id:b.id,choice:"sheet"}]).status==="HOLD"],
  ["protected app retained on review",()=>resolve({locks:[{id:b.id,reason:"started"}]},[{id:b.id,choice:"app"}]).appNoop],
  ["past source modification held",()=>run({editableFrom:"2027-01-11"}).conflicts.some(c=>c.reason==="past-prescription")],
- ["new sheet row moved into past held",()=>{const c={...a,id:"fixture-c",prescription:{...p,date:"2026-12-31"}};return run({sheet:state([a,b,c],2)}).conflicts.some(c=>c.id===c.id&&c.reason==="past-prescription")}],
+ ["new sheet row moved into past held",()=>{const c={...a,id:"fixture-c",prescription:{...p,date:"2026-12-31"}};return run({sheet:state([a,b,c],2)}).conflicts.some(c=>c.id==="fixture-c"&&c.reason==="past-prescription")}],
  ["row reorder no new exposures",()=>run({sheet:state([b,a])}).appNoop],
  ["duplicate ID held",()=>run({sheet:state([a,a,b])}).status==="HOLD"],
  ["unknown tombstone held",()=>run({sheet:state([a,b,{id:"fixture-missing",state:"deleted",prescription:null}])}).status==="HOLD"],
+ ["deleted identity cannot be reused",()=>{const dead={id:a.id,state:"deleted",prescription:null};return run({base:state([dead,b]),app:state([dead,b]),sheet:state([a,b],2)}).status==="HOLD"}],
  ["unsupported actual field rejected",()=>run({sheet:state([{...a,actual:4},b])}).status==="HOLD"],
  ["no history write or authority",()=>!run().actualHistoryChanged&&!run().writeAuthorized&&!run().assignmentAuthorized]
  ];return tests.map(([name,f])=>{try{return{name,pass:!!f()}}catch(e){return{name,pass:false,error:String(e)}}});
