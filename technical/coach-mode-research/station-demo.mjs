@@ -46,7 +46,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
  const store=openLivePracticeStore(path,deps);
  try{if(!resume){store.seed(definition,teamMode?[head,station,runnerContext,backup,runnerBackup]:[head,station],team);if(teamMode)store.configureFieldStation(tenant,session,head.actor,field,actor,[field,queue]);if(teamMode)store.configureTimingStation(tenant,session,head.actor,'fixture-heat',runnerContext.actor);if(teamMode)store.setExportGrant(tenant,session,head.actor,{tenant,session,actor:head.actor,active:true,from:definition.date,through:null,athletes:definition.athletes,streams:definition.streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true,replacementBlocks:[...team.plan.groups.flatMap(g=>g.blocks.map(b=>b.id)),...team.plan.shared.map(b=>b.id)]});}store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
  function respond(res,status,body,type='application/json; charset=utf-8'){
-  res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});res.end(type.startsWith('application/json')?JSON.stringify(body):body);
+  res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});res.end(type.startsWith('application/json')?JSON.stringify(body):body);
  }
  const server=createServer(async(req,res)=>{
   const origin='http://127.0.0.1:'+server.address().port;
@@ -120,11 +120,11 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
     const principal=customTimerActor(customField[1],customField[2]),v=store.stationSnapshot(tenant,session,principal),f=v.stations.find(s=>s.kind==='field'),q=v.stations.find(s=>s.kind==='queue');
     if(v.stations.length!==2||f?.id!==customField[1]||!q)deny();
     customFieldScope={principal,field:f.id,queue:q.id,slots:definition.streams.find(s=>s.id===f.id).definition.slots};
-    if(req.method==='GET'&&fieldPage)return respond(res,200,scopedHtml(html.toString('utf8').replace('<h1>Standing broad jump</h1>','<h1>Custom field station</h1>').replace('<main>','<nav><a href="/">Head coach overview</a></nav><main>')),'text/html; charset=utf-8');
+    if(req.method==='GET'&&fieldPage)return respond(res,200,scopedHtml(html.toString('utf8').replace('<h1>Standing broad jump</h1>','<h1>Custom field station</h1>').replace('<main id="coach-main" tabindex="-1">','<nav aria-label="Coaching navigation"><a href="/">Head coach overview</a></nav><main id="coach-main" tabindex="-1">')),'text/html; charset=utf-8');
     if(req.method==='GET'&&fieldApi&&!fieldApi[3])return respond(res,200,fieldView(principal,f.id,q.id));
    }
    if(req.method==='GET'&&route==='/')return respond(res,200,teamMode?scopedHtml(headHtml):html,'text/html; charset=utf-8');
-   if(teamMode&&req.method==='GET'&&['/station','/backup'].includes(route))return respond(res,200,scopedHtml(html.toString('utf8').replace('Standing broad jump','Shot put').replace('<main>','<nav><a href="/">Head coach overview</a></nav><main>')),'text/html; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&['/station','/backup'].includes(route))return respond(res,200,scopedHtml(html.toString('utf8').replace('Standing broad jump','Shot put').replace('<main id="coach-main" tabindex="-1">','<nav aria-label="Coaching navigation"><a href="/">Head coach overview</a></nav><main id="coach-main" tabindex="-1">')),'text/html; charset=utf-8');
    if(teamMode&&req.method==='GET'&&route==='/templates')return respond(res,200,scopedHtml(readFileSync(new URL('./template-demo.html',import.meta.url))),'text/html; charset=utf-8');
    if(teamMode&&req.method==='GET'&&route==='/template-demo-client.mjs')return respond(res,200,readFileSync(new URL('./template-demo-client.mjs',import.meta.url)),'text/javascript; charset=utf-8');
    if(teamMode&&req.method==='GET'&&route==='/api/templates')return respond(res,200,templates.get());
@@ -147,6 +147,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(teamMode&&req.method==='GET'&&route==='/api/inbox')return respond(res,200,store.coachInbox(tenant,session,head.actor));
    if(teamMode&&req.method==='GET'&&route==='/api/attendance')return respond(res,200,store.practiceAttendance(tenant,session,head.actor));
    if(teamMode&&req.method==='GET'&&route==='/api/head')return respond(res,200,headView());
+   if(req.method==='GET'&&route==='/coach-theme.css')return respond(res,200,readFileSync(new URL('./coach-theme.css',import.meta.url)),'text/css; charset=utf-8');
    if(req.method==='GET'&&route==='/field-outbox.mjs')return respond(res,200,readFileSync(new URL('./field-outbox.mjs',import.meta.url)),'text/javascript; charset=utf-8');
    if(teamMode&&req.method==='GET'&&route==='/capture-outbox.mjs')return respond(res,200,readFileSync(new URL('./capture-outbox.mjs',import.meta.url)),'text/javascript; charset=utf-8');
    if(req.method==='GET'&&route==='/practice-sync-client.mjs')return respond(res,200,syncScript,'text/javascript; charset=utf-8');

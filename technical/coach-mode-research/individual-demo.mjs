@@ -12,12 +12,13 @@ async function startIndividualDemo({path,resume=false}){
  const workbook=file=>nativeWorkbookSource(file,{tenant,program:d.program,lineage:d.lineage,actor:coach});
  const document=file=>nativeDocumentSource(file,{tenant,program:d.program,lineage:d.lineage,date:d.date});
  const schedule=()=>store.athleteSchedule(tenant,occurrence,athlete);
- const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
+ const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
  const server=createServer(async(req,res)=>{
   const origin='http://127.0.0.1:'+server.address().port;
   try{
    if(req.headers.host!==origin.slice(7))return send(res,403,{error:'Host denied'});
    if(req.method==='GET'&&['/','/athlete'].includes(req.url))return send(res,200,html,'text/html; charset=utf-8');
+   if(req.method==='GET'&&req.url==='/coach-theme.css')return send(res,200,readFileSync(new URL('./coach-theme.css',import.meta.url)),'text/css; charset=utf-8');
    if(req.method==='GET'&&req.url==='/individual-demo-client.mjs')return send(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&req.url==='/sample.csv')return send(res,200,d.sample,'text/csv; charset=utf-8');
    if(req.method==='GET'&&req.url==='/api/assignment-review')return send(res,200,d.assignmentRequest());

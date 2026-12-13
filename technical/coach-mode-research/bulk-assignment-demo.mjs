@@ -33,13 +33,14 @@ async function startBulkAssignmentDemo({path,resume=false}){
   if(overrides.length)return store.previewAssignmentOverrides(tenant,occurrence,coach,{...baseEnvelope,overrides});
   return {status:'REVIEW_REQUIRED',challenge:createHash('sha256').update(JSON.stringify(['standard',digest,request])).digest('hex'),changes:[],writeAuthorized:false};
  };
- const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
+ const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
  const server=createServer(async(req,res)=>{
   const origin='http://127.0.0.1:'+server.address().port;
   try{
    if(req.headers.host!==origin.slice(7))return send(res,403,{error:'Host denied'});
    const person=people.find(p=>req.url==='/athlete/'+p.slug||req.url==='/api/athlete/'+p.slug||req.url==='/api/athlete/'+p.slug+'/admit'||req.url==='/api/athlete/'+p.slug+'/actual');
    if(req.method==='GET'&&(req.url==='/'||person&&req.url==='/athlete/'+person.slug))return send(res,200,html,'text/html; charset=utf-8');
+   if(req.method==='GET'&&req.url==='/coach-theme.css')return send(res,200,readFileSync(new URL('./coach-theme.css',import.meta.url)),'text/css; charset=utf-8');
    if(req.method==='GET'&&req.url==='/bulk-assignment-client.mjs')return send(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&req.url==='/api/coach')return send(res,200,coachView());
    if(req.method==='GET'&&person&&req.url==='/api/athlete/'+person.slug)return send(res,200,{name:person.name,workout:schedule(person)[0]??null});

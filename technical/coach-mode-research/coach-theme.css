@@ -1,0 +1,46 @@
+/* Shared local Coach/Team research theme. Page-specific geometry remains local. */
+:root {
+ --coach-bg:#f6f8fa; --coach-surface:#fff; --coach-text:#18232b;
+ --coach-muted:#475569; --coach-line:#cbd5e1; --coach-control:#64748b;
+ --coach-action:#14532d; --coach-link:#174d79; --coach-focus:#1d4ed8; --coach-error:#991b1b;
+ --coach-radius:12px; --coach-touch:48px;
+ color-scheme:light dark;font:16px/1.5 system-ui,sans-serif;
+}
+@media(prefers-color-scheme:dark){:root{
+ --coach-bg:#10171e; --coach-surface:#19232d; --coach-text:#f1f5f9;
+ --coach-muted:#b9c8d8; --coach-line:#475569; --coach-control:#94a3b8;
+ --coach-action:#166534; --coach-link:#9cccf6; --coach-focus:#93c5fd; --coach-error:#fca5a5;
+}}
+html{background:var(--coach-bg);color:var(--coach-text)}
+body{padding:clamp(.75rem,3vw,1rem);overflow-wrap:anywhere;line-height:1.5}
+header{padding-bottom:.5rem;border-bottom:1px solid var(--coach-line)}
+header small{color:var(--coach-muted);font-weight:600;font-size:.82rem}
+h1{font-size:1.6rem;line-height:1.22;margin:.4rem 0 .6rem;font-weight:750}
+h2{font-size:1.2rem;line-height:1.35;margin:.25rem 0 .6rem}
+h3{font-size:1.05rem;line-height:1.4;margin:.5rem 0}
+p{margin:.5rem 0 .8rem}
+section{background:var(--coach-surface);border:1px solid var(--coach-line);border-radius:var(--coach-radius);padding:clamp(.75rem,3vw,1rem);min-width:0}
+nav{line-height:1.5}
+a{color:var(--coach-link);text-underline-offset:.18em}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .3rem;box-sizing:border-box}
+button,select,input,textarea{font:inherit;box-sizing:border-box;max-width:100%;color:var(--coach-text);accent-color:var(--coach-action)}
+button,select,input:not([type=checkbox]):not([type=radio]),textarea{min-height:var(--coach-touch);border:1px solid var(--coach-control);border-radius:8px;background:var(--coach-surface);padding:.6rem .75rem}
+button{cursor:pointer;white-space:normal;overflow-wrap:anywhere;margin:.25rem 0}
+button.primary{background:var(--coach-action);color:#fff;border-color:var(--coach-action);font-weight:700;width:100%}
+button:disabled{opacity:.62;cursor:default}
+input[type=checkbox],input[type=radio]{min-height:20px;width:20px;height:20px;vertical-align:middle}
+label{display:block;line-height:1.5}
+label:has(input[type=checkbox]),label:has(input[type=radio]){min-height:44px;padding:.35rem 0;box-sizing:border-box}
+input[type=file]{width:100%;padding:.5rem}
+details{min-width:0}
+summary{cursor:pointer;padding:.65rem 0;min-height:44px;box-sizing:border-box;color:var(--coach-link);font-weight:600}
+:focus-visible{outline:3px solid var(--coach-focus);outline-offset:2px}
+.meta,footer{font-size:.88rem;color:var(--coach-muted);opacity:1}
+.error{color:var(--coach-error);font-weight:600}
+#status{min-height:1.5em}
+.entry,.block,td,th{border-color:var(--coach-line)}
+.clock,.athlete{font-variant-numeric:tabular-nums}
+.skip-link{position:absolute;top:0;left:0;transform:translateY(-150%);background:var(--coach-surface);padding:.75rem;z-index:10}
+.skip-link:focus{transform:none}
+[hidden]{display:none!important}
+@media(max-width:360px){.row{gap:.35rem}.row button{min-width:0}table{font-size:.875rem}td,th{padding:.25rem}}
