@@ -1,0 +1,67 @@
+// Native disposable generated-manifest test; no fixed manifest resolver or live data.
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+import {openAttemptStore} from './semantic-attempt-store.mjs';
+import {typedDose} from './typed-plan-interchange.mjs';
+import {groupedDose} from './grouped-plan-interchange.mjs';
+import {modalityManifest} from './modality-manifest-preview.mjs';
+import {multimodalManifest} from './multimodal-ledger-preview.mjs';
+import {sidedManifest,sidedLedgerPreview} from './sided-execution-preview.mjs';
+import {workoutLedgerPreview} from './workout-ledger-preview.mjs';
+import {actualCorrectionPreview} from './actual-correction-preview.mjs';
+const deps={typedDose,groupedDose,modalityManifest,multimodalManifest,sidedManifest,sidedLedgerPreview,workoutLedgerPreview,actualCorrectionPreview};
+const actor='fixture-athlete',key='fixture-old',scope={tenant:'fixture-org',subject:actor,program:'fixture-plan',assignment:'fixture-assignment',block:'fixture-lift',revision:1,attempt:key};
+const ctx={date:'2027-01-04',session:'fixture-am',order:1,role:'main'};
+function lift(s=scope,dose=[6,8]){
+ const manifestInput={mode:'typed-or-sprint',input:{scope:{...s},prescription:{...ctx,exercise:'Split squat',kind:'sets-reps',sets:[2,2],dose,sideBasis:'per-leg',load:null,notes:''},setCount:2,betweenSetsSeconds:60}};
+ const base=multimodalManifest(manifestInput,deps);
+ return {manifestInput,policies:base.steps.filter(x=>x.kind==='work').map(x=>({step:x.key,order:['left','right'],betweenSidesSeconds:15}))};
+}
+const initial=lift(),m=sidedManifest(initial,deps),steps=m.steps;
+const dir=mkdtempSync(join(tmpdir(),'bfit-generated-')),path=join(dir,'db.sqlite');
+let store=openAttemptStore(path,deps),n=0;
+const check=(name,fn)=>{fn();n++;console.log('PASS '+name);};
+const event=(id,step,action,result=null)=>({id:'fixture-'+id,step,action,result});
+const req=(id,base,kind,events)=>({id:'fixture-'+id,base,kind,events});
+const reps=amount=>({kind:'reps',amount,sideBasis:'per-leg',load:null});
+const send=(r,fault=false)=>store.submit(key,actor,r,fault);
+const read=()=>store.snapshot(key,actor);
+try{
+ check('generated two-set unilateral manifest',()=>{assert.equal(m.status,'REVIEW_REQUIRED');assert.deepEqual(steps.filter(s=>s.kind==='work').map(s=>s.side),['left','right','left','right']);assert.deepEqual(steps.filter(s=>s.kind==='rest').map(s=>s.seconds),[15,60,15]);});
+ check('missing explicit side policy held at seed',()=>assert.throws(()=>store.seed(key,{...initial,policies:[]})));
+ check('attempt key must match manifest scope',()=>assert.throws(()=>store.seed('fixture-wrong',initial)));
+ store.seed(key,initial);
+ check('duplicate seed cannot replace accepted attempt',()=>assert.throws(()=>store.seed(key,lift(scope,[9,10]))));
+ const r1=req('r1',0,'work',[event('start',steps[0].key,'start')]);
+ check('generated work start persisted',()=>{assert.equal(send(r1).revision,1);assert.equal(read().cursor.state,'started');});
+ store.close();store=openAttemptStore(path,deps);
+ check('reopen started attempt and retry',()=>{assert.equal(read().cursor.step,steps[0].key);assert.equal(send(r1).retry,true);});
+ const revised=lift({...scope,revision:2,attempt:'fixture-new'},[9,10]),m2=sidedManifest(revised,deps);
+ check('new revision has distinct generated step keys',()=>assert.notEqual(m2.steps[0].key,steps[0].key));
+ store.seed('fixture-new',revised);
+ check('new revision does not replace started old attempt',()=>{assert.equal(read().cursor.step,steps[0].key);assert.equal(store.snapshot('fixture-new',actor).cursor.step,m2.steps[0].key);});
+ check('new revision step cannot write old attempt',()=>assert.throws(()=>send(req('foreign',1,'work',[event('foreign',m2.steps[0].key,'complete',reps(9))]))));
+ const r2=req('r2',1,'work',[event('complete',steps[0].key,'complete',reps(7))]);
+ check('old attempt accepts original step after revision',()=>{assert.equal(send(r2).revision,2);assert.equal(read().effective[0].originalResult.amount,7);});
+ const correction=req('r3',2,'correction',[{id:'fixture-correct',step:steps[0].key,previous:'fixture-complete',reason:'entry-error',result:reps(8)}]);
+ check('correction transaction preserves old result',()=>{assert.equal(send(correction).revision,3);assert.equal(read().effective[0].effectiveResult.amount,8);assert.equal(read().effective[0].originalResult.amount,7);});
+ const rest=req('r4',3,'work',[event('rest-start',steps[1].key,'start'),event('rest-done',steps[1].key,'complete',{seconds:17}),event('right-start',steps[2].key,'start'),event('right-done',steps[2].key,'complete',reps(5))]);
+ check('separate recovery and right-side results persisted',()=>{assert.equal(send(rest).revision,4);assert.equal(read().effective[1].effectiveResult.seconds,17);assert.equal(read().effective[2].effectiveResult.amount,5);});
+ check('future revision still unstarted',()=>assert.equal(store.snapshot('fixture-new',actor).cursor.state,'ready'));
+ const sprintInput={manifestInput:{mode:'typed-or-sprint',input:{scope:{...scope,attempt:'fixture-fly',block:'fixture-speed'},prescription:{...ctx,kind:'nested-fly',dose:{outer:1,inner:2,timedMetres:20,statedAccelerationMetres:30,runInBasis:'per-repetition',runOutMetres:10,betweenRepsSeconds:90,betweenGroupsSeconds:null}},setCount:null,betweenSetsSeconds:null}},policies:[]};
+ const sm=sidedManifest(sprintInput,deps);
+ check('generated fly geometry retained',()=>{assert.equal(sm.steps[0].dose.runInMetres,30);assert.equal(sm.steps[0].dose.segmentMetres,20);assert.equal(sm.steps[0].dose.runOutMetres,10);});
+ store.seed('fixture-fly',sprintInput);
+ const sprint={kind:'sprint',segmentMetres:20,elapsedMilliseconds:2100,measurementScope:'timed-zone-only',runInMetres:null,runOutMetres:null};
+ const sf=req('fly-submit',0,'work',[event('fly-start',sm.steps[0].key,'start'),event('fly-complete',sm.steps[0].key,'complete',sprint)]);
+ check('generated sprint rejects wrong measured zone',()=>assert.throws(()=>store.submit('fixture-fly',actor,{...sf,events:[sf.events[0],{...sf.events[1],result:{...sprint,measurementScope:'prescribed-segment'}}]})));
+ check('generated sprint persists measured result',()=>{assert.equal(store.submit('fixture-fly',actor,sf).revision,1);assert.deepEqual(store.snapshot('fixture-fly',actor).effective[0].effectiveResult,sprint);});
+ check('independent second connection rejects stale writer',()=>{const peer=openAttemptStore(path,deps);try{assert.throws(()=>peer.submit(key,actor,req('stale',3,'work',[event('stale',steps[3].key,'skip')])));}finally{peer.close();}});
+ check('invalid later event rolls back entire batch',()=>{assert.throws(()=>send(req('invalid',4,'work',[event('skip-rest',steps[3].key,'skip'),event('out-of-order',steps[6].key,'start')])));assert.equal(read().revision,4);assert.equal(read().cursor.step,steps[3].key);});
+ store.close();store=openAttemptStore(path,deps);
+ check('reopen preserves both generated attempts and correction',()=>{assert.equal(read().effective[0].effectiveResult.amount,8);assert.equal(store.snapshot('fixture-fly',actor).effective[0].effectiveResult.elapsedMilliseconds,2100);assert.equal(store.snapshot('fixture-new',actor).revision,0);});
+ check('retirement blocks old receipt without touching other attempt',()=>{store.retire(key);assert.throws(()=>send(r1));assert.equal(store.snapshot('fixture-new',actor).revision,0);});
+ console.log(n+'/'+n+' native generated-manifest assertions passed');
+}finally{store.close();rmSync(dir,{recursive:true,force:true});}
