@@ -1362,6 +1362,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         packet.update(follow={k:follow[k] for k in ("sourceRevision","label")},diaryIntent=dict(operation="mixed-workout-receipt" if workout else "mixed-family-receipt" if family else "mixed-diary-receipt",account=account,request=str(uuid4()),baseRevision=base,baseDigest=follow["baseDigest"],sourceDigest=follow["sourceDigest"],nextDigest=follow["nextDigest"]))
     if follow and workout:
         packet["pullSession"]=str(uuid4())
+        packet["primaryPullSession"]=str(uuid4())
         # Load only the unchanged manifest-pinned advanced runtime. Verify the
         # Git blobs again in this same disposable account job before import.
         manifest_bytes=(ROOT.parent/"backend/advanced-workout-runtime-manifest.json").read_bytes()
@@ -1380,7 +1381,8 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         packet["offlineDigest"]=p["peerDiary"]["offlineDigest"]
         packet["primaryOfflineDigest"]=p["primaryOfflineDigest"]
         with db.transaction():
-            db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(packet["pullSession"],SUBJECT))
+            for pull_sid in (packet["pullSession"],packet["primaryPullSession"]):
+                db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(pull_sid,SUBJECT))
     try:
         with db.transaction():
             for k,name in names.items():
@@ -1411,7 +1413,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
                 assert b"BFIT_JOURNAL_CONFLICT_REVIEW_PASS;" in result.stdout
                 assert result.stdout.count(b"BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;")==4
                 assert b"BFIT_ACCOUNT_TWO_DISK_REVIEW_PASS;" in result.stdout
-                print("BFIT_ACCOUNT_TWO_DISK_REVIEW_PASS; both original disk profiles, both reconnect orders, exact local records retained against current account; no automatic merge")
+                print("BFIT_ACCOUNT_TWO_DISK_REVIEW_PASS; both original disk profiles, distinct authenticated sessions and independent revocation, both reconnect orders, exact local records retained against current account; no automatic merge")
                 print("BFIT_JOURNAL_CONFLICT_REVIEW_PASS; synthetic stale pending intent, actual account readback, explicit discard after newer history, no write")
                 print("BFIT_JOURNAL_EXPORT_BROWSER_PASS; explicit verified journal-only JSON download, exact eight-command history, no write or credentials")
                 print("BFIT_JOURNAL_SESSION_LIFECYCLE_PASS; reviewed partial close and independent second-session start, original measured result retained")

@@ -476,12 +476,12 @@ if(packet.mixedInitialOnly===true){
    const peer=await createSignin(flow,code,peerAuth)({code,flowRef:flow.state,browserProof:flow.cookie.split(";")[0].split("=")[1]});
    assert(peer);
    const cookie=peer.cookie.split(";")[0],peerRef=await sha(cookie.split("=")[1]);assert.notEqual(peerRef,ref);
-   const reader=createCustomerRuntime({...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true,
+   const makeReader=(session,authorization)=>createCustomerRuntime({...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true,
     allowTrainingConfirmation:true,allowDiaryPull:true,allowFamilyPull:true,allowTrainingWrites:false,
     reviewNative:async(who,body)=>reviewCustomerNativeSource({subject:who,snapshot:strict(body),reviewNative:createRequestSnapshotReview(packet.serverTime).reviewNative}),
-    readMixedOrigin:async r=>r.subject===claims.sub&&r.session===peerClaims.session_id&&r.account===account?packet.initialIntent:null,
+    readMixedOrigin:async r=>r.subject===claims.sub&&r.session===session&&r.account===account?packet.initialIntent:null,
     fetcher:async(url,opts)=>{
-     assert.equal(url,claims.iss+"/user");assert.equal(opts.headers.authorization,peerAuth);
+     assert.equal(url,claims.iss+"/user");assert.equal(opts.headers.authorization,authorization);
      return Response.json({id:claims.sub,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"});
     },
     allowWorkoutPull:true,
@@ -498,8 +498,10 @@ if(packet.mixedInitialOnly===true){
      const replay=transition(before,subject,before.revision,{type:"diary",action:{type:"add",entry}});
      return JSON.stringify(replay)===next?entry:null;
     }});
-   const post=body=>reader(new Request(origin+"/bfit/api/customer-service",{method:"POST",body,
-    headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie}}));
+   const reader=makeReader(peerClaims.session_id,peerAuth);
+   const postTo=(runtime,sessionCookie,body)=>runtime(new Request(origin+"/bfit/api/customer-service",{method:"POST",body,
+    headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie:sessionCookie}}));
+   const post=body=>postTo(reader,cookie,body);
    const firstFood=snapshot.events.find(e=>e.body.domain==="customer-mixed-diary-addition-v1").body;
    const request={operation:"mixed-diary-pull",account,beforeDigest:firstFood.oldBlobDigest,explicitNutrition:true};
    const issuePull=payload=>JSON.stringify({operation:"confirm-training",payload});
@@ -586,14 +588,34 @@ if(packet.mixedInitialOnly===true){
    // in the source stage now reopen against the actual verified account.
    // Both are ahead of or divergent from the eligible next diary event.
    // No upload, overwrite or automatic merge may be inferred from this hold.
+   // Give the primary disk a separate fresh established sign-in. Keep the
+   // peer's existing session, and bind each runtime to its own credential.
+   const primaryNow=Math.floor(Date.now()/1000);
+   const primaryClaims={...claims,session_id:packet.primaryPullSession,iat:primaryNow-1,exp:primaryNow+240};
+   assert(primaryClaims.session_id&&new Set([primaryClaims.session_id,peerClaims.session_id,claims.session_id]).size===3);
+   const primaryAuth="Bearer "+enc({alg:"ES256"})+"."+enc(primaryClaims)+".fictional";
+   const primaryFlow=await flows.begin({explicit:true,kind:"established-sign-in"}),primaryCode=crypto.randomUUID();
+   const primarySigned=await createSignin(primaryFlow,primaryCode,primaryAuth)({code:primaryCode,flowRef:primaryFlow.state,browserProof:primaryFlow.cookie.split(";")[0].split("=")[1]});
+   assert(primarySigned);
+   const primaryCookie=primarySigned.cookie.split(";")[0],primaryRef=await sha(primaryCookie.split("=")[1]);
+   assert(new Set([primaryRef,peerRef,ref]).size===3);
+   const primaryReader=makeReader(primaryClaims.session_id,primaryAuth);
+   const diskReaders={primary:{runtime:primaryReader,cookie:primaryCookie},peer:{runtime:reader,cookie}};
+   // Verify distinct live bindings directly, not merely two UI labels.
+   assert.equal((await vault.binding(primaryRef)).account,account);
+   assert.equal((await vault.binding(peerRef)).account,account);
+   assert.equal((await scopeRequest(primaryReader,primaryCookie)).status,200);
+   assert.equal((await scopeRequest(reader,cookie)).status,200);
    for(const order of [["primary","peer"],["peer","primary"]]){
     for(const device of order){
      const beforeDigest=device==="primary"?packet.primaryOfflineDigest:packet.offlineDigest;
      assert(/^[a-f0-9]{64}$/.test(beforeDigest));
+     const selected=diskReaders[device];
+     bridgeScope=()=>scopeRequest(selected.runtime,selected.cookie);
      bridgeExpected=issuePull({...request,beforeDigest});
      bridgeForward=async body=>{
       bridgeExpected=null;
-      const reply=await post(body);assert.equal(reply.status,409);
+      const reply=await postTo(selected.runtime,selected.cookie,body);assert.equal(reply.status,409);
       return reply;
      };
      await runBrowser({phase:"mixed-readback",device,pull:true,conflict:true,diskReview:true});
@@ -601,8 +623,12 @@ if(packet.mixedInitialOnly===true){
    }
    assert.equal(bridgeCalls,beforePull+18);
    assert(!lanes.slice(mark).includes("writer")&&lanes.slice(mark).includes("history"));
-   console.log("BFIT_ACCOUNT_TWO_DISK_REVIEW_PASS; same independently edited disk profiles, both account reconnect orders, exact local records retained, ineligible diary append held");
+   assert(await vault.revoke(primaryRef));
+   assert.equal((await scopeRequest(primaryReader,primaryCookie)).status,503);
+   assert.equal((await scopeRequest(reader,cookie)).status,200);
    assert(await vault.revoke(peerRef));
+   assert.equal((await scopeRequest(reader,cookie)).status,503);
+   console.log("BFIT_ACCOUNT_TWO_DISK_REVIEW_PASS; same independently edited disk profiles, distinct authenticated sessions, both account reconnect orders, exact local records retained, ineligible diary append held, independent revocation");
   }
  }finally{
   bridgeExpected=null;bridgeForward=null;bridgeScope=null;
