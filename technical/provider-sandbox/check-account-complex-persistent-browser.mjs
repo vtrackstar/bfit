@@ -89,8 +89,9 @@ try{
   if(first.status!=="held"||writes!==1||!(await discover())||(await store.read()).package.entries.length!==2)throw Error("lost receipt did not preserve index");
   const last=await syncComplexPackage({store,transport,confirmed:true});
   if(last.status!=="synced"||writes!==2||await discover()!==null||(await store.read()).package!==null)throw Error("sync cleanup failed");
-  const next=await transport.read(date);
-  await act("prepare",{report:next,sessionIds:next.day.workout.sessions.map(s=>s.id),packageId:"fixture-next",binding:{...binding,baseVersion:next.version,packageId:"fixture-next"}});
+  // The just-recorded day is correctly no longer eligible for a fresh
+  // download. Use a separate synthetic pristine report for discard testing.
+  await act("prepare",{report,sessionIds:report.day.workout.sessions.map(s=>s.id),packageId:"fixture-next",binding:{...binding,packageId:"fixture-next"}});
   await act("discard-empty",{confirmed:true});
   if(await discover()!==null||(await store.read()).package!==null)throw Error("empty discard cleanup failed");
   await act("prepare",{report,sessionIds:report.day.workout.sessions.map(s=>s.id),packageId:binding.packageId,binding});
