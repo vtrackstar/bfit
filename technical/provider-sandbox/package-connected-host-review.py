@@ -48,6 +48,18 @@ def package(source,out):
     assert replaced==["bfit/app/app/account.html"]
     assert assets["bfit/app/install-worker.js"]==guest["install-worker.js"]
     assert b"data-connected-training" in assets[replaced[0]]
+    # Hosted review overlay only: do not activate the sealed guest form.
+    account=assets[replaced[0]]
+    auth=Path("technical/provider-sandbox/restricted-account-auth-section.html").read_bytes()
+    marker=b'<section data-connected-training aria-labelledby="account-review-title">'
+    assert account.count(marker)==1 and b'<form id="auth" hidden inert>' in account
+    account=account.replace(marker,auth+b'<section data-connected-training hidden inert aria-labelledby="account-review-title">')
+    assets[replaced[0]]=account
+    for name in ("restricted-account-auth-entry.mjs","connected-account-client.mjs"):
+        path="technical/provider-sandbox/"+name
+        assert path not in assets
+        assets[path]=Path(path).read_bytes()
+
     worker=Path("technical/provider-sandbox/customer-host-proxy.mjs").read_bytes()
     assert b'BFIT_CONNECTED_PROXY!=="enabled"' in worker
     # No .jsonc, deployment command or public origin settings are emitted.

@@ -1,0 +1,18 @@
+<section data-restricted-auth aria-labelledby="restricted-auth-heading">
+<h2 id="restricted-auth-heading">Restricted account sign-in</h2>
+<p>For the approved disposable test account only. Do not use personal or client records here.</p>
+<p data-auth-status role="status" aria-live="polite">Checking account…</p>
+<form data-auth-form hidden inert>
+<label for="restricted-email">Approved test email</label><input id="restricted-email" type="email" autocomplete="email" maxlength="254" required>
+<button type="submit">Send sign-in link</button></form>
+<section data-auth-session hidden inert>
+<p data-auth-sync></p>
+<fieldset><legend>Training synchronization settings</legend>
+<p>Changing a setting does not send records from this device. Record transfers are separately reviewed.</p>
+<label><input type="checkbox" data-auth-consent> I confirm this account settings change.</label>
+<button type="button" data-auth-operation="enable-sync" disabled>Enable synchronization</button>
+<button type="button" data-auth-operation="pause" disabled>Pause account</button>
+<button type="button" data-auth-operation="resume" disabled>Resume account</button></fieldset>
+<button type="button" data-auth-logout>Sign out</button></section>
+<button type="button" data-auth-refresh>Check account status</button>
+</section><script type="module" src="/technical/provider-sandbox/restricted-account-auth-entry.mjs"></script>

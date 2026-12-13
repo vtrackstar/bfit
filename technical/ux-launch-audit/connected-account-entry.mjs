@@ -52,6 +52,7 @@ function clear(){
  message.textContent="";results.replaceChildren();deviceReview=null;cancelButton.hidden=true;
 }
 addEventListener("pagehide",clear);
+addEventListener("bfit-restricted-account-changed",clear);
 addEventListener("offline",()=>{
  if(!busy&&results.querySelector("[data-queue-journal]")){
   results.querySelectorAll("button:not([data-queue-journal])").forEach(b=>b.disabled=true);
