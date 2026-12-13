@@ -36,16 +36,16 @@ def exercise(db,account,subject,session):
         def reply(v):
             proc.stdin.write(json.dumps(v,separators=(",",":"))+"\n");proc.stdin.flush()
         reply(dict(root=str(root),account=account,subject=subject,session=session))
-        current=None;tx=None;done=None;queries=0
+        current=None;tx=None;done=None;queries=0;failures=[];last_kind=None;last_lane=None
         try:
             for line in proc.stdout:
                 request=json.loads(line)
                 if request.get("kind")=="done":done=request;break
-                ident=request["id"];kind=request["kind"];rows=[]
+                ident=request["id"];kind=request["kind"];rows=[];last_kind=kind
                 try:
                     if kind=="open":
                         assert current is None and tx is None and request["lane"] in LANES
-                        current=LANES[request["lane"]]
+                        current=LANES[request["lane"]];last_lane=request["lane"]
                     elif kind=="close":
                         assert current is not None and tx is None
                         current=None
@@ -57,6 +57,10 @@ def exercise(db,account,subject,session):
                         if statement=="BEGIN":
                             assert tx is None
                             tx=db.transaction();tx.__enter__()
+                            # A new physical lane starts with no request-local
+                            # GUCs; reproduce that boundary in the savepoint adapter.
+                            for setting in ("request.jwt.claims","bfit.training_subject","bfit.training_account","bfit.enrollment_subject","bfit.deletion_job_account","bfit.deletion_job_subject","bfit.deletion_worker_job","bfit.restricted_trial_approval"):
+                                db.execute("SELECT set_config(%s,'',true)",(setting,))
                             db.execute(sql.SQL("SET SESSION AUTHORIZATION {}").format(sql.Identifier(current)))
                         elif statement in ("COMMIT","ROLLBACK"):
                             assert tx is not None
@@ -80,11 +84,18 @@ def exercise(db,account,subject,session):
                             if cursor.description:rows=cursor.fetchall()
                     else:raise AssertionError("unexpected fixture request")
                     reply(dict(id=ident,ok=True,rows=rows))
-                except Exception:
+                except Exception as exc:
+                    failures.append((queries,last_lane,kind,type(exc).__name__,getattr(exc,"sqlstate",None)))
                     reply(dict(id=ident,ok=False,rows=[]))
             proc.stdin.close()
             code=proc.wait(timeout=20)
-            assert code==0 and done is not None and done["marker"]=="BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS", "exact runtime control rehearsal failed"
+            err=proc.stderr.read()
+            if code!=0 or done is None:
+                # No raw exception text, SQL, parameters or credentials in logs.
+                locations=re.findall(r"check-sealed-restricted-runtime-sql[.]mjs:(\d+):(\d+)",err)
+                categories=re.findall(r"\b(?:AssertionError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND|SyntaxError|RangeError)\b",err)
+                raise AssertionError(("sealed runtime fixture",code,locations[:4],categories[:4],queries,last_lane,last_kind,failures[:8]))
+            assert done["marker"]=="BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS"
             assert current is None and tx is None
             actual=one(db,"SELECT jsonb_build_array(i.revision,c.revision,c.epoch) AS result FROM bfit_account.identity i JOIN bfit_training_candidate.consent c USING(account_id) WHERE account_id=%s",(account,))
             assert actual==[v+3 for v in initial]==[done["identityRevision"],done["consentRevision"],done["epoch"]]
