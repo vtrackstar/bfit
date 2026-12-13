@@ -12,6 +12,14 @@ export function beginnerHomeShell(shell){
 shell=once(shell,"Find your starting point, build your routine and make progress at your own pace.","Choose workouts, log meals and habits, and track your progress at your own pace. No account needed to start.");
 shell=once(shell,'q.append(el("p","Opens the Training Hub. You can also explore training or learn right here."));','q.append(el("p","Opens the Training Hub."));action(q,"Browse workouts in BFit",()=>navigate("Train"),true);');
 shell=once(shell,'const progress=homeCard("My progress",','const nutrition=homeCard("Nutrition","Log food and habits. Start saving workouts on this device first.");external(nutrition,"Open nutrition","../nutrition/full-session-preview.html");\n const progress=homeCard("My progress",');
+shell=once(shell,"I'll help you find training that fits your goals, experience and schedule.","Find training that fits your goals and schedule.");
+shell=once(shell,"Choose what you want to work on when you're ready.","Choose your next workout.");
+shell=once(shell,"Look back at the training you've saved and see how far you've come.","Review your saved training.");
+shell=once(shell,"Learn how to keep track of your training as you get started.","Track your training as you go.");
+shell=once(shell,"Find workouts and routines that fit your goals.","Browse workouts and routines.");
+shell=once(shell,"Understand what you're doing and why.","Explore fitness guides.");
+shell=once(shell,"The free training guides and interactive routines are available now. I'm working on bringing purchased programs and individual coaching into the app.","Free guides and routines are available. Paid programs and coaching aren't in the app yet.");
+shell=once(shell,"For now, explore programs and coaching options on the BFit services site. Purchases and delivery are separate from this app.","Purchases and delivery are separate from BFit App.");
 shell=once(shell,'const paid=homeCard(','const install=el("a","Install BFit or prepare for offline training");install.href="../install/download.html";install.className="home-feature action home-secondary";group.append(install);\n const paid=homeCard(');
 shell=once(shell,'help.append(steps,','help.append(el("p","Coming from Twitch, Discord or another social app? For installation, open BFit in Safari on iPhone or Chrome on Android."),steps,');
 return shell;
