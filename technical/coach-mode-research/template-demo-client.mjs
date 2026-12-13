@@ -14,6 +14,7 @@ async function load(){busy=true;try{data=await get('/api/templates');status('Up 
 async function choose(t){if(busy||pending)return;busy=true;try{selected=await get('/api/template?id='+encodeURIComponent(t.template)+'&version='+t.version);review=null;selection=null;stagedStations=[];draftForm=null;status('Template selected.');}catch{status('Template unavailable.',true);}finally{busy=false;render();}}
 function render(){
  $('retry').hidden=!pending;$('retry').disabled=busy;const root=$('main');root.replaceChildren();if(!data)return;
+ add(root,'p','Save a reusable practice, select its athletes and date, then review before creating.');
  const save=section(root,'Save original practice');const label=field(save,'Template name','template-name','text');label.maxLength=120;
  add(save,'p','Saves the original planned activities and station setup, not attendance, results or temporary changes.');
  button(save,'Save as new template',()=>{if(!label.value.trim()){status('Enter a template name.',true);return;}action('/api/template-save',{template:'fixture-template-'+crypto.randomUUID(),baseVersion:0,label:label.value.trim()},async()=>{data=await get('/api/templates');},'Template saved.');},false,true);
@@ -24,8 +25,15 @@ function render(){
   const s=section(root,'Create from '+selected.label+' · v'+selected.version);
   if(!review){
    const date=field(s,'New practice date','practice-date','date','2027-02-08');
-   add(s,'p','Choose the athletes attending the new practice.');
+   add(s,'p','Step 1: Choose a date and attending athletes. Step 2: Optional changes. Step 3: Review and create.');
+   const rosterSummary=add(s,'p','');rosterSummary.id='roster-summary';rosterSummary.setAttribute('role','status');
+   const quick=add(s,'div','');
    const choices=data.roster.map(r=>({r,check:check(s,r.name+' — '+(r.group==='fixture-throws'?'Throws':'Runners'))}));
+   const updateRoster=()=>{const count=choices.filter(x=>x.check.checked).length;rosterSummary.textContent=count+' of '+choices.length+' athletes selected';};
+   for(const x of choices)x.check.addEventListener('change',updateRoster);
+   button(quick,'Select all athletes',()=>{for(const x of choices)x.check.checked=true;updateRoster();});
+   for(const g of selected.body.groups)button(quick,'Select '+g.label,()=>{for(const x of choices)if(x.r.group===g.id)x.check.checked=true;updateRoster();});
+   button(quick,'Clear athlete selection',()=>{for(const x of choices)x.check.checked=false;updateRoster();});
    const groupDetails=add(s,'details','');add(groupDetails,'summary','Change practice group for an athlete');
    add(groupDetails,'p','Optional: each attending athlete belongs to exactly one rotation group in this practice. Saved template groups remain unchanged.');
    const groupFields=choices.map(({r})=>{const l=add(groupDetails,'label',r.name+' practice group'),v=add(groupDetails,'select','');v.id='group-for-'+r.id;l.htmlFor=v.id;for(const g of selected.body.groups){const o=add(v,'option',g.label);o.value=g.id;}v.value=r.group;v.disabled=busy||!!pending;return {r,v};});
@@ -40,7 +48,7 @@ function render(){
    const groupName=field(groupLib,'New saved group name','practice-group-name','text');groupName.maxLength=80;
    const parent=add(groupLib,'select','');parent.id='practice-group-parent';const parentLabel=add(groupLib,'label','Saved parent group (optional)');parentLabel.htmlFor=parent.id;groupLib.insertBefore(parentLabel,parent);opt(parent,'No parent','');for(const g of visible.filter(g=>g.parent===null))opt(parent,g.label,g.id);
    for(const x of [groupSelect,destination,parent])x.disabled=busy||!!pending;
-   button(groupLib,'Add saved group to practice',()=>{const g=visible.find(g=>g.id===groupSelect.value);if(!g){status('Choose a saved group.',true);return;}for(const item of choices)if(g.members.includes(item.r.id))item.check.checked=true;if(destination.value)for(const item of groupFields)if(g.members.includes(item.r.id))item.v.value=destination.value;status('Saved group added. Review individual rotation choices.');},!visible.length);
+   button(groupLib,'Add saved group to practice',()=>{const g=visible.find(g=>g.id===groupSelect.value);if(!g){status('Choose a saved group.',true);return;}for(const item of choices)if(g.members.includes(item.r.id))item.check.checked=true;if(destination.value)for(const item of groupFields)if(g.members.includes(item.r.id))item.v.value=destination.value;updateRoster();status('Saved group added. Review individual rotation choices.');},!visible.length);
    const command=(kind,group)=>{draftForm=rememberForm();action('/api/practice-group-save',{id:'fixture-group-'+crypto.randomUUID(),base:saved.revision,rosterChallenge:saved.rosterChallenge,kind,group},async x=>{data={...data,savedGroups:x};},kind==='archive'?'Saved group archived.':'Training group saved.');};
    const members=()=>choices.filter(x=>x.check.checked).map(x=>x.r.id);
    function validMembers(){const ids=members();if(!ids.length||ids.some(id=>!saved.eligible.includes(id))){status('Select only athletes authorized in this practice to save a group.',true);return null;}return ids;}
@@ -136,16 +144,19 @@ function render(){
    const formControls=()=>[...s.querySelectorAll('input,select')];
    const rememberForm=()=>({controls:formControls().map(x=>({value:x.value,checked:x.checked})),details:[...s.querySelectorAll('details')].map(x=>x.open)});
    if(draftForm){const controls=formControls();if(controls.length===draftForm.controls.length){controls.forEach((x,i)=>{const v=draftForm.controls[i].value;if(x.tagName!=='SELECT'||[...x.options].some(o=>o.value===v))x.value=v;if(x.type==='checkbox')x.checked=draftForm.controls[i].checked;});for(const x of controls)if(x.onchange)x.onchange();[...s.querySelectorAll('details')].forEach((x,i)=>x.open=!!draftForm.details[i]);}}
+   updateRoster();
    button(s,'Review new practice',()=>{
     const athletes=choices.filter(x=>x.check.checked).map(x=>x.r.id),adjustments=fields.filter(x=>x.input.value.trim()&&x.input.value.trim()!==x.b.label).map(x=>({block:x.b.id,label:x.input.value.trim()}));
     if(!date.value||!athletes.length){status('Choose a date and athletes.',true);return;}
     let stationEdits;try{stationEdits=[...stationFields,...sequenceFields].map(f=>f()).filter(Boolean);}catch{status('Enter valid timing distances, implement masses and attempt counts.',true);return;}
     try{const last=readStation();stationEdits.push(...stagedStations,...(last?[last]:[]));if(stationEdits.length>30||stagedStations.length+(last?1:0)>8)throw Error('Use no more than eight new stations per review.');}catch(e){status(e.message,true);return;}
     const groupAssignments=groupFields.filter(x=>athletes.includes(x.r.id)).map(({r,v})=>({athlete:r.id,group:v.value}));
+    const missing=selected.body.groups.filter(g=>!groupAssignments.some(x=>x.group===g.id));if(missing.length){status('Select or move at least one athlete to each rotation group: '+missing.map(g=>g.label).join(', ')+'.',true);return;}
     const payload={template:selected.template,version:selected.version,date:date.value,athletes,adjustments,assistants:assistants.checked,stationEdits,groupAssignments};
     draftForm=rememberForm();action('/api/template-preview',payload,x=>{review=x;selection=payload;},'Preview ready.');
    },false,true);
   }else{
+   add(s,'p','Step 3: Review this new practice before saving.');
    add(s,'p',review.date+' · '+review.summary.athletes+' athletes · '+review.summary.stations+' stations');
    for(const g of review.groups){add(s,'h3',g.label+' — '+g.athletes.join(', '));add(s,'p',g.activities.join(' → '));}
    add(s,'p','Whole team: '+review.shared.join(' → '));

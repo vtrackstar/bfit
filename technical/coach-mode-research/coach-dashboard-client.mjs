@@ -36,8 +36,10 @@ function render(){
  for(const id of (mode==='group'?groupOptions.map(g=>g[0]):ids)){const o=add(sel,'option',mode==='group'?groupOptions.find(g=>g[0]===id)[1]:name(id));o.value=id;}sel.value=mode==='group'?group:athlete;
  sel.onchange=()=>{if(mode==='group')group=sel.value;else athlete=sel.value;chosen=[];report=null;render();};
  }
- for(const p of data.analytics.filter(eligible)){
-  const l=add(s,'label',''),c=add(l,'input','');c.type='checkbox';c.checked=chosen.includes(p.session);c.disabled=busy;l.append(document.createTextNode(' '+p.date));c.onchange=()=>{chosen=c.checked?[...chosen,p.session]:chosen.filter(x=>x!==p.session);report=null;render();};
+ const available=data.analytics.filter(eligible);add(s,'p',mode!=='team'&&!(mode==='group'?group:athlete)?'Choose '+(mode==='group'?'a training group':'an athlete')+' to see eligible practices.':available.length?chosen.length+' of '+available.length+' eligible practices selected (maximum 30).':'No approved practices are available for this selection.');
+ if(available.length){const selectAll=add(s,'button','Select up to 30 eligible practices');selectAll.type='button';selectAll.disabled=busy;selectAll.onclick=()=>{chosen=available.slice(0,30).map(p=>p.session);report=null;render();};const clear=add(s,'button','Clear practice selection');clear.type='button';clear.disabled=busy||!chosen.length;clear.onclick=()=>{chosen=[];report=null;render();};}
+ for(const p of available){
+  const l=add(s,'label',''),c=add(l,'input','');c.type='checkbox';c.checked=chosen.includes(p.session);c.disabled=busy||chosen.length>=30&&!c.checked;l.append(document.createTextNode(' '+p.date));c.onchange=()=>{chosen=c.checked?[...chosen,p.session]:chosen.filter(x=>x!==p.session);report=null;render();};
  }
  const go=add(s,'button','Analyze selected practices');go.disabled=busy||mode!=='team'&&!(mode==='group'?group:athlete)||!chosen.length||chosen.length>30;go.onclick=analyze;
  if(data.presets?.length){add(s,'h3','Saved analyses');for(const p of data.presets){const row=add(s,'div','');const use=add(row,'button','Use '+p.label);use.disabled=busy;use.onclick=()=>usePreset(p.id);const details=add(row,'details','');add(details,'summary','Manage '+p.label);const del=add(details,'button','Delete '+p.label);del.disabled=busy;del.onclick=()=>deletePreset(p.id);}}
