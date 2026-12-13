@@ -1,0 +1,32 @@
+name: BFit ecosystem visual consistency readback
+on:
+  push:
+    branches: [audit/beginner-homepage-2026-12-13]
+    paths:
+      - 'scripts/check-bfit-ecosystem-visual.mjs'
+      - '.github/workflows/bfit-ecosystem-visual-review.yml'
+permissions:
+  contents: read
+jobs:
+  visual-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Pin current site sources and exact public guest package
+        run: |
+          git worktree add --detach /tmp/bfit-site-review 05e37d57602b7785157022cfc17f90db5468e2e1
+          python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
+      - name: Check visual surfaces in isolated Chromium
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node scripts/check-bfit-ecosystem-visual.mjs /tmp/bfit-site-review
