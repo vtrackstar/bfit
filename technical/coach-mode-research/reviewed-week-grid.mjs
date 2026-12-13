@@ -60,7 +60,7 @@ function reviewedWeekGrid(input,typedDose){
    const raw=fields.map(([field,c])=>{const a=addr(row,c),v=cells.get(a);accounted.add(a);return {field,address:a,value:v?.value??null,kind:v?.kind??"literal",type:v?.type??"n"};});
    accounted.add(nameAddr);
    const meaningful=raw.some(x=>x.kind!=="literal"||x.value!==null&&x.value!=="");
-   if(!meaningful){blankSlots.push({band:b.id,row,movementPresent:!!name?.value});continue;}
+   if(!meaningful){blankSlots.push({band:b.id,row,movementPresent:!!name&&(name.kind!=="literal"||name.value!==null&&name.value!=="")});continue;}
    const get=k=>raw.find(x=>x.field===k)?.value??"";
    const problems=[];
    if(!literalText(name))problems.push("MISSING_OR_NONLITERAL_MOVEMENT");
@@ -107,6 +107,7 @@ function reviewedWeekGridTests(typedDose){
  ["incomplete mapping held",()=>{const x=f();x.bands[1].loadColumn=null;return run(x).status==="HOLD"}],
  ["unknown load unit held",()=>{const x=f();x.bands[1].loadUnit=null;return run(x).status==="HOLD"}],
  ["movement-only row held",()=>{const x=f();x.sheet.cells=x.sheet.cells.filter(c=>!["B5","C5"].includes(c.address));return run(x).exceptions.some(e=>e.problems.includes("MOVEMENT_WITHOUT_ANY_DOSE"))}],
+ ["formula movement without dose held",()=>{const x=f();x.sheet.cells=x.sheet.cells.filter(c=>!["B5","C5"].includes(c.address));const c=x.sheet.cells.find(c=>c.address==="A5");c.kind="formula";c.value=null;return run(x).exceptions.some(e=>e.problems.includes("MOVEMENT_WITHOUT_ANY_DOSE"))}],
  ["missing exercise held",()=>{const x=f();x.sheet.cells=x.sheet.cells.filter(c=>c.address!=="A4");return run(x).exceptions.length===2}],
  ["zero dose not inferred",()=>{const x=f();x.sheet.cells.find(c=>c.address==="B4").value="0";return run(x).status==="HOLD"}],
  ["duplicate address held",()=>{const x=f();x.sheet.cells.push(x.sheet.cells[0]);return run(x).status==="HOLD"}],
