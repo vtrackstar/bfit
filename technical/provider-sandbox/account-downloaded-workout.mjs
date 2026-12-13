@@ -40,10 +40,15 @@ hideButton.addEventListener("click",hide);
 window.addEventListener("pagehide",hide);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")hide();});
 async function ready(){
- const reg=await navigator.serviceWorker.register("./worker.js",{scope:"./",updateViaCache:"none"});
- await navigator.serviceWorker.ready;
- if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error("offline control unavailable")),15000);navigator.serviceWorker.addEventListener("controllerchange",()=>{clearTimeout(timer);resolve();},{once:true});if(navigator.serviceWorker.controller){clearTimeout(timer);resolve();}});
- if(!reg.active||!navigator.serviceWorker.controller)throw Error("offline shell unavailable");
+ const scope=new URL("./",location.href).href,script=new URL("./worker.js",location.href).href;
+ const reg=await navigator.serviceWorker.register(script,{scope,updateViaCache:"none"});
+ if(reg.scope!==scope)throw Error("Incorrect offline scope");
+ const deadline=Date.now()+20000;
+ while(Date.now()<deadline){
+  if(reg.active?.state==="activated"&&reg.active.scriptURL===script&&navigator.serviceWorker.controller?.scriptURL===script&&!reg.installing&&!reg.waiting)return;
+  await new Promise(resolve=>setTimeout(resolve,50));
+ }
+ throw Error("Downloaded workout worker not active");
 }
 prepareButton.addEventListener("click",async()=>{
  prepareButton.disabled=true;
@@ -51,4 +56,4 @@ prepareButton.addEventListener("click",async()=>{
  catch{status.textContent="Offline opening not verified. Keep your workout and retry online.";}
  finally{prepareButton.disabled=false;}
 });
-if(navigator.serviceWorker?.controller)status.textContent="Offline opening prepared on this browser.";
+// Do not infer nested-shell readiness from an unrelated guest worker.
