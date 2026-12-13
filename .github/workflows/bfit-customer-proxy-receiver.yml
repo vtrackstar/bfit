@@ -3,6 +3,7 @@ on:
   push:
     branches: [integration/advanced-workout-controlled-2026-12-10]
     paths:
+      - 'technical/provider-sandbox/customer-host-proxy.mjs'
       - 'technical/provider-sandbox/customer-proxy-receiver.mjs'
       - 'technical/provider-sandbox/check-customer-proxy-receiver.mjs'
       - 'technical/provider-sandbox/customer-owner-pilot-proxy.mjs'
