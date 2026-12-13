@@ -143,18 +143,23 @@ function openPublishedWorkflow(path,deps){
   if(a.status!=='REVIEWED_DRAFT_ONLY')hold();
   const additions=new Map(a.draft.appendAssignments.map(x=>[x.athlete,x])),athletes=new Map(),seen=new Set(),changes=[];
   for(const v of overrides){
-   if(!exact(v,['athlete','block','setCount','dose','load','betweenSetsSeconds','reason'])||!id(v.athlete)||!id(v.block)||!additions.has(v.athlete)||typeof v.reason!=='string'||!v.reason.trim()||v.reason.length>240||/[\u0000-\u001f\u007f]/.test(v.reason)||!Number.isSafeInteger(v.setCount)||v.setCount<1||v.setCount>100||!Number.isSafeInteger(v.betweenSetsSeconds)||v.betweenSetsSeconds<0||v.betweenSetsSeconds>3600)hold();
+   const substitution=exact(v,['athlete','block','setCount','dose','load','betweenSetsSeconds','reason','replacement']);
+   if(!(substitution||exact(v,['athlete','block','setCount','dose','load','betweenSetsSeconds','reason']))||!id(v.athlete)||!id(v.block)||!additions.has(v.athlete)||typeof v.reason!=='string'||!v.reason.trim()||v.reason.length>240||/[\u0000-\u001f\u007f]/.test(v.reason)||!Number.isSafeInteger(v.setCount)||v.setCount<1||v.setCount>100||!Number.isSafeInteger(v.betweenSetsSeconds)||v.betweenSetsSeconds<0||v.betweenSetsSeconds>3600)hold();
    const key=json([v.athlete,v.block]);if(seen.has(key))hold();seen.add(key);
    const assigned=additions.get(v.athlete),base=resolve(p,assigned,v.block,deps),old=base.manifest.prescription;
    if(!deps.typedDose(old)||old.kind!=='sets-reps'||(old.load===null)!==(v.load===null)||old.load&&(v.load?.unit!==old.load.unit||v.load?.basis!==old.load.basis))hold();
-   const next=deps.typedDose({...old,sets:[v.setCount,v.setCount],dose:v.dose,load:v.load});if(!next)hold();
+   // Replacement is a new exercise identity at the same planned slot, never a
+   // correction to an admitted attempt. The coach explicitly confirms equipment
+   // compatibility and supplies a new target instead of carrying over performance.
+   if(substitution&&(!exact(v.replacement,['exercise','sameEquipmentAndMeasurementConfirmed'])||typeof v.replacement.exercise!=='string'||v.replacement.exercise.trim()!==v.replacement.exercise||!v.replacement.exercise||v.replacement.exercise.length>120||/[\u0000-\u001f\u007f]/.test(v.replacement.exercise)||v.replacement.exercise.toLowerCase()===old.exercise.trim().toLowerCase()||v.replacement.sameEquipmentAndMeasurementConfirmed!==true))hold();
+   const next=deps.typedDose({...old,...(substitution?{exercise:v.replacement.exercise,notes:''}:{}),sets:[v.setCount,v.setCount],dose:v.dose,load:v.load});if(!next)hold();
    const changed=structuredClone(p),target=changed.blocks.find(b=>b.id===v.block)?.variants.find(x=>x.id===base.variant);if(!target)hold();
    target.body={...target.body,prescription:next,setCount:v.setCount,betweenSetsSeconds:v.betweenSetsSeconds};
    const effective=resolve(changed,assigned,v.block,deps);
    if(json(effective.protocol)!==json(base.protocol)||json(effective.checks)!==json(base.checks))hold();
    if(!athletes.has(v.athlete))athletes.set(v.athlete,{blocks:p.blocks.map(b=>resolve(p,assigned,b.id,deps)),items:[]});
    const entry=athletes.get(v.athlete),index=entry.blocks.findIndex(b=>b.publication.block===v.block);if(index<0)hold();entry.blocks[index]=effective;
-   const item={athlete:v.athlete,block:v.block,variant:base.variant,reason:v.reason,original:{prescription:old,setCount:base.manifestRequest.manifestInput.input.setCount,betweenSetsSeconds:base.manifestRequest.manifestInput.input.betweenSetsSeconds},effective:{prescription:next,setCount:v.setCount,betweenSetsSeconds:v.betweenSetsSeconds}};
+   const item={athlete:v.athlete,block:v.block,variant:base.variant,reason:v.reason,...(substitution?{replacement:{exercise:next.exercise,sameEquipmentAndMeasurementConfirmed:true,originalNotesRetainedInReview:true}}:{}),original:{prescription:old,setCount:base.manifestRequest.manifestInput.input.setCount,betweenSetsSeconds:base.manifestRequest.manifestInput.input.betweenSetsSeconds},effective:{prescription:next,setCount:v.setCount,betweenSetsSeconds:v.betweenSetsSeconds}};
    entry.items.push(item);changes.push(item);
   }
   return {challenge:hash(['initial-assignment-overrides-v1',hash(p),state.tenant,state.actor,state.occurrence,state.revision,state.context,request,overrides,changes]),changes,athletes};
