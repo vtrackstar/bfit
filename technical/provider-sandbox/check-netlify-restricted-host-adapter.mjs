@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import {createNetlifyRestrictedHandler,NETLIFY_QA_ORIGIN as O} from "./netlify-restricted-host-adapter.mjs";
+const vars = new Map([["BFIT_NETLIFY_QA_OWNER_ID","fixture-owner"]]);
+let proxyCalls=0, staticCalls=0, apiCalls=0;
+const proxy={async fetch(req,env){
+  proxyCalls++;
+  if(new URL(req.url).pathname.startsWith("/bfit/api/")){
+    apiCalls++;
+    assert.equal(env.BFIT_CONNECTED_PROXY,"enabled");
+    const h=new Headers({"cache-control":"private, no-store"});
+    h.append("set-cookie","__Host-bfit-flow=fixture; Secure; Path=/");
+    h.append("set-cookie","__Host-bfit-customer=fixture; Secure; Path=/");
+    return new Response("fixture",{headers:h});
+  }
+  return env.ASSETS.fetch(req);
+}};
+const handler=createNetlifyRestrictedHandler({proxy,getEnv:k=>vars.get(k)});
+const ctx={user:{id:"fixture-owner"},next:async()=>{staticCalls++;return new Response("asset",{headers:{"content-type":"text/javascript","cache-control":"public, max-age=60"}});}};
+const get=(origin=O)=>new Request(origin+"/bfit/app/app/index.html");
+const api=()=>new Request(O+"/bfit/api/customer-auth/status",{method:"POST"});
+assert.equal((await handler(get(),ctx)).status,503);
+vars.set("BFIT_RESTRICTED_HOST_PREVIEW","enabled");
+assert.equal((await handler(get(),{})).status,503);
+assert.equal((await handler(get(),{...ctx,user:{id:"other"}})).status,503);
+assert.equal((await handler(get("https://other.netlify.app"),ctx)).status,503);
+assert.equal((await handler(api(),ctx)).status,503);
+assert.equal((await handler(new Request(O+"/bfit/app/app/index.html",{method:"POST"}),ctx)).status,503);
+assert.equal(proxyCalls,0);
+const asset=await handler(get(),ctx);
+assert.equal(await asset.text(),"asset");
+assert.equal(asset.headers.get("content-type"),"text/javascript");
+assert.equal(asset.headers.get("cache-control"),"private, no-store");
+assert.equal(asset.headers.get("x-robots-tag"),"noindex, nofollow");
+assert.equal(staticCalls,1);
+vars.set("BFIT_CONNECTED_PROXY","enabled");
+const result=await handler(api(),ctx);
+assert.equal(await result.text(),"fixture");
+assert.equal(result.headers.getSetCookie().length,2);
+assert.equal(apiCalls,1);assert.equal(staticCalls,1);
+const deniedFallback=createNetlifyRestrictedHandler({proxy:{fetch:(req,env)=>env.ASSETS.fetch(req)},getEnv:k=>vars.get(k)});
+assert.equal((await deniedFallback(api(),ctx)).status,503);
+assert.equal(staticCalls,1);
+vars.delete("BFIT_NETLIFY_QA_OWNER_ID");
+assert.equal((await handler(get(),ctx)).status,503);
+console.log("BFIT_NETLIFY_RESTRICTED_ADAPTER_PASS; synthetic identity and proxy only; no deployment");
