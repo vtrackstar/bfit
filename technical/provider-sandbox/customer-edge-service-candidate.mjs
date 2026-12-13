@@ -227,7 +227,7 @@ export function createCustomerEdgeService({enabled=false,combinedExport=false,is
     const control=await transactions.control({claims:c,name:"control",args:[account,"inspect",null,null,null,false]});
     need(control.status==="account-state"&&control.lifecycle==="active"&&control.enabled===true);
     const payload=Object.fromEntries(Object.entries(r).filter(([k])=>k!=="confirmation"));
-    const e=structuredClone(await reviewChange({subject:c.sub,session:c.session_id,control:structuredClone(control),request:structuredClone(payload)}));
+    const e=structuredClone(await reviewChange({subject:c.sub,session:c.session_id,claims:structuredClone(c),control:structuredClone(control),request:structuredClone(payload)}));
     need(e?.status===(family||workout?"mixed-workout-transition-reviewed":"mixed-diary-addition-reviewed")&&e.releaseAdmission===false&&e.subject===c.sub&&e.account===account&&
      (workout?e.operation==="increment"&&["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(e.changedKey):family?e.operation==="add-family"&&typeof e.changedKey==="string"&&!e.changedKey.startsWith("bfit-nutrition-v1:"):e.changedKey==="bfit-nutrition-v1:"+c.sub)&&e.sourceDigest===r.sourceDigest&&e.sourceRevision===r.sourceRevision&&
      e.identityRevision===control.identityRevision&&e.consentRevision===control.consentRevision&&e.epoch===control.epoch&&
@@ -264,7 +264,7 @@ export function createCustomerEdgeService({enabled=false,combinedExport=false,is
      r.explicitTraining===true&&r.explicitNutrition===true&&uint(r.sourceRevision)&&r.sourceRevision>0&&digest(r.sourceDigest));
     const current=await transactions.control({claims:c,name:"control",args:[account,"inspect",null,null,null,false]});
     need(current.status==="account-state"&&current.lifecycle==="active"&&current.enabled===true);
-    const evidence=structuredClone(await reviewMixedLink({subject:c.sub,session:c.session_id,control:structuredClone(current),request:structuredClone(r)}));
+    const evidence=structuredClone(await reviewMixedLink({subject:c.sub,session:c.session_id,claims:structuredClone(c),control:structuredClone(current),request:structuredClone(r)}));
     const b=evidence?.binding;
     need(evidence?.status==="mixed-link-evidence-reviewed"&&evidence.releaseAdmission===false&&uid(evidence.request)&&
      b?.subject===c.sub&&b.account===account&&b.controlRevision===current.identityRevision&&b.consentGeneration===current.consentRevision&&
@@ -288,7 +288,7 @@ export function createCustomerEdgeService({enabled=false,combinedExport=false,is
     const payload=Object.fromEntries(Object.entries(r).filter(([k])=>k!=="confirmation"));
     // Resolve the trusted review anew on both calls. Never accept rows or
     // a claim of a verified destination from the browser.
-    const reviewed=structuredClone(await reviewMixedLink({subject:c.sub,session:c.session_id,control:structuredClone(current),request:structuredClone(payload)}));
+    const reviewed=structuredClone(await reviewMixedLink({subject:c.sub,session:c.session_id,claims:structuredClone(c),control:structuredClone(current),request:structuredClone(payload)}));
     const b=reviewed?.binding;
     need(reviewed?.status==="mixed-link-evidence-reviewed"&&reviewed.releaseAdmission===false&&
      reviewed.request===r.request&&b?.subject===c.sub&&b.account===account&&b.controlRevision===r.identityRevision&&

@@ -22,7 +22,7 @@ import {createCustomerEdgeService} from "./customer-edge-service-candidate.mjs";
 import {createCustomerEdgeHttp} from "./customer-edge-http-candidate.mjs";
 import {reviewCustomerNativeSource} from "./customer-native-source-subset-review.mjs";
 import {reviewMilestoneTransition} from "../app-integration/milestone-transition-review.fixture.mjs";
-import {createDeviceAdmission} from "./customer-mixed-diary-increment-review.mjs";
+import {createDisposableMixedReview} from "./customer-disposable-mixed-review-candidate.mjs";
 import {createMixedLinkReview} from "./customer-mixed-link-review.mjs";
 import {mixedGuestSourceDigest} from "./customer-mixed-guest-source-review.mjs";
 import {reviewRecurringMixedHistory} from "./customer-mixed-history-review.mjs";
@@ -290,8 +290,10 @@ if(packet.mixedInitialOnly===true){
   assert.equal(history.status,"mixed-recurring-history-integrity-verified");
   assert(Array.isArray(base.rows));
  }
- const admitSource=createDeviceAdmission({fictional:true,subject:claims.sub,session:claims.session_id,account,base,requestId:i.request,
-  reviewNative:createRequestSnapshotReview(packet.serverTime).reviewNative,validateNutrition:validateNutritionRow,
+ const baseReader=createCustomerEdgeTransactions({enabled:true,connectLane:connect,mixedInitialReadEnabled:true});
+ const admitSource=createDisposableMixedReview({enabled:true,readBase:c=>baseReader.mixedReviewBase(c),newRequestId:()=>i.request,
+  allowDisposable:async scope=>scope.subject===claims.sub&&scope.session===claims.session_id&&scope.account===account,
+  makeReviewOptions:async()=>({reviewNative:createRequestSnapshotReview(packet.serverTime).reviewNative,validateNutrition:validateNutritionRow,
   replayDiary:(before,owner,entry)=>transition(before,owner,before.revision,{type:"diary",action:{type:"add",entry}}),
   createMixedLinkReview,reviewCustomerNativeSource,mixedGuestSourceDigest,
   reviewStrength:async t=>{
@@ -301,7 +303,7 @@ if(packet.mixedInitialOnly===true){
    const result=await reviewMilestoneTransition({key:t.key,prior,next,fictional:true,
     replayNative:async({prior,entry})=>{derived=await replayStrength(t.key,prior,entry,packet.serverTime);return derived;}});
    return result.status==="milestone-transition-reviewed"&&derived===next;
-  }});
+  }})});
  const review={account,request:i.request,identityRevision:b.controlRevision,consentRevision:b.consentGeneration,
   epoch:b.sessionEpoch,sourceRevision:recurring?follow.sourceRevision:b.sourceRevision,sourceDigest:i.sourceDigest,nextDigest:i.nextDigest,
   ...recurring?{baseRevision:i.baseRevision,baseDigest:i.baseDigest}:{}};
