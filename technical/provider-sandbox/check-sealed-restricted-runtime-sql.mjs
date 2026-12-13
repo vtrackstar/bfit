@@ -95,7 +95,7 @@ if(cfg.browserCase){
   }
  });
  const fresh=await read();
- assert.equal(fresh.version,11);assert.deepEqual(fresh.commands,verifiedCommands);
+ assert.equal(fresh.version,15);assert.deepEqual(fresh.commands,verifiedCommands);
 }else{
 const base=await emptyHead();
 // Same reviewed exercise and assignment as the two-disk Deno qualification.

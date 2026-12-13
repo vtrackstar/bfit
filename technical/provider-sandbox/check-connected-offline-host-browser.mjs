@@ -42,12 +42,14 @@ const workspace={tenant:"fixture-bfit-personal",subject:"fixture-"+hash(["bfit-w
 const date="2027-09-03",commands=[];
 function seed(type,fields){const command={id:"fixture-seed-"+commands.length,epoch:1,expectedVersion:commands.length,type,...fields};const r=replayWorkspace({scope:workspace,history:commands,command});assert.equal(r.status,"fixture-validated",r.reason);commands.push(command);}
 seed("setup",{plan:{id:"fixture-plan",label:"Fictional week",mode:"cycle",start:"2027-09-01",end:date,cycles:[]}});
-seed("save-day",{date,raw:"Session 1: Jumps\n2 x 3 jumps from 8 steps\nSession 2: Strength\nSquat 2x5 @60 kg total\nSession 3: Run\n3 x (30s hard / 60s walk); omit final recovery"});
+seed("save-day",{date,raw:"Session 1: Jumps\n2 x 3 jumps from 8 steps\n1 x 10m hill sprint\n1 x 10m sled sprint\n1 x 10m flat sprint\n1 x 20s iso total @ 70% mvc\nSession 2: Strength\nSquat 2x5 @60 kg total\nSession 3: Run\n3 x (30s hard / 60s walk); omit final recovery"});
 seed("review-day",{date,resolutions:[]});
 const reviewed=replayWorkspace({scope:workspace,history:commands,readDate:date});
 const lines=reviewed.day.source.review.candidate.sessions.flatMap(s=>s.blocks.flatMap(b=>b.lines));
 const rows=[
  {exercise:"fixture-long-jump",quality:"jump-technique",setup:{event:"long-jump",surface:"fixture-runway",approachSteps:8,measurement:"tape"}},
+ ...["hill","sled","flat"].map(modality=>({exercise:"fixture-"+modality,quality:"acceleration",setup:{modality,gradePercent:modality==="hill"?5:0,sledKg:modality==="sled"?15:null,start:"standing",timing:"gates",effort:"max-intent"}})),
+ {exercise:"fixture-iso",quality:"strength",setup:{mode:"yielding",jointAngleDeg:90,intensityReference:"mvc",targetPercent:70,position:"fixture-standing"}},
  {exercise:"fixture-squat",quality:"strength",setup:{sourceExercise:"squat",equipment:"fixture-barbell",target:"fixture-squat-strength",setType:"working",loadConvention:"total-external"}},
  {exercise:"fixture-run",quality:"conditioning",setup:{surface:"fixture-track",effortReference:"perceived-effort",recovery:"walk",finalRecovery:false}}
 ];assert.equal(lines.length,rows.length);
@@ -235,14 +237,23 @@ try{
   await p.getByText("Saved unfinished entry.",{exact:true}).waitFor({state:"hidden"});
  }
  await p.getByLabel("Complex jump_mark 1",{exact:true}).fill("5.6");await click("Save complex result 1");await p.locator("#complex-command-count").filter({hasText:"0 of 2 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
- await click("Finish this session partial");await p.locator("#complex-command-count").filter({hasText:"0 of 3 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
- await p.getByRole("button",{name:/Session 2 —/}).click();await msg("Training session opened.");await click("Start this session");await p.locator("#complex-command-count").filter({hasText:"0 of 4 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
- await p.getByLabel("Complex reps 1",{exact:true}).fill("5");await p.getByLabel("Complex load 1",{exact:true}).fill("60");await p.getByLabel("Complex strength_direct_set 1",{exact:true}).fill("1");await click("Save complex result 1");await p.locator("#complex-command-count").filter({hasText:"0 of 5 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
- await p.getByRole("button",{name:/Session 3 —/}).click();await msg("Training session opened.");await click("Start this session");await p.locator("#complex-command-count").filter({hasText:"0 of 6 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
- await p.getByLabel("Complex elapsed 1",{exact:true}).fill("29");await p.getByLabel("Complex rest 1",{exact:true}).fill("61");await click("Save complex result 1");await p.locator("#complex-command-count").filter({hasText:"0 of 7 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
+ const efforts=[{distance:10,elapsed:1.9},{distance:9.5,elapsed:2.3},{distance:10,elapsed:1.8},{hold:19,rpe:8}];
+ for(const [i,values] of efforts.entries()){
+  const step=i+3;
+  for(const [key,value] of Object.entries(values))await p.getByLabel("Complex "+key+" "+step,{exact:true}).fill(String(value));
+  await click("Save complex result "+step);
+  await p.locator("#complex-command-count").filter({hasText:"0 of "+step+" commands acknowledged"}).waitFor({timeout:15000});
+  await msg("Workout entry saved locally.");
+ }
+ await click("Finish this session partial");await p.locator("#complex-command-count").filter({hasText:"0 of 7 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
+ await p.getByRole("button",{name:/Session 2 —/}).click();await msg("Training session opened.");await click("Start this session");await p.locator("#complex-command-count").filter({hasText:"0 of 8 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
+ await p.getByLabel("Complex reps 1",{exact:true}).fill("5");await p.getByLabel("Complex load 1",{exact:true}).fill("60");await p.getByLabel("Complex strength_direct_set 1",{exact:true}).fill("1");await click("Save complex result 1");await p.locator("#complex-command-count").filter({hasText:"0 of 9 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
+ await p.getByRole("button",{name:/Session 3 —/}).click();await msg("Training session opened.");await click("Start this session");await p.locator("#complex-command-count").filter({hasText:"0 of 10 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
+ await p.getByLabel("Complex elapsed 1",{exact:true}).fill("29");await p.getByLabel("Complex rest 1",{exact:true}).fill("61");await click("Save complex result 1");await p.locator("#complex-command-count").filter({hasText:"0 of 11 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
  const pending=await p.evaluate(async()=>{const m=await import("./technical/provider-sandbox/account-complex-offline-store.generated.mjs");const q=await m.discoverAccountComplexOffline();return (await m.createAccountComplexOfflineStore(q.scope).read()).package.entries.map(e=>e.command);});
- assert.equal(pending.length,7);assert.deepEqual(pending.map(c=>c.type),["start","record","close","start","record","start","record"]);
- assert.equal(new Set(pending.map(c=>c.id)).size,7);
+ assert.equal(pending.length,11);assert.deepEqual(pending.map(c=>c.type),["start","record","record","record","record","record","close","start","record","start","record"]);
+ assert.deepEqual(pending.slice(2,6).map(c=>c.values),efforts);
+ assert.equal(new Set(pending.map(c=>c.id)).size,11);
  assert.equal(writes,0);
  await ctx.close();ctx=null;await launch();
  if(sql){
@@ -278,7 +289,7 @@ try{
  lose=true;await click("Review and synchronize downloaded workout");await msg("Workout needs review. Pending entries remain on this device.");assert.equal(writes,1);
  await ctx.close();ctx=null;await launch();await p.goto(accountURL);await p.locator("[data-connected-training]").waitFor({state:"visible"});
  await click("Review and synchronize downloaded workout");await msg("Downloaded workout synchronized.");
- assert.equal(writes,7);assert.equal(grants,7);assert.equal(commands.length,start+7);assert.deepEqual(commands.slice(start),pending);
+ assert.equal(writes,11);assert.equal(grants,11);assert.equal(commands.length,start+11);assert.deepEqual(commands.slice(start),pending);
  await p.getByRole("link",{name:"Open downloaded workout on this device",exact:true}).click();await click("Open saved workout on this device");await msg("No workout has been downloaded on this device.");
  const keys=await p.evaluate(async()=>{const names=await caches.keys(),urls=[];for(const n of names)for(const k of await (await caches.open(n)).keys())urls.push(new URL(k.url).pathname);return {names,urls};});
  assert(keys.names.some(n=>n.startsWith("bfit-mobile-training-v1-"))&&keys.names.some(n=>n.startsWith("bfit-account-downloaded-shell-")));
@@ -312,10 +323,10 @@ try{
   await p.locator("#gluteAdvice").check();await p.locator("#gluteSafeNow").check();await p.locator("#gluteResume").click();
   await p.locator("#status").filter({hasText:"Keep this workout stopped today"}).waitFor();
   assert.deepEqual((await native()).safetyHold,safetyHold);
-  assert.equal(writes,7);
+  assert.equal(writes,11);
   return commands;
  }
- console.log("BFIT_CONNECTED_OFFLINE_HOST_BROWSER_PASS; exact assembled host, synthetic authenticated proxy/receiver, existing guest and nested shell coexist, offline three-session original disk, changed consent held, lost response exact recovery, seven unique writes and verified clear");
+ console.log("BFIT_CONNECTED_OFFLINE_HOST_BROWSER_PASS; exact assembled host, synthetic authenticated proxy/receiver, existing guest and nested shell coexist, offline three-session original disk, changed consent held, lost response exact recovery, eleven unique writes and verified clear");
 }finally{if(ctx)await ctx.close();await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});}
 
 }

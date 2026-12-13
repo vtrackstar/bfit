@@ -126,7 +126,7 @@ def exercise(db,account,subject,session,invoke,*,browser_case=False):
                 head=one(db,"SELECT digest AS result FROM bfit_training_candidate.head WHERE account_id=%s AND revision=2",(account,))
                 assert head==done["head"] and one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
             saved=db.execute("SELECT version,command_raw,mixed_revision,mixed_digest FROM bfit_training_candidate.customer_journal WHERE account_id=%s ORDER BY version",(account,)).fetchall()
-            assert len(saved)==len(done["commands"])==(11 if browser_case else 6)
+            assert len(saved)==len(done["commands"])==(15 if browser_case else 6)
             for v,row in enumerate(saved,1):
                 assert row["version"]==v and row["mixed_revision"]==2 and row["mixed_digest"]==head
                 assert row["command_raw"]==encode(done["commands"][v-1])
@@ -144,7 +144,7 @@ def exercise(db,account,subject,session,invoke,*,browser_case=False):
     assert one(db,"SELECT count(*)=0 AS result FROM bfit_customer_state.credential WHERE account=%s",(account,))
     assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
     if browser_case:
-        print("BFIT_SEALED_BROWSER_JOURNAL_PG_PASS; exact sealed Worker and runtime, Chromium offline restart, interrupted update and repair, admission hold, lost response, real guest cancellation, initial link and diary increment, seven new commands on original mixed head, PG17 verified rollback")
+        print("BFIT_SEALED_BROWSER_JOURNAL_PG_PASS; exact sealed Worker and runtime, Chromium offline restart, interrupted update and repair, admission hold, lost response, real guest cancellation, initial link and diary increment, eleven new commands including hill/sled/flat and measured hold on linked head, PG17 verified rollback")
         return
     print("BFIT_EXACT_RESTRICTED_JOURNAL_SQL_PASS; sealed host and runtime, six ordered commands on mixed revision two, replay without duplicate, independently verified SQL binding and rollback")
     print("BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS; exact archived Worker/runtime and client; actual PG17 scope, encrypted state and control confirmations, wrong digest and revoked admission held; savepoint adapter and synthetic provider; all fixture changes rolled back")
