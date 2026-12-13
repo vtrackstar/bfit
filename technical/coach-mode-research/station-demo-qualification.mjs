@@ -12,7 +12,8 @@ const call={kind:'call',id:'fixture-ui-call',queueBase:0,slot:'fixture-slot-1'};
 const record={kind:'record',id:'fixture-ui-record',slot:'fixture-slot-1',fieldBase:0,queueBase:1,state:'valid',value:2.85};
 try{
  await check('mobile HTML and script served',async()=>{const page=await fetch(demo.url);assert.equal(page.status,200);assert.match(await page.text(),/Current turn/);const js=await fetch(demo.url+'/station-demo-client.mjs');assert.equal(js.status,200);assert.match(await js.text(),/Record & next/);});
- await check('only scoped station view, no global revision or private assignments',async()=>{const v=await state();assert.deepEqual(Object.keys(v),['stations']);assert.equal(v.stations.length,2);assert(!JSON.stringify(v).includes('fixture-plan-'));});
+ await check('only scoped station view, no global revision or private assignments',async()=>{const v=await state();assert.deepEqual(Object.keys(v),['stations','fieldOutboxScope']);assert.match(v.fieldOutboxScope,/^[a-f0-9]{64}$/);assert.equal(v.stations.length,2);assert(!JSON.stringify(v).includes('fixture-plan-'));});
+ await check('wrong local field scope held before any write',async()=>{assert.equal((await act({...call,scope:'0'.repeat(64)})).status,409);assert.equal((await state()).stations[1].revision,0);});
  await check('cross-origin write denied',async()=>{assert.equal((await act(call,'https://example.com')).status,403);});
  await check('call persists',async()=>{assert.equal((await act(call)).status,200);assert.equal((await state()).stations[1].controls.active,'fixture-slot-1');});
  await check('wrong athlete rejected without mutation',async()=>{assert.equal((await act({...record,slot:'fixture-slot-2'})).status,409);assert.equal((await state()).stations[0].rows[0].state,null);});

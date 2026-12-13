@@ -61,7 +61,8 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(active&&!active.hasStations&&['/station','/backup','/runner','/runner-backup'].includes(route))return respond(res,403,{error:'No assistant assigned'});
    const scopedHtml=(bytes)=>{let out=bytes.toString('utf8');if(active){out=out.replace(/href="\/(?!practice\/)([^"]*)"/g,(_,path)=>'href="'+prefix+'/'+path+'"');out=out.replace('<h1>Team practice</h1>','<h1>Team practice · '+definition.date+'</h1><p><a href="/templates">All saved practices</a></p>');if(!active.hasStations)out=out.replace(/<a href="[^"]*\/station">[^<]*<\/a> · <a href="[^"]*\/runner">[^<]*<\/a> · /,'');}return out;};
    const templates=teamMode?templateDemoRoutes(store,tenant,session,head.actor):null;
-   const get=()=>store.stationSnapshot(tenant,session,actor);
+   const fieldView=(principal=actor,fieldId=field,queueId=queue)=>({...store.stationSnapshot(tenant,session,principal),fieldOutboxScope:store.fieldOutboxScope(tenant,session,principal,fieldId,queueId)});
+   const get=()=>fieldView();
    const headView=()=>{const v=store.teamOverview(tenant,session,head.actor);if(!active)return v;
     const describe=o=>({station:o.station,ownerRole:o.owner===customTimerActor(o.station,'primary')?'primary':'backup',primary:customTimerActor(o.station,'primary'),backup:customTimerActor(o.station,'backup'),generation:o.generation,canTransfer:o.canTransfer});
     return {...v,customTiming:v.timingOwnership.filter(o=>o.station!=='fixture-heat').map(describe),customField:v.fieldOwnership.filter(o=>o.station!==field).map(describe)};
@@ -76,6 +77,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
     return {retry:r.retry};
    }
    function action(x,principal=actor,fieldId=field,queueId=queue,plannedSlots=slots){
+    if(x&&Object.hasOwn(x,'scope')){if(x.scope!==store.fieldOutboxScope(tenant,session,principal,fieldId,queueId))deny();x={...x};delete x.scope;}
     const generation=Object.hasOwn(x??{},'generation')?x.generation:null;if(generation!==null&&!rev(generation))deny();if(x&&Object.hasOwn(x,'generation')){x={...x};delete x.generation;}
     if(!id(x?.id))deny();
     if(x.kind==='record'){
@@ -116,7 +118,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
     if(v.stations.length!==2||f?.id!==customField[1]||!q)deny();
     customFieldScope={principal,field:f.id,queue:q.id,slots:definition.streams.find(s=>s.id===f.id).definition.slots};
     if(req.method==='GET'&&fieldPage)return respond(res,200,scopedHtml(html.toString('utf8').replace('<h1>Standing broad jump</h1>','<h1>Custom field station</h1>').replace('<main>','<nav><a href="/">Head coach overview</a></nav><main>')),'text/html; charset=utf-8');
-    if(req.method==='GET'&&fieldApi&&!fieldApi[3])return respond(res,200,v);
+    if(req.method==='GET'&&fieldApi&&!fieldApi[3])return respond(res,200,fieldView(principal,f.id,q.id));
    }
    if(req.method==='GET'&&route==='/')return respond(res,200,teamMode?scopedHtml(headHtml):html,'text/html; charset=utf-8');
    if(teamMode&&req.method==='GET'&&['/station','/backup'].includes(route))return respond(res,200,scopedHtml(html.toString('utf8').replace('Standing broad jump','Shot put').replace('<main>','<nav><a href="/">Head coach overview</a></nav><main>')),'text/html; charset=utf-8');
@@ -141,17 +143,18 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(teamMode&&req.method==='GET'&&route==='/api/coach-dashboard')return respond(res,200,{sourceSession:selected.session,inbox:store.coachInboxOverview(tenant,head.actor),analytics:store.analyticsCatalog(tenant,head.actor),presets:store.listAnalyticsPresets(tenant,head.actor)});
    if(teamMode&&req.method==='GET'&&route==='/api/inbox')return respond(res,200,store.coachInbox(tenant,session,head.actor));
    if(teamMode&&req.method==='GET'&&route==='/api/head')return respond(res,200,headView());
+   if(req.method==='GET'&&route==='/field-outbox.mjs')return respond(res,200,readFileSync(new URL('./field-outbox.mjs',import.meta.url)),'text/javascript; charset=utf-8');
    if(teamMode&&req.method==='GET'&&route==='/capture-outbox.mjs')return respond(res,200,readFileSync(new URL('./capture-outbox.mjs',import.meta.url)),'text/javascript; charset=utf-8');
    if(req.method==='GET'&&route==='/practice-sync-client.mjs')return respond(res,200,syncScript,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&route==='/station-demo-client.mjs')return respond(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&route==='/api/state')return respond(res,200,get());
-   if(teamMode&&req.method==='GET'&&route==='/api/backup')return respond(res,200,store.stationSnapshot(tenant,session,backup.actor));
+   if(teamMode&&req.method==='GET'&&route==='/api/backup')return respond(res,200,fieldView(backup.actor));
    if(req.method!=='POST'||!(fieldApi?.[3]||timingApi?.[3]||route==='/api/action'||teamMode&&['/api/phase','/api/review-edit','/api/review-seal','/api/report','/api/runner-action','/api/handoff','/api/backup-action','/api/timing-handoff','/api/runner-backup-action','/api/runner-inspect','/api/runner-backup-inspect','/api/template-save','/api/practice-group-save','/api/template-preview','/api/template-create','/api/report-preset-save','/api/report-preset-use','/api/capture-case','/api/backup-capture-case','/api/capture-decision','/api/coach-performance','/api/coach-performance-export','/api/analytics-preset-save','/api/analytics-preset-use','/api/analytics-preset-delete'].includes(route)))return respond(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return respond(res,403,{error:'Same-origin JSON required'});
    const chunks=[];let size=0;
    for await(const chunk of req){size+=chunk.length;if(size>8192){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
    const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-   if(fieldApi?.[3]){const f=customFieldScope,receipt=action(x,f.principal,f.field,f.queue,f.slots);return respond(res,200,{receipt,view:store.stationSnapshot(tenant,session,f.principal)});}
+   if(fieldApi?.[3]){const f=customFieldScope,receipt=action(x,f.principal,f.field,f.queue,f.slots);return respond(res,200,{receipt,view:fieldView(f.principal,f.field,f.queue)});}
    if(timingApi?.[3]){
     const stream=timingApi[1],kind=timingApi[3];
     if(kind==='action'){const receipt=runnerAction(x,timingPrincipal,stream);return respond(res,200,{receipt,view:runnerView(timingPrincipal,stream)});}
@@ -178,7 +181,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
     const receipt=store.handoffFieldStation(tenant,session,head.actor,x);return respond(res,200,{...receipt,view:headView()});
    }
    if(route==='/api/backup-action'){
-    const receipt=action(x,backup.actor);return respond(res,200,{receipt,view:store.stationSnapshot(tenant,session,backup.actor)});
+    const receipt=action(x,backup.actor);return respond(res,200,{receipt,view:fieldView(backup.actor)});
    }
    if(['/api/runner-inspect','/api/runner-backup-inspect'].includes(route)){if(!exact(x,['id','base','scope','event']))deny();return respond(res,200,store.inspectPendingCapture(tenant,session,route==='/api/runner-inspect'?runnerContext.actor:runnerBackup.actor,'fixture-heat',x));}
    if(route==='/api/timing-handoff'){const receipt=store.handoffTimingStation(tenant,session,head.actor,x);return respond(res,200,{receipt,view:headView()});}

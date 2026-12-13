@@ -1,19 +1,22 @@
 const practicePrefix=/^\/practice\/fixture-practice-\d{4}-\d{2}-\d{2}(?=\/)/.exec(location.pathname)?.[0]??'';
 const scopedFetch=(url,opts)=>fetch(practicePrefix+url,opts);
 import {watchSnapshot} from './practice-sync-client.mjs';
+import {openFieldOutbox} from './field-outbox.mjs';
 const $=id=>document.getElementById(id);
 const names={'fixture-e':'Taylor','fixture-a':'Alex','fixture-b':'Jordan','fixture-c':'Sam','fixture-d':'Casey','fixture-athlete-1':'Alex','fixture-athlete-2':'Jordan','fixture-athlete-3':'Sam'};
 const name=a=>names[a]??'Fictional athlete';
 const custom=/^\/field\/(fixture-[a-z0-9-]{1,80})\/(primary|backup)$/.exec(location.pathname.slice(practicePrefix.length)),customApi=custom?'/api/field/'+custom[1]+'/'+custom[2]:null;
 const backup=location.pathname.endsWith('/backup'),stateUrl=customApi??(backup?'/api/backup':'/api/state'),actionUrl=customApi?customApi+'/action':backup?'/api/backup-action':'/api/action';
-let view=null,pending=null,busy=false,mark='';
+let view=null,pending=null,busy=false,mark='',outbox=null,scope=null,storageBlocked=false,conflict=false;
 const status=(message,error=false)=>{$('status').textContent=message;$('status').className=error?'error':'';};
 const add=(parent,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e;};
-const button=(parent,label,fn,cls='')=>{const b=add(parent,'button',label,cls);b.type='button';b.disabled=busy||pending!==null;b.addEventListener('click',fn);return b;};
+const button=(parent,label,fn,cls='')=>{const b=add(parent,'button',label,cls);b.type='button';b.disabled=busy||pending!==null||storageBlocked||!outbox;b.addEventListener('click',fn);return b;};
 const newId=()=> 'fixture-ui-'+crypto.randomUUID();
 const streams=()=>({field:view.stations.find(s=>s.kind==='field'),queue:view.stations.find(s=>s.kind==='queue')});
 function render(){
- $('retry').hidden=!pending;$('retry').disabled=busy;$('refresh').disabled=busy;
+ $('retry').hidden=!pending;$('retry').disabled=busy||storageBlocked||conflict;$('refresh').disabled=busy;
+ $('pending-field').textContent=storageBlocked?'Local recording storage unavailable. Close other station tabs or inspect the retained action.':pending?(pending.kind==='record'?'Pending result: '+pending.state+(pending.value===null?'':' · '+pending.value):'Pending queue action: '+pending.kind)+(conflict?' · Conflict held. Ask head coach to review; original action retained.':' · Retained on this device.'):'No pending field actions.';
+ $('copy-pending').hidden=!pending;$('copy-pending').disabled=busy;
  if(!view)return;
  const {field,queue}=streams(),turn=$('turn'),list=$('queue'),results=$('results');
  turn.replaceChildren();list.replaceChildren();results.replaceChildren();
@@ -36,9 +39,9 @@ function render(){
   }else{
    const caption=protocol.metric==='distance'?'Distance ('+(protocol.unit==='m'?'meters':protocol.unit)+')':protocol.metric==='count'?'Repetitions':'Time ('+protocol.unit+')';
    const lab=add(turn,'label',caption);lab.htmlFor='distance';
-   const input=document.createElement('input');input.id='distance';input.inputMode=protocol.metric==='count'?'numeric':'decimal';input.type='number';input.min=protocol.metric==='count'?'0':'0.01';input.step=protocol.metric==='count'?'1':'any';input.placeholder=protocol.metric==='distance'?'2.85':'';input.value=mark;input.disabled=busy||pending!==null;turn.append(input);
+   const input=document.createElement('input');input.id='distance';input.inputMode=protocol.metric==='count'?'numeric':'decimal';input.type='number';input.min=protocol.metric==='count'?'0':'0.01';input.step=protocol.metric==='count'?'1':'any';input.placeholder=protocol.metric==='distance'?'2.85':'';input.value=mark;input.disabled=busy||pending!==null||storageBlocked||!outbox;turn.append(input);
    const save=button(turn,'Record & next',()=>record('valid',Number(mark)),'primary');
-   const validate=()=>{mark=input.value;const v=Number(mark);save.disabled=busy||pending!==null||!mark.trim()||!Number.isFinite(v)||(protocol.metric==='count'?v<0||!Number.isSafeInteger(v):v<=0);};input.addEventListener('input',validate);validate();
+   const validate=()=>{mark=input.value;const v=Number(mark);save.disabled=busy||pending!==null||storageBlocked||!outbox||!mark.trim()||!Number.isFinite(v)||(protocol.metric==='count'?v<0||!Number.isSafeInteger(v):v<=0);};input.addEventListener('input',validate);validate();
    const row=add(turn,'div','','row actions');if(protocol.kind!=='test')button(row,'Foul',()=>record('foul',null));button(row,'Pass',()=>record('pass',null));button(row,'No measurement',()=>record('unmeasured',null));
   }
   button(turn,'Return to queue',()=>queueAction('return',{slot:active.slot}));
@@ -59,21 +62,28 @@ function render(){
  if(!recorded.length)add(results,'p','No results yet.');
  for(const r of recorded){const e=add(results,'div','','entry');add(e,'strong',name(r.athlete));add(e,'div',r.drill+' · '+(r.state==='valid'?r.value+' '+r.unit:r.state));}
 }
+async function ensureOutbox(next){
+ if(outbox){if(next.fieldOutboxScope!==scope){storageBlocked=true;throw Error('scope changed');}return;}
+ if(storageBlocked)throw Error('storage blocked');
+ try{outbox=await openFieldOutbox(next.fieldOutboxScope);scope=next.fieldOutboxScope;pending=outbox.pending;}catch(e){storageBlocked=true;throw e;}
+}
 async function refresh(){
  if(busy)return;busy=true;render();
- try{const r=await scopedFetch(stateUrl);if(!r.ok)throw Error();view=await r.json();status(pending?'Station refreshed. Retry same action to confirm, or reload to inspect current results.':'Station up to date.');}
- catch{status('Unable to load station. Refresh when connected.',true);}
+ try{const r=await scopedFetch(stateUrl);if(!r.ok)throw Error();const next=await r.json();await ensureOutbox(next);view=next;status(pending?(conflict?'Original action retained. Head coach review required.':'Pending field action retained. Retry same action to synchronize.'):'Station up to date.');}
+ catch{status(storageBlocked?'Field storage unavailable. Close other station tabs or review local data.':'Unable to load station. Refresh when connected.',true);}
  finally{busy=false;render();}
 }
 async function perform(payload){
- if(!pending&&view?.ownership?.length)payload={...payload,generation:view.ownership[0].generation};
- if(busy||pending&&payload!==pending)return;
- pending=payload;busy=true;status('Saving…');render();
- try{const r=await scopedFetch(actionUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const data=await r.json();view=data.view;pending=null;mark='';status(data.receipt.retry?'Already saved.':'Saved.');}
+ if(busy||storageBlocked||!outbox||conflict||pending&&payload!==pending)return;
+ if(!pending){payload={...payload,...(view?.ownership?.length?{generation:view.ownership[0].generation}:{}),scope};try{outbox.write(payload);pending=payload;}catch{storageBlocked=true;status('Local storage unavailable. Action not sent.',true);render();return;}}
+ busy=true;status('Saving…');render();
+ try{const r=await scopedFetch(actionUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending)});if(!r.ok){if(r.status===409){conflict=true;status('Action held. Original action retained; ask head coach to review.',true);return;}throw Error();}const data=await r.json();await ensureOutbox(data.view);view=data.view;outbox.write(null);pending=null;mark='';status(data.receipt.retry?'Already saved.':'Saved.');}
  catch{status('Save not confirmed. Retry the same action; do not enter it again.',true);}
- finally{busy=false;render();if(pending)$('retry').focus();else {const target=$('turn').querySelector('input:not(:disabled),button.primary:not(:disabled)');target?.focus();}}
+ finally{busy=false;render();if(pending&&!conflict)$('retry').focus();else if(!pending){const target=$('turn').querySelector('input:not(:disabled),button.primary:not(:disabled)');target?.focus();}}
 }
-$('retry').addEventListener('click',()=>{if(pending)perform(pending);});$('refresh').addEventListener('click',refresh);refresh();
+$('retry').addEventListener('click',()=>{if(pending)perform(pending);});$('refresh').addEventListener('click',refresh);
+$('copy-pending').addEventListener('click',async()=>{if(!pending)return;try{await navigator.clipboard.writeText(JSON.stringify(pending));status('Pending action copied for coach review. Local copy retained.');}catch{status('Clipboard unavailable. Original action remains on this device.',true);}});
+refresh();
 
 const syncIndicator=document.createElement('p');syncIndicator.id='sync-state';syncIndicator.setAttribute('role','status');syncIndicator.className='meta';$('status').after(syncIndicator);syncIndicator.textContent='Checking connection…';
-watchSnapshot({snapshot:()=>view,url:practicePrefix+stateUrl,blocked:()=>busy||!!pending||mark!=='',accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
+watchSnapshot({snapshot:()=>view,url:practicePrefix+stateUrl,blocked:()=>busy||!!pending||mark!=='',accept:next=>{if(outbox&&next.fieldOutboxScope!==scope){storageBlocked=true;status('Station scope changed. Original local data retained.',true);render();return;}if(outbox&&JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});

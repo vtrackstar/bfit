@@ -568,6 +568,17 @@ function openLivePracticeStore(path,deps){
  function snapshot(tenant,session,actor){return tx(()=>{const {s,r}=load(tenant,session,actor,null);if(r.revision!==s.revision)hold();return {revision:r.revision,roster:r.draft.roster,streams:r.draft.streams};});}
  // Scoped client projection. Never serialize snapshot() or submit() globally to station clients.
  // Stable per-database occurrence scope for fictional local outbox; no global journal.
+ // Stable per-principal field scope deliberately survives ownership generation changes.
+ // Each pending action retains its original generation; only exact accepted retries
+ // can acknowledge after handoff. A new write still checks current ownership.
+ function fieldOutboxScope(tenant,session,actor,field,queue){
+  return tx(()=>{const l=load(tenant,session,actor,null);
+   if(l.context.stationStreams?.length!==2||!l.context.stationStreams.includes(field)||!l.context.stationStreams.includes(queue)||l.definition.streams.find(s=>s.id===field)?.kind!=='field'||l.definition.streams.find(s=>s.id===queue)?.kind!=='queue')hold();
+   db.prepare('INSERT OR IGNORE INTO live_outbox_scope VALUES(?,?,?)').run(tenant,session,randomUUID());
+   const nonce=db.prepare('SELECT nonce FROM live_outbox_scope WHERE tenant=? AND session=?').get(tenant,session).nonce;
+   return digest(['field-outbox-v1',nonce,tenant,session,actor,field,queue]);
+  });
+ }
  function runnerOutboxScope(tenant,session,actor,stream){
   return tx(()=>{const l=load(tenant,session,actor,null);
    if(!l.context.stationStreams?.includes(stream)||l.definition.streams.find(s=>s.id===stream)?.kind!=="heat")hold();
@@ -767,6 +778,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,practiceSavedGroups,savePracticeGroup,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,submitCaptureCase,coachInbox,coachInboxOverview,analyticsCatalog,coachPerformance,exportCoachPerformance,saveAnalyticsPreset,listAnalyticsPresets,useAnalyticsPreset,deleteAnalyticsPreset,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,practiceSavedGroups,savePracticeGroup,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,fieldOutboxScope,runnerOutboxScope,submitCaptureCase,coachInbox,coachInboxOverview,analyticsCatalog,coachPerformance,exportCoachPerformance,saveAnalyticsPreset,listAnalyticsPresets,useAnalyticsPreset,deleteAnalyticsPreset,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};
