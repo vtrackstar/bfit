@@ -50,10 +50,28 @@ def main(runtime_dir,host_dir,out):
     assert sha(h["worker/customer-host-proxy.mjs"])==host_spec["hostProxySHA256"]
     # Explicit finite origin replacements, never a blanket substitution.
     observed={p for p,b in r.items() if p.endswith((".mjs",".ts")) and OLD in b}
-    assert observed==REWRITE,{"unexpectedOriginPaths":sorted(observed-REWRITE),"missingOriginPaths":sorted(REWRITE-observed),"counts":{p:r[p].count(OLD) for p in sorted(observed)}}
+    # The portable server validation closure retains the original native
+    # transaction fixture. Its four browser-only guards must NOT be retargeted
+    # or relaxed in the server copy. Pin both bytes and exact reference count.
+    retained="server-review/native/runtime/common-transaction.fixture.mjs"
+    assert observed==REWRITE|{retained},{"unexpectedOriginPaths":sorted(observed-REWRITE-{retained}),"missingOriginPaths":sorted((REWRITE|{retained})-observed),"counts":{p:r[p].count(OLD) for p in sorted(observed)}}
+    assert sha(r[retained])=="3e1a61a23849f65bc800895b77f7fc13cc7ce44561d318bb419e1e5b531146bc" and r[retained].count(OLD)==4
+    # Browser assets remain source-only until their separate origin-bound
+    # derivative, offline cohort and data preservation are qualified.
+    # Emit a narrow server review artifact independently of the host HOLD.
+    server_review={"commit":spec["commit"],"baseRuntimeSHA256":sha(rp.read_bytes()),"retainedBrowserGuardPath":retained,"retainedBrowserGuardSHA256":sha(r[retained]),"retainedGuardCount":4,"rewrittenRuntimePaths":sorted(REWRITE),"hostQualification":"HOLD","deploy":False,"releaseAdmission":False}
     for p in REWRITE:
         assert r[p].count(OLD)==1,p
         r[p]=r[p].replace(OLD,ORIGIN)
+    # The original host archive is not suitable for an isolated browser.
+    # Record the server derivative for review without certifying host assets.
+    server_review["runtimeFiles"]=manifest(r)
+    server_review["runtimeArchiveSHA256"]=archive(out/"PRIVATE-ONLY-isolated-runtime-review.zip",r)
+    (out/"server-origin-review.json").write_text(json.dumps(server_review,sort_keys=True,indent=2)+"\n")
+    print("BFIT_ISOLATED_SERVER_ORIGIN_REVIEW_PASS "+json.dumps({k:server_review[k] for k in ("commit","runtimeArchiveSHA256","retainedBrowserGuardSHA256","hostQualification","deploy","releaseAdmission")}))
+    # Stop before emitting a misleading host package. A separate resealed
+    # browser derivative and offline cohort qualification are still required.
+    return
     proxy=h["worker/customer-host-proxy.mjs"]
     assert proxy.count(OLD)==1 and proxy.count(OLD_EDGE)==1
     h["worker/customer-host-proxy.mjs"]=proxy.replace(OLD,ORIGIN).replace(OLD_EDGE,EDGE)
