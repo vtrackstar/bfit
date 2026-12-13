@@ -1,0 +1,56 @@
+// Exact sealed Worker/runtime and real rollback-only PG17 functions.
+// Local stdin/stdout test adapter only; no network/provider or deployed driver.
+import assert from "node:assert/strict";
+import {createInterface} from "node:readline";
+import {pathToFileURL} from "node:url";
+import {resolve} from "node:path";
+import {createHash} from "node:crypto";
+assert.equal(process.env.CI,"true");
+const lines=createInterface({input:process.stdin,crlfDelay:Infinity})[Symbol.asyncIterator]();
+async function receive(){const v=await lines.next();assert(!v.done);return JSON.parse(v.value);}
+const cfg=await receive();
+const root=resolve(cfg.root);
+const get=(p)=>import(pathToFileURL(resolve(root,p)).href);
+const {createRestrictedConnectedRuntime}=await get("runtime/technical/provider-sandbox/customer-restricted-connected-runtime-candidate.mjs");
+const {createHostedState}=await get("runtime/technical/provider-sandbox/customer-hosted-state-store.mjs");
+const {createRestrictedHost}=await get("host/worker/restricted-host-review.mjs");
+const {createConnectedAccountClient}=await get("host/assets/technical/provider-sandbox/connected-account-client.mjs");
+const {readCustomerReceiptScope}=await get("host/assets/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs");
+const {account,subject,session}=cfg;
+let serial=0;
+async function ask(data){const id=++serial;process.stdout.write(JSON.stringify({id,...data})+"\n");const r=await receive();assert.equal(r.id,id);if(!r.ok)throw Error("rollback fixture SQL held");return r.rows;}
+const connectLane=async lane=>{await ask({kind:"open",lane});return {postgresSettingsBatch:true,query:(statement,args=[])=>ask({kind:"query",statement,args}),close:()=>ask({kind:"close"})};};
+const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]),flowKey=await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256",length:256},false,["sign"]);
+const now=Math.floor(Date.now()/1000),claims={sub:subject,session_id:session,iss:"https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud:"authenticated",role:"authenticated",is_anonymous:false,iat:now,exp:now+300};
+const authorization="Bearer "+Buffer.from(JSON.stringify({alg:"ES256"})).toString("base64url")+"."+Buffer.from(JSON.stringify(claims)).toString("base64url")+".fictional";
+const cookie="b".repeat(64),ref=createHash("sha256").update(cookie).digest("hex"),secret="a".repeat(64);
+const {vault}=createHostedState({connectLane,key,flowKey});
+assert.equal(await vault.create({binding:{ref,account,subject,session,generation:0,issuedAt:now,expiresAt:now+300,localUntil:now+600},authorization,refreshToken:"fixture-refresh-token-only"}),true,"actual encrypted vault insert");
+let admitted=true,providerCalls=0;
+const never=async()=>{throw Error("not part of control-only rehearsal");};
+const options={enabled:true,scope:{subject,account,email:"fixture-customer@example.invalid",disposable:true},admitTrial:async()=>admitted,trialApprovalDigest:"a".repeat(64),secret,connectLane,key,flowKey,publishableKey:"sb_publishable_fixture-only",fetcher:async(url,o)=>{
+ assert.equal(url,claims.iss+"/user");assert.equal(o.headers.authorization,authorization);providerCalls++;return Response.json({id:subject,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"});
+},createRequestSnapshotReview:never,validateNutritionRow:never,transition:never,replayStrength:never,replayWorkspace:never};
+let runtime=createRestrictedConnectedRuntime(options);
+const origin="https://bfit-connected-qa.trainwithbfit.workers.dev",edge="https://plymigufepnnlzgybpuh.supabase.co/functions/v1/bfit-connected-restricted-qa";
+const worker=createRestrictedHost((url,o)=>{assert.equal(url,edge);return runtime(new Request(url,{...o,...o.body?{duplex:"half"}:{}}));});
+const env={BFIT_RESTRICTED_HOST_PREVIEW:"enabled",BFIT_CONNECTED_PROXY:"enabled",BFIT_PROXY_SECRET:secret,BFIT_CUSTOMER_PUBLISHABLE_KEY:"sb_publishable_fixture-only",ASSETS:{fetch:never}};
+const fetcher=(path,o)=>{const headers=new Headers(o.headers);headers.set("origin",origin);headers.set("sec-fetch-site","same-origin");headers.set("cookie","CF_Authorization=fictional; __Host-bfit-customer="+cookie);return worker.fetch(new Request(origin+path,{method:o.method,headers,body:o.body}),env);};
+const client=createConnectedAccountClient(fetcher);
+const initial=await client.status();assert.equal(initial.status,"account-state");assert.equal(initial.account,account);assert.equal(initial.enabled,true);
+assert.deepEqual(await readCustomerReceiptScope({fetcher}),{subject,account});
+runtime=createRestrictedConnectedRuntime({...options,trialApprovalDigest:"f".repeat(64)});
+assert.equal((await client.status()).status,"unavailable");
+assert.equal(await readCustomerReceiptScope({fetcher}),null);
+runtime=createRestrictedConnectedRuntime(options);
+admitted=false;assert.equal((await client.status()).status,"unavailable");admitted=true;
+assert.equal((await client.status()).status,"account-state");
+const paused=await client.change("pause",initial,true);assert.equal(paused.status,"account-state");assert.equal(paused.lifecycle,"paused");assert.equal(paused.enabled,false);
+assert.deepEqual(await readCustomerReceiptScope({fetcher}),{subject,account});
+const resumed=await client.change("resume",paused,true);assert.equal(resumed.status,"account-state");assert.equal(resumed.lifecycle,"active");assert.equal(resumed.enabled,false);
+const enabled=await client.change("enable-sync",resumed,true);assert.equal(enabled.enabled,true);assert.equal(enabled.identityRevision,initial.identityRevision+3);
+assert.equal(enabled.consentRevision,initial.consentRevision+3);assert.equal(enabled.epoch,initial.epoch+3);
+assert.equal((await client.change("pause",initial,true)).status,"unavailable");
+assert.equal((await client.status()).identityRevision,enabled.identityRevision);
+assert(providerCalls>0);
+process.stdout.write(JSON.stringify({kind:"done",marker:"BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS",identityRevision:enabled.identityRevision,consentRevision:enabled.consentRevision,epoch:enabled.epoch})+"\n");
