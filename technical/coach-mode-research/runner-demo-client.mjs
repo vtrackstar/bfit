@@ -76,7 +76,7 @@ async function drain(){
  finally{busy=false;render();if(queue.length)$('retry').focus();}
 }
 async function perform(payload){if(busy||pending&&payload!==pending)return;pending=payload;busy=true;status('Saving…');render();
- try{const r=await fetch('/api/runner-action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const x=await r.json();view=x.view;if(payload.event.kind==='start')startedAt=payload.event.tick;pending=null;status(x.receipt.retry?'Already saved.':'Saved.');}
+ try{const r=await fetch(actionUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const x=await r.json();view=x.view;if(payload.event.kind==='start')startedAt=payload.event.tick;pending=null;status(x.receipt.retry?'Already saved.':'Saved.');}
  catch{status('Save not confirmed. Retry the same action or refresh to inspect.',true);}finally{busy=false;render();if(pending)$('retry').focus();}
 }
 async function refresh(){if(busy)return;busy=true;render();try{const r=await fetch(stateUrl);if(!r.ok)throw Error();const next=await r.json();await ensureOutbox(next);view=next;status(pending?'Refreshed. Retry same action.':queue.length?'Pending captures retained. Retry to synchronize.':'Station up to date.');}catch{status(storageBlocked?'Capture storage unavailable. Close other timing tabs or review local data.':'Unable to refresh station.',true);}finally{busy=false;render();}}

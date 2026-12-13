@@ -380,13 +380,24 @@ function openLivePracticeStore(path,deps){
    return {...receipt,retry:false};
   });
  }
+ // Explicit opt-in to replacement export, separate from original stream grants.
  function reviewedReport(tenant,session,actor,selection){
+  if(selection===null||typeof selection!=='object'||Array.isArray(selection)||Object.keys(selection).some(k=>!['athletes','streams','attendance','replacements'].includes(k))||Object.hasOwn(selection,'replacements')&&typeof selection.replacements!=='boolean')hold();
+  const {replacements=false,...baseSelection}=selection;
   return tx(()=>{
    const {l,snapshot}=sealedSnapshot(tenant,session,actor),g=db.prepare('SELECT context FROM team_export_grant WHERE tenant=? AND session=? AND actor=?').get(tenant,session,actor);
    if(!g||typeof deps.practiceReport!=="function")hold();
-   const r=deps.practiceReport({session:l.definition,revision:l.s.revision,accepted:l.accepted,request:null},l.context,JSON.parse(g.context),selection,deps);
+   const {replacementBlocks,...grant}=JSON.parse(g.context);
+   const r=deps.practiceReport({session:l.definition,revision:l.s.revision,accepted:l.accepted,request:null},l.context,grant,baseSelection,deps);
    if(r.status!=="REVIEWED_DRAFT_ONLY")hold();
-   return {...r.report,practiceRevision:snapshot.practiceRevision,flowRevision:snapshot.flowRevision,reviewed:true};
+   let report=r.report;
+   if(replacements){
+    if(!Array.isArray(replacementBlocks)||replacementBlocks.length>40||new Set(replacementBlocks).size!==replacementBlocks.length||!replacementBlocks.every(id)||Object.hasOwn(l.context,'stationStreams')||typeof deps.appendReplacementReport!=='function')hold();
+    // Revalidate current review scope before exporting sealed replacement rows.
+    reviewState(tenant,session,actor);
+    report=deps.appendReplacementReport(report,snapshot.draft.athletes,replacementBlocks);
+   }
+   return {...report,practiceRevision:snapshot.practiceRevision,flowRevision:snapshot.flowRevision,reviewed:true};
   });
  }
  function submit(tenant,session,actor,request,fault=null,generation=null){

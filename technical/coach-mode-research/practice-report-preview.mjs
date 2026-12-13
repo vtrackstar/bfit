@@ -51,4 +51,22 @@ function practiceReport(input,context,grant,selection,deps){
  return {status:'REVIEWED_DRAFT_ONLY',report:{session:input.session.id,date:input.session.date,scope:{athletes:a,streams:s,attendance:selection.attendance},counts,comparable,rows,csv,historyPublished:false},writeAuthorized:false};
  }catch{return hold();}
 }
-export {practiceReport,csvCell};
+// Preserve legacy CSV schema when replacement export was not explicitly requested.
+function appendReplacementReport(report,athletes,blocks){
+ const replacementColumns=['replacement_activity','planned_target'];
+ const rows=[...report.rows],counts={planned:0,recorded:0,notPerformed:0,unrecorded:0};
+ for(const a of athletes){
+  if(!report.scope.athletes.includes(a.athlete))continue;
+  for(const r of a.replacements??[]){
+   if(!blocks.includes(r.block))continue;
+   counts.planned++;
+   const key=r.state==='recorded'?'recorded':r.state==='not-performed'?'notPerformed':'unrecorded';counts[key]++;
+   rows.push({date:report.date,session:report.session,athlete:a.athlete,record_type:'replacement',slot:r.block,drill:r.work.exercise,state:r.state??'unrecorded',value:r.value,unit:r.work.metric,replacement_activity:r.replacement,planned_target:r.work.target});
+   if(rows.length>25000)throw Error('report too large');
+  }
+ }
+ const cols=[...columns,...replacementColumns],csv=[cols.join(','),...rows.map(row=>cols.map(c=>csvCell(row[c])).join(','))].join('\r\n')+'\r\n';
+ if(csv.length>8000000)throw Error('report too large');
+ return {...report,rows,csv,counts:{...report.counts,replacements:counts},scope:{...report.scope,replacementBlocks:[...blocks]}};
+}
+export {practiceReport,csvCell,appendReplacementReport};

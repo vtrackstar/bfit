@@ -15,8 +15,8 @@ import {practiceFlow} from './practice-flow-preview.mjs';
 import {teamPracticeOverview} from './team-practice-overview.mjs';
 import {teamDemoFixture,runnerContext as singleRunnerContext,multiRunnerFixture} from './team-demo-fixture.mjs';
 import {practiceReviewDraft} from './practice-review-draft.mjs';
-import {practiceReport} from './practice-report-preview.mjs';
-const deps={practiceReviewDraft,practiceReport,practiceFlow,teamPracticeOverview,practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,recordAndNext,stationPracticeResponse};
+import {practiceReport,appendReplacementReport} from './practice-report-preview.mjs';
+const deps={practiceReviewDraft,practiceReport,appendReplacementReport,practiceFlow,teamPracticeOverview,practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,recordAndNext,stationPracticeResponse};
 const tenant='fixture-org',session='fixture-session',date='2027-02-01',actor='fixture-station',field='fixture-field',queue='fixture-queue';
 const athletes=['fixture-athlete-1','fixture-athlete-2','fixture-athlete-3'];
 const slots=athletes.map((athlete,i)=>({id:'fixture-slot-'+(i+1),athlete,assignment:'fixture-plan-'+(i+1),block:'fixture-jump',attempt:1,event:'fixture-lj',kind:'jump',metric:'distance',unit:'m',implement:null,drill:'Standing broad jump',protocol:'fixture-tape'}));
@@ -43,7 +43,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
  const reviewHtml=teamMode?readFileSync(new URL('./team-review.html',import.meta.url)):null;
  const reviewScript=teamMode?readFileSync(new URL('./team-review-client.mjs',import.meta.url)):null;
  const store=openLivePracticeStore(path,deps);
- try{if(!resume){store.seed(definition,teamMode?[head,station,runnerContext,backup,runnerBackup]:[head,station],team);if(teamMode)store.configureFieldStation(tenant,session,head.actor,field,actor,[field,queue]);if(teamMode)store.configureTimingStation(tenant,session,head.actor,'fixture-heat',runnerContext.actor);if(teamMode)store.setExportGrant(tenant,session,head.actor,{tenant,session,actor:head.actor,active:true,from:definition.date,through:null,athletes:definition.athletes,streams:definition.streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true});}store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
+ try{if(!resume){store.seed(definition,teamMode?[head,station,runnerContext,backup,runnerBackup]:[head,station],team);if(teamMode)store.configureFieldStation(tenant,session,head.actor,field,actor,[field,queue]);if(teamMode)store.configureTimingStation(tenant,session,head.actor,'fixture-heat',runnerContext.actor);if(teamMode)store.setExportGrant(tenant,session,head.actor,{tenant,session,actor:head.actor,active:true,from:definition.date,through:null,athletes:definition.athletes,streams:definition.streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true,replacementBlocks:[...team.plan.groups.flatMap(g=>g.blocks.map(b=>b.id)),...team.plan.shared.map(b=>b.id)]});}store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
  const get=()=>store.stationSnapshot(tenant,session,actor);
  const headView=()=>store.teamOverview(tenant,session,head.actor);
  const runnerView=(principal=runnerContext.actor)=>({...store.stationSnapshot(tenant,session,principal),outboxScope:store.runnerOutboxScope(tenant,session,principal,'fixture-heat')});
