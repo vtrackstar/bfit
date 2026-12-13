@@ -81,7 +81,7 @@ function endurancePreview(input,attempt,projection){
    const d=known(matched.map(x=>x[dk])),t=known(matched.map(x=>x[tk]));
    return {secondsPerKm:d>0&&t>0?t*1000/d:null,matchedSegments:matched.length,totalSegments:list.length,distanceM:d,timeSeconds:t};
   };
-  return {segments:list.length,plannedDistanceM:total("plannedDistanceM"),actualKnownDistanceM:total("actualDistanceM"),actualDistanceCoverage:list.filter(x=>x.actualDistanceM!==null).length,plannedElapsedSeconds:total("plannedElapsedSeconds"),actualKnownElapsedSeconds:total("actualElapsedSeconds"),actualKnownMovingSeconds:total("actualMovingSeconds"),actualMovingCoverage:list.filter(x=>x.actualMovingSeconds!==null).length,plannedElapsedPace:pace("planned","Elapsed"),actualElapsedPace:pace("actual","Elapsed"),actualMovingPace:pace("actual","Moving")};
+  return {segments:list.length,plannedDistanceM:total("plannedDistanceM"),actualKnownDistanceM:total("actualDistanceM"),actualDistanceCoverage:list.filter(x=>x.actualDistanceM!==null).length,plannedElapsedSeconds:total("plannedElapsedSeconds"),plannedMovingSeconds:total("plannedMovingSeconds"),actualKnownElapsedSeconds:total("actualElapsedSeconds"),actualKnownMovingSeconds:total("actualMovingSeconds"),actualMovingCoverage:list.filter(x=>x.actualMovingSeconds!==null).length,plannedElapsedPace:pace("planned","Elapsed"),plannedMovingPace:pace("planned","Moving"),actualElapsedPace:pace("actual","Elapsed"),actualMovingPace:pace("actual","Moving")};
  }
  // Only matching child correction chains are passed to existing qualitative projection. Parent and unprojected children remain accounted in physical view.
  const mapped=new Set(rows.map(x=>key(x.session,x.line,x.bout)));
@@ -133,6 +133,12 @@ function enduranceTests(attempt,projection){
  ["existing projection time views separate",()=>{const x=run([s],[o1,o2],[c1,c2]);return x.projection.metrics.find(m=>m.measure==="aerobic_qualifying_time").actualKnownSubtotal===1200&&x.projection.metrics.find(m=>m.measure==="conditioning_work").actualKnownSubtotal===1200&&!x.writeAuthorized}],
  ["parent skipped and child performed held",()=>run([s],[{...p,status:"skipped",metrics:[]},o1],[c1]).status==="HOLD"],
  ["planned parent conflict held",()=>run([{...s,plannedElapsedSeconds:1000}]).status==="HOLD"],
+ ["planned moving pace independent",()=>{const x=bin(run([sess([seg(1,{plannedMovingSeconds:240})])]));return x.plannedMovingPace.secondsPerKm===240&&x.plannedElapsedPace.secondsPerKm===300}],
+ ["actual segment overlap across sessions held",()=>{const s2=sess([seg(3)],{id:"fixture-other-session"});const o=obs(s2,s2.segments[0],[["distance",1000,"m"],["elapsed",300,"s"]]);return run([s,s2],[o1,o],[c1,ctx(o,100,400)]).status==="HOLD"}],
+ ["parent window overlap across sessions held",()=>{const s2=sess([seg(3)],{id:"fixture-other-session",parent:{line:"fixture-parent-two",bout:1,protocol:"fixture-parent-protocol"}});const o=obs(s2,s2.parent,[["elapsed",300,"s"]]);return run([s,s2],[p,o],[cp,ctx(o,1400,1700)]).status==="HOLD"}],
+ ["parent overlaps different session segment held",()=>{const s2=sess([seg(3)],{id:"fixture-other-session"});const o=obs(s2,s2.segments[0],[["distance",1000,"m"],["elapsed",300,"s"]]);return run([s,s2],[p,o],[cp,ctx(o,1000,1300)]).status==="HOLD"}],
+ ["partial parent elapsed not complete",()=>run([s],[{...p,status:"partial"}],[cp]).sessionElapsedComplete===false],
+ ["separate dates may reuse clock window",()=>{const s2=sess([seg(3)],{id:"fixture-other-session",date:"2027-01-05"});const o=obs(s2,s2.segments[0],[["distance",1000,"m"],["elapsed",300,"s"]]);return run([s,s2],[o1,o],[c1,ctx(o,0,300)]).status==="REVIEW_REQUIRED"}],
  ["complete plan missing time held",()=>run([sess([seg(1,{plannedElapsedSeconds:null})],{plannedScopeComplete:true})]).status==="HOLD"]
  ];return cases.map(([name,f])=>{try{return{name,pass:!!f()}}catch(e){return{name,pass:false,error:String(e)}}});
 }
