@@ -27,5 +27,12 @@ export async function runSyntheticTests(){
  mode="wrong-scope";ok((await c.read(date)).status==="review"&&c.state().snapshot===null);ok((await c.submit("pause",fields,4)).status==="review");
  mode="";ok((await c.read(date)).status==="loaded");const v=c.state();v.snapshot.version=100;ok(c.state().snapshot.version===4);
  const a=c.submit("pause",fields,4),b=c.submit("pause",fields,4);ok((await b).status==="review");ok((await a).status==="saved"&&version===5);
+ // An unavailable refresh must not erase the observed online watermark.
+ const committed=version;
+ readFailure=true;ok((await c.read(date)).status==="review"&&c.state().snapshot===null);
+ readFailure=false;version=committed-1;
+ ok((await c.read(date)).status==="review"&&c.state().snapshot===null,"stale refresh after read failure");
+ ok((await c.submit("pause",fields,version)).status==="review","no save from stale report");
+ version=committed;ok((await c.read(date)).status==="loaded");
  return n;
 }
