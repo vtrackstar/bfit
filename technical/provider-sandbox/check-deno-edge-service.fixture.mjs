@@ -257,7 +257,7 @@ const runBrowser=async packet=>{
  }
  assert(result.success,"disposable browser phase "+packet.phase+" failed (exit "+result.code+")");
  assert(new TextDecoder().decode(result.stdout).includes(marker));
- if(packet.journal){assert(new TextDecoder().decode(result.stdout).includes("BFIT_JOURNAL_NAVIGATION_PASS;"));console.log("BFIT_JOURNAL_NAVIGATION_PASS;");}
+ if(packet.journal){for(const marker of ["BFIT_JOURNAL_NAVIGATION_PASS;","BFIT_JOURNAL_SESSION_LIFECYCLE_PASS;"]){assert(new TextDecoder().decode(result.stdout).includes(marker));console.log(marker);}}
  if(packet.order){assert(new TextDecoder().decode(result.stdout).includes("BFIT_PEER_DIARY_APPLY_PASS;"));console.log("BFIT_PEER_DIARY_APPLY_PASS;");}
  console.log(marker);
 };
@@ -383,14 +383,15 @@ if(packet.mixedInitialOnly===true){
     cycles:["preparation","development","taper","competition"].map((name,index)=>({
      id:"fixture-"+name,label:["Preparation","Development","Reduced volume","Competition"][index],kind:"week",
      start:"2027-09-"+String(index*7+1).padStart(2,"0"),end:"2027-09-"+String(index*7+7).padStart(2,"0")}))}});
-   log("save-day",{date,raw:"Session 1: Strength\nSquat 2x5 @60 kg total"});
+   log("save-day",{date,raw:"Session 1: Strength\nSquat 2x5 @60 kg total\nSession 2: Accessory\nSquat 1x5 @60 kg total"});
    log("review-day",{date,resolutions:[]});
    const scope={tenant:"fixture-bfit-personal",subject:"fixture-"+(await sha(JSON.stringify(["bfit-workspace-scope-v1",account,0]))).slice(0,48),epoch:1};
    const day=()=>replayWorkspace({scope,history:commands,readDate:date}).day;
-   const line=day().source.review.candidate.sessions[0].blocks[0].lines[0];
-   log("assign-day",{date,rows:[{draftLineId:line.id,exercise:"fixture-squat",role:"develop",quality:"strength",basis:"total",confirmed:true,
-    setup:{sourceExercise:"squat",equipment:"fixture-barbell",target:"fixture-quads",setType:"working",loadConvention:"total-external"}}],confirmed:true});
-   const session=day().workout.sessions[0];
+   const lines=day().source.review.candidate.sessions.flatMap(s=>s.blocks.flatMap(b=>b.lines));
+   assert.equal(lines.length,2);
+   log("assign-day",{date,rows:lines.map(line=>({draftLineId:line.id,exercise:"fixture-squat",role:"develop",quality:"strength",basis:"total",confirmed:true,
+    setup:{sourceExercise:"squat",equipment:"fixture-barbell",target:"fixture-quads",setType:"working",loadConvention:"total-external"}})),confirmed:true});
+   const [session,secondSession]=day().workout.sessions;
    log("start",{date,sessionId:session.id});
    log("record",{date,sessionId:session.id,lineId:session.lines[0].id,bout:1,status:"completed",values:{reps:5,load:60,strength_direct_set:1},correctionId:null});
    const save={operation:"journal-append",...baseJournal,explicitTraining:true,commands:commands.slice(0,5)};
@@ -409,7 +410,9 @@ if(packet.mixedInitialOnly===true){
    assert.deepEqual(priorCommands,commands.slice(0,5));
    bridgeScope=ownScope;
    const begin=bridgeCalls;
-   let confirmedEntry;
+   let confirmedEntry,lifecycleGrant;
+   const lifecycle=[{type:"close",date,sessionId:session.id,completion:"partial"},{type:"start",date,sessionId:secondSession.id}];
+   const lifecycleSaved=[];
    bridgeExpected=JSON.stringify(get);
    bridgeForward=async body=>{
     const n=bridgeCalls-begin;
@@ -429,15 +432,40 @@ if(packet.mixedInitialOnly===true){
      const grant=await response.clone().json();
      confirmedEntry={...strict(body).payload,confirmation:grant.confirmation};
      bridgeExpected=JSON.stringify(confirmedEntry);
-    }else if(n<8)bridgeExpected=JSON.stringify(get);
+    }else if(n===9||n===13){
+     const {status,releaseAdmission,commands:verifiedCommands,...version}=await response.clone().json();
+     const index=n===9?0:1;
+     assert.equal(status,"journal-verified");assert.equal(version.version,6+index);
+     assert.deepEqual(verifiedCommands,[...commands.slice(0,5),confirmedEntry.commands[0],...lifecycleSaved]);
+     bridgeExpected=req=>{
+      const command=req.payload.commands[0];
+      assert.match(command.id,/^fixture-[a-f0-9-]{36}$/);
+      assert.deepEqual(command,{id:command.id,epoch:1,expectedVersion:version.version,...lifecycle[index]});
+      assert.deepEqual(req,{operation:"confirm-training",payload:{operation:"journal-append",...version,explicitTraining:true,commands:[command]}});
+      return true;
+     };
+    }else if(n===10||n===14){
+     const grant=await response.clone().json();
+     lifecycleGrant={...strict(body).payload,confirmation:grant.confirmation};
+     bridgeExpected=JSON.stringify(lifecycleGrant);
+    }else if(n===11||n===15){
+     const receipt=await response.clone().json();
+     assert.equal(receipt.status,"journal-committed");assert.equal(receipt.version,n===11?7:8);
+     lifecycleSaved.push(lifecycleGrant.commands[0]);
+     bridgeExpected=JSON.stringify(get);
+    }else if(n<16)bridgeExpected=JSON.stringify(get);
     return response;
    };
    await runBrowser({phase:"mixed-readback",device:"device",journal:true});
-   assert.equal(bridgeCalls,begin+8);
+   assert.equal(bridgeCalls,begin+16);
    commands[5]=confirmedEntry.commands[0];
-   const saved=await current();assert.equal(saved.version,6);
+   commands.push(...lifecycleSaved);
+   const saved=await current();assert.equal(saved.version,8);
    assert.deepEqual(saved.commands,commands);
-   assert.equal(replayWorkspace({scope,history:saved.commands,readDate:date}).ledger.attemptHeads.length,1);
+   const verifiedDay=replayWorkspace({scope,history:saved.commands,readDate:date});
+   assert.equal(verifiedDay.ledger.attemptHeads.length,1);
+   assert.equal(verifiedDay.day.workout.sessions[0].status.completion,"partial");
+   assert.equal(verifiedDay.day.workout.sessions[1].status.lifecycle,"started");
    console.log("BFIT_ACCOUNT_JOURNAL_PASS;");
    }
    const now=Math.floor(Date.now()/1000),peerClaims={...claims,session_id:packet.pullSession,iat:now-1,exp:now+240};

@@ -82,7 +82,7 @@ try{
    const reply=await context.request.post(p.origin+path,{headers:{origin:p.origin,...(scope?{}:{"content-type":"application/json"})},
     ...(scope?{}:{data:body}),maxRedirects:0,maxRetries:0,timeout:120000});
    if(path==="/bfit/api/customer-service")delivered=await reply.body();
-   if(op==="journal-append"||op==="mixed-initial-link"||op==="mixed-diary-add"||op==="mixed-family-add"||op==="mixed-workout-edit"){observed=reply.status();return route.abort();}
+   if((op==="journal-append"&&(!p.journal||operations.filter(v=>v==="journal-append").length===1))||op==="mixed-initial-link"||op==="mixed-diary-add"||op==="mixed-family-add"||op==="mixed-workout-edit"){observed=reply.status();return route.abort();}
    await route.fulfill({response:reply});
   });
   const readGuest=()=>page.evaluate(async()=>{
@@ -144,6 +144,18 @@ try{
    assert.deepEqual(operations.slice(6),["journal-read","journal-read"]);
    assert.deepEqual(await readGuest(),guestBefore);
    console.log("BFIT_JOURNAL_NAVIGATION_PASS; adjacent unplanned day and return, verified same version, completed result retained, no write");
+   assert.equal(await panel.getByRole("button",{name:"Close as completed",exact:true}).count(),0);
+   await panel.getByRole("button",{name:"Close as partial",exact:true}).click();
+   await status.filter({hasText:"Journal entry verified. Journal version 7"}).waitFor({timeout:60000});
+   await panel.getByText("Session closed: partial.",{exact:true}).waitFor();
+   await panel.getByRole("button",{name:/^Start session · /}).click();
+   await status.filter({hasText:"Journal entry verified. Journal version 8"}).waitFor({timeout:60000});
+   assert.equal(await panel.getByRole("button",{name:/^Start session · /}).count(),0);
+   await panel.getByRole("button",{name:"Save completed bout 1 to account",exact:true}).waitFor();
+   assert.deepEqual(operations.slice(8),["journal-read","confirm-training","journal-append","journal-read","journal-read","confirm-training","journal-append","journal-read"]);
+   await first.getByText(/completed .*60/).waitFor();
+   assert.deepEqual(await readGuest(),guestBefore);
+   console.log("BFIT_JOURNAL_SESSION_LIFECYCLE_PASS; partial close and separate scheduled session start, verified account history, original result preserved");
    console.log("BFIT_JOURNAL_BROWSER_PASS; native persistent outbox, one confirmed record, lost reply, reload and verified receipt");
   }else if(p.familyPull){
    const choice=panel.getByLabel("Program to check on your account",{exact:false});

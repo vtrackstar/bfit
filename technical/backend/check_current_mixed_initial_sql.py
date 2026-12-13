@@ -1405,6 +1405,8 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
                 assert b"BFIT_ACCOUNT_JOURNAL_PASS;" in result.stdout
                 assert b"BFIT_JOURNAL_BROWSER_PASS;" in result.stdout
                 assert b"BFIT_JOURNAL_NAVIGATION_PASS;" in result.stdout
+                assert b"BFIT_JOURNAL_SESSION_LIFECYCLE_PASS;" in result.stdout
+                print("BFIT_JOURNAL_SESSION_LIFECYCLE_PASS; reviewed partial close and independent second-session start, original measured result retained")
                 print("BFIT_JOURNAL_NAVIGATION_PASS; adjacent unplanned day and return to saved day, unchanged journal version and native records")
                 print("BFIT_JOURNAL_BROWSER_PASS; Account settings, verified day, one committed set, acknowledgement lost, offline then reload, persistent outbox reconciled with no second write")
                 assert result.stdout.count(b"BFIT_PEER_WORKOUT_APPLY_PASS;")==2
@@ -1539,7 +1541,7 @@ def concurrent_diary(db):
         with db.transaction():
             db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(edit_session,SUBJECT))
         qualify_connected_initial_readback(db,p,initial,edit_session,follow["edit"])
-        assert one(db,"SELECT count(*)=6 AND max(version)=6 AND min(mixed_revision)=5 AND max(mixed_revision)=5 AS result FROM bfit_training_candidate.customer_journal WHERE account_id=%s",(account,))
+        assert one(db,"SELECT count(*)=8 AND max(version)=8 AND min(mixed_revision)=5 AND max(mixed_revision)=5 AS result FROM bfit_training_candidate.customer_journal WHERE account_id=%s",(account,))
         with db.transaction(force_rollback=True):
             def journal_read(session):
                 set_claims(db,dict(claims(db),session_id=session))
@@ -1547,13 +1549,13 @@ def concurrent_diary(db):
                 try:return one(db,"SELECT bfit_account.customer_journal_read(%s::uuid) AS result",(account,))
                 finally:db.execute("RESET ROLE")
             assert journal_read(revoked)==HOLD
-            assert len(journal_read(sessions[winner])["commands"])==6
+            assert len(journal_read(sessions[winner])["commands"])==8
             db.execute("UPDATE bfit_training_candidate.consent SET enabled=false,revision=revision+1,epoch=epoch+1 WHERE account_id=%s",(account,))
             assert journal_read(sessions[winner])==HOLD
         with db.transaction(force_rollback=True):
             db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=revision+1 WHERE account_id=%s",(account,))
             assert journal_read(sessions[winner])==HOLD
-        print("BFIT_ACCOUNT_JOURNAL_PASS; six pinned commands on mixed revision five, fresh authenticated readback, stale version, revoked session, paused consent and deletion review held")
+        print("BFIT_ACCOUNT_JOURNAL_PASS; eight pinned commands on mixed revision five, fresh authenticated readback, stale version, revoked session, paused consent and deletion review held")
     finally:
         db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
         assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
