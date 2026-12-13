@@ -8,11 +8,13 @@ function timerReplayPreview(input,approval,deps){
  const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  try{
- if(!exact(input,["ledger","step","startEvent","targetMilliseconds","accepted","baseCount","incoming","observation"])||!id(input.startEvent)||typeof input.step!=="string"||!Array.isArray(input.accepted)||!Array.isArray(input.incoming)||input.accepted.length>2000||input.incoming.length>2000||!int(input.baseCount,0,input.accepted.length)||!(input.targetMilliseconds===null||int(input.targetMilliseconds,0,3600000)))return hold("invalid timer context");
+ if(!exact(input,["ledger","step","startEvent","targetMilliseconds","acceptedContext","accepted","baseCount","incoming","observation"])||!id(input.startEvent)||typeof input.step!=="string"||!Array.isArray(input.accepted)||!Array.isArray(input.incoming)||input.accepted.length>2000||input.incoming.length>2000||!int(input.baseCount,0,input.accepted.length)||!(input.targetMilliseconds===null||int(input.targetMilliseconds,0,3600000)))return hold("invalid timer context");
  const l=input.ledger;
  if(!l||!Array.isArray(l.incoming)||l.incoming.length!==0||!Array.isArray(l.accepted)||l.baseCount!==l.accepted.length)return hold("accepted workout cursor required");
  const replay=deps.sidedLedgerPreview(l,null,deps);
  if(replay.status!=="REVIEW_REQUIRED"||replay.cursor.state!=="started"||replay.cursor.step!==input.step||l.accepted.at(-1)?.id!==input.startEvent||l.accepted.at(-1)?.action!=="start")return hold("timer requires accepted current start");
+ const context={scope:l.acceptedManifest.scope,step:input.step,startEvent:input.startEvent,targetMilliseconds:input.targetMilliseconds};
+ if(!eq(input.acceptedContext,context))return hold("accepted timer configuration changed or missing");
  const step=l.acceptedManifest.steps[replay.cursor.index];
  if(step.kind==="rest"){
   if(input.targetMilliseconds!==(step.seconds===null?null:step.seconds*1000))return hold("recovery target must match pinned prescription");
@@ -76,7 +78,7 @@ function timerReplayPreview(input,approval,deps){
  const common={status:"REVIEW_REQUIRED",authority:"none",challenge,view,counts:{retries,proposed:fresh},draft:null,completionAuthorized:false,writeAuthorized:false,actualHistoryChanged:false};
  if(approval===null)return common;
  if(!exact(approval,["challenge","confirm"])||approval.challenge!==challenge||approval.confirm!==true)return hold("stale timer review");
- return {...common,status:"REVIEWED_DRAFT_ONLY",draft:{scope:l.acceptedManifest.scope,step:input.step,startEvent:input.startEvent,targetMilliseconds:target,events,state,epoch,tickMilliseconds:tick,checkpointedMilliseconds:elapsed,unknownRunningIntervals:gaps},idempotent:fresh===0};
+ return {...common,status:"REVIEWED_DRAFT_ONLY",draft:{context,events,state,epoch,tickMilliseconds:tick,checkpointedMilliseconds:elapsed,unknownRunningIntervals:gaps},idempotent:fresh===0};
  }catch{return hold("invalid timer replay");}
 }
 function timerReplayTests(deps){
@@ -84,7 +86,7 @@ function timerReplayTests(deps){
  const f=(side="total")=>{
   const manifestInput={mode:"typed-or-sprint",input:{scope:{...scope},prescription:{date:"2027-01-04",session:"fixture-am",order:1,role:"main",exercise:"Hold",kind:"sets-hold",sets:[1,1],dose:[15,20],sideBasis:side,load:null,notes:""},setCount:1,betweenSetsSeconds:null}};
   const base=deps.multimodalManifest(manifestInput,deps),m={manifestInput,policies:side==="total"?[]:[{step:base.steps[0].key,order:["left","right"],betweenSidesSeconds:null}]},acceptedManifest=deps.sidedManifest(m,deps),step=acceptedManifest.steps[0].key,startEvent="fixture-work-start";
-  return {ledger:{manifestInput:m,acceptedManifest,accepted:[{id:startEvent,step,action:"start",result:null}],baseCount:1,incoming:[]},step,startEvent,targetMilliseconds:15000,accepted:[],baseCount:0,incoming:[],observation:{epoch:"fixture-clock-a",tickMilliseconds:1000}};
+  return {ledger:{manifestInput:m,acceptedManifest,accepted:[{id:startEvent,step,action:"start",result:null}],baseCount:1,incoming:[]},step,startEvent,targetMilliseconds:15000,acceptedContext:{scope:acceptedManifest.scope,step,startEvent,targetMilliseconds:15000},accepted:[],baseCount:0,incoming:[],observation:{epoch:"fixture-clock-a",tickMilliseconds:1000}};
  };
  const e=(n,action,tick,epoch="fixture-clock-a")=>({id:"fixture-timer-"+n,action,epoch,tickMilliseconds:tick});
  const run=(x,a=null)=>timerReplayPreview(x,a,deps);
@@ -105,11 +107,16 @@ function timerReplayTests(deps){
  ["identical retry idempotent",()=>{const x=f();x.accepted=[e(1,"start",0)];x.incoming=x.accepted;return confirm(x).idempotent&&confirm(x).draft.events.length===1}],
  ["stale timer writer rejected",()=>{const x=f();x.accepted=[e(1,"start",0)];x.incoming=[e(2,"checkpoint",500)];return run(x).status==="HOLD"}],
  ["modified accepted event ID held",()=>{const x=f();x.accepted=[e(1,"start",0)];x.incoming=[e(1,"start",50)];return run(x).status==="HOLD"}],
- ["selected target must be in range",()=>{const x=f();x.targetMilliseconds=21000;return run(x).status==="HOLD"}],
+ ["selected target must be in range",()=>{const x=f();x.targetMilliseconds=21000;x.acceptedContext.targetMilliseconds=21000;return run(x).status==="HOLD"}],
  ["explicit side timer supported",()=>run(f("per-leg")).status==="REVIEW_REQUIRED"],
  ["no timer on unstarted workout",()=>{const x=f();x.ledger.accepted=[];x.ledger.baseCount=0;return run(x).status==="HOLD"}],
  ["completed step no longer timer eligible",()=>{const x=f();x.ledger.accepted.push({id:"fixture-done",step:x.step,action:"complete",result:{kind:"hold",amount:15,sideBasis:"total",load:null}});x.ledger.baseCount=2;return run(x).status==="HOLD"}],
  ["stale challenge rejected",()=>{const x=f(),r=run(x);x.observation.tickMilliseconds++;return run(x,{challenge:r.challenge,confirm:true}).status==="HOLD"}],
+ ["timer target cannot be changed after configuration",()=>{const x=f();x.accepted=[e(1,"start",0)];x.baseCount=1;x.targetMilliseconds=18000;return run(x).status==="HOLD"}],
+ ["timer config cannot be reused across steps",()=>{const x=f();x.acceptedContext.step="other";return run(x).status==="HOLD"}],
+ ["timer config cannot be reused across attempts",()=>{const x=f();x.acceptedContext.scope={...x.acceptedContext.scope,attempt:"fixture-other"};return run(x).status==="HOLD"}],
+ ["known recovery target must match",()=>{const x=f("per-leg");x.ledger.manifestInput.policies[0].betweenSidesSeconds=15;x.ledger.acceptedManifest=deps.sidedManifest(x.ledger.manifestInput,deps);const work=x.ledger.acceptedManifest.steps[0].key;x.step=x.ledger.acceptedManifest.steps[1].key;x.startEvent="fixture-rest-start";x.ledger.accepted=[{id:"fixture-work-start",step:work,action:"skip",result:null},{id:x.startEvent,step:x.step,action:"start",result:null}];x.ledger.baseCount=2;x.acceptedContext={scope:x.ledger.acceptedManifest.scope,step:x.step,startEvent:x.startEvent,targetMilliseconds:15000};return run(x).status==="REVIEW_REQUIRED"}],
+ ["unknown recovery stopwatch has no target",()=>{const x=f("per-leg"),work=x.ledger.acceptedManifest.steps[0].key;x.step=x.ledger.acceptedManifest.steps[1].key;x.startEvent="fixture-rest-start";x.ledger.accepted=[{id:"fixture-work-start",step:work,action:"skip",result:null},{id:x.startEvent,step:x.step,action:"start",result:null}];x.ledger.baseCount=2;x.targetMilliseconds=null;x.acceptedContext={scope:x.ledger.acceptedManifest.scope,step:x.step,startEvent:x.startEvent,targetMilliseconds:null};x.incoming=[e(1,"start",0)];const r=run(x);return r.view.displayedMilliseconds===1000&&r.view.remainingMilliseconds===null&&r.view.targetReached===null}],
  ["no authority or actual history change",()=>{const r=confirm(f());return !r.writeAuthorized&&!r.completionAuthorized&&!r.actualHistoryChanged}],
  ["input unchanged",()=>{const x=f(),s=JSON.stringify(x);confirm(x);return JSON.stringify(x)===s}]
  ];return tests.map(([name,fn])=>{try{return{name,pass:!!fn()}}catch(e){return{name,pass:false,error:String(e)}}});
