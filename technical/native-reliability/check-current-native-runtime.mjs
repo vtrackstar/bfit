@@ -147,7 +147,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const nextFood=subsequent.rows.find(([k])=>k===foodRow[0]);
     const nextBundle=await validateNutrition(...nextFood);nextBundle.owner=sqlSubject;nextBundle.nutrition.owner=sqlSubject;
     const nextRaw=JSON.stringify([...native,[target[0],JSON.stringify(nextBundle)]].sort(([a],[b])=>a<b?-1:a>b?1:0));
-    const {reviewMixedDiaryAddition,reviewMixedWorkoutTransition}=await import("../provider-sandbox/customer-mixed-diary-increment-review.mjs");
+    const {reviewMixedDiaryAddition,reviewMixedWorkoutTransition,createDeviceAdmission}=await import("../provider-sandbox/customer-mixed-diary-increment-review.mjs");
     const replayDiary=(before,owner,entry)=>p.evaluate(async ([b,o,e])=>{const m=await import("/bfit/app/nutrition/nutrition-local-adapter.mjs");return m.transition(b,o,b.revision,{type:"diary",action:{type:"add",entry:e}});},[before,owner,entry]);
     const incrementArgs={subject:sqlSubject,priorRaw:raw,nextRaw,baseDigest:digest(raw),nextDigest:digest(nextRaw),validateNutrition,replayDiary};
     const increment=await reviewMixedDiaryAddition(incrementArgs);assert.equal(increment.status,"mixed-diary-addition-reviewed");
@@ -349,6 +349,34 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
      assert.deepEqual(await getSnapshot(peer),peerBefore);
      assert.deepEqual(await getSnapshot(p),subsequent);
      console.log("BFIT_MIXED_DIARY_EXPLICIT_REBASE_REVIEW_PASS; independently observed diary additions retained in replayed proposal, exact digest, eight denials, no apply");
+     // The current explicitly labelled latest-food-entry save already
+     // appends to the verified account head. Confirm that the existing
+     // admission path derives exactly the same keep-both proposal from
+     // the original native peer source, without inventing a new writer.
+     const sessionId="88888888-8888-4888-8888-888888888888",requestId="99999999-9999-4999-8999-999999999999";
+     const control={lifecycle:"active",enabled:true,identityRevision:prepared.controlRevision,consentRevision:prepared.consentGeneration,epoch:prepared.sessionEpoch};
+     const admissionFor=destination=>createDeviceAdmission({fictional:true,subject:sqlSubject,account:sqlAccount,session:sessionId,requestId,
+      base:{subject:sqlSubject,account:sqlAccount,revision:destination.revision,digest:destination.digest,rows:JSON.parse(destination.raw)},
+      reviewNative:mixedArgs.reviewNative,validateNutrition,replayDiary,createMixedLinkReview,reviewCustomerNativeSource,mixedGuestSourceDigest,
+      reviewStrength:async()=>false});
+     const admit=admissionFor(left);
+     const request={operation:"review-mixed-diary",account:sqlAccount,sourceRevision:peerBefore.revision,sourceDigest:await mixedGuestSourceDigest(peerBefore),
+      explicitTraining:true,explicitNutrition:true,source:peerBefore};
+     const invocation={subject:sqlSubject,session:sessionId,request,control};
+     const admitted=await admit(invocation);
+     assert.equal(admitted?.status,"mixed-diary-addition-reviewed");
+     assert.equal(admitted.baseRevision,left.revision);assert.equal(admitted.baseDigest,left.digest);
+     assert.equal(admitted.nextDigest,plan.candidateDigest);assert.equal(admitted.nextRaw,expectedRaw);
+     const confirmation={operation:"mixed-diary-add",account:sqlAccount,request:requestId,sourceRevision:request.sourceRevision,sourceDigest:request.sourceDigest,
+      explicitTraining:true,explicitNutrition:true,nextDigest:plan.candidateDigest};
+     const consume={...invocation,request:confirmation};
+     assert.deepEqual(await admit(consume),admitted);
+     assert.equal(await admit({...consume,control:{...control,epoch:control.epoch+1}}),null);
+     assert.equal(await admit({...consume,request:{...confirmation,nextDigest:"0".repeat(64)}}),null);
+     assert.equal(await admit({...consume,session:requestId}),null);
+     assert.equal(await admissionFor(snap(expectedRaw,left.revision+1))(invocation),null);
+     assert.deepEqual(await getSnapshot(peer),peerBefore);assert.deepEqual(await getSnapshot(p),subsequent);
+     console.log("BFIT_MIXED_DIARY_REBASE_ADMISSION_MATCH_PASS; existing explicit latest-entry admission matches reviewed keep-both digest, stale fence and duplicate denied, no write");
      await peerContext.setOffline(true);assert.deepEqual(await getSnapshot(peer),peerBefore);
      await peerContext.setOffline(false);await peer.reload();
      await peerDiary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
