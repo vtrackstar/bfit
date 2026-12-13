@@ -179,7 +179,8 @@ try{
   assert(guestSnapshot.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes(note)));
   await ctx.close();ctx=null;await launch(true);
   await p.goto(base+"app/index.html#today");assert.deepEqual(await guest(),guestSnapshot);
-  await ctx.setOffline(false);
+  // Re-establish the fictional Access and host session after a cold offline restart.
+  await ctx.close();ctx=null;await launch();
   const panel=p.locator("[data-connected-training]");
   async function link(add){
    await p.goto(accountURL);await panel.waitFor();
