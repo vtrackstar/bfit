@@ -205,10 +205,11 @@ try{
   }
   await link(false);
   await p.goto(base+"nutrition/full-session-preview.html");
-  await diary.locator("#mode").selectOption("search");await diary.locator("#query").fill("banana");
-  await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
-  await diary.locator("#food-unit").selectOption("g");await diary.locator("#food-amount").fill("150");await diary.locator("#save-entry").click();
-  await history.getByText("Bananas, raw",{exact:true}).nth(1).waitFor();
+  const reopened=p.frameLocator("#diary-frame");
+  await reopened.locator("#mode").selectOption("search");await reopened.locator("#query").fill("banana");
+  await reopened.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+  await reopened.locator("#food-unit").selectOption("g");await reopened.locator("#food-amount").fill("150");await reopened.locator("#save-entry").click();
+  await reopened.locator("#history").getByText("Bananas, raw",{exact:true}).nth(1).waitFor();
   guestSnapshot=await guest();await link(true);
   await sql.seed(commands,mixedDigest);
  }
