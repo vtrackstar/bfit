@@ -1,5 +1,5 @@
 // Private account page. Explicit account reads and device-source review only; no upload, import or caching.
-import {readCustomerReceiptScope,createCustomerReceiptOutbox,recoverCustomerReceipt,reconcileCustomerReceipt,readCurrentCustomerTraining} from "../provider-sandbox/customer-browser-receipt-outbox-candidate.mjs";
+import {readCustomerReceiptScope,createCustomerReceiptOutbox,recoverCustomerReceipt,reconcileCustomerReceipt,recoverMixedInitialReceipt,readCurrentCustomerTraining} from "../provider-sandbox/customer-browser-receipt-outbox-candidate.mjs";
 const root=document.querySelector("[data-connected-training]");
 const message=root.querySelector('[role="status"]');
 const localButton=document.createElement("button"),cancelButton=document.createElement("button");
@@ -93,9 +93,16 @@ async function review(action){
    records=result;
    summary="Account revision "+result.revision+" contains "+result.workouts+" workout records and "+result.entries+" food diary entries. Your device records are unchanged.";
   }else{
-   const receipt=await recoverCustomerReceipt({outbox,scope,readScope,fetcher});
-   if(receipt.status!=="receipt-verified"||!active())throw Error();
-   const match=await reconcileCustomerReceipt({outbox,scope,explicit:true,fetcher});
+   const pending=await outbox.read();
+   if(!pending||!active())throw Error();
+   let match;
+   if(pending.intent.operation==="mixed-initial-receipt"){
+    match=await recoverMixedInitialReceipt({outbox,scope,explicit:true,fetcher});
+   }else{
+    const receipt=await recoverCustomerReceipt({outbox,scope,readScope,fetcher});
+    if(receipt.status!=="receipt-verified"||!active())throw Error();
+    match=await reconcileCustomerReceipt({outbox,scope,explicit:true,fetcher});
+   }
    if(match.status!=="receipt-reconciled")throw Error();
    summary="Your interrupted save matches the current account records. Nothing was sent again.";
   }
