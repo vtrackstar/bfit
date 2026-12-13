@@ -1,4 +1,5 @@
 // Loopback-only fictional roster provisioning. No actual account or assignment authority.
+import {adjustStations} from './practice-template-preview.mjs';
 import {createHash} from 'node:crypto';
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
@@ -6,8 +7,8 @@ const roster=[{id:'fixture-a',name:'Alex',group:'fixture-throws'},{id:'fixture-e
 function templateDemoRoutes(store,tenant,session,actor){
  const get=()=>({templates:store.listPracticeTemplates(tenant,actor),practices:store.listTemplatePractices(tenant,actor),roster});
  function provision(x){
-  if(!exact(x,['template','version','date','athletes','adjustments','assistants'])||typeof x.assistants!=='boolean'||!id(x.template)||!Number.isSafeInteger(x.version)||typeof x.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!Array.isArray(x.athletes)||new Set(x.athletes).size!==x.athletes.length||x.athletes.some(a=>!roster.some(r=>r.id===a))||!Array.isArray(x.adjustments))throw Error('held');
-  const {body}=store.getPracticeTemplate(tenant,actor,x.template,x.version),next='fixture-practice-'+x.date;
+  if(!(exact(x,['template','version','date','athletes','adjustments','assistants'])||exact(x,['template','version','date','athletes','adjustments','assistants','stationEdits']))||typeof x.assistants!=='boolean'||!id(x.template)||!Number.isSafeInteger(x.version)||typeof x.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!Array.isArray(x.athletes)||new Set(x.athletes).size!==x.athletes.length||x.athletes.some(a=>!roster.some(r=>r.id===a))||!Array.isArray(x.adjustments))throw Error('held');
+  const saved=store.getPracticeTemplate(tenant,actor,x.template,x.version),{adjusted:body}=adjustStations(saved.body,x.stationEdits??[]),next='fixture-practice-'+x.date;
   const groupRosters=body.groups.map(g=>({group:g.id,athletes:roster.filter(r=>r.group===g.id&&x.athletes.includes(r.id)).map(r=>r.id)}));
   if(groupRosters.some(g=>!g.athletes.length)||groupRosters.flatMap(g=>g.athletes).length!==x.athletes.length)throw Error('held');
   const fresh=(...parts)=>'fixture-'+createHash('sha256').update(JSON.stringify([tenant,next,...parts])).digest('hex').slice(0,40);
@@ -35,7 +36,7 @@ function templateDemoRoutes(store,tenant,session,actor){
    }
   }
   const exportGrant={tenant,session:next,actor,active:true,from:x.date,through:null,athletes:definition.athletes,streams:streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true,replacementBlocks:[...body.groups.flatMap(g=>g.blocks.map(b=>b.id)),...body.shared.map(b=>b.id)]};
-  return {target:{definition,groupRosters,adjustments:x.adjustments},contexts:{capture,flow,stationSetup,exportGrant}};
+  return {target:{definition,groupRosters,adjustments:x.adjustments,stationEdits:x.stationEdits??[]},contexts:{capture,flow,stationSetup,exportGrant}};
  }
  function preview(x){const {target,contexts}=provision(x),r=store.previewPracticeFromTemplate(tenant,actor,x.template,x.version,target,contexts);return {challenge:r.challenge,summary:r.summary,changes:r.changes,date:x.date,assistants:x.assistants,groups:r.draft.plan.groups.map(g=>({label:g.label,athletes:g.athletes.map(a=>roster.find(r=>r.id===a).name),activities:g.blocks.map(b=>b.label)})),shared:r.draft.plan.shared.map(b=>b.label)};}
  function create(x){if(!exact(x,['selection','approval']))throw Error('held');const v=x.selection,{target,contexts}=provision(v);return store.createPracticeFromTemplate(tenant,actor,v.template,v.version,target,contexts,x.approval);}

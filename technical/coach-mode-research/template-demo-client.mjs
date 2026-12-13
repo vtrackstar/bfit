@@ -30,18 +30,35 @@ function render(){
    const details=add(s,'details','');add(details,'summary','Adjust untracked activity names');
    const blocks=[...selected.body.groups.flatMap(g=>g.blocks),...selected.body.shared].filter(b=>!selected.body.bindings.some(x=>x.block===b.id));
    const fields=blocks.map(b=>({b,input:field(details,'Replace '+b.label+' ('+b.id.replace('fixture-','')+')','adjust-'+b.id,'text','')}));
-   add(details,'p','Tracked station protocols stay unchanged. Edits apply only to the new practice.');
+   add(details,'p','Activity name edits apply only to untracked phases in the new practice.');
+   const stationDetails=add(s,'details','');add(stationDetails,'summary','Adjust timing and throwing stations');
+   add(stationDetails,'p','Optional. Changes apply only to the new practice, never to previous measurements.');
+   const stationFields=[];
+   for(const st of selected.body.streams){
+    if(st.kind==='heat'){
+     const original=st.configuration.checkpoints.map(c=>c.distance).join(', ');
+     const input=field(stationDetails,'Timing checkpoints ('+st.configuration.unit+', comma separated)','timing-'+st.id,'text',original);
+     stationFields.push(()=>{if(input.value.trim()===original)return null;const parts=input.value.split(',').map(v=>v.trim());if(parts.some(v=>!v||!/^\d+(\.\d+)?$/.test(v)))throw Error();const distances=parts.map(Number);if(JSON.stringify(distances)===JSON.stringify(st.configuration.checkpoints.map(c=>c.distance)))return null;return {stream:st.id,distances};});
+    }
+    if(st.kind==='field')for(const [i,protocol] of st.configuration.protocols.entries()){
+     if(protocol.kind!=='throw'||!protocol.implement)continue;
+     const original=protocol.implement,mass=field(stationDetails,protocol.drill+' implement mass ('+original.unit+')','mass-'+st.id+'-'+i,'number',String(original.mass));
+     mass.min='0.01';mass.max='100';mass.step='any';
+     stationFields.push(()=>{const v=Number(mass.value);if(!mass.value||!Number.isFinite(v)||v<=0||v>100)throw Error();return v===original.mass?null:{stream:st.id,protocolIndex:i,mass:v,unit:original.unit};});
+    }
+   }
    button(s,'Review new practice',()=>{
     const athletes=choices.filter(x=>x.check.checked).map(x=>x.r.id),adjustments=fields.filter(x=>x.input.value.trim()&&x.input.value.trim()!==x.b.label).map(x=>({block:x.b.id,label:x.input.value.trim()}));
     if(!date.value||!athletes.length){status('Choose a date and athletes.',true);return;}
-    const payload={template:selected.template,version:selected.version,date:date.value,athletes,adjustments,assistants:assistants.checked};
+    let stationEdits;try{stationEdits=stationFields.map(f=>f()).filter(Boolean);}catch{status('Enter valid timing distances and implement masses.',true);return;}
+    const payload={template:selected.template,version:selected.version,date:date.value,athletes,adjustments,assistants:assistants.checked,stationEdits};
     action('/api/template-preview',payload,x=>{review=x;selection=payload;},'Preview ready.');
    },false,true);
   }else{
    add(s,'p',review.date+' · '+review.summary.athletes+' athletes · '+review.summary.stations+' stations');
    for(const g of review.groups){add(s,'h3',g.label+' — '+g.athletes.join(', '));add(s,'p',g.activities.join(' → '));}
    add(s,'p','Whole team: '+review.shared.join(' → '));
-   for(const c of review.changes)add(s,'p','Adjusted: '+c.original+' → '+c.replacement);
+   for(const c of review.changes)add(s,'p','Adjusted: '+(c.kind?c.kind+' · ':'')+c.original+' → '+c.replacement);
    add(s,'p',review.assistants?'Field and timing assistants will be provisioned for this roster.':'Head coach only; no assistant recording access.');
    add(s,'p','All attendance and results start unrecorded. Existing practices are unchanged.');
    const ack=check(s,'I confirm the roster and planned activities.');

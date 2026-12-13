@@ -25,6 +25,7 @@ function render(){
  else if(view.phaseChanges?.length){add(turn,'p','Practice changed: '+view.phaseChanges[0].label+' · '+view.phaseChanges[0].reason+'. Original recording station inactive.');}
  else if(active){
   add(turn,'p',name(active.athlete),'athlete');add(turn,'p','Attempt '+active.attempt);
+  const protocol=field.rows.find(r=>r.slot===active.slot);if(protocol){add(turn,'p',protocol.drill+(protocol.implement?' · '+protocol.implement.mass+' '+protocol.implement.unit+' implement':''));}
   const lab=add(turn,'label','Distance (meters)');lab.htmlFor='distance';
   const input=document.createElement('input');input.id='distance';input.inputMode='decimal';input.type='number';input.min='0.01';input.step='any';input.placeholder='2.85';input.value=mark;input.disabled=busy||pending!==null;turn.append(input);
   const save=button(turn,'Record & next',()=>record('valid',Number(mark)),'primary');
