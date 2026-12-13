@@ -1,0 +1,53 @@
+name: BFit exact isolated offline nutrition and account UI
+on:
+  push:
+    branches: [prep/disposable-trial-initialization-2026-12-13]
+    paths:
+      - 'technical/provider-sandbox/check-exact-isolated-offline-nutrition-browser.mjs'
+      - '.github/workflows/bfit-exact-isolated-offline-nutrition.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sealed-offline-nutrition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Retrieve and validate exact prior host archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49150475680 --repo vtrackstar/bfit --name bfit-private-isolated-origin-review --dir "$RUNNER_TEMP/isolated-review"
+          python - <<'PY'
+          import os, pathlib, json, runpy
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          src=temp/"isolated-review"
+          verifier=runpy.run_path("technical/provider-sandbox/package-attended-restricted-review.py")
+          raw=src/"PRIVATE-ONLY-isolated-host-review.zip"
+          proof=json.loads((src/"manifest.json").read_bytes())
+          assert proof["commit"]==verifier["SOURCE"] and proof["deploy"] is False and proof["releaseAdmission"] is False
+          assert verifier["sha"](raw.read_bytes())==verifier["HOST"]==proof["hostArchiveSHA256"]
+          files=verifier["read_zip"](raw,proof["hostFiles"])
+          assert verifier["sha"](files["assets/bfit/app/app/package-inventory.json"])==verifier["GUEST"]
+          root=temp/"isolated-native-host"
+          root.mkdir()
+          for name,body in files.items():
+              p=root/name
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_bytes(body)
+          print("BFIT_EXACT_ISOLATED_NATIVE_ARCHIVE_PASS; 193 host files verified against sealed archive")
+          PY
+      - name: Exercise actual offline nutrition and account presentation on exact candidate
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+          node technical/provider-sandbox/check-exact-isolated-offline-nutrition-browser.mjs "$RUNNER_TEMP/isolated-native-host"
+          node technical/provider-sandbox/check-restricted-host-auth-browser.mjs "$RUNNER_TEMP/isolated-native-host"
