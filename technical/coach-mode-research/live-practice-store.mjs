@@ -160,6 +160,7 @@ function openLivePracticeStore(path,deps){
    if(r.status!=="REVIEWED_DRAFT_ONLY"||json(r.internal.accepted.slice(0,t.flow.accepted.length))!==json(t.flow.accepted))hold();
    if(r.retry){if(r.revision!==t.t.revision)hold();return {retry:true,revision:r.revision,view:r.view};}
    requireUnsealed(tenant,session);
+   if(request.action==='replacement-record'){headAccess(tenant,session,actor);}
    if(request.action==='replace-batch'){
     // The coach confirms remote pending work was drained. Server additionally
     // refuses to interrupt a running heat or an athlete still called to a field queue.
@@ -198,8 +199,11 @@ function openLivePracticeStore(path,deps){
   const input={session:l.definition,revision:l.s.revision,accepted:l.accepted,request:null};
   const r=deps.practiceReviewDraft(input,l.context,deps);
   if(r.status!=="REVIEWED_DRAFT_ONLY")hold();
-  return {l,t,input,draft:r.draft};
+  const draft=r.draft,rows=t.replay.view.replacementResults??[];
+  if(rows.length){draft.summary.replacementPlanned=rows.length;draft.summary.replacementRecorded=rows.filter(r=>r.state==='recorded').length;draft.summary.replacementUnrecorded=rows.filter(r=>r.state===null).length;draft.summary.unresolved+=draft.summary.replacementUnrecorded;for(const a of draft.athletes)a.replacements=rows.filter(r=>r.athlete===a.athlete).map(({actor,...r})=>r);}
+  return {l,t,input,draft};
  }
+ function replacementTracking(tenant,session,actor){return tx(()=>{const {t}=headAccess(tenant,session,actor);return {flowRevision:t.t.revision,rows:t.replay.view.replacementResults??[]};});}
  function reviewPreview(tenant,session,actor){
   return tx(()=>{const {l,t,draft}=reviewState(tenant,session,actor),sealed=!!db.prepare('SELECT id FROM team_review WHERE tenant=? AND session=?').get(tenant,session);
    return {practiceRevision:l.s.revision,flowRevision:t.t.revision,sealed,summary:draft.summary,athletes:draft.athletes};});
@@ -455,6 +459,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};

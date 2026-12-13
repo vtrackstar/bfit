@@ -46,7 +46,9 @@ function teamPracticeOverview(input,contexts,deps){
    }else{queues.push({station:sid,waiting:v.rows.filter(x=>x.queueState==="waiting").length,away:v.rows.filter(x=>x.queueState==="away").length,active:v.active,served:v.rows.filter(x=>x.queueState==="served").length});}
   }
   const substitution=flow.view.substitutions?.find(s=>s.block===block.id)??null;
-  return {block:block.id,label:substitution?.label??block.label,substitution,tracking:substitution?"replacement-not-tracked":tracked?"recorded-streams":"not-configured",work:tracked?work:null,queues};
+  const replacementRows=flow.view.replacementResults.filter(r=>r.block===block.id);
+  const replacementWork=substitution?.work?{...substitution.work,planned:replacementRows.length,recorded:replacementRows.filter(r=>r.state==="recorded").length,notPerformed:replacementRows.filter(r=>r.state==="not-performed").length,unrecorded:replacementRows.filter(r=>r.state===null).length}:null;
+  return {block:block.id,label:substitution?.label??block.label,substitution,tracking:replacementWork?"replacement-tracked":substitution?"replacement-not-tracked":tracked?"recorded-streams":"not-configured",work:tracked?work:null,replacementWork,queues};
  };
  const groups=p.groups.map(g=>{
   const progress=flow.view.groups.find(x=>x.id===g.id);

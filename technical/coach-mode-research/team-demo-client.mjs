@@ -12,7 +12,7 @@ function render(){
  const a=view.attendance;$('attendance').textContent=a.present+' present · '+a.absent+' absent · '+a.partial+' partial · '+a.unknown+' unknown';
  const groups=$('groups'),shared=$('shared');groups.replaceChildren();shared.replaceChildren();
  let unresolved=0,unmatched=0,unconfigured=0;
- function coverage(p,b){const el=add(p,'div','','block');add(el,'h3',b.label);if(b.substitution)add(el,'p','Replaces '+b.substitution.originalLabel+' · '+b.substitution.reason+(b.substitution.interrupted?' · original activity interrupted':'')+' · replacement not individually tracked','meta');add(el,'p',workText(b.work),'meta');if(b.work){unresolved+=b.work.unrecordedAttempts+b.work.openTrials+b.work.unresolvedTrials+b.work.unfinished;unmatched+=b.work.unmatchedCaptures;}else unconfigured++;}
+ function coverage(p,b){const el=add(p,'div','','block');add(el,'h3',b.label);if(b.substitution)add(el,'p','Replaces '+b.substitution.originalLabel+' · '+b.substitution.reason+(b.substitution.interrupted?' · original activity interrupted':'')+(b.replacementWork?' · tracked replacement':' · replacement not individually tracked'),'meta');add(el,'p',workText(b.work),'meta');if(b.replacementWork){const w=b.replacementWork;add(el,'p',w.exercise+' · target '+w.target+' '+w.metric+' · '+w.recorded+' of '+w.planned+' replacement results recorded','meta');unresolved+=w.unrecorded;}if(b.work){unresolved+=b.work.unrecordedAttempts+b.work.openTrials+b.work.unresolvedTrials+b.work.unfinished;unmatched+=b.work.unmatchedCaptures;}else unconfigured++;}
  for(const g of view.groups){
   const el=add(groups,'section','');const h=add(el,'h2',g.label);h.id='heading-'+g.id;el.setAttribute('aria-labelledby',h.id);
   add(el,'p',g.athletes+' athlete'+(g.athletes===1?'':'s')+' · '+g.progress.finishedBlocks+' of '+g.progress.totalBlocks+' phases finished');
@@ -23,8 +23,25 @@ function render(){
    const d=add(el,'details','');add(d,'summary','Modify upcoming activity');
    const input=(label,key)=>{const l=add(d,'label',label);const x=document.createElement('input');x.id=key+'-'+g.id;l.htmlFor=x.id;x.maxLength=120;x.disabled=busy||!!pending;d.append(x);return x;};
    const label=input('Replacement activity','replacement'),reason=input('Reason for change','reason');
-   add(d,'p','Use an untracked alternative with no reserved facility. Original station results stay unchanged.','meta');
-   control(d,'Confirm temporary substitution',()=>{if(!label.value.trim()||!reason.value.trim()){status('Enter activity and reason.',true);return;}perform({id:'fixture-ui-'+crypto.randomUUID(),base:view.flowRevision,group:g.id,block:curr.block,action:'substitute',replacement:{label:label.value,resource:null,reason:reason.value}});});
+   const exercise=input('Optional tracked exercise','exercise'),target=input('Target total repetitions','target');target.type='number';target.min=1;target.max=86400;
+   add(d,'p','Optional total-repetition tracking. Leave exercise blank for an untracked alternative. Original station results stay unchanged.','meta');
+   control(d,'Confirm temporary substitution',()=>{if(!label.value.trim()||!reason.value.trim()||exercise.value.trim()&&(!Number.isSafeInteger(Number(target.value))||Number(target.value)<1||Number(target.value)>86400)){status('Enter activity and reason.',true);return;}perform({id:'fixture-ui-'+crypto.randomUUID(),base:view.flowRevision,group:g.id,block:curr.block,action:'substitute',replacement:{label:label.value,resource:null,reason:reason.value,...(exercise.value.trim()?{work:{exercise:exercise.value,metric:'reps',target:Number(target.value)}}:{})}});});
+  }
+  if(curr?.replacementWork&&g.progress.state==='active'){
+   const d=add(el,'details','');add(d,'summary','Record replacement results');
+   d.addEventListener('toggle',async()=>{
+    if(!d.open||d.dataset.loaded)return;d.dataset.loaded='1';
+    try{const r=await fetch('/api/replacements');if(!r.ok)throw Error();const x=await r.json();if(x.flowRevision!==view.flowRevision)throw Error();
+     for(const row of x.rows.filter(r=>r.block===curr.block)){
+      const card=add(d,'div','','block'),names={'fixture-a':'Alex','fixture-b':'Jordan','fixture-c':'Sam','fixture-d':'Casey'};
+      add(card,'h3',names[row.athlete]??'Fictional athlete');add(card,'p',row.state===null?'Not recorded':row.state==='not-performed'?'Not performed':row.value+' '+row.work.metric);
+      const l=add(card,'label','Actual '+row.work.metric),v=document.createElement('input');v.id='replacement-result-'+row.athlete;l.htmlFor=v.id;v.type='number';v.min=0;v.max=86400;v.value=row.value??'';card.append(v);
+      const send=(state,value)=>perform({id:'fixture-ui-'+crypto.randomUUID(),base:x.flowRevision,action:'replacement-record',group:g.id,block:curr.block,athlete:row.athlete,previous:row.head,state,value});
+      control(card,'Record actual',()=>{if(v.value===''||!Number.isSafeInteger(+v.value)||+v.value<0||+v.value>86400){status('Enter a valid measured result.',true);return;}send('recorded',+v.value);});
+      control(card,'Mark not performed',()=>send('not-performed',null));
+     }
+    }catch{add(d,'p','Refresh to review current replacement records.');}
+   });
   }
   for(const b of g.blocks)coverage(el,b);
  }

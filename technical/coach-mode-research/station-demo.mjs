@@ -90,6 +90,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(teamMode&&req.method==='GET'&&req.url==='/review')return respond(res,200,reviewHtml,'text/html; charset=utf-8');
    if(teamMode&&req.method==='GET'&&req.url==='/team-review-client.mjs')return respond(res,200,reviewScript,'text/javascript; charset=utf-8');
    if(teamMode&&req.method==='GET'&&req.url==='/api/review')return respond(res,200,store.reviewPreview(tenant,session,head.actor));
+   if(teamMode&&req.method==='GET'&&req.url==='/api/replacements')return respond(res,200,store.replacementTracking(tenant,session,head.actor));
    if(teamMode&&req.method==='GET'&&req.url==='/api/head')return respond(res,200,headView());
    if(teamMode&&req.method==='GET'&&req.url==='/capture-outbox.mjs')return respond(res,200,readFileSync(new URL('./capture-outbox.mjs',import.meta.url)),'text/javascript; charset=utf-8');
    if(req.method==='GET'&&req.url==='/practice-sync-client.mjs')return respond(res,200,syncScript,'text/javascript; charset=utf-8');
@@ -102,7 +103,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    for await(const chunk of req){size+=chunk.length;if(size>8192){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
    const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));
    if(req.url==='/api/phase'){
-    if(!exact(x,x.action==='replace-batch'?['id','base','action','changes','confirmDrained']:x.action==='substitute'?['id','base','group','block','action','replacement']:['id','base','group','block','action'])||!id(x.id)||!rev(x.base))deny();
+    if(!exact(x,x.action==='replacement-record'?['id','base','action','group','block','athlete','previous','state','value']:x.action==='replace-batch'?['id','base','action','changes','confirmDrained']:x.action==='substitute'?['id','base','group','block','action','replacement']:['id','base','group','block','action'])||!id(x.id)||!rev(x.base))deny();
     const receipt=store.submitPhase(tenant,session,head.actor,x);
     return respond(res,200,{receipt:{retry:receipt.retry},view:headView()});
    }
