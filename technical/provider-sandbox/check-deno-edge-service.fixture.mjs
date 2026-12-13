@@ -248,30 +248,30 @@ const runBrowser=async packet=>{
 // dual-consent review. The browser never supplies destination rows.
 if(packet.mixedInitialOnly===true){
  assert(populated&&browserLive&&bridge);
- const follow=packet.follow,recurring=!!follow;
+ const follow=packet.follow,recurring=!!follow,family=follow?.label==="family";
  const i=recurring?packet.diaryIntent:packet.initialIntent,b=packet.reviewBinding;
  const revision=recurring?i.baseRevision+1:1;
- const headOperation=recurring?"current-mixed-diary-head":"current-mixed-initial-head";
- const headStatus=recurring?"mixed-diary-head-verified":"mixed-initial-head-verified";
- assert.equal(i.account,account);assert.equal(i.operation,recurring?"mixed-diary-receipt":"mixed-initial-receipt");
+ const headOperation=family?"current-mixed-family-head":recurring?"current-mixed-diary-head":"current-mixed-initial-head";
+ const headStatus=family?"mixed-family-head-verified":recurring?"mixed-diary-head-verified":"mixed-initial-head-verified";
+ assert.equal(i.account,account);assert.equal(i.operation,family?"mixed-family-receipt":recurring?"mixed-diary-receipt":"mixed-initial-receipt");
  assert.equal(await sha(packet.reviewedRows),packet.initialIntent.nextDigest);
  assert.equal(await sha(packet.reviewSource),packet.initialIntent.sourceDigest);
  if(recurring){
   assert.equal(await sha(follow.priorRaw),i.baseDigest);
   assert.equal(await sha(follow.nextRaw),i.nextDigest);
-  assert.equal(follow.status,"mixed-diary-addition-reviewed");
+  assert.equal(follow.status,family?"mixed-workout-transition-reviewed":"mixed-diary-addition-reviewed");
  }
  const review={account,request:i.request,identityRevision:b.controlRevision,consentRevision:b.consentGeneration,
   epoch:b.sessionEpoch,sourceRevision:recurring?follow.sourceRevision:b.sourceRevision,sourceDigest:i.sourceDigest,nextDigest:i.nextDigest,
   ...recurring?{baseRevision:i.baseRevision,baseDigest:i.baseDigest}:{}};
- const payload={operation:recurring?"mixed-diary-add":"mixed-initial-link",...review,explicitTraining:true,explicitNutrition:true};
- const lookup={operation:recurring?"review-mixed-diary":"review-mixed-initial",account,sourceRevision:review.sourceRevision,sourceDigest:i.sourceDigest,explicitTraining:true,explicitNutrition:true};
+ const payload={operation:family?"mixed-family-add":recurring?"mixed-diary-add":"mixed-initial-link",...review,explicitTraining:true,explicitNutrition:true};
+ const lookup={operation:family?"review-mixed-family":recurring?"review-mixed-diary":"review-mixed-initial",account,sourceRevision:review.sourceRevision,sourceDigest:i.sourceDigest,explicitTraining:true,explicitNutrition:true};
  const issue={operation:"confirm-training",payload};
- const options={...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true,allowMixedDiary:recurring,
+ const options={...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true,allowMixedDiary:recurring&&!family,allowMixedFamily:family,
   readMixedOrigin:async r=>r.subject===claims.sub&&r.session===claims.session_id&&r.account===account?packet.initialIntent:null};
  const mixedRuntime=createCustomerRuntime(options);
  const writer=createCustomerRuntime({...options,allowTrainingWrites:true,allowTrainingConfirmation:true,allowMixedLink:!recurring,
-  reviewMixedDiary:async({subject,session,request})=>{
+  [family?"reviewMixedFamily":"reviewMixedDiary"]:async({subject,session,request})=>{
    if(!recurring||subject!==claims.sub||session!==claims.session_id||![payload,lookup].some(v=>JSON.stringify(request)===JSON.stringify(v)))return null;
    return {...follow,subject,account,request:i.request,baseRevision:i.baseRevision,identityRevision:b.controlRevision,consentRevision:b.consentGeneration,epoch:b.sessionEpoch};
   },
@@ -324,7 +324,7 @@ if(packet.mixedInitialOnly===true){
   assert.equal(bridgeCalls,5);
   assert.equal((await send(committed)).status,409);
   assert.equal(lanes.filter(l=>l==="writer").length,1);
-  console.log(recurring?"BFIT_AUTHENTICATED_MIXED_DIARY_PASS;":"BFIT_AUTHENTICATED_MIXED_LINK_PASS;");
+  console.log(family?"BFIT_AUTHENTICATED_MIXED_FAMILY_PASS;":recurring?"BFIT_AUTHENTICATED_MIXED_DIARY_PASS;":"BFIT_AUTHENTICATED_MIXED_LINK_PASS;");
   const afterWrite=lanes.length;
   assert.deepEqual(await read(i),[200,expected]);
   assert.deepEqual(await read({...i,operation:headOperation}),[200,{...expected,status:headStatus,subject:claims.sub}]);

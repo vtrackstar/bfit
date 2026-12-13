@@ -7,16 +7,17 @@ const hash=v=>typeof v==="string"&&/^[0-9a-f]{64}$/.test(v);
 const uint=v=>Number.isSafeInteger(v)&&v>=1&&v<Number.MAX_SAFE_INTEGER;
 const copy=v=>structuredClone(v);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-// Mixed initial recovery uses its own domain and includes the full source
+// Mixed receipt recovery uses separate domains and includes the full source
 // digest. It shares the account's single pending slot so native and mixed
-// operations cannot both be outstanding. No mixed network route is enabled.
-const diaryIntent=r=>r?.operation==="mixed-diary-receipt";
-const mixedIntent=r=>r?.operation==="mixed-initial-receipt"||diaryIntent(r);
+// operations cannot both be outstanding. All mixed routes require explicit server opt-in.
+const familyIntent=r=>r?.operation==="mixed-family-receipt";
+const recurringIntent=r=>r?.operation==="mixed-diary-receipt"||familyIntent(r);
+const mixedIntent=r=>r?.operation==="mixed-initial-receipt"||recurringIntent(r);
 function intentFor(account,r){
- if(diaryIntent(r)){
+ if(recurringIntent(r)){
   if(!exact(r,["operation","account","request","baseRevision","baseDigest","sourceDigest","nextDigest"])||
    r.account!==account||!uid(r.request)||!uint(r.baseRevision)||r.baseRevision>1024||!hash(r.baseDigest)||
-   !hash(r.sourceDigest)||!hash(r.nextDigest)||r.baseDigest===r.nextDigest)throw Error("invalid diary intent");
+   !hash(r.sourceDigest)||!hash(r.nextDigest)||r.baseDigest===r.nextDigest)throw Error("invalid recurring intent");
   return {operation:r.operation,account,request:r.request,baseRevision:r.baseRevision,baseDigest:r.baseDigest,sourceDigest:r.sourceDigest,nextDigest:r.nextDigest};
  }
  if(mixedIntent(r)){
@@ -33,7 +34,7 @@ function intentFor(account,r){
 function receiptFor(intent,r){
  // Only a trusted, independently verified mixed receipt adapter may supply
  // this bound evidence. A generic native receipt is insufficient.
- if(mixedIntent(intent))return exact(r,["status","operation","account","request","sourceDigest","revision","digest","releaseAdmission"])&&r.status==="receipt-verified"&&r.operation===intent.operation&&r.account===intent.account&&r.request===intent.request&&r.sourceDigest===intent.sourceDigest&&r.revision===(diaryIntent(intent)?intent.baseRevision+1:1)&&r.digest===intent.nextDigest&&r.releaseAdmission===false;
+ if(mixedIntent(intent))return exact(r,["status","operation","account","request","sourceDigest","revision","digest","releaseAdmission"])&&r.status==="receipt-verified"&&r.operation===intent.operation&&r.account===intent.account&&r.request===intent.request&&r.sourceDigest===intent.sourceDigest&&r.revision===(recurringIntent(intent)?intent.baseRevision+1:1)&&r.digest===intent.nextDigest&&r.releaseAdmission===false;
  const revision=intent.operation==="initial-receipt"?1:intent.baseRevision+1;
  return exact(r,["status","revision","digest","releaseAdmission"])&&r.status==="receipt-verified"&&r.revision===revision&&r.digest===intent.nextDigest&&r.releaseAdmission===false;
 }
@@ -149,30 +150,34 @@ export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=glo
 // trusted review and binds its exact rows to a single-use grant.
 // Ask for a server-owned review of this exact snapshot. No device rows,
 // mapped records or authority claims are submitted by this lookup.
-export async function requestMixedReview({scope,source,diary=false,explicitTraining,explicitNutrition,fetcher=globalThis.fetch}){
+export async function requestMixedReview({scope,source,diary=false,family=false,explicitTraining,explicitNutrition,fetcher=globalThis.fetch}){
+ if(diary&&family)return null;
+ const recurring=diary||family;
  if(explicitTraining!==true||explicitNutrition!==true||!uint(source.revision)||typeof source.raw!=="string")return null;
  const bytes=new TextEncoder().encode(source.raw);
  if(!bytes.length||bytes.length>8000000)return null;
  const sourceDigest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
  const response=await requestPrivateReply(fetcher,"/bfit/api/customer-service",{
-  operation:diary?"review-mixed-diary":"review-mixed-initial",account:scope.account,sourceRevision:source.revision,sourceDigest,explicitTraining,explicitNutrition});
- if(!exact(response,["status","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","releaseAdmission",...diary?["baseRevision","baseDigest"]:[]]))return null;
- if(diary&&(!uint(response.baseRevision)||response.baseRevision>1024||!hash(response.baseDigest)||response.baseDigest===response.nextDigest))return null;
+  operation:family?"review-mixed-family":diary?"review-mixed-diary":"review-mixed-initial",account:scope.account,sourceRevision:source.revision,sourceDigest,explicitTraining,explicitNutrition});
+ if(!exact(response,["status","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","releaseAdmission",...recurring?["baseRevision","baseDigest"]:[]]))return null;
+ if(recurring&&(!uint(response.baseRevision)||response.baseRevision>1024||!hash(response.baseDigest)||response.baseDigest===response.nextDigest))return null;
  const {status,releaseAdmission,...review}=response;
  return status==="mixed-review-ready"&&releaseAdmission===false&&review.account===scope.account&&
   review.sourceRevision===source.revision&&review.sourceDigest===sourceDigest&&uid(review.request)&&hash(review.nextDigest)?review:null;
 }
 
-export async function confirmMixedInitialLink({outbox,scope,review,diary=false,readDeviceSource,explicitTraining,explicitNutrition,fetcher=globalThis.fetch}={}){
+export async function confirmMixedInitialLink({outbox,scope,review,diary=false,family=false,readDeviceSource,explicitTraining,explicitNutrition,fetcher=globalThis.fetch}={}){
  const hold={status:"review-required",releaseAdmission:false};
  try{
+  if(diary&&family)return hold;
+  const recurring=diary||family;
   scope=copy(scope);review=copy(review);
   if(explicitTraining!==true||explicitNutrition!==true||!outbox.matchesScope(scope)||
-     !exact(review,["account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest",...diary?["baseRevision","baseDigest"]:[]])||
+     !exact(review,["account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest",...recurring?["baseRevision","baseDigest"]:[]])||
      review.account!==scope.account||![review.identityRevision,review.epoch,review.sourceRevision].every(uint)||
      !Number.isSafeInteger(review.consentRevision)||review.consentRevision<0)return hold;
-  const intent=intentFor(scope.account,{operation:diary?"mixed-diary-receipt":"mixed-initial-receipt",account:scope.account,request:review.request,
-   ...diary?{baseRevision:review.baseRevision,baseDigest:review.baseDigest}:{},
+  const intent=intentFor(scope.account,{operation:family?"mixed-family-receipt":diary?"mixed-diary-receipt":"mixed-initial-receipt",account:scope.account,request:review.request,
+   ...recurring?{baseRevision:review.baseRevision,baseDigest:review.baseDigest}:{},
    sourceDigest:review.sourceDigest,nextDigest:review.nextDigest});
   const current=async()=>{
    if(!outbox.matchesScope(await readCustomerReceiptScope({fetcher})))return false;
@@ -185,7 +190,7 @@ export async function confirmMixedInitialLink({outbox,scope,review,diary=false,r
   };
   if(!await current()||await outbox.read())return hold;
   const path="/bfit/api/customer-service";
-  const payload={operation:diary?"mixed-diary-add":"mixed-initial-link",...review,explicitTraining,explicitNutrition};
+  const payload={operation:family?"mixed-family-add":diary?"mixed-diary-add":"mixed-initial-link",...review,explicitTraining,explicitNutrition};
   const grant=await requestPrivateReply(fetcher,path,{operation:"confirm-training",payload});
   if(!exact(grant,["status","confirmation","releaseAdmission"])||grant.status!=="confirmation-ready"||
      grant.releaseAdmission!==false||!hash(grant.confirmation)||!await current())return hold;
@@ -193,7 +198,7 @@ export async function confirmMixedInitialLink({outbox,scope,review,diary=false,r
   if(!await current())return hold;
   const ack=await requestPrivateReply(fetcher,path,{...payload,confirmation:grant.confirmation});
   if(!exact(ack,["status","revision","digest","releaseAdmission"])||ack.status!=="committed"||
-     ack.revision!==(diary?review.baseRevision+1:1)||ack.digest!==review.nextDigest||ack.releaseAdmission!==false||!await current())return hold;
+     ack.revision!==(recurring?review.baseRevision+1:1)||ack.digest!==review.nextDigest||ack.releaseAdmission!==false||!await current())return hold;
   return await recoverMixedInitialReceipt({outbox,scope,explicit:true,fetcher});
  }catch{return hold;}
 }
@@ -214,9 +219,9 @@ export async function recoverMixedInitialReceipt({outbox,scope,explicit,fetcher=
   if(!receiptFor(i,receipt)||!await current())return hold;
   await outbox.accept(i,receipt);
   if(!await current())return hold;
-  const head=await requestPrivateReply(fetcher,"/bfit/api/customer-service",{...i,operation:diaryIntent(i)?"current-mixed-diary-head":"current-mixed-initial-head"});
+  const head=await requestPrivateReply(fetcher,"/bfit/api/customer-service",{...i,operation:familyIntent(i)?"current-mixed-family-head":recurringIntent(i)?"current-mixed-diary-head":"current-mixed-initial-head"});
   if(!exact(head,["status","subject","account","operation","request","sourceDigest","revision","digest","releaseAdmission"])||
-     head.status!==(diaryIntent(i)?"mixed-diary-head-verified":"mixed-initial-head-verified")||head.subject!==scope.subject||head.account!==scope.account||
+     head.status!==(familyIntent(i)?"mixed-family-head-verified":recurringIntent(i)?"mixed-diary-head-verified":"mixed-initial-head-verified")||head.subject!==scope.subject||head.account!==scope.account||
      head.operation!==i.operation||head.request!==i.request||head.sourceDigest!==i.sourceDigest||
      head.revision!==receipt.revision||head.digest!==receipt.digest||head.releaseAdmission!==false||!await current())return hold;
   await outbox.retire(i,{subject:head.subject,account:head.account,operation:head.operation,request:head.request,sourceDigest:head.sourceDigest,revision:head.revision,digest:head.digest});

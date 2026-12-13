@@ -79,6 +79,8 @@ function offerSave(source,ticket){
  };
  const diary=consent("Only add the latest food entry to an existing account");
  diary.checked=!source.workouts;diary.disabled=!source.workouts;
+ const family=consent("Only add a new workout program to an existing account");
+ family.disabled=!source.workouts;
  const training=consent("Include my workout records");
  const nutrition=consent("Include my nutrition records");
  const save=document.createElement("button");
@@ -86,17 +88,18 @@ function offerSave(source,ticket){
  results.append(save);
  const update=()=>{save.disabled=busy||!training.checked||!nutrition.checked;};
  const mode=()=>{
-  training.parentElement.lastChild.textContent=diary.checked?" Keep account workouts unchanged":" Include my workout records";
-  nutrition.parentElement.lastChild.textContent=diary.checked?" Add only my latest food entry":" Include my nutrition records";
-  save.textContent=diary.checked?"Check food entry":"Check eligibility for first save";
+  training.parentElement.lastChild.textContent=family.checked?" Add only the new workout program":diary.checked?" Keep account workouts unchanged":" Include my workout records";
+  nutrition.parentElement.lastChild.textContent=family.checked?" Keep account nutrition unchanged":diary.checked?" Add only my latest food entry":" Include my nutrition records";
+  save.textContent=family.checked?"Check new program":diary.checked?"Check food entry":"Check eligibility for first save";
   training.checked=nutrition.checked=false;update();
  };
- diary.onchange=mode;mode();
+ diary.onchange=()=>{if(diary.checked)family.checked=false;mode();};
+ family.onchange=()=>{if(family.checked)diary.checked=false;mode();};mode();
  training.onchange=nutrition.onchange=update;
  let prepared=null;
  save.onclick=async()=>{
   if(busy||!active()||!training.checked||!nutrition.checked)return;
-  busy=true;buttons.forEach(b=>b.disabled=true);diary.disabled=training.disabled=nutrition.disabled=save.disabled=true;
+  busy=true;buttons.forEach(b=>b.disabled=true);family.disabled=diary.disabled=training.disabled=nutrition.disabled=save.disabled=true;
   const fetcher=(...args)=>{if(!active())throw Error();return fetch(...args);};
   const readCurrent=async()=>{
    const latest=await readDeviceSource();
@@ -110,14 +113,14 @@ function offerSave(source,ticket){
    const outbox=createCustomerReceiptOutbox(scope);
    if(await outbox.read())throw Error();
    await readCurrent();
-   const options={scope,diary:diary.checked,explicitTraining:training.checked,explicitNutrition:nutrition.checked,fetcher};
+   const options={scope,diary:diary.checked,family:family.checked,explicitTraining:training.checked,explicitNutrition:nutrition.checked,fetcher};
    if(!prepared){
     const review=await requestMixedReview({...options,source});
     if(!review||!outbox.matchesScope(await readCustomerReceiptScope({fetcher})))throw Error();
     await readCurrent();
     prepared={scope,review};
-    message.textContent=diary.checked?"Add the latest food entry to account revision "+review.baseRevision+"? All other records will stay unchanged.":"Your signed-in account matches the review for device revision "+source.revision+". Save both groups together? Your local copy will stay on this device.";
-    save.textContent=diary.checked?"Save food entry":"Save workouts and nutrition";
+    message.textContent=family.checked?"Add one new program to account revision "+review.baseRevision+"? All existing records will stay unchanged.":diary.checked?"Add the latest food entry to account revision "+review.baseRevision+"? All other records will stay unchanged.":"Your signed-in account matches the review for device revision "+source.revision+". Save both groups together? Your local copy will stay on this device.";
+    save.textContent=family.checked?"Save new program":diary.checked?"Save food entry":"Save workouts and nutrition";
     return;
    }
    if(!outbox.matchesScope(prepared.scope))throw Error();
@@ -125,7 +128,7 @@ function offerSave(source,ticket){
    message.textContent="Saving and checking your account…";
    const result=await confirmMixedInitialLink({...options,outbox,review:prepared.review,readDeviceSource:readCurrent});
    if(result.status!=="receipt-reconciled")throw Error();
-   if(active()){clear();message.textContent=diary.checked?"Food entry saved and verified. Your local copy is unchanged.":"Workouts and nutrition saved and verified. Your local copy is unchanged.";}
+   if(active()){clear();message.textContent=family.checked?"Workout program saved and verified. Your local copy is unchanged.":diary.checked?"Food entry saved and verified. Your local copy is unchanged.":"Workouts and nutrition saved and verified. Your local copy is unchanged.";}
   }catch{
    if(active()){
     clear();
@@ -162,7 +165,7 @@ async function review(action){
    const pending=await outbox.read();
    if(!pending||!active())throw Error();
    let match;
-   if(["mixed-initial-receipt","mixed-diary-receipt"].includes(pending.intent.operation)){
+   if(["mixed-initial-receipt","mixed-diary-receipt","mixed-family-receipt"].includes(pending.intent.operation)){
     match=await recoverMixedInitialReceipt({outbox,scope,explicit:true,fetcher});
    }else{
     const receipt=await recoverCustomerReceipt({outbox,scope,readScope,fetcher});

@@ -337,6 +337,9 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const extraProgram=cases.find(c=>c.id==="first-pistol-squat");assert(extraProgram&&!addedRows.has(extraProgram.key));
     await extraProgram.run(p);
     const later=await getSnapshot(p),laterClock=await p.evaluate(()=>Date.now());
+    const familyDevice=(await p.context().storageState({indexedDB:true})).origins.find(o=>o.origin===new URL(p.url()).origin);
+    assert(familyDevice?.indexedDB?.length);
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-family.json",JSON.stringify(familyDevice.indexedDB),{flag:"wx",mode:0o600});
     const laterProof=await reviewCustomerNativeSource({subject:sqlSubject,snapshot:{...later,rows:later.rows.filter(([k])=>k!==foodRow[0])},reviewNative:createRequestSnapshotReview(laterClock).reviewNative});
     assert.equal(laterProof.status,"source-subset-reviewed");
     const laterRows=new Map(JSON.parse(laterProof.nextRaw));assert.equal(laterRows.size,addedRows.size+1);
@@ -387,6 +390,15 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     await poll(async()=>JSON.parse((await getSnapshot(p)).rows.find(([k])=>k===foodRow[0])[1]).nutrition.diary.entries.length===3,"third food entry persisted");
     const third=await getSnapshot(p);
     const follow=await followup(p,third,third.rows.find(([k])=>k===foodRow[0]),nextRaw,"primary");
+    // Preserve the actual winning diary. Only add the new native program
+    // from the separate, sealed workout review at the matching source revision.
+    for(const parent of [follow,peerDiaryEvidence.follow]){
+     const priorRaw=parent.nextRaw;
+     const updated=ordered([...JSON.parse(priorRaw),[extraProgram.key,laterRows.get(extraProgram.key)]]);
+     const checked=await reviewMixedWorkoutTransition({subject:sqlSubject,priorRaw,nextRaw:updated,baseDigest:digest(priorRaw),nextDigest:digest(updated),reviewNativeTransition:workoutAuthority});
+     assert.equal(checked.status,"mixed-workout-transition-reviewed");assert.equal(checked.operation,"add-family");
+     parent.program={...checked,sourceRevision:later.revision,sourceDigest:familyEvidence.sourceDigest,priorRaw,nextRaw:updated,label:"family"};
+    }
     writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,reviewBinding:confirmed.binding,reviewSource:JSON.stringify({schema:1,revision:mixed.revision,quarantined:false,rows:mixed.rows.slice().sort(([a],[b])=>a<b?-1:a>b?1:0)}),sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:confirmed.nextDigest,increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest,follow},peerDiary:peerDiaryEvidence,family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
 
    }

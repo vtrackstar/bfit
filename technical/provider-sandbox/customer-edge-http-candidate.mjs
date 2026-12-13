@@ -26,7 +26,7 @@ function responseOk(v){
  if(["account-state","control-applied"].includes(v?.status))return consent(v,v.status);
  return exact(v,["status","revision","digest","releaseAdmission"])&&["committed","replay-noop","receipt-verified"].includes(v.status)&&uint(v.revision)&&v.revision>=1&&digest(v.digest)&&v.releaseAdmission===false;
 }
-export function createCustomerEdgeHttp({enabled=false,service,diaryRead=false,diaryWrite=false,trainingConfirmationEnabled=false,headReadEnabled=false,partitionExportEnabled=false,mixedInitialReadEnabled=false}={}){
+export function createCustomerEdgeHttp({enabled=false,service,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,trainingConfirmationEnabled=false,headReadEnabled=false,partitionExportEnabled=false,mixedInitialReadEnabled=false}={}){
  if(enabled!==true)return async()=>reply(503);
  if(typeof service!=="function")throw Error("private service required");
  return async req=>{
@@ -63,26 +63,27 @@ export function createCustomerEdgeHttp({enabled=false,service,diaryRead=false,di
    const mixed=["mixed-initial-receipt","current-mixed-initial-head"].includes(request?.operation);
    if(mixed&&(mixedInitialReadEnabled!==true||!exact(request,["operation","account","request","sourceDigest","nextDigest"])||!uid(request.account)||!uid(request.request)||!digest(request.sourceDigest)||!digest(request.nextDigest)))return reply(409);
    const result=await service(await sha(token),body);
-   if(["mixed-diary-receipt","current-mixed-diary-head"].includes(request?.operation)){
-    const receipt=request.operation==="mixed-diary-receipt";
-    if(diaryRead!==true||!exact(request,["operation","account","request","baseRevision","baseDigest","sourceDigest","nextDigest"])||
+   if(["mixed-diary-receipt","current-mixed-diary-head","mixed-family-receipt","current-mixed-family-head"].includes(request?.operation)){
+    const family=request.operation.includes("-family-"),receiptOp=family?"mixed-family-receipt":"mixed-diary-receipt";
+    const receipt=request.operation===receiptOp;
+    if((family?familyRead:diaryRead)!==true||!exact(request,["operation","account","request","baseRevision","baseDigest","sourceDigest","nextDigest"])||
        !uid(request.account)||!uid(request.request)||!uint(request.baseRevision)||request.baseRevision<1||request.baseRevision>1024||
        !digest(request.baseDigest)||!digest(request.sourceDigest)||!digest(request.nextDigest)||
        !exact(result,["status","operation","account","request","sourceDigest","revision","digest","releaseAdmission",...receipt?[]:["subject"]])||
-       result.status!==(receipt?"receipt-verified":"mixed-diary-head-verified")||result.operation!=="mixed-diary-receipt"||
+       result.status!==(receipt?"receipt-verified":family?"mixed-family-head-verified":"mixed-diary-head-verified")||result.operation!==receiptOp||
        result.account!==request.account||result.request!==request.request||result.sourceDigest!==request.sourceDigest||
        result.revision!==request.baseRevision+1||result.digest!==request.nextDigest||result.releaseAdmission!==false||
        (!receipt&&(!uid(result.subject)||result.subject===result.account)))return reply(409);
     return reply(200,result);
    }
-   if(["review-mixed-initial","review-mixed-diary"].includes(request?.operation)){
-    const diary=request.operation==="review-mixed-diary";
-    if(diary&&(diaryWrite!==true||!uint(result?.baseRevision)||result.baseRevision<1||result.baseRevision>1024||
+   if(["review-mixed-initial","review-mixed-diary","review-mixed-family"].includes(request?.operation)){
+    const recurring=request.operation!=="review-mixed-initial";
+    if(recurring&&((request.operation==="review-mixed-family"?familyWrite:diaryWrite)!==true||!uint(result?.baseRevision)||result.baseRevision<1||result.baseRevision>1024||
        !digest(result.baseDigest)||result.baseDigest===result.nextDigest))return reply(409);
     if(trainingConfirmationEnabled!==true||mixedInitialReadEnabled!==true||
        !exact(request,["operation","account","sourceRevision","sourceDigest","explicitTraining","explicitNutrition"])||
        request.explicitTraining!==true||request.explicitNutrition!==true||
-       !exact(result,["status","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","releaseAdmission",...diary?["baseRevision","baseDigest"]:[]])||
+       !exact(result,["status","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","releaseAdmission",...recurring?["baseRevision","baseDigest"]:[]])||
        result.status!=="mixed-review-ready"||result.releaseAdmission!==false||result.account!==request.account||
        !uid(result.account)||!uid(result.request)||result.sourceRevision!==request.sourceRevision||
        ![result.identityRevision,result.consentRevision,result.epoch,result.sourceRevision].every(uint)||

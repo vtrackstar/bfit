@@ -25,6 +25,7 @@ FAMILY="bfit_account.customer_add_reviewed_mixed_family(uuid,uuid,bigint,bigint,
 CAPACITY="bfit_account.customer_mixed_history_capacity(uuid,bigint,jsonb,jsonb,text)"
 RECUR_HEAD="bfit_account.customer_mixed_recurring_history_head(uuid)"
 RECUR_SNAP="bfit_account.customer_mixed_recurring_history_snapshot(uuid,bigint,text)"
+FAMILY_RECEIPT="bfit_account.customer_mixed_family_receipt(uuid,uuid,bigint,text,text,text)"
 RECUR_RECEIPT="bfit_account.customer_mixed_diary_receipt(uuid,uuid,bigint,text,text,text)"
 ROOT=Path(__file__).resolve().parents[1]/"provider-sandbox"
 def sha(s):return hashlib.sha256(s.encode()).hexdigest()
@@ -170,7 +171,7 @@ def check(db,*,stage=False):
             db.execute("GRANT EXECUTE ON FUNCTION "+FAMILY+" TO bfit_customer_native_write_gateway")
             db.execute((ROOT/"customer-mixed-recurring-history-candidate.sql").read_text())
             db.execute((ROOT/"customer-mixed-diary-receipt-candidate.sql").read_text())
-            for name,role in ((RECUR_HEAD,"bfit_customer_history_gateway"),(RECUR_SNAP,"bfit_customer_history_gateway"),(RECUR_RECEIPT,"bfit_customer_receipt_gateway")):
+            for name,role in ((RECUR_HEAD,"bfit_customer_history_gateway"),(RECUR_SNAP,"bfit_customer_history_gateway"),(RECUR_RECEIPT,"bfit_customer_receipt_gateway"),(FAMILY_RECEIPT,"bfit_customer_receipt_gateway")):
                 for tested in ("anon","authenticated","service_role","authenticator","bfit_customer_native_write_gateway","bfit_customer_receipt_gateway","bfit_customer_history_gateway"):
                     assert not one(db,"SELECT has_function_privilege(%s,%s,'EXECUTE') AS result",(tested,name))
                 db.execute("GRANT EXECUTE ON FUNCTION "+name+" TO "+role)
@@ -1193,7 +1194,7 @@ def check(db,*,stage=False):
     assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
     assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
     assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(SIG,))
-    for name in (RECEIPT,HEAD,SNAP,INCREMENT,RECUR_HEAD,RECUR_SNAP,RECUR_RECEIPT,FAMILY,CAPACITY):
+    for name in (RECEIPT,HEAD,SNAP,INCREMENT,RECUR_HEAD,RECUR_SNAP,RECUR_RECEIPT,FAMILY_RECEIPT,FAMILY,CAPACITY):
         assert one(db,"SELECT to_regprocedure(%s) IS NULL AS result",(name,))
     print("BFIT_CURRENT_MIXED_INITIAL_SQL_PASS; exact browser source; atomic receipt rollback; exact read-only receipt recovery; replay; old reader isolation; rollback only; hosted=false")
 def connected(db):
@@ -1301,7 +1302,9 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
     assert one(db,"SELECT current_database()='bfit_synthetic' AND session_user='bfit_fixture' AS result")
     account=p["account"]
     if follow:
-        assert one(db,"SELECT revision=2 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(follow["baseDigest"],account))
+        family=follow["label"]=="family"
+        base=3 if family else 2
+        assert one(db,"SELECT revision=%s AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(base,follow["baseDigest"],account))
         assert sha(follow["priorRaw"])==follow["baseDigest"] and sha(follow["nextRaw"])==follow["nextDigest"]
     else:
         assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
@@ -1329,7 +1332,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
                BFIT_BROWSER_HOME=os.environ["HOME"],BFIT_BROWSER_SCRIPT=str(ROOT/"check-customer-browser-live-recovery.fixture.mjs"))
     packet=dict(populated=True,mixedInitialOnly=True,account=account,reviewedRows=p["raw"],reviewBinding=p["reviewBinding"],reviewSource=p["reviewSource"],initialIntent=dict(operation="mixed-initial-receipt",account=account,request=initial,sourceDigest=p["sourceDigest"],nextDigest=p["digest"]))
     if follow:
-        packet.update(follow=follow,diaryIntent=dict(operation="mixed-diary-receipt",account=account,request=str(uuid4()),baseRevision=2,baseDigest=follow["baseDigest"],sourceDigest=follow["sourceDigest"],nextDigest=follow["nextDigest"]))
+        packet.update(follow={k:v for k,v in follow.items() if k!="program"},diaryIntent=dict(operation="mixed-family-receipt" if family else "mixed-diary-receipt",account=account,request=str(uuid4()),baseRevision=base,baseDigest=follow["baseDigest"],sourceDigest=follow["sourceDigest"],nextDigest=follow["nextDigest"]))
     try:
         with db.transaction():
             for k,name in names.items():
@@ -1342,6 +1345,12 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout
         assert b"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;" in result.stdout
         if follow:
+            if family:
+                assert b"BFIT_AUTHENTICATED_MIXED_FAMILY_PASS;" in result.stdout
+                assert one(db,"SELECT revision=4 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(follow["nextDigest"],account))
+                assert one(db,"SELECT count(*)=3 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
+                print("BFIT_AUTHENTICATED_MIXED_FAMILY_PASS; new pistol program at revision four, existing workout and nutrition bytes preserved, independent receipt and history after lost response")
+                return
             assert b"BFIT_AUTHENTICATED_MIXED_DIARY_PASS;" in result.stdout
             assert one(db,"SELECT revision=3 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(follow["nextDigest"],account))
             assert one(db,"SELECT count(*)=2 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
@@ -1445,6 +1454,10 @@ def concurrent_diary(db):
         follow=(p["increment"] if winner==0 else p["peerDiary"])["follow"]
         assert follow["baseDigest"]==expected
         qualify_connected_initial_readback(db,p,initial,sessions[winner],follow)
+        family_session=str(uuid4())
+        with db.transaction():
+            db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(family_session,SUBJECT))
+        qualify_connected_initial_readback(db,p,initial,family_session,follow["program"])
     finally:
         db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
         assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")

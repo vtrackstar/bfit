@@ -10,7 +10,7 @@ const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]
 const uint=v=>Number.isSafeInteger(v)&&v>=0;
 const need=v=>{if(!v)throw Error("customer service held");};
 const controls=["enable-sync","pause","resume","request-deletion"];
-export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,reviewMixedLink,reviewMixedDiary,readMixedOrigin,allowHeadRead=false,allowMixedInitialRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
+export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,reviewMixedLink,reviewMixedDiary,reviewMixedFamily,diaryRead=false,familyRead=false,readMixedOrigin,allowHeadRead=false,allowMixedInitialRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
  if(enabled!==true)return async()=>HOLD();
  need([resolveSession,consumeConfirmation,transactions?.control,transactions?.receipt,transactions?.history,transactions?.writer,reviewNative,reviewTransition,clock].every(f=>typeof f==="function"));
  async function resolve(ref){
@@ -22,7 +22,7 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
   try{
    need(digest(ref)&&typeof body==="string"&&enc.encode(body).length<=8500000);
    const envelope=strict(body),issuing=envelope?.operation==="confirm-training";
-   if(issuing)need(typeof issueTrainingConfirmation==="function"&&exact(envelope,["operation","payload"])&&["initial-link","increment","mixed-initial-link","mixed-diary-add"].includes(envelope.payload?.operation));
+   if(issuing)need(typeof issueTrainingConfirmation==="function"&&exact(envelope,["operation","payload"])&&["initial-link","increment","mixed-initial-link","mixed-diary-add","mixed-family-add"].includes(envelope.payload?.operation));
    const r=issuing?envelope.payload:envelope;need(r&&typeof r==="object"&&!Array.isArray(r));
    const op=r.operation,state=await resolve(ref),c=state.claims,account=state.account;
    async function same(){need(raw(await resolve(ref))===raw(state));}
@@ -37,38 +37,46 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
     await confirm();await same();return await transactions.control({claims:c,name:"enroll",args:[true]});
    }
    need(account!==null&&r.account===account);
-   if(["mixed-diary-receipt","current-mixed-diary-head"].includes(op)){
-    need(allowMixedInitialRead===true&&typeof readMixedOrigin==="function"&&
+   if(["mixed-diary-receipt","current-mixed-diary-head","mixed-family-receipt","current-mixed-family-head"].includes(op)){
+    const family=op.includes("-family-");
+    need((family?familyRead:diaryRead)===true&&allowMixedInitialRead===true&&typeof readMixedOrigin==="function"&&
      exact(r,["operation","account","request","baseRevision","baseDigest","sourceDigest","nextDigest"])&&
      uid(r.request)&&uint(r.baseRevision)&&r.baseRevision>=1&&r.baseRevision<=1024&&digest(r.baseDigest)&&digest(r.sourceDigest)&&digest(r.nextDigest));
-    const intent={...r,operation:"mixed-diary-receipt"},receipt=op===intent.operation;
-    const matched=await transactions.diaryReceipt({claims:c,intent});
+    const intent={...r,operation:family?"mixed-family-receipt":"mixed-diary-receipt"},receipt=op===intent.operation;
+    const matched=await transactions.recurringReceipt({claims:c,intent});
     need(matched?.status==="receipt-verified"&&matched.revision===r.baseRevision+1&&matched.digest===r.nextDigest&&matched.releaseAdmission===false);
     const proof=receipt?matched:
-     await transactions.diaryHistory({claims:c,intent,initial:await readMixedOrigin({subject:c.sub,session:c.session_id,account})});
+     await transactions.recurringHistory({claims:c,intent,initial:await readMixedOrigin({subject:c.sub,session:c.session_id,account})});
     await same();
     need(proof?.revision===r.baseRevision+1&&proof.digest===r.nextDigest&&proof.releaseAdmission===false&&
      (receipt?proof.status==="receipt-verified":proof.status==="mixed-recurring-readback-verified"&&proof.subject===c.sub&&proof.account===account));
-    return {status:receipt?"receipt-verified":"mixed-diary-head-verified",operation:intent.operation,account,request:r.request,
+    return {status:receipt?"receipt-verified":family?"mixed-family-head-verified":"mixed-diary-head-verified",operation:intent.operation,account,request:r.request,
      sourceDigest:r.sourceDigest,revision:proof.revision,digest:proof.digest,releaseAdmission:false,...receipt?{}:{subject:c.sub}};
    }
-   if(op==="review-mixed-diary"||op==="mixed-diary-add"){
-    const preview=op==="review-mixed-diary",start=clock(),until=Math.min(start+60,c.exp,c.iat+300);
+   if(["review-mixed-diary","mixed-diary-add","review-mixed-family","mixed-family-add"].includes(op)){
+    const family=op.includes("-family"),reviewChange=family?reviewMixedFamily:reviewMixedDiary;
+    const preview=op.startsWith("review-"),start=clock(),until=Math.min(start+60,c.exp,c.iat+300);
     const fields=["operation","account","sourceRevision","sourceDigest","explicitTraining","explicitNutrition"];
     if(!preview)fields.push("request","identityRevision","consentRevision","epoch","baseRevision","baseDigest","nextDigest",...issuing?[]:["confirmation"]);
-    need(allowMixedInitialRead===true&&typeof reviewMixedDiary==="function"&&typeof readMixedOrigin==="function"&&
+    need((family?familyRead:diaryRead)===true&&allowMixedInitialRead===true&&typeof reviewChange==="function"&&typeof readMixedOrigin==="function"&&
      typeof issueTrainingConfirmation==="function"&&exact(r,fields)&&r.explicitTraining===true&&r.explicitNutrition===true&&
      uint(r.sourceRevision)&&r.sourceRevision>0&&digest(r.sourceDigest));
     const control=await transactions.control({claims:c,name:"control",args:[account,"inspect",null,null,null,false]});
     need(control.status==="account-state"&&control.lifecycle==="active"&&control.enabled===true);
     const payload=Object.fromEntries(Object.entries(r).filter(([k])=>k!=="confirmation"));
-    const e=structuredClone(await reviewMixedDiary({subject:c.sub,session:c.session_id,request:structuredClone(payload)}));
-    need(e?.status==="mixed-diary-addition-reviewed"&&e.releaseAdmission===false&&e.subject===c.sub&&e.account===account&&
-     e.changedKey==="bfit-nutrition-v1:"+c.sub&&e.sourceDigest===r.sourceDigest&&e.sourceRevision===r.sourceRevision&&
+    const e=structuredClone(await reviewChange({subject:c.sub,session:c.session_id,request:structuredClone(payload)}));
+    need(e?.status===(family?"mixed-workout-transition-reviewed":"mixed-diary-addition-reviewed")&&e.releaseAdmission===false&&e.subject===c.sub&&e.account===account&&
+     (family?e.operation==="add-family"&&typeof e.changedKey==="string"&&!e.changedKey.startsWith("bfit-nutrition-v1:"):e.changedKey==="bfit-nutrition-v1:"+c.sub)&&e.sourceDigest===r.sourceDigest&&e.sourceRevision===r.sourceRevision&&
      e.identityRevision===control.identityRevision&&e.consentRevision===control.consentRevision&&e.epoch===control.epoch&&
      uid(e.request)&&uint(e.baseRevision)&&e.baseRevision>=1&&e.baseRevision<=1024&&digest(e.baseDigest)&&digest(e.nextDigest)&&
      e.baseDigest!==e.nextDigest&&typeof e.priorRaw==="string"&&typeof e.nextRaw==="string"&&
      enc.encode(e.priorRaw).length<=2400000&&enc.encode(e.nextRaw).length<=2400000&&await sha(e.priorRaw)===e.baseDigest&&await sha(e.nextRaw)===e.nextDigest);
+    // Do not authorize an unrelated row even when the review adapter returns
+    // a valid digest for a different transition.
+    const before=new Map(strict(e.priorRaw)),after=new Map(strict(e.nextRaw));
+    need(after.size===before.size+(family?1:0)&&after.has(e.changedKey)&&
+     (family?!before.has(e.changedKey):before.has(e.changedKey)&&before.get(e.changedKey)!==after.get(e.changedKey))&&
+     [...before].every(([key,value])=>key===e.changedKey||after.get(key)===value));
     const review={account,request:e.request,identityRevision:e.identityRevision,consentRevision:e.consentRevision,epoch:e.epoch,
      sourceRevision:e.sourceRevision,sourceDigest:e.sourceDigest,nextDigest:e.nextDigest,baseRevision:e.baseRevision,baseDigest:e.baseDigest};
     await same();
@@ -83,9 +91,9 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
      return {status:"confirmation-ready",confirmation,releaseAdmission:false};
     }
     await confirm();
-    const intent={operation:"mixed-diary-receipt",account,request:e.request,baseRevision:e.baseRevision,baseDigest:e.baseDigest,sourceDigest:e.sourceDigest,nextDigest:e.nextDigest};
+    const intent={operation:family?"mixed-family-receipt":"mixed-diary-receipt",account,request:e.request,baseRevision:e.baseRevision,baseDigest:e.baseDigest,sourceDigest:e.sourceDigest,nextDigest:e.nextDigest};
     const command={claims:c,intent,review:{...payload,priorRaw:e.priorRaw,nextRaw:e.nextRaw}},bound=raw(command);
-    return transactions.diaryAppend(command,value=>value===bound&&fresh());
+    return transactions.recurringAppend(command,value=>value===bound&&fresh());
    }
    if(op==="review-mixed-initial"){
     need(allowMixedInitialRead===true&&typeof issueTrainingConfirmation==="function"&&typeof reviewMixedLink==="function"&&typeof transactions.mixedLink==="function");
