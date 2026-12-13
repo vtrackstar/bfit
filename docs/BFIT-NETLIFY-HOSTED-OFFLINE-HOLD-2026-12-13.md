@@ -21,3 +21,7 @@ Owner provided screenshots showing the Train first-use screen in Safari with air
 ## Safari reconnection and persistence
 
 Owner confirmed both test entries remained after being asked to reconnect, close and reopen Safari. Record owner-reported iPhone Safari offline guest recording and post-reconnection persistence PASS. Standalone home-screen app download, offline access and record persistence still require separate verification; Android and hosted accounts/sync remain unverified. No production admission. Preserve the tracked-URL fix requirement and existing account safety gates.
+
+## Standalone iPhone app verification
+
+Owner reports separate local storage when opening installed home-screen app versus Safari, then confirms standalone training download verified. After the requested airplane-mode recording, reopen and reconnect sequence, owner reports both entries still present, but workout visibility differs from expectation ('I don’t see rest workouts like how I expected but both are still there'). Record standalone download and owner-reported record retention as PASS; workout presentation/history discrepancy remains open, clarify expected versus actual screen before claiming full UX qualification. Do not infer cross-context synchronization. Android, hosted account gates, tracked manager URL handling and public release remain open.
