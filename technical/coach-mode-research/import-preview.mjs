@@ -1,0 +1,103 @@
+// Isolated post-launch research only. No app import, persistence, credentials, or production authority.
+// Run: node technical/coach-mode-research/import-preview.mjs
+function previewImport(input, options={}) {
+  const mode=options.mode??"combined", delimiter=options.delimiter??",";
+  if(!["prescription","history","combined"].includes(mode)||![",","\t"].includes(delimiter))throw Error("unsupported mode or delimiter");
+  if(typeof input!=="string"||input.length>500000)throw Error("input size/type limit");
+  if(input.charCodeAt(0)===0xfeff)input=input.slice(1);
+  const table=[];let row=[],cell="",quoted=false,closed=false,started=false;
+  function field(){if(cell.length>8192)throw Error("cell limit");row.push(cell);if(row.length>64)throw Error("column limit");cell="";closed=false;started=false;}
+  function line(){field();table.push(row);if(table.length>5001)throw Error("row limit");row=[];}
+  for(let i=0;i<input.length;i++){
+    const c=input[i];
+    if(c==="\0")throw Error("NUL not permitted");
+    if(quoted){if(c==='"'){if(input[i+1]==='"'){cell+='"';i++;}else{quoted=false;closed=true;}}else cell+=c;continue;}
+    if(c===delimiter){field();continue;}
+    if(c==="\r"||c==="\n"){if(c==="\r"&&input[i+1]==="\n")i++;line();continue;}
+    if(closed)throw Error("characters after quoted field");
+    if(c==='"'){if(started)throw Error("quote in unquoted field");quoted=true;started=true;continue;}
+    cell+=c;started=true;
+  }
+  if(quoted)throw Error("unterminated quoted field");
+  if(row.length||cell.length||started||closed)line();
+  if(!table.length)throw Error("missing header");
+  const aliases={id:"id","row id":"id","source id":"id",date:"date",day:"day",week:"week",phase:"phase",session:"session",exercise:"exercise",activity:"exercise",protocol:"protocol",surface:"surface",equipment:"equipment",sets:"sets",reps:"reps",distance:"distance", "distance unit":"distanceUnit",rest:"rest","rest unit":"restUnit","hold":"hold","hold unit":"holdUnit",effort:"effort","effort unit":"effortUnit","target":"target","target unit":"targetUnit","actual":"actual","actual unit":"actualUnit",metric:"metric",status:"status",notes:"notes"};
+  const head=table[0].map(h=>h.trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," "));
+  const mapped=head.map(h=>Object.hasOwn(aliases,h)?aliases[h]:null);
+  if(!mapped.includes("exercise"))throw Error("exercise header required in this prototype");
+  if(new Set(mapped.filter(Boolean)).size!==mapped.filter(Boolean).length)throw Error("duplicate canonical header");
+  const issues=[],records=[],seen=new Set();
+  const issue=(row,column,code)=>issues.push({row,column,code,severity:"hold"});
+  const str=s=>s.trim();
+  const units=new Set(["m","km","yd","ft","in","mi","s","sec","min","kg","lb","%","reps","count","cm","mm","h","rpe"]);
+  const dateOK=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+"T00:00:00Z");return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===s;};
+  for(let i=1;i<table.length;i++){
+    const row=table[i];if(row.every(x=>!str(x)))continue;
+    const n=i+1,v=Object.create(null),source=[];
+    if(row.length!==head.length)issue(n,null,"ROW_WIDTH");
+    for(let j=0;j<Math.max(row.length,head.length);j++){
+      const raw=row[j]??"",key=mapped[j]??null;source.push({column:j+1,header:table[0][j]??null,raw,key});
+      if(!str(raw))continue;
+      if(/^[\s\u0000-\u001f]*[=+@-]/.test(raw)&&!/^-\d+(?:\.\d+)?$/.test(str(raw)))issue(n,j+1,"FORMULA_LIKE_OR_AMBIGUOUS_TEXT");
+      if(!key){issue(n,j+1,"UNMAPPED_VALUE");continue;}v[key]=str(raw);
+    }
+    const check=(k,code)=>issue(n,mapped.indexOf(k)+1||null,code);
+    const num=(key,integer=false)=>{if(v[key]===undefined)return null;if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(v[key])){check(key,"AMBIGUOUS_NUMBER");return null;}const x=Number(v[key]);if(!Number.isFinite(x)||(integer&&!Number.isInteger(x))){check(key,"INVALID_NUMBER");return null;}return x;};
+    const quantity=(key,unitKey)=>{const value=num(key);const unit=v[unitKey]??null;if(value===null&&unit===null)return null;if(value===null||!units.has(unit)){check(key,"VALUE_OR_UNIT_UNRESOLVED");}return {value,unit};};
+    if(!v.exercise)check("exercise","MISSING_EXERCISE");
+    if(v.date&&!dateOK(v.date))check("date","INVALID_OR_AMBIGUOUS_DATE");
+    if(!v.date&&!v.day)check("day","MISSING_DAY_OR_DATE");
+    if(v.id){if(seen.has(v.id))check("id","DUPLICATE_SOURCE_ID");seen.add(v.id);}
+    else check("id","STABLE_SOURCE_ID_REQUIRED_FOR_MIGRATION");
+    const target=quantity("target","targetUnit"),actual=quantity("actual","actualUnit");
+    const status=v.status?.toLowerCase()??null;
+    if(status&&!["completed","partial","skipped","not-started","unknown"].includes(status))check("status","UNKNOWN_STATUS");
+    if(actual&&!v.metric)check("metric","MISSING_ACTUAL_METRIC");
+    if(target&&!v.metric)check("metric","MISSING_TARGET_METRIC");
+    if(actual&&target&&actual.unit!==target.unit)check("actualUnit","TARGET_ACTUAL_UNIT_DIFFER");
+    if(status==="completed"&&!v.date)check("date","COMPLETION_DATE_REQUIRED");
+    if((mode==="history"||mode==="combined")&&actual&&!v.date)check("date","ACTUAL_DATE_REQUIRED");
+    if(mode==="prescription"&&(actual||status))check("actual","HISTORY_OUTSIDE_SELECTED_MODE");
+    if(mode==="history"&&(!actual&&!status))check("actual","NO_EXPLICIT_HISTORY");
+    const prescription={sets:num("sets",true),reps:num("reps",true),distance:quantity("distance","distanceUnit"),rest:quantity("rest","restUnit"),hold:quantity("hold","holdUnit"),effort:quantity("effort","effortUnit"),target,protocol:v.protocol??null,surface:v.surface??null,equipment:v.equipment??null,notes:v.notes??null};
+    records.push({sourceRow:n,sourceId:v.id??null,source,phase:v.phase??null,week:v.week??null,day:v.day??null,date:v.date??null,session:v.session??null,exercise:v.exercise??null,metric:v.metric??null,prescription:mode==="history"?null:prescription,observation:mode==="prescription"?null:((actual||status)?{actual,status,provenance:"imported-unverified"}:null)});
+  }
+  if(!records.length)issue(null,null,"NO_DATA_ROWS");
+  return {version:"research-preview-0",mode,records,issues,disposition:issues.length?"HOLD":"REVIEW_REQUIRED",authority:"none"};
+}
+
+function runTests(previewImport){
+  const tests=[];const test=(name,f)=>{try{if(!f())throw Error("assertion");tests.push({name,pass:true});}catch(e){tests.push({name,pass:false,error:String(e)});}};
+  const h="id,date,session,exercise,metric,target,target unit,actual,actual unit,status,notes";
+  const sample=h+'\na,2026-12-01,A,30m sled sprint,time,4.5,s,4.7,s,partial,"hill, light sled"\nb,2026-12-01,B,jump,distance,3,m,0,m,completed,';
+  const p=(s,o)=>previewImport(s,o);const codes=r=>r.issues.map(i=>i.code);
+  test("combined multi-session and notes",()=>{const r=p(sample);return r.records.length===2&&r.records[0].session==="A"&&r.records[1].session==="B"&&r.records[0].prescription.notes==="hill, light sled"&&r.disposition==="REVIEW_REQUIRED";});
+  test("zero vs blank",()=>{const r=p(sample);return r.records[1].observation.actual.value===0&&r.records[1].prescription.notes===null;});
+  test("prescription never infers completion",()=>{const r=p("id,day,exercise,sets,reps\na,Monday,squat,3,5",{mode:"prescription"});return r.records[0].observation===null&&r.records[0].prescription.reps===5;});
+  test("history only not prescription",()=>{const r=p(sample,{mode:"history"});return r.records[0].prescription===null&&r.records[0].observation.status==="partial";});
+  test("blank status not inferred",()=>p(h+"\na,2026-12-01,A,sprint,time,4,s,4.2,s,,").records[0].observation.status===null);
+  test("unknown column preserved and held",()=>{const r=p("id,day,exercise,custom\na,Mon,sprint,x");return codes(r).includes("UNMAPPED_VALUE")&&r.records[0].source[3].raw==="x";});
+  test("duplicate ids held",()=>codes(p(sample+"\na,2026-12-01,A,sprint,time,4,s,4,s,completed,")).includes("DUPLICATE_SOURCE_ID"));
+  test("missing id held",()=>codes(p("day,exercise\nMon,squat")).includes("STABLE_SOURCE_ID_REQUIRED_FOR_MIGRATION"));
+  test("ambiguous date held",()=>codes(p(h+"\na,12/1/26,A,sprint,time,4,s,4,s,completed,")).includes("INVALID_OR_AMBIGUOUS_DATE"));
+  test("invalid calendar date held",()=>codes(p(h+"\na,2026-02-30,A,sprint,time,4,s,4,s,completed,")).includes("INVALID_OR_AMBIGUOUS_DATE"));
+  test("unit mismatch held",()=>codes(p(h+"\na,2026-12-01,A,sprint,time,4,s,4,min,partial,")).includes("TARGET_ACTUAL_UNIT_DIFFER"));
+  test("missing unit held",()=>codes(p(h+"\na,2026-12-01,A,sprint,time,4,,4,s,partial,")).includes("VALUE_OR_UNIT_UNRESOLVED"));
+  test("formula-like text held",()=>codes(p("id,day,exercise,notes\na,Mon,squat,=SUM(A1)")).includes("FORMULA_LIKE_OR_AMBIGUOUS_TEXT"));
+  test("quoted newlines and escaped quotes",()=>p('id,day,exercise,notes\r\na,Mon,squat,"cue ""brace""\nthen lift"').records[0].prescription.notes==='cue "brace"\nthen lift');
+  test("tab-separated input",()=>p("id\tday\texercise\na\tMon\tsquat",{delimiter:"\t"}).records[0].exercise==="squat");
+  test("malformed quote rejected",()=>{try{p('id,day,exercise\na,Mon,"squat');return false;}catch{return true;}});
+  test("duplicate aliases rejected",()=>{try{p("id,row id,exercise\na,b,squat");return false;}catch{return true;}});
+  test("oversize rejected",()=>{try{p("x".repeat(500001));return false;}catch{return true;}});
+  test("selected mode cannot silently discard actual",()=>codes(p(sample,{mode:"prescription"})).includes("HISTORY_OUTSIDE_SELECTED_MODE"));
+  test("no records held",()=>p("id,day,exercise\n").disposition==="HOLD");
+  test("no authority even when no issues",()=>p(sample).authority==="none");
+  test("input unchanged and deterministic",()=>JSON.stringify(p(sample))===JSON.stringify(p(sample)));
+  test("effort, hold, rest, terrain, equipment",()=>{const r=p("id,day,exercise,protocol,surface,equipment,hold,hold unit,effort,effort unit,rest,rest unit\na,Mon,isometric,overcoming,flat,bar,6,s,95,%,3,min");return r.records[0].prescription.effort.value===95&&r.records[0].prescription.hold.unit==="s"&&r.records[0].prescription.rest.value===3;});
+  return tests;
+}
+
+export { previewImport, runTests };
+if (typeof process !== 'undefined' && process.argv[1] && new URL(import.meta.url).pathname.endsWith('/'+process.argv[1].split('/').pop())) {
+  const results=runTests(previewImport); console.log(JSON.stringify(results,null,2)); if(results.some(t=>!t.pass)) process.exitCode=1;
+}
