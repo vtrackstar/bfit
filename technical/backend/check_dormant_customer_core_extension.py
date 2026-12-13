@@ -81,7 +81,6 @@ def main():
             db.execute("CREATE POLICY writer_read ON "+name+" FOR SELECT TO bfit_training_writer USING ("+pred+")")
             if table in ("anchor","event"):db.execute("CREATE POLICY writer_insert ON "+name+" FOR INSERT TO bfit_training_writer WITH CHECK ("+pred+")")
             if table=="head":db.execute("CREATE POLICY writer_update ON "+name+" FOR UPDATE TO bfit_training_writer USING ("+pred+") WITH CHECK ("+pred+")")
-        import runpy
         bundle=runpy.run_path(str(ROOT.parents[1]/"build-customer-disabled-deployment.py"))["build"]()
         db.execute(bundle)
         assert db.execute("SELECT enabled FROM bfit_account.customer_release_gate WHERE singleton").fetchone()["enabled"] is False
