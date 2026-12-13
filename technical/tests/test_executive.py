@@ -28,3 +28,10 @@ class ExecutiveTests(unittest.TestCase):
         self.assertIn('cash_floor',executive.render(self.report|{'adapter':a}))
         with self.assertRaises(ValueError): executive.adapter_summary({'test':r|{'annual_receipts':601}})
         with self.assertRaises(ValueError): executive.adapter_summary({'test':r|{'environment':'live'}})
+
+    def test_operational_view(self):
+        text=executive.render(self.report)
+        for token in ('Daily versus weekly liquidity','$50.00','2027-01-04','isolated_restore_pass','hold_corrupt_or_mismatched_backup','Production RTO/RPO','Not measured'):
+            self.assertIn(token,text)
+        r=deepcopy(self.report); r['operational']['production_qualified']=True
+        with self.assertRaises(ValueError): executive.render(r)
