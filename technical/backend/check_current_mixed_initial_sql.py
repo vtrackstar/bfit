@@ -1516,6 +1516,45 @@ def concurrent_diary(db):
                 packet=one(db,"SELECT bfit_account.customer_mixed_recurring_history_snapshot(%s::uuid,%s,%s) AS result",(account,2,expected))
                 reviewed=subprocess.run(["node",str(ROOT/"check-customer-mixed-history.fixture.mjs")],input=raw(dict(subject=SUBJECT,packet=packet,trustedRevision=2,trustedDigest=expected,trustedInitialDigest=p["digest"],trustedSourceDigest=p["sourceDigest"],trustedRequest=initial)),text=True,capture_output=True,timeout=15)
                 assert reviewed.returncode==0 and "BFIT_CURRENT_MIXED_RECURRING_HISTORY_PASS;" in reviewed.stdout
+        # Qualify a newly reviewed explicit append of the losing native
+        # entry against the actual winner. No stale intent is reused; the
+        # same restricted writer, receipt and history lanes are exercised.
+        # Roll back this alternate history before the established journey.
+        rebase=p["rebaseCandidates"][winner]
+        assert rebase["baseDigest"]==expected and rebase["priorRaw"]==candidates[winner][8]
+        assert rebase["sourceDigest"]==candidates[loser][9]
+        assert sha(rebase["nextRaw"])==rebase["nextDigest"]
+        food_key="bfit-nutrition-v1:"+SUBJECT
+        winning_rows=dict(json.loads(rebase["priorRaw"]))
+        losing_rows=dict(json.loads(candidates[loser][8]))
+        proposed_rows=dict(json.loads(rebase["nextRaw"]))
+        def entries(rows):return json.loads(rows[food_key])["nutrition"]["diary"]["entries"]
+        assert entries(proposed_rows)==entries(winning_rows)+[entries(losing_rows)[-1]]
+        assert {k:v for k,v in proposed_rows.items() if k!=food_key}=={k:v for k,v in winning_rows.items() if k!=food_key}
+        rebased_args=(account,str(uuid4()),p["controlRevision"],p["consentGeneration"],p["sessionEpoch"],2,expected,rebase["priorRaw"],rebase["nextRaw"],rebase["sourceDigest"],rebase["nextDigest"],True,True)
+        with db.transaction(force_rollback=True):
+            set_claims(db,dict(claims(db),session_id=sessions[loser]))
+            db.execute("SET LOCAL ROLE bfit_customer_native_write_gateway")
+            assert one(db,stmt,candidates[loser])==HOLD
+            assert one(db,stmt,rebased_args[:-1]+(False,))==HOLD
+            assert one(db,stmt,rebased_args)=={"status":"committed","revision":3,"digest":rebase["nextDigest"],"releaseAdmission":False}
+            assert one(db,stmt,rebased_args)["status"]=="replay-noop"
+            db.execute("RESET ROLE")
+            for sid in sessions:
+                set_claims(db,dict(claims(db),session_id=sid))
+                db.execute("SET LOCAL ROLE bfit_customer_receipt_gateway")
+                assert one(db,"SELECT bfit_account.customer_mixed_diary_receipt(%s::uuid,%s::uuid,%s,%s,%s,%s) AS result",(account,rebased_args[1],2,expected,rebase["nextDigest"],rebase["sourceDigest"]))=={"status":"receipt-verified","revision":3,"digest":rebase["nextDigest"],"releaseAdmission":False}
+                db.execute("RESET ROLE")
+                db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                assert one(db,"SELECT bfit_account.customer_mixed_recurring_history_head(%s::uuid) AS result",(account,))=={"status":"head-verified","revision":3,"generation":0,"digest":rebase["nextDigest"],"releaseAdmission":False}
+                snapshot=one(db,"SELECT bfit_account.customer_mixed_recurring_history_snapshot(%s::uuid,%s,%s) AS result",(account,3,rebase["nextDigest"]))
+                reviewed=subprocess.run(["node",str(ROOT/"check-customer-mixed-history.fixture.mjs")],input=raw(dict(subject=SUBJECT,packet=snapshot,trustedRevision=3,trustedDigest=rebase["nextDigest"],trustedInitialDigest=p["digest"],trustedSourceDigest=p["sourceDigest"],trustedRequest=initial)),text=True,capture_output=True,timeout=15)
+                assert reviewed.returncode==0 and "BFIT_CURRENT_MIXED_RECURRING_HISTORY_PASS;" in reviewed.stdout
+                db.execute("RESET ROLE")
+            assert one(db,"SELECT count(*)=2 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
+        assert one(db,"SELECT revision=2 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(expected,account))
+        assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
+        print("BFIT_MIXED_DIARY_REBASE_SQL_APPEND_PASS; actual winning account head, newly reviewed losing native entry, both preserved, two session-scoped receipt/history reads, stale and replay held, rollback-only")
         # Revoke the losing synthetic session after its independent readback.
         # Keep the winning session and exact committed training state intact.
         revoked=sessions[loser]

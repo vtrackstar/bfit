@@ -290,7 +290,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     // A second isolated native guest device contributes its own actual diary
     // entry. Keep both device-local authorities intact; account-mapped branch
     // replay is review-only, not restoration or synchronized storage.
-    let peerDiaryEvidence,peerSaved;
+    let peerDiaryEvidence,peerSaved,rebaseCandidates;
     const peerContext=await kind.launchPersistentContext(peerProfile,diskOptions);
     try{
      await peerContext.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(new URL("/bfit/app/",p.url()).href))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
@@ -377,6 +377,22 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
      assert.equal(await admissionFor(snap(expectedRaw,left.revision+1))(invocation),null);
      assert.deepEqual(await getSnapshot(peer),peerBefore);assert.deepEqual(await getSnapshot(p),subsequent);
      console.log("BFIT_MIXED_DIARY_REBASE_ADMISSION_MATCH_PASS; existing explicit latest-entry admission matches reviewed keep-both digest, stale fence and duplicate denied, no write");
+     // The actual SQL race uses the full mixed head, including its other
+     // programs. Independently prepare the losing entry against either
+     // possible winner, using the existing explicit admission path.
+     rebaseCandidates=[];
+     for(const [winnerRaw,source,localEntry] of [[nextRaw,peerBefore,independentEntry],[peerCombined.raw,subsequent,nextBundle.nutrition.diary.entries.at(-1)]]){
+      const destination=snap(winnerRaw,2),sourceDigest=await mixedGuestSourceDigest(source);
+      const candidate=await admissionFor(destination)({...invocation,request:{...request,source,sourceRevision:source.revision,sourceDigest}});
+      assert.equal(candidate?.status,"mixed-diary-addition-reviewed");
+      const beforeRows=new Map(JSON.parse(winnerRaw)),afterRows=new Map(JSON.parse(candidate.nextRaw));
+      const winnerBundle=JSON.parse(beforeRows.get(target[0])),both=JSON.parse(afterRows.get(target[0]));
+      assert.deepEqual(both.nutrition.diary.entries,[...winnerBundle.nutrition.diary.entries,localEntry]);
+      assert.equal(beforeRows.size,afterRows.size);assert([...beforeRows].every(([k,v])=>k===target[0]||afterRows.get(k)===v));
+      assert.equal(candidate.baseDigest,destination.digest);assert.equal(digest(candidate.nextRaw),candidate.nextDigest);
+      rebaseCandidates.push({baseDigest:candidate.baseDigest,priorRaw:winnerRaw,nextRaw:candidate.nextRaw,nextDigest:candidate.nextDigest,sourceDigest});
+     }
+     assert.deepEqual(await getSnapshot(peer),peerBefore);assert.deepEqual(await getSnapshot(p),subsequent);
      await peerContext.setOffline(true);assert.deepEqual(await getSnapshot(peer),peerBefore);
      await peerContext.setOffline(false);await peer.reload();
      await peerDiary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
@@ -546,7 +562,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const primaryOfflineDigest=digest(JSON.stringify(primaryMapped));
     assert(!new Map(peerSaved.rows).has(extraProgram.key));
     const peerCatchup={sourceRevision:peerSaved.revision,sourceDigest:await mixedGuestSourceDigest(peerSaved)};
-    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,serverTime:additionClock,reviewBinding:confirmed.binding,reviewSource:JSON.stringify({schema:1,revision:mixed.revision,quarantined:false,rows:mixed.rows.slice().sort(([a],[b])=>a<b?-1:a>b?1:0)}),sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:confirmed.nextDigest,increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest,follow},peerDiary:peerDiaryEvidence,primaryOfflineDigest,peerCatchup,family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,serverTime:additionClock,reviewBinding:confirmed.binding,reviewSource:JSON.stringify({schema:1,revision:mixed.revision,quarantined:false,rows:mixed.rows.slice().sort(([a],[b])=>a<b?-1:a>b?1:0)}),sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:confirmed.nextDigest,increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest,follow},peerDiary:peerDiaryEvidence,rebaseCandidates,primaryOfflineDigest,peerCatchup,family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
 
    }
 
