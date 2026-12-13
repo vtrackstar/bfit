@@ -78,6 +78,45 @@ def check_trial(db):
     assert one(db,"SELECT NOT enabled AND NOT owner_pilot_enabled AND NOT restricted_trial_enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
     print("BFIT_RESTRICTED_TRIAL_GATE_ROLLBACK_PASS; actual restricted login identities, existing owner path, exact trial scope, enrollment denial, expiry and revoked session, exclusive gates; disposable rollback only")
 
+def check_hosted_operator(db):
+    # All role changes are contained by this disposable transaction. Model
+    # the observed provider memberships, not a superuser migration operator.
+    from psycopg import sql
+    wrapper=runpy.run_path(str(ROOT.parents[1]/"build-hosted-core-trial-extension-review.py"))
+    with db.transaction(force_rollback=True):
+        assert one(db,"SELECT current_database()='bfit_synthetic' AND current_user='bfit_fixture' AS result")
+        for role in ("postgres","supabase_admin"):
+            assert not one(db,"SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=%s) AS result",(role,))
+        db.execute("CREATE ROLE postgres LOGIN NOSUPERUSER CREATEROLE BYPASSRLS")
+        db.execute("CREATE ROLE supabase_admin NOLOGIN SUPERUSER")
+        # Transfer only fixture-owned baseline objects, retaining all existing
+        # restricted function owners and ACLs. This models the observed host.
+        for schema in ("bfit_account","bfit_training_candidate"):
+            db.execute(sql.SQL("ALTER SCHEMA {} OWNER TO postgres").format(sql.Identifier(schema)))
+            for t in db.execute("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=%s AND c.relkind='r' AND c.relowner='bfit_fixture'::regrole",(schema,)).fetchall():
+                db.execute(sql.SQL("ALTER TABLE {}.{} OWNER TO postgres").format(sql.Identifier(schema),sql.Identifier(t["relname"])))
+            for f in db.execute("SELECT p.oid::regprocedure::text AS sig FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname=%s AND p.proowner='bfit_fixture'::regrole",(schema,)).fetchall():
+                db.execute("ALTER FUNCTION "+f["sig"]+" OWNER TO postgres")
+        db.execute("GRANT USAGE ON SCHEMA auth TO postgres")
+        db.execute("GRANT SELECT,UPDATE ON auth.users,auth.sessions TO postgres")
+        for role in wrapper["OWNERS"]:
+            db.execute("GRANT "+role+" TO postgres WITH ADMIN TRUE, INHERIT FALSE, SET FALSE GRANTED BY supabase_admin")
+        db.execute("SET LOCAL SESSION AUTHORIZATION postgres")
+        for role in wrapper["PERSIST"]:
+            db.execute("GRANT "+role+" TO postgres WITH ADMIN FALSE, INHERIT TRUE, SET FALSE GRANTED BY postgres")
+        assert one(db,"SELECT NOT rolsuper AND rolcreaterole AND rolbypassrls AS result FROM pg_roles WHERE rolname=current_user")
+        candidate=wrapper["build"]()
+        assert candidate.startswith("BEGIN;\n") and candidate.endswith("\nROLLBACK;\n")
+        with db.transaction(force_rollback=True):
+            db.execute(candidate[len("BEGIN;\n"):-len("\nROLLBACK;\n")])
+            assert one(db,"SELECT NOT enabled AND NOT owner_pilot_enabled AND NOT restricted_trial_enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
+            assert one(db,"SELECT to_regclass('bfit_training_candidate.customer_journal') IS NOT NULL AS result")
+            for role in wrapper["OWNERS"]:
+                assert not one(db,"SELECT pg_has_role('postgres',%s,'SET') OR has_schema_privilege(%s,'bfit_account','CREATE') AS result",(role,role))
+        assert one(db,"SELECT to_regclass('bfit_training_candidate.customer_journal') IS NULL AND to_regprocedure('bfit_account.customer_trial_scope_matches(uuid,uuid)') IS NULL AS result")
+    assert one(db,"SELECT current_user='bfit_fixture' AND NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname IN ('postgres','supabase_admin')) AS result")
+    print("BFIT_HOSTED_OPERATOR_EXTENSION_ROLLBACK_PASS; exact hosted function fingerprints, non-superuser operator, temporary grants restored, no activation or provider access")
+
 def main():
     assert os.environ.get("CI")=="true" and os.environ.get("BFIT_SYNTHETIC_DSN")=="postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic"
     ext=runpy.run_path(str(ROOT.parents[1]/"build-customer-dormant-core-extension.py"))
@@ -164,6 +203,7 @@ def main():
         # wrapper, which is not simulated by the CI superuser.
         owner=(ROOT.parents[1]/"customer-owner-pilot-gate-review.sql").read_text()
         db.execute(owner[owner.index("ALTER TABLE bfit_account.customer_release_gate"):owner.index("DO $postflight$")])
+        check_hosted_operator(db)
         before=one(db,"SELECT count(*) AS result FROM bfit_training_candidate.head")
         with db.transaction(force_rollback=True):
             db.execute(ext["build"]())
