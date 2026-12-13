@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),epoch='fixtu
 let view=null,pending=null,busy=false,startedAt=null,queue=[],queueBlocked=false,storageBlocked=false;
 let outbox=null,scope=null;
 async function ensureOutbox(next){
- if(outbox){if(scope!==next.outboxScope)throw Error('scope changed');return;}
+ if(outbox){if(scope!==next.outboxScope){storageBlocked=true;throw Error('scope changed');}return;}
  if(storageBlocked)throw Error('storage blocked');
  try{outbox=await openCaptureOutbox(next.outboxScope);scope=next.outboxScope;queue=outbox.queue;queueBlocked=queue.length>0;}
  catch{storageBlocked=true;throw Error('storage unavailable or another tab owns queue');}
@@ -46,11 +46,11 @@ function render(){
  }
  for(const r of s.rows){const row=add(results,'div','','entry');add(row,'h3',name(r.athlete));add(row,'p','Status: '+r.state);for(const split of r.splits){add(row,'p',split.distance+' '+c.unit+': '+seconds(split.cumulativeMilliseconds)+(split.segmentMilliseconds===null?'':' · segment '+seconds(split.segmentMilliseconds)));if(split.capture&&split.attributionHead)button(row,'Unassign '+split.distance+' '+c.unit+' capture for '+name(r.athlete),()=>send({kind:'attribute',capture:split.capture,previous:split.attributionHead,trial:null}));}add(row,'strong','Finish: '+seconds(r.finishMilliseconds));}
 }
-function send(event){if(!outbox||busy||pending||queue.length||storageBlocked)return;perform({id:newId(),base:st().revision,event});}
+function send(event){if(!outbox||busy||pending||queue.length||storageBlocked)return;perform({id:newId(),base:st().revision,event,scope});}
 function capture(checkpoint){
  const at=tick();if(!outbox||startedAt===null||pending||queueBlocked||storageBlocked||queue.length>=100||!view||view.phaseChanges?.length||st().controls.closed)return;
  const base=queue.length?queue.at(-1).base+1:st().revision;
- const payload={id:newId(),base,event:{kind:'capture',epoch,tick:at,checkpoint}};
+ const payload={id:newId(),base,scope,event:{kind:'capture',epoch,tick:at,checkpoint}};
  if(!persist([...queue,payload])){render();return;}queueStatus();
  if(!busy)drain();
 }
@@ -80,4 +80,4 @@ async function refresh(){if(busy)return;busy=true;render();try{const r=await fet
 $('refresh').addEventListener('click',refresh);$('retry').addEventListener('click',()=>{if(pending)perform(pending);else if(queue.length)drain();});setInterval(()=>{const s=st();$('clock').textContent=startedAt===null||!s||s.controls.closed?'—':seconds(Math.max(0,tick()-startedAt));},100);refresh();
 
 const syncIndicator=document.createElement('p');syncIndicator.id='sync-state';syncIndicator.setAttribute('role','status');syncIndicator.className='meta';$('status').after(syncIndicator);syncIndicator.textContent='Checking connection…';
-watchSnapshot({snapshot:()=>view,url:'/api/runner',blocked:()=>busy||!!pending||queue.length>0||document.activeElement?.tagName==='SELECT',accept:next=>{if(outbox&&next.outboxScope===scope&&JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
+watchSnapshot({snapshot:()=>view,url:'/api/runner',blocked:()=>busy||!!pending||queue.length>0||document.activeElement?.tagName==='SELECT',accept:next=>{if(outbox&&next.outboxScope!==scope){storageBlocked=true;status('Practice scope changed. Reload to review local captures.',true);render();return;}if(outbox&&next.outboxScope===scope&&JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});

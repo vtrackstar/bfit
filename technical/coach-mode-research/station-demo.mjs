@@ -48,7 +48,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
  const headView=()=>store.teamOverview(tenant,session,head.actor);
  const runnerView=()=>({...store.stationSnapshot(tenant,session,runnerContext.actor),outboxScope:store.runnerOutboxScope(tenant,session,runnerContext.actor,'fixture-heat')});
  function runnerAction(x){
-  if(!exact(x,['id','base','event'])||!id(x.id)||!rev(x.base)||!x.event||Object.hasOwn(x.event,'id'))deny();
+  if(!exact(x,['id','base','event','scope'])||x.scope!==store.runnerOutboxScope(tenant,session,runnerContext.actor,'fixture-heat')||!id(x.id)||!rev(x.base)||!x.event||Object.hasOwn(x.event,'id'))deny();
   const e=x.event,keys={start:['kind','epoch','tick','trial'],capture:['kind','epoch','tick','checkpoint'],attribute:['kind','capture','previous','trial'],disposition:['kind','trial','previous','state'],interrupt:['kind','epoch'],close:['kind']};
   if(!Object.hasOwn(keys,e.kind)||!exact(e,keys[e.kind]))deny();
   const r=store.submit(tenant,session,runnerContext.actor,{id:x.id,stream:'fixture-heat',streamBase:x.base,events:[{id:x.id+'-event',...e}]});
