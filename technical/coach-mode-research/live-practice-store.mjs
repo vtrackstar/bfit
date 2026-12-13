@@ -22,6 +22,7 @@ function openLivePracticeStore(path,deps){
  CREATE TABLE IF NOT EXISTS station_handoff(tenant TEXT, session TEXT, id TEXT, station TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, generation INTEGER NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session,station) REFERENCES station_ownership(tenant,session,station));
  CREATE TABLE IF NOT EXISTS team_review_edit(tenant TEXT, session TEXT, id TEXT, actor TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS team_review(tenant TEXT, session TEXT, id TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, snapshot TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,session), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
+ CREATE TABLE IF NOT EXISTS report_preset(tenant TEXT, actor TEXT, id TEXT, label TEXT NOT NULL, selection TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,actor,id));
  CREATE TABLE IF NOT EXISTS team_export_grant(tenant TEXT, session TEXT, actor TEXT, context TEXT NOT NULL, PRIMARY KEY(tenant,session,actor), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS history_consent(tenant TEXT, session TEXT, athlete TEXT, active INTEGER NOT NULL, generation INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(tenant,session,athlete), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS history_offer(tenant TEXT, session TEXT, id TEXT, athlete TEXT NOT NULL, coach TEXT NOT NULL, body TEXT NOT NULL, snapshot TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_review(tenant,session));
@@ -455,10 +456,10 @@ function openLivePracticeStore(path,deps){
   });
  }
  // Explicit opt-in to replacement export, separate from original stream grants.
- function reviewedReport(tenant,session,actor,selection){
+ function reviewedReport(tenant,session,actor,selection){return tx(()=>reviewedReportInTransaction(tenant,session,actor,selection));}
+ function reviewedReportInTransaction(tenant,session,actor,selection){
   if(selection===null||typeof selection!=='object'||Array.isArray(selection)||Object.keys(selection).some(k=>!['athletes','streams','attendance','replacements'].includes(k))||Object.hasOwn(selection,'replacements')&&typeof selection.replacements!=='boolean')hold();
   const {replacements=false,...baseSelection}=selection;
-  return tx(()=>{
    const {l,snapshot}=sealedSnapshot(tenant,session,actor),g=db.prepare('SELECT context FROM team_export_grant WHERE tenant=? AND session=? AND actor=?').get(tenant,session,actor);
    if(!g||typeof deps.practiceReport!=="function")hold();
    const {replacementBlocks,...grant}=JSON.parse(g.context);
@@ -472,7 +473,36 @@ function openLivePracticeStore(path,deps){
     report=deps.appendReplacementReport(report,snapshot.draft.athletes,replacementBlocks);
    }
    return {...report,practiceRevision:snapshot.practiceRevision,flowRevision:snapshot.flowRevision,reviewed:true};
+ }
+ // Presets store filters only, never report rows, permissions, receipts or CSV.
+ function reportPresetRow(tenant,actor,preset){
+  if(![tenant,actor,preset].every(id))hold();
+  const row=db.prepare('SELECT * FROM report_preset WHERE tenant=? AND actor=? AND id=?').get(tenant,actor,preset);if(!row)hold();
+  const selection=JSON.parse(row.selection);if(digest([row.label,selection])!==row.fingerprint)hold();
+  return {id:row.id,label:row.label,selection};
+ }
+ function saveReportPreset(tenant,session,actor,request){
+  if(!request||Object.keys(request).length!==3||!id(request.id)||typeof request.label!=='string'||!request.label.trim()||request.label.length>80||/[\u0000-\u001f\u007f]/.test(request.label)||!request.selection||Buffer.byteLength(json(request))>8192)hold();
+  return tx(()=>{
+   // Never carry old authorization forward with a saved filter.
+   reviewedReportInTransaction(tenant,session,actor,request.selection);
+   const old=db.prepare('SELECT id FROM report_preset WHERE tenant=? AND actor=? AND id=?').get(tenant,actor,request.id),fp=digest([request.label,request.selection]);
+   if(old){const p=reportPresetRow(tenant,actor,request.id);if(p.label!==request.label||json(p.selection)!==json(request.selection))hold();return {id:request.id,retry:true};}
+   if(db.prepare('SELECT count(*) AS n FROM report_preset WHERE tenant=? AND actor=?').get(tenant,actor).n>=20)hold();
+   db.prepare('INSERT INTO report_preset VALUES(?,?,?,?,?,?)').run(tenant,actor,request.id,request.label,json(request.selection),fp);
+   return {id:request.id,retry:false};
   });
+ }
+ function listReportPresets(tenant,session,actor){
+  return tx(()=>{
+   sealedSnapshot(tenant,session,actor);
+   return db.prepare('SELECT id FROM report_preset WHERE tenant=? AND actor=? ORDER BY label,id LIMIT 20').all(tenant,actor).flatMap(row=>{
+    try{const p=reportPresetRow(tenant,actor,row.id);reviewedReportInTransaction(tenant,session,actor,p.selection);return [{id:p.id,label:p.label}];}catch{return [];}
+   });
+  });
+ }
+ function useReportPreset(tenant,session,actor,preset){
+  return tx(()=>{const p=reportPresetRow(tenant,actor,preset);return {selection:p.selection,report:reviewedReportInTransaction(tenant,session,actor,p.selection)};});
  }
  function submit(tenant,session,actor,request,fault=null,generation=null){
   if(!request||typeof request.id!=="string"||(request.id.startsWith("fixture-pair-")||request.id.startsWith("fixture-review-"))||Buffer.byteLength(json(request))>262144)hold();
@@ -565,6 +595,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};
