@@ -1,0 +1,56 @@
+name: BFit exact account complex offline transport rehearsal
+on:
+  push:
+    branches: [prep/disposable-trial-initialization-2026-12-13]
+    paths:
+      - 'technical/provider-sandbox/check-exact-account-complex-transport.mjs'
+      - '.github/workflows/bfit-exact-account-complex-transport.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sealed-complex-transport:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Retrieve and validate exact prior host archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49150475680 --repo vtrackstar/bfit --name bfit-private-isolated-origin-review --dir "$RUNNER_TEMP/isolated-review"
+          python - <<'PY'
+          import os, pathlib, json, runpy
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          src=temp/"isolated-review"
+          verifier=runpy.run_path("technical/provider-sandbox/package-attended-restricted-review.py")
+          raw=src/"PRIVATE-ONLY-isolated-host-review.zip"
+          proof=json.loads((src/"manifest.json").read_bytes())
+          assert proof["commit"]==verifier["SOURCE"] and proof["deploy"] is False and proof["releaseAdmission"] is False
+          assert verifier["sha"](raw.read_bytes())==verifier["HOST"]==proof["hostArchiveSHA256"]
+          files=verifier["read_zip"](raw,proof["hostFiles"])
+          assert verifier["sha"](files["assets/bfit/app/app/package-inventory.json"])==verifier["GUEST"]
+          root=temp/"isolated-native-host"
+          root.mkdir()
+          for name,body in files.items():
+              p=root/name
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_bytes(body)
+          runtime=src/"PRIVATE-ONLY-isolated-runtime-review.zip"
+          assert verifier["sha"](runtime.read_bytes())==verifier["RUNTIME"]==proof["runtimeArchiveSHA256"]
+          runtime_root=temp/"isolated-runtime"
+          runtime_root.mkdir()
+          for name,body in verifier["read_zip"](runtime,proof["runtimeFiles"]).items():
+              p=runtime_root/name
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_bytes(body)
+          print("BFIT_EXACT_COMPLEX_TRANSPORT_ARCHIVE_PASS; host and runtime bytes verified")
+          PY
+      - name: Exercise exact account transport with pinned offline reducer
+        run: node technical/provider-sandbox/check-exact-account-complex-transport.mjs "$RUNNER_TEMP/isolated-native-host" "$RUNNER_TEMP/isolated-runtime"
