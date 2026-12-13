@@ -38,18 +38,7 @@ if(cfg.browserCase){
  const {validateNutritionRow}=await get("runtime/server-review/guest/nutrition/nutrition-authority-bridge.mjs");
  const {transition}=await get("runtime/server-review/guest/nutrition/nutrition-local-adapter.mjs");
  const {replayStrength}=await get("runtime/server-review/replay/strength-replay.mjs");
- Object.assign(options,{createRequestSnapshotReview(at){
-  const review=createRequestSnapshotReview(at);
-  return {...review,reviewNative:snapshot=>{
-   console.error("mixed-check=native-start-100");
-   const full=review.reviewNative(snapshot);
-   const bad=full.routines.records.some(r=>r.recoveryRequired||!["semantic-checks-passed","absent"].includes(r.status));
-   console.error("mixed-check=native-"+(bad?409:200));return full;
-  }};
- },validateNutritionRow(key,raw){
-  console.error("mixed-check=nutrition-start-100");
-  const v=validateNutritionRow(key,raw);console.error("mixed-check=nutrition-"+(JSON.stringify(v)===raw?200:409));return v;
- },transition,replayStrength});
+ Object.assign(options,{createRequestSnapshotReview,validateNutritionRow,transition,replayStrength});
 }
 let runtime=createRestrictedConnectedRuntime(options);
 const origin="https://bfit-connected-qa.trainwithbfit.workers.dev",edge="https://plymigufepnnlzgybpuh.supabase.co/functions/v1/bfit-connected-restricted-qa";

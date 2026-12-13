@@ -57,7 +57,7 @@ def exercise(db,account,subject,session,invoke,*,browser_case=False):
         db.execute("CREATE ROLE bfit_customer_state_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION")
         db.execute("GRANT bfit_customer_state_gateway TO bfit_customer_state_login WITH INHERIT FALSE, SET TRUE")
         db.execute("SELECT set_config('request.jwt.claims','',true)")
-        proc=subprocess.Popen(["node",str(Path(__file__).resolve().parents[1]/"provider-sandbox/check-sealed-restricted-runtime-sql.mjs")],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,bufsize=1,env={"CI":"true","PATH":os.environ["PATH"],"HOME":os.environ["HOME"]})
+        proc=subprocess.Popen(["node",str(Path(__file__).resolve().parents[1]/"provider-sandbox/check-sealed-restricted-runtime-sql.mjs")],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,bufsize=1,env={"CI":"true","BFIT_SERVER_NATIVE_REVIEW":"1","PATH":os.environ["PATH"],"HOME":os.environ["HOME"]})
         def reply(v):
             proc.stdin.write(json.dumps(v,separators=(",",":"))+"\n");proc.stdin.flush()
         reply(dict(root=str(root),account=account,subject=subject,session=session,server=server,browser=browser,browserCase=browser_case,head=head))
