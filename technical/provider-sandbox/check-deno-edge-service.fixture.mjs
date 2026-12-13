@@ -257,7 +257,7 @@ const runBrowser=async packet=>{
  }
  assert(result.success,"disposable browser phase "+packet.phase+" failed (exit "+result.code+")");
  assert(new TextDecoder().decode(result.stdout).includes(marker));
- if(packet.journal){for(const marker of ["BFIT_JOURNAL_NAVIGATION_PASS;","BFIT_JOURNAL_SESSION_LIFECYCLE_PASS;","BFIT_JOURNAL_EXPORT_BROWSER_PASS;"]){assert(new TextDecoder().decode(result.stdout).includes(marker));console.log(marker);}}
+ if(packet.journal){for(const marker of ["BFIT_JOURNAL_NAVIGATION_PASS;","BFIT_JOURNAL_SESSION_LIFECYCLE_PASS;","BFIT_JOURNAL_EXPORT_BROWSER_PASS;","BFIT_JOURNAL_CONFLICT_REVIEW_PASS;"]){assert(new TextDecoder().decode(result.stdout).includes(marker));console.log(marker);}}
  if(packet.order){assert(new TextDecoder().decode(result.stdout).includes("BFIT_PEER_DIARY_APPLY_PASS;"));console.log("BFIT_PEER_DIARY_APPLY_PASS;");}
  console.log(marker);
 };
@@ -453,11 +453,11 @@ if(packet.mixedInitialOnly===true){
      assert.equal(receipt.status,"journal-committed");assert.equal(receipt.version,n===11?7:8);
      lifecycleSaved.push(lifecycleGrant.commands[0]);
      bridgeExpected=JSON.stringify(get);
-    }else if(n<18)bridgeExpected=JSON.stringify(get);
+    }else if(n<21)bridgeExpected=JSON.stringify(get);
     return response;
    };
    await runBrowser({phase:"mixed-readback",device:"device",journal:true});
-   assert.equal(bridgeCalls,begin+18);
+   assert.equal(bridgeCalls,begin+21);
    commands[5]=confirmedEntry.commands[0];
    commands.push(...lifecycleSaved);
    const saved=await current();assert.equal(saved.version,8);

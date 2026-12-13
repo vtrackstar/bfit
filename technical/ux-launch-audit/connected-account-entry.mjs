@@ -387,10 +387,20 @@ async function openJournal(scope,fetcher,active){
   results.replaceChildren();picker.value=date;
   if(pending){
    message.textContent="A journal save needs review. Your local entry is still here.";
-   results.append(element("p",date+" · "+pending.command.type),element("pre",JSON.stringify(pending.command.values??{},null,2)));
+   results.append(element("p",date+" · "+pending.command.type),element("pre",JSON.stringify(pending.command,null,2)));
    if(status==="conflict"){
-    results.append(element("p","A different entry was saved first. Keep a copy of these values before discarding your pending entry."));
-    control("Discard pending entry and review account",()=>client.reviewConflict(true));
+    results.append(element("p","A different entry was saved first. Keep a copy of this pending entry before discarding it. Discard affects only the unsaved local entry, not your confirmed account records."));
+    control("Discard pending entry and review account",async()=>{
+     // A stale or revoked account cannot retire a device's pending command.
+     // Read and replay the current day before the explicitly authorized clear.
+     const fresh=await adapter.transport.read(date),stored=await outbox.read();
+     const currentScope=await readCustomerReceiptScope({fetcher});
+     if(!active()||!createCustomerReceiptOutbox(scope).matchesScope(currentScope)||
+        fresh.status!=="fixture-workspace-report"||fresh.day?.date!==date||
+        fresh.version<=pending.command.expectedVersion||stored?.conflict!==true||
+        JSON.stringify(stored.command)!==JSON.stringify(pending.command))throw Error("Conflict needs review");
+     return client.reviewConflict(true);
+    });
    }else control("Verify or retry this exact entry",()=>client.retry());
    return;
   }

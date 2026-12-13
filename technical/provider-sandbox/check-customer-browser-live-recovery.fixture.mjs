@@ -171,6 +171,37 @@ try{
    assert.deepEqual(await readGuest(),guestBefore);
    await download.delete();
    console.log("BFIT_JOURNAL_EXPORT_BROWSER_PASS; explicit JSON download of verified eight-command history, exact digest, read only, no credentials or native-row changes");
+   // Seed a deliberately stale fictional pending intent using the actual
+   // durable outbox reservation API, never alter server history or native
+   // guest authority. This tests the UI conflict review, not a second editor.
+   const stale={...archive.commands[5],id:"fixture-"+crypto.randomUUID(),values:{...archive.commands[5].values,load:55}};
+   const queueScope={...archive.scope,device:"fixture-browser"};
+   await page.evaluate(async ({scope,command})=>{
+    const {createWorkspaceOutbox}=await import("/technical/advanced-tracking/workspace-outbox.fixture.mjs");
+    await createWorkspaceOutbox(scope).reserve(command.date,command);
+   },{scope:queueScope,command:stale});
+   const readQueue=()=>page.evaluate(async scope=>(await import("/technical/advanced-tracking/workspace-outbox.fixture.mjs")).createWorkspaceOutbox(scope).read(),queueScope);
+   assert.deepEqual((await readQueue()).command,stale);
+   await page.reload();
+   await open.click();
+   await recover.waitFor();
+   assert.deepEqual((await readQueue()).command,stale);
+   await recover.click();
+   const discard=panel.getByRole("button",{name:"Discard pending entry and review account",exact:true});
+   await discard.waitFor({timeout:60000});
+   const rejected=await readQueue();
+   assert.equal(rejected.conflict,true);assert.equal(rejected.receipt,null);assert.deepEqual(rejected.command,stale);
+   assert.equal(await panel.getByRole("button",{name:"Download verified journal (JSON)",exact:true}).count(),0);
+   assert.deepEqual(JSON.parse(await panel.locator("pre").innerText()),stale);
+   await page.reload();await open.click();await discard.waitFor();
+   assert.deepEqual(await readQueue(),rejected);
+   await discard.click();
+   await status.filter({hasText:"Journal version 8 for 2027-09-01."}).waitFor({timeout:60000});
+   assert.equal(await readQueue(),null);
+   assert.deepEqual(operations.slice(18),["journal-read","journal-read","journal-read"]);
+   await first.getByText(/completed .*60/).waitFor();
+   assert.deepEqual(await readGuest(),guestBefore);
+   console.log("BFIT_JOURNAL_CONFLICT_REVIEW_PASS; synthetic stale pending command, real current account history, durable conflict across reload, explicit discard, no write");
    console.log("BFIT_JOURNAL_BROWSER_PASS; native persistent outbox, one confirmed record, lost reply, reload and verified receipt");
   }else if(p.familyPull){
    const choice=panel.getByLabel("Program to check on your account",{exact:false});
