@@ -5,6 +5,10 @@ on:
     paths:
       - 'technical/ux-launch-audit/package_reviewed_presentation.py'
       - 'technical/provider-sandbox/package-connected-host-review.py'
+      - 'technical/provider-sandbox/customer-restricted-connected-*.mjs'
+      - 'technical/provider-sandbox/customer-restricted-connected-entry.ts'
+      - 'technical/provider-sandbox/check-restricted-connected-runtime.fixture.mjs'
+      - 'technical/provider-sandbox/package-restricted-connected-runtime.py'
       - 'technical/ux-launch-audit/build_focused_workout.py'
       - 'technical/ux-launch-audit/private-account-review*.fixture.*'
       - 'technical/ux-launch-audit/mixed-workspace-read-review.mjs'
@@ -101,6 +105,8 @@ jobs:
       # Separate exact authenticated application assembly, not the review-only navigation overlay.
       - run: python technical/ux-launch-audit/package_reviewed_presentation.py "$RUNNER_TEMP/connected-handoff" --connected
       - run: python technical/provider-sandbox/package-connected-host-review.py "$RUNNER_TEMP/connected-handoff" "$RUNNER_TEMP/connected-host-review"
+      - run: node technical/provider-sandbox/check-restricted-connected-runtime.fixture.mjs
+      - run: python technical/provider-sandbox/package-restricted-connected-runtime.py "$RUNNER_TEMP/server-review-handoff" "$RUNNER_TEMP/restricted-runtime-handoff"
       - name: Seal private connected source and proxy inventory
         run: |
           python - <<'PY'
@@ -141,4 +147,10 @@ jobs:
         with:
           name: bfit-private-connected-host-layout
           path: ${{ runner.temp }}/connected-host-review
+          retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-restricted-runtime-source
+          path: ${{ runner.temp }}/restricted-runtime-handoff
           retention-days: 7
