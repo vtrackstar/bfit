@@ -28,7 +28,7 @@ function sourceRevisionPreview(input,approval,deps){
  const regions=review.regions.filter(r=>r.region===input.region);
  if(regions.length!==1)return hold("exact reviewed region required");
  const r=regions[0];
- if(r.status!=="REVIEW_REQUIRED"||!scopeMatch(r.scope,scope)||!["flat","week-grid"].includes(r.kind)||!Number.isSafeInteger(r.sheet)||r.sheet<0||r.sheet>199||!Array.isArray(r.candidates)||!r.candidates.length||r.candidates.length>5000||!Array.isArray(r.exceptions)||r.exceptions.length)return hold("invalid regional review");
+ if(r.status!=="REVIEW_REQUIRED"||!scopeMatch(r.scope,scope)||!["flat","week-grid","assembled"].includes(r.kind)||(r.kind==="assembled"?r.sheet!==null:!Number.isSafeInteger(r.sheet)||r.sheet<0||r.sheet>199)||!Array.isArray(r.candidates)||!r.candidates.length||r.candidates.length>5000||!Array.isArray(r.exceptions)||r.exceptions.length)return hold("invalid regional review");
  // Session identifiers from a parser are local; explicit date + session mapping to a canonical ID is mandatory.
  if(!Array.isArray(input.sessions)||!input.sessions.length||input.sessions.length>5000)return hold("reviewed session mapping required");
  const sessions=new Map(),sessionTargets=new Set(),usedSessions=new Set();
@@ -40,7 +40,7 @@ function sourceRevisionPreview(input,approval,deps){
  }
  const candidates=new Map(),slots=new Set(),locators=new Set(),next=[];
  for(const c of r.candidates){
-  const p=deps.typedDose(c.prescription),local=r.kind==="flat"?c.candidate:c.id;
+  const p=deps.typedDose(c.prescription),local=r.kind==="week-grid"?c.id:c.candidate;
   if(!p||typeof local!=="string"||!local.length||local.length>250||candidates.has(local))return hold("invalid candidate");
   const key=JSON.stringify([p.date,p.session]),stable=sessions.get(key);
   if(!stable)return hold("unmapped local session");
@@ -52,6 +52,12 @@ function sourceRevisionPreview(input,approval,deps){
   if(r.kind==="flat"){
    if(!Number.isSafeInteger(c.sourceRow)||c.sourceRow<1||c.sourceRow>1048576||!Array.isArray(c.raw)||!c.raw.length||c.raw.some(x=>!point(x.address)||!x.address.endsWith(String(c.sourceRow))||Number(x.address.match(/\d+$/)[0])!==c.sourceRow))return hold("missing exact flat provenance");
    locator=JSON.stringify([r.sheet,c.sourceRow,c.raw.map(x=>x.address)]);
+  }else if(r.kind==="assembled"){
+   // Only the fresh assembly gate constructs these reviewed source locators. Validate their shape again.
+   if(typeof c.locator!=="string"||!Number.isSafeInteger(c.daySequence)||c.daySequence<1||c.daySequence>50||typeof c.region!=="string"||!["flat","week-grid"].includes(c.kind)||!Number.isSafeInteger(c.sheet)||c.sheet<0||c.sheet>199)return hold("invalid assembled provenance");
+   const v=JSON.parse(c.locator);
+   if(!Array.isArray(v)||v[0]!==c.sheet||!(c.kind==="flat"?v.length===3&&Number.isSafeInteger(v[1])&&v[1]>=1&&v[1]<=1048576&&Array.isArray(v[2])&&v[2].length&&v[2].every(a=>point(a)&&Number(a.match(/\d+$/)[0])===v[1]):v.length===5&&v.slice(1,4).every(point)&&Array.isArray(v[4])&&v[4].length&&v[4].every(point)))return hold("invalid assembled source locator");
+   locator=c.locator;
   }else{
    const v=c.provenance;
    if(!v||![v.section,v.week,v.movement].every(point)||!Array.isArray(v.dose)||!v.dose.length||!v.dose.every(point))return hold("missing exact merged provenance");
@@ -60,7 +66,7 @@ function sourceRevisionPreview(input,approval,deps){
   if(locator.length>300||locators.has(locator))return hold("duplicate or oversized source locator");locators.add(locator);
   const candidate="candidate-"+(next.length+1);
   next.push({candidate,locator,nativeKey:null,semanticDigest:digest(normalized)});
-  candidates.set(local,{candidate,local,locator,prescription:normalized});
+  candidates.set(local,{candidate,local,locator,prescription:normalized,...(r.kind==="assembled"?{region:c.region,daySequence:c.daySequence}:{})});
  }
  if(usedSessions.size!==sessions.size)return hold("unused session mapping");
  // Prior mapping is supplied from the last shared canonical baseline, not current row coordinates.
@@ -139,6 +145,8 @@ function sourceRevisionTests(deps){
  ["duplicate source locator rejected",()=>{const x=f();x.review.regions[0].candidates[1]={...row(7,p(2,"Press",6)),candidate:"other"};return run(x).status==="HOLD"}],
  ["deferred candidate cannot produce draft",()=>confirm(f(),{individual:[choice("candidate-2","defer")]}).draft===null],
  ["no writes or history mutation",()=>{const x=confirm(f());return x.authority==="none"&&!x.assignmentAuthorized&&!x.writeAuthorized&&!x.actualHistoryChanged}],
+ ["assembled locator and day sequence retained",()=>{const x=f(),r=x.review.regions[0];r.kind="assembled";r.sheet=null;r.candidates=r.candidates.map(c=>({candidate:c.candidate,kind:"flat",region:"strength",sheet:0,daySequence:1,locator:JSON.stringify([0,c.sourceRow,c.raw.map(x=>x.address)]),prescription:c.prescription}));return confirm(x).draft.rows.length===2&&run(x).candidates[0].daySequence===1}],
+ ["assembled locator mismatch held",()=>{const x=f(),r=x.review.regions[0];r.kind="assembled";r.sheet=null;r.candidates=r.candidates.map(c=>({candidate:c.candidate,kind:"flat",region:"strength",sheet:1,daySequence:1,locator:JSON.stringify([0,c.sourceRow,c.raw.map(x=>x.address)]),prescription:c.prescription}));return run(x).status==="HOLD"}],
  ["input immutable",()=>{const x=f(),s=JSON.stringify(x);confirm(x);return JSON.stringify(x)===s}]
  ];return cases.map(([name,fn])=>{try{return {name,pass:!!fn()}}catch(e){return {name,pass:false,error:String(e)}}});
 }
