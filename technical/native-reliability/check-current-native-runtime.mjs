@@ -440,9 +440,38 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
        const disk=await kind.launchPersistentContext(path,diskOptions);reopened.push(disk);
        await disk.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(sealedAppPrefix))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
        const page=disk.pages()[0]??await disk.newPage();page.setDefaultTimeout(15000);
+       // Enter through the regular training shell before opening nutrition,
+       // exactly as a returning device user would. Test storage independently
+       // of the currently selected diary day; never reseed the reopened profile.
+       await go(page,"app/index.html#today");
+       const observed=await getSnapshot(page);
+       assert.equal(JSON.stringify(observed),JSON.stringify(expected),"disk restart native snapshot mismatch: "+label);
+       const food=expected.rows.find(([key])=>key.startsWith("bfit-nutrition-v1:"));
+       assert(food);
+       const entries=JSON.parse(food[1]).nutrition.diary.entries;
+       assert(entries.length>0);
+       const savedDate=entries.at(-1).date;
+       console.log("BFIT_DISK_RESTART_NATIVE_READBACK; profile="+label+"; entries="+entries.length+"; exact=true");
        await go(page,"nutrition/full-session-preview.html");
-       await page.frameLocator("#diary-frame").locator("#history").getByText("Bananas, raw",{exact:true}).first().waitFor();
-       assert.deepEqual(await getSnapshot(page),expected);
+       const diaryFrame=page.frameLocator("#diary-frame"),dateControl=diaryFrame.locator("#date");
+       try{
+        await dateControl.waitFor({state:"visible"});
+        if(await dateControl.inputValue()!==savedDate){
+         await dateControl.fill(savedDate);
+         await dateControl.dispatchEvent("change");
+        }
+        await diaryFrame.locator("#history").getByText("Bananas, raw",{exact:true}).first().waitFor();
+       }catch(e){
+        const details=await page.evaluate(()=>({
+         workspaceVisible:!document.querySelector("#workspace")?.hidden,
+         unavailableVisible:!document.querySelector("#unavailable")?.hidden,
+         diaryLoaded:!!document.querySelector("#diary-frame")?.contentDocument?.querySelector("#date"),
+         historyPresent:!!document.querySelector("#diary-frame")?.contentDocument?.querySelector("#history")
+        })).catch(()=>null);
+        console.error("BFIT_DISK_RESTART_DISPLAY_HOLD; profile="+label+"; "+JSON.stringify(details));
+        throw e;
+       }
+       assert.equal(JSON.stringify(await getSnapshot(page)),JSON.stringify(expected),"diary display changed native records");
        await disk.setOffline(true);await page.waitForFunction(()=>!navigator.onLine);
        assert.deepEqual(await getSnapshot(page),expected);
        await disk.setOffline(false);await page.waitForFunction(()=>navigator.onLine);
