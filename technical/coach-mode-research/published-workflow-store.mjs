@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
 import {openAssignmentStore} from './semantic-assignment-store.mjs';
 import {openAttemptStore} from './semantic-attempt-store.mjs';
+import {reviewedSourceCandidates,reviewedSourceImportPreview} from './reviewed-source-import-preview.mjs';
 import {resolvePublishedAssignment} from './published-assignment-binding.mjs';
 const json=JSON.stringify, hash=x=>createHash('sha256').update(json(x)).digest('hex');
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
@@ -60,7 +61,8 @@ function openPublishedWorkflow(path,deps){
  db.exec(`CREATE TABLE IF NOT EXISTS occurrence_publication(tenant TEXT, occurrence TEXT, program TEXT, version INTEGER, digest TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,occurrence,program,version));
  CREATE TABLE IF NOT EXISTS assignment_publication(assignment TEXT PRIMARY KEY REFERENCES assignment(id), digest TEXT NOT NULL, accepted TEXT NOT NULL, blocks TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS published_binding(assignment TEXT REFERENCES assignment_publication(assignment), block TEXT, attempt TEXT UNIQUE REFERENCES attempts(id), PRIMARY KEY(assignment,block));
- CREATE TABLE IF NOT EXISTS individual_import_receipt(tenant TEXT, occurrence TEXT, id TEXT, actor TEXT NOT NULL, athlete TEXT NOT NULL, request_digest TEXT NOT NULL, source_digest TEXT NOT NULL, publication_digest TEXT NOT NULL, selected TEXT NOT NULL, PRIMARY KEY(tenant,occurrence,id), FOREIGN KEY(tenant,occurrence) REFERENCES occurrence(tenant,id));`);
+ CREATE TABLE IF NOT EXISTS individual_import_receipt(tenant TEXT, occurrence TEXT, id TEXT, actor TEXT NOT NULL, athlete TEXT NOT NULL, request_digest TEXT NOT NULL, source_digest TEXT NOT NULL, publication_digest TEXT NOT NULL, selected TEXT NOT NULL, PRIMARY KEY(tenant,occurrence,id), FOREIGN KEY(tenant,occurrence) REFERENCES occurrence(tenant,id));
+ CREATE TABLE IF NOT EXISTS reviewed_import_provenance(tenant TEXT, occurrence TEXT, id TEXT, body TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,occurrence,id), FOREIGN KEY(tenant,occurrence,id) REFERENCES individual_import_receipt(tenant,occurrence,id));`);
  function register(p){const stats=validatePublication(p,deps),digest=hash(p);tx(()=>db.prepare('INSERT INTO occurrence_publication VALUES(?,?,?,?,?,?)').run(p.tenant,p.occurrence,p.program,p.version,digest,json(p)));return {digest,...stats};}
  // Current one-athlete rule and roster must authorize the import. The typed file
  // carries no grant; actual assignment still goes through submitAssignment.
@@ -90,18 +92,38 @@ function openPublishedWorkflow(path,deps){
   if(!exact(request,['id','csv','choices','approval'])||!id(request.id)||typeof request.csv!=='string'||Buffer.byteLength(request.csv)>4000000)hold();
   return tx(()=>{
    const context=importContext(tenant,occurrence,actor),r=deps.individualImportPreview(request.csv,request.choices,context,request.approval,{...deps,validatePublication});
+   return commitReviewedImport(tenant,occurrence,actor,request,context,r,fault);
+  });
+ }
+ function commitReviewedImport(tenant,occurrence,actor,request,context,r,fault){
    if(r.status!=='REVIEWED_DRAFT_ONLY')hold();
    const requestDigest=hash(request),digest=hash(r.draft),prior=db.prepare('SELECT * FROM individual_import_receipt WHERE tenant=? AND occurrence=? AND id=?').get(tenant,occurrence,request.id);
    if(prior){
     const pin=db.prepare('SELECT digest,body FROM occurrence_publication WHERE tenant=? AND occurrence=? AND program=? AND version=?').get(tenant,occurrence,context.program,context.version);
     if(prior.actor!==actor||prior.athlete!==context.athlete||prior.request_digest!==requestDigest||prior.publication_digest!==digest||prior.source_digest!==r.sourceDigest||!pin||pin.digest!==digest||hash(JSON.parse(pin.body))!==digest)hold();
+    const provenance=db.prepare('SELECT body,fingerprint FROM reviewed_import_provenance WHERE tenant=? AND occurrence=? AND id=?').get(tenant,occurrence,request.id);
+    if(r.provenance?(!provenance||provenance.body!==json(r.provenance)||provenance.fingerprint!==hash(r.provenance)):!!provenance)hold();
     return {digest,sourceDigest:r.sourceDigest,selected:r.selected,retry:true};
    }
    db.prepare('INSERT INTO occurrence_publication VALUES(?,?,?,?,?,?)').run(tenant,occurrence,r.draft.program,r.draft.version,digest,json(r.draft));
    if(fault==='rollback')hold();
    db.prepare('INSERT INTO individual_import_receipt VALUES(?,?,?,?,?,?,?,?,?)').run(tenant,occurrence,request.id,actor,context.athlete,requestDigest,r.sourceDigest,digest,json(r.selected));
+   if(r.provenance)db.prepare('INSERT INTO reviewed_import_provenance VALUES(?,?,?,?,?)').run(tenant,occurrence,request.id,json(r.provenance),hash(r.provenance));
    return {digest,sourceDigest:r.sourceDigest,selected:r.selected,retry:false};
-  });
+ }
+ function scanReviewedSource(tenant,occurrence,actor,source){
+  return tx(()=>{const r=reviewedSourceCandidates(source,importContext(tenant,occurrence,actor),deps);if(r.status!=='REVIEW_REQUIRED')hold();return r;});
+ }
+ function previewReviewedSourceImport(tenant,occurrence,actor,source,selection){
+  return tx(()=>{const r=reviewedSourceImportPreview(source,selection,importContext(tenant,occurrence,actor),null,{...deps,validatePublication});if(r.status!=='REVIEW_REQUIRED')hold();return r;});
+ }
+ function registerReviewedSourceImport(tenant,occurrence,actor,request,fault=null){
+  if(!exact(request,['id','source','selection','approval'])||!id(request.id)||Buffer.byteLength(json(request))>4500000)hold();
+  return tx(()=>{const context=importContext(tenant,occurrence,actor),r=reviewedSourceImportPreview(request.source,request.selection,context,request.approval,{...deps,validatePublication});return commitReviewedImport(tenant,occurrence,actor,request,context,r,fault);});
+ }
+ function reviewedSourceProvenance(tenant,occurrence,actor,requestId){
+  return tx(()=>{const c=importContext(tenant,occurrence,actor),r=db.prepare('SELECT r.publication_digest,r.source_digest,p.body,p.fingerprint FROM individual_import_receipt r JOIN reviewed_import_provenance p USING(tenant,occurrence,id) WHERE r.tenant=? AND r.occurrence=? AND r.id=? AND r.actor=? AND r.athlete=?').get(tenant,occurrence,requestId,actor,c.athlete);
+   const pin=db.prepare('SELECT digest,body FROM occurrence_publication WHERE tenant=? AND occurrence=? AND program=? AND version=?').get(tenant,occurrence,c.program,c.version);if(!r||!pin||pin.digest!==r.publication_digest||hash(JSON.parse(pin.body))!==pin.digest)hold();const v=JSON.parse(r.body);if(hash(v)!==r.fingerprint||v.sourceDigest!==r.source_digest)hold();return v;});
  }
  function submitAssignment(tenant,occurrence,actor,envelope,fault=null){
   if(!exact(envelope,['publicationDigest','request'])||typeof envelope.publicationDigest!=='string'||!/^[0-9a-f]{64}$/.test(envelope.publicationDigest)||currentDigest!==null)hold();
@@ -132,6 +154,6 @@ function openPublishedWorkflow(path,deps){
   });
  }
  function athleteCall(tenant,fn){if(!id(tenant)||accessTenant!==null)hold();accessTenant=tenant;try{return fn();}finally{accessTenant=null;}}
- return {register,athleteSchedule,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
+ return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
 }
 export {openPublishedWorkflow,validatePublication};

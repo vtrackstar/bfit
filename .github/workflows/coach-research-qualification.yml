@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [team-practice-qualification, live-practice-store-qualification, live-practice-store-fixture-qualification, compound-store-qualification, station-demo-qualification, practice-report-qualification, team-store-qualification, practice-review-qualification, published-workflow-qualification, history-extra-qualification, individual-import-qualification, temporary-substitution-qualification, replacement-tracking-qualification, practice-template-qualification]
+        suite: [team-practice-qualification, live-practice-store-qualification, live-practice-store-fixture-qualification, compound-store-qualification, station-demo-qualification, practice-report-qualification, team-store-qualification, practice-review-qualification, published-workflow-qualification, history-extra-qualification, individual-import-qualification, temporary-substitution-qualification, replacement-tracking-qualification, practice-template-qualification, reviewed-source-import-qualification]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
