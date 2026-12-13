@@ -109,6 +109,11 @@ export async function qualifyConcurrentPractice(){
    console.log('BFIT_SCOPED_POLL_METRICS '+JSON.stringify({polls:40,combinedReplayCalls:40,previousReplayCalls:120,responseBytes:bytes,comparisonElapsedMs:Math.round(performance.now()-started)}));
   }finally{reader.close();}
   s.close();s=openLivePracticeStore(path,deps);assert.equal(s.teamOverview(tenant,session,head).practiceRevision,100);
+  const attendance=s.practiceAttendance(tenant,session,head);assert.equal(attendance.rows.length,48);assert(attendance.rows.every(r=>r.canEdit&&r.attendance===null));assert.throws(()=>s.practiceAttendance(tenant,session,owner('jump')));
+  const input={id:'fixture-scale-attendance',stream:'attendance',streamBase:0,events:attendance.rows.slice(0,36).map((r,i)=>({id:'fixture-scale-attend-'+i,athlete:r.athlete,previous:null,state:'present'}))};
+  const receipt=s.submitPracticeAttendance(tenant,session,head,input);assert.equal(receipt.attendance.revision,1);assert.equal(s.submitPracticeAttendance(tenant,session,head,input).receipt.retry,true);assert.throws(()=>s.submitPracticeAttendance(tenant,session,head,{...input,id:'fixture-scale-stale'}));assert.throws(()=>s.submitPracticeAttendance(tenant,session,owner('jump'),input));
+  assert.equal(s.teamOverview(tenant,session,head).attendance.present,36);assert.equal(s.teamOverview(tenant,session,head).attendance.unknown,12);assert.equal(s.teamOverview(tenant,session,head).practiceRevision,101);
+  console.log('PASS head-only bulk attendance preserves unknowns and 100 prior station journal rows; exact retry and stale revision held');
   for(const [i,k] of ids.entries())s.submitPhase(tenant,session,head,{id:'fixture-finish-phase-'+k,base:4+i,group:group(k),block:block(k),action:'finish'});
   assert.equal(s.teamOverview(tenant,session,head).ended,true);
   console.log('PASS restart and independent station completion preserve aggregate results');

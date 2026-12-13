@@ -142,6 +142,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(teamMode&&req.method==='GET'&&route==='/coach-dashboard-client.mjs')return respond(res,200,readFileSync(new URL('./coach-dashboard-client.mjs',import.meta.url)),'text/javascript; charset=utf-8');
    if(teamMode&&req.method==='GET'&&route==='/api/coach-dashboard')return respond(res,200,{sourceSession:selected.session,inbox:store.coachInboxOverview(tenant,head.actor),analytics:store.analyticsCatalog(tenant,head.actor),presets:store.listAnalyticsPresets(tenant,head.actor)});
    if(teamMode&&req.method==='GET'&&route==='/api/inbox')return respond(res,200,store.coachInbox(tenant,session,head.actor));
+   if(teamMode&&req.method==='GET'&&route==='/api/attendance')return respond(res,200,store.practiceAttendance(tenant,session,head.actor));
    if(teamMode&&req.method==='GET'&&route==='/api/head')return respond(res,200,headView());
    if(req.method==='GET'&&route==='/field-outbox.mjs')return respond(res,200,readFileSync(new URL('./field-outbox.mjs',import.meta.url)),'text/javascript; charset=utf-8');
    if(teamMode&&req.method==='GET'&&route==='/capture-outbox.mjs')return respond(res,200,readFileSync(new URL('./capture-outbox.mjs',import.meta.url)),'text/javascript; charset=utf-8');
@@ -149,10 +150,10 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(req.method==='GET'&&route==='/station-demo-client.mjs')return respond(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&route==='/api/state')return respond(res,200,get());
    if(teamMode&&req.method==='GET'&&route==='/api/backup')return respond(res,200,fieldView(backup.actor));
-   if(req.method!=='POST'||!(fieldApi?.[3]||timingApi?.[3]||route==='/api/action'||teamMode&&['/api/phase','/api/review-edit','/api/review-seal','/api/report','/api/runner-action','/api/handoff','/api/backup-action','/api/timing-handoff','/api/runner-backup-action','/api/runner-inspect','/api/runner-backup-inspect','/api/template-save','/api/practice-group-save','/api/template-preview','/api/template-create','/api/report-preset-save','/api/report-preset-use','/api/capture-case','/api/backup-capture-case','/api/capture-decision','/api/coach-performance','/api/coach-performance-export','/api/analytics-preset-save','/api/analytics-preset-use','/api/analytics-preset-delete'].includes(route)))return respond(res,404,{error:'Not found'});
+   if(req.method!=='POST'||!(fieldApi?.[3]||timingApi?.[3]||route==='/api/action'||teamMode&&['/api/attendance','/api/phase','/api/review-edit','/api/review-seal','/api/report','/api/runner-action','/api/handoff','/api/backup-action','/api/timing-handoff','/api/runner-backup-action','/api/runner-inspect','/api/runner-backup-inspect','/api/template-save','/api/practice-group-save','/api/template-preview','/api/template-create','/api/report-preset-save','/api/report-preset-use','/api/capture-case','/api/backup-capture-case','/api/capture-decision','/api/coach-performance','/api/coach-performance-export','/api/analytics-preset-save','/api/analytics-preset-use','/api/analytics-preset-delete'].includes(route)))return respond(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return respond(res,403,{error:'Same-origin JSON required'});
    const chunks=[];let size=0;
-   for await(const chunk of req){size+=chunk.length;if(size>8192){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
+   for await(const chunk of req){size+=chunk.length;if(size>(route==='/api/attendance'?32768:8192)){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
    const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));
    if(fieldApi?.[3]){const f=customFieldScope,receipt=action(x,f.principal,f.field,f.queue,f.slots);return respond(res,200,{receipt,view:fieldView(f.principal,f.field,f.queue)});}
    if(timingApi?.[3]){
@@ -172,6 +173,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(route==='/api/coach-performance-export')return respond(res,200,store.exportCoachPerformance(tenant,head.actor,x));
    if(route==='/api/coach-performance')return respond(res,200,store.coachPerformance(tenant,head.actor,x));
    if(route==='/api/capture-decision')return respond(res,200,store.decideCaptureCase(tenant,session,head.actor,x));
+   if(route==='/api/attendance'){const result=store.submitPracticeAttendance(tenant,session,head.actor,x);return respond(res,200,{...result,view:headView()});}
    if(route==='/api/phase'){
     if(!exact(x,x.action==='replacement-record'?['id','base','action','group','block','athlete','previous','state','value']:x.action==='replace-batch'?['id','base','action','changes','confirmDrained']:x.action==='substitute'?['id','base','group','block','action','replacement']:['id','base','group','block','action'])||!id(x.id)||!rev(x.base))deny();
     const receipt=store.submitPhase(tenant,session,head.actor,x);

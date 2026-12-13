@@ -106,6 +106,24 @@ function openLivePracticeStore(path,deps){
   const r=deps.teamPracticeOverview({flow:t.flow,practice:{session:l.definition,revision:l.s.revision,accepted:l.accepted,request:null},bindings:t.d.bindings},{flow:flowContext(tenant,session,actor),practice:l.context},deps);
   if(r.status!=="REVIEWED_DRAFT_ONLY")hold();return {l,t};
  }
+ // Live attendance is a separate stream: it does not declare exercise completion.
+ function attendanceViewInTransaction(tenant,session,actor){
+  const {l,t}=headAccess(tenant,session,actor),c=l.context;
+  const groups=new Map(t.d.plan.groups.flatMap(g=>g.athletes.map(a=>[a,{id:g.id,label:g.label}])));
+  const allowed=new Set(c.grants.filter(g=>g.actions.includes('attendance')&&g.from<=c.asOf&&(g.through===null||g.through>=c.asOf)).map(g=>g.athlete));
+  const locked=!!db.prepare('SELECT id FROM team_review WHERE tenant=? AND session=?').get(tenant,session);
+  return {revision:l.accepted.filter(x=>x.request.stream==='attendance').length,locked,rows:l.r.draft.roster.map(r=>({...r,group:groups.get(r.athlete),canEdit:!locked&&allowed.has(r.athlete)}))};
+ }
+ function practiceAttendance(tenant,session,actor){return tx(()=>attendanceViewInTransaction(tenant,session,actor));}
+ function submitPracticeAttendance(tenant,session,actor,request){
+  if(!request||Object.keys(request).length!==4||!['id','stream','streamBase','events'].every(k=>Object.hasOwn(request,k))||request.stream!=='attendance'||!Array.isArray(request.events)||!request.events.length||request.events.length>100||new Set(request.events.map(e=>e?.athlete)).size!==request.events.length)hold();
+  return tx(()=>{const v=attendanceViewInTransaction(tenant,session,actor);
+   const prior=db.prepare('SELECT id FROM live_request WHERE tenant=? AND session=? AND id=?').get(tenant,session,request.id);
+   if(!prior&&(v.locked||request.streamBase!==v.revision||request.events.some(e=>!v.rows.some(r=>r.athlete===e.athlete&&r.canEdit))))hold();
+   const receipt=submitInTransaction(tenant,session,actor,request);
+   return {receipt:{retry:receipt.retry},attendance:attendanceViewInTransaction(tenant,session,actor)};
+  });
+ }
  // Saved selections are scoped to the current head coach's live roster and attendance grants.
  // The shared storage has no grant or assignment authority of its own.
  const practiceGroups=savedGroupOperations(db,tx,(tenant,session,actor)=>{
@@ -520,9 +538,9 @@ function openLivePracticeStore(path,deps){
  function useReportPreset(tenant,session,actor,preset){
   return tx(()=>{const p=reportPresetRow(tenant,actor,preset);return {selection:p.selection,report:reviewedReportInTransaction(tenant,session,actor,p.selection)};});
  }
- function submit(tenant,session,actor,request,fault=null,generation=null){
+ function submit(tenant,session,actor,request,fault=null,generation=null){return tx(()=>submitInTransaction(tenant,session,actor,request,fault,generation));}
+ function submitInTransaction(tenant,session,actor,request,fault=null,generation=null){
   if(!request||typeof request.id!=="string"||(request.id.startsWith("fixture-pair-")||request.id.startsWith("fixture-review-")||request.id.startsWith("fixture-recovery-"))||Buffer.byteLength(json(request))>262144)hold();
-  return tx(()=>{
    const {s,accepted,r}=load(tenant,session,actor,request);
    if(json(r.draft.accepted.slice(0,accepted.length))!==json(accepted))hold();
    if(r.retry){if(r.revision!==s.revision)hold();return {revision:r.revision,retry:true};}
@@ -533,7 +551,6 @@ function openLivePracticeStore(path,deps){
    if(fault==='rollback')hold();if(fault==='exit-before-commit')process.exit(71);
    if(db.prepare('UPDATE live_session SET revision=? WHERE tenant=? AND id=? AND revision=? AND active=1').run(r.revision,tenant,session,s.revision).changes!==1)hold();
    return {revision:r.revision,retry:false};
-  });
  }
  // Internal fixture API. Authenticate actor and derive current context before calling in a real server.
  function submitRecordAndNext(tenant,session,actor,operation,fault=null,generation=null){
@@ -785,6 +802,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,practiceSavedGroups,savePracticeGroup,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,fieldOutboxScope,runnerOutboxScope,submitCaptureCase,coachInbox,coachInboxOverview,analyticsCatalog,coachPerformance,exportCoachPerformance,saveAnalyticsPreset,listAnalyticsPresets,useAnalyticsPreset,deleteAnalyticsPreset,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,practiceAttendance,submitPracticeAttendance,practiceSavedGroups,savePracticeGroup,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,fieldOutboxScope,runnerOutboxScope,submitCaptureCase,coachInbox,coachInboxOverview,analyticsCatalog,coachPerformance,exportCoachPerformance,saveAnalyticsPreset,listAnalyticsPresets,useAnalyticsPreset,deleteAnalyticsPreset,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};

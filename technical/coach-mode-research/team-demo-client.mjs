@@ -3,6 +3,7 @@ const scopedFetch=(url,opts)=>fetch(practicePrefix+url,opts);
 import {watchSnapshot} from './practice-sync-client.mjs';
 const $=id=>document.getElementById(id);
 let view=null,busy=false,pending=null,pendingPath='/api/phase';
+let attendance=null,attendanceDraft=new Map(),attendancePending=null,attendanceBusy=false,attendanceFilter='all';
 const add=(p,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;p.append(e);return e;};
 function status(text,error=false){$('status').textContent=text;$('status').className=error?'error':'';}
 function control(p,label,fn,disabled=false){const e=add(p,'button',label,'primary');e.type='button';e.disabled=busy||pending!==null||disabled;e.addEventListener('click',fn);return e;}
@@ -118,9 +119,55 @@ function render(){
  $('review-link').hidden=!view.ended;
  $('review').textContent=(view.ended?'Practice phases finished. ':'Practice in progress. ')+unresolved+' unresolved individual records · '+unmatched+' unmatched captures · '+unconfigured+' phases without individual tracking. Review before publishing history.';
 }
+
+const attendanceNames={'fixture-a':'Alex','fixture-b':'Jordan','fixture-c':'Sam','fixture-d':'Casey','fixture-e':'Taylor'};
+const attendanceStatus=(t,error=false)=>{$('attendance-status').textContent=t;$('attendance-status').className=error?'error':'';};
+const attendanceValue=v=>v??'unknown';
+function renderAttendance(){
+ const root=$('attendance-controls');root.replaceChildren();
+ const action=(label,fn,disabled=false)=>{const b=add(root,'button',label);b.type='button';b.disabled=disabled||attendanceBusy;b.onclick=fn;return b;};
+ if(!attendance){action('Load attendance',loadAttendance);return;}
+ const locked=attendanceBusy||!!attendancePending||attendance.locked;
+ const filters=[...new Map(attendance.rows.map(r=>[r.group.id,r.group.label]))];
+ const label=add(root,'label','Attendance group');label.htmlFor='attendance-group';const filter=document.createElement('select');filter.id='attendance-group';
+ for(const [id,name] of [['all','Whole team'],...filters]){const option=add(filter,'option',name);option.value=id;}
+ filter.value=attendanceFilter;filter.disabled=locked;root.append(filter);filter.onchange=()=>{attendanceFilter=filter.value;renderAttendance();};
+ const visible=attendance.rows.filter(r=>attendanceFilter==='all'||r.group.id===attendanceFilter);
+ const count=add(root,'p','');count.setAttribute('role','status');
+ const batch=action('Mark visible unknown athletes present',()=>{for(const r of visible)if(r.canEdit&&r.attendance===null&&!attendanceDraft.has(r.athlete))attendanceDraft.set(r.athlete,'present');renderAttendance();},locked||!visible.some(r=>r.canEdit&&r.attendance===null&&!attendanceDraft.has(r.athlete)));
+ const list=add(root,'div','');let save,reset;
+ function update(){count.textContent=attendanceDraft.size+' unsaved change(s) across all groups';if(save)save.disabled=locked||!attendanceDraft.size;if(reset)reset.disabled=locked||!attendanceDraft.size;batch.disabled=locked||!visible.some(r=>r.canEdit&&r.attendance===null&&!attendanceDraft.has(r.athlete));}
+ for(const r of visible){const row=add(list,'div','','attendance-row'),lab=add(row,'label',(attendanceNames[r.athlete]??r.athlete)+' attendance');const select=document.createElement('select');select.id='attendance-'+r.athlete;lab.htmlFor=select.id;
+  for(const [value,text] of [['unknown','Unknown'],['present','Present'],['absent','Absent'],['partial','Partial']]){const o=add(select,'option',text);o.value=value;}
+  select.value=attendanceDraft.has(r.athlete)?attendanceValue(attendanceDraft.get(r.athlete)):attendanceValue(r.attendance);select.disabled=locked||!r.canEdit;row.append(select);
+  select.onchange=()=>{const v=select.value==='unknown'?null:select.value;if(v===r.attendance)attendanceDraft.delete(r.athlete);else attendanceDraft.set(r.athlete,v);update();};
+ }
+ save=action('Save attendance changes',()=>{const events=attendance.rows.filter(r=>attendanceDraft.has(r.athlete)).map(r=>({id:'fixture-ui-'+crypto.randomUUID(),athlete:r.athlete,previous:r.attendanceHead,state:attendanceDraft.get(r.athlete)}));if(events.length)saveAttendance({id:'fixture-ui-'+crypto.randomUUID(),stream:'attendance',streamBase:attendance.revision,events});},locked||!attendanceDraft.size);
+ reset=action('Discard unsaved attendance changes',()=>{attendanceDraft.clear();renderAttendance();attendanceStatus('Unsaved changes discarded.');},locked||!attendanceDraft.size);
+ if(attendancePending)action('Retry attendance save',()=>saveAttendance(attendancePending));
+ action('Reload attendance',()=>{if(attendanceDraft.size&&!attendancePending){attendanceStatus('Save or discard unsaved changes before reloading.',true);return;}loadAttendance();},!!attendancePending);
+ if(attendance.locked)attendanceStatus('Practice review approved. Attendance is read only.');
+ update();
+}
+async function loadAttendance(){
+ if(attendanceBusy||attendancePending)return;attendanceBusy=true;renderAttendance();
+ try{const r=await scopedFetch('/api/attendance');if(!r.ok)throw Error();attendance=await r.json();attendanceStatus('Attendance up to date.');}
+ catch{attendanceStatus('Unable to load attendance. Try again when connected.',true);}
+ finally{attendanceBusy=false;renderAttendance();}
+}
+async function saveAttendance(payload){
+ if(attendanceBusy||attendancePending&&payload!==attendancePending)return;attendancePending=payload;attendanceBusy=true;renderAttendance();attendanceStatus('Saving attendance…');
+ try{const r=await scopedFetch('/api/attendance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(r.status===409){attendancePending=null;attendanceDraft.clear();attendance=null;attendanceStatus('Attendance changed or access held. Reload current attendance before making changes.',true);return;}
+  if(!r.ok)throw Error();const x=await r.json();attendance=x.attendance;view=x.view;attendanceDraft.clear();attendancePending=null;render();attendanceStatus(x.receipt.retry?'Attendance already saved.':'Attendance saved.');
+ }catch{attendanceStatus('Save not confirmed. Retry the exact attendance save.',true);}
+ finally{attendanceBusy=false;renderAttendance();}
+}
+$('attendance-editor').addEventListener('toggle',()=>{if($('attendance-editor').open&&!attendance&&!attendanceBusy)loadAttendance();});
+
 async function refresh(){if(busy)return;busy=true;render();try{const r=await scopedFetch('/api/head');if(!r.ok)throw Error();view=await r.json();status(pending?'Refreshed. Retry same action to confirm.':'Practice up to date.');}catch{status('Unable to refresh practice.',true);}finally{busy=false;render();}}
 async function perform(payload,path='/api/phase'){if(busy||pending&&payload!==pending)return;busy=true;pending=payload;pendingPath=path;status('Saving…');render();try{const r=await scopedFetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const x=await r.json();view=x.view;pending=null;status((x.receipt??x).retry?'Already saved.':'Saved.');}catch{status('Action not confirmed. Refresh or retry the same action; reload to inspect if blocked.',true);}finally{busy=false;render();(pending?$('retry'):$('refresh')).focus();}}
 $('refresh').addEventListener('click',refresh);$('retry').addEventListener('click',()=>{if(pending)perform(pending,pendingPath);});refresh();
 
 const syncIndicator=document.createElement('p');syncIndicator.id='sync-state';syncIndicator.setAttribute('role','status');syncIndicator.className='meta';$('status').after(syncIndicator);syncIndicator.textContent='Checking connection…';
-watchSnapshot({snapshot:()=>view,url:practicePrefix+'/api/head',blocked:()=>busy||!!pending||document.querySelector('details[open]')!==null,accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
+watchSnapshot({snapshot:()=>view,url:practicePrefix+'/api/head',blocked:()=>busy||!!pending||document.querySelector('#groups details[open],#shared details[open]')!==null,accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
