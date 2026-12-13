@@ -11,7 +11,10 @@ import {practiceQueuePreview} from './practice-queue-preview.mjs';
 import {livePracticeSession} from './live-practice-session.mjs';
 import {recordAndNext} from './record-and-next-preview.mjs';
 import {stationPracticeResponse} from './station-practice-response.mjs';
-const deps={practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,recordAndNext,stationPracticeResponse};
+import {practiceFlow} from './practice-flow-preview.mjs';
+import {teamPracticeOverview} from './team-practice-overview.mjs';
+import {teamDemoFixture} from './team-demo-fixture.mjs';
+const deps={practiceFlow,teamPracticeOverview,practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,recordAndNext,stationPracticeResponse};
 const tenant='fixture-org',session='fixture-session',date='2027-02-01',actor='fixture-station',field='fixture-field',queue='fixture-queue';
 const athletes=['fixture-athlete-1','fixture-athlete-2','fixture-athlete-3'];
 const slots=athletes.map((athlete,i)=>({id:'fixture-slot-'+(i+1),athlete,assignment:'fixture-plan-'+(i+1),block:'fixture-jump',attempt:1,event:'fixture-lj',kind:'jump',metric:'distance',unit:'m',implement:null,drill:'Standing broad jump',protocol:'fixture-tape'}));
@@ -24,10 +27,15 @@ const id=x=>typeof x==='string'&&/^fixture-ui-[a-z0-9-]{1,48}$/.test(x);
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const rev=x=>Number.isSafeInteger(x)&&x>=0;
 const deny=()=>{throw Error('held')};
-async function startStationDemo({path,resume=false,port=0}){
+const solo={tenant,session,actor,field,queue,slots,definition,head,station,team:null};
+async function startStationDemo({path,resume=false,port=0,teamMode=false}){
+ const {tenant,session,actor,field,queue,slots,definition,head,station,team}=teamMode?teamDemoFixture:solo;
+ const headHtml=teamMode?readFileSync(new URL('./team-demo.html',import.meta.url)):null;
+ const headScript=teamMode?readFileSync(new URL('./team-demo-client.mjs',import.meta.url)):null;
  const store=openLivePracticeStore(path,deps);
- try{if(!resume)store.seed(definition,[head,station]);store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
+ try{if(!resume)store.seed(definition,[head,station],team);store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
  const get=()=>store.stationSnapshot(tenant,session,actor);
+ const headView=()=>store.teamOverview(tenant,session,head.actor);
  function action(x){
   if(!id(x?.id))deny();
   if(x.kind==='record'){
@@ -52,14 +60,23 @@ async function startStationDemo({path,resume=false,port=0}){
   const origin='http://127.0.0.1:'+server.address().port;
   try{
    if(req.headers.host!==origin.slice(7))return respond(res,403,{error:'Host not allowed'});
-   if(req.method==='GET'&&req.url==='/')return respond(res,200,html,'text/html; charset=utf-8');
+   if(req.method==='GET'&&req.url==='/')return respond(res,200,teamMode?headHtml:html,'text/html; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&req.url==='/station')return respond(res,200,html.toString('utf8').replace('Standing broad jump','Shot put').replace('<main>','<nav><a href="/">Head coach overview</a></nav><main>'),'text/html; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&req.url==='/team-demo-client.mjs')return respond(res,200,headScript,'text/javascript; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&req.url==='/api/head')return respond(res,200,headView());
    if(req.method==='GET'&&req.url==='/station-demo-client.mjs')return respond(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&req.url==='/api/state')return respond(res,200,get());
-   if(req.method!=='POST'||req.url!=='/api/action')return respond(res,404,{error:'Not found'});
+   if(req.method!=='POST'||!(req.url==='/api/action'||teamMode&&req.url==='/api/phase'))return respond(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return respond(res,403,{error:'Same-origin JSON required'});
    const chunks=[];let size=0;
    for await(const chunk of req){size+=chunk.length;if(size>8192){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
-   const x=JSON.parse(Buffer.concat(chunks).toString('utf8')),receipt=action(x);
+   const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+   if(req.url==='/api/phase'){
+    if(!exact(x,['id','base','group','block','action'])||!id(x.id)||!rev(x.base))deny();
+    const receipt=store.submitPhase(tenant,session,head.actor,x);
+    return respond(res,200,{receipt:{retry:receipt.retry},view:headView()});
+   }
+   const receipt=action(x);
    return respond(res,200,{receipt,view:get()});
   }catch{return respond(res,409,{error:'Action not accepted or could not be confirmed. Refresh or retry the same action.'});}
  });
@@ -67,8 +84,8 @@ async function startStationDemo({path,resume=false,port=0}){
  return {url:'http://127.0.0.1:'+server.address().port,close:()=>new Promise((resolve,reject)=>server.close(e=>{store.close();e?reject(e):resolve();}))};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
- const dir=mkdtempSync(join(tmpdir(),'bfit-station-demo-')),d=await startStationDemo({path:join(dir,'demo.sqlite'),port:0});
- console.log('Fictional BFit station demo: '+d.url);
+ const dir=mkdtempSync(join(tmpdir(),'bfit-station-demo-')),d=await startStationDemo({path:join(dir,'demo.sqlite'),port:0,teamMode:process.argv.includes('--team')});
+ console.log('Fictional BFit practice demo: '+d.url);
  const stop=async()=>{await d.close();rmSync(dir,{recursive:true,force:true});};
  process.once('SIGINT',()=>{stop().catch(console.error);});process.once('SIGTERM',()=>{stop().catch(console.error);});
 }

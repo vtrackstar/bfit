@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const names={'fixture-athlete-1':'Alex','fixture-athlete-2':'Jordan','fixture-athlete-3':'Sam'};
+const names={'fixture-a':'Alex','fixture-b':'Jordan','fixture-athlete-1':'Alex','fixture-athlete-2':'Jordan','fixture-athlete-3':'Sam'};
 const name=a=>names[a]??'Fictional athlete';
 let view=null,pending=null,busy=false,mark='';
 const status=(message,error=false)=>{$('status').textContent=message;$('status').className=error?'error':'';};

@@ -42,4 +42,6 @@ jobs:
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npx --no-install playwright install --with-deps chromium
-      - run: node technical/coach-mode-research/station-browser-qualification.mjs
+      - run: |
+          node technical/coach-mode-research/station-browser-qualification.mjs
+          node technical/coach-mode-research/team-browser-qualification.mjs
