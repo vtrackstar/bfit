@@ -66,7 +66,15 @@ export async function reviewRecurringMixedHistory({subject,packet,trustedRevisio
    const e=packet.events[i],r=i+2,b=e.body;
    fields(e,["revision","intent","base_digest","next_digest","fingerprint","body"]);
    need(e.revision===r&&e.base_digest===current&&digest(e.next_digest)&&digest(e.fingerprint)&&typeof e.intent==="string"&&e.intent.startsWith("customer-mixed-diary-append-v1:")&&uid(e.intent.slice("customer-mixed-diary-append-v1:".length))&&!seen.has(e.intent));seen.add(e.intent);
-   if(b?.domain==="customer-mixed-family-addition-v1"){
+   if(b?.domain==="customer-mixed-workout-edit-v1"){
+    fields(b,["domain","revision","key","oldBlobDigest","newBlobDigest","newRaw","sourceDigest"]);
+    need(b.revision===r&&["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(b.key)&&rows.has(b.key)&&
+     typeof b.newRaw==="string"&&digest(b.sourceDigest)&&await sha(rows.get(b.key))===b.oldBlobDigest&&await sha(b.newRaw)===b.newBlobDigest);
+    const previous=strict(rows.get(b.key)).history,next=strict(b.newRaw).history;
+    need(Array.isArray(previous)&&Array.isArray(next)&&next.length===previous.length+1&&
+     JSON.stringify(next.slice(0,-1))===JSON.stringify(previous)&&next.at(-1)?.pain==="no"&&next.at(-1)?.changed===false&&next.at(-1)?.recovery==="ready");
+    rows.set(b.key,b.newRaw);
+   }else if(b?.domain==="customer-mixed-family-addition-v1"){
     fields(b,["domain","revision","key","newBlobDigest","newRaw","sourceDigest"]);
     need(b.revision===r&&typeof b.key==="string"&&b.key!==key&&!rows.has(b.key)&&typeof b.newRaw==="string"&&digest(b.sourceDigest)&&await sha(b.newRaw)===b.newBlobDigest);
     rows.set(b.key,b.newRaw);

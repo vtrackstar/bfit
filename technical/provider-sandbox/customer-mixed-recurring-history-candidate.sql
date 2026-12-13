@@ -42,7 +42,7 @@ BEGIN
   SELECT count(*),coalesce(sum(octet_length(body::text)),0) INTO ac,sz FROM bfit_training_candidate.anchor WHERE account_id=p_account;
   SELECT count(*),sz+coalesce(sum(octet_length(body::text)),0) INTO ec,sz FROM bfit_training_candidate.event WHERE account_id=p_account;
   -- No truncation. Hold before allocating the aggregate if out of bounds.
-  IF ac=1+(p_revision-1)/16 AND ec=p_revision-1 AND sz<=8388608 AND NOT EXISTS(SELECT 1 FROM bfit_training_candidate.event e WHERE e.account_id=p_account AND coalesce(e.body->>'domain','') NOT IN ('customer-mixed-diary-addition-v1','customer-mixed-family-addition-v1')) THEN
+  IF ac=1+(p_revision-1)/16 AND ec=p_revision-1 AND sz<=8388608 AND NOT EXISTS(SELECT 1 FROM bfit_training_candidate.event e WHERE e.account_id=p_account AND coalesce(e.body->>'domain','') NOT IN ('customer-mixed-diary-addition-v1','customer-mixed-family-addition-v1','customer-mixed-workout-edit-v1')) THEN
    SELECT jsonb_agg(jsonb_build_object('revision',revision,'digest',digest,'body',body) ORDER BY revision) INTO anchors FROM bfit_training_candidate.anchor WHERE account_id=p_account;
    SELECT coalesce(jsonb_agg(jsonb_build_object('revision',revision,'intent',intent,'base_digest',base_digest,'next_digest',next_digest,'fingerprint',fingerprint,'body',body) ORDER BY revision),'[]'::jsonb) INTO events FROM bfit_training_candidate.event WHERE account_id=p_account;
    SELECT jsonb_build_object('revision',revision,'intent',intent,'fingerprint',fingerprint,'digest',digest) INTO receipt FROM bfit_training_candidate.initial_receipt WHERE account_id=p_account AND revision=1;

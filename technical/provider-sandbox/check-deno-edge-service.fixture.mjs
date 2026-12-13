@@ -260,12 +260,12 @@ const runBrowser=async packet=>{
 // dual-consent review. The browser never supplies destination rows.
 if(packet.mixedInitialOnly===true){
  assert(populated&&browserLive&&bridge);
- const follow=packet.follow,recurring=!!follow,family=follow?.label==="family";
+ const follow=packet.follow,recurring=!!follow,family=follow?.label==="family",workout=follow?.label==="workout";
  const i=recurring?packet.diaryIntent:packet.initialIntent,b=packet.reviewBinding;
  const revision=recurring?i.baseRevision+1:1;
- const headOperation=family?"current-mixed-family-head":recurring?"current-mixed-diary-head":"current-mixed-initial-head";
- const headStatus=family?"mixed-family-head-verified":recurring?"mixed-diary-head-verified":"mixed-initial-head-verified";
- assert.equal(i.account,account);assert.equal(i.operation,family?"mixed-family-receipt":recurring?"mixed-diary-receipt":"mixed-initial-receipt");
+ const headOperation=workout?"current-mixed-workout-head":family?"current-mixed-family-head":recurring?"current-mixed-diary-head":"current-mixed-initial-head";
+ const headStatus=workout?"mixed-workout-head-verified":family?"mixed-family-head-verified":recurring?"mixed-diary-head-verified":"mixed-initial-head-verified";
+ assert.equal(i.account,account);assert.equal(i.operation,workout?"mixed-workout-receipt":family?"mixed-family-receipt":recurring?"mixed-diary-receipt":"mixed-initial-receipt");
  // Load only the sealed guest modules from the verified package. No browser
  // validator output, proposed account rows or reviewed flags are supplied.
  const guest=name=>pathToFileURL(join(root,"bfit-private-connected/guest/nutrition",name)).href;
@@ -287,21 +287,22 @@ if(packet.mixedInitialOnly===true){
   reviewStrength:async t=>{
    if(!["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(t.key))return false;
    const prior=new Map(strict(t.priorRaw)).get(t.key),next=new Map(strict(t.nextRaw)).get(t.key);
+   let derived;
    const result=await reviewMilestoneTransition({key:t.key,prior,next,fictional:true,
-    replayNative:({prior,entry})=>replayStrength(t.key,prior,entry,packet.serverTime)});
-   return result.status==="milestone-transition-reviewed"&&result.derived===next;
+    replayNative:async({prior,entry})=>{derived=await replayStrength(t.key,prior,entry,packet.serverTime);return derived;}});
+   return result.status==="milestone-transition-reviewed"&&derived===next;
   }});
  const review={account,request:i.request,identityRevision:b.controlRevision,consentRevision:b.consentGeneration,
   epoch:b.sessionEpoch,sourceRevision:recurring?follow.sourceRevision:b.sourceRevision,sourceDigest:i.sourceDigest,nextDigest:i.nextDigest,
   ...recurring?{baseRevision:i.baseRevision,baseDigest:i.baseDigest}:{}};
- const payload={operation:family?"mixed-family-add":recurring?"mixed-diary-add":"mixed-initial-link",...review,explicitTraining:true,explicitNutrition:true};
- const lookup={operation:family?"review-mixed-family":recurring?"review-mixed-diary":"review-mixed-initial",account,sourceRevision:review.sourceRevision,sourceDigest:i.sourceDigest,explicitTraining:true,explicitNutrition:true};
+ const payload={operation:workout?"mixed-workout-edit":family?"mixed-family-add":recurring?"mixed-diary-add":"mixed-initial-link",...review,explicitTraining:true,explicitNutrition:true};
+ const lookup={operation:workout?"review-mixed-workout":family?"review-mixed-family":recurring?"review-mixed-diary":"review-mixed-initial",account,sourceRevision:review.sourceRevision,sourceDigest:i.sourceDigest,explicitTraining:true,explicitNutrition:true};
  const issue={operation:"confirm-training",payload};
- const options={...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true,allowMixedDiary:recurring&&!family,allowMixedFamily:family,
+ const options={...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true,allowMixedWorkout:workout,allowMixedDiary:recurring&&!family&&!workout,allowMixedFamily:family,
   readMixedOrigin:async r=>r.subject===claims.sub&&r.session===claims.session_id&&r.account===account?packet.initialIntent:null};
  const mixedRuntime=createCustomerRuntime(options);
  const writer=createCustomerRuntime({...options,allowTrainingWrites:true,allowTrainingConfirmation:true,allowMixedLink:!recurring,
-  [family?"reviewMixedFamily":"reviewMixedDiary"]:admitSource,reviewMixedLink:admitSource});
+  [workout?"reviewMixedWorkout":family?"reviewMixedFamily":"reviewMixedDiary"]:admitSource,reviewMixedLink:admitSource});
  const send=value=>runtimePost(value,writer,"customer-service");
  const read=async payload=>{
   const response=await runtimePost(payload,mixedRuntime,"customer-service");
@@ -348,7 +349,7 @@ if(packet.mixedInitialOnly===true){
   assert.equal(bridgeCalls,5);
   assert.equal((await send(committed)).status,409);
   assert.equal(lanes.filter(l=>l==="writer").length,1);
-  console.log(family?"BFIT_AUTHENTICATED_MIXED_FAMILY_PASS;":recurring?"BFIT_AUTHENTICATED_MIXED_DIARY_PASS;":"BFIT_AUTHENTICATED_MIXED_LINK_PASS;");
+  console.log(workout?"BFIT_AUTHENTICATED_MIXED_WORKOUT_PASS;":family?"BFIT_AUTHENTICATED_MIXED_FAMILY_PASS;":recurring?"BFIT_AUTHENTICATED_MIXED_DIARY_PASS;":"BFIT_AUTHENTICATED_MIXED_LINK_PASS;");
   const afterWrite=lanes.length;
   assert.deepEqual(await read(i),[200,expected]);
   assert.deepEqual(await read({...i,operation:headOperation}),[200,{...expected,status:headStatus,subject:claims.sub}]);

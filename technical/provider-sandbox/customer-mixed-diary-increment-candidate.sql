@@ -68,7 +68,7 @@ BEGIN
   ELSIF hd.revision=p_base_revision AND hd.generation=0 AND hd.digest=p_base_digest
    AND (p_base_revision=1 OR EXISTS(SELECT 1 FROM bfit_training_candidate.event
     WHERE account_id=p_account AND revision=p_base_revision AND next_digest=p_base_digest
-    AND body->>'domain' IN ('customer-mixed-diary-addition-v1','customer-mixed-family-addition-v1'))) THEN
+    AND body->>'domain' IN ('customer-mixed-diary-addition-v1','customer-mixed-family-addition-v1','customer-mixed-workout-edit-v1'))) THEN
    -- Require a customer first-link anchor, never a QA history.
    IF EXISTS(SELECT 1 FROM bfit_training_candidate.anchor WHERE account_id=p_account AND revision=1 AND body->>'domain'='customer-mixed-initial-v1')
       AND (p_base_revision<>1 OR EXISTS(SELECT 1 FROM bfit_training_candidate.anchor

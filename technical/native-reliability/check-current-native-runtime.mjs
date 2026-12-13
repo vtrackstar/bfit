@@ -351,6 +351,9 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     console.log("BFIT_CURRENT_MIXED_FAMILY_REVIEW_PASS; actual additional pistol program; unchanged diary and prior training");
     const workoutReplay=await replay_first_push_up(p,later,new URL("../../",p.url()).href,name);
     const progressed=await getSnapshot(p),progressClock=await p.evaluate(()=>Date.now());
+    const editedDevice=(await p.context().storageState({indexedDB:true})).origins.find(o=>o.origin===new URL(p.url()).origin);
+    assert(editedDevice?.indexedDB?.length);
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-workout.json",JSON.stringify(editedDevice.indexedDB),{flag:"wx",mode:0o600});
     const progressedProof=await reviewCustomerNativeSource({subject:sqlSubject,snapshot:{...progressed,rows:progressed.rows.filter(([k])=>k!==foodRow[0])},reviewNative:createRequestSnapshotReview(progressClock).reviewNative});
     assert.equal(progressedProof.status,"source-subset-reviewed");
     const progressRows=new Map(JSON.parse(progressedProof.nextRaw)),progressKey="bfit-first-pushup-v1";
@@ -398,6 +401,9 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
      const checked=await reviewMixedWorkoutTransition({subject:sqlSubject,priorRaw,nextRaw:updated,baseDigest:digest(priorRaw),nextDigest:digest(updated),reviewNativeTransition:workoutAuthority});
      assert.equal(checked.status,"mixed-workout-transition-reviewed");assert.equal(checked.operation,"add-family");
      parent.program={...checked,sourceRevision:later.revision,sourceDigest:familyEvidence.sourceDigest,priorRaw,nextRaw:updated,label:"family",serverTime:laterClock};
+     const edited=ordered([...progressRows,[target[0],new Map(JSON.parse(updated)).get(target[0])]]);
+     parent.edit={label:"workout",serverTime:progressClock,sourceRevision:progressed.revision,sourceDigest:workoutUpdate.sourceDigest,
+      priorRaw:updated,nextRaw:edited,baseDigest:digest(updated),nextDigest:digest(edited)};
     }
     writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,serverTime:additionClock,reviewBinding:confirmed.binding,reviewSource:JSON.stringify({schema:1,revision:mixed.revision,quarantined:false,rows:mixed.rows.slice().sort(([a],[b])=>a<b?-1:a>b?1:0)}),sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:confirmed.nextDigest,increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest,follow},peerDiary:peerDiaryEvidence,family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
 
