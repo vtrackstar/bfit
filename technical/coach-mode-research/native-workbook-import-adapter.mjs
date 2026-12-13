@@ -18,7 +18,7 @@ function nativeWorkbookSource(file,context){
  if(!mapping||typeof mapping!=='object'||Array.isArray(mapping)||!required.every(k=>Object.hasOwn(mapping,k))||Object.keys(mapping).some(k=>!required.includes(k)&&!optional.includes(k)))throw Error('held');
  const loadFields=['load','loadUnit','loadBasis'];if(loadFields.some(k=>Object.hasOwn(mapping,k))&&!loadFields.every(k=>Object.hasOwn(mapping,k)))throw Error('held');
  const width=Object.keys(mapping).length,columns='ABCDEFGHIJ'.slice(0,width);
- if(sheet.state!=='visible'||sheet.visibility.complete!==true||sheet.visibility.rows.length||sheet.visibility.columns.length||sheet.merges.length||sheet.cells.some(c=>!new RegExp('^['+columns+'][1-9][0-9]{0,3}||c.kind!=='literal'||!['inlineStr','s','str','n'].includes(c.type)))throw Error('held');
+ if(sheet.state!=='visible'||sheet.visibility.complete!==true||sheet.visibility.rows.length||sheet.visibility.columns.length||sheet.merges.length||sheet.cells.some(c=>!/^[A-J][1-9][0-9]{0,3}$/.test(c.address)||!columns.includes(c.address[0])||c.kind!=='literal'||!['inlineStr','s','str','n'].includes(c.type)))throw Error('held');
  const headers=Array.from(columns,c=>at.get(c+'1')?.value);
  if(Object.values(mapping).some(v=>typeof v!=='string'||!v.trim()||v.length>80)||headers.some(h=>typeof h!=='string'||!h.trim()||h.length>80))throw Error('held');
  const norm=s=>s.trim().toLowerCase(),normalized=headers.map(norm);
