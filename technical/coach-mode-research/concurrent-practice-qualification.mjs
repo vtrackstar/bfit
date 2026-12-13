@@ -91,6 +91,23 @@ export async function qualifyConcurrentPractice(){
   const summary=s.teamOverview(tenant,session,head);assert.equal(summary.practiceRevision,100);assert.equal(summary.attendance.unknown,48);assert(summary.groups.every(g=>g.blocks[0].work.finishedTrials===12||g.blocks[0].work.recordedAttempts===12));
   console.log('PASS four concurrent coach workers preserve 24 field results and 24 timed finishes (100 journal rows)');
   console.log('BFIT_CONCURRENT_PRACTICE_METRICS '+JSON.stringify({athletes:48,stations:4,streams:6,elapsedMs:elapsed,workers:results}));
+  // Independently count reducer invocations, rather than infer speed from noisy wall time.
+  let replays=0;const reader=openLivePracticeStore(path,{...deps,livePracticeSession(...args){replays++;return deps.livePracticeSession(...args);}});
+  try{
+   const started=performance.now();let bytes=0;
+   for(let i=0;i<10;i++)for(const k of ids){
+    const request=field(k)?{kind:'field',field:stream(k),queue:queue(k)}:{kind:'heat',stream:stream(k)};
+    const baseline=field(k)?{...s.stationSnapshot(tenant,session,owner(k)),fieldOutboxScope:s.fieldOutboxScope(tenant,session,owner(k),stream(k),queue(k))}:{...s.stationSnapshot(tenant,session,owner(k)),outboxScope:s.runnerOutboxScope(tenant,session,owner(k),stream(k))};
+    const before=replays,v=reader.stationSnapshot(tenant,session,owner(k),request);
+    assert.deepEqual(v,baseline);assert.equal(replays-before,1);bytes+=Buffer.byteLength(JSON.stringify(v));
+   }
+   assert.equal(replays,40);
+   assert.throws(()=>reader.stationSnapshot(tenant,session,owner('jump'),{kind:'heat',stream:stream('sprint')}));
+   const revoked=context('jump',owner('jump'));s.replaceContext(tenant,session,owner('jump'),{...revoked,active:false});
+   try{assert.throws(()=>reader.stationSnapshot(tenant,session,owner('jump'),{kind:'field',field:stream('jump'),queue:queue('jump')}));}finally{s.replaceContext(tenant,session,owner('jump'),revoked);}
+   console.log('PASS 40 scoped polls match separate scope and projection reads, one replay each, revocation visible across connections');
+   console.log('BFIT_SCOPED_POLL_METRICS '+JSON.stringify({polls:40,combinedReplayCalls:40,previousReplayCalls:120,responseBytes:bytes,comparisonElapsedMs:Math.round(performance.now()-started)}));
+  }finally{reader.close();}
   s.close();s=openLivePracticeStore(path,deps);assert.equal(s.teamOverview(tenant,session,head).practiceRevision,100);
   for(const [i,k] of ids.entries())s.submitPhase(tenant,session,head,{id:'fixture-finish-phase-'+k,base:4+i,group:group(k),block:block(k),action:'finish'});
   assert.equal(s.teamOverview(tenant,session,head).ended,true);

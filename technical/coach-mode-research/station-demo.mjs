@@ -61,13 +61,13 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(active&&!active.hasStations&&['/station','/backup','/runner','/runner-backup'].includes(route))return respond(res,403,{error:'No assistant assigned'});
    const scopedHtml=(bytes)=>{let out=bytes.toString('utf8');if(active){out=out.replace(/href="\/(?!practice\/)([^"]*)"/g,(_,path)=>'href="'+prefix+'/'+path+'"');out=out.replace('<h1>Team practice</h1>','<h1>Team practice · '+definition.date+'</h1><p><a href="/templates">All saved practices</a></p>');if(!active.hasStations)out=out.replace(/<a href="[^"]*\/station">[^<]*<\/a> · <a href="[^"]*\/runner">[^<]*<\/a> · /,'');}return out;};
    const templates=teamMode?templateDemoRoutes(store,tenant,session,head.actor):null;
-   const fieldView=(principal=actor,fieldId=field,queueId=queue)=>({...store.stationSnapshot(tenant,session,principal),fieldOutboxScope:store.fieldOutboxScope(tenant,session,principal,fieldId,queueId)});
+   const fieldView=(principal=actor,fieldId=field,queueId=queue)=>store.stationSnapshot(tenant,session,principal,{kind:'field',field:fieldId,queue:queueId});
    const get=()=>fieldView();
    const headView=()=>{const v=store.teamOverview(tenant,session,head.actor);if(!active)return v;
     const describe=o=>({station:o.station,ownerRole:o.owner===customTimerActor(o.station,'primary')?'primary':'backup',primary:customTimerActor(o.station,'primary'),backup:customTimerActor(o.station,'backup'),generation:o.generation,canTransfer:o.canTransfer});
     return {...v,customTiming:v.timingOwnership.filter(o=>o.station!=='fixture-heat').map(describe),customField:v.fieldOwnership.filter(o=>o.station!==field).map(describe)};
    };
-   const runnerView=(principal=runnerContext.actor,stream='fixture-heat')=>{const v=store.stationSnapshot(tenant,session,principal);if(v.stations.length!==1||v.stations[0].id!==stream)deny();return {...v,outboxScope:store.runnerOutboxScope(tenant,session,principal,stream)};};
+   const runnerView=(principal=runnerContext.actor,stream='fixture-heat')=>{const v=store.stationSnapshot(tenant,session,principal,{kind:'heat',stream});if(v.stations.length!==1||v.stations[0].id!==stream)deny();return v;};
    function runnerAction(x,principal=runnerContext.actor,stream='fixture-heat'){
     if(!exact(x,['id','base','event','scope'])||x.scope!==store.runnerOutboxScope(tenant,session,principal,stream)||!id(x.id)||!rev(x.base)||!x.event||Object.hasOwn(x.event,'id'))deny();
     const e=x.event,keys={start:['kind','epoch','tick','trial'],capture:['kind','epoch','tick','checkpoint'],attribute:['kind','capture','previous','trial'],disposition:['kind','trial','previous','state'],interrupt:['kind','epoch'],close:['kind']};

@@ -571,23 +571,22 @@ function openLivePracticeStore(path,deps){
  // Stable per-principal field scope deliberately survives ownership generation changes.
  // Each pending action retains its original generation; only exact accepted retries
  // can acknowledge after handoff. A new write still checks current ownership.
- function fieldOutboxScope(tenant,session,actor,field,queue){
-  return tx(()=>{const l=load(tenant,session,actor,null);
-   if(l.context.stationStreams?.length!==2||!l.context.stationStreams.includes(field)||!l.context.stationStreams.includes(queue)||l.definition.streams.find(s=>s.id===field)?.kind!=='field'||l.definition.streams.find(s=>s.id===queue)?.kind!=='queue')hold();
-   db.prepare('INSERT OR IGNORE INTO live_outbox_scope VALUES(?,?,?)').run(tenant,session,randomUUID());
-   const nonce=db.prepare('SELECT nonce FROM live_outbox_scope WHERE tenant=? AND session=?').get(tenant,session).nonce;
-   return digest(['field-outbox-v1',nonce,tenant,session,actor,field,queue]);
-  });
+ function outboxNonce(tenant,session){
+  let row=db.prepare('SELECT nonce FROM live_outbox_scope WHERE tenant=? AND session=?').get(tenant,session);
+  if(!row){db.prepare('INSERT OR IGNORE INTO live_outbox_scope VALUES(?,?,?)').run(tenant,session,randomUUID());row=db.prepare('SELECT nonce FROM live_outbox_scope WHERE tenant=? AND session=?').get(tenant,session);}
+  if(!row)hold();return row.nonce;
  }
- function runnerOutboxScope(tenant,session,actor,stream){
-  return tx(()=>{const l=load(tenant,session,actor,null);
-   if(!l.context.stationStreams?.includes(stream)||l.definition.streams.find(s=>s.id===stream)?.kind!=="heat")hold();
-   db.prepare('INSERT OR IGNORE INTO live_outbox_scope VALUES(?,?,?)').run(tenant,session,randomUUID());
-   const nonce=db.prepare('SELECT nonce FROM live_outbox_scope WHERE tenant=? AND session=?').get(tenant,session).nonce;
-   const ownership=ownershipRows(tenant,session).find(o=>JSON.parse(o.streams).includes(stream));
-   return digest([nonce,tenant,session,actor,stream,ownership?.generation??0]);
-  });
+ function fieldScope(l,tenant,session,actor,field,queue){
+  if(l.context.stationStreams?.length!==2||!l.context.stationStreams.includes(field)||!l.context.stationStreams.includes(queue)||l.definition.streams.find(s=>s.id===field)?.kind!=='field'||l.definition.streams.find(s=>s.id===queue)?.kind!=='queue')hold();
+  return digest(['field-outbox-v1',outboxNonce(tenant,session),tenant,session,actor,field,queue]);
  }
+ function runnerScope(l,tenant,session,actor,stream,owners){
+  if(!l.context.stationStreams?.includes(stream)||l.definition.streams.find(s=>s.id===stream)?.kind!=="heat")hold();
+  const ownership=owners.find(o=>JSON.parse(o.streams).includes(stream));
+  return digest([outboxNonce(tenant,session),tenant,session,actor,stream,ownership?.generation??0]);
+ }
+ function fieldOutboxScope(tenant,session,actor,field,queue){return tx(()=>fieldScope(load(tenant,session,actor,null),tenant,session,actor,field,queue));}
+ function runnerOutboxScope(tenant,session,actor,stream){return tx(()=>runnerScope(load(tenant,session,actor,null),tenant,session,actor,stream,ownershipRows(tenant,session)));}
  // Read-only diagnosis for immutable local capture requests. Never rebase clocks.
  // A submitted conflict is evidence, not an athlete actual. The original capture ID,
  // clock epoch and tick are immutable. Only explicit head review can append it.
@@ -764,16 +763,24 @@ function openLivePracticeStore(path,deps){
    return {id:payload.id,state:'retry-eligible',retryAllowed:true};
   });
  }
- function stationSnapshot(tenant,session,actor){
+ function stationSnapshot(tenant,session,actor,scopeRequest=null){
   return tx(()=>{
-   const {s,definition,context,accepted}=load(tenant,session,actor,null);
+   const l=load(tenant,session,actor,null),{s,definition,context,accepted}=l;
    if(typeof deps.stationPracticeResponse!=="function"||!Array.isArray(context.stationStreams)||!context.stationStreams.length)hold();
-   const r=deps.stationPracticeResponse({session:definition,revision:s.revision,accepted,request:null},context,deps);
+   // One verified replay per transaction. The projector receives only the exact
+   // server-created input and current actor context; no cross-request cache.
+   const input={session:definition,revision:s.revision,accepted,request:null};
+   const projectionDeps={...deps,livePracticeSession:(candidate,candidateContext)=>{if(candidate!==input||candidateContext!==context)hold();return l.r;}};
+   const r=deps.stationPracticeResponse(input,context,projectionDeps);
    if(r.status!=="REVIEWED_DRAFT_ONLY"||!r.view||!Array.isArray(r.view.stations))hold();
-   const t=loadTeam(tenant,session);if(!t)return r.view;
-   const phaseChanges=r.view.stations.flatMap(st=>{const binding=t.d.bindings.find(b=>b.stream===st.id);const change=t.replay.view.substitutions.find(s=>s.block===binding?.block);return change?[{station:st.id,...change}]:[];});
-   const ownership=ownershipRows(tenant,session).filter(o=>JSON.parse(o.streams).some(s=>context.stationStreams.includes(s))).map(o=>({station:o.station,generation:o.generation,canRecord:o.owner===actor}));
-   return {...r.view,phaseChanges,ownership};
+   const t=loadTeam(tenant,session),owners=ownershipRows(tenant,session);
+   const phaseChanges=t?r.view.stations.flatMap(st=>{const binding=t.d.bindings.find(b=>b.stream===st.id);const change=t.replay.view.substitutions.find(s=>s.block===binding?.block);return change?[{station:st.id,...change}]:[];}):[];
+   const ownership=owners.filter(o=>JSON.parse(o.streams).some(s=>context.stationStreams.includes(s))).map(o=>({station:o.station,generation:o.generation,canRecord:o.owner===actor}));
+   const view=t?{...r.view,phaseChanges,ownership}:r.view;
+   if(scopeRequest===null)return view;
+   if(scopeRequest.kind==='field')return {...view,fieldOutboxScope:fieldScope(l,tenant,session,actor,scopeRequest.field,scopeRequest.queue)};
+   if(scopeRequest.kind==='heat')return {...view,outboxScope:runnerScope(l,tenant,session,actor,scopeRequest.stream,owners)};
+   hold();
   });
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
