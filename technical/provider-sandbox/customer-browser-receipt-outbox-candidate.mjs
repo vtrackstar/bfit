@@ -113,7 +113,7 @@ async function readPrivateReply(response,signal,limit=2048){
 async function requestPrivateReply(fetcher,path,body){
  const signal=AbortSignal.timeout(10000);
  const response=await fetcher(path,{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:body===undefined?{"accept":"application/json"}:{"content-type":"application/json","accept":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),signal});
- return readPrivateReply(response,signal,["mixed-diary-pull","mixed-workout-pull"].includes(body?.operation)?35000:2048);
+ return readPrivateReply(response,signal,["mixed-diary-pull","mixed-workout-pull"].includes(body?.operation)?35000:body?.operation==="journal-read"?4300000:2048);
 }
 // Resolve the live private scope through the same-origin server, never from
 // an account ID in storage or a caller-provided identity token.
@@ -367,3 +367,56 @@ export async function receiveDeviceEntry({scope,grant,explicit,fetcher=globalThi
 // Preserve the original food-only API.
 export const previewDiaryPull=options=>previewDevicePull({...options,key:undefined});
 export const receiveDiaryEntry=options=>options.grant?.operation==="mixed-diary-pull"?receiveDeviceEntry(options):Promise.resolve(null);
+
+// Adapter for the pinned durable client. A lost acknowledgement is resolved by
+// comparing the exact command at its original position in verified history.
+export async function createAccountJournalTransport({scope,replayWorkspace,explicitTraining,fetcher=globalThis.fetch}){
+ const requireMatch=value=>{if(!value)throw Error("Workspace needs review");};
+ const check=async()=>requireMatch(scope&&same(scope,await readCustomerReceiptScope({fetcher})));
+ requireMatch(explicitTraining===true&&typeof replayWorkspace==="function");
+ await check();
+ const {account}=scope;
+ const hashValue=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(value)))),b=>b.toString(16).padStart(2,"0")).join("");
+ const workspace={tenant:"fixture-bfit-personal",subject:"fixture-"+(await hashValue(["bfit-workspace-scope-v1",account,0])).slice(0,48),epoch:1};
+ const send=data=>requestPrivateReply(fetcher,"/bfit/api/customer-service",data);
+ let prior=[],fence=null;
+ async function verified(){
+  await check();
+  const state=await send({operation:"journal-read",account,explicitTraining:true});
+  await check();
+  requireMatch(state?.status==="journal-verified"&&state.account===account&&state.releaseAdmission===false&&
+   Number.isSafeInteger(state.version)&&state.version>=0&&state.version<=1000&&Array.isArray(state.commands)&&state.version===state.commands.length&&
+   same(prior,state.commands.slice(0,prior.length))&&state.journalDigest===await hashValue([workspace,state.commands]));
+  const current=[state.identityRevision,state.consentRevision,state.epoch];
+  requireMatch(current.every(v=>Number.isSafeInteger(v)&&v>=0)&&(!fence||same(current,fence)));
+  fence=current;prior=structuredClone(state.commands);
+  return state;
+ }
+ const transport={
+  async read(readDate=null){
+   const state=await verified();
+   const report=replayWorkspace({scope:workspace,history:state.commands,readDate});
+   requireMatch(report.status==="fixture-workspace-report"&&report.version===state.version&&report.trainingAuthorized===false);
+   return report;
+  },
+  async append(input){
+   const command=structuredClone(input);
+   const {status,releaseAdmission,commands,...base}=await verified();
+   const receipt={scope:structuredClone(workspace),commandId:command.id,version:command.expectedVersion+1};
+   if(base.version!==command.expectedVersion){
+    return {...receipt,status:same(commands[command.expectedVersion],command)?"replayed":"rejected"};
+   }
+   const payload={operation:"journal-append",...base,explicitTraining:true,commands:[command]};
+   const grant=await send({operation:"confirm-training",payload});
+   requireMatch(grant?.status==="confirmation-ready"&&grant.releaseAdmission===false&&hash(grant.confirmation));
+   await check();
+   const result=await send({...payload,confirmation:grant.confirmation});
+   requireMatch(result?.status==="journal-committed"&&result.releaseAdmission===false&&result.version===receipt.version&&
+    result.journalDigest===await hashValue([workspace,[...commands,command]]));
+   await check();
+   prior.push(command);
+   return {...receipt,status:"applied"};
+  }
+ };
+ return {transport,scope:structuredClone(workspace)};
+}

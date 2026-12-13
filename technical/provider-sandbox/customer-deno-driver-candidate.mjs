@@ -14,6 +14,7 @@ export function createCustomerDenoDriver({enabled=false,Client,readLane}={}){
    client=new Client({hostname:c.host,port:c.port,database:c.database,user:c.user,password:c.password,tls:{enabled:true,enforce:true,caCertificates:[c.ca]},connection:{attempts:0}});
    await client.connect();
    return Object.freeze({
+    postgresSettingsBatch:true,
     async query(text,args){
      if(closed||busy||failed||typeof text!=="string"||!Array.isArray(args))throw Error("connection unavailable");
      busy=true;

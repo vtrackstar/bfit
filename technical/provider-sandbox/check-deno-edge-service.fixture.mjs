@@ -359,6 +359,73 @@ if(packet.mixedInitialOnly===true){
   assert.deepEqual(await read({...i,operation:headOperation,sourceDigest:"0".repeat(64)}),[409,hold]);
   assert(lanes.slice(afterWrite).includes("receipt")&&lanes.slice(afterWrite).includes("history")&&!lanes.slice(afterWrite).includes("writer"));
   if(workout){
+   {
+   const {replayWorkspace}=await import(pathToFileURL(join(root,"bfit-verified-workspace","durable-workspace-replay.fixture.mjs")).href);
+   const journalOptions={...options,allowJournal:true,replayWorkspace,allowTrainingConfirmation:true,allowTrainingWrites:true};
+   const journalPost=async data=>runtimePost(data,createCustomerRuntime(journalOptions),"customer-service");
+   const get={operation:"journal-read",account,explicitTraining:true};
+   assert.equal((await send(get)).status,409);
+   const current=async()=>{
+    const reply=await journalPost(get);assert.equal(reply.status,200);
+    const state=await reply.json();
+    assert.equal(state.status,"journal-verified");assert.equal(state.revision,5);assert.equal(state.digest,i.nextDigest);
+    return state;
+   };
+   const {status,releaseAdmission,commands:empty,...baseJournal}=await current();
+   assert.deepEqual(empty,[]);assert.equal(baseJournal.version,0);
+   const date="2027-09-01",commands=[];
+   const log=(type,values)=>commands.push({id:"fixture-command-"+(commands.length+1),epoch:1,expectedVersion:commands.length,type,...values});
+   log("setup",{plan:{id:"fixture-plan",label:"Synthetic week",mode:"season",start:date,end:"2027-09-28",
+    cycles:["preparation","development","taper","competition"].map((name,index)=>({
+     id:"fixture-"+name,label:["Preparation","Development","Reduced volume","Competition"][index],kind:"week",
+     start:"2027-09-"+String(index*7+1).padStart(2,"0"),end:"2027-09-"+String(index*7+7).padStart(2,"0")}))}});
+   log("save-day",{date,raw:"Session 1: Strength\nSquat 2x5 @60 kg total"});
+   log("review-day",{date,resolutions:[]});
+   const scope={tenant:"fixture-bfit-personal",subject:"fixture-"+(await sha(JSON.stringify(["bfit-workspace-scope-v1",account,0]))).slice(0,48),epoch:1};
+   const day=()=>replayWorkspace({scope,history:commands,readDate:date}).day;
+   const line=day().source.review.candidate.sessions[0].blocks[0].lines[0];
+   log("assign-day",{date,rows:[{draftLineId:line.id,exercise:"fixture-squat",role:"develop",quality:"strength",basis:"total",confirmed:true,
+    setup:{sourceExercise:"squat",equipment:"fixture-barbell",target:"fixture-quads",setType:"working",loadConvention:"total-external"}}],confirmed:true});
+   const session=day().workout.sessions[0];
+   log("start",{date,sessionId:session.id});
+   log("record",{date,sessionId:session.id,lineId:session.lines[0].id,bout:1,status:"completed",values:{reps:5,load:60,strength_direct_set:1},correctionId:null});
+   const save={operation:"journal-append",...baseJournal,explicitTraining:true,commands:commands.slice(0,5)};
+   const grant=payload=>journalPost({operation:"confirm-training",payload});
+   for(const bad of [{version:5},{journalDigest:i.nextDigest},{commands:commands.slice(1)},{explicitTraining:false}]){
+    assert.equal((await grant({...save,...bad})).status,409);
+   }
+   const issued=await grant(save);assert.equal(issued.status,200);
+   const confirmed={...save,confirmation:(await issued.json()).confirmation};
+   const result=await journalPost(confirmed);assert.equal(result.status,200);
+   const receipt=await result.json();assert.equal(receipt.status,"journal-committed");assert.equal(receipt.version,5);
+   assert.equal((await journalPost(confirmed)).status,409);
+   assert.equal((await grant(save)).status,409);
+   assert.equal((await current()).journalDigest,receipt.journalDigest);
+   const {createAccountJournalTransport}=await import("./customer-browser-receipt-outbox-candidate.mjs");
+   const {createDurableClient}=await import(pathToFileURL(join(root,"bfit-verified-workspace","durable-workspace-client.fixture.mjs")).href);
+   let attempts=0;
+   const adapter=await createAccountJournalTransport({scope:{subject:claims.sub,account},explicitTraining:true,replayWorkspace,
+    fetcher:async(path,opts)=>{
+     if(path==="/bfit/api/customer-auth/receipt-scope")return ownScope();
+     assert.equal(path,"/bfit/api/customer-service");
+     const payload=strict(opts.body),response=await journalPost(payload);
+     if(payload.operation==="journal-append"){
+      attempts++;assert.equal(response.status,200);
+      throw Error("disposable acknowledgement lost");
+     }
+     return response;
+    }});
+   const client=createDurableClient({...adapter,newId:()=>commands[5].id});
+   assert.equal((await client.read(date)).status,"loaded");
+   const {id,expectedVersion,epoch,type,...fields}=commands[5];
+   await client.submit(type,fields,expectedVersion);
+   assert.equal(client.state().status,"save-unconfirmed");
+   assert.equal((await client.retry()).status,"saved");assert.equal(attempts,1);
+   const saved=await current();assert.equal(saved.version,6);
+   assert.deepEqual(saved.commands,commands);
+   assert.equal(replayWorkspace({scope,history:saved.commands,readDate:date}).ledger.attemptHeads.length,1);
+   console.log("BFIT_ACCOUNT_JOURNAL_PASS;");
+   }
    const now=Math.floor(Date.now()/1000),peerClaims={...claims,session_id:packet.pullSession,iat:now-1,exp:now+240};
    assert(peerClaims.session_id&&peerClaims.session_id!==claims.session_id);
    const peerAuth="Bearer "+enc({alg:"ES256"})+"."+enc(peerClaims)+".fictional";

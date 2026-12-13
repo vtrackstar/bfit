@@ -12,7 +12,7 @@ import {createCustomerEdgeHttp} from "./customer-edge-http-candidate.mjs";
 import {sha,strict} from "./customer-edge-native-replay.mjs";
 const ORIGIN="https://bfit-app.trainwithbfit.workers.dev";
 const hold=()=>new Response(JSON.stringify({status:"review-required",releaseAdmission:false}),{status:503,headers:{"content-type":"application/json","cache-control":"private, no-store","referrer-policy":"no-referrer"}});
-export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,publishableKey,admit,reviewNative,reviewTransition,fetcher=fetch,admitSubject=async()=>true,admitEmail=async()=>true,allowFirstEnrollment=true,allowProviderCreation=true,allowAccountExport=false,allowTrainingConfirmation=false,allowHistoryHead=false,allowReceiptRecovery=false,allowMixedInitialRecovery=false,allowMixedLink=false,reviewMixedLink,allowMixedDiary=false,reviewMixedDiary,allowMixedFamily=false,reviewMixedFamily,allowMixedWorkout=false,reviewMixedWorkout,allowWorkoutPull=false,replayWorkoutPull,allowDiaryPull=false,replayDiaryPull,readMixedOrigin,allowTrainingWrites=allowAccountExport!==true&&allowReceiptRecovery!==true,createPartitionExport}={}){
+export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,publishableKey,admit,reviewNative,reviewTransition,fetcher=fetch,admitSubject=async()=>true,admitEmail=async()=>true,allowFirstEnrollment=true,allowProviderCreation=true,allowAccountExport=false,allowTrainingConfirmation=false,allowHistoryHead=false,allowReceiptRecovery=false,allowMixedInitialRecovery=false,allowMixedLink=false,reviewMixedLink,allowMixedDiary=false,reviewMixedDiary,allowMixedFamily=false,reviewMixedFamily,allowMixedWorkout=false,reviewMixedWorkout,allowJournal=false,replayWorkspace,allowWorkoutPull=false,replayWorkoutPull,allowDiaryPull=false,replayDiaryPull,readMixedOrigin,allowTrainingWrites=allowAccountExport!==true&&allowReceiptRecovery!==true,createPartitionExport}={}){
  if(enabled!==true)return async()=>hold();
  if(![connectLane,admit,reviewNative,reviewTransition,fetcher,admitSubject,admitEmail].every(f=>typeof f==="function"))throw Error("private runtime configuration");
  const {vault,confirmations,flows}=createHostedState({connectLane,key,flowKey});
@@ -27,11 +27,13 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
  const familyWrite=familyRead&&allowTrainingWrites===true&&allowTrainingConfirmation===true&&typeof reviewMixedFamily==="function";
  const diaryRead=allowMixedDiary===true&&canReadMixed&&typeof readMixedOrigin==="function";
  const diaryWrite=diaryRead&&allowTrainingWrites===true&&allowTrainingConfirmation===true&&typeof reviewMixedDiary==="function";
+ const canConfirm=allowTrainingWrites===true&&allowTrainingConfirmation===true&&allowReceiptRecovery===true;
+ const journal=allowJournal===true&&canReadMixed&&canConfirm&&typeof readMixedOrigin==="function"&&typeof replayWorkspace==="function";
  const workoutPull=allowWorkoutPull===true&&canReadMixed&&allowTrainingConfirmation===true&&
   typeof readMixedOrigin==="function"&&typeof replayWorkoutPull==="function";
  const diaryPull=allowDiaryPull===true&&canReadMixed&&allowTrainingConfirmation===true&&
   typeof readMixedOrigin==="function"&&typeof replayDiaryPull==="function";
- const transactions=createCustomerEdgeTransactions({enabled:true,workoutPull,diaryPull,workoutRead,workoutWrite,familyRead,familyWrite,diaryRead,diaryWrite,mixedLinkEnabled:canLink,connectLane,partitionExportEnabled:canExport,mixedInitialReadEnabled:canReadMixed});
+ const transactions=createCustomerEdgeTransactions({enabled:true,journal,workoutPull,diaryPull,workoutRead,workoutWrite,familyRead,familyWrite,diaryRead,diaryWrite,mixedLinkEnabled:canLink,connectLane,partitionExportEnabled:canExport,mixedInitialReadEnabled:canReadMixed});
  const accountForSubject=async claims=>{
   if(await admitSubject(claims.sub)!==true)return null;
   const r=await transactions.control({claims,name:"own-account",args:[]});
@@ -99,11 +101,10 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
   return new Response(JSON.stringify({status:"confirmation-ready",confirmation:token,releaseAdmission:false}),{headers:{"content-type":"application/json","cache-control":"private, no-store","vary":"Cookie","referrer-policy":"no-referrer"}});
  };
  const canReadHead=allowReceiptRecovery===true&&allowHistoryHead===true;
- const canConfirm=allowTrainingWrites===true&&allowTrainingConfirmation===true&&allowReceiptRecovery===true;
- const service=createCustomerEdgeService({enabled:true,replayWorkoutPull:workoutPull?replayWorkoutPull:undefined,replayDiaryPull:diaryPull?replayDiaryPull:undefined,workoutRead,reviewMixedWorkout:workoutWrite?reviewMixedWorkout:undefined,familyRead,diaryRead,reviewMixedFamily:familyWrite?reviewMixedFamily:undefined,reviewMixedDiary:diaryWrite?reviewMixedDiary:undefined,readMixedOrigin:(workoutPull||diaryPull||diaryRead||familyRead||workoutRead)?readMixedOrigin:undefined,reviewMixedLink:canLink?reviewMixedLink:undefined,allowHeadRead:canReadHead,allowMixedInitialRead:canReadMixed,
+ const service=createCustomerEdgeService({enabled:true,replayWorkspace:journal?replayWorkspace:undefined,replayWorkoutPull:workoutPull?replayWorkoutPull:undefined,replayDiaryPull:diaryPull?replayDiaryPull:undefined,workoutRead,reviewMixedWorkout:workoutWrite?reviewMixedWorkout:undefined,familyRead,diaryRead,reviewMixedFamily:familyWrite?reviewMixedFamily:undefined,reviewMixedDiary:diaryWrite?reviewMixedDiary:undefined,readMixedOrigin:(journal||workoutPull||diaryPull||diaryRead||familyRead||workoutRead)?readMixedOrigin:undefined,reviewMixedLink:canLink?reviewMixedLink:undefined,allowHeadRead:canReadHead,allowMixedInitialRead:canReadMixed,
   issueTrainingConfirmation:canConfirm||workoutPull||diaryPull?confirmations.issue:undefined,transactions,resolveSession,consumeConfirmation:confirmations.consume,reviewNative,reviewTransition,
   createPartitionExport:canExport?createPartitionExport:undefined});
- const http=createCustomerEdgeHttp({enabled:true,workoutPull,diaryPull,partitionExportEnabled:canExport,
+ const http=createCustomerEdgeHttp({enabled:true,journal,workoutPull,diaryPull,partitionExportEnabled:canExport,
   workoutRead,workoutWrite,familyRead,familyWrite,diaryRead,diaryWrite,trainingConfirmationEnabled:canConfirm||workoutPull||diaryPull,headReadEnabled:canReadHead,mixedInitialReadEnabled:canReadMixed,
   service:async(ref,body)=>{
    if(allowTrainingWrites!==true){

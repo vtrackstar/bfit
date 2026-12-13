@@ -10,7 +10,7 @@ const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]
 const uint=v=>Number.isSafeInteger(v)&&v>=0;
 const need=v=>{if(!v)throw Error("customer service held");};
 const controls=["enable-sync","pause","resume","request-deletion"];
-export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,replayWorkoutPull,replayDiaryPull,reviewMixedLink,reviewMixedDiary,reviewMixedFamily,reviewMixedWorkout,workoutRead=false,diaryRead=false,familyRead=false,readMixedOrigin,allowHeadRead=false,allowMixedInitialRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
+export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,replayWorkspace,replayWorkoutPull,replayDiaryPull,reviewMixedLink,reviewMixedDiary,reviewMixedFamily,reviewMixedWorkout,workoutRead=false,diaryRead=false,familyRead=false,readMixedOrigin,allowHeadRead=false,allowMixedInitialRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
  if(enabled!==true)return async()=>HOLD();
  need([resolveSession,consumeConfirmation,transactions?.control,transactions?.receipt,transactions?.history,transactions?.writer,reviewNative,reviewTransition,clock].every(f=>typeof f==="function"));
  async function resolve(ref){
@@ -22,7 +22,7 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
   try{
    need(digest(ref)&&typeof body==="string"&&enc.encode(body).length<=8500000);
    const envelope=strict(body),issuing=envelope?.operation==="confirm-training";
-   if(issuing)need(typeof issueTrainingConfirmation==="function"&&exact(envelope,["operation","payload"])&&["initial-link","increment","mixed-initial-link","mixed-diary-add","mixed-family-add","mixed-workout-edit","mixed-diary-pull","mixed-workout-pull"].includes(envelope.payload?.operation));
+   if(issuing)need(typeof issueTrainingConfirmation==="function"&&exact(envelope,["operation","payload"])&&["initial-link","increment","mixed-initial-link","mixed-diary-add","mixed-family-add","mixed-workout-edit","mixed-diary-pull","mixed-workout-pull","journal-append"].includes(envelope.payload?.operation));
    const r=issuing?envelope.payload:envelope;need(r&&typeof r==="object"&&!Array.isArray(r));
    const op=r.operation,state=await resolve(ref),c=state.claims,account=state.account;
    async function same(){need(raw(await resolve(ref))===raw(state));}
@@ -37,6 +37,49 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
     await confirm();await same();return await transactions.control({claims:c,name:"enroll",args:[true]});
    }
    need(account!==null&&r.account===account);
+   if(op==="journal-append"||op==="journal-read"){
+    const append=op==="journal-append";
+    need(typeof replayWorkspace==="function"&&typeof readMixedOrigin==="function"&&allowMixedInitialRead===true);
+    const keys=["operation","account","explicitTraining"];
+    if(append)keys.push("revision","digest","identityRevision","consentRevision","epoch","version","journalDigest","commands");
+    if(append&&!issuing)keys.push("confirmation");
+    need(exact(r,keys)&&r.explicitTraining===true);
+    const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account});
+    const state=await transactions.journalRead({claims:c,account,initial});
+    need(state.subject===c.sub&&state.account===account&&Array.isArray(state.commands)&&state.commands.length<=1000);
+    const scope={tenant:"fixture-bfit-personal",subject:"fixture-"+(await sha(raw(["bfit-workspace-scope-v1",account,0]))).slice(0,48),epoch:1};
+    const history=state.commands.map(value=>strict(value));
+    const report=()=>{const view=replayWorkspace({scope,history});
+     need(view?.status==="fixture-workspace-report"&&view.version===history.length&&view.trainingAuthorized===false);};
+    report();
+    const version=history.length,journalDigest=await sha(raw([scope,history]));
+    const {revision,digest:head,identityRevision,consentRevision,epoch}=state;
+    const base={revision,digest:head,identityRevision,consentRevision,epoch,version,journalDigest};
+    await same();
+    if(!append)return {status:"journal-verified",account,...base,commands:history,releaseAdmission:false};
+    need(Object.entries(base).every(([k,v])=>r[k]===v)&&Array.isArray(r.commands)&&r.commands.length>0&&
+     r.commands.length<=100&&version+r.commands.length<=1000&&enc.encode(raw(r.commands)).length<=1048576);
+    const batch=[];
+    for(const command of r.commands){
+     const encoded=raw(command);
+     need(enc.encode(encoded).length<=65536);
+     const checked=replayWorkspace({scope,history,command});
+     need(checked?.status==="fixture-validated"&&checked.version===history.length+1);
+     batch.push(encoded);history.push(command);
+    }
+    report();await same();
+    if(issuing){
+     const confirmation=await issueTrainingConfirmation({sessionRef:ref,subject:c.sub,session:c.session_id,account,operation:op,
+      requestDigest:await sha(raw(r))},{explicit:true,ttl:60});
+     need(digest(confirmation));await same();
+     return {status:"confirmation-ready",confirmation,releaseAdmission:false};
+    }
+    await confirm();
+    const saved=await transactions.journalAppend({claims:c,account,state,batch,explicitTraining:true});
+    need(saved.status==="journal-committed"&&saved.version===history.length);
+    await same();
+    return {...saved,journalDigest:await sha(raw([scope,history]))};
+   }
    if(op==="mixed-diary-pull"||op==="mixed-workout-pull"){
     const workout=op==="mixed-workout-pull";
     const consent=workout?{key:r.key,explicitTraining:true}:{explicitNutrition:true};

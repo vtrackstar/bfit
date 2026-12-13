@@ -246,7 +246,7 @@ async function deletionWorkerRecord(c,verifyExact){
  need(typeof verifyExact==="function"&&await verifyExact(JSON.stringify(binding))===true);
  return {sql:"SELECT bfit_account.customer_record_verified_revocation($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8) AS result",args:[c.jobId,c.account,c.subject,c.identityRevision,c.consentRevision,c.epoch,c.reviewDigest,true],ok:v=>typeof v==="boolean"};
 }
-export function createCustomerEdgeTransactions({enabled=false,connectLane,workoutPull=false,diaryPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
+export function createCustomerEdgeTransactions({enabled=false,connectLane,journal=false,workoutPull=false,diaryPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
  if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
@@ -257,7 +257,17 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,workou
    const query=(q,a=[])=>db.query(q,a);
    const one=async(q,a=[])=>{const rows=await query(q,a);need(Array.isArray(rows)&&rows.length===1);return rows[0];};
    const scope=()=>one("SELECT current_user=session_user AS original, current_user::text AS role");
-   const clean=async()=>{for(const k of GUC)need(!(await one("SELECT current_setting($1,true) AS v",[k])).v);};
+   const clean=async()=>{
+    if(db.postgresSettingsBatch===true){
+     // Compile only the fixed internal setting names into one read. Check all
+     // seven before role change, after role change, and after RESET ROLE.
+     const fields=GUC.map((key,i)=>"pg_catalog.current_setting('"+key+"',true) AS g"+i);
+     const settings=await one("SELECT "+fields.join(","));
+     need(GUC.every((_,i)=>settings["g"+i]===null||settings["g"+i]===""));
+     return;
+    }
+    for(const k of GUC)need(!(await one("SELECT current_setting($1,true) AS v",[k])).v);
+   };
    await query("BEGIN");begun=true;
    await query("SET LOCAL statement_timeout = '5s'");
    await query("SET LOCAL lock_timeout = '2s'");
@@ -284,6 +294,23 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,workou
  }
  const readable=c=>c?.intent?.operation==="mixed-workout-receipt"?workoutRead===true:c?.intent?.operation==="mixed-family-receipt"?familyRead===true:diaryRead===true;
  return Object.freeze({
+  journalRead:c=>journal===true?run("history",c,({claims,account,initial})=>({async read(one){
+   need(claimsOk(claims)&&uid(account));
+   const state=(await one("SELECT bfit_account.customer_journal_read($1::uuid) AS result",[account])).result;
+   need(state.subject===claims.sub&&state.account===account&&uint(state.revision)&&state.revision>=2&&digest(state.digest));
+   const proof=await reviewRecurringMixedReadback({subject:claims.sub,account,initial,
+    expectedHead:{revision:state.revision,generation:0,digest:state.digest},
+    readHead:async()=>(await one("SELECT bfit_account.customer_mixed_recurring_history_head($1::uuid) AS result",[account])).result,
+    readSnapshot:async(a,r,d)=>(await one("SELECT bfit_account.customer_mixed_recurring_history_snapshot($1::uuid,$2,$3) AS result",[a,r,d])).result});
+   need(proof.status==="mixed-recurring-readback-verified"&&proof.account===account&&proof.subject===claims.sub);
+   return state;
+  }})):Promise.resolve(HOLD()),
+  journalAppend:c=>journal===true?run("writer",c,({claims,account,state,batch,explicitTraining})=>{
+   need(claimsOk(claims)&&uid(account)&&state.account===account&&state.subject===claims.sub&&explicitTraining===true);
+   return {sql:"SELECT bfit_account.customer_journal_append($1::uuid,$2::jsonb,$3::jsonb,$4) AS result",
+    args:[account,JSON.stringify(state),JSON.stringify(batch),true],
+    ok:r=>r?.status==="journal-committed"&&r.version===state.commands.length+batch.length&&r.releaseAdmission===false};
+  }):Promise.resolve(HOLD()),
   nextWorkoutEntry:c=>workoutPull===true&&["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(c.key)?run("history",c,v=>nextDeviceEntry(v,c.key)):Promise.resolve(HOLD()),
   nextDiaryEntry:c=>diaryPull===true?run("history",c,nextDeviceEntry):Promise.resolve(HOLD()),
   recurringReceipt:c=>readable(c)?run("receipt",c,recurringReceipt):Promise.resolve(HOLD()),

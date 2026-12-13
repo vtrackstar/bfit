@@ -26,7 +26,7 @@ function responseOk(v){
  if(["account-state","control-applied"].includes(v?.status))return consent(v,v.status);
  return exact(v,["status","revision","digest","releaseAdmission"])&&["committed","replay-noop","receipt-verified"].includes(v.status)&&uint(v.revision)&&v.revision>=1&&digest(v.digest)&&v.releaseAdmission===false;
 }
-export function createCustomerEdgeHttp({enabled=false,service,workoutPull=false,diaryPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,trainingConfirmationEnabled=false,headReadEnabled=false,partitionExportEnabled=false,mixedInitialReadEnabled=false}={}){
+export function createCustomerEdgeHttp({enabled=false,service,journal=false,workoutPull=false,diaryPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,trainingConfirmationEnabled=false,headReadEnabled=false,partitionExportEnabled=false,mixedInitialReadEnabled=false}={}){
  if(enabled!==true)return async()=>reply(503);
  if(typeof service!=="function")throw Error("private service required");
  return async req=>{
@@ -125,6 +125,16 @@ export function createCustomerEdgeHttp({enabled=false,service,workoutPull=false,
     if(!exact(archive,["schema","revision","workouts","nutrition","habits"])||
        archive.schema!=="bfit-current-training-nutrition-export-v1"||!uint(archive.revision)||!Array.isArray(archive.workouts))return reply(409);
     return new Response(result.body,{headers:{...HEADERS,"content-disposition":'attachment; filename="bfit-training-export.json"'}});
+   }
+   if(request?.operation==="journal-read"||request?.operation==="journal-append"){
+    const read=request.operation==="journal-read";
+    if(journal!==true||!exact(result,["status","version","journalDigest","releaseAdmission",...read?
+     ["account","revision","digest","identityRevision","consentRevision","epoch","commands"]:[]])||
+     result.releaseAdmission!==false||!uint(result.version)||result.version>1000||!digest(result.journalDigest)||
+     (read?result.status!=="journal-verified"||!uid(result.account)||result.account!==request.account||
+      !digest(result.digest)||![result.revision,result.identityRevision,result.consentRevision,result.epoch].every(uint)||
+      !Array.isArray(result.commands)||result.commands.length!==result.version:result.status!=="journal-committed"))return reply(409);
+    return reply(200,result);
    }
    if(result?.status==="confirmation-ready"){
     if(trainingConfirmationEnabled!==true||strict(body)?.operation!=="confirm-training"||

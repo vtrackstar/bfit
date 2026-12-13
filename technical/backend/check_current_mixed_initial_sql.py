@@ -214,6 +214,10 @@ def check(db,*,stage=False):
                     if which=="head":return one(db,"SELECT bfit_account.customer_mixed_history_head(%s::uuid) AS result",a or (account,))
                     return one(db,"SELECT bfit_account.customer_mixed_history_snapshot(%s::uuid,%s,%s) AS result",a or (account,1,p["digest"]))
                 finally:db.execute("RESET ROLE")
+            if stage=="rival":
+                db.execute((ROOT/"customer-advanced-journal-candidate.sql").read_text())
+                db.execute("GRANT EXECUTE ON FUNCTION bfit_account.customer_journal_read(uuid) TO bfit_customer_history_gateway")
+                db.execute("GRANT EXECUTE ON FUNCTION bfit_account.customer_journal_append(uuid,jsonb,jsonb,boolean) TO bfit_customer_native_write_gateway")
             assert history()==HOLD and history("snapshot")==HOLD
             assert receipt()==HOLD
             assert call()==HOLD;empty()
@@ -238,7 +242,8 @@ def check(db,*,stage=False):
             else:raise AssertionError("receipt fault unexpectedly committed")
             empty();assert receipt()==HOLD
             db.execute("DROP TRIGGER bfit_mixed_fault ON bfit_training_candidate.initial_receipt")
-            if stage=="rival":db.execute("SAVEPOINT before_reviewed_link")
+            if stage=="rival":
+                db.execute("SAVEPOINT before_reviewed_link")
             assert call()=={"status":"committed","revision":1,"digest":p["digest"],"releaseAdmission":False}
             assert call()["status"]=="replay-noop"
             assert receipt()=={"status":"receipt-verified","revision":1,"digest":p["digest"],"releaseAdmission":False}
@@ -1357,6 +1362,20 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         packet.update(follow={k:follow[k] for k in ("sourceRevision","label")},diaryIntent=dict(operation="mixed-workout-receipt" if workout else "mixed-family-receipt" if family else "mixed-diary-receipt",account=account,request=str(uuid4()),baseRevision=base,baseDigest=follow["baseDigest"],sourceDigest=follow["sourceDigest"],nextDigest=follow["nextDigest"]))
     if follow and workout:
         packet["pullSession"]=str(uuid4())
+        # Load only the unchanged manifest-pinned advanced runtime. Verify the
+        # Git blobs again in this same disposable account job before import.
+        manifest_bytes=(ROOT.parent/"backend/advanced-workout-runtime-manifest.json").read_bytes()
+        assert hashlib.sha1(b"blob "+str(len(manifest_bytes)).encode()+b"\0"+manifest_bytes).hexdigest()=="8da03489a92acadfdccba0e92f104719237e4f6d"
+        manifest=json.loads(manifest_bytes)
+        assert manifest["sourceCommit"]=="35793e5feb085106e4875ae6acee93d96a650d5e" and manifest["productionAdmission"] is False
+        pinned=temp/"bfit-verified-workspace"
+        pinned.mkdir()
+        for path,blob in manifest["files"].items():
+            src=ROOT.parent.parent/path
+            assert src.parent==ROOT.parent/"advanced-tracking" and not src.is_symlink()
+            data=src.read_bytes()
+            assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==blob
+            if src.suffix==".mjs":(pinned/src.name).write_bytes(data)
         packet["expectedSessionDigest"]=sha(dict(json.loads(follow["nextRaw"]))["bfit-first-pushup-v1"])
         packet["offlineDigest"]=p["peerDiary"]["offlineDigest"]
         with db.transaction():
@@ -1365,11 +1384,15 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         with db.transaction():
             for k,name in names.items():
                 db.execute(sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(sql.Identifier(name),sql.Literal(passwords[k])))
-        result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=300 if "pullSession" in packet else 220,env=env,cwd=script.parent)
+        try:
+            result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=360 if "pullSession" in packet else 220,env=env,cwd=script.parent)
+        except subprocess.TimeoutExpired as exc:
+            import re
+            raise AssertionError(("Mixed deadline",re.findall(rb"mixed-stage=([0-9]+)",exc.stderr or b""),re.findall(rb"BFIT_[A-Z_]+_PASS",exc.stdout or b"")[-4:])) from None
         if result.returncode:
             import re
             lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
-            raise AssertionError(("Mixed browser Deno",follow["label"] if follow else "initial",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-9])",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved|pull|received|applied)",result.stderr)))
+            raise AssertionError(("Mixed browser Deno",follow["label"] if follow else "initial",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-9]+)",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved|pull|received|applied)",result.stderr)))
         assert b"BFIT_FRESH_DEVICE_ADMISSION_PASS;" in result.stdout
         print("BFIT_FRESH_DEVICE_ADMISSION_PASS; independently derived account change from device submission",follow["label"] if follow else "initial")
         assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout
@@ -1378,6 +1401,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
             if workout:
                 assert b"BFIT_AUTHENTICATED_MIXED_WORKOUT_PASS;" in result.stdout
                 assert b"BFIT_PEER_DIARY_APPLY_PASS;" in result.stdout
+                assert b"BFIT_ACCOUNT_JOURNAL_PASS;" in result.stdout
                 assert result.stdout.count(b"BFIT_PEER_WORKOUT_APPLY_PASS;")==2
                 print("BFIT_PEER_WORKOUT_APPLY_PASS; workout then food and food then workout, exact local transactions, offline persistence and duplicate hold")
                 print("BFIT_PEER_DIARY_APPLY_PASS; independent account session and browser, matching local base, one sealed diary append, reload and offline persistence, replay and conflict held")
@@ -1509,6 +1533,21 @@ def concurrent_diary(db):
         with db.transaction():
             db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(edit_session,SUBJECT))
         qualify_connected_initial_readback(db,p,initial,edit_session,follow["edit"])
+        assert one(db,"SELECT count(*)=6 AND max(version)=6 AND min(mixed_revision)=5 AND max(mixed_revision)=5 AS result FROM bfit_training_candidate.customer_journal WHERE account_id=%s",(account,))
+        with db.transaction(force_rollback=True):
+            def journal_read(session):
+                set_claims(db,dict(claims(db),session_id=session))
+                db.execute("SET LOCAL ROLE bfit_customer_history_gateway")
+                try:return one(db,"SELECT bfit_account.customer_journal_read(%s::uuid) AS result",(account,))
+                finally:db.execute("RESET ROLE")
+            assert journal_read(revoked)==HOLD
+            assert len(journal_read(sessions[winner])["commands"])==6
+            db.execute("UPDATE bfit_training_candidate.consent SET enabled=false,revision=revision+1,epoch=epoch+1 WHERE account_id=%s",(account,))
+            assert journal_read(sessions[winner])==HOLD
+        with db.transaction(force_rollback=True):
+            db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=revision+1 WHERE account_id=%s",(account,))
+            assert journal_read(sessions[winner])==HOLD
+        print("BFIT_ACCOUNT_JOURNAL_PASS; six pinned commands on mixed revision five, fresh authenticated readback, stale version, revoked session, paused consent and deletion review held")
     finally:
         db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
         assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
