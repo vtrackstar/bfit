@@ -47,7 +47,28 @@ function weekdayDocumentReview(input){
    if(context==="training-detail")exceptions.push({row:c.row,column:c.column,reason:"DETAILED_PRESCRIPTION_REVIEW"});
   }
  }
- return {status:"REVIEW_REQUIRED",authority:"none",cells,exceptions,counts:{cells:cells.length,nonempty,materialLines:lines,sharedWeekdayColumns:[...cols.values()].filter(x=>x.length>1).length},exactRepeatedOutlines:[...groups.values()].filter(x=>x.length>1),assignedDates:[],prescriptions:[],assignmentAuthorized:false,writeAuthorized:false};
+ // Suggest only exact contiguous line bodies within reviewed outline rows; no trimming,
+ // case folding, cross-row joining, or automatic routine definition. Maximal matches only.
+ const blocks=new Map();let windows=0;
+ for(const c of cells.filter(x=>x.context==="session-outline")){
+  const l=c.lines;
+  if(l.length>100)continue;
+  for(let i=0;i<l.length;i++)for(let n=3;n<=12&&i+n<=l.length;n++){
+   if(++windows>100000)return hold("outline comparison limit");
+   const w=l.slice(i,i+n);if(w.some(x=>!x.material))break;
+   const k=JSON.stringify([c.row,w.map(x=>x.raw.replace(/(?:\r\n|\r|\n)$/,""))]);
+   if(!blocks.has(k))blocks.set(k,{lineCount:n,occurrences:[]});
+   blocks.get(k).occurrences.push({row:c.row,column:c.column,firstLine:i+1,lastLine:i+n,offset:w[0].offset,length:w.reduce((a,x)=>a+x.raw.length,0)});
+  }
+ }
+ const repeated=[...blocks.values()].filter(x=>new Set(x.occurrences.map(y=>y.column)).size>=2&&x.occurrences.length===new Set(x.occurrences.map(y=>y.column)).size).sort((a,b)=>b.lineCount-a.lineCount);
+ const maximal=[];
+ for(const b of repeated){
+  if(maximal.some(m=>b.occurrences.length===m.occurrences.length&&b.occurrences.every(o=>m.occurrences.some(p=>o.row===p.row&&o.column===p.column&&o.firstLine>=p.firstLine&&o.lastLine<=p.lastLine))))continue;
+  if(maximal.length>=100)return hold("outline suggestion limit");
+  maximal.push(b);
+ }
+ return {status:"REVIEW_REQUIRED",authority:"none",cells,exceptions,sharedOutlineBlocks:maximal,counts:{cells:cells.length,nonempty,materialLines:lines,sharedWeekdayColumns:[...cols.values()].filter(x=>x.length>1).length},exactRepeatedOutlines:[...groups.values()].filter(x=>x.length>1),assignedDates:[],prescriptions:[],assignmentAuthorized:false,writeAuthorized:false};
  }catch{return hold("invalid document table");}
 }
 function weekdayDocumentTests(){
@@ -69,6 +90,8 @@ function weekdayDocumentTests(){
  ["whitespace and CRLF preserved",()=>{const x=f();x.table.cells[4].text="  Warm up\r\n\nMain ";x.table.cells[4].end=x.table.cells[4].start+x.table.cells[4].text.length;return run(x).cells[4].lines.map(l=>l.raw).join("")===x.table.cells[4].text}],
  ["empty source span valid",()=>run(f()).cells.find(c=>c.row===3&&c.column===1).raw===""],
  ["nonempty span mismatch held",()=>{const x=f();x.table.cells[4].end++;return run(x).status==="HOLD"}],
+ ["common contiguous outline found without full-cell equality",()=>{const x=f();for(const [i,t] of [[4,"Warm up\nA\nB\nC\nStrength"],[5,"Other warm up\nA\nB\nC\nRecovery"]]){x.table.cells[i].text=t;x.table.cells[i].end=x.table.cells[i].start+t.length;}const r=run(x);return r.exactRepeatedOutlines.length===0&&r.sharedOutlineBlocks.length===1&&r.sharedOutlineBlocks[0].lineCount===3&&r.sharedOutlineBlocks[0].occurrences.length===2}],
+ ["nonidentical whitespace not normalized",()=>{const x=f();for(const [i,t] of [[4,"A\nB\nC"],[5,"A\n B\nC"]]){x.table.cells[i].text=t;x.table.cells[i].end=x.table.cells[i].start+t.length;}return run(x).sharedOutlineBlocks.length===0}],
  ["no authority",()=>{const r=run(f());return !r.assignmentAuthorized&&!r.writeAuthorized&&r.authority==="none"}],
  ["no source mutation",()=>{const x=f(),s=JSON.stringify(x);run(x);return JSON.stringify(x)===s}]
  ];return cases.map(([name,fn])=>({name,pass:!!fn()}));
