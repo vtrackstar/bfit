@@ -18,7 +18,16 @@ import {multimodalManifest} from './multimodal-ledger-preview.mjs';
 import {sidedManifest,sidedLedgerPreview} from './sided-execution-preview.mjs';
 import {workoutLedgerPreview} from './workout-ledger-preview.mjs';
 import {actualCorrectionPreview} from './actual-correction-preview.mjs';
-const deps={publishedAttemptPreview,rosterSelector,rosterConfirmation,facilityAssignmentPreview,recurringRosterPreview,recurringFacilityPreview,assignmentAdmission,typedDose,groupedDose,modalityManifest,multimodalManifest,sidedManifest,sidedLedgerPreview,workoutLedgerPreview,actualCorrectionPreview};
+import {inspectPublishedBinding} from './published-assignment-binding.mjs';
+import {openLivePracticeStore} from './live-practice-store.mjs';
+import {practiceHeatPreview} from './practice-heat-preview.mjs';
+import {fieldAttemptPreview} from './field-attempt-preview.mjs';
+import {practiceQueuePreview} from './practice-queue-preview.mjs';
+import {livePracticeSession} from './live-practice-session.mjs';
+import {practiceFlow} from './practice-flow-preview.mjs';
+import {teamPracticeOverview} from './team-practice-overview.mjs';
+import {practiceReviewDraft} from './practice-review-draft.mjs';
+const deps={inspectPublishedBinding,practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,practiceFlow,teamPracticeOverview,practiceReviewDraft,publishedAttemptPreview,rosterSelector,rosterConfirmation,facilityAssignmentPreview,recurringRosterPreview,recurringFacilityPreview,assignmentAdmission,typedDose,groupedDose,modalityManifest,multimodalManifest,sidedManifest,sidedLedgerPreview,workoutLedgerPreview,actualCorrectionPreview};
 const tenant='fixture-org',coach='fixture-coach',program='fixture-plan',occurrence='fixture-day',date='2027-01-05',from='2027-01-01',a=['fixture-alex','fixture-blair'];
 const roster={tenant,actor:coach,action:'assign',asOf:'2027-01-04',rosterRevision:1,permissionRevision:1,athletes:a.map((id,i)=>({tenant,id,name:'Athlete '+i,active:true,memberships:[]})),grants:a.map(athlete=>({tenant,actor:coach,athlete,actions:['assign'],from,through:null}))};
 const rule={tenant,id:'fixture-rule',version:1,program,mode:'fixed',fixed:a,filters:[],excluded:[],effectiveFrom:from,effectiveThrough:null,recurringOptIn:false};
@@ -81,5 +90,28 @@ try{
   admin.prepare('UPDATE assignment SET body=? WHERE id=?').run(JSON.stringify({...original,state:'pending-offline'}),y);
   check('protected bound attempt still resumes',()=>assert.equal(store.admit(tenant,y,a[1],'fixture-speed').retry,true));
  }finally{admin.close();}
+ // Real admitted assignment and reviewed team capture share the same disposable SQLite file.
+ const live=openLivePracticeStore(path,deps);
+ try{
+  const headCtx={tenant,actor:coach,asOf:date,active:true,grants:a.map(athlete=>({athlete,actions:['practice-review','practice-record','attendance'],from,through:null}))};
+  const flowCtx={tenant,session:occurrence,actor:coach,role:'head',groups:[],active:true,asOf:date,from,through:null};
+  const plan={tenant,session:occurrence,date,mode:'testing',resources:[],groups:[{id:'fixture-runners',label:'Runners',athletes:a,blocks:[{id:'fixture-timing-block',label:'Timing',resource:null}]}],shared:[]};
+  const makeTrial=(id,athlete,assignment,block,repetition)=>({id,athlete,assignment,block,repetition});
+  const trials=[makeTrial('fixture-east-trial',a[0],x,'fixture-speed',1),makeTrial('fixture-west-trial',a[1],y,'fixture-speed',1),makeTrial('fixture-west-unbound',a[1],y,'fixture-extra',1),makeTrial('fixture-west-excess',a[1],y,'fixture-speed',2),makeTrial('fixture-foreign',a[0],y,'fixture-speed',1)];
+  // Assignment ownership is enforced in the practice engine too, so use a nonexistent
+  // foreign identifier for the last trial and separately test the canonical resolver.
+  trials.pop();
+  const sessionDef={tenant,id:occurrence,date,athletes:a,streams:[{id:'fixture-heat',kind:'heat',definition:{tenant,session:occurrence,id:'fixture-heat',mode:'shared',unit:'m',checkpoints:[{id:'fixture-finish',distance:20}],trials}}]};
+  live.seed(sessionDef,[headCtx],{plan,bindings:[{stream:'fixture-heat',block:'fixture-timing-block'}],contexts:[flowCtx]});
+  const phase=(action,base)=>live.submitPhase(tenant,occurrence,coach,{id:'fixture-phase-'+base,base,group:'fixture-runners',block:'fixture-timing-block',action});
+  phase('start',0);
+  live.submit(tenant,occurrence,coach,{id:'fixture-practice-capture',stream:'fixture-heat',streamBase:0,events:[{id:'fixture-practice-start',kind:'start',epoch:'fixture-practice-clock',tick:0,trial:null},{id:'fixture-practice-finish',kind:'capture',epoch:'fixture-practice-clock',tick:2300,checkpoint:'fixture-finish'},{id:'fixture-practice-attribution',kind:'attribute',capture:'fixture-practice-finish',previous:'fixture-practice-finish',trial:'fixture-west-trial'}]});
+  phase('finish',1);
+  check('unsealed reviewed record cannot link canonical identity',()=>assert.throws(()=>live.historyLinkPreview(tenant,occurrence,coach,a[1])));
+  live.sealReview(tenant,occurrence,coach,{id:'fixture-seal',practiceRevision:1,flowRevision:2,acknowledgeUnresolved:true});
+  check('reviewed practice links existing admitted assignment without rewriting athlete actuals',()=>{const p=live.historyLinkPreview(tenant,occurrence,coach,a[1]);assert.equal(p.historyPublished,false);assert.equal(p.writeAuthorized,false);const link=p.links.find(l=>l.slot==='fixture-west-trial');assert.equal(link.state,'identity-linked');assert.equal(link.canonical.attempt,west.attempt);assert.equal(link.canonical.protocol.id,west.protocol.id);assert.equal(link.reason,'existing-athlete-actuals-need-reconciliation');assert.deepEqual(store.snapshot(tenant,west.attempt,a[1]).effective[0].effectiveResult,result);});
+  check('unbound block and excess repetition cannot become history',()=>{const p=live.historyLinkPreview(tenant,occurrence,coach,a[1]);assert.equal(p.links.find(l=>l.slot==='fixture-west-unbound').state,'held');assert.equal(p.links.find(l=>l.slot==='fixture-west-excess').reason,'work-step-not-present');});
+  check('head review scoped to athlete and foreign identity denied',()=>{const p=live.historyLinkPreview(tenant,occurrence,coach,a[0]);assert.equal(p.links.length,1);assert.equal(p.links[0].canonical.attempt,east.attempt);assert.throws(()=>live.historyLinkPreview(tenant,occurrence,coach,'fixture-other'));assert.throws(()=>live.historyLinkPreview(tenant,occurrence,a[1],a[1]));const db=new DatabaseSync(path);try{assert.throws(()=>inspectPublishedBinding(db,tenant,y,a[0],'fixture-speed'));}finally{db.close();}});
+ }finally{live.close();}
  console.log(n+'/'+n+' native published workflow assertions passed');
 }finally{store.close();rmSync(dir,{recursive:true,force:true});}

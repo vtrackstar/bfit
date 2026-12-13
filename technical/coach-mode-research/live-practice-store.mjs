@@ -174,6 +174,27 @@ function openLivePracticeStore(path,deps){
   if(!grant||grant.tenant!==tenant||grant.session!==session||grant.actor!==actor||Buffer.byteLength(json(grant))>1000000)hold();
   tx(()=>{load(tenant,session,actor,null);if(!loadTeam(tenant,session))hold();db.prepare('INSERT INTO team_export_grant VALUES(?,?,?,?) ON CONFLICT(tenant,session,actor) DO UPDATE SET context=excluded.context').run(tenant,session,actor,json(grant));});
  }
+ // Research bridge only: a reviewed record may reference an existing canonical assignment,
+ // never create a new workout, impersonate the athlete or overwrite their recorded actuals.
+ function historyLinkPreview(tenant,session,actor,athlete){
+  return tx(()=>{
+   reviewState(tenant,session,actor);
+   const {snapshot}=sealedSnapshot(tenant,session,actor),a=snapshot.draft.athletes.find(x=>x.athlete===athlete);
+   if(!a||typeof deps.inspectPublishedBinding!=="function")hold();
+   const links=a.records.map(record=>{
+    const key={stream:record.stream,slot:record.id,assignment:record.assignment,block:record.block};
+    try{
+     const b=deps.inspectPublishedBinding(db,tenant,record.assignment,athlete,record.block);
+     if(b.publication.occurrence!==session||b.publication.date!==snapshot.draft.date)return {...key,state:"held",reason:"occurrence-or-date-mismatch"};
+     if(b.state!=="admitted")return {...key,state:"held",reason:"assignment-not-admitted"};
+     const ordinal=record.recordType==="field"?record.attempt:record.repetition;
+     if(!Number.isSafeInteger(ordinal)||ordinal<1||ordinal>b.workSteps)return {...key,state:"held",reason:"work-step-not-present"};
+     return {...key,state:"identity-linked",canonical:{attempt:b.attempt,revision:b.attemptRevision,publication:b.publication,protocol:b.protocol,variant:b.variant},reason:b.attemptRevision>0?"existing-athlete-actuals-need-reconciliation":"explicit-step-and-measurement-review-required"};
+    }catch{return {...key,state:"held",reason:"canonical-binding-unavailable"};}
+   });
+   return {athlete,session,practiceRevision:snapshot.practiceRevision,links,historyPublished:false,writeAuthorized:false};
+  });
+ }
  function reviewedReport(tenant,session,actor,selection){
   return tx(()=>{
    const {l,snapshot}=sealedSnapshot(tenant,session,actor),g=db.prepare('SELECT context FROM team_export_grant WHERE tenant=? AND session=? AND actor=?').get(tenant,session,actor);
@@ -240,6 +261,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};

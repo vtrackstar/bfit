@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
 import {openAssignmentStore} from './semantic-assignment-store.mjs';
 import {openAttemptStore} from './semantic-attempt-store.mjs';
+import {resolvePublishedAssignment} from './published-assignment-binding.mjs';
 const json=JSON.stringify, hash=x=>createHash('sha256').update(json(x)).digest('hex');
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const hold=()=>{throw Error('request held');};
@@ -52,7 +53,7 @@ function openPublishedWorkflow(path,deps){
  }});
  const attempts=openAttemptStore(path,{...deps,authorizeAttempt(conn,key,principal,pinned){
   const s=pinned.acceptedManifest.scope;if(s.tenant!==accessTenant)return false;
-  const d=bound(conn,s.tenant,s.assignment,principal,s.block);
+  const d=resolvePublishedAssignment(conn,s.tenant,s.assignment,principal,s.block);
   const b=conn.prepare('SELECT attempt FROM published_binding WHERE assignment=? AND block=?').get(s.assignment,s.block);
   return !!b&&b.attempt===key&&d.manifest.scope.attempt===key&&json(pinned)===json({manifestInput:d.manifestRequest,acceptedManifest:d.manifest});
  }});
@@ -64,18 +65,8 @@ function openPublishedWorkflow(path,deps){
   if(!exact(envelope,['publicationDigest','request'])||typeof envelope.publicationDigest!=='string'||!/^[0-9a-f]{64}$/.test(envelope.publicationDigest)||currentDigest!==null)hold();
   currentDigest=envelope.publicationDigest;requestSteps=0;try{return coach.submit(tenant,occurrence,actor,envelope.request,fault);}finally{currentDigest=null;requestSteps=0;}
  }
- function bound(conn,tenant,assignment,principal,block){
-  if(![tenant,assignment,principal,block].every(id))hold();
-  const row=conn.prepare('SELECT a.body,a.occurrence,o.active,o.program,o.context,p.accepted,p.blocks,p.digest FROM assignment a JOIN occurrence o ON a.tenant=o.tenant AND a.occurrence=o.id JOIN assignment_publication p ON p.assignment=a.id WHERE a.tenant=? AND a.id=? AND a.athlete=?').get(tenant,assignment,principal);
-  if(!row||row.active!==1)hold();
-  const a=JSON.parse(row.body),accepted=JSON.parse(row.accepted),blocks=JSON.parse(row.blocks);
-  if(a.athlete!==principal||a.assignment!==assignment||!['scheduled','started','completed','pending-offline','individual-override'].includes(a.state)||json({...a,state:accepted.state})!==json(accepted))hold();
-  const d=blocks.find(b=>b.publication.block===block);
-  if(!d||d.publication.tenant!==tenant||d.publication.program!==row.program||d.publication.version!==a.programRevision||d.publication.occurrence!==row.occurrence||d.publication.date!==JSON.parse(row.context).recurring.occurrenceDate||d.assignment!==assignment||d.athlete!==principal)hold();
-  return {...d,state:a.state,digest:row.digest};
- }
  function admit(tenant,assignment,principal,block,fault=false){return tx(()=>{
-  const d=bound(db,tenant,assignment,principal,block),key=d.manifest.scope.attempt,pinned={manifestInput:d.manifestRequest,acceptedManifest:d.manifest};
+  const d=resolvePublishedAssignment(db,tenant,assignment,principal,block),key=d.manifest.scope.attempt,pinned={manifestInput:d.manifestRequest,acceptedManifest:d.manifest};
   const prior=db.prepare('SELECT attempt FROM published_binding WHERE assignment=? AND block=?').get(assignment,block);
   if(prior){const r=db.prepare('SELECT subject,active,pinned FROM attempts WHERE id=?').get(prior.attempt);if(prior.attempt!==key||!r||r.subject!==principal||r.active!==1||r.pinned!==json(pinned))hold();return {attempt:key,retry:true,protocol:d.protocol,variant:d.variant};}
   if(d.state!=='scheduled')hold();
