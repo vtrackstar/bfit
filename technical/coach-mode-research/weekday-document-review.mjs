@@ -10,7 +10,7 @@ function weekdayDocumentReview(input){
  if(!exact(input,["table","headerRow","labelColumn","columns","rowRoles"])||!exact(input.table,["number","rows","columns","cells"])||!int(input.table.number,1,100)||!int(input.table.rows,2,100)||!int(input.table.columns,2,30)||!Array.isArray(input.table.cells)||input.table.cells.length!==input.table.rows*input.table.columns||!int(input.headerRow,1,input.table.rows)||!int(input.labelColumn,1,input.table.columns))return hold("bounded rectangular source table required");
  const t=input.table,byCell=new Map();let chars=0;
  for(const c of t.cells){
-  if(!exact(c,["row","column","text","start","end"])||!int(c.row,1,t.rows)||!int(c.column,1,t.columns)||typeof c.text!=="string"||c.text.length>17000||c.text.includes("\0")||!int(c.start,0,10000000)||!int(c.end,c.start+1,10000000)||byCell.has(key(c.row,c.column))||(chars+=c.text.length)>500000)return hold("invalid cell inventory");
+  if(!exact(c,["row","column","text","start","end"])||!int(c.row,1,t.rows)||!int(c.column,1,t.columns)||typeof c.text!=="string"||c.text.length>17000||c.text.includes("\0")||!int(c.start,0,10000000)||!int(c.end,c.start,10000000)||c.end-c.start!==c.text.length||byCell.has(key(c.row,c.column))||(chars+=c.text.length)>500000)return hold("invalid cell inventory");
   byCell.set(key(c.row,c.column),c);
  }
  const spans=[...byCell.values()].sort((a,b)=>a.start-b.start);
@@ -51,7 +51,7 @@ function weekdayDocumentReview(input){
  }catch{return hold("invalid document table");}
 }
 function weekdayDocumentTests(){
- const f=()=>({table:{number:1,rows:3,columns:3,cells:["D","Monday","Wednesday/Saturday","W","Warm up\nMain","Warm up\nMain","","3x5","Complex circuit\nUnknown timing"].map((text,i)=>({row:Math.floor(i/3)+1,column:i%3+1,text,start:i*100,end:i*100+text.length+2}))},headerRow:1,labelColumn:1,columns:[{column:2,weekdays:["monday"],reviewed:true},{column:3,weekdays:["wednesday","saturday"],reviewed:true}],rowRoles:[{row:2,role:"session-outline",reviewed:true},{row:3,role:"training-detail",reviewed:true}]});
+ const f=()=>({table:{number:1,rows:3,columns:3,cells:["D","Monday","Wednesday/Saturday","W","Warm up\nMain","Warm up\nMain","","3x5","Complex circuit\nUnknown timing"].map((text,i)=>({row:Math.floor(i/3)+1,column:i%3+1,text,start:i*100,end:i*100+text.length}))},headerRow:1,labelColumn:1,columns:[{column:2,weekdays:["monday"],reviewed:true},{column:3,weekdays:["wednesday","saturday"],reviewed:true}],rowRoles:[{row:2,role:"session-outline",reviewed:true},{row:3,role:"training-detail",reviewed:true}]});
  const run=x=>weekdayDocumentReview(x);
  const cases=[
  ["all nine cells retained",()=>run(f()).counts.cells===9],
@@ -66,7 +66,9 @@ function weekdayDocumentTests(){
  ["missing cell held",()=>{const x=f();x.table.cells.pop();return run(x).status==="HOLD"}],
  ["overlapping spans held",()=>{const x=f();x.table.cells[1].start=0;return run(x).status==="HOLD"}],
  ["unreviewed role held",()=>{const x=f();x.rowRoles[0].reviewed=false;return run(x).status==="HOLD"}],
- ["whitespace and CRLF preserved",()=>{const x=f();x.table.cells[4].text="  Warm up\r\n\nMain ";return run(x).cells[4].lines.map(l=>l.raw).join("")===x.table.cells[4].text}],
+ ["whitespace and CRLF preserved",()=>{const x=f();x.table.cells[4].text="  Warm up\r\n\nMain ";x.table.cells[4].end=x.table.cells[4].start+x.table.cells[4].text.length;return run(x).cells[4].lines.map(l=>l.raw).join("")===x.table.cells[4].text}],
+ ["empty source span valid",()=>run(f()).cells.find(c=>c.row===3&&c.column===1).raw===""],
+ ["nonempty span mismatch held",()=>{const x=f();x.table.cells[4].end++;return run(x).status==="HOLD"}],
  ["no authority",()=>{const r=run(f());return !r.assignmentAuthorized&&!r.writeAuthorized&&r.authority==="none"}],
  ["no source mutation",()=>{const x=f(),s=JSON.stringify(x);run(x);return JSON.stringify(x)===s}]
  ];return cases.map(([name,fn])=>({name,pass:!!fn()}));
