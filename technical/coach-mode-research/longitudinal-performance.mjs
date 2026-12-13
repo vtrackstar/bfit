@@ -21,6 +21,20 @@ function longitudinalPerformance(athlete,sources){
     const geometry=def.checkpoints.map(c=>c.distance);
     // All prototype heat timestamps are manual, same-device monotonic captures.
     add(src,['heat',def.mode,def.unit,geometry],{type:'heat',label:geometry.at(-1)+' '+def.unit+' finish',unit:'ms',mode:def.mode,checkpoints:geometry,distanceUnit:def.unit,method:'manual local stopwatch'},r.finishMilliseconds,true);
+    // Split results come only from attributed checkpoints of this same finished trial.
+    // No subtraction across a missing checkpoint, across trials, or across clock geometries.
+    if(!Array.isArray(r.splits)||r.splits.length!==geometry.length)continue;
+    for(let i=0;i<geometry.length;i++){
+     const split=r.splits[i],cp=def.checkpoints[i],from=i?geometry[i-1]:0;
+     if(split.checkpoint!==cp.id||split.distance!==cp.distance||split.segmentDistance!==cp.distance-from)continue;
+     const descriptor={unit:'ms',mode:def.mode,checkpoints:geometry,distanceUnit:def.unit,method:'manual local stopwatch'};
+     if(i<geometry.length-1&&Number.isFinite(split.cumulativeMilliseconds)&&split.cumulativeMilliseconds>0)
+      add(src,['split',def.mode,def.unit,geometry,cp.distance],{...descriptor,type:'split',label:cp.distance+' '+def.unit+' cumulative split',distance:cp.distance},split.cumulativeMilliseconds,true);
+     // First segment duplicates the first cumulative split (or finish); omit it.
+     const prior=i?r.splits[i-1]:null;
+     if(i&&prior.checkpoint===def.checkpoints[i-1].id&&Number.isFinite(prior.cumulativeMilliseconds)&&Number.isFinite(split.cumulativeMilliseconds)&&Number.isFinite(split.segmentMilliseconds)&&split.segmentMilliseconds>0&&split.segmentMilliseconds===split.cumulativeMilliseconds-prior.cumulativeMilliseconds)
+      add(src,['segment',def.mode,def.unit,geometry,from,cp.distance],{...descriptor,type:'segment',label:from+'–'+cp.distance+' '+def.unit+' segment',fromDistance:from,toDistance:cp.distance},split.segmentMilliseconds,true);
+    }
    }else excluded++;
   }
  }
@@ -33,7 +47,7 @@ function longitudinalPerformance(athlete,sources){
 }
 // Cohort statistics weight athletes equally, rather than weighting prolific recorders.
 // Never imply that a different group membership represents paired improvement.
-function groupPerformance(group,sources){
+function groupPerformance(group,sources,team=false){
  const series=new Map(),coverage=[];let excludedRecords=0;
  for(const src of sources){
   coverage.push({session:src.session,date:src.date,athletes:src.athletes.length});
@@ -51,12 +65,12 @@ function groupPerformance(group,sources){
   const points=coverage.map(c=>{const d=days.get(c.session);if(!d)return {...c,count:0,measurements:0,best:null,mean:null};return {...c,count:d.bests.length,measurements:d.measurements,best:g.lowerIsBetter?Math.min(...d.bests):Math.max(...d.bests),mean:d.bests.reduce((sum,v)=>sum+v,0)/d.bests.length};}).sort((a,b)=>a.date.localeCompare(b.date)||a.session.localeCompare(b.session));
   return {...g,points,measurements:points.reduce((sum,p)=>sum+p.measurements,0),best:null,change:null};
  });
- return {group,sessionCount:sources.length,excludedRecords,coverage,series:output,historyPublished:false};
+ return {...(team?{team:true}:{group}),sessionCount:sources.length,excludedRecords,coverage,series:output,historyPublished:false};
 }
 function performanceCSV(report){
  const columns=['scope_type','scope','session','date','comparison_key','label','unit','lower_is_better','best','mean','sample_count','roster_count','measurement_count'];
- const group=Object.hasOwn(report,'group'),rows=[];
- for(const g of report.series)for(const p of g.points)rows.push([group?'group':'athlete',group?report.group:report.athlete,p.session,p.date,g.comparisonKey,g.label,g.unit,g.lowerIsBetter,p.best,p.mean,p.count,group?p.athletes:null,group?p.measurements:p.count]);
+ const group=Object.hasOwn(report,'group')||report.team===true,rows=[];
+ for(const g of report.series)for(const p of g.points)rows.push([report.team?'team':group?'group':'athlete',report.team?'whole-team':group?report.group:report.athlete,p.session,p.date,g.comparisonKey,g.label,g.unit,g.lowerIsBetter,p.best,p.mean,p.count,group?p.athletes:null,group?p.measurements:p.count]);
  if(rows.length>30000)throw Error('report bound');
  const csv=[columns.join(','),...rows.map(r=>r.map(csvCell).join(','))].join('\r\n')+'\r\n';
  if(csv.length>8000000)throw Error('report bound');

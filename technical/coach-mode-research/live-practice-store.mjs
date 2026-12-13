@@ -25,6 +25,7 @@ function openLivePracticeStore(path,deps){
  CREATE TABLE IF NOT EXISTS capture_case_decision(tenant TEXT, session TEXT, id TEXT, actor TEXT NOT NULL, body TEXT NOT NULL, receipt TEXT NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session,id) REFERENCES capture_case(tenant,session,id));
  CREATE TABLE IF NOT EXISTS team_review_edit(tenant TEXT, session TEXT, id TEXT, actor TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS team_review(tenant TEXT, session TEXT, id TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, snapshot TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,session), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
+ CREATE TABLE IF NOT EXISTS analytics_preset(tenant TEXT, actor TEXT, id TEXT, label TEXT NOT NULL, selection TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,actor,id));
  CREATE TABLE IF NOT EXISTS report_preset(tenant TEXT, actor TEXT, id TEXT, label TEXT NOT NULL, selection TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,actor,id));
  CREATE TABLE IF NOT EXISTS team_export_grant(tenant TEXT, session TEXT, actor TEXT, context TEXT NOT NULL, PRIMARY KEY(tenant,session,actor), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS history_consent(tenant TEXT, session TEXT, athlete TEXT, active INTEGER NOT NULL, generation INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(tenant,session,athlete), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
@@ -647,21 +648,21 @@ function openLivePracticeStore(path,deps){
  function analyticsCatalog(tenant,actor){
   return tx(()=>coachPracticeIds(tenant,actor).flatMap(session=>{
    try{const r=reviewedReportInTransaction(tenant,session,actor,{athletes:null,streams:null,attendance:false});
-    const {t}=headAccess(tenant,session,actor);const groups=t.d.plan.groups.filter(g=>g.athletes.every(a=>r.scope.athletes.includes(a))).map(g=>({id:g.id,label:g.label}));return [{session,date:r.date,athletes:r.scope.athletes,groups}];}catch{return [];}
+    const {t}=headAccess(tenant,session,actor);const groups=t.d.plan.groups.filter(g=>g.athletes.every(a=>r.scope.athletes.includes(a))).map(g=>({id:g.id,label:g.label}));return [{session,date:r.date,athletes:r.scope.athletes,groups,wholeTeam:t.d.plan.groups.flatMap(g=>g.athletes).every(a=>r.scope.athletes.includes(a))}];}catch{return [];}
   }).sort((a,b)=>a.date.localeCompare(b.date)||a.session.localeCompare(b.session)));
  }
  function coachPerformance(tenant,actor,selection){return tx(()=>coachPerformanceInTransaction(tenant,actor,selection));}
  function coachPerformanceInTransaction(tenant,actor,selection){
-  if(!selection||Object.keys(selection).length!==2||!Array.isArray(selection.sessions)||!selection.sessions.length||selection.sessions.length>30||new Set(selection.sessions).size!==selection.sessions.length||!selection.sessions.every(id)||!(id(selection.athlete)&&!Object.hasOwn(selection,'group')||id(selection.group)&&!Object.hasOwn(selection,'athlete')))hold();
-   if(Object.hasOwn(selection,'group')){
+  if(!selection||Object.keys(selection).length!==2||!Array.isArray(selection.sessions)||!selection.sessions.length||selection.sessions.length>30||new Set(selection.sessions).size!==selection.sessions.length||!selection.sessions.every(id)||!['athlete','group','team'].some(k=>Object.hasOwn(selection,k)&&(k==='team'?selection[k]===true:id(selection[k]))))hold();
+   if(Object.hasOwn(selection,'group')||selection.team===true){
     const sources=selection.sessions.map(session=>{
      const {t}=headAccess(tenant,session,actor),{l,snapshot}=sealedSnapshot(tenant,session,actor);
-     const g=t.d.plan.groups.find(g=>g.id===selection.group);if(!g||!g.athletes.length)hold();
+     const g=selection.team===true?{athletes:l.definition.athletes}:t.d.plan.groups.find(g=>g.id===selection.group);if(!g||!g.athletes.length)hold();
      const r=reviewedReportInTransaction(tenant,session,actor,{athletes:g.athletes,streams:null,attendance:false});
      const athletes=g.athletes.map(athlete=>{const a=snapshot.draft.athletes.find(a=>a.athlete===athlete);if(!a)hold();return {athlete,records:a.records.filter(x=>r.scope.streams.includes(x.stream))};});
      return {session,date:r.date,athletes,streams:l.definition.streams.filter(x=>r.scope.streams.includes(x.id))};
     });
-    return groupPerformance(selection.group,sources);
+    return groupPerformance(selection.group,sources,selection.team===true);
    }
    const sources=selection.sessions.map(session=>{
     headAccess(tenant,session,actor);
@@ -674,6 +675,34 @@ function openLivePracticeStore(path,deps){
    return longitudinalPerformance(selection.athlete,sources);
  }
  function exportCoachPerformance(tenant,actor,selection){return tx(()=>({csv:performanceCSV(coachPerformanceInTransaction(tenant,actor,selection))}));}
+ // Saved analytics selections pin explicit approved occurrences, not an evolving date range.
+ function analyticsPresetRow(tenant,actor,preset){
+  if(![tenant,actor,preset].every(id))hold();
+  const row=db.prepare('SELECT * FROM analytics_preset WHERE tenant=? AND actor=? AND id=?').get(tenant,actor,preset);if(!row)hold();
+  const selection=JSON.parse(row.selection);if(digest([row.label,selection])!==row.fingerprint)hold();
+  return {id:row.id,label:row.label,selection};
+ }
+ function saveAnalyticsPreset(tenant,actor,request){
+  if(!request||Object.keys(request).length!==3||!['id','label','selection'].every(k=>Object.hasOwn(request,k))||!id(request.id)||typeof request.label!=='string'||!request.label.trim()||request.label.length>80||/[\u0000-\u001f\u007f]/.test(request.label)||!request.selection||Buffer.byteLength(json(request))>8192)hold();
+  return tx(()=>{
+   coachPerformanceInTransaction(tenant,actor,request.selection);
+   const old=db.prepare('SELECT id FROM analytics_preset WHERE tenant=? AND actor=? AND id=?').get(tenant,actor,request.id),fp=digest([request.label,request.selection]);
+   if(old){const p=analyticsPresetRow(tenant,actor,request.id);if(p.label!==request.label||json(p.selection)!==json(request.selection))hold();return {id:request.id,retry:true};}
+   if(db.prepare('SELECT count(*) AS n FROM analytics_preset WHERE tenant=? AND actor=?').get(tenant,actor).n>=20)hold();
+   db.prepare('INSERT INTO analytics_preset VALUES(?,?,?,?,?,?)').run(tenant,actor,request.id,request.label,json(request.selection),fp);return {id:request.id,retry:false};
+  });
+ }
+ function listAnalyticsPresets(tenant,actor){
+  if(![tenant,actor].every(id))hold();
+  return tx(()=>db.prepare('SELECT id FROM analytics_preset WHERE tenant=? AND actor=? ORDER BY label,id LIMIT 20').all(tenant,actor).flatMap(row=>{
+   try{const p=analyticsPresetRow(tenant,actor,row.id);coachPerformanceInTransaction(tenant,actor,p.selection);return [{id:p.id,label:p.label}];}catch{return [];}
+  }));
+ }
+ function useAnalyticsPreset(tenant,actor,preset){return tx(()=>{const p=analyticsPresetRow(tenant,actor,preset);return {selection:p.selection,report:coachPerformanceInTransaction(tenant,actor,p.selection)};});}
+ function deleteAnalyticsPreset(tenant,actor,preset){
+  if(![tenant,actor,preset].every(id))hold();
+  return tx(()=>({removed:db.prepare('DELETE FROM analytics_preset WHERE tenant=? AND actor=? AND id=?').run(tenant,actor,preset).changes===1}));
+ }
  function decideCaptureCase(tenant,session,actor,request,fault=null){
   if(!request||Object.keys(request).length!==6||!['id','practiceRevision','flowRevision','decision','reason','confirm'].every(k=>Object.hasOwn(request,k))||!id(request.id)||!Number.isSafeInteger(request.practiceRevision)||!Number.isSafeInteger(request.flowRevision)||!['recover','retain-unrecorded'].includes(request.decision)||typeof request.reason!=='string'||!request.reason.trim()||request.reason.length>500||request.confirm!==true)hold();
   return tx(()=>{
@@ -727,6 +756,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,submitCaptureCase,coachInbox,coachInboxOverview,analyticsCatalog,coachPerformance,exportCoachPerformance,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,submitCaptureCase,coachInbox,coachInboxOverview,analyticsCatalog,coachPerformance,exportCoachPerformance,saveAnalyticsPreset,listAnalyticsPresets,useAnalyticsPreset,deleteAnalyticsPreset,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};
