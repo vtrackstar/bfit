@@ -1341,7 +1341,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         if result.returncode:
             import re
             lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
-            raise AssertionError(("Mixed initial Deno",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-4])",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved)",result.stderr)))
+            raise AssertionError(("Mixed browser Deno",follow["label"] if follow else "initial",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-4])",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved)",result.stderr)))
         assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout
         assert b"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;" in result.stdout
         if follow:
@@ -1378,11 +1378,12 @@ def concurrent_diary(db):
     try:
         p,initial,first,second=check(db,stage="rival")
         account=p["account"]
+        initial_session=str(uuid4())
         sessions=[str(uuid4()),str(uuid4())]
         with db.transaction():
-            for sid in sessions:db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(sid,SUBJECT))
+            for sid in [initial_session,*sessions]:db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(sid,SUBJECT))
         # Before either competing write, qualify actual mixed readback of the committed initial state.
-        qualify_connected_initial_readback(db,p,initial,sessions[0])
+        qualify_connected_initial_readback(db,p,initial,initial_session)
         barrier=threading.Barrier(2,timeout=10)
         stmt="SELECT bfit_account.customer_append_reviewed_mixed_diary(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
         def write(item):
@@ -1453,10 +1454,16 @@ def concurrent_diary(db):
         print("BFIT_CONCURRENT_NATIVE_DIARY_SQL_PASS; two synthetic sessions, independent PostgreSQL connections, one winning write, stale receipt denied, exact independent history; disposable CI only")
         follow=(p["increment"] if winner==0 else p["peerDiary"])["follow"]
         assert follow["baseDigest"]==expected
-        qualify_connected_initial_readback(db,p,initial,sessions[winner],follow)
-        family_session=str(uuid4())
+        # Each browser sign-in needs its own provider session. The initial
+        # browser revoked its binding, and the state vault intentionally keeps
+        # (subject, session) unique even after revocation. Never recycle either
+        # competitor's identity when reopening the winning guest database.
+        diary_session,family_session=str(uuid4()),str(uuid4())
+        assert len(set(sessions+[diary_session,family_session]))==4
         with db.transaction():
-            db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(family_session,SUBJECT))
+            for sid in (diary_session,family_session):
+                db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(sid,SUBJECT))
+        qualify_connected_initial_readback(db,p,initial,diary_session,follow)
         qualify_connected_initial_readback(db,p,initial,family_session,follow["program"])
     finally:
         db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
