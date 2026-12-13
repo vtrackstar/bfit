@@ -1,5 +1,8 @@
 """Disposable SQLite transaction experiment; fictional reps only, not an app migration."""
 import json
+import os
+import subprocess
+import sys
 import sqlite3
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -49,6 +52,8 @@ def submit(db, scope, actor, request, base, changes, fault=False):
                 raise Held('stale result head')
             db.execute('INSERT INTO event VALUES(?,?,?,?,?,?)', (scope,event,step,previous,actor,reps))
             db.execute('INSERT INTO head VALUES(?,?,?) ON CONFLICT(scope,step) DO UPDATE SET event=excluded.event', (scope,step,event))
+        if fault == 'crash':
+            os._exit(71)
         if fault:
             raise Held('injected interruption')
         if db.execute('UPDATE attempt SET revision=revision+1 WHERE scope=? AND revision=? AND active=1', (scope,base)).rowcount != 1:
@@ -106,6 +111,20 @@ def qualify(path):
     current=db.execute("SELECT event FROM head WHERE scope='a'").fetchone()[0]
     check('multi-event batch rollback', rejected(lambda:send('r4',2,[('e4','set1',current,9),('e5','unknown',None,2)])))
     check('no partial batch state', db.execute("SELECT event FROM head WHERE scope='a'").fetchone()==(current,) and db.execute("SELECT count(*) FROM event WHERE scope='a'").fetchone()==(2,))
+    child = "from attempt_store_qualification import connect,submit; import sys; submit(connect(sys.argv[1]),'a','a-athlete','crash',2,[('crash-event','set1',sys.argv[2],10)],fault='crash')"
+    p = subprocess.run([sys.executable,'-c',child,str(path),current], cwd=Path(__file__).parent, timeout=10)
+    check('actual child process terminated before commit', p.returncode==71)
+    db.close()
+    db=connect(path)
+    check('process crash leaves no partial write', db.execute("SELECT event FROM head WHERE scope='a'").fetchone()==(current,) and db.execute("SELECT count(*) FROM event WHERE scope='a'").fetchone()==(2,) and db.execute("SELECT revision FROM attempt WHERE scope='a'").fetchone()==(2,))
+    check('crashed request can be retried cleanly', send('crash',2,[('crash-event','set1',current,10)])==(3,'new'))
+    child = "from attempt_store_qualification import connect,submit; import os,sys; submit(connect(sys.argv[1]),'a','a-athlete','lost-ack',3,[('ack-event','set1','crash-event',11)]); os._exit(72)"
+    p = subprocess.run([sys.executable,'-c',child,str(path)], cwd=Path(__file__).parent, timeout=10)
+    check('process terminated after commit before acknowledgement', p.returncode==72)
+    db.close()
+    db=connect(path)
+    check('lost acknowledgement replays durable receipt', send('lost-ack',3,[('ack-event','set1','crash-event',11)])==(4,'retry'))
+    check('exactly four event records after crash and retry', db.execute("SELECT count(*) FROM event WHERE scope='a'").fetchone()==(4,))
     check('other scope isolated', db.execute("SELECT revision FROM attempt WHERE scope='b'").fetchone()==(0,))
     db.execute("UPDATE attempt SET active=0 WHERE scope='a'")
     check('retired scope denies old receipt', rejected(lambda:send('r1',0,original)))
