@@ -50,6 +50,58 @@ try{
   return results;
  },scope);
  assert.deepEqual(scopeCases,[scope,null,null,null,null,null,null,null]);
+ // Independent export contract, before the longer live browser/database
+ // fixture. This synthetic transport exercises only the browser verifier;
+ // actual semantic replay and file delivery remain separate integration gates.
+ const journalExport=await p.evaluate(async scope=>{
+  const {createAccountJournalTransport}=await import("/module.mjs");
+  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(value)))),v=>v.toString(16).padStart(2,"0")).join("");
+  const workspace={tenant:"fixture-bfit-personal",subject:"fixture-"+(await digest(["bfit-workspace-scope-v1",scope.account,0])).slice(0,48),epoch:1};
+  const commands=[{id:"fixture-export-test",epoch:1,expectedVersion:0,type:"pause",date:"2027-09-01"}];
+  const base={status:"journal-verified",account:scope.account,revision:5,digest:"a".repeat(64),identityRevision:2,consentRevision:1,epoch:2,version:1,journalDigest:await digest([workspace,commands]),commands,releaseAdmission:false};
+  const headers={"content-type":"application/json","cache-control":"private, no-store"};
+  const output=[];
+  for(const mode of ["valid","no-consent","bad-digest","changed-head","changed-lifecycle","scope-switch","replay-denied"]){
+   let reads=0;const operations=[];
+   const fetcher=async(path,opts)=>{
+    if(opts.method!=="POST"||opts.credentials!=="same-origin"||opts.cache!=="no-store")throw Error("unsafe request");
+    if(path==="/bfit/api/customer-auth/receipt-scope"){
+     if(opts.body!==undefined)throw Error("scope body");
+     const current=mode==="scope-switch"&&reads===2?{...scope,account:"99999999-9999-4999-8999-999999999999"}:scope;
+     return new Response(JSON.stringify({status:"receipt-scope-verified",scope:current,releaseAdmission:false}),{headers});
+    }
+    if(path!=="/bfit/api/customer-service")throw Error("unexpected endpoint");
+    const request=JSON.parse(opts.body);operations.push(request.operation);
+    if(JSON.stringify(request)!==JSON.stringify({operation:"journal-read",account:scope.account,explicitTraining:true}))throw Error("non-read request");
+    reads++;
+    const reply=structuredClone(base);
+    if(mode==="bad-digest")reply.journalDigest="0".repeat(64);
+    if(mode==="changed-head"&&reads===2){reply.revision++;reply.digest="b".repeat(64);}
+    if(mode==="changed-lifecycle"&&reads===2)reply.consentRevision++;
+    return new Response(JSON.stringify(reply),{headers});
+   };
+   const adapter=await createAccountJournalTransport({scope,explicitTraining:true,fetcher,replayWorkspace:input=>{
+    if(JSON.stringify(input.scope)!==JSON.stringify(workspace)||JSON.stringify(input.history)!==JSON.stringify(commands)||mode==="replay-denied")return {status:"review"};
+    return {status:"fixture-workspace-report",version:1,trainingAuthorized:false};
+   }});
+   try{
+    const value=await adapter.exportJournal({explicit:mode!=="no-consent"});
+    output.push({mode,ok:JSON.stringify(value)===JSON.stringify({schema:"bfit-account-journal-export-v1",version:1,scope:workspace,journalDigest:base.journalDigest,commands}),operations});
+   }catch{output.push({mode,ok:false,operations});}
+  }
+  return output;
+ },scope);
+ assert.deepEqual(journalExport,[
+  {mode:"valid",ok:true,operations:["journal-read","journal-read"]},
+  {mode:"no-consent",ok:false,operations:[]},
+  {mode:"bad-digest",ok:false,operations:["journal-read"]},
+  {mode:"changed-head",ok:false,operations:["journal-read","journal-read"]},
+  {mode:"changed-lifecycle",ok:false,operations:["journal-read","journal-read"]},
+  {mode:"scope-switch",ok:false,operations:["journal-read","journal-read"]},
+  {mode:"replay-denied",ok:false,operations:["journal-read"]}
+ ]);
+ console.log("BFIT_JOURNAL_EXPORT_CONTRACT_PASS; explicit consent, digest, stable head/lifecycle, live scope and replay required; synthetic read-only transport");
+
  assert.deepEqual(await p.evaluate(r=>q.reserve(r),intent),{intent,receipt:null});
  assert.equal(await peer.evaluate(()=>q.read()),null);
  assert.equal(await p.evaluate(async r=>{try{await q.reserve({...r,sourceDigest:"d".repeat(64)});return false;}catch{return true;}},intent),true);
