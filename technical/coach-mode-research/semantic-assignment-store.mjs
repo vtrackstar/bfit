@@ -14,6 +14,7 @@ function openAssignmentStore(path,deps){
  CREATE TABLE IF NOT EXISTS receipt(tenant TEXT, occurrence TEXT, request TEXT, actor TEXT NOT NULL, digest TEXT NOT NULL, revision INTEGER NOT NULL, result TEXT NOT NULL, PRIMARY KEY(tenant,occurrence,request), FOREIGN KEY(tenant,occurrence) REFERENCES occurrence(tenant,id));`);
  function tx(fn){db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}}
  const insertAssignment=db.prepare('INSERT INTO assignment VALUES(?,?,?,?,?)');
+ const requestDigest=payload=>deps.assignmentRequestDigest?deps.assignmentRequestDigest(payload):hash(payload);
  // Fixture admin only. Shared context stored separately from each actor's roster.
  function seed(tenant,occurrence,context,rosters,assignments=[]){
   if(!id(tenant)||!id(occurrence)||context.recurring.occurrence!==occurrence||context.recurring.acceptedRule.tenant!==tenant||!id(context.recurring.acceptedRule.program))hold();
@@ -35,7 +36,7 @@ function openAssignmentStore(path,deps){
   const payload=input===null?'':json(input);
   // Existing pure validator expects payload equality. Hydrate only the exact matching
   // request after digest verification; never persist the raw review challenge.
-  const receipts=db.prepare('SELECT * FROM receipt WHERE tenant=? AND occurrence=? ORDER BY request').all(tenant,occurrence).map(r=>({request:r.request,actor:r.actor,payload:input!==null&&r.request===input.request&&r.digest===hash(payload)?payload:'',revision:r.revision,result:JSON.parse(r.result)}));
+  const receipts=db.prepare('SELECT * FROM receipt WHERE tenant=? AND occurrence=? ORDER BY request').all(tenant,occurrence).map(r=>({request:r.request,actor:r.actor,payload:input!==null&&r.request===input.request&&r.digest===requestDigest(payload)?payload:'',revision:r.revision,result:JSON.parse(r.result)}));
   return {tenant,actor,occurrence,program:row.program,revision:row.revision,active:true,context,assignments,receipts};
  }
  function submit(tenant,occurrence,actor,input,fault=null){
@@ -54,7 +55,7 @@ function openAssignmentStore(path,deps){
    if(fault==='rollback')hold();
    if(db.prepare('UPDATE occurrence SET revision=revision+1 WHERE tenant=? AND id=? AND revision=? AND active=1').run(tenant,occurrence,state.revision).changes!==1)hold();
    const r=p.draft.appendReceipt;
-   db.prepare('INSERT INTO receipt VALUES(?,?,?,?,?,?,?)').run(tenant,occurrence,r.request,r.actor,hash(r.payload),r.revision,json(r.result));
+   db.prepare('INSERT INTO receipt VALUES(?,?,?,?,?,?,?)').run(tenant,occurrence,r.request,r.actor,requestDigest(r.payload),r.revision,json(r.result));
    return {revision:p.revision,result:p.receipt,retry:false};
   });
  }
