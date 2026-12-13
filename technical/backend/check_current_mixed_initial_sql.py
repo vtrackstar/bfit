@@ -1301,6 +1301,12 @@ def qualify_connected_initial_readback(db,p,initial,sid):
     names={"control":"bfit_lane_fixture_control","receipt":"bfit_lane_fixture_receipt","history":"bfit_lane_fixture_history","state":"bfit_customer_state_login"}
     passwords={lane:secrets.token_hex(32) for lane in names}
     temp=Path(os.environ["RUNNER_TEMP"])
+    # The standalone concurrent-diary job already fetched the sealed guest
+    # package. Assemble the exact existing private overlay, not a fake page.
+    package=temp/"bfit-private-connected"
+    result=subprocess.run([sys.executable,str(ROOT.parent/"ux-launch-audit/package_reviewed_presentation.py"),str(package),"--connected"],capture_output=True,timeout=60,cwd=ROOT.parent.parent)
+    assert result.returncode==0 and b"BFIT_PRIVATE_CONNECTED_ACCOUNT_PACKAGE_PASS " in result.stdout
+    assert (package/"private-overlay/bfit/app/app/account.html").is_file()
     script=temp/"bfit-native-service-source/technical/provider-sandbox/check-deno-edge-service.fixture.mjs"
     env={k:os.environ[k] for k in ("CI","RUNNER_TEMP","DENO_DIR","BFIT_CUSTOMER_SUBSET_SQL","BFIT_SERVER_NATIVE_REVIEW","BFIT_CUSTOMER_SUBSET_SOURCE")}
     env.update(NO_COLOR="1",TZ="UTC")
@@ -1324,7 +1330,7 @@ def qualify_connected_initial_readback(db,p,initial,sid):
             raise AssertionError(("Mixed initial Deno",result.returncode,lines[:4]))
         assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout
         assert b"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;" in result.stdout
-        print("BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS; Chromium persistent pending intent, exact independent restricted receipt and head; disposable only")
+        print("BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS; actual account button, Chromium persistent pending intent, exact independent restricted receipt and head; disposable only")
         assert one(db,"SELECT revision=1 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(p["digest"],account))
         print("BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS; exact authenticated readback through disposable restricted TLS readers; initial head unchanged")
     finally:
