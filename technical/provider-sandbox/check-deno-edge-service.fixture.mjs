@@ -183,7 +183,7 @@ const ownScope=()=>scopeRequest(createCustomerRuntime({...runtimeOptions,allowRe
 const bridge=browserLive?Deno.serve({hostname:"127.0.0.1",port:0,onListen:()=>{}},async req=>{
  const u=new URL(req.url);
  if(u.search||u.hostname!=="127.0.0.1")return new Response(null,{status:404});
- if(req.method==="GET"&&packet.mixedInitialOnly!==true&&(populated||u.pathname.startsWith("/technical/")||u.pathname==="/bfit/app/app/account.html")){
+ if(req.method==="GET"&&(populated||u.pathname.startsWith("/technical/")||u.pathname==="/bfit/app/app/account.html")){
   if(!["/bfit/app/app/account.html","/technical/ux-launch-audit/connected-account-entry.mjs",
      "/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs"].includes(u.pathname))return new Response(null,{status:404});
   return new Response(readFileSync(join(root,"bfit-private-connected/private-overlay",u.pathname.slice(1))),
