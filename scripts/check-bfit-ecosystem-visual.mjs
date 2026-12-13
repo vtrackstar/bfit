@@ -35,6 +35,13 @@ try{for(const s of surfaces){
  });
  report.push({surface:s.name,width,...row});
  if(s.resource){assert.equal(row.theme,s.surface,s.name+' theme');assert.equal(row.body.bg,roles[s.surface].bg,s.name+' body background');}
+ if(s.name==='candidate app'){
+  assert.equal(row.body.bg,roles.dark.bg,'candidate app background');
+  assert.equal(row.heading.ink,roles.dark.heading,'candidate app heading');
+  assert.equal(await p.locator('.home-cards section').first().evaluate(e=>getComputedStyle(e).borderTopLeftRadius),'12px');
+  assert.equal(await p.locator('.home-cards .action').first().evaluate(e=>getComputedStyle(e).borderTopLeftRadius),'10px');
+  assert(await p.locator('.home-cards .action').first().evaluate(e=>e.getBoundingClientRect().height>=44),'candidate primary touch target');
+ }
  // Existing guide-specific layout and storefront variants are recorded rather than blanket restyled.
  console.log('BFIT_ECOSYSTEM_VISUAL '+JSON.stringify({surface:s.name,width,...row}));
  }
