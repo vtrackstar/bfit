@@ -110,3 +110,37 @@ console.log("PORTABLE_DENO_QA_PASS; no_runtime_permissions=true; exact_bytes=tru
  check(json(await late(jobId))===json(held)&&transitions===1);
  console.log("BFIT_INDEPENDENT_WORKER_LIFECYCLE_PASS; simulated idempotent provider, one durable transition, changed job held, completed peer avoids duplicate request; no real provider or erasure");
 }
+
+// Pure reconciliation conflict freshness. Fictional structural rows only;
+// no native semantic acceptance, storage, account connection or mutation.
+{
+ const {reviewMixedReconciliation}=await import("./customer-mixed-reconciliation-review.mjs");
+ const key="bfit-nutrition-v1:"+subject;
+ const food=JSON.stringify({schema:1,owner:subject,revision:0,nutrition:{schema:1,owner:subject},habits:{}});
+ const snap=async (value,revision)=>{
+  const raw=json([["bfit-first-pushup-v1",json({fixture:value})],[key,food]]);
+  return {subject,revision,raw,digest:await sha(raw)};
+ };
+ const [base,local,remote]=await Promise.all([snap("baseline",1),snap("first",2),snap("second",2)]);
+ const binding={subject,account,controlRevision:1,sessionEpoch:1,consentGeneration:1};
+ const context={...binding,fictional:true,accountFenced:false,deletionPending:false,syncState:"not-paused"};
+ const receipt={subject,account,baseRevision:1,baseDigest:base.digest};
+ const consent={...binding,baseDigest:base.digest,localDigest:local.digest,remoteDigest:remote.digest,explicitTraining:true,explicitNutrition:true};
+ let semanticCalls=0;
+ const denySemantic=async()=>{semanticCalls++;return false;};
+ const args={context,base,local,remote,receipt,consent,reviewBranch:denySemantic,reviewCandidate:denySemantic,readCurrentContext:async()=>context,readCurrentLocal:async()=>local,readCurrentRemote:async()=>remote};
+ const hold={status:"review-required",uploadAuthorized:false,applyAuthorized:false,restoreAuthorized:false,releaseAdmission:false};
+ const stable=await reviewMixedReconciliation(args);
+ check(json(stable)===json({...hold,conflictCount:1}));
+ for(const bad of [{readCurrentLocal:async()=>base},{readCurrentRemote:async()=>base},{readCurrentContext:async()=>({...context,sessionEpoch:2})},{readCurrentRemote:async()=>({...remote,digest:"0".repeat(64)})}]){
+  check(json(await reviewMixedReconciliation({...args,...bad}))===json(hold));
+ }
+ let reads=0;
+ check(json(await reviewMixedReconciliation({...args,readCurrentContext:async()=>++reads===1?context:{...context,deletionPending:true}}))===json(hold));
+ // A stale local observation may not turn into an exact one while the
+ // independently observed remote branch is still being read.
+ const captured=structuredClone(base);
+ const stale=await reviewMixedReconciliation({...args,readCurrentLocal:async()=>captured,readCurrentRemote:async()=>{await new Promise(resolve=>setTimeout(resolve,0));Object.assign(captured,local);return remote;}});
+ check(json(stale)===json(hold));check(semanticCalls===0);
+ console.log("BFIT_MIXED_CONFLICT_FRESHNESS_PASS; stable conflict count; stale context or branch held; no apply or semantic claim");
+}
