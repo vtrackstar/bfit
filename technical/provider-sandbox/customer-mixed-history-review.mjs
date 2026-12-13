@@ -84,3 +84,41 @@ export async function reviewRecurringMixedHistory({subject,packet,trustedRevisio
   return {status:"mixed-recurring-history-integrity-verified",revision:trustedRevision,digest:trustedDigest,recordCount:rows.size,semanticVerified:false,restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
  }catch{return hold;}
 }
+
+// Restricted reader boundary for revision-one recovery. The trusted
+// transaction adapter supplies the authenticated subject/account and fixed
+// SQL readers; these inputs are not an authentication mechanism. Nothing
+// here grants a role, publishes a route, applies rows or authorizes writes.
+function initialIntent(intent,account){
+ fields(intent,["operation","account","request","sourceDigest","nextDigest"]);
+ need(uid(account)&&intent.account===account&&intent.operation==="mixed-initial-receipt"&&uid(intent.request)&&digest(intent.sourceDigest)&&digest(intent.nextDigest));
+ return structuredClone(intent);
+}
+const recoveryHold=()=>({status:"review-required",releaseAdmission:false});
+export function bindMixedInitialReceipt({account,intent,receipt}={}){
+ try{
+  const i=initialIntent(intent,account);
+  fields(receipt,["status","revision","digest","releaseAdmission"]);
+  need(receipt.status==="receipt-verified"&&receipt.revision===1&&receipt.digest===i.nextDigest&&receipt.releaseAdmission===false);
+  // The receipt reader must have used the exact request and source digest.
+  // Do not use this helper with a native receipt or an untrusted HTTP body.
+  return {status:"receipt-verified",operation:i.operation,account:i.account,request:i.request,sourceDigest:i.sourceDigest,revision:1,digest:i.nextDigest,releaseAdmission:false};
+ }catch{return recoveryHold();}
+}
+export async function reviewMixedInitialReadback({subject,account,intent,readHead,readSnapshot}={}){
+ try{
+  need(uid(subject)&&uid(account)&&subject!==account&&typeof readHead==="function"&&typeof readSnapshot==="function");
+  const i=initialIntent(intent,account);
+  const valid=h=>{
+   fields(h,["status","revision","generation","digest","releaseAdmission"]);
+   need(h.status==="head-verified"&&h.revision===1&&h.generation===0&&h.digest===i.nextDigest&&h.releaseAdmission===false);
+  };
+  const first=structuredClone(await readHead(account));valid(first);
+  const packet=await readSnapshot(account,first.revision,first.digest);
+  need(packet&&enc.encode(JSON.stringify(packet)).length<=10485760);
+  const proof=await reviewInitialMixedHistory({subject,packet,trustedDigest:first.digest,trustedSourceDigest:i.sourceDigest,trustedRequest:i.request});
+  need(proof.status==="mixed-initial-history-integrity-verified"&&proof.revision===1&&proof.digest===i.nextDigest&&proof.releaseAdmission===false);
+  const after=await readHead(account);valid(after);
+  return {subject,account,operation:i.operation,request:i.request,sourceDigest:i.sourceDigest,revision:1,digest:first.digest};
+ }catch{return recoveryHold();}
+}
