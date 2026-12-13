@@ -54,6 +54,6 @@ async function perform(payload){
  pending=payload;busy=true;status('Saving…');render();
  try{const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const data=await r.json();view=data.view;pending=null;mark='';status(data.receipt.retry?'Already saved.':'Saved.');}
  catch{status('Save not confirmed. Retry the same action; do not enter it again.',true);}
- finally{busy=false;render();}
+ finally{busy=false;render();if(pending)$('retry').focus();else {const target=$('turn').querySelector('input:not(:disabled),button.primary:not(:disabled)');target?.focus();}}
 }
 $('retry').addEventListener('click',()=>{if(pending)perform(pending);});$('refresh').addEventListener('click',refresh);refresh();
