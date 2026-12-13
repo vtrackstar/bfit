@@ -14,7 +14,9 @@ import {stationPracticeResponse} from './station-practice-response.mjs';
 import {practiceFlow} from './practice-flow-preview.mjs';
 import {teamPracticeOverview} from './team-practice-overview.mjs';
 import {teamDemoFixture} from './team-demo-fixture.mjs';
-const deps={practiceFlow,teamPracticeOverview,practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,recordAndNext,stationPracticeResponse};
+import {practiceReviewDraft} from './practice-review-draft.mjs';
+import {practiceReport} from './practice-report-preview.mjs';
+const deps={practiceReviewDraft,practiceReport,practiceFlow,teamPracticeOverview,practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,recordAndNext,stationPracticeResponse};
 const tenant='fixture-org',session='fixture-session',date='2027-02-01',actor='fixture-station',field='fixture-field',queue='fixture-queue';
 const athletes=['fixture-athlete-1','fixture-athlete-2','fixture-athlete-3'];
 const slots=athletes.map((athlete,i)=>({id:'fixture-slot-'+(i+1),athlete,assignment:'fixture-plan-'+(i+1),block:'fixture-jump',attempt:1,event:'fixture-lj',kind:'jump',metric:'distance',unit:'m',implement:null,drill:'Standing broad jump',protocol:'fixture-tape'}));
@@ -32,8 +34,10 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false}){
  const {tenant,session,actor,field,queue,slots,definition,head,station,team}=teamMode?teamDemoFixture:solo;
  const headHtml=teamMode?readFileSync(new URL('./team-demo.html',import.meta.url)):null;
  const headScript=teamMode?readFileSync(new URL('./team-demo-client.mjs',import.meta.url)):null;
+ const reviewHtml=teamMode?readFileSync(new URL('./team-review.html',import.meta.url)):null;
+ const reviewScript=teamMode?readFileSync(new URL('./team-review-client.mjs',import.meta.url)):null;
  const store=openLivePracticeStore(path,deps);
- try{if(!resume)store.seed(definition,[head,station],team);store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
+ try{if(!resume){store.seed(definition,[head,station],team);if(teamMode)store.setExportGrant(tenant,session,head.actor,{tenant,session,actor:head.actor,active:true,from:definition.date,through:null,athletes:definition.athletes,streams:definition.streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true});}store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
  const get=()=>store.stationSnapshot(tenant,session,actor);
  const headView=()=>store.teamOverview(tenant,session,head.actor);
  function action(x){
@@ -63,10 +67,13 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false}){
    if(req.method==='GET'&&req.url==='/')return respond(res,200,teamMode?headHtml:html,'text/html; charset=utf-8');
    if(teamMode&&req.method==='GET'&&req.url==='/station')return respond(res,200,html.toString('utf8').replace('Standing broad jump','Shot put').replace('<main>','<nav><a href="/">Head coach overview</a></nav><main>'),'text/html; charset=utf-8');
    if(teamMode&&req.method==='GET'&&req.url==='/team-demo-client.mjs')return respond(res,200,headScript,'text/javascript; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&req.url==='/review')return respond(res,200,reviewHtml,'text/html; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&req.url==='/team-review-client.mjs')return respond(res,200,reviewScript,'text/javascript; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&req.url==='/api/review')return respond(res,200,store.reviewPreview(tenant,session,head.actor));
    if(teamMode&&req.method==='GET'&&req.url==='/api/head')return respond(res,200,headView());
    if(req.method==='GET'&&req.url==='/station-demo-client.mjs')return respond(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&req.url==='/api/state')return respond(res,200,get());
-   if(req.method!=='POST'||!(req.url==='/api/action'||teamMode&&req.url==='/api/phase'))return respond(res,404,{error:'Not found'});
+   if(req.method!=='POST'||!(req.url==='/api/action'||teamMode&&['/api/phase','/api/review-edit','/api/review-seal','/api/report'].includes(req.url)))return respond(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return respond(res,403,{error:'Same-origin JSON required'});
    const chunks=[];let size=0;
    for await(const chunk of req){size+=chunk.length;if(size>8192){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
@@ -75,6 +82,16 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false}){
     if(!exact(x,['id','base','group','block','action'])||!id(x.id)||!rev(x.base))deny();
     const receipt=store.submitPhase(tenant,session,head.actor,x);
     return respond(res,200,{receipt:{retry:receipt.retry},view:headView()});
+   }
+   if(req.url==='/api/review-edit'){
+    const receipt=store.reviewCorrect(tenant,session,head.actor,x);return respond(res,200,{receipt,view:store.reviewPreview(tenant,session,head.actor)});
+   }
+   if(req.url==='/api/review-seal'){
+    const receipt=store.sealReview(tenant,session,head.actor,x);return respond(res,200,{receipt,view:store.reviewPreview(tenant,session,head.actor)});
+   }
+   if(req.url==='/api/report'){
+    const r=store.reviewedReport(tenant,session,head.actor,x);
+    return respond(res,200,r);
    }
    const receipt=action(x);
    return respond(res,200,{receipt,view:get()});

@@ -25,6 +25,7 @@ function render(){
  if(sp.current)control(shared,(sp.state==='active'?'Finish ':'Start ')+sp.current.label,()=>phase('shared',sp.current.id,sp.state==='active'?'finish':'start'),!sp.groupsReady);
  else add(shared,'p','Shared activities complete.');
  for(const b of view.shared.blocks)coverage(shared,b);
+ $('review-link').hidden=!view.ended;
  $('review').textContent=(view.ended?'Practice phases finished. ':'Practice in progress. ')+unresolved+' unresolved individual records · '+unmatched+' unmatched captures · '+unconfigured+' phases without individual tracking. Review before publishing history.';
 }
 async function refresh(){if(busy)return;busy=true;render();try{const r=await fetch('/api/head');if(!r.ok)throw Error();view=await r.json();status(pending?'Refreshed. Retry same action to confirm.':'Practice up to date.');}catch{status('Unable to refresh practice.',true);}finally{busy=false;render();}}
