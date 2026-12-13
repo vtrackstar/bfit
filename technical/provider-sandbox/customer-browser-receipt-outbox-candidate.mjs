@@ -340,11 +340,11 @@ export async function readCurrentCustomerTraining({scope,explicit,fetcher=global
 
 // Pull one independently replayed entry. Never store a grant, replace the
 // account bundle wholesale, or choose between divergent offline edits.
-export async function previewDevicePull({scope,beforeDigest,explicitNutrition,key,explicitTraining,fetcher=globalThis.fetch}){
+export async function previewDevicePull({scope,beforeDigest,explicitNutrition,keepBoth=false,key,explicitTraining,fetcher=globalThis.fetch}){
  const workout=key!==undefined;
  if(workout?explicitTraining!==true||!["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(key):explicitNutrition!==true)return null;
  if(!hash(beforeDigest)||!same(scope,await readCustomerReceiptScope({fetcher})))return null;
- const payload=workout?{operation:"mixed-workout-pull",account:scope.account,beforeDigest,key,explicitTraining}:{operation:"mixed-diary-pull",account:scope.account,beforeDigest,explicitNutrition};
+ const payload=workout?{operation:"mixed-workout-pull",account:scope.account,beforeDigest,key,explicitTraining}:{operation:"mixed-diary-pull",account:scope.account,beforeDigest,explicitNutrition,...keepBoth?{keepBoth:true}:{}};
  const grant=await requestPrivateReply(fetcher,"/bfit/api/customer-service",{operation:"confirm-training",payload});
  if(!exact(grant,["status","revision","digest","afterDigest","identityRevision","consentRevision","epoch","confirmation","releaseAdmission"])||
     grant.status!==(workout?"workout-pull-ready":"diary-pull-ready")||grant.releaseAdmission!==false||!hash(grant.confirmation)||!hash(grant.digest)||

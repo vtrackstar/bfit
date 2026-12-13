@@ -62,6 +62,10 @@ permissions:
   contents: read
 jobs:
   actual-single-program:
+    strategy:
+      fail-fast: false
+      matrix:
+        history: [standard, keep-both]
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -75,6 +79,7 @@ jobs:
         options: --health-cmd "pg_isready -U bfit_fixture -d bfit_synthetic" --health-interval 5s --health-timeout 5s --health-retries 10
     timeout-minutes: 15
     env:
+      BFIT_DIARY_HISTORY: ${{ matrix.history }}
       BFIT_SERVER_NATIVE_REVIEW: '1'
       BFIT_CUSTOMER_SUBSET_SOURCE: '1'
       BFIT_CUSTOMER_SUBSET_SQL: '1'
@@ -148,10 +153,12 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
       - run: npx --no-install playwright install --with-deps chromium
       - name: Qualify persistent private browser receipt recovery
+        if: matrix.history == 'standard'
         run: node technical/provider-sandbox/check-customer-browser-receipt-outbox.fixture.mjs
       - name: Qualify actual fresh single-program source with private native validator
         run: node technical/native-reliability/check-current-native-runtime.mjs
       - name: Qualify rollback-only mixed SQL and independent diary conflict
+        if: matrix.history == 'standard'
         run: python3 -m technical.backend.check_current_mixed_initial_sql check
       - name: Qualify simultaneous native diary candidates in disposable PostgreSQL
         run: python3 -m technical.backend.check_current_mixed_initial_sql concurrent-diary

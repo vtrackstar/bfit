@@ -141,9 +141,11 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     // replay on the account-mapped copy (not a local ownership change).
     await diary.locator("#mode").selectOption("search");await diary.locator("#query").fill("banana");
     await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+    if(process.env.BFIT_DIARY_HISTORY==="keep-both")await c.setOffline(true);
     await diary.locator("#food-unit").selectOption("g");await diary.locator("#food-amount").fill("150");await diary.locator("#save-entry").click();
     await poll(async()=>{const q=await getSnapshot(p);const v=JSON.parse(q.rows.find(([k])=>k===foodRow[0])[1]);return v.nutrition.diary.entries.length===bundle.nutrition.diary.entries.length+1;},"second food entry persisted");
     const subsequent=await getSnapshot(p);
+    if(process.env.BFIT_DIARY_HISTORY==="keep-both")await c.setOffline(false);
     const nextFood=subsequent.rows.find(([k])=>k===foodRow[0]);
     const nextBundle=await validateNutrition(...nextFood);nextBundle.owner=sqlSubject;nextBundle.nutrition.owner=sqlSubject;
     const nextRaw=JSON.stringify([...native,[target[0],JSON.stringify(nextBundle)]].sort(([a],[b])=>a<b?-1:a>b?1:0));
@@ -299,6 +301,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
      const peerDiary=peer.frameLocator("#diary-frame");
      await peerDiary.locator("#mode").selectOption("search");await peerDiary.locator("#query").fill("banana");
      await peerDiary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+     if(process.env.BFIT_DIARY_HISTORY==="keep-both")await peerContext.setOffline(true);
      await peerDiary.locator("#food-unit").selectOption("g");await peerDiary.locator("#food-amount").fill("200");await peerDiary.locator("#save-entry").click();
      await peerDiary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
      const peerBefore=await getSnapshot(peer),peerFood=peerBefore.rows.find(([k])=>k.startsWith("bfit-nutrition-v1:"));
@@ -390,7 +393,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
       assert.deepEqual(both.nutrition.diary.entries,[...winnerBundle.nutrition.diary.entries,localEntry]);
       assert.equal(beforeRows.size,afterRows.size);assert([...beforeRows].every(([k,v])=>k===target[0]||afterRows.get(k)===v));
       assert.equal(candidate.baseDigest,destination.digest);assert.equal(digest(candidate.nextRaw),candidate.nextDigest);
-      rebaseCandidates.push({baseDigest:candidate.baseDigest,priorRaw:winnerRaw,nextRaw:candidate.nextRaw,nextDigest:candidate.nextDigest,sourceDigest});
+      rebaseCandidates.push({sourceRevision:source.revision,serverTime:additionClock,baseDigest:candidate.baseDigest,priorRaw:winnerRaw,nextRaw:candidate.nextRaw,nextDigest:candidate.nextDigest,sourceDigest});
      }
      assert.deepEqual(await getSnapshot(peer),peerBefore);assert.deepEqual(await getSnapshot(p),subsequent);
      await peerContext.setOffline(true);assert.deepEqual(await getSnapshot(peer),peerBefore);
@@ -398,6 +401,21 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
      await peerDiary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
      assert.deepEqual(await getSnapshot(peer),peerBefore);
      assert.deepEqual(await getSnapshot(p),subsequent);
+     if(process.env.BFIT_DIARY_HISTORY==="keep-both"){
+      // Preserve both original disks before the standard job's later edits.
+      const {renameSync}=await import("node:fs");
+      await peerContext.close();await c.close();
+      for(const [label,path,state] of [["primary",primaryProfile,subsequent],["peer",peerProfile,peerBefore]]){
+       const disk=process.env.RUNNER_TEMP+"/bfit-account-disk-"+label;
+       renameSync(path,disk);writeFileSync(disk+".sha256",digest(JSON.stringify(state)),{flag:"wx"});
+      }
+      writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({
+       ...prepared,serverTime:additionClock,reviewBinding:confirmed.binding,reviewSource:JSON.stringify({schema:1,revision:mixed.revision,quarantined:false,rows:mixed.rows.slice().sort(([a],[b])=>a<b?-1:a>b?1:0)}),sourceDigest:confirmed.binding.sourceDigest,
+       nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:confirmed.nextDigest,
+       increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest},peerDiary:peerDiaryEvidence,rebaseCandidates
+      }),{flag:"wx",mode:0o600});
+      continue;
+     }
      // Change only the peer through its normal native form while offline.
      // Rechecking the old branch must fail; both real guest records survive.
      await peerContext.setOffline(true);

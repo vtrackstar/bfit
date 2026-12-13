@@ -248,9 +248,10 @@ const runBrowser=async packet=>{
  await input.write(new TextEncoder().encode(JSON.stringify({...packet,origin:"http://127.0.0.1:"+bridge.addr.port,...packet.phase==="history"?{}:{scope:{subject:claims.sub,account},intent:packet.intent}})));
  await input.close();
  const result=await child.output();
- const marker=packet.combined?"BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_BROWSER_PASS;":packet.afterCatchup?"BFIT_ORIGINAL_DISK_CATCHUP_RESTART_PASS;":packet.diskReview&&packet.familyPull?"BFIT_ORIGINAL_DISK_FAMILY_CATCHUP_PASS;":packet.journal?"BFIT_JOURNAL_BROWSER_PASS;":packet.familyPull?"BFIT_PEER_FAMILY_APPLY_PASS;":packet.order?"BFIT_PEER_WORKOUT_APPLY_PASS;":packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
+ const marker=packet.keepBoth||packet.restartBoth?"BFIT_LOCAL_KEEP_PASS;":packet.combined?"BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_BROWSER_PASS;":packet.afterCatchup?"BFIT_ORIGINAL_DISK_CATCHUP_RESTART_PASS;":packet.diskReview&&packet.familyPull?"BFIT_ORIGINAL_DISK_FAMILY_CATCHUP_PASS;":packet.journal?"BFIT_JOURNAL_BROWSER_PASS;":packet.familyPull?"BFIT_PEER_FAMILY_APPLY_PASS;":packet.order?"BFIT_PEER_WORKOUT_APPLY_PASS;":packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
  if(!result.success){
   const log=new TextDecoder().decode(result.stderr);
+  for(const [,line] of log.matchAll(/check-customer-browser-live-recovery[.]fixture[.]mjs:(\d+):/g))console.error("browser-line="+line);
   for(const match of log.matchAll(/browser-nav-hold=(more|account-link|account-url|native-readback):(timeout|assertion|other)/g)){
    console.error("fixture-nav-hold="+match[1]+":"+match[2]);
   }
@@ -262,7 +263,7 @@ const runBrowser=async packet=>{
  assert(new TextDecoder().decode(result.stdout).includes(marker));
  if(packet.journal){for(const marker of packet.journal==="conflict"?["BFIT_JOURNAL_CONFLICT_REVIEW_PASS;"]:packet.journal==="win5"?["BFIT_JOURNAL_NAVIGATION_PASS;"]:packet.journal==="win6"?["BFIT_JOURNAL_SESSION_LIFECYCLE_PASS;","BFIT_JOURNAL_EXPORT_BROWSER_PASS;"]:[]){assert(new TextDecoder().decode(result.stdout).includes(marker));console.log(marker);}}
  if(packet.order){assert(new TextDecoder().decode(result.stdout).includes("BFIT_PEER_DIARY_APPLY_PASS;"));console.log("BFIT_PEER_DIARY_APPLY_PASS;");}
- if(packet.diskReview&&!packet.journal&&!packet.familyPull&&!packet.afterCatchup){assert(new TextDecoder().decode(result.stdout).includes("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;"));console.log("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;");}
+ if(packet.diskReview&&!packet.keepBoth&&!packet.restartBoth&&!packet.reconcileWrite&&!packet.journal&&!packet.familyPull&&!packet.afterCatchup){assert(new TextDecoder().decode(result.stdout).includes("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;"));console.log("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;");}
  console.log(marker);
 };
 // The isolated mixed link uses only the exact output of the sealed
@@ -354,7 +355,7 @@ if(packet.mixedInitialOnly===true){
   return reply;
  };
  try{
-  await runBrowser({phase:"mixed-readback",intent:i,receipt:expected,device:follow?.label??"device"});
+  await runBrowser({phase:"mixed-readback",intent:i,receipt:expected,device:follow?.label??"device",diskReview:packet.reconcile===true,reconcileWrite:packet.reconcile===true});
   assert.equal(bridgeCalls,5);
   assert.equal((await send(committed)).status,409);
   assert.equal(lanes.filter(l=>l==="writer").length,1);
@@ -366,6 +367,75 @@ if(packet.mixedInitialOnly===true){
   assert.deepEqual(await read({...i,operation:headOperation,nextDigest:"0".repeat(64)}),[409,hold]);
   assert.deepEqual(await read({...i,operation:headOperation,sourceDigest:"0".repeat(64)}),[409,hold]);
   assert(lanes.slice(afterWrite).includes("receipt")&&lanes.slice(afterWrite).includes("history")&&!lanes.slice(afterWrite).includes("writer"));
+  if(packet.reconcile){
+   assert.equal(revision,3);
+   const {reviewKeepBothDevice}=await import("./customer-mixed-reconciliation-review.mjs");
+   const {emptyBundle}=await import(guest("nutrition-local-adapter.mjs"));
+   const now=Math.floor(Date.now()/1000),peer={...claims,session_id:packet.otherSession,iat:now-1,exp:now+240};
+   assert(peer.session_id&&peer.session_id!==claims.session_id);
+   const auth="Bearer "+enc({alg:"ES256"})+"."+enc(peer)+".fictional";
+   const flow=await flows.begin({explicit:true,kind:"established-sign-in"}),code=crypto.randomUUID();
+   const login=await createSignin(flow,code,auth)({code,flowRef:flow.state,browserProof:flow.cookie.split(";")[0].split("=")[1]});
+   const peerCookie=login.cookie.split(";")[0];
+   assert.notEqual(await sha(peerCookie.split("=")[1]),ref);
+   let hashes;
+   const devices=[follow.label,follow.label==="primary"?"peer":"primary"];
+   for(const device of devices){
+    const own=device===follow.label,sessionCookie=own?"__Host-bfit-customer="+cookie:peerCookie;
+    const reader=createCustomerRuntime({...options,allowTrainingWrites:false,allowTrainingConfirmation:true,allowDiaryPull:true,
+     ...own?{}:{fetcher:async(url,opts)=>{
+      assert.equal(url,claims.iss+"/user");assert.equal(opts.headers.authorization,auth);
+      return Response.json({id:claims.sub,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"});
+     }},
+     readMixedOrigin:async r=>r.subject===claims.sub&&r.session===(own?claims:peer).session_id&&r.account===account?packet.initialIntent:null,
+     replayDiaryPull:async({subject,chain,beforeDigest,prior,next})=>{
+      const key="bfit-nutrition-v1:"+subject;
+      if(chain){
+       assert.equal(await sha(JSON.stringify(base.rows.map(([k,v])=>[k,k===key?chain[2]:v]))),i.nextDigest);
+       hashes=(await Promise.all(strict(chain[2]).nutrition.diary.entries.map(e=>sha(JSON.stringify(e))))).sort();
+       return reviewKeepBothDevice({subject,chain,beforeDigest,emptyBundle,transition});
+      }
+      const before=validateNutritionRow(key,prior),entry=validateNutritionRow(key,next).nutrition.diary.entries.at(-1);
+      return JSON.stringify(transition(before,subject,before.revision,{type:"diary",action:{type:"add",entry}}))===next?entry:null;
+     }});
+    const post=body=>reader(new Request(origin+"/bfit/api/customer-service",{method:"POST",body,
+     headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie:sessionCookie}}));
+    bridgeScope=()=>scopeRequest(reader,sessionCookie);
+    const prefix=!own&&device==="primary";
+    let remaining=device==="primary"?1:2,previous;
+    const issuePull=beforeDigest=>({operation:"confirm-training",payload:{operation:"mixed-diary-pull",account,beforeDigest,explicitNutrition:true,...prefix&&remaining?{}:{keepBoth:true}}});
+    const allowed=req=>/^[a-f0-9]{64}$/.test(req.payload.beforeDigest)&&(!previous||req.payload.beforeDigest===previous)&&JSON.stringify(req)===JSON.stringify(issuePull(req.payload.beforeDigest));
+    assert.equal((await post(JSON.stringify(issuePull("0".repeat(64))))).status,409);
+    const start=bridgeCalls,count=2*remaining+1;
+    bridgeExpected=allowed;
+    bridgeForward=async body=>{
+     bridgeExpected=null;
+     const reply=await post(body),req=strict(body);
+     console.error("mixed-stage="+(100+bridgeCalls));
+     if(!remaining){assert.equal(reply.status,409);return reply;}
+     assert.equal(reply.status,200);
+     const result=await reply.clone().json();
+     assert.equal(result.revision,3);assert.equal(result.digest,i.nextDigest);
+     if(req.operation==="confirm-training"){
+      const {revision,digest,afterDigest,identityRevision,consentRevision,epoch,confirmation}=result;
+      bridgeExpected=JSON.stringify({...req.payload,revision,digest,afterDigest,identityRevision,consentRevision,epoch,confirmation});
+     }else{
+      assert.equal(result.status,"diary-entry-verified");assert.equal((await post(body)).status,409);
+      previous=result.afterDigest;remaining--;bridgeExpected=allowed;
+     }
+     return reply;
+    };
+    await runBrowser({phase:"mixed-readback",device,diskReview:true,keepBoth:true,prefix});
+    assert.equal(bridgeCalls-start,count);assert.equal(remaining,0);
+   }
+   assert(await vault.revoke(await sha(peerCookie.split("=")[1])));
+   assert.equal(hashes.length,3);
+   bridgeExpected=null;bridgeForward=null;bridgeScope=null;
+   for(const device of devices.reverse())await runBrowser({phase:"mixed-readback",device,diskReview:true,restartBoth:true,hashes});
+   assert(!lanes.slice(afterWrite).includes("writer"));
+   assert.deepEqual(await read({...i,operation:headOperation}),[200,{...expected,status:headStatus,subject:claims.sub}]);
+   console.log("BFIT_KEEP_BOTH_DISKS_PASS;");
+  }
   if(workout){
    {
    const {replayWorkspace}=await import(pathToFileURL(join(root,"bfit-verified-workspace","durable-workspace-replay.fixture.mjs")).href);

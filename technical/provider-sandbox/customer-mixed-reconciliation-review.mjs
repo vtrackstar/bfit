@@ -108,3 +108,24 @@ export async function reviewMixedDiaryRebase(args={}){
   return {status:"mixed-diary-rebase-reviewed",choice:decision.choice,baseDigest:base.digest,localDigest:local.digest,remoteDigest:remote.digest,candidateDigest,proposedRevision:remote.revision+1,retainedEntries:rebased.nutrition.diary.entries.length,...flags};
  }catch{return hold();}
 }
+
+// Two independent native adds after one initial entry. Reconstruct only
+// exact known branches and the intermediate local append. No writer here.
+export async function reviewKeepBothDevice({subject,chain,beforeDigest,emptyBundle,transition}){
+ if(!Array.isArray(chain)||chain.length!==3||!digest(beforeDigest))return null;
+ const entries=strict(chain[2]).nutrition.diary.entries;
+ if(entries.length!==3||new Set(entries.map(e=>e.id)).size!==3)return null;
+ function replay(order){
+  let bundle=emptyBundle(subject);
+  for(const i of order)bundle=transition(bundle,subject,bundle.revision,{type:"diary",action:{type:"add",entry:entries[i]}});
+  return JSON.stringify(bundle);
+ }
+ // Prove every remote byte, including metadata, from the native adapter.
+ for(let i=0;i<3;i++)if(replay([0,1,2].slice(0,i+1))!==chain[i])return null;
+ for(const order of [[0,1],[0,2],[1],[2],[1,0],[2,0]]){
+  const prior=replay(order);
+  if(await sha(prior)!==beforeDigest)continue;
+  return {prior,next:replay([...order,[0,1,2].find(i=>!order.includes(i))])};
+ }
+ return null;
+}

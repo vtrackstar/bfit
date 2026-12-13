@@ -1360,6 +1360,10 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
                 reviewBinding={k:p["reviewBinding"][k] for k in ("controlRevision","sessionEpoch","consentGeneration","sourceRevision")},initialIntent=dict(operation="mixed-initial-receipt",account=account,request=initial,sourceDigest=p["sourceDigest"],nextDigest=p["digest"]))
     if follow:
         packet.update(follow={k:follow[k] for k in ("sourceRevision","label")},diaryIntent=dict(operation="mixed-workout-receipt" if workout else "mixed-family-receipt" if family else "mixed-diary-receipt",account=account,request=str(uuid4()),baseRevision=base,baseDigest=follow["baseDigest"],sourceDigest=follow["sourceDigest"],nextDigest=follow["nextDigest"]))
+    if follow and follow.get("reconcile"):
+        packet["reconcile"]=True
+        packet["otherSession"]=str(uuid4())
+        db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(packet["otherSession"],SUBJECT))
     if follow and workout:
         packet["pullSession"]=str(uuid4())
         packet["primaryPullSession"]=str(uuid4())
@@ -1399,7 +1403,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         if result.returncode:
             import re
             lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
-            raise AssertionError(("Mixed browser Deno",follow["label"] if follow else "initial",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-9]+)",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved|pull|received|applied)",result.stderr),re.findall(rb"fixture-nav-hold=(more|account-link|account-url|native-readback):(timeout|assertion|other)",result.stderr),re.findall(rb"combined-browser-hold=([1-5]):([1-5][0-9]{2})",result.stderr)))
+            raise AssertionError(("Mixed browser Deno",follow["label"] if follow else "initial",result.returncode,lines[:4],re.findall(rb"browser-line=(\d+)",result.stderr)[:3],re.findall(rb"mixed-stage=([0-9]+)",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved|pull|received|applied)",result.stderr),re.findall(rb"fixture-nav-hold=(more|account-link|account-url|native-readback):(timeout|assertion|other)",result.stderr),re.findall(rb"combined-browser-hold=([1-5]):([1-5][0-9]{2})",result.stderr)))
         assert b"BFIT_FRESH_DEVICE_ADMISSION_PASS;" in result.stdout
         print("BFIT_FRESH_DEVICE_ADMISSION_PASS; independently derived account change from device submission",follow["label"] if follow else "initial")
         assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout
@@ -1447,6 +1451,9 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
                 assert one(db,"SELECT count(*)=3 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
                 print("BFIT_AUTHENTICATED_MIXED_FAMILY_PASS; new pistol program at revision four, existing workout and nutrition bytes preserved, independent receipt and history after lost response")
                 return
+            if follow.get("reconcile"):
+                assert b"BFIT_KEEP_BOTH_DISKS_PASS;" in result.stdout
+                print("BFIT_KEEP_BOTH_DISKS_PASS; original losing browser, both consents, interrupted revision three, receipt and independent history, both original disks reconciled without reorder or duplicate")
             assert b"BFIT_AUTHENTICATED_MIXED_DIARY_PASS;" in result.stdout
             assert one(db,"SELECT revision=3 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(follow["nextDigest"],account))
             assert one(db,"SELECT count(*)=2 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
@@ -1557,6 +1564,12 @@ def concurrent_diary(db):
         assert one(db,"SELECT revision=2 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(expected,account))
         assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
         print("BFIT_MIXED_DIARY_REBASE_SQL_APPEND_PASS; actual winning account head, newly reviewed losing native entry, both preserved, two session-scoped receipt/history reads, stale and replay held, rollback-only")
+        if os.environ.get("BFIT_DIARY_HISTORY")=="keep-both":
+            sid=str(uuid4())
+            db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(sid,SUBJECT))
+            qualify_connected_initial_readback(db,p,initial,sid,dict(rebase,label=("primary","peer")[loser],reconcile=True))
+            assert one(db,"SELECT count(*)=2 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
+            return
         # Revoke the losing synthetic session after its independent readback.
         # Keep the winning session and exact committed training state intact.
         revoked=sessions[loser]

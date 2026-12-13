@@ -11,7 +11,7 @@ assert(/^http:\/\/127\.0\.0\.1:[0-9]+$/.test(p.origin));
 assert(["write","recover","history","mixed-readback"].includes(p.phase));
 const diskReview=p.diskReview===true;
 if(diskReview)assert(p.phase==="mixed-readback"&&["primary","peer"].includes(p.device)&&
- (p.journal||(p.pull===true&&p.conflict===true)||(p.device==="peer"&&p.familyPull===true)));
+ (p.reconcileWrite||p.keepBoth||p.restartBoth||p.journal||(p.pull===true&&p.conflict===true)||(p.device==="peer"&&p.familyPull===true)));
 if(p.afterCatchup)assert(diskReview&&p.device==="peer"&&p.pull===true&&p.conflict===true);
 const profile=diskReview?join(process.env.RUNNER_TEMP,"bfit-account-disk-"+p.device):["history","mixed-readback"].includes(p.phase)?mkdtempSync(join(process.env.RUNNER_TEMP,"bfit-live-account-")):join(process.env.RUNNER_TEMP,"bfit-live-receipt-profile");
 let context,browser;
@@ -99,7 +99,7 @@ try{
   if(mixed){
   await page.goto(guestOrigin+guestPrefix+"app/index.html#today");
   const guestBefore=await readGuest();
-  if(diskReview)assert.equal(digest(JSON.stringify(guestBefore)),readFileSync(profile+(p.afterCatchup?".caught-up.sha256":".sha256"),"utf8"));
+  if(diskReview)assert.equal(digest(JSON.stringify(guestBefore)),readFileSync(profile+(p.restartBoth?".both.sha256":p.afterCatchup?".caught-up.sha256":".sha256"),"utf8"));
   if(p.afterCatchup)assert.equal(digest(new Map(guestBefore.rows).get(p.familyKey)),p.familyDigest);
   console.error("browser-stage=guest");
   // Distinguish menu readiness, navigation and native readback without
@@ -185,7 +185,7 @@ try{
    await page.reload();await open.click();await discard.waitFor();
    assert.deepEqual(await readQueue(),rejected);
    await discard.click();
-   await status.filter({hasText:"Journal version "+(v+1)+" for 2027-09-01."}).waitFor({timeout:60000});
+   await status.filter({hasText:"Journal version "+(v===5?6:8)+" for 2027-09-01."}).waitFor({timeout:60000});
    assert.equal(await readQueue(),null);
    assert.deepEqual(operations,["journal-read","journal-read","journal-read"]);
    await first.getByText(/completed .*60/).waitFor();
@@ -243,6 +243,52 @@ try{
    }
    assert.deepEqual(await readGuest(),guestBefore);
    console.log("BFIT_JOURNAL_BROWSER_PASS;");
+  }else if(p.keepBoth||p.restartBoth){
+   const [key]=guestBefore.rows.find(([k])=>k.startsWith("bfit-nutrition-v1:"));
+   const bundle=s=>JSON.parse(new Map(s.rows).get(key));
+   const entries=s=>bundle(s).nutrition.diary.entries;
+   let before=guestBefore;
+   const expectedOps=[];
+   if(!p.restartBoth){
+    assert.equal(entries(before).length,p.device==="peer"?1:2);
+    for(let remaining=3-entries(before).length;remaining>=0;remaining--){
+     const regular=p.prefix&&remaining>0;
+     console.error("browser-stage=pull");
+     await panel.getByRole("button",{name:regular?"Check for a food entry from another device":"Check for a missing entry after keeping both diaries",exact:true}).click();
+     expectedOps.push("confirm-training");
+     if(!remaining){
+      await panel.getByRole("status").filter({hasText:"No matching update could be verified."}).waitFor({timeout:30000});
+      break;
+     }
+     const add=panel.getByRole("button",{name:regular?"Add one food entry to this device":"Keep both and append one missing entry",exact:true});
+     await add.waitFor({timeout:30000});
+     assert.deepEqual(await readGuest(),before);assert.deepEqual(operations,expectedOps);
+     console.error("browser-stage=received");
+     await add.click();expectedOps.push("mixed-diary-pull");
+     await panel.getByRole("status").filter({hasText:"Food entry added to this device."}).waitFor({timeout:30000});
+     const local=await readGuest();
+     assert.equal(local.revision,before.revision+1);
+     const byKey=new Map(local.rows),old=new Map(before.rows);
+     for(const [k,v] of old)if(k!==key)assert.equal(byKey.get(k),v);
+     const inserted=local.rows.filter(([k])=>!old.has(k));
+     assert.equal(inserted.length,1);
+     const [[receiptKey,value]]=inserted;
+     assert(receiptKey.startsWith("bfit-fixture-receipt:"));
+     assert.deepEqual(JSON.parse(value),{id:receiptKey.slice("bfit-fixture-receipt:".length),action:"nutrition:diary",revision:local.revision});
+     assert.equal(bundle(local).owner,bundle(before).owner);
+     assert.equal(bundle(local).nutrition.owner,bundle(before).nutrition.owner);
+     assert.equal(entries(local).length,entries(before).length+1);
+     assert.deepEqual(entries(local).slice(0,-1),entries(before));
+     before=local;console.error("browser-stage=applied");
+     await panel.getByRole("button",{name:"Review device records"}).click();
+    }
+    writeFileSync(profile+".both.sha256",digest(JSON.stringify(before)),{flag:"wx"});
+   }
+   await context.setOffline(true);
+   assert.deepEqual(await readGuest(),before);assert.deepEqual(operations,expectedOps);
+   assert.equal(new Set(entries(before).map(e=>e.id)).size,3);
+   if(p.restartBoth)assert.deepEqual(entries(before).map(e=>digest(JSON.stringify(e))).sort(),p.hashes);
+   console.log("BFIT_LOCAL_KEEP_PASS;");
   }else if(p.familyPull){
    const choice=panel.getByLabel("Program to check on your account",{exact:false});
    await choice.selectOption(p.key);
@@ -355,6 +401,7 @@ try{
   await check.click();
   const save=panel.getByRole("button",{name:workout?"Save completed session":family?"Save new program":recurring?"Save food entry":"Save workouts and nutrition"});
   await save.waitFor();
+  if(p.reconcileWrite)assert((await panel.textContent()).includes("Keep both diaries’ entries? Add only the latest food entry to account revision 2."));
   console.error("browser-stage=rendered");
   const lookup=workout?"review-mixed-workout":family?"review-mixed-family":recurring?"review-mixed-diary":"review-mixed-initial";
   assert.deepEqual(operations,[lookup]);

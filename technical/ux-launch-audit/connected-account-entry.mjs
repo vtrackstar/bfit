@@ -73,7 +73,7 @@ async function reviewLocal(){
   if(first.raw!==second.raw)throw Error("device records changed");
   deviceReview=first;
   message.textContent="Device revision "+first.revision+" contains "+first.workouts+" workout record groups and "+first.nutrition+" nutrition record groups. No records have been sent.";
-  if(first.nutrition===1&&!first.other&&navigator.onLine){offerPull(first,ticket);
+  if(first.nutrition===1&&!first.other&&navigator.onLine){offerPull(first,ticket);offerPull(first,ticket,null,true);
    for(const [key] of JSON.parse(first.raw).rows){
     if(["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(key))offerPull(first,ticket,key);
    }
@@ -147,9 +147,9 @@ function offerFamilyPull(source,ticket){
   }finally{busy=false;buttons.forEach(b=>b.disabled=false);button.disabled=false;select.disabled=preview!==null;}
  };
 }
-function offerPull(source,ticket,program){
+function offerPull(source,ticket,program,keepBoth=false){
  const button=document.createElement("button");
- button.type="button";button.textContent=program?"Check for a session from another device · "+programs.get(program):"Check for a food entry from another device";
+ button.type="button";button.textContent=keepBoth?"Check for a missing entry after keeping both diaries":program?"Check for a session from another device · "+programs.get(program):"Check for a food entry from another device";
  results.append(button);
  const active=()=>ticket===generation&&deviceReview===source&&!document.hidden&&navigator.onLine;
  const fetcher=(...args)=>{if(!active())throw Error();return fetch(...args);};
@@ -184,13 +184,13 @@ function offerPull(source,ticket,program){
    };
    await stable();
    if(!preview){
-    const grant=await previewDevicePull({scope,beforeDigest,...program?{key,explicitTraining:true}:{explicitNutrition:true},fetcher});
+    const grant=await previewDevicePull({scope,beforeDigest,keepBoth,...program?{key,explicitTraining:true}:{explicitNutrition:true},fetcher});
     if(!grant)throw Error();
     await stable();
     preview={scope,grant};
     results.replaceChildren(button);
-    button.textContent=program?"Add one session to this device":"Add one food entry to this device";
-    message.textContent=program?"One completed session matches "+programs.get(program)+". Adding it keeps earlier sessions and saves a local copy that stays here after sign-out.":"The next food entry matches your diary history. Adding it saves a local copy that stays on this device after sign-out. Existing entries will be kept.";
+    button.textContent=keepBoth?"Keep both and append one missing entry":program?"Add one session to this device":"Add one food entry to this device";
+    message.textContent=keepBoth?"Your saved entries match the verified account history. Append one missing food entry at the end without changing your local order. It will stay here after sign-out.":program?"One completed session matches "+programs.get(program)+". Adding it keeps earlier sessions and saves a local copy that stays here after sign-out.":"The next food entry matches your diary history. Adding it saves a local copy that stays on this device after sign-out. Existing entries will be kept.";
     return;
    }
    if(!outbox.matchesScope(preview.scope)||preview.grant.beforeDigest!==beforeDigest)throw Error();
@@ -289,7 +289,7 @@ function offerSave(source,ticket){
     if(!review||!outbox.matchesScope(await readCustomerReceiptScope({fetcher})))throw Error();
     await readCurrent();
     prepared={scope,review};
-    message.textContent=workout.checked?"Add one completed strength session to account revision "+review.baseRevision+"? Previous sessions and food records will stay unchanged.":family.checked?"Add one new program to account revision "+review.baseRevision+"? All existing records will stay unchanged.":diary.checked?"Add the latest food entry to account revision "+review.baseRevision+"? All other records will stay unchanged.":"Your signed-in account matches the review for device revision "+source.revision+". Save both groups together? Your local copy will stay on this device.";
+    message.textContent=workout.checked?"Add one completed strength session to account revision "+review.baseRevision+"? Previous sessions and food records will stay unchanged.":family.checked?"Add one new program to account revision "+review.baseRevision+"? All existing records will stay unchanged.":diary.checked?"Keep both diaries’ entries? Add only the latest food entry to account revision "+review.baseRevision+". All existing records and their order will stay unchanged.":"Your signed-in account matches the review for device revision "+source.revision+". Save both groups together? Your local copy will stay on this device.";
     save.textContent=workout.checked?"Save completed session":family.checked?"Save new program":diary.checked?"Save food entry":"Save workouts and nutrition";
     return;
    }

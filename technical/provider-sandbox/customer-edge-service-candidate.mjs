@@ -156,7 +156,8 @@ export function createCustomerEdgeService({enabled=false,combinedExport=false,is
    }
    if(op==="mixed-diary-pull"||op==="mixed-workout-pull"){
     const workout=op==="mixed-workout-pull";
-    const consent=workout?{key:r.key,explicitTraining:true}:{explicitNutrition:true};
+    const keepBoth=!workout&&r.keepBoth===true;
+    const consent=workout?{key:r.key,explicitTraining:true}:keepBoth?{explicitNutrition:true,keepBoth:true}:{explicitNutrition:true};
     if(workout)need(["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(r.key));
     const keys=["operation","account","beforeDigest",...Object.keys(consent)];
     need(typeof (workout?replayWorkoutPull:replayDiaryPull)==="function"&&typeof readMixedOrigin==="function"&&allowMixedInitialRead===true&&
@@ -170,7 +171,13 @@ export function createCustomerEdgeService({enabled=false,combinedExport=false,is
     const fence=await control();
     if(!issuing){need(Object.entries(fence).every(([k,v])=>v===r[k]));await confirm();}
     const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account});
-    const delta=workout?await transactions.nextWorkoutEntry({claims:c,account,initial,key:r.key,beforeDigest:r.beforeDigest}):await transactions.nextDiaryEntry({claims:c,account,initial,beforeDigest:r.beforeDigest});
+    let delta=workout?await transactions.nextWorkoutEntry({claims:c,account,initial,key:r.key,beforeDigest:r.beforeDigest}):await transactions.nextDiaryEntry({claims:c,account,initial,beforeDigest:r.beforeDigest,keepBoth});
+    if(keepBoth){
+     need(delta.revision===3&&digest(delta.digest)&&delta.chain?.length===3);
+     const local=await replayDiaryPull({subject:c.sub,chain:delta.chain,beforeDigest:r.beforeDigest});
+     need(local&&typeof local.prior==="string"&&typeof local.next==="string");
+     delta={revision:delta.revision,digest:delta.digest,prior:local.prior,next:local.next,afterDigest:await sha(local.next)};
+    }
     need(digest(delta?.digest)&&digest(delta.afterDigest)&&uint(delta.revision)&&delta.revision>=2&&
      await sha(delta.prior)===r.beforeDigest&&await sha(delta.next)===delta.afterDigest);
     const entry=workout?await replayWorkoutPull({key:r.key,prior:delta.prior,next:delta.next}):await replayDiaryPull({subject:c.sub,prior:delta.prior,next:delta.next});

@@ -165,6 +165,10 @@ function nextDeviceEntry(c,workoutKey=null){
   need(proof.status==="mixed-recurring-readback-verified"&&proof.account===account&&proof.subject===claims.sub);
   const key=workoutKey??"bfit-nutrition-v1:"+claims.sub;
   let previous=new Map(packet.anchors.find(a=>a.revision===1).body.rows).get(key);
+  if(!workoutKey&&c.keepBoth===true){
+   need(packet.events.length===2&&packet.events.every(e=>e.body.domain==="customer-mixed-diary-addition-v1"&&e.body.key===key));
+   return {revision:h.revision,digest:h.digest,chain:[previous,...packet.events.map(e=>e.body.newRaw)]};
+  }
   for(const {body} of packet.events){
    if(workoutKey){
     if(body.key!==key)continue;
