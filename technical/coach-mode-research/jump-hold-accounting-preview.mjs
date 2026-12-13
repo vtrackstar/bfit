@@ -22,6 +22,7 @@ function jumpHoldPreview(input,attempt,projection){
   const active=Boolean(o&&["completed","partial"].includes(o.status));
   return {o,metric:n=>active?attempt.metricValue(o,n):null,rawMetric:n=>o?attempt.metricValue(o,n):null};
  };
+ const token=n=>n===null?"unknown":String(n).replace(".","p");
  const emit=(r,kind,basis,measure,amount,actualMetric,context)=>{
   if(amount!==null&&amount>0)rows.push({id:"fixture-jh-exp-"+(rows.length+1),...input.scope,plan:input.plan,revision:input.revision,session:r.session,line:r.line,bout:r.bout,date:r.date,measure,unit:projection.units[measure],amount,role:"develop",context,source:"planned",kind,basis,protocol:r.protocol,mapping:"fixture-jh-v1",actualMetric});
  };
@@ -39,7 +40,7 @@ function jumpHoldPreview(input,attempt,projection){
   jumps.push(item);
   if(j.contactConvention!=="unknown"){
    const k=JSON.stringify([j.contactConvention,j.kind,j.protocol,j.side,j.direction]);if(!contactBins.has(k))contactBins.set(k,[]);contactBins.get(k).push(item);
-   emit(j,j.kind,j.side,"plyometric_contacts",j.plannedContacts,"contacts","fixture-"+j.contactConvention);
+   emit(j,j.kind,j.side,"plyometric_contacts",j.plannedContacts,"contacts","fixture-"+j.contactConvention+"-"+j.direction);
   }
   if(j.markProtocol!==null){
    // Explicit protocol and observed approach required to pool marks. Wind comparability is not established.
@@ -63,7 +64,7 @@ function jumpHoldPreview(input,attempt,projection){
    const actual=x.metric("hold");if(!qty(actual,3600))return hold("invalid hold duration");
    if(p.o?.status==="skipped"&&x.o&&["completed","partial"].includes(x.o.status))return hold("parent-child status conflict");
    children.push({line:h.line,bout:h.bout,side:h.side,plannedSeconds:h.plannedSeconds,actualSeconds:actual,jointAngleDegrees:h.jointAngleDegrees,status:x.o?.status??"unlogged"});
-   emit(r,"isometric",h.side,"isometric_hold",h.plannedSeconds,"hold","fixture-"+g.mode+"-"+g.intensity.reference);
+   emit(r,"isometric",h.side,"isometric_hold",h.plannedSeconds,"hold","fixture-"+g.mode+"-"+g.intensity.reference+"-"+token(g.intensity.percent)+"-angle-"+token(h.jointAngleDegrees));
   }
   const actualKnown=known(children.map(h=>h.actualSeconds)),plannedKnown=known(children.map(h=>h.plannedSeconds));
   const actualMin=actualKnown===null?null:g.structure==="simultaneous"?Math.max(...children.map(h=>h.actualSeconds??0)):actualKnown;
@@ -115,6 +116,9 @@ function jumpHoldTests(attempt,projection){
  ["recorded set via existing projection",()=>{const x=run([],[p],[ho(p,p.parent,[["isometric_set",1,"sets"]])]);return x.projection.metrics.find(m=>m.measure==="isometric_sets").actualKnownSubtotal===1}],
  ["no force integral from percent",()=>run([],[p]).isometrics.forceTimeIntegral===null],
  ["70 percent MVC and perceived effort separate",()=>{const q=g(2,{intensity:{percent:70,reference:"perceived-effort"}});return run([],[p,q]).projection.metrics.filter(m=>m.measure==="isometric_hold").length===4}],
+ ["different percentages separated in workload projection",()=>{const q=g(2,{intensity:{percent:95,reference:"mvc"}});return run([],[p,q]).projection.metrics.filter(m=>m.measure==="isometric_hold").length===4}],
+ ["different joint angles separated in workload projection",()=>{const q=g(2);q.holds[0].jointAngleDegrees=45;return run([],[p,q]).projection.metrics.filter(m=>m.measure==="isometric_hold").length===3}],
+ ["different jump directions separated in workload projection",()=>run([a,j(2,{direction:"lateral"})]).projection.metrics.filter(m=>m.measure==="plyometric_contacts").length===2],
  ["unknown intensity reference retained",()=>run([],[{...p,intensity:{percent:70,reference:"unknown"}}]).holdGroups[0].intensity.reference==="unknown"],
  ["child cannot duplicate parent set",()=>run([],[p],[ho(p,p.holds[0],[["isometric_set",1,"sets"]])]).status==="HOLD"],
  ["duplicate jump identity held",()=>run([a,a]).status==="HOLD"],
