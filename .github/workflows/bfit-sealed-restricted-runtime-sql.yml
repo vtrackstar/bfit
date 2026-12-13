@@ -3,6 +3,7 @@ on:
   push:
     branches: [prep/disposable-trial-initialization-2026-12-13]
     paths:
+      - 'technical/provider-sandbox/check-connected-offline-host-browser.mjs'
       - 'technical/backend/check_sealed_restricted_runtime_sql.py'
       - 'technical/provider-sandbox/check-sealed-restricted-runtime-sql.mjs'
       - '.github/workflows/bfit-sealed-restricted-runtime-sql.yml'

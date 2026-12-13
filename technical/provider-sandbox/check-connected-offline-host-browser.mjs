@@ -105,7 +105,8 @@ const server=createServer({key:readFileSync(key),cert:readFileSync(cert)},async(
   interrupted++;res.writeHead(503,{"cache-control":"no-store"});return res.end();
  }
  const chunks=[];for await(const b of req)chunks.push(b);
- const request=new Request(origin+req.url,{method:req.method,headers:req.headers,...req.method==="POST"?{body:Buffer.concat(chunks)}:{}});
+ // A bodyless status/scope POST must stay bodyless. Buffer.alloc(0) creates a stream.
+ const request=new Request(origin+req.url,{method:req.method,headers:req.headers,...req.method==="POST"&&chunks.length?{body:Buffer.concat(chunks)}:{}});
  const body=sql&&req.url==="/bfit/api/customer-service"?await request.clone().json():null;
  let response=await worker.fetch(request,env);
  if(body&&response.status===200){
