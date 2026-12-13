@@ -17,9 +17,11 @@ function openLivePracticeStore(path,deps){
  CREATE TABLE IF NOT EXISTS team_review_edit(tenant TEXT, session TEXT, id TEXT, actor TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS team_review(tenant TEXT, session TEXT, id TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, snapshot TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,session), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS team_export_grant(tenant TEXT, session TEXT, actor TEXT, context TEXT NOT NULL, PRIMARY KEY(tenant,session,actor), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
- CREATE TABLE IF NOT EXISTS history_consent(tenant TEXT, session TEXT, athlete TEXT, active INTEGER NOT NULL, PRIMARY KEY(tenant,session,athlete), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
+ CREATE TABLE IF NOT EXISTS history_consent(tenant TEXT, session TEXT, athlete TEXT, active INTEGER NOT NULL, generation INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(tenant,session,athlete), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS history_offer(tenant TEXT, session TEXT, id TEXT, athlete TEXT NOT NULL, coach TEXT NOT NULL, body TEXT NOT NULL, snapshot TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_review(tenant,session));
  CREATE TABLE IF NOT EXISTS history_decision(tenant TEXT, session TEXT, offer TEXT, athlete TEXT NOT NULL, stream TEXT NOT NULL, slot TEXT NOT NULL, attempt TEXT NOT NULL, step TEXT NOT NULL, body TEXT NOT NULL, receipt TEXT NOT NULL, PRIMARY KEY(tenant,session,offer), UNIQUE(tenant,session,stream,slot), UNIQUE(tenant,attempt,step), FOREIGN KEY(tenant,session,offer) REFERENCES history_offer(tenant,session,id));`);
+ // Older disposable fixtures may have no consent generation; old offers fail closed.
+ if(!db.prepare('PRAGMA table_info(history_consent)').all().some(c=>c.name==='generation'))db.exec('ALTER TABLE history_consent ADD COLUMN generation INTEGER NOT NULL DEFAULT 1');
  function tx(fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}
  function review(session,revision,accepted,request,context){
   const r=deps.livePracticeSession({session,revision,accepted,request},context,deps);
@@ -215,11 +217,11 @@ function openLivePracticeStore(path,deps){
   if(![tenant,session,athlete].every(id)||typeof active!=="boolean")hold();
   tx(()=>{const s=db.prepare('SELECT active,definition,fingerprint FROM live_session WHERE tenant=? AND id=?').get(tenant,session);
    if(!s||s.active!==1||!loadTeam(tenant,session))hold();const d=JSON.parse(s.definition);if(digest(d)!==s.fingerprint||!d.athletes.includes(athlete))hold();
-   db.prepare('INSERT INTO history_consent VALUES(?,?,?,?) ON CONFLICT(tenant,session,athlete) DO UPDATE SET active=excluded.active').run(tenant,session,athlete,active?1:0);
+   db.prepare('INSERT INTO history_consent(tenant,session,athlete,active,generation) VALUES(?,?,?,?,1) ON CONFLICT(tenant,session,athlete) DO UPDATE SET active=excluded.active,generation=history_consent.generation+CASE WHEN history_consent.active<>excluded.active THEN 1 ELSE 0 END').run(tenant,session,athlete,active?1:0);
   });
  }
  function consent(tenant,session,athlete){
-  if(![tenant,session,athlete].every(id)||db.prepare('SELECT active FROM history_consent WHERE tenant=? AND session=? AND athlete=?').get(tenant,session,athlete)?.active!==1)hold();
+  if(![tenant,session,athlete].every(id))hold();const row=db.prepare('SELECT active,generation FROM history_consent WHERE tenant=? AND session=? AND athlete=?').get(tenant,session,athlete);if(!row||row.active!==1||!Number.isSafeInteger(row.generation)||row.generation<1)hold();return row.generation;
  }
  function consumed(tenant,session,selection,result){
   return db.prepare('SELECT offer FROM history_decision WHERE tenant=? AND (session=? AND stream=? AND slot=? OR attempt=? AND step=?)').get(tenant,session,selection.stream,selection.slot,result.attempt,result.step);
@@ -227,10 +229,10 @@ function openLivePracticeStore(path,deps){
  function historyOffer(tenant,session,actor,athlete,offer){
   if(!offer||Object.keys(offer).length!==2||!Object.hasOwn(offer,'selection')||!id(offer.id)||Buffer.byteLength(json(offer))>8192)hold();
   return tx(()=>{
-   consent(tenant,session,athlete);
+   const generation=consent(tenant,session,athlete);
    const {result,practiceRevision}=reconcileState(tenant,session,actor,athlete,offer.selection);
    if(!["candidate","matching-actual","conflicting-actual"].includes(result.state))hold();
-   const snap={practiceRevision,result},prior=db.prepare('SELECT * FROM history_offer WHERE tenant=? AND session=? AND id=?').get(tenant,session,offer.id);
+   const snap={practiceRevision,result,generation},prior=db.prepare('SELECT * FROM history_offer WHERE tenant=? AND session=? AND id=?').get(tenant,session,offer.id);
    if(prior){if(prior.coach!==actor||prior.athlete!==athlete||prior.body!==json(offer)||prior.snapshot!==json(snap)||prior.fingerprint!==digest(snap))hold();return {id:offer.id,retry:true,...snap};}
    if(consumed(tenant,session,offer.selection,result))hold();
    if(db.prepare('SELECT count(*) AS n FROM history_offer WHERE tenant=? AND session=?').get(tenant,session).n>=2000)hold();
@@ -239,16 +241,23 @@ function openLivePracticeStore(path,deps){
   });
  }
  function loadOffer(tenant,session,principal,offerId){
-  consent(tenant,session,principal);if(!id(offerId))hold();
+  const generation=consent(tenant,session,principal);if(!id(offerId))hold();
   const o=db.prepare('SELECT * FROM history_offer WHERE tenant=? AND session=? AND id=? AND athlete=?').get(tenant,session,offerId,principal);
   if(!o)hold();const offer=JSON.parse(o.body),snap=JSON.parse(o.snapshot);
-  if(offer.id!==offerId||digest(snap)!==o.fingerprint)hold();
+  if(offer.id!==offerId||digest(snap)!==o.fingerprint||snap.generation!==generation)hold();
   reviewState(tenant,session,o.coach);
   const {snapshot}=sealedSnapshot(tenant,session,o.coach),a=snapshot.draft.athletes.find(x=>x.athlete===principal),record=a?.records.find(r=>r.stream===offer.selection.stream&&r.id===offer.selection.slot);
   if(!record||snapshot.practiceRevision!==snap.practiceRevision)hold();
   const canonical=deps.inspectCanonicalActuals(db,tenant,record.assignment,principal,record.block,deps);
   if(canonical.publication.occurrence!==session||canonical.publication.date!==snapshot.draft.date||canonical.attempt!==snap.result.attempt)hold();
   return {o,offer,snap,record,canonical};
+ }
+ function athleteOfferIds(tenant,session,principal){
+  return tx(()=>{
+   const generation=consent(tenant,session,principal);
+   const rows=db.prepare('SELECT id,snapshot FROM history_offer WHERE tenant=? AND session=? AND athlete=? ORDER BY rowid DESC LIMIT 2000').all(tenant,session,principal);
+   return rows.filter(r=>JSON.parse(r.snapshot).generation===generation).flatMap(r=>{try{loadOffer(tenant,session,principal,r.id);return [r.id];}catch{return [];}});
+  });
  }
  function athleteOffer(tenant,session,principal,offerId){
   return tx(()=>{const {offer,snap,record,canonical}=loadOffer(tenant,session,principal,offerId);
@@ -359,6 +368,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};
