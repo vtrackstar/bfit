@@ -1,0 +1,34 @@
+name: BFit isolated beginner homepage readback
+on:
+  push:
+    branches: [audit/beginner-homepage-2026-12-13]
+    paths:
+      - '.github/workflows/bfit-beginner-home-review.yml'
+      - 'technical/combined-qualification/beginner-home-review.mjs'
+      - 'technical/combined-qualification/check-beginner-home-review.mjs'
+      - 'technical/combined-qualification/build-current-nutrition-app.mjs'
+permissions:
+  contents: read
+jobs:
+  read-only-home-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify exact public local beta bytes
+        run: |
+          node --check technical/combined-qualification/build-current-nutrition-app.mjs
+          node --check technical/combined-qualification/beginner-home-review.mjs
+          python3 technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
+      - name: Inspect actual homepage and review two-file overlay in isolated Chromium
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node technical/combined-qualification/check-beginner-home-review.mjs
