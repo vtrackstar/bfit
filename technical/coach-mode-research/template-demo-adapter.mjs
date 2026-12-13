@@ -17,7 +17,8 @@ function templateDemoRoutes(store,tenant,session,actor){
   for(const s of body.streams.filter(s=>s.kind==='field')){
    const athletes=members(s),counts=s.configuration.attemptCounts??s.configuration.protocols.map(()=>1);
    if(athletes.length*counts.reduce((n,v)=>n+v,0)>1000)throw Error('held');
-   const slots=s.configuration.protocols.flatMap((protocol,i)=>Array.from({length:counts[i]},(_,round)=>athletes.map(athlete=>({id:fresh(s.id,athlete,i,round+1,'slot'),athlete,assignment:fresh(s.id,athlete,i,'assignment'),block:fresh(s.id,i,'block'),attempt:round+1,...protocol}))).flat());
+   const order=s.configuration.protocolOrder??s.configuration.protocols.map((_,i)=>i);
+   const slots=order.flatMap(i=>{const protocol=s.configuration.protocols[i];return Array.from({length:counts[i]},(_,round)=>athletes.map(athlete=>({id:fresh(s.id,athlete,i,round+1,'slot'),athlete,assignment:fresh(s.id,athlete,i,'assignment'),block:fresh(s.id,i,'block'),attempt:round+1,...protocol}))).flat();});
    byField.set(s.id,slots);
   }
   const streams=body.streams.map(s=>{

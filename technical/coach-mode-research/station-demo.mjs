@@ -76,7 +76,10 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
     const generation=Object.hasOwn(x??{},'generation')?x.generation:null;if(generation!==null&&!rev(generation))deny();if(x&&Object.hasOwn(x,'generation')){x={...x};delete x.generation;}
     if(!id(x?.id))deny();
     if(x.kind==='record'){
-     if(!exact(x,['kind','id','slot','fieldBase','queueBase','state','value'])||!rev(x.fieldBase)||!rev(x.queueBase)||!slots.some(s=>s.id===x.slot)||!['valid','foul','pass','unmeasured'].includes(x.state)||!(x.state==='valid'?typeof x.value==='number'&&Number.isFinite(x.value)&&x.value>0:x.value===null))deny();
+     const planned=slots.find(s=>s.id===x.slot);
+     if(!exact(x,['kind','id','slot','fieldBase','queueBase','state','value'])||!rev(x.fieldBase)||!rev(x.queueBase)||!planned)deny();
+     const allowed=planned.metric==='completion'?['completed','pass']:planned.kind==='test'?['valid','pass','unmeasured']:['valid','foul','pass','unmeasured'];
+     if(!allowed.includes(x.state)||!(x.state==='valid'?typeof x.value==='number'&&Number.isFinite(x.value)&&(planned.metric==='count'?Number.isSafeInteger(x.value)&&x.value>=0:x.value>0):x.value===null))deny();
      return store.submitRecordAndNext(tenant,session,principal,{id:x.id,field,queue,fieldBase:x.fieldBase,queueBase:x.queueBase,result:{id:x.id+'-event',slot:x.slot,previous:null,state:x.state,value:x.value,source:'coach-reported',method:'manual',note:''}},null,generation);
     }
     const common=['kind','id','queueBase'];

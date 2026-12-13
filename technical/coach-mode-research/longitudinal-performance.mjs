@@ -12,7 +12,7 @@ function longitudinalPerformance(athlete,sources){
  for(const src of sources){
   for(const r of src.records){
    if(r.recordType==='field'){
-    if(r.state!=='valid'||!['distance','count','time'].includes(r.metric)||!Number.isFinite(r.value)||!r.protocol||!r.method||!r.source){excluded++;continue;}
+    if(r.state!=='valid'||!['distance','count','time'].includes(r.metric)||!Number.isFinite(r.value)||!r.protocol||!r.method||!r.source||r.method==='unknown'||r.source==='unknown'){excluded++;continue;}
     const key=['field',r.event,r.kind,r.drill,r.metric,r.unit,r.protocol,r.method,r.source,r.implement??null,r.approach??null,r.release??null];
     add(src,key,{type:'field',label:r.drill,unit:r.unit,event:r.event,metric:r.metric,protocol:r.protocol,method:r.method,source:r.source,implement:r.implement??null,approach:r.approach??null,release:r.release??null},r.value,r.metric==='time');
    }else if(r.recordType==='heat'){

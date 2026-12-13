@@ -57,5 +57,6 @@ jobs:
           node technical/coach-mode-research/capture-conflict-browser-qualification.mjs
           node technical/coach-mode-research/practice-template-browser-qualification.mjs
           node technical/coach-mode-research/template-live-browser-qualification.mjs
+          node technical/coach-mode-research/jump-technique-browser-qualification.mjs
           node technical/coach-mode-research/native-import-browser-qualification.mjs
           node technical/coach-mode-research/native-document-browser-qualification.mjs

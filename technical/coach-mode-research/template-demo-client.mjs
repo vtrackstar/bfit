@@ -33,26 +33,34 @@ function render(){
    add(details,'p','Activity name edits apply only to untracked phases in the new practice.');
    const stationDetails=add(s,'details','');add(stationDetails,'summary','Adjust timing and throwing stations');
    add(stationDetails,'p','Optional. Changes apply only to the new practice, never to previous measurements.');
-   const stationFields=[];
+   const stationFields=[],sequenceFields=[];
    for(const st of selected.body.streams){
     if(st.kind==='heat'){
      const original=st.configuration.checkpoints.map(c=>c.distance).join(', ');
      const input=field(stationDetails,'Timing checkpoints ('+st.configuration.unit+', comma separated)','timing-'+st.id,'text',original);
      stationFields.push(()=>{if(input.value.trim()===original)return null;const parts=input.value.split(',').map(v=>v.trim());if(parts.some(v=>!v||!/^\d+(\.\d+)?$/.test(v)))throw Error();const distances=parts.map(Number);if(JSON.stringify(distances)===JSON.stringify(st.configuration.checkpoints.map(c=>c.distance)))return null;return {stream:st.id,distances};});
     }
-    if(st.kind==='field')for(const [i,protocol] of st.configuration.protocols.entries()){
+    if(st.kind==='field'){
+     const use=check(stationDetails,'Use jump technique sequence instead of current field drills');
+     const short=field(stationDetails,'Short approach steps','short-'+st.id,'number','4'),takeoff=field(stationDetails,'Takeoff approach steps','takeoff-'+st.id,'number','8');
+     const counts=['Broad jump attempts','Short approach jump attempts','Takeoff-only attempts'].map((label,i)=>field(stationDetails,label,'jump-count-'+st.id+'-'+i,'number','3'));
+     for(const f of [short,takeoff,...counts]){f.min='1';f.max='100';f.step='1';f.disabled=true;}
+     use.onchange=()=>{for(const f of [short,takeoff,...counts])f.disabled=!use.checked||busy||!!pending;for(const f of stationDetails.querySelectorAll('[id^="mass-'+st.id+'-"],[id^="attempts-'+st.id+'-"]'))f.disabled=use.checked||busy||!!pending;};
+     sequenceFields.push(()=>{if(!use.checked)return null;const values=[short,takeoff,...counts].map(f=>Number(f.value));if(values.some(v=>!Number.isSafeInteger(v)||v<1||v>100))throw Error();return {stream:st.id,sequence:'jump-technique',shortSteps:values[0],takeoffSteps:values[1],attempts:values.slice(2)};});
+     for(const [i,protocol] of st.configuration.protocols.entries()){
      const count=st.configuration.attemptCounts?.[i]??1,attempts=field(stationDetails,protocol.drill+' attempts per athlete','attempts-'+st.id+'-'+i,'number',String(count));attempts.min='1';attempts.max='100';attempts.step='1';
-     stationFields.push(()=>{const v=Number(attempts.value);if(!attempts.value||!Number.isSafeInteger(v)||v<1||v>100)throw Error();return v===count?null:{stream:st.id,protocolIndex:i,attempts:v};});
+     stationFields.push(()=>{if(use.checked)return null;const v=Number(attempts.value);if(!attempts.value||!Number.isSafeInteger(v)||v<1||v>100)throw Error();return v===count?null:{stream:st.id,protocolIndex:i,attempts:v};});
      if(protocol.kind!=='throw'||!protocol.implement)continue;
      const original=protocol.implement,mass=field(stationDetails,protocol.drill+' implement mass ('+original.unit+')','mass-'+st.id+'-'+i,'number',String(original.mass));
      mass.min='0.01';mass.max='100';mass.step='any';
-     stationFields.push(()=>{const v=Number(mass.value);if(!mass.value||!Number.isFinite(v)||v<=0||v>100)throw Error();return v===original.mass?null:{stream:st.id,protocolIndex:i,mass:v,unit:original.unit};});
+     stationFields.push(()=>{if(use.checked)return null;const v=Number(mass.value);if(!mass.value||!Number.isFinite(v)||v<=0||v>100)throw Error();return v===original.mass?null:{stream:st.id,protocolIndex:i,mass:v,unit:original.unit};});
     }
+   }
    }
    button(s,'Review new practice',()=>{
     const athletes=choices.filter(x=>x.check.checked).map(x=>x.r.id),adjustments=fields.filter(x=>x.input.value.trim()&&x.input.value.trim()!==x.b.label).map(x=>({block:x.b.id,label:x.input.value.trim()}));
     if(!date.value||!athletes.length){status('Choose a date and athletes.',true);return;}
-    let stationEdits;try{stationEdits=stationFields.map(f=>f()).filter(Boolean);}catch{status('Enter valid timing distances, implement masses and attempt counts.',true);return;}
+    let stationEdits;try{stationEdits=[...stationFields,...sequenceFields].map(f=>f()).filter(Boolean);}catch{status('Enter valid timing distances, implement masses and attempt counts.',true);return;}
     const payload={template:selected.template,version:selected.version,date:date.value,athletes,adjustments,assistants:assistants.checked,stationEdits};
     action('/api/template-preview',payload,x=>{review=x;selection=payload;},'Preview ready.');
    },false,true);

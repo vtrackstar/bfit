@@ -23,7 +23,9 @@ function plannedTemplate(plan,definition,bindings){
     if(!attempts.length||attempts.some(n=>n!==attempts[0]))throw Error('nonuniform field attempts require review');
     return attempts[0];
    });
-   configuration={protocols,...(counts.some(n=>n!==1)?{attemptCounts:counts}:{})};
+   const order=[...new Set(d.slots.map(r=>protocols.findIndex(p=>same(p,protocolOf(r)))))];
+   if(order.length!==protocols.length||order.some(i=>i<0))throw Error('held');
+   configuration={protocols,...(counts.some(n=>n!==1)?{attemptCounts:counts}:{}),...(order.some((v,i)=>v!==i)?{protocolOrder:order}:{})};
   }
   else if(s.kind==='queue')configuration={fieldStreams:[...new Set(d.slots.map(slot=>definition.streams.find(f=>f.kind==='field'&&f.definition.slots.some(x=>x.id===slot.id))?.id))].sort()};
   else throw Error('unknown station');
@@ -35,6 +37,7 @@ function plannedTemplate(plan,definition,bindings){
 function adjustStations(body,edits=[]){
  if(!Array.isArray(edits)||edits.length>30)throw Error('held');
  const adjusted=structuredClone(body),changes=[],seen=new Set();
+ if(edits.some(e=>e?.sequence!==undefined&&edits.filter(x=>x?.stream===e.stream).length!==1))throw Error('held');
  for(const e of edits){
   if(!e||!id(e.stream))throw Error('held');
   const station=adjusted.streams.find(s=>s.id===e.stream);
@@ -47,6 +50,16 @@ function adjustStations(body,edits=[]){
    c.checkpoints=e.distances.map((distance,i)=>({id:'fixture-adjusted-cp-'+(i+1),distance}));
    changes.push({stream:e.stream,kind:'timing checkpoints',original:old.join(' / ')+' '+c.unit,replacement:e.distances.join(' / ')+' '+c.unit});
   }else if(station.kind==='field'){
+   if(exact(e,['stream','sequence','attempts','shortSteps','takeoffSteps'])){
+    if(e.sequence!=='jump-technique'||!Array.isArray(e.attempts)||e.attempts.length!==3||e.attempts.some(n=>!Number.isSafeInteger(n)||n<1||n>100)||![e.shortSteps,e.takeoffSteps].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=100))throw Error('held');
+    const old=station.configuration.protocols.map(p=>p.drill).join(' / '),make=(drill,kind,steps,landing)=>({event:'fixture-lj',kind,metric:landing?'distance':'completion',unit:landing?'m':null,implement:null,drill,protocol:landing?'fixture-tape':'fixture-coach',approach:{steps,landing}});
+    const protocols=[make('Standing broad jump','jump',0,true),make(e.shortSteps+'-step long jump','jump',e.shortSteps,true),make(e.takeoffSteps+'-step takeoff only','drill',e.takeoffSteps,false)];
+    station.configuration={protocols,attemptCounts:e.attempts};
+    const binding=body.bindings.find(b=>b.stream===station.id),block=[...adjusted.groups.flatMap(g=>g.blocks),...adjusted.shared].find(b=>b.id===binding?.block);
+    if(!block)throw Error('held');block.label='Jump technique';
+    changes.push({stream:e.stream,kind:'field drill sequence',original:old,replacement:protocols.map((p,i)=>e.attempts[i]+' × '+p.drill).join(' / ')});
+    continue;
+   }
    if(exact(e,['stream','protocolIndex','attempts'])){
     const c=station.configuration,key=e.stream+'|attempts|'+e.protocolIndex;
     if(!Number.isSafeInteger(e.protocolIndex)||e.protocolIndex<0||!c.protocols[e.protocolIndex]||seen.has(key)||!Number.isSafeInteger(e.attempts)||e.attempts<1||e.attempts>100)throw Error('held');
@@ -67,9 +80,10 @@ function adjustStations(body,edits=[]){
  for(const s of adjusted.streams.filter(s=>s.kind==='field')){
   const protocols=s.configuration.protocols;
   if(new Set(protocols.map(x=>JSON.stringify(x))).size!==protocols.length)throw Error('held');
-  const pairs=protocols.map((protocol,i)=>({protocol,count:s.configuration.attemptCounts?.[i]??1})).sort((a,b)=>JSON.stringify(a.protocol).localeCompare(JSON.stringify(b.protocol)));
-  s.configuration.protocols=pairs.map(x=>x.protocol);
-  if(pairs.some(x=>x.count!==1))s.configuration.attemptCounts=pairs.map(x=>x.count);else delete s.configuration.attemptCounts;
+  const originalOrder=s.configuration.protocolOrder??protocols.map((_,i)=>i);
+  const pairs=protocols.map((protocol,i)=>({protocol,count:s.configuration.attemptCounts?.[i]??1,oldIndex:i})).sort((a,b)=>JSON.stringify(a.protocol).localeCompare(JSON.stringify(b.protocol)));
+  const order=originalOrder.map(i=>pairs.findIndex(p=>p.oldIndex===i));
+  s.configuration={protocols:pairs.map(x=>x.protocol),...(pairs.some(x=>x.count!==1)?{attemptCounts:pairs.map(x=>x.count)}:{}),...(order.some((v,i)=>v!==i)?{protocolOrder:order}:{})};
  }
  return {adjusted,changes};
 }

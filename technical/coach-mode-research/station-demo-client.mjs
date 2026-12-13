@@ -17,6 +17,7 @@ function render(){
  const {field,queue}=streams(),turn=$('turn'),list=$('queue'),results=$('results');
  turn.replaceChildren();list.replaceChildren();results.replaceChildren();
  const recorded=field.rows.filter(r=>r.state!==null);
+ const drills=[...new Set(field.rows.map(r=>r.drill))];if(drills.length>1)document.querySelector('h1').textContent='Field technique station';
  $('progress').textContent=recorded.length+' of '+field.rows.length+' attempts recorded';
  const active=queue.rows.find(r=>r.slot===queue.controls.active),next=queue.rows.find(r=>r.slot===queue.controls.next);
  const record=(state,value)=>perform({kind:'record',id:newId(),slot:active.slot,fieldBase:field.revision,queueBase:queue.revision,state,value});
@@ -25,20 +26,27 @@ function render(){
  else if(view.phaseChanges?.length){add(turn,'p','Practice changed: '+view.phaseChanges[0].label+' · '+view.phaseChanges[0].reason+'. Original recording station inactive.');}
  else if(active){
   add(turn,'p',name(active.athlete),'athlete');add(turn,'p','Attempt '+active.attempt);
-  const protocol=field.rows.find(r=>r.slot===active.slot);if(protocol){add(turn,'p',protocol.drill+(protocol.implement?' · '+protocol.implement.mass+' '+protocol.implement.unit+' implement':''));}
-  const lab=add(turn,'label','Distance (meters)');lab.htmlFor='distance';
-  const input=document.createElement('input');input.id='distance';input.inputMode='decimal';input.type='number';input.min='0.01';input.step='any';input.placeholder='2.85';input.value=mark;input.disabled=busy||pending!==null;turn.append(input);
-  const save=button(turn,'Record & next',()=>record('valid',Number(mark)),'primary');
-  const validate=()=>{mark=input.value;save.disabled=busy||pending!==null||!Number.isFinite(Number(mark))||Number(mark)<=0;};input.addEventListener('input',validate);validate();
-  const row=add(turn,'div','','row actions');
-  button(row,'Foul',()=>record('foul',null));button(row,'Pass',()=>record('pass',null));button(row,'No measurement',()=>record('unmeasured',null));
+  const protocol=field.rows.find(r=>r.slot===active.slot);
+  if(!protocol){add(turn,'p','Recording protocol unavailable. Refresh station.');return;}
+  add(turn,'p',protocol.drill+(protocol.implement?' · '+protocol.implement.mass+' '+protocol.implement.unit+' implement':'')+(protocol.approach?' · '+(protocol.approach.steps===null?'Approach not specified':protocol.approach.steps+' approach steps')+' · '+(protocol.approach.landing?'Landing':'No landing'):''));
+  if(protocol.metric==='completion'){
+   add(turn,'p','Completion only — no distance or other measurement.');
+   button(turn,'Complete & next',()=>record('completed',null),'primary');button(turn,'Pass',()=>record('pass',null));
+  }else{
+   const caption=protocol.metric==='distance'?'Distance ('+(protocol.unit==='m'?'meters':protocol.unit)+')':protocol.metric==='count'?'Repetitions':'Time ('+protocol.unit+')';
+   const lab=add(turn,'label',caption);lab.htmlFor='distance';
+   const input=document.createElement('input');input.id='distance';input.inputMode=protocol.metric==='count'?'numeric':'decimal';input.type='number';input.min=protocol.metric==='count'?'0':'0.01';input.step=protocol.metric==='count'?'1':'any';input.placeholder=protocol.metric==='distance'?'2.85':'';input.value=mark;input.disabled=busy||pending!==null;turn.append(input);
+   const save=button(turn,'Record & next',()=>record('valid',Number(mark)),'primary');
+   const validate=()=>{mark=input.value;const v=Number(mark);save.disabled=busy||pending!==null||!mark.trim()||!Number.isFinite(v)||(protocol.metric==='count'?v<0||!Number.isSafeInteger(v):v<=0);};input.addEventListener('input',validate);validate();
+   const row=add(turn,'div','','row actions');if(protocol.kind!=='test')button(row,'Foul',()=>record('foul',null));button(row,'Pass',()=>record('pass',null));button(row,'No measurement',()=>record('unmeasured',null));
+  }
   button(turn,'Return to queue',()=>queueAction('return',{slot:active.slot}));
  }else if(next){
   add(turn,'p',name(next.athlete),'athlete');add(turn,'p','Ready for next attempt');
   button(turn,'Call next athlete',()=>queueAction('call',{slot:next.slot}),'primary');
  }else add(turn,'p',recorded.length===field.rows.length?'All attempts recorded':'No waiting athlete. Return an away athlete.');
  for(const r of queue.rows){
-  const e=add(list,'div','','entry');add(e,'strong',name(r.athlete));add(e,'div','Attempt '+r.attempt+' · '+r.state,'meta');
+  const e=add(list,'div','','entry');add(e,'strong',name(r.athlete));add(e,'div',(field.rows.find(f=>f.slot===r.slot)?.drill??'')+' · Attempt '+r.attempt+' · '+r.state,'meta');
   if(!view.ownership?.some(o=>!o.canRecord)&&!view.phaseChanges?.length&&(r.state==='waiting'||r.state==='away')){
    const row=add(e,'div','','row actions');
    if(r.state==='waiting'){
@@ -48,7 +56,7 @@ function render(){
   }
  }
  if(!recorded.length)add(results,'p','No results yet.');
- for(const r of recorded){const e=add(results,'div','','entry');add(e,'strong',name(r.athlete));add(e,'div',r.state==='valid'?r.value+' m':r.state);}
+ for(const r of recorded){const e=add(results,'div','','entry');add(e,'strong',name(r.athlete));add(e,'div',r.drill+' · '+(r.state==='valid'?r.value+' '+r.unit:r.state));}
 }
 async function refresh(){
  if(busy)return;busy=true;render();
