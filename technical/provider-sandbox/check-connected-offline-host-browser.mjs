@@ -225,6 +225,14 @@ try{
  await launch(true);const response=await p.goto(shellURL);assert.equal(response.status(),200);
  await click("Open saved workout on this device");await p.getByRole("heading",{name:"Downloaded training day — offline logging"}).waitFor();
  await click("Start this session");await p.locator("#complex-command-count").filter({hasText:"0 of 1 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
+ if(sql){
+  await p.getByLabel("Complex jump_mark 1",{exact:true}).fill("5.5");
+  await click("Save unfinished entry 1");
+  await msg("Saved unfinished entry.");
+  assert((await p.locator("#complex-command-count").innerText()).includes("0 of 1 commands acknowledged"));
+  await click("Discard unfinished entry 1");
+  await p.getByText("Saved unfinished entry.",{exact:true}).waitFor({state:"hidden"});
+ }
  await p.getByLabel("Complex jump_mark 1",{exact:true}).fill("5.6");await click("Save complex result 1");await p.locator("#complex-command-count").filter({hasText:"0 of 2 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
  await click("Finish this session partial");await p.locator("#complex-command-count").filter({hasText:"0 of 3 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
  await p.getByRole("button",{name:/Session 2 —/}).click();await msg("Training session opened.");await click("Start this session");await p.locator("#complex-command-count").filter({hasText:"0 of 4 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
@@ -275,7 +283,37 @@ try{
  assert(keys.names.some(n=>n.startsWith("bfit-mobile-training-v1-"))&&keys.names.some(n=>n.startsWith("bfit-account-downloaded-shell-")));
  assert(!keys.urls.some(p=>p==="/bfit/app/app/account.html"||p.startsWith("/bfit/api/")));
  assert.deepEqual(errors,[]);
- if(sql){assert.deepEqual(await guest(),guestSnapshot);return commands;}
+ if(sql){
+  assert.deepEqual(await guest(),guestSnapshot);
+  const native=async()=>JSON.parse(new Map((await guest()).rows).get("bfit-glutes-v1"));
+  const ready=()=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
+  await p.goto(base+"guides/build-your-glutes/index.html");await ready();
+  const select=async(id,value)=>{await p.locator("#"+id).selectOption(value);await ready();};
+  const enter=async(index,value)=>{
+   const input=p.locator('#cards input[type="number"]').nth(index);
+   await input.fill(value);await input.blur();await ready();
+  };
+  await select("week","1");await select("day","A");
+  await p.locator("#skip").click();await ready();
+  await select("day","B");await enter(1,"6");await select("sessionOutcome","normal");
+  await p.locator("#short").click();await ready();
+  await select("week","2");await select("day","A");
+  for(const [index,value] of ["25","8","8","20","8","8"].entries())await enter(index,value);
+  await select("sessionOutcome","normal");await p.locator("#finish").click();await ready();
+  await select("day","B");await select("sessionOutcome","pain");
+  await p.reload();await ready();
+  const {safetyHold,records:r}=await native();
+  assert(r["1A"].skipped&&!r["1A"].done);
+  assert(r["1B"].shortened&&r["1B"].done);
+  assert(r["2A"].done&&!r["2A"].shortened);
+  assert(safetyHold&&r["2B"].interrupted&&!r["2B"].done);
+  assert(await p.locator("#finish").isHidden());
+  await p.locator("#gluteAdvice").check();await p.locator("#gluteSafeNow").check();await p.locator("#gluteResume").click();
+  await p.locator("#status").filter({hasText:"Keep this workout stopped today"}).waitFor();
+  assert.deepEqual((await native()).safetyHold,safetyHold);
+  assert.equal(writes,7);
+  return commands;
+ }
  console.log("BFIT_CONNECTED_OFFLINE_HOST_BROWSER_PASS; exact assembled host, synthetic authenticated proxy/receiver, existing guest and nested shell coexist, offline three-session original disk, changed consent held, lost response exact recovery, seven unique writes and verified clear");
 }finally{if(ctx)await ctx.close();await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});}
 

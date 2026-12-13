@@ -20,7 +20,7 @@ const {replayWorkspace}=await get(cfg.browser);
 const {readCustomerReceiptScope,createAccountJournalTransport}=await get("host/assets/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs");
 const {account,subject,session}=cfg;
 let serial=0;
-async function ask(data){const id=++serial;process.stdout.write(JSON.stringify({id,...data})+"\n");const r=await receive();assert.equal(r.id,id);if(!r.ok)throw Error("rollback fixture SQL held");return r.rows;}
+async function ask(data){const id=++serial;process.stdout.write(JSON.stringify({id,...data})+"\n");const r=await receive();assert.equal(r.id,id);if(!r.ok)throw Error("rollback fixture SQL held");if(data.statement?.includes('customer_mixed_review_base('))console.error('mixed-check=base-'+(r.rows[0]?.result?.status==='mixed-review-empty'?200:409));return r.rows;}
 const connectLane=async lane=>{await ask({kind:"open",lane});return {postgresSettingsBatch:true,query:(statement,args=[])=>ask({kind:"query",statement,args}),close:()=>ask({kind:"close"})};};
 const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]),flowKey=await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256",length:256},false,["sign"]);
 const now=Math.floor(Date.now()/1000),claims={sub:subject,session_id:session,iss:"https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud:"authenticated",role:"authenticated",is_anonymous:false,iat:now,exp:now+300};
@@ -38,7 +38,18 @@ if(cfg.browserCase){
  const {validateNutritionRow}=await get("runtime/server-review/guest/nutrition/nutrition-authority-bridge.mjs");
  const {transition}=await get("runtime/server-review/guest/nutrition/nutrition-local-adapter.mjs");
  const {replayStrength}=await get("runtime/server-review/replay/strength-replay.mjs");
- Object.assign(options,{createRequestSnapshotReview,validateNutritionRow,transition,replayStrength});
+ Object.assign(options,{createRequestSnapshotReview(at){
+  const review=createRequestSnapshotReview(at);
+  return {...review,reviewNative:snapshot=>{
+   console.error("mixed-check=native-start-100");
+   const full=review.reviewNative(snapshot);
+   const bad=full.routines.records.some(r=>r.recoveryRequired||!["semantic-checks-passed","absent"].includes(r.status));
+   console.error("mixed-check=native-"+(bad?409:200));return full;
+  }};
+ },validateNutritionRow(key,raw){
+  console.error("mixed-check=nutrition-start-100");
+  const v=validateNutritionRow(key,raw);console.error("mixed-check=nutrition-"+(JSON.stringify(v)===raw?200:409));return v;
+ },transition,replayStrength});
 }
 let runtime=createRestrictedConnectedRuntime(options);
 const origin="https://bfit-connected-qa.trainwithbfit.workers.dev",edge="https://plymigufepnnlzgybpuh.supabase.co/functions/v1/bfit-connected-restricted-qa";

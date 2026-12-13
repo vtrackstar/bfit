@@ -119,7 +119,7 @@ def exercise(db,account,subject,session,invoke,*,browser_case=False):
                 # No raw exception text, SQL, parameters or credentials in logs.
                 locations=re.findall(r"check-(sealed-restricted-runtime-sql|connected-offline-host-browser)[.]mjs:(\d+):(\d+)",err)
                 categories=re.findall(r"\b(?:AssertionError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND|SyntaxError|RangeError)\b",err)
-                raise AssertionError(("sealed runtime fixture",code,locations[:4],categories[:4],re.findall(r"mixed-check=([a-z-]+-[0-9]{3})",err)[-6:],queries,last_lane,last_kind,failures[:8]))
+                raise AssertionError(("sealed runtime fixture",code,locations[:4],categories[:4],re.findall(r"mixed-check=([a-z-]+-[0-9]{3})",err)[-15:],queries,last_lane,last_kind,failures[:8]))
             assert done["marker"]=="BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS"
             assert current is None and tx is None and not failures
             if browser_case:
