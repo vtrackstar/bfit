@@ -119,7 +119,7 @@ jobs:
           cd "$RUNNER_TEMP/restricted-runtime-check"
           export DENO_DIR="$RUNNER_TEMP/restricted-runtime-deno-cache"
           deno cache --lock=deno.lock --frozen index.ts
-          deno check --cached-only --lock=deno.lock --frozen index.ts
+          deno check --lock=deno.lock --frozen index.ts
           echo BFIT_RESTRICTED_DENO_ENTRY_CHECK_PASS
           # Loopback only, no provider connections and no trial environment.
           unset BFIT_RESTRICTED_TRIAL_ENABLED BFIT_RESTRICTED_TRIAL_DISPOSABLE
