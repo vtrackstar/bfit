@@ -1,0 +1,27 @@
+name: Coach research qualification
+on:
+  push:
+    branches:
+      - research/coach-import-preview-2026-12-12
+    paths:
+      - 'technical/coach-mode-research/**.mjs'
+      - '.github/workflows/coach-research-qualification.yml'
+permissions:
+  contents: read
+concurrency:
+  group: coach-research-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  practice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [team-practice-qualification, live-practice-store-qualification, live-practice-store-fixture-qualification, compound-store-qualification]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: node technical/coach-mode-research/${{ matrix.suite }}.mjs
