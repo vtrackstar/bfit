@@ -10,7 +10,7 @@ const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]
 const uint=v=>Number.isSafeInteger(v)&&v>=0;
 const need=v=>{if(!v)throw Error("customer service held");};
 const controls=["enable-sync","pause","resume","request-deletion"];
-export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,reviewMixedLink,reviewMixedDiary,reviewMixedFamily,reviewMixedWorkout,workoutRead=false,diaryRead=false,familyRead=false,readMixedOrigin,allowHeadRead=false,allowMixedInitialRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
+export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,replayDiaryPull,reviewMixedLink,reviewMixedDiary,reviewMixedFamily,reviewMixedWorkout,workoutRead=false,diaryRead=false,familyRead=false,readMixedOrigin,allowHeadRead=false,allowMixedInitialRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
  if(enabled!==true)return async()=>HOLD();
  need([resolveSession,consumeConfirmation,transactions?.control,transactions?.receipt,transactions?.history,transactions?.writer,reviewNative,reviewTransition,clock].every(f=>typeof f==="function"));
  async function resolve(ref){
@@ -22,7 +22,7 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
   try{
    need(digest(ref)&&typeof body==="string"&&enc.encode(body).length<=8500000);
    const envelope=strict(body),issuing=envelope?.operation==="confirm-training";
-   if(issuing)need(typeof issueTrainingConfirmation==="function"&&exact(envelope,["operation","payload"])&&["initial-link","increment","mixed-initial-link","mixed-diary-add","mixed-family-add","mixed-workout-edit"].includes(envelope.payload?.operation));
+   if(issuing)need(typeof issueTrainingConfirmation==="function"&&exact(envelope,["operation","payload"])&&["initial-link","increment","mixed-initial-link","mixed-diary-add","mixed-family-add","mixed-workout-edit","mixed-diary-pull"].includes(envelope.payload?.operation));
    const r=issuing?envelope.payload:envelope;need(r&&typeof r==="object"&&!Array.isArray(r));
    const op=r.operation,state=await resolve(ref),c=state.claims,account=state.account;
    async function same(){need(raw(await resolve(ref))===raw(state));}
@@ -37,6 +37,36 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
     await confirm();await same();return await transactions.control({claims:c,name:"enroll",args:[true]});
    }
    need(account!==null&&r.account===account);
+   if(op==="mixed-diary-pull"){
+    const keys=["operation","account","beforeDigest","explicitNutrition"];
+    need(typeof replayDiaryPull==="function"&&typeof readMixedOrigin==="function"&&allowMixedInitialRead===true&&
+     exact(r,issuing?keys:[...keys,"revision","digest","afterDigest","identityRevision","consentRevision","epoch","confirmation"])&&
+     digest(r.beforeDigest)&&r.explicitNutrition===true);
+    const control=async()=>{
+     const value=await transactions.control({claims:c,name:"control",args:[account,"inspect",null,null,null,false]});
+     need(value.status==="account-state"&&value.lifecycle==="active"&&value.enabled===true);
+     return {identityRevision:value.identityRevision,consentRevision:value.consentRevision,epoch:value.epoch};
+    };
+    const fence=await control();
+    if(!issuing){need(Object.entries(fence).every(([k,v])=>v===r[k]));await confirm();}
+    const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account});
+    const delta=await transactions.nextDiaryEntry({claims:c,account,initial,beforeDigest:r.beforeDigest});
+    need(digest(delta?.digest)&&digest(delta.afterDigest)&&uint(delta.revision)&&delta.revision>=2&&
+     await sha(delta.prior)===r.beforeDigest&&await sha(delta.next)===delta.afterDigest);
+    const entry=await replayDiaryPull({subject:c.sub,prior:delta.prior,next:delta.next});
+    need(entry&&typeof entry==="object"&&!Array.isArray(entry)&&enc.encode(raw(entry)).length<=32000);
+    await same();need(raw(await control())===raw(fence));
+    const version={revision:delta.revision,digest:delta.digest,afterDigest:delta.afterDigest,...fence};
+    if(issuing){
+     const bound={operation:op,account,beforeDigest:r.beforeDigest,explicitNutrition:true,...version};
+     const confirmation=await issueTrainingConfirmation({sessionRef:ref,subject:c.sub,session:c.session_id,account,operation:op,
+      requestDigest:await sha(raw(bound))},{explicit:true,ttl:60});
+     need(digest(confirmation));await same();
+     return {status:"diary-pull-ready",...version,confirmation,releaseAdmission:false};
+    }
+    need(Object.entries(version).every(([k,v])=>r[k]===v));
+    return {status:"diary-entry-verified",account,subject:c.sub,beforeDigest:r.beforeDigest,...version,entry,releaseAdmission:false};
+   }
    if(["mixed-diary-receipt","current-mixed-diary-head","mixed-family-receipt","current-mixed-family-head","mixed-workout-receipt","current-mixed-workout-head"].includes(op)){
     const workout=op.includes("-workout-"),family=op.includes("-family-");
     need((workout?workoutRead:family?familyRead:diaryRead)===true&&allowMixedInitialRead===true&&typeof readMixedOrigin==="function"&&

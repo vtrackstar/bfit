@@ -103,6 +103,53 @@ try{
   const recoverButton=panel.getByRole("button",{name:"Verify interrupted save",exact:true});
   console.error("browser-stage=account");
   await panel.getByRole("button",{name:"Review device records"}).click();
+  if(p.pull){
+   await panel.getByRole("button",{name:"Check for a food entry from another device"}).waitFor();
+   await context.setOffline(true);
+   await page.waitForFunction(()=>!navigator.onLine);
+   assert.deepEqual(await readGuest(),guestBefore);
+   await context.setOffline(false);
+   await page.waitForFunction(()=>navigator.onLine);
+   assert.deepEqual(operations,[]);
+   await panel.getByRole("button",{name:"Review device records"}).click();
+   console.error("browser-stage=pull");
+   await panel.getByRole("button",{name:"Check for a food entry from another device"}).click();
+   if(p.conflict){
+    await panel.getByRole("status").filter({hasText:"No matching update could be verified."}).waitFor({timeout:30000});
+    assert.deepEqual(operations,["confirm-training"]);
+    assert.deepEqual(await readGuest(),guestBefore);
+    await page.reload();
+    assert.deepEqual(await readGuest(),guestBefore);
+    assert.deepEqual(operations,["confirm-training"]);
+    console.log("BFIT_PEER_DIARY_CONFLICT_PASS; original divergent guest records preserved");
+   }else{
+   const add=panel.getByRole("button",{name:"Add one food entry to this device"});
+   await add.waitFor({timeout:45000});
+   assert.deepEqual(await readGuest(),guestBefore);
+   assert.deepEqual(operations,["confirm-training"]);
+   console.error("browser-stage=received");
+   await add.click();
+   await panel.getByRole("status").filter({hasText:"Food entry added to this device."}).waitFor({timeout:45000});
+   console.error("browser-stage=applied");
+   const local=await readGuest(),after=new Map(local.rows);
+   assert.equal(local.revision,guestBefore.revision+1);
+   const [key,value]=guestBefore.rows.find(([k])=>k.startsWith("bfit-nutrition-v1:"));
+   for(const [k,v] of guestBefore.rows)if(k!==key)assert.equal(after.get(k),v);
+   const previous=JSON.parse(value),updated=JSON.parse(after.get(key));
+   assert.equal(updated.owner,previous.owner);assert.equal(updated.nutrition.owner,previous.owner);
+   assert.equal(updated.nutrition.diary.entries.length,previous.nutrition.diary.entries.length+1);
+   assert.deepEqual(updated.nutrition.diary.entries.slice(0,-1),previous.nutrition.diary.entries);
+   updated.owner=p.scope.subject;updated.nutrition.owner=p.scope.subject;
+   assert.equal(digest(JSON.stringify(updated)),p.foodDigest);
+   await page.reload();
+   assert.deepEqual(await readGuest(),local);
+   await context.setOffline(true);
+   assert.deepEqual(await readGuest(),local);
+   await context.setOffline(false);
+   assert.deepEqual(operations,["confirm-training","mixed-diary-pull"]);
+   console.log("BFIT_PEER_DIARY_APPLY_PASS; exact locally rekeyed native entry survives reload");
+   }
+  }else{
   const recurring=p.device!=="device",family=p.device==="family",workout=p.device==="workout";
   if(recurring){
    const mode=panel.getByLabel(workout?"Only save a new session in an existing strength program":family?"Only add a new workout program to an existing account":"Only add the latest food entry to an existing account");
@@ -141,6 +188,7 @@ try{
   assert.equal(await pending(),null);
   assert.deepEqual(await readGuest(),guestBefore);
   console.log("BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS; real account button, Chromium IndexedDB reload, exact live restricted receipt and history readback after lost acknowledgement");
+  }
   }else{
   const note="Disposable guest workout "+p.portion;
   console.error("browser-stage=guest");

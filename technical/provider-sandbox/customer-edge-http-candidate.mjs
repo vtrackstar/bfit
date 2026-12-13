@@ -26,7 +26,7 @@ function responseOk(v){
  if(["account-state","control-applied"].includes(v?.status))return consent(v,v.status);
  return exact(v,["status","revision","digest","releaseAdmission"])&&["committed","replay-noop","receipt-verified"].includes(v.status)&&uint(v.revision)&&v.revision>=1&&digest(v.digest)&&v.releaseAdmission===false;
 }
-export function createCustomerEdgeHttp({enabled=false,service,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,trainingConfirmationEnabled=false,headReadEnabled=false,partitionExportEnabled=false,mixedInitialReadEnabled=false}={}){
+export function createCustomerEdgeHttp({enabled=false,service,diaryPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,trainingConfirmationEnabled=false,headReadEnabled=false,partitionExportEnabled=false,mixedInitialReadEnabled=false}={}){
  if(enabled!==true)return async()=>reply(503);
  if(typeof service!=="function")throw Error("private service required");
  return async req=>{
@@ -63,6 +63,19 @@ export function createCustomerEdgeHttp({enabled=false,service,workoutRead=false,
    const mixed=["mixed-initial-receipt","current-mixed-initial-head"].includes(request?.operation);
    if(mixed&&(mixedInitialReadEnabled!==true||!exact(request,["operation","account","request","sourceDigest","nextDigest"])||!uid(request.account)||!uid(request.request)||!digest(request.sourceDigest)||!digest(request.nextDigest)))return reply(409);
    const result=await service(await sha(token),body);
+   const pull=request?.operation==="confirm-training"&&request.payload?.operation==="mixed-diary-pull";
+   if(pull||request?.operation==="mixed-diary-pull"){
+    const meta=["revision","digest","afterDigest","identityRevision","consentRevision","epoch"];
+    if(diaryPull!==true||trainingConfirmationEnabled!==true||mixedInitialReadEnabled!==true||
+       !exact(result,["status",...meta,"releaseAdmission",...pull?["confirmation"]:["subject","account","beforeDigest","entry"]])||
+       result.releaseAdmission!==false||!digest(result.digest)||!digest(result.afterDigest)||
+       ![result.revision,result.identityRevision,result.consentRevision,result.epoch].every(uint)||result.revision<2||
+       (pull?result.status!=="diary-pull-ready"||!digest(result.confirmation):
+        result.status!=="diary-entry-verified"||!uid(result.subject)||!uid(result.account)||result.account!==request.account||
+        result.beforeDigest!==request.beforeDigest||!digest(result.beforeDigest)||meta.some(k=>result[k]!==request[k])||
+        !result.entry||new TextEncoder().encode(JSON.stringify(result.entry)).length>32000))return reply(409);
+    return reply(200,result);
+   }
    if(["mixed-diary-receipt","current-mixed-diary-head","mixed-family-receipt","current-mixed-family-head","mixed-workout-receipt","current-mixed-workout-head"].includes(request?.operation)){
     const workout=request.operation.includes("-workout-"),family=request.operation.includes("-family-"),receiptOp=workout?"mixed-workout-receipt":family?"mixed-family-receipt":"mixed-diary-receipt";
     const receipt=request.operation===receiptOp;

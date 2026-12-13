@@ -245,10 +245,10 @@ const runBrowser=async packet=>{
  await input.write(new TextEncoder().encode(JSON.stringify({...packet,origin:"http://127.0.0.1:"+bridge.addr.port,...packet.phase==="history"?{}:{scope:{subject:claims.sub,account},intent:packet.intent}})));
  await input.close();
  const result=await child.output();
- const marker=packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
+ const marker=packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
  if(!result.success){
   const log=new TextDecoder().decode(result.stderr);
-  for(const step of ["guest","saved","account","returned","status-ok","bytes","digest-ok","rendered","cleared"]){
+  for(const step of ["guest","saved","account","returned","status-ok","bytes","digest-ok","rendered","cleared","pull","received","applied"]){
    if(log.includes("browser-stage="+step))console.error("fixture-stage="+step);
   }
  }
@@ -357,6 +357,73 @@ if(packet.mixedInitialOnly===true){
   assert.deepEqual(await read({...i,operation:headOperation,nextDigest:"0".repeat(64)}),[409,hold]);
   assert.deepEqual(await read({...i,operation:headOperation,sourceDigest:"0".repeat(64)}),[409,hold]);
   assert(lanes.slice(afterWrite).includes("receipt")&&lanes.slice(afterWrite).includes("history")&&!lanes.slice(afterWrite).includes("writer"));
+  if(workout){
+   const now=Math.floor(Date.now()/1000),peerClaims={...claims,session_id:packet.pullSession,iat:now-1,exp:now+240};
+   assert(peerClaims.session_id&&peerClaims.session_id!==claims.session_id);
+   const peerAuth="Bearer "+enc({alg:"ES256"})+"."+enc(peerClaims)+".fictional";
+   const flow=await flows.begin({explicit:true,kind:"established-sign-in"}),code=crypto.randomUUID();
+   const peer=await createSignin(flow,code,peerAuth)({code,flowRef:flow.state,browserProof:flow.cookie.split(";")[0].split("=")[1]});
+   assert(peer);
+   const cookie=peer.cookie.split(";")[0],peerRef=await sha(cookie.split("=")[1]);assert.notEqual(peerRef,ref);
+   const reader=createCustomerRuntime({...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true,
+    allowTrainingConfirmation:true,allowDiaryPull:true,allowTrainingWrites:false,
+    readMixedOrigin:async r=>r.subject===claims.sub&&r.session===peerClaims.session_id&&r.account===account?packet.initialIntent:null,
+    fetcher:async(url,opts)=>{
+     assert.equal(url,claims.iss+"/user");assert.equal(opts.headers.authorization,peerAuth);
+     return Response.json({id:claims.sub,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"});
+    },
+    replayDiaryPull:async({subject,prior,next})=>{
+     const key="bfit-nutrition-v1:"+subject;
+     const before=validateNutritionRow(key,prior),after=validateNutritionRow(key,next);
+     const entry=after.nutrition.diary.entries.at(-1);
+     const replay=transition(before,subject,before.revision,{type:"diary",action:{type:"add",entry}});
+     return JSON.stringify(replay)===next?entry:null;
+    }});
+   const post=body=>reader(new Request(origin+"/bfit/api/customer-service",{method:"POST",body,
+    headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie}}));
+   const firstFood=snapshot.events.find(e=>e.body.domain==="customer-mixed-diary-addition-v1").body;
+   const request={operation:"mixed-diary-pull",account,beforeDigest:firstFood.oldBlobDigest,explicitNutrition:true};
+   const issuePull=payload=>JSON.stringify({operation:"confirm-training",payload});
+   const mark=lanes.length;
+   assert.equal((await post(issuePull({...request,beforeDigest:"0".repeat(64)}))).status,409);
+   assert.equal((await post(JSON.stringify(issue))).status,409);
+   bridgeScope=()=>scopeRequest(reader,cookie);
+   const divergent=issuePull({...request,beforeDigest:packet.offlineDigest});
+   const conflict=async()=>{
+    bridgeExpected=divergent;
+    bridgeForward=async body=>{
+     bridgeExpected=null;
+     const reply=await post(body);assert.equal(reply.status,409);
+     return reply;
+    };
+    await runBrowser({phase:"mixed-readback",device:"peer",pull:true,conflict:true});
+   };
+   await conflict();
+   assert.equal(bridgeCalls,6);
+   bridgeExpected=issuePull(request);
+   let redeemed;
+   bridgeForward=async body=>{
+    console.error("mixed-stage="+bridgeCalls);
+    bridgeExpected=null;
+    const reply=await post(body);assert.equal(reply.status,200);
+    const data=await reply.clone().json();
+    if(bridgeCalls===7){
+     const {revision,digest,afterDigest,identityRevision,consentRevision,epoch,confirmation}=data;
+     assert.equal(data.status,"diary-pull-ready");assert.equal(revision,5);assert.equal(digest,i.nextDigest);
+     assert.equal(afterDigest,firstFood.newBlobDigest);
+     redeemed=JSON.stringify({...request,revision,digest,afterDigest,identityRevision,consentRevision,epoch,confirmation});
+     bridgeExpected=redeemed;
+    }else assert.equal(data.status,"diary-entry-verified");
+    return reply;
+   };
+   await runBrowser({phase:"mixed-readback",device:"device",pull:true,foodDigest:firstFood.newBlobDigest});
+   assert.equal(bridgeCalls,8);
+   assert.equal((await post(redeemed)).status,409);
+   await conflict();
+   assert.equal(bridgeCalls,9);
+   assert(!lanes.slice(mark).includes("writer")&&lanes.slice(mark).includes("history"));
+   assert(await vault.revoke(peerRef));
+  }
  }finally{
   bridgeExpected=null;bridgeForward=null;bridgeScope=null;
   await bridge.shutdown();await closeBrowserConnections();

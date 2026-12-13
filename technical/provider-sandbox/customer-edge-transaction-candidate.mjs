@@ -133,6 +133,34 @@ function recurringHistory(c){
    readSnapshot:(a,r,d)=>result("SELECT bfit_account.customer_mixed_recurring_history_snapshot($1::uuid,$2,$3) AS result",[a,r,d])});
  }};
 }
+// Read one account diary delta from the independently replayed chain. Do not
+// return an archive or make arbitrary account rows available for device apply.
+function nextDiaryEntry(c){
+ const {claims,account,initial,beforeDigest}=c;
+ need(claimsOk(claims)&&uid(account)&&account!==claims.sub&&digest(beforeDigest));
+ return {async read(one){
+  const head=async()=>(await one("SELECT bfit_account.customer_mixed_recurring_history_head($1::uuid) AS result",[account])).result;
+  const h=await head();
+  need(h.status==="head-verified"&&h.generation===0&&h.releaseAdmission===false&&uint(h.revision)&&h.revision>=2&&h.revision<=1025&&digest(h.digest));
+  let packet;
+  const proof=await reviewRecurringMixedReadback({subject:claims.sub,account,initial,
+   expectedHead:{revision:h.revision,generation:0,digest:h.digest},readHead:head,
+   readSnapshot:async(a,r,d)=>{
+    packet=(await one("SELECT bfit_account.customer_mixed_recurring_history_snapshot($1::uuid,$2,$3) AS result",[a,r,d])).result;
+    return packet;
+   }});
+  need(proof.status==="mixed-recurring-readback-verified"&&proof.account===account&&proof.subject===claims.sub);
+  const key="bfit-nutrition-v1:"+claims.sub;
+  let previous=new Map(packet.anchors.find(a=>a.revision===1).body.rows).get(key);
+  for(const {body} of packet.events){
+   if(body.domain!=="customer-mixed-diary-addition-v1")continue;
+   need(body.key===key&&await sha(previous)===body.oldBlobDigest);
+   if(beforeDigest===body.oldBlobDigest)return {revision:h.revision,digest:h.digest,prior:previous,next:body.newRaw,afterDigest:body.newBlobDigest};
+   previous=body.newRaw;
+  }
+  return HOLD();
+ }};
+}
 async function recurringAppend(c,verify){
  const i=recurringIntent(c),r=c.review,bound=JSON.stringify(c);
  need(r.operation===(i.operation==="mixed-workout-receipt"?"mixed-workout-edit":i.operation==="mixed-family-receipt"?"mixed-family-add":"mixed-diary-add")&&
@@ -214,7 +242,7 @@ async function deletionWorkerRecord(c,verifyExact){
  need(typeof verifyExact==="function"&&await verifyExact(JSON.stringify(binding))===true);
  return {sql:"SELECT bfit_account.customer_record_verified_revocation($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8) AS result",args:[c.jobId,c.account,c.subject,c.identityRevision,c.consentRevision,c.epoch,c.reviewDigest,true],ok:v=>typeof v==="boolean"};
 }
-export function createCustomerEdgeTransactions({enabled=false,connectLane,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
+export function createCustomerEdgeTransactions({enabled=false,connectLane,diaryPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
  if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
@@ -252,6 +280,7 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,workou
  }
  const readable=c=>c?.intent?.operation==="mixed-workout-receipt"?workoutRead===true:c?.intent?.operation==="mixed-family-receipt"?familyRead===true:diaryRead===true;
  return Object.freeze({
+  nextDiaryEntry:c=>diaryPull===true?run("history",c,nextDiaryEntry):Promise.resolve(HOLD()),
   recurringReceipt:c=>readable(c)?run("receipt",c,recurringReceipt):Promise.resolve(HOLD()),
   recurringHistory:c=>readable(c)?run("history",c,recurringHistory):Promise.resolve(HOLD()),
   recurringAppend:(c,v)=>readable(c)&&(c.intent.operation==="mixed-workout-receipt"?workoutWrite:c.intent.operation==="mixed-family-receipt"?familyWrite:diaryWrite)===true?run("writer",c,x=>recurringAppend(x,v)):Promise.resolve(HOLD()),

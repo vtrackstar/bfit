@@ -1,5 +1,5 @@
 // Private account page. Initial save requires a matching server review and separate consent.
-import {requestMixedReview,confirmMixedInitialLink,readCustomerReceiptScope,createCustomerReceiptOutbox,recoverCustomerReceipt,reconcileCustomerReceipt,recoverMixedInitialReceipt,readCurrentCustomerTraining} from "../provider-sandbox/customer-browser-receipt-outbox-candidate.mjs";
+import {previewDiaryPull,receiveDiaryEntry,requestMixedReview,confirmMixedInitialLink,readCustomerReceiptScope,createCustomerReceiptOutbox,recoverCustomerReceipt,reconcileCustomerReceipt,recoverMixedInitialReceipt,readCurrentCustomerTraining} from "../provider-sandbox/customer-browser-receipt-outbox-candidate.mjs";
 const root=document.querySelector("[data-connected-training]");
 const message=root.querySelector('[role="status"]');
 const localButton=document.createElement("button"),cancelButton=document.createElement("button");
@@ -67,10 +67,79 @@ async function reviewLocal(){
   if(first.raw!==second.raw)throw Error("device records changed");
   deviceReview=first;
   message.textContent="Device revision "+first.revision+" contains "+first.workouts+" workout record groups and "+first.nutrition+" nutrition record groups. No records have been sent.";
-  if(first.nutrition&&!first.other&&navigator.onLine)offerSave(first,ticket);
+  if(first.nutrition===1&&!first.other&&navigator.onLine){offerPull(first,ticket);offerSave(first,ticket);}
   else if(first.other)message.textContent+=" Some records need review before account saving is available.";
  }catch{if(ticket===generation){clear();message.textContent="Device records could not be reviewed. Keep your local copy and try again.";}}
  finally{busy=false;buttons.forEach(b=>b.disabled=false);}
+}
+function offerPull(source,ticket){
+ const button=document.createElement("button");
+ button.type="button";button.textContent="Check for a food entry from another device";
+ results.append(button);
+ const active=()=>ticket===generation&&deviceReview===source&&!document.hidden&&navigator.onLine;
+ const fetcher=(...args)=>{if(!active())throw Error();return fetch(...args);};
+ let preview=null;
+ button.onclick=async()=>{
+  if(busy||!active())return;
+  busy=true;button.disabled=true;buttons.forEach(b=>b.disabled=true);
+  try{
+   const {inspectFixture,mutateFixture}=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+   const {localNutritionOwner}=await import("/bfit/app/nutrition/local-device-namespace.mjs");
+   const {decodeBundle,transition,encodeBundle,decision}=await import("/bfit/app/nutrition/nutrition-local-adapter.mjs");
+   const scope=await readCustomerReceiptScope({fetcher});
+   if(!scope||!active())throw Error();
+   const outbox=createCustomerReceiptOutbox(scope);
+   const observed=await inspectFixture(indexedDB);
+   const owner=localNutritionOwner(observed).owner;
+   const key="bfit-nutrition-v1:"+owner;
+   const raw=new Map(JSON.parse(source.raw).rows).get(key);
+   const current=decodeBundle(raw,owner);
+   if(encodeBundle(current,owner)!==raw||observed.snapshot.revision!==source.revision)throw Error();
+   const mappedDigest=async bundle=>{
+    const accountCopy=structuredClone(bundle);
+    accountCopy.owner=scope.subject;accountCopy.nutrition.owner=scope.subject;
+    const data=new TextEncoder().encode(JSON.stringify(accountCopy));
+    return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),b=>b.toString(16).padStart(2,"0")).join("");
+   };
+   const beforeDigest=await mappedDigest(current);
+   const stable=async()=>{
+    if(!active()||await outbox.read()||!outbox.matchesScope(await readCustomerReceiptScope({fetcher}))||
+       (await readDeviceSource()).raw!==source.raw||!active())throw Error();
+   };
+   await stable();
+   if(!preview){
+    const grant=await previewDiaryPull({scope,beforeDigest,explicitNutrition:true,fetcher});
+    if(!grant)throw Error();
+    await stable();
+    preview={scope,grant};
+    results.replaceChildren(button);
+    button.textContent="Add one food entry to this device";
+    message.textContent="The next food entry matches your diary history. Adding it saves a local copy that stays on this device after sign-out. Existing entries will be kept.";
+    return;
+   }
+   if(!outbox.matchesScope(preview.scope)||preview.grant.beforeDigest!==beforeDigest)throw Error();
+   const entry=await receiveDiaryEntry({scope,grant:preview.grant,explicit:true,fetcher});
+   if(!entry)throw Error();
+   const command={type:"diary",action:{type:"add",entry}};
+   const next=transition(current,owner,current.revision,command);
+   if(await mappedDigest(next)!==preview.grant.afterDigest)throw Error();
+   const expected=encodeBundle(next,owner);
+   const decide=decision({owner,expectedBundleRevision:current.revision,command});
+   await stable();
+   cancelButton.hidden=true;
+   const result=await mutateFixture(indexedDB,{expectedRevision:source.revision,allowStaleSafety:false,
+    receipt:{id:crypto.randomUUID(),action:"nutrition:diary"},
+    decide(storage){
+     if(!active()||storage.getItem(key)!==raw)return {ok:false,quarantine:false,error:"Check records again"};
+     return decide(storage);
+    }});
+   const after=await inspectFixture(indexedDB);
+   if(!result?.ok||after.status!=="ready"||new Map(after.snapshot.rows).get(key)!==expected)throw Error();
+   if(active()){clear();message.textContent="Food entry added to this device. Your earlier entries are unchanged.";}
+  }catch{
+   if(active()){clear();message.textContent="No matching update could be verified. Check both diaries before making another change.";}
+  }finally{busy=false;buttons.forEach(b=>b.disabled=false);button.disabled=false;}
+ };
 }
 function offerSave(source,ticket){
  const active=()=>generation===ticket&&deviceReview===source&&!document.hidden&&navigator.onLine;

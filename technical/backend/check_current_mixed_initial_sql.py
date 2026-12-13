@@ -1355,15 +1355,20 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
                 reviewBinding={k:p["reviewBinding"][k] for k in ("controlRevision","sessionEpoch","consentGeneration","sourceRevision")},initialIntent=dict(operation="mixed-initial-receipt",account=account,request=initial,sourceDigest=p["sourceDigest"],nextDigest=p["digest"]))
     if follow:
         packet.update(follow={k:follow[k] for k in ("sourceRevision","label")},diaryIntent=dict(operation="mixed-workout-receipt" if workout else "mixed-family-receipt" if family else "mixed-diary-receipt",account=account,request=str(uuid4()),baseRevision=base,baseDigest=follow["baseDigest"],sourceDigest=follow["sourceDigest"],nextDigest=follow["nextDigest"]))
+    if follow and workout:
+        packet["pullSession"]=str(uuid4())
+        packet["offlineDigest"]=p["peerDiary"]["offlineDigest"]
+        with db.transaction():
+            db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(packet["pullSession"],SUBJECT))
     try:
         with db.transaction():
             for k,name in names.items():
                 db.execute(sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(sql.Identifier(name),sql.Literal(passwords[k])))
-        result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=220,env=env,cwd=script.parent)
+        result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=300 if "pullSession" in packet else 220,env=env,cwd=script.parent)
         if result.returncode:
             import re
             lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
-            raise AssertionError(("Mixed browser Deno",follow["label"] if follow else "initial",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-4])",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved)",result.stderr)))
+            raise AssertionError(("Mixed browser Deno",follow["label"] if follow else "initial",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-9])",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved|pull|received|applied)",result.stderr)))
         assert b"BFIT_FRESH_DEVICE_ADMISSION_PASS;" in result.stdout
         print("BFIT_FRESH_DEVICE_ADMISSION_PASS; independently derived account change from device submission",follow["label"] if follow else "initial")
         assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout
@@ -1371,6 +1376,8 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         if follow:
             if workout:
                 assert b"BFIT_AUTHENTICATED_MIXED_WORKOUT_PASS;" in result.stdout
+                assert b"BFIT_PEER_DIARY_APPLY_PASS;" in result.stdout
+                print("BFIT_PEER_DIARY_APPLY_PASS; independent account session and browser, matching local base, one sealed diary append, reload and offline persistence, replay and conflict held")
                 assert one(db,"SELECT revision=5 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(follow["nextDigest"],account))
                 assert one(db,"SELECT count(*)=4 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
                 print("BFIT_AUTHENTICATED_MIXED_WORKOUT_PASS; server replayed real third push-up session at revision five, exact prior history, nutrition and other programs preserved, dropped response recovered")
