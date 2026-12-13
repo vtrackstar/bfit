@@ -49,6 +49,9 @@ export function mobileManager({origin,cohort,loopback=false}){
  js=exact(js,'const scope="/bfit/app-rehearsal/",script=scope+"training-worker-diagnostic.js";','const scope='+JSON.stringify(scope)+',script=scope+"install-worker.js";');
  js=exact(js,'location.hostname!=="127.0.0.1"','location.origin!=='+JSON.stringify(origin));
  js=exact(js,'"/diagnostic-download-info.json"','scope+"install/download-info.json"');
+ // Normalize the network-only manager by navigation before any worker message.
+ // Do not weaken the worker's exact sender URL check or touch saved records.
+ js=exact(js,'async function init(){\n try{','async function init(){\n try{\n  const canonical=new URL(scope+"install/download.html",'+JSON.stringify(origin)+');\n  if(location.origin!==canonical.origin||location.pathname!==canonical.pathname)throw Error("Unsupported manager URL");\n  if(location.href!==canonical.href){location.replace(canonical.href);return;}');
  js=exact(js,'/^bfit-training-diagnostic-[a-f0-9]{64}$/','/^bfit-mobile-training-v1-[a-f0-9]{64}$/');
  js=exact(js,'register(script,{scope})','register(script,{scope,updateViaCache:"none"})');
  js=exact(js,'await refresh();','await refresh({verify:true});');
