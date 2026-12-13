@@ -102,10 +102,26 @@ try{
   if(diskReview)assert.equal(digest(JSON.stringify(guestBefore)),readFileSync(profile+(p.afterCatchup?".caught-up.sha256":".sha256"),"utf8"));
   if(p.afterCatchup)assert.equal(digest(new Map(guestBefore.rows).get(p.familyKey)),p.familyDigest);
   console.error("browser-stage=guest");
-  await page.getByRole("button",{name:"More",exact:true}).click();
-  await page.getByRole("link",{name:"Account settings",exact:true}).click();
-  await page.waitForURL(guestOrigin+guestPrefix+"app/account.html");
-  assert.deepEqual(await readGuest(),guestBefore);
+  // Distinguish menu readiness, navigation and native readback without
+  // exposing URLs, user records, assertions or arbitrary browser logs.
+  let navigationStage="more";
+  try{
+   const more=page.getByRole("button",{name:"More",exact:true});
+   await more.waitFor({state:"visible",timeout:15000});
+   await more.click({timeout:15000});
+   navigationStage="account-link";
+   const link=page.getByRole("link",{name:"Account settings",exact:true});
+   await link.waitFor({state:"visible",timeout:15000});
+   await link.click({timeout:15000});
+   navigationStage="account-url";
+   await page.waitForURL(guestOrigin+guestPrefix+"app/account.html",{timeout:15000});
+   navigationStage="native-readback";
+   assert.deepEqual(await readGuest(),guestBefore);
+  }catch(error){
+   const code=error?.name==="TimeoutError"?"timeout":error?.name==="AssertionError"?"assertion":"other";
+   console.error("browser-nav-hold="+navigationStage+":"+code);
+   throw error;
+  }
   const panel=page.locator("[data-connected-training]");
   const recoverButton=panel.getByRole("button",{name:"Verify interrupted save",exact:true});
   console.error("browser-stage=account");

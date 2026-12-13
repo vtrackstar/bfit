@@ -1396,7 +1396,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         if result.returncode:
             import re
             lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
-            raise AssertionError(("Mixed browser Deno",follow["label"] if follow else "initial",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-9]+)",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved|pull|received|applied)",result.stderr)))
+            raise AssertionError(("Mixed browser Deno",follow["label"] if follow else "initial",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-9]+)",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved|pull|received|applied)",result.stderr),re.findall(rb"fixture-nav-hold=(more|account-link|account-url|native-readback):(timeout|assertion|other)",result.stderr)))
         assert b"BFIT_FRESH_DEVICE_ADMISSION_PASS;" in result.stdout
         print("BFIT_FRESH_DEVICE_ADMISSION_PASS; independently derived account change from device submission",follow["label"] if follow else "initial")
         assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout

@@ -251,6 +251,9 @@ const runBrowser=async packet=>{
  const marker=packet.afterCatchup?"BFIT_ORIGINAL_DISK_CATCHUP_RESTART_PASS;":packet.diskReview&&packet.familyPull?"BFIT_ORIGINAL_DISK_FAMILY_CATCHUP_PASS;":packet.journal?"BFIT_JOURNAL_BROWSER_PASS;":packet.familyPull?"BFIT_PEER_FAMILY_APPLY_PASS;":packet.order?"BFIT_PEER_WORKOUT_APPLY_PASS;":packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
  if(!result.success){
   const log=new TextDecoder().decode(result.stderr);
+  for(const match of log.matchAll(/browser-nav-hold=(more|account-link|account-url|native-readback):(timeout|assertion|other)/g)){
+   console.error("fixture-nav-hold="+match[1]+":"+match[2]);
+  }
   for(const step of ["guest","saved","account","returned","status-ok","bytes","digest-ok","rendered","cleared","pull","received","applied"]){
    if(log.includes("browser-stage="+step))console.error("fixture-stage="+step);
   }
