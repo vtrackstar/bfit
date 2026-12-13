@@ -138,6 +138,32 @@ export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=glo
  }catch{return {status:"review-required"};}
 }
 
+// Separate explicit mixed recovery. Only the same-origin read-only service
+// can provide bound receipt and history evidence. Never retry the write,
+// apply records or use the native head domain for a mixed intent.
+export async function recoverMixedInitialReceipt({outbox,scope,explicit,fetcher=globalThis.fetch}={}){
+ const hold={status:"review-required",releaseAdmission:false};
+ try{
+  scope=copy(scope);
+  const current=async()=>outbox.matchesScope(scope)&&outbox.matchesScope(await readCustomerReceiptScope({fetcher}));
+  if(explicit!==true||!await current())return hold;
+  const pending=await outbox.read();
+  if(!pending||!mixedIntent(pending.intent)||!await current())return hold;
+  const i=intentFor(scope.account,pending.intent);
+  const receipt=await requestPrivateReply(fetcher,"/bfit/api/customer-service",i);
+  if(!receiptFor(i,receipt)||!await current())return hold;
+  await outbox.accept(i,receipt);
+  if(!await current())return hold;
+  const head=await requestPrivateReply(fetcher,"/bfit/api/customer-service",{...i,operation:"current-mixed-initial-head"});
+  if(!exact(head,["status","subject","account","operation","request","sourceDigest","revision","digest","releaseAdmission"])||
+     head.status!=="mixed-initial-head-verified"||head.subject!==scope.subject||head.account!==scope.account||
+     head.operation!==i.operation||head.request!==i.request||head.sourceDigest!==i.sourceDigest||
+     head.revision!==receipt.revision||head.digest!==receipt.digest||head.releaseAdmission!==false||!await current())return hold;
+  await outbox.retire(i,{subject:head.subject,account:head.account,operation:head.operation,request:head.request,sourceDigest:head.sourceDigest,revision:head.revision,digest:head.digest});
+  return await current()?{status:"receipt-reconciled",releaseAdmission:false}:hold;
+ }catch{return hold;}
+}
+
 // Private confirmed-write boundary. The supplied confirmed request must be
 // produced by the existing explicit review/confirmation flow. This function
 // never issues confirmation, retries a write, applies local rows or restores.
