@@ -10,7 +10,7 @@ const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]
 const uint=v=>Number.isSafeInteger(v)&&v>=0;
 const need=v=>{if(!v)throw Error("customer service held");};
 const controls=["enable-sync","pause","resume","request-deletion"];
-export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,allowHeadRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
+export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,allowHeadRead=false,allowMixedInitialRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
  if(enabled!==true)return async()=>HOLD();
  need([resolveSession,consumeConfirmation,transactions?.control,transactions?.receipt,transactions?.history,transactions?.writer,reviewNative,reviewTransition,clock].every(f=>typeof f==="function"));
  async function resolve(ref){
@@ -44,6 +44,24 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
      resolveSession:async key=>{need(key===ref);await same();return structuredClone(state);}
     });
     return await deliver(ref,r);
+   }
+   // Mixed initial recovery is a separate opt-in read-only contract.
+   // No client claims, raw rows, grant issuance or mutation is accepted.
+   if(["mixed-initial-receipt","current-mixed-initial-head"].includes(op)){
+    need(allowMixedInitialRead===true&&exact(r,["operation","account","request","sourceDigest","nextDigest"])&&uid(r.request)&&digest(r.sourceDigest)&&digest(r.nextDigest));
+    const intent={operation:"mixed-initial-receipt",account,request:r.request,sourceDigest:r.sourceDigest,nextDigest:r.nextDigest};
+    const read=op==="mixed-initial-receipt"?transactions.mixedInitialReceipt:transactions.mixedInitialHistory;
+    need(typeof read==="function");
+    await same();
+    const proof=await read({claims:c,intent});
+    await same();
+    const matches=proof?.operation===intent.operation&&proof.account===account&&proof.request===intent.request&&proof.sourceDigest===intent.sourceDigest&&proof.revision===1&&proof.digest===intent.nextDigest;
+    if(op==="mixed-initial-receipt"){
+     need(matches&&exact(proof,["status","operation","account","request","sourceDigest","revision","digest","releaseAdmission"])&&proof.status==="receipt-verified"&&proof.releaseAdmission===false);
+     return proof;
+    }
+    need(matches&&exact(proof,["subject","account","operation","request","sourceDigest","revision","digest"])&&proof.subject===c.sub);
+    return {status:"mixed-initial-head-verified",...proof,releaseAdmission:false};
    }
    if(op==="current-training-head"){
     need(allowHeadRead===true&&exact(r,["operation","account"]));
