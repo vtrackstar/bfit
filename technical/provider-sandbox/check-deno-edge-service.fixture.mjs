@@ -604,6 +604,17 @@ if(packet.mixedInitialOnly===true){
    const combinedRuntime=createCustomerRuntime({...audit.config,allowCombinedExport:true,allowTrainingConfirmation:true,allowTrainingWrites:false,replayWorkspace});
    const combinedPost=payload=>audit.post(payload,combinedRuntime);
    const combinedIssue=payload=>({operation:"confirm-training",payload});
+   const previewRequest={...combinedRequest,operation:"mixed-journal-export-preview"};
+   assert.equal((await send(previewRequest)).status,409);
+   assert.equal((await combinedPost({...previewRequest,explicitTraining:false})).status,409);
+   assert.equal((await combinedPost({...previewRequest,explicitNutrition:false})).status,409);
+   assert.equal((await combinedPost({...previewRequest,account:crypto.randomUUID()})).status,409);
+   assert.equal((await combinedPost(combinedIssue(previewRequest))).status,409);
+   const previewResponse=await combinedPost(previewRequest);assert.equal(previewResponse.status,200);
+   assert.equal(previewResponse.headers.get("cache-control"),"private, no-store");
+   const previewMeta=await previewResponse.json();
+   assert.deepEqual(previewMeta,{status:"mixed-journal-export-preview-ready",account,archiveDigest:reviewed.archiveDigest,...reviewed.fence,revision:archive.mixedRevision,digest:archive.mixedDigest,version:archive.journal.version,journalDigest:archive.journal.journalDigest,releaseAdmission:false});
+
    assert.equal((await send(combinedIssue(combinedRequest))).status,409);
    assert.equal((await combinedPost(combinedIssue({...combinedRequest,explicitNutrition:false}))).status,409);
    const grantResponse=await combinedPost(combinedIssue(combinedRequest));assert.equal(grantResponse.status,200);
@@ -617,6 +628,8 @@ if(packet.mixedInitialOnly===true){
    assert.equal((await combinedPost(downloadRequest)).status,409);
    assert.equal((await combinedPost(get)).status,409);
    assert.deepEqual(await current(),saved);
+   const finalPreview=await combinedPost(previewRequest);assert.equal(finalPreview.status,200);assert.deepEqual(await finalPreview.json(),previewMeta);
+   console.log("BFIT_INDEPENDENT_EXPORT_HTTP_PREVIEW_PASS; actual restricted TLS history, metadata-only preview, dual consent and foreign denial, unchanged exact preview after download");
    console.log("BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_HTTP_PASS; dual consent, exact archive bound to one-use confirmation, private download, replay held, no training writes");
    assert(await vault.revoke(audit.ref));
    // A fresh browser downloads via the actual private account UI, using
