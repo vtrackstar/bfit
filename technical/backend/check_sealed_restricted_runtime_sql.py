@@ -130,6 +130,10 @@ def exercise(db,account,subject,session,invoke,*,browser_case=False):
             for v,row in enumerate(saved,1):
                 assert row["version"]==v and row["mixed_revision"]==2 and row["mixed_digest"]==head
                 assert row["command_raw"]==encode(done["commands"][v-1])
+            if browser_case:
+                # Synthetic journal fingerprints only. No command bodies or identities.
+                journal_hash=lambda n: hashlib.sha256(encode(done["commands"][:n]).encode()).hexdigest()
+                print("BFIT_JOURNAL_TRANSITION",4,journal_hash(4),len(saved),journal_hash(len(saved)))
             assert one(db,"SELECT revision=2 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(head,account))
             print("Sealed control fixture SQL statements:",queries)
             actual=one(db,"SELECT jsonb_build_array(i.revision,c.revision,c.epoch) AS result FROM bfit_account.identity i JOIN bfit_training_candidate.consent c USING(account_id) WHERE account_id=%s",(account,))

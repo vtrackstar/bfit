@@ -239,10 +239,11 @@ try{
  await p.getByLabel("Complex jump_mark 1",{exact:true}).fill("5.6");await click("Save complex result 1");await p.locator("#complex-command-count").filter({hasText:"0 of 2 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
  const efforts=[{distance:10,elapsed:1.9},{distance:9.5,elapsed:2.3},{distance:10,elapsed:1.8},{hold:19,rpe:8}];
  for(const [i,values] of efforts.entries()){
-  const step=i+3;
+  // The two sets of three jumps occupy six form positions, with one logged.
+  const step=i+7;
   for(const [key,value] of Object.entries(values))await p.getByLabel("Complex "+key+" "+step,{exact:true}).fill(String(value));
   await click("Save complex result "+step);
-  await p.locator("#complex-command-count").filter({hasText:"0 of "+step+" commands acknowledged"}).waitFor({timeout:15000});
+  await p.locator("#complex-command-count").filter({hasText:"0 of "+(i+3)+" commands acknowledged"}).waitFor({timeout:15000});
   await msg("Workout entry saved locally.");
  }
  await click("Finish this session partial");await p.locator("#complex-command-count").filter({hasText:"0 of 7 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
