@@ -20,6 +20,15 @@ s=s.replace(old,current);
 // the third session in the mixed partition fixture.
 assert.equal(s.split('await waitRow(p,key,"history.1");await waitIdle(p);').length>=2,true);
 s=s.replace('await waitRow(p,key,"history.1");await waitIdle(p);','await waitRow(p,key,"history."+previous.history.length);await waitIdle(p);');
+// Change only the disposable single-program wrapper's final browser loop.
+// Both independently edited native clients use real disk-backed contexts.
+// No storage-state reseeding on restart, and the original harness stays sealed.
+const persistentAnchor='try{for(const family of subsetOnly?cases.filter(c=>c.id==="first-push-up"):cases){\n  const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});';
+assert.equal(s.split(persistentAnchor).length,2);
+s=s.replace(persistentAnchor,'try{for(const family of subsetOnly?cases.filter(c=>c.id==="first-push-up"):cases){\n  const {mkdtempSync,rmSync}=await import("node:fs");\n  const primaryProfile=mkdtempSync(process.env.RUNNER_TEMP+"/bfit-native-primary-");\n  const peerProfile=mkdtempSync(process.env.RUNNER_TEMP+"/bfit-native-peer-");\n  const diskOptions={viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York",headless:true};\n  const c=await kind.launchPersistentContext(primaryProfile,diskOptions);');
+const cleanupAnchor='  finally{await c.close();}\n }}finally{await browser.close();}';
+assert.equal(s.split(cleanupAnchor).length,2);
+s=s.replace(cleanupAnchor,'  finally{await c.close();rmSync(primaryProfile,{recursive:true,force:true});rmSync(peerProfile,{recursive:true,force:true});}\n }}finally{await browser.close();}');
 const anchor='   console.log("BFIT_CUSTOMER_SINGLE_PROGRAM_SOURCE_PASS; browser=chromium; actual_native=true; one_row_fixture=true; denials=7; releaseAdmission=false");';
 assert.equal(s.split(anchor).length,2);
 // Prove the existing workout-only reviewer fails closed for an actual mixed
@@ -281,8 +290,8 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     // A second isolated native guest device contributes its own actual diary
     // entry. Keep both device-local authorities intact; account-mapped branch
     // replay is review-only, not restoration or synchronized storage.
-    let peerDiaryEvidence;
-    const peerContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",timezoneId:"America/New_York"});
+    let peerDiaryEvidence,peerSaved;
+    const peerContext=await kind.launchPersistentContext(peerProfile,diskOptions);
     try{
      await peerContext.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(new URL("/bfit/app/",p.url()).href))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
      const peer=await peerContext.newPage();peer.setDefaultTimeout(15000);
@@ -319,13 +328,18 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
      await peerDiary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
      assert.deepEqual(await getSnapshot(peer),peerBefore);
      assert.deepEqual(await getSnapshot(p),subsequent);
-     // Change only the peer through its normal native form after review.
+     // Change only the peer through its normal native form while offline.
      // Rechecking the old branch must fail; both real guest records survive.
+     await peerContext.setOffline(true);
+     await peer.waitForFunction(()=>!navigator.onLine);
      await peerDiary.locator("#mode").selectOption("search");await peerDiary.locator("#query").fill("banana");
      await peerDiary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
      await peerDiary.locator("#food-unit").selectOption("g");await peerDiary.locator("#food-amount").fill("250");await peerDiary.locator("#save-entry").click();
      await poll(async()=>{const q=await getSnapshot(peer);return JSON.parse(q.rows.find(([k])=>k===peerFood[0])[1]).nutrition.diary.entries.length===2;},"peer additional entry persisted");
      const changedPeer=await getSnapshot(peer);
+     peerSaved=structuredClone(changedPeer);
+     await peerContext.setOffline(false);
+     await peer.waitForFunction(()=>navigator.onLine);
      peerDiaryEvidence.follow=await followup(peer,changedPeer,changedPeer.rows.find(([k])=>k===peerFood[0]),peerCombined.raw,"peer");
      const offlineBranch=await validateNutrition(...changedPeer.rows.find(([k])=>k===peerFood[0]));
      offlineBranch.owner=sqlSubject;offlineBranch.nutrition.owner=sqlSubject;
@@ -390,11 +404,13 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     console.log("BFIT_SEALED_MIXED_WORKOUT_PASS; real pistol family and push-up replay, nutrition drift, stale base and refused authority held");
     console.log("BFIT_CURRENT_PARTITION_WORKOUT_UPDATE_REVIEW_PASS; third actual native pushup session; exact replay; unrelated workout and nutrition preserved");
     await go(p,"nutrition/full-session-preview.html");
+    await c.setOffline(true);await p.waitForFunction(()=>!navigator.onLine);
     await diary.locator("#mode").selectOption("search");await diary.locator("#query").fill("banana");
     await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
     await diary.locator("#food-unit").selectOption("g");await diary.locator("#food-amount").fill("175");await diary.locator("#save-entry").click();
     await poll(async()=>JSON.parse((await getSnapshot(p)).rows.find(([k])=>k===foodRow[0])[1]).nutrition.diary.entries.length===3,"third food entry persisted");
     const third=await getSnapshot(p);
+    await c.setOffline(false);await p.waitForFunction(()=>navigator.onLine);
     const follow=await followup(p,third,third.rows.find(([k])=>k===foodRow[0]),nextRaw,"primary");
     // Preserve the actual winning diary. Only add the new native program
     // from the separate, sealed workout review at the matching source revision.
@@ -408,6 +424,32 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
      parent.edit={label:"workout",serverTime:progressClock,sourceRevision:progressed.revision,sourceDigest:workoutUpdate.sourceDigest,
       priorRaw:updated,nextRaw:edited,baseDigest:digest(updated),nextDigest:digest(edited)};
     }
+    // Terminate both disk-backed contexts. Reopen the SAME two profiles
+    // in both orders, with no IndexedDB import or snapshot injection.
+    // Read the native authority and real diary page, retaining distinct
+    // device ownership and exact independently edited rows.
+    assert(peerSaved);
+    await c.close();
+    const profiles={primary:{path:primaryProfile,expected:third},peer:{path:peerProfile,expected:peerSaved}};
+    for(const order of [["primary","peer"],["peer","primary"]]){
+     const reopened=[];
+     try{
+      for(const label of order){
+       const {path,expected}=profiles[label];
+       const disk=await kind.launchPersistentContext(path,diskOptions);reopened.push(disk);
+       await disk.route("**/*",r=>{const u=r.request().url();if(!u.startsWith(base))return r.abort();const f=files.get(new URL(u).pathname.slice(prefix.length));return f?r.fulfill({contentType:mime(new URL(u).pathname),body:f}):r.abort();});
+       const page=disk.pages()[0]??await disk.newPage();page.setDefaultTimeout(15000);
+       await go(page,"nutrition/full-session-preview.html");
+       await page.frameLocator("#diary-frame").locator("#history").getByText("Bananas, raw",{exact:true}).first().waitFor();
+       assert.deepEqual(await getSnapshot(page),expected);
+       await disk.setOffline(true);await page.waitForFunction(()=>!navigator.onLine);
+       assert.deepEqual(await getSnapshot(page),expected);
+       await disk.setOffline(false);await page.waitForFunction(()=>navigator.onLine);
+       assert.deepEqual(await getSnapshot(page),expected);
+      }
+     }finally{for(const disk of reopened.reverse())await disk.close();}
+    }
+    console.log("BFIT_TWO_DISK_NATIVE_RECONNECT_PASS; independent offline food edits, terminated disk profiles, both restart orders, exact native records and namespaces; no account apply");
     writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,serverTime:additionClock,reviewBinding:confirmed.binding,reviewSource:JSON.stringify({schema:1,revision:mixed.revision,quarantined:false,rows:mixed.rows.slice().sort(([a],[b])=>a<b?-1:a>b?1:0)}),sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:confirmed.nextDigest,increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest,follow},peerDiary:peerDiaryEvidence,family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
 
    }
