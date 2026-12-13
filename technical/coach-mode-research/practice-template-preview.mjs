@@ -40,6 +40,20 @@ function adjustStations(body,edits=[]){
  if(edits.some(e=>e?.sequence!==undefined&&edits.filter(x=>x?.stream===e.stream).length!==1))throw Error('held');
  for(const e of edits){
   if(!e||!id(e.stream))throw Error('held');
+  if(e.kind==='add-field'){
+   if(!exact(e,['kind','stream','queue','block','group','label','resource','position','preset','attempts','shortSteps','takeoffSteps','mass','unit','punchRelease','halfRelease'])||!id(e.queue)||e.queue===e.stream||!['jump-technique','throw-technique'].includes(e.preset)||adjusted.streams.some(s=>s.id===e.queue)||adjusted.streams.length>38||adjusted.bindings.length>38||seen.has(e.queue))throw Error('held');
+   // Use the same explicit reviewed rotation and technique validators as existing stations.
+   const phase={kind:'add-station',stream:e.stream,block:e.block,group:e.group,label:e.label,resource:e.resource,position:e.position,distances:null};
+   const added=adjustStations(adjusted,[phase]);const next=added.adjusted;
+   next.streams.push({id:e.stream,kind:'field',configuration:{protocols:[]}},{id:e.queue,kind:'queue',configuration:{fieldStreams:[e.stream]}});
+   next.bindings.push({stream:e.stream,block:e.block},{stream:e.queue,block:e.block});
+   const jump=e.preset==='jump-technique';
+   if(jump?(e.mass!==null||e.unit!==null||e.punchRelease!==null||e.halfRelease!==null):(e.shortSteps!==null||e.takeoffSteps!==null))throw Error('held');
+   const edit=jump?{stream:e.stream,sequence:e.preset,attempts:e.attempts,shortSteps:e.shortSteps,takeoffSteps:e.takeoffSteps}:{stream:e.stream,sequence:e.preset,attempts:e.attempts,mass:e.mass,unit:e.unit,punchRelease:e.punchRelease,halfRelease:e.halfRelease};
+   const configured=adjustStations(next,[edit]);const block=[...configured.adjusted.groups.flatMap(g=>g.blocks),...configured.adjusted.shared].find(b=>b.id===e.block);block.label=e.label.trim();
+   Object.assign(adjusted,configured.adjusted);seen.add(e.stream);seen.add(e.queue);
+   changes.push({block:e.block,kind:'new field station',original:'Not in template',replacement:e.label.trim()+' · '+configured.changes[0].replacement});continue;
+  }
   if(e.kind==='add-station'){
    if(!exact(e,['kind','stream','block','group','label','resource','position','distances'])||!id(e.block)||!(e.group==='shared'||id(e.group))||typeof e.label!=='string'||!e.label.trim()||e.label.length>120||/[\u0000-\u001f\u007f]/.test(e.label)||!(e.resource===null||adjusted.resources.some(r=>r.id===e.resource))||adjusted.streams.some(s=>s.id===e.stream)||[...adjusted.groups.flatMap(g=>g.blocks),...adjusted.shared].some(b=>b.id===e.block)||seen.has(e.stream))throw Error('held');
    const phases=e.group==='shared'?adjusted.shared:adjusted.groups.find(g=>g.id===e.group)?.blocks;

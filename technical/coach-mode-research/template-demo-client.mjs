@@ -76,7 +76,7 @@ function render(){
    }
    }
    const custom=add(s,'details','');add(custom,'summary','Add a practice station');
-   add(custom,'p','Add one activity or timing station to the new rotation. Timing stations use the listed split distances in meters. Select fictional assistants above to enable mobile recording and backup-coach handoff for new timing stations. Without assistants, new timing stations remain head-coach backend only.');
+   add(custom,'p','Add one activity, timing or field technique station to the new rotation. Timing stations use the listed split distances in meters. Select fictional assistants above to enable mobile recording and backup-coach handoff for new timing stations. Without assistants, new timing stations remain head-coach backend only.');
    const customName=field(custom,'New station name','custom-name','text','');customName.maxLength=120;
    const option=(parent,label,value)=>{const o=add(parent,'option',label);o.value=value;};
    function select(parent,label,id){const l=add(parent,'label',label),v=add(parent,'select','');v.id=id;l.htmlFor=id;v.disabled=busy||!!pending;return v;}
@@ -84,6 +84,11 @@ function render(){
    const customResource=select(custom,'Station resource','custom-resource');option(customResource,'None','');for(const r of selected.body.resources)option(customResource,r.label,r.id);
    const customPosition=field(custom,'Position in group rotation','custom-position','number','1');customPosition.min='1';customPosition.max='40';customPosition.step='1';
    const customDistances=field(custom,'Timing checkpoints (m, blank for untracked activity)','custom-distances','text','');
+   const fieldPreset=select(custom,'Field station type (optional)','custom-field-preset');option(fieldPreset,'None — activity or timing','');option(fieldPreset,'Long jump technique','jump-technique');option(fieldPreset,'Shot-put technique','throw-technique');
+   const fieldCounts=['First drill attempts','Second drill attempts','Final drill attempts'].map((l,i)=>field(custom,l,'custom-field-count-'+i,'number','3'));
+   const fieldShort=field(custom,'Field short approach steps','custom-field-short','number','4'),fieldTakeoff=field(custom,'Field takeoff steps','custom-field-takeoff','number','8'),fieldMass=field(custom,'Field shot mass','custom-field-mass','number','12'),fieldUnit=select(custom,'Field shot unit','custom-field-unit');option(fieldUnit,'lb','lb');option(fieldUnit,'kg','kg');
+   const punch=check(custom,'Field punch includes release'),half=check(custom,'Field half-turn includes release');punch.checked=true;
+   const syncField=()=>{const lock=busy||!!pending,kind=fieldPreset.value;customDistances.disabled=lock||!!kind;for(const x of fieldCounts)x.disabled=lock||!kind;for(const x of [fieldShort,fieldTakeoff])x.disabled=lock||kind!=='jump-technique';for(const x of [fieldMass,fieldUnit,punch,half])x.disabled=lock||kind!=='throw-technique';};fieldPreset.onchange=syncField;syncField();
    button(s,'Review new practice',()=>{
     const athletes=choices.filter(x=>x.check.checked).map(x=>x.r.id),adjustments=fields.filter(x=>x.input.value.trim()&&x.input.value.trim()!==x.b.label).map(x=>({block:x.b.id,label:x.input.value.trim()}));
     if(!date.value||!athletes.length){status('Choose a date and athletes.',true);return;}
@@ -91,8 +96,10 @@ function render(){
     if(customName.value.trim()){
      const raw=customDistances.value.trim(),parts=raw?raw.split(',').map(v=>v.trim()):null,position=Number(customPosition.value);
      if(!Number.isSafeInteger(position)||position<1||parts?.some(v=>! /^\d+(\.\d+)?$/.test(v))){status('Enter a valid station position and timing distances.',true);return;}
-     const key=crypto.randomUUID();stationEdits.push({kind:'add-station',stream:'fixture-custom-stream-'+key,block:'fixture-custom-block-'+key,group:customGroup.value,label:customName.value.trim(),resource:customResource.value||null,position,distances:parts?parts.map(Number):null});
-    }else if(customDistances.value.trim()){status('Enter a station name.',true);return;}
+     const key=crypto.randomUUID(),base={stream:'fixture-custom-stream-'+key,block:'fixture-custom-block-'+key,group:customGroup.value,label:customName.value.trim(),resource:customResource.value||null,position};
+     if(fieldPreset.value){const jump=fieldPreset.value==='jump-technique';if(parts){status('Clear timing checkpoints for a field station.',true);return;}stationEdits.push({kind:'add-field',...base,queue:'fixture-custom-queue-'+key,preset:fieldPreset.value,attempts:fieldCounts.map(x=>Number(x.value)),shortSteps:jump?Number(fieldShort.value):null,takeoffSteps:jump?Number(fieldTakeoff.value):null,mass:jump?null:Number(fieldMass.value),unit:jump?null:fieldUnit.value,punchRelease:jump?null:punch.checked,halfRelease:jump?null:half.checked});}
+     else stationEdits.push({kind:'add-station',...base,distances:parts?parts.map(Number):null});
+    }else if(customDistances.value.trim()||fieldPreset.value){status('Enter a station name.',true);return;}
     const groupAssignments=groupFields.filter(x=>athletes.includes(x.r.id)).map(({r,v})=>({athlete:r.id,group:v.value}));
     const payload={template:selected.template,version:selected.version,date:date.value,athletes,adjustments,assistants:assistants.checked,stationEdits,groupAssignments};
     action('/api/template-preview',payload,x=>{review=x;selection=payload;},'Preview ready.');

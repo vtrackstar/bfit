@@ -68,7 +68,7 @@ function render(){
   },true);
   cb.addEventListener('change',()=>{btn.disabled=!cb.checked||busy||!!pending;});
  }
- for(const o of view.fieldOwnership??[]){
+ for(const o of (view.fieldOwnership??[]).filter(o=>o.station==='fixture-field')){
   const el=add(groups,'section','');const h=add(el,'h2','Field station handoff');h.id='handoff-'+o.station;el.setAttribute('aria-labelledby',h.id);
   const owner=o.owner==='fixture-assistant'?'Assistant':'Backup assistant',to=o.owner==='fixture-assistant'?'fixture-backup-assistant':'fixture-assistant';
   add(el,'p','Current recording coach: '+owner);const d=add(el,'details','');add(d,'summary','Change recording coach');
@@ -87,6 +87,16 @@ function render(){
   const ack=add(d,'label',''),cb=document.createElement('input');cb.type='checkbox';ack.append(cb,document.createTextNode(' I confirmed pending timing captures are synchronized.'));
   const b=control(d,'Confirm timing handoff',()=>{if(!reason.value.trim()||!cb.checked){status('Confirm captures and enter reason.',true);return;}perform({id:'fixture-ui-'+crypto.randomUUID(),station:o.station,base:o.generation,from:o.owner,to,reason:reason.value,confirmDrained:true},'/api/timing-handoff');},true);
   cb.onchange=()=>{b.disabled=!cb.checked||busy||!!pending;};
+ }
+ if(view.customField?.length){
+  const section=add(groups,'section',''),heading=add(section,'h2','Custom field stations');heading.id='custom-field-stations';section.setAttribute('aria-labelledby',heading.id);
+  for(const o of view.customField){
+   const box=add(section,'div','','block');add(box,'h3','Field station '+(view.customField.indexOf(o)+1));add(box,'p','Recording coach: '+o.ownerRole);
+   for(const role of ['primary','backup']){const link=add(box,'a','Open '+role+' field station');link.href=practicePrefix+'/field/'+encodeURIComponent(o.station)+'/'+role;add(box,'p','');}
+   const d=add(box,'details','');add(d,'summary','Change custom field coach');const l=add(d,'label','Custom field handoff reason'),reason=document.createElement('input');reason.id='field-reason-'+o.station;l.htmlFor=reason.id;reason.maxLength=120;d.append(reason);
+   const ack=add(d,'label',''),cb=document.createElement('input');cb.type='checkbox';ack.append(cb,document.createTextNode(' I confirmed pending field recordings are synchronized.'));
+   const b=control(d,'Confirm custom field handoff',()=>{if(!reason.value.trim()||!cb.checked){status('Confirm recordings and enter reason.',true);return;}perform({id:'fixture-ui-'+crypto.randomUUID(),station:o.station,base:o.generation,from:o.ownerRole==='primary'?o.primary:o.backup,to:o.ownerRole==='primary'?o.backup:o.primary,reason:reason.value,confirmDrained:true},'/api/handoff');},true);cb.onchange=()=>{b.disabled=!cb.checked||busy||!!pending;};
+  }
  }
  if(view.customTiming?.length){
   const section=add(groups,'section',''),heading=add(section,'h2','Custom timing stations');heading.id='custom-timing-stations';section.setAttribute('aria-labelledby',heading.id);

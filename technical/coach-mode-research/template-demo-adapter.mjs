@@ -35,7 +35,8 @@ function templateDemoRoutes(store,tenant,session,actor){
   const stationSetup=[];
   if(x.assistants){
    const extra=body.streams.filter(s=>s.kind==='heat'&&s.id!=='fixture-heat').map(s=>[s.id,customTimerActor(s.id,'primary'),customTimerActor(s.id,'backup'),[s.id]]);
-   for(const [station,owner,backup,ids] of [['fixture-field','fixture-assistant','fixture-backup-assistant',['fixture-field','fixture-queue']],['fixture-heat','fixture-runner-timer','fixture-backup-timer',['fixture-heat']],...extra]){
+   const extraFields=body.streams.filter(s=>s.kind==='field'&&s.id!=='fixture-field').map(s=>{const queues=body.streams.filter(q=>q.kind==='queue'&&q.configuration.fieldStreams.length===1&&q.configuration.fieldStreams[0]===s.id);if(queues.length!==1)throw Error('held');return [s.id,customTimerActor(s.id,'primary'),customTimerActor(s.id,'backup'),[s.id,queues[0].id]];});
+   for(const [station,owner,backup,ids] of [['fixture-field','fixture-assistant','fixture-backup-assistant',['fixture-field','fixture-queue']],['fixture-heat','fixture-runner-timer','fixture-backup-timer',['fixture-heat']],...extra,...extraFields]){
     const st=body.streams.find(s=>s.id===station);if(!st||ids.some(id=>!body.streams.some(s=>s.id===id)))throw Error('held');
     const athletes=members(st);
     for(const actor of [owner,backup])capture.push({tenant,actor,asOf:x.date,active:true,stationStreams:ids,grants:athletes.map(athlete=>({athlete,actions:['practice-record','practice-review'],from:x.date,through:null}))});
