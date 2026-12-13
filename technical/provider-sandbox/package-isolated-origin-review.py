@@ -49,7 +49,8 @@ def main(runtime_dir,host_dir,out):
         b=h["assets"+e["path"]];assert len(b)==e["bytes"] and sha(b)==e["sha256"]
     assert sha(h["worker/customer-host-proxy.mjs"])==host_spec["hostProxySHA256"]
     # Explicit finite origin replacements, never a blanket substitution.
-    assert {p for p,b in r.items() if p.endswith((".mjs",".ts")) and OLD in b}==REWRITE
+    observed={p for p,b in r.items() if p.endswith((".mjs",".ts")) and OLD in b}
+    assert observed==REWRITE,{"unexpectedOriginPaths":sorted(observed-REWRITE),"missingOriginPaths":sorted(REWRITE-observed),"counts":{p:r[p].count(OLD) for p in sorted(observed)}}
     for p in REWRITE:
         assert r[p].count(OLD)==1,p
         r[p]=r[p].replace(OLD,ORIGIN)
