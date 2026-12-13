@@ -119,7 +119,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(req.method==='GET'&&route==='/station-demo-client.mjs')return respond(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&route==='/api/state')return respond(res,200,get());
    if(teamMode&&req.method==='GET'&&route==='/api/backup')return respond(res,200,store.stationSnapshot(tenant,session,backup.actor));
-   if(req.method!=='POST'||!(route==='/api/action'||teamMode&&['/api/phase','/api/review-edit','/api/review-seal','/api/report','/api/runner-action','/api/handoff','/api/backup-action','/api/timing-handoff','/api/runner-backup-action','/api/runner-inspect','/api/runner-backup-inspect','/api/template-save','/api/template-preview','/api/template-create','/api/report-preset-save','/api/report-preset-use','/api/capture-case','/api/backup-capture-case','/api/capture-decision','/api/coach-performance'].includes(route)))return respond(res,404,{error:'Not found'});
+   if(req.method!=='POST'||!(route==='/api/action'||teamMode&&['/api/phase','/api/review-edit','/api/review-seal','/api/report','/api/runner-action','/api/handoff','/api/backup-action','/api/timing-handoff','/api/runner-backup-action','/api/runner-inspect','/api/runner-backup-inspect','/api/template-save','/api/template-preview','/api/template-create','/api/report-preset-save','/api/report-preset-use','/api/capture-case','/api/backup-capture-case','/api/capture-decision','/api/coach-performance','/api/coach-performance-export'].includes(route)))return respond(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return respond(res,403,{error:'Same-origin JSON required'});
    const chunks=[];let size=0;
    for await(const chunk of req){size+=chunk.length;if(size>8192){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
@@ -128,6 +128,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(route==='/api/template-preview')return respond(res,200,templates.preview(x));
    if(route==='/api/template-create')return respond(res,200,templates.create(x));
    if(['/api/capture-case','/api/backup-capture-case'].includes(route))return respond(res,200,store.submitCaptureCase(tenant,session,route==='/api/capture-case'?runnerContext.actor:runnerBackup.actor,'fixture-heat',x));
+   if(route==='/api/coach-performance-export')return respond(res,200,store.exportCoachPerformance(tenant,head.actor,x));
    if(route==='/api/coach-performance')return respond(res,200,store.coachPerformance(tenant,head.actor,x));
    if(route==='/api/capture-decision')return respond(res,200,store.decideCaptureCase(tenant,session,head.actor,x));
    if(route==='/api/phase'){

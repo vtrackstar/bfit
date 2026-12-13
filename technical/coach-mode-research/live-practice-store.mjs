@@ -1,4 +1,4 @@
-import {longitudinalPerformance} from './longitudinal-performance.mjs';
+import {longitudinalPerformance,groupPerformance,performanceCSV} from './longitudinal-performance.mjs';
 // Disposable SQLite adapter. Only fixture admin methods; no production API or auth.
 import {DatabaseSync} from 'node:sqlite';
 import {createHash,randomUUID} from 'node:crypto';
@@ -647,12 +647,22 @@ function openLivePracticeStore(path,deps){
  function analyticsCatalog(tenant,actor){
   return tx(()=>coachPracticeIds(tenant,actor).flatMap(session=>{
    try{const r=reviewedReportInTransaction(tenant,session,actor,{athletes:null,streams:null,attendance:false});
-    return [{session,date:r.date,athletes:r.scope.athletes}];}catch{return [];}
+    const {t}=headAccess(tenant,session,actor);const groups=t.d.plan.groups.filter(g=>g.athletes.every(a=>r.scope.athletes.includes(a))).map(g=>({id:g.id,label:g.label}));return [{session,date:r.date,athletes:r.scope.athletes,groups}];}catch{return [];}
   }).sort((a,b)=>a.date.localeCompare(b.date)||a.session.localeCompare(b.session)));
  }
- function coachPerformance(tenant,actor,selection){
-  if(!selection||Object.keys(selection).length!==2||!Array.isArray(selection.sessions)||!selection.sessions.length||selection.sessions.length>30||new Set(selection.sessions).size!==selection.sessions.length||!selection.sessions.every(id)||!id(selection.athlete))hold();
-  return tx(()=>{
+ function coachPerformance(tenant,actor,selection){return tx(()=>coachPerformanceInTransaction(tenant,actor,selection));}
+ function coachPerformanceInTransaction(tenant,actor,selection){
+  if(!selection||Object.keys(selection).length!==2||!Array.isArray(selection.sessions)||!selection.sessions.length||selection.sessions.length>30||new Set(selection.sessions).size!==selection.sessions.length||!selection.sessions.every(id)||!(id(selection.athlete)&&!Object.hasOwn(selection,'group')||id(selection.group)&&!Object.hasOwn(selection,'athlete')))hold();
+   if(Object.hasOwn(selection,'group')){
+    const sources=selection.sessions.map(session=>{
+     const {t}=headAccess(tenant,session,actor),{l,snapshot}=sealedSnapshot(tenant,session,actor);
+     const g=t.d.plan.groups.find(g=>g.id===selection.group);if(!g||!g.athletes.length)hold();
+     const r=reviewedReportInTransaction(tenant,session,actor,{athletes:g.athletes,streams:null,attendance:false});
+     const athletes=g.athletes.map(athlete=>{const a=snapshot.draft.athletes.find(a=>a.athlete===athlete);if(!a)hold();return {athlete,records:a.records.filter(x=>r.scope.streams.includes(x.stream))};});
+     return {session,date:r.date,athletes,streams:l.definition.streams.filter(x=>r.scope.streams.includes(x.id))};
+    });
+    return groupPerformance(selection.group,sources);
+   }
    const sources=selection.sessions.map(session=>{
     headAccess(tenant,session,actor);
     const {l,snapshot}=sealedSnapshot(tenant,session,actor);
@@ -662,8 +672,8 @@ function openLivePracticeStore(path,deps){
     return {session,date:r.date,records:a.records.filter(x=>r.scope.streams.includes(x.stream)),streams:l.definition.streams.filter(x=>r.scope.streams.includes(x.id))};
    });
    return longitudinalPerformance(selection.athlete,sources);
-  });
  }
+ function exportCoachPerformance(tenant,actor,selection){return tx(()=>({csv:performanceCSV(coachPerformanceInTransaction(tenant,actor,selection))}));}
  function decideCaptureCase(tenant,session,actor,request,fault=null){
   if(!request||Object.keys(request).length!==6||!['id','practiceRevision','flowRevision','decision','reason','confirm'].every(k=>Object.hasOwn(request,k))||!id(request.id)||!Number.isSafeInteger(request.practiceRevision)||!Number.isSafeInteger(request.flowRevision)||!['recover','retain-unrecorded'].includes(request.decision)||typeof request.reason!=='string'||!request.reason.trim()||request.reason.length>500||request.confirm!==true)hold();
   return tx(()=>{
@@ -717,6 +727,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,submitCaptureCase,coachInbox,coachInboxOverview,analyticsCatalog,coachPerformance,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,runnerOutboxScope,submitCaptureCase,coachInbox,coachInboxOverview,analyticsCatalog,coachPerformance,exportCoachPerformance,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};
