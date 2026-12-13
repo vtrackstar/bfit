@@ -1,0 +1,24 @@
+// Research-only native ESM regression, no writes. Node crypto supplies SHA-256.
+import {createHash} from "node:crypto";
+import {typedDose,selectedStrengthLine,typedPlanTable,typedPlanMerge,typedDoseTests} from "./typed-plan-interchange.mjs";
+import {occurrenceReview,occurrenceTests} from "./occurrence-identity-review.mjs";
+import {batchOccurrenceReview,batchTests} from "./batch-occurrence-review.mjs";
+import {roundtripMerge,roundtripTests} from "./roundtrip-merge-preview.mjs";
+import {sourceRevisionPreview,sourceRevisionTests} from "./source-revision-preview.mjs";
+import {createProfile,previewProfile,profileTests} from "./coach-layout-profile.mjs";
+import {workbookProfilePreview,workbookProfileTests} from "./workbook-profile-bridge.mjs";
+import {reviewWorkbookCoverage,coverageTests} from "./workbook-coverage-review.mjs";
+import {reviewedWeekGrid,reviewedWeekGridTests} from "./reviewed-week-grid.mjs";
+import {mixedWorkbookReview,mixedWorkbookTests} from "./mixed-workbook-review.mjs";
+import {assembleWorkbookProgram,assemblyTests} from "./workbook-program-assembly.mjs";
+import {assembledSourceRevision,assembledRevisionTests} from "./assembled-source-revision.mjs";
+import {sessionSequencePreview,sessionSequenceTests} from "./session-sequence-preview.mjs";
+import {acceptedBaselinePreview,baselineTests} from "./accepted-baseline-preview.mjs";
+import {portableRevisionPreview,portableRevisionTests} from "./portable-revision-preview.mjs";
+import {assembledBaselineFlow,assembledBaselineTests} from "./assembled-baseline-flow.mjs";
+const digest=s=>createHash("sha256").update(s,"utf8").digest("hex");
+const deps={digest,typedDose,selectedStrengthLine,typedPlanTable,typedPlanMerge,occurrenceReview,batchOccurrenceReview,roundtripMerge,sourceRevisionPreview,createProfile,previewProfile,workbookProfilePreview,reviewWorkbookCoverage,reviewedWeekGrid,mixedWorkbookReview,assembleWorkbookProgram,assembledSourceRevision,sessionSequencePreview,acceptedBaselinePreview,portableRevisionPreview,assembledBaselineFlow};
+const checks=[...profileTests(typedDose),...workbookProfileTests(deps),...coverageTests(),...reviewedWeekGridTests(typedDose),...mixedWorkbookTests(deps),...roundtripTests(),...occurrenceTests(),...batchTests(occurrenceReview),...sourceRevisionTests(deps),...assemblyTests(deps),...assembledRevisionTests(deps),...sessionSequenceTests(deps),...baselineTests(deps),...portableRevisionTests(deps),...assembledBaselineTests(deps)];
+for(const t of checks)console.log((t.pass?"PASS ":"FAIL ")+t.name);
+console.log(checks.filter(t=>t.pass).length+"/"+checks.length);
+if(checks.some(t=>!t.pass))process.exitCode=1;
