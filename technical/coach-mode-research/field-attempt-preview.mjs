@@ -14,8 +14,9 @@ function fieldAttemptPreview(input,approval=null){
  if(!exact(p,["tenant","session","id","slots"])||![p.tenant,p.session,p.id].every(id)||!Array.isArray(p.slots)||!p.slots.length||p.slots.length>1000)return hold();
  const slots=new Map(),keys=new Set(),eventIds=new Map(),heads=new Map(),events=[];
  for(const s of p.slots){
-  if(!(exact(s,["id","athlete","assignment","block","attempt","event","kind","metric","unit","implement","drill","protocol"])||exact(s,["id","athlete","assignment","block","attempt","event","kind","metric","unit","implement","drill","protocol","approach"]))||![s.id,s.athlete,s.assignment,s.block,s.event,s.protocol].every(id)||!int(s.attempt,1,100)||slots.has(s.id)||!["throw","jump","test","drill"].includes(s.kind)||!["distance","count","time","completion"].includes(s.metric)||!label(s.drill)||!({distance:["m","cm","ft","in"],count:["reps"],time:["ms","s"],completion:[null]})[s.metric].includes(s.unit)||(["throw","jump"].includes(s.kind)&&s.metric!=="distance"||s.kind==="drill"&&s.metric!=="completion"||s.kind!=="drill"&&s.metric==="completion"))return hold();
-  if(s.kind==="throw"?(!exact(s.implement,["type","mass","unit"])||!id(s.implement.type)||!num(s.implement.mass,100)||s.implement.mass===0||!["kg","lb"].includes(s.implement.unit)):s.implement!==null)return hold();
+  if(!(exact(s,["id","athlete","assignment","block","attempt","event","kind","metric","unit","implement","drill","protocol"])||exact(s,["id","athlete","assignment","block","attempt","event","kind","metric","unit","implement","drill","protocol","approach"])||exact(s,["id","athlete","assignment","block","attempt","event","kind","metric","unit","implement","drill","protocol","release"]))||![s.id,s.athlete,s.assignment,s.block,s.event,s.protocol].every(id)||!int(s.attempt,1,100)||slots.has(s.id)||!["throw","jump","test","drill"].includes(s.kind)||!["distance","count","time","completion"].includes(s.metric)||!label(s.drill)||!({distance:["m","cm","ft","in"],count:["reps"],time:["ms","s"],completion:[null]})[s.metric].includes(s.unit)||(["throw","jump"].includes(s.kind)&&s.metric!=="distance"||s.kind==="drill"&&s.metric!=="completion"||s.kind!=="drill"&&s.metric==="completion"))return hold();
+  if(s.kind==="throw"&&s.implement===null||s.implement!==null&&(!["throw","drill"].includes(s.kind)||!exact(s.implement,["type","mass","unit"])||!id(s.implement.type)||!num(s.implement.mass,100)||s.implement.mass===0||!["kg","lb"].includes(s.implement.unit)))return hold();
+  if(Object.hasOwn(s,"release")&&(!["throw","drill"].includes(s.kind)||typeof s.release!=="boolean"||s.kind==="throw"&&!s.release))return hold();
   if(Object.hasOwn(s,"approach")&&(!["jump","drill"].includes(s.kind)||!exact(s.approach,["steps","landing"])||!(s.approach.steps===null||int(s.approach.steps,0,100))||typeof s.approach.landing!=="boolean"||s.kind==="jump"&&!s.approach.landing))return hold();
   const k=JSON.stringify([s.assignment,s.block,s.attempt]);if(keys.has(k))return hold();keys.add(k);slots.set(s.id,s);
  }
@@ -37,8 +38,8 @@ function fieldAttemptPreview(input,approval=null){
   rows.push({...s,state,value:e?.value??null,head:e?.id??null,source:e?.source??null,method:e?.method??null,note:e?.note??""});
   // Like-for-like practice marks only. Unknown method excluded from comparable groups.
   if(state!=="valid"||e.method==="unknown"||e.source==="unknown")continue;
-  const key=JSON.stringify([s.athlete,s.event,s.kind,s.metric,s.unit,s.implement,s.drill,s.approach??null,s.protocol,e.method]);
-  const b=groups.get(key)??{athlete:s.athlete,event:s.event,kind:s.kind,metric:s.metric,unit:s.unit,implement:s.implement,drill:s.drill,approach:s.approach??null,protocol:s.protocol,method:e.method,count:0,best:null,sum:0};
+  const key=JSON.stringify([s.athlete,s.event,s.kind,s.metric,s.unit,s.implement,s.drill,s.approach??null,s.release??null,s.protocol,e.method]);
+  const b=groups.get(key)??{athlete:s.athlete,event:s.event,kind:s.kind,metric:s.metric,unit:s.unit,implement:s.implement,drill:s.drill,approach:s.approach??null,release:s.release??null,protocol:s.protocol,method:e.method,count:0,best:null,sum:0};
   b.count++;b.sum+=e.value;b.best=b.best===null?e.value:s.metric==="time"?Math.min(b.best,e.value):Math.max(b.best,e.value);groups.set(key,b);
  }
  const summaries=[...groups.values()].map(({sum,...b})=>({...b,mean:sum/b.count,officialPersonalBest:false}));
@@ -76,6 +77,10 @@ function fieldAttemptTests(){
  ["measured jump cannot use no landing approach",()=>{const x=f();x.practice.slots.forEach(s=>{s.kind="jump";s.implement=null;s.approach={steps:8,landing:false};});return run(x).status==="HOLD"}],
  ["four step and full approach marks separate",()=>{const x=f();x.practice.slots.forEach((s,i)=>{s.kind="jump";s.implement=null;s.event="fixture-lj";s.drill="Long jump";s.approach={steps:i===0?4:16,landing:true};});x.incoming=[e(1,0,"valid",4),e(2,1,"valid",6)];return run(x).summaries.length===2}],
  ["unmeasured jump distinct from completion-only drill",()=>{const x=f();x.practice.slots.forEach(s=>{s.kind="jump";s.implement=null;s.approach={steps:4,landing:true};});x.incoming=[e(1,0,"unmeasured",null)];return run(x).counts.unmeasured===1&&run(x).counts.completed===0}],
+ ["half turn with implement and no release completion",()=>{const x=f();x.practice.slots.forEach(s=>{s.kind="drill";s.metric="completion";s.unit=null;s.drill="Half turn";s.release=false});x.incoming=[e(1,0,"completed",null)];const r=run(x);return r.counts.completed===1&&r.rows[0].implement.mass===12&&r.rows[0].release===false}],
+ ["punch out without implement completion",()=>{const x=f();x.practice.slots.forEach(s=>{s.kind="drill";s.metric="completion";s.unit=null;s.implement=null;s.drill="Punch-out";s.release=false});x.incoming=[e(1,0,"completed",null)];return run(x).counts.completed===1}],
+ ["half turn release may record unmeasured throw",()=>{const x=f();x.practice.slots.forEach(s=>{s.drill="Half turn";s.release=true});x.incoming=[e(1,0,"unmeasured",null)];return run(x).counts.unmeasured===1}],
+ ["no release cannot be measured throw",()=>{const x=f();x.practice.slots[0].release=false;return run(x).status==="HOLD"}],
  ["no write authority",()=>!run(f()).writeAuthorized]
  ];return cases.map(([name,fn])=>{try{return{name,pass:!!fn()}}catch(e){return{name,pass:false,error:String(e)}}});
 }
