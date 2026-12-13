@@ -64,4 +64,46 @@ BEGIN
 END;
 $post$;""")
     return "\n".join(parts)
+
+# The real hosted postgres role is not a superuser. PostgreSQL 17 gives the
+# creator ADMIN only; temporary SET/INHERIT and schema CREATE are required
+# for owner transfer and the following ACL changes. Preserve ADMIN-only.
+HOSTED_OWNERS={
+    "bfit_partition_purger":"bfit_account",
+    "bfit_credential_issuer_guard":"bfit_customer_state",
+    "bfit_reviewed_deletion_executor":"bfit_account",
+    "bfit_deletion_worker_executor":"bfit_account",
+}
+def build_hosted_operator():
+    import re
+    pre="""DO $operator$
+DECLARE s text;
+BEGIN
+ IF current_user<>'postgres' OR session_user<>'postgres' OR current_setting('server_version_num')::int/10000<>17 OR current_setting('createrole_self_grant')<>'' THEN RAISE EXCEPTION 'operator context drift'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='postgres' AND rolcanlogin AND rolcreaterole AND rolbypassrls AND NOT rolsuper) OR NOT has_database_privilege('postgres',current_database(),'CREATE') THEN RAISE EXCEPTION 'operator privilege drift'; END IF;
+ FOREACH s IN ARRAY ARRAY['bfit_account','bfit_training_candidate','bfit_customer_state'] LOOP
+ IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname=s AND nspowner='postgres'::regrole) THEN RAISE EXCEPTION 'schema owner drift'; END IF;
+ END LOOP;
+ IF EXISTS(SELECT 1 FROM pg_class WHERE relnamespace IN ('bfit_account'::regnamespace,'bfit_training_candidate'::regnamespace,'bfit_customer_state'::regnamespace) AND relkind='r' AND relowner<>'postgres'::regrole) THEN RAISE EXCEPTION 'table owner drift'; END IF;
+END;
+$operator$;"""
+    candidate=build()
+    for role,schema in HOSTED_OWNERS.items():
+        pattern=r"(?m)^CREATE ROLE "+role+r" [^;]+;"
+        found=re.findall(pattern,candidate)
+        assert len(found)==1,role
+        candidate=candidate.replace(found[0],found[0]+"\nGRANT "+role+" TO postgres WITH ADMIN FALSE, INHERIT TRUE, SET TRUE GRANTED BY postgres;\nGRANT CREATE ON SCHEMA "+schema+" TO "+role+";",1)
+    parts=[pre,candidate]
+    for role,schema in reversed(tuple(HOSTED_OWNERS.items())):
+        parts.extend(("REVOKE CREATE ON SCHEMA "+schema+" FROM "+role+";","REVOKE "+role+" FROM postgres GRANTED BY postgres;"))
+        parts.append("DO $owner$ BEGIN IF pg_has_role('postgres','"+role+"','SET') OR pg_has_role('postgres','"+role+"','USAGE') OR has_schema_privilege('"+role+"','"+schema+"','CREATE') THEN RAISE EXCEPTION 'temporary lifecycle owner privilege retained'; END IF; END; $owner$;")
+    parts.append("""DO $roles$
+BEGIN
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE (rolname LIKE 'bfit_partition_%' OR rolname LIKE 'bfit_deletion_%' OR rolname LIKE 'bfit_reviewed_deletion_%' OR rolname='bfit_credential_issuer_guard') AND (rolcanlogin OR rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication OR rolinherit)) THEN RAISE EXCEPTION 'unsafe new lifecycle role'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid WHERE (r.rolname LIKE 'bfit_partition_%' OR r.rolname LIKE 'bfit_deletion_%' OR r.rolname LIKE 'bfit_reviewed_deletion_%' OR r.rolname='bfit_credential_issuer_guard') AND (m.member<>'postgres'::regrole OR NOT m.admin_option OR m.inherit_option OR m.set_option)) THEN RAISE EXCEPTION 'unexpected lifecycle membership'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_class WHERE oid='bfit_deletion_job.job'::regclass AND relrowsecurity AND relforcerowsecurity) THEN RAISE EXCEPTION 'job protection missing'; END IF;
+END;
+$roles$;""")
+    return "BEGIN;\n"+"\n".join(parts)+"\nROLLBACK;\n"
+
 if __name__=="__main__":sys.stdout.write("BEGIN;\n"+build()+"\nROLLBACK;\n")

@@ -5,13 +5,7 @@ import os,runpy
 from .store import connect
 from .test_provider_enrollment_session_candidate import A,B,S,ROOT
 from .check_current_mixed_initial_sql import HOLD,one
-def check_trial(db):
-    from uuid import uuid4
-    import json
-    from psycopg.errors import CheckViolation
-    gate=runpy.run_path(str(ROOT.parents[1]/"build-restricted-trial-gate-review.py"))
-    db.execute(gate["build"]())
-    lanes={"control":"bfit_customer_control","writer":"bfit_customer_native_write","history":"bfit_customer_history","receipt":"bfit_customer_receipt"}
+def prepare_hosted_state(db):
     if one(db,"SELECT to_regnamespace('bfit_customer_state') IS NULL AS result"):
         raw=(ROOT.parents[1]/"customer-hosted-state-dormant-candidate.sql").read_text()
         db.execute(raw.replace("BEGIN;","",1).rsplit("COMMIT;",1)[0])
@@ -25,6 +19,15 @@ def check_trial(db):
         db.execute("ALTER TABLE bfit_training_candidate.restore_review ENABLE ROW LEVEL SECURITY")
         db.execute("ALTER TABLE bfit_training_candidate.restore_review FORCE ROW LEVEL SECURITY")
         db.execute("REVOKE ALL ON bfit_training_candidate.restore_review FROM PUBLIC,anon,authenticated,service_role,authenticator")
+
+def check_trial(db):
+    from uuid import uuid4
+    import json
+    from psycopg.errors import CheckViolation
+    gate=runpy.run_path(str(ROOT.parents[1]/"build-restricted-trial-gate-review.py"))
+    db.execute(gate["build"]())
+    lanes={"control":"bfit_customer_control","writer":"bfit_customer_native_write","history":"bfit_customer_history","receipt":"bfit_customer_receipt"}
+    prepare_hosted_state(db)
     lifecycle=runpy.run_path(str(ROOT.parents[1]/"build-nonpartitioned-lifecycle-review.py"))
     db.execute(lifecycle["build"]())
     db.execute("CREATE ROLE bfit_restricted_deletion_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION")
@@ -185,7 +188,9 @@ def check_hosted_operator(db):
         db.execute("CREATE ROLE supabase_admin NOLOGIN SUPERUSER")
         # Transfer only fixture-owned baseline objects, retaining all existing
         # restricted function owners and ACLs. This models the observed host.
-        for schema in ("bfit_account","bfit_training_candidate"):
+        prepare_hosted_state(db)
+        db.execute("GRANT CREATE ON DATABASE bfit_synthetic TO postgres")
+        for schema in ("bfit_account","bfit_training_candidate","bfit_customer_state"):
             db.execute(sql.SQL("ALTER SCHEMA {} OWNER TO postgres").format(sql.Identifier(schema)))
             for t in db.execute("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=%s AND c.relkind='r' AND c.relowner='bfit_fixture'::regrole",(schema,)).fetchall():
                 db.execute(sql.SQL("ALTER TABLE {}.{} OWNER TO postgres").format(sql.Identifier(schema),sql.Identifier(t["relname"])))
@@ -208,7 +213,17 @@ def check_hosted_operator(db):
             assert one(db,"SELECT to_regclass('bfit_training_candidate.customer_journal') IS NOT NULL AS result")
             for role in wrapper["OWNERS"]:
                 assert not one(db,"SELECT pg_has_role('postgres',%s,'SET') OR has_schema_privilege(%s,'bfit_account','CREATE') AS result",(role,role))
+            lifecycle=runpy.run_path(str(ROOT.parents[1]/"build-nonpartitioned-lifecycle-review.py"))
+            review=lifecycle["build_hosted_operator"]()
+            assert review.startswith("BEGIN;\n") and review.endswith("\nROLLBACK;\n")
+            db.execute(review[len("BEGIN;\n"):-len("\nROLLBACK;\n")])
+            assert one(db,"SELECT to_regclass('bfit_deletion_job.job') IS NOT NULL AS result")
+            assert one(db,"SELECT NOT enabled AND NOT owner_pilot_enabled AND NOT restricted_trial_enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
+            for role,schema in lifecycle["HOSTED_OWNERS"].items():
+                assert not one(db,"SELECT pg_has_role('postgres',%s,'SET') OR pg_has_role('postgres',%s,'USAGE') OR has_schema_privilege(%s,%s,'CREATE') AS result",(role,role,role,schema))
+            print("BFIT_HOSTED_LIFECYCLE_OPERATOR_ROLLBACK_PASS; non-superuser operator, exact protected state and six-table lifecycle, temporary owner privileges removed, all gates dormant")
         assert one(db,"SELECT to_regclass('bfit_training_candidate.customer_journal') IS NULL AND to_regprocedure('bfit_account.customer_trial_scope_matches(uuid,uuid)') IS NULL AS result")
+        assert one(db,"SELECT to_regnamespace('bfit_deletion_job') IS NULL AND NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname LIKE 'bfit_deletion_%' OR rolname LIKE 'bfit_reviewed_deletion_%' OR rolname LIKE 'bfit_partition_%' OR rolname='bfit_credential_issuer_guard') AS result")
     assert one(db,"SELECT current_user='bfit_fixture' AND NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname IN ('postgres','supabase_admin')) AS result")
     print("BFIT_HOSTED_OPERATOR_EXTENSION_ROLLBACK_PASS; exact hosted function fingerprints, non-superuser operator, temporary grants restored, no activation or provider access")
 
