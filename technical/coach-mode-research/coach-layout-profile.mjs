@@ -1,6 +1,6 @@
 // Research-only layout profile: never stores source rows, source identity, dates, athletes, or actuals.
 // Narrow literal tabular training-plan adapter; not a native workbook reader or authenticated permission boundary.
-const profileFields=["date","session","exercise","sets","reps","role","sideBasis","load","loadUnit","loadBasis","notes"];
+const profileFields=["date","session","exercise","sets","reps","role","sideBasis","load","loadUnit","loadBasis","notes","kind"];
 const requiredFields=profileFields.slice(0,5);
 const exact=(v,ks)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
 const id=v=>typeof v==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(v);
@@ -34,7 +34,7 @@ function previewProfile(input,typedDose){
  if(!idx||Object.values(p.mapping).some(h=>!idx.has(h)))return hold("layout drift: duplicate or missing mapped headers");
  if(!Array.isArray(input.rows)||input.rows.length>5000)return hold("row limit");
  const used=new Set(Object.values(p.mapping).map(h=>idx.get(h))),unknown=input.headers.map((_,i)=>i).filter(i=>!used.has(i));
- const range=(v,decimal=false)=>{const n=decimal?"(?:[1-9][0-9]{0,4}(?:\\.[0-9]{1,6})?|0\\.[0-9]{1,6})":"[1-9][0-9]{0,2}";const m=new RegExp("^("+n+")(?:[-–]("+n+"))?$").exec(v);return m?[+m[1],+(m[2]??m[1])]:null;};
+ const range=(v,decimal=false)=>{const n=decimal?"(?:[1-9][0-9]{0,4}(?:\\.[0-9]{1,6})?|0\\.[0-9]{1,6})":"[1-9][0-9]{0,5}";const m=new RegExp("^("+n+")(?:[-–]("+n+"))?$").exec(v);return m?[+m[1],+(m[2]??m[1])]:null;};
  const candidates=[],exceptions=[],scaffolds=[],sessions=new Map(),orders=new Map();
  let size=0;
  for(let i=0;i<input.rows.length;i++){
@@ -58,7 +58,9 @@ function previewProfile(input,typedDose){
   const sk=JSON.stringify([v("date"),v("session")]);
   if(!sessions.has(sk))sessions.set(sk,"fixture-session-"+(sessions.size+1));
   const order=(orders.get(sk)||0)+1;orders.set(sk,order);
-  const draft=typedDose({date:v("date"),session:sessions.get(sk),order,role:v("role")||ctx.role,exercise:v("exercise"),kind:"sets-reps",sets:range(v("sets")),dose:range(v("reps")),sideBasis:v("sideBasis")||ctx.sideBasis,load:load?{range:range(load,true),unit,basis}:null,notes:v("notes")});
+  const kind=Object.hasOwn(p.mapping,"kind")?v("kind"):"sets-reps";
+  if(!["sets-reps","sets-hold","sets-distance"].includes(kind))problems.push("UNSUPPORTED_DOSE_KIND");
+  const draft=typedDose({date:v("date"),session:sessions.get(sk),order,role:v("role")||ctx.role,exercise:v("exercise"),kind,sets:range(v("sets")),dose:range(v("reps"),kind==="sets-distance"),sideBasis:v("sideBasis")||ctx.sideBasis,load:load?{range:range(load,true),unit,basis}:null,notes:v("notes")});
   if(!draft)problems.push("UNSUPPORTED_OR_AMBIGUOUS_PRESCRIPTION");
   if(problems.length){exceptions.push({sourceRow,problems,raw});continue;}
   candidates.push({candidate:"row-"+sourceRow,sourceRow,sessionLabel:v("session"),prescription:draft,raw,reviewRequired:true});

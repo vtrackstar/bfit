@@ -8,6 +8,10 @@ def fixture(kind):
     if kind=='mapped':
         rows.insert(3,['2027-01-05','MID','Mobility drill','1','6'])
         rows=[['Exercise','Repetitions','Workout Date','Time','Rounds']]+[[row[i] for i in (2,4,0,1,3)] for row in rows[1:]]
+    if kind in ('advanced','bad_unit','bad_kind','bad_distance_load'):
+        rows=[['Date','Session','Movement','Sets','Dose','Kind','Weight','Unit','Basis','Notes'],['2027-01-05','AM','Squat','2','5','sets-reps','60','kg','combined','Controlled'],['2027-01-05','MID','Isometric hold','1','30','sets-hold','','','',''],['2027-01-05','PM','Walk','1','12.5','sets-distance','10' if kind=='bad_distance_load' else '','kg' if kind=='bad_distance_load' else '','combined' if kind=='bad_distance_load' else '','']]
+        if kind=='bad_unit': rows[1][7]='%'
+        if kind=='bad_kind': rows[2][5]='seconds?'
     if kind=='bad_session':
         rows[1][1]='Evening?'
     ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'
