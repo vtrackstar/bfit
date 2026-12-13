@@ -9,7 +9,8 @@ from pathlib import Path
 from psycopg import sql
 from .check_current_mixed_initial_sql import one
 LANES={"control":"bfit_customer_control_login","writer":"bfit_customer_native_write_login","history":"bfit_customer_history_login","receipt":"bfit_customer_receipt_login","state":"bfit_customer_state_login"}
-def exercise(db,account,subject,session):
+def exercise(db,account,subject,session,invoke):
+    from uuid import uuid4
     assert os.environ.get("CI")=="true" and os.environ.get("GITHUB_ACTIONS")=="true"
     assert os.environ.get("BFIT_SYNTHETIC_DSN")=="postgresql://bfit_fixture:local_fixture_only@127.0.0.1:5432/bfit_synthetic"
     assert one(db,"SELECT current_database()='bfit_synthetic' AND session_user='bfit_fixture' AS result")
@@ -29,13 +30,36 @@ def exercise(db,account,subject,session):
     assert one(db,"SELECT NOT enabled AND NOT owner_pilot_enabled AND restricted_trial_enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
     initial=one(db,"SELECT jsonb_build_array(i.revision,c.revision,c.epoch) AS result FROM bfit_account.identity i JOIN bfit_training_candidate.consent c USING(account_id) WHERE account_id=%s",(account,))
     with db.transaction(force_rollback=True):
+        # Structural fictional mixed history for the journal prerequisite.
+        # Use the restricted writer and the real SQL functions, never table inserts.
+        def encode(v):return json.dumps(v,separators=(",",":"))
+        def digest(s):return hashlib.sha256(s.encode()).hexdigest()
+        def rows(entries):
+            diary=dict(schema=1,revision=len(entries),showNumbers=False,entries=entries,savedMeals=[])
+            bundle=dict(schema=1,owner=subject,revision=len(entries),nutrition=dict(schema=1,owner=subject,diary=diary,customFoods=[],recipes=[]),habits=dict(schema=1,revision=0,habits=[],records=[]))
+            return encode([["bfit-first-pushup-v1","{}"],["bfit-nutrition-v1:"+subject,encode(bundle)]])
+        before=rows([])
+        after=rows([dict(id="fixture-breakfast",date="2027-09-01",meal="Breakfast",item=dict(kind="note",text="Banana",portionNote="one"))])
+        prior,head=digest(before),digest(after)
+        first=invoke("writer","SELECT bfit_account.customer_link_reviewed_mixed_initial(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s) AS result",
+                     (account,str(uuid4()),*initial,digest("fixture-source-1"),before,prior,True,True))
+        assert first==dict(status="committed",revision=1,digest=prior,releaseAdmission=False),"mixed origin"
+        second=invoke("writer","SELECT bfit_account.customer_append_reviewed_mixed_diary(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result",
+                      (account,str(uuid4()),*initial,1,prior,before,after,digest("fixture-source-2"),head,True,True))
+        assert second==dict(status="committed",revision=2,digest=head,releaseAdmission=False),"mixed diary"
+        def replay_path(package):
+            paths=list((root/package).rglob("durable-workspace-replay.fixture.mjs"))
+            assert len(paths)==1,(package,len(paths))
+            return str(paths[0])
+        server=replay_path("runtime")
+        browser=replay_path("host")
         db.execute("CREATE ROLE bfit_customer_state_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION")
         db.execute("GRANT bfit_customer_state_gateway TO bfit_customer_state_login WITH INHERIT FALSE, SET TRUE")
         db.execute("SELECT set_config('request.jwt.claims','',true)")
         proc=subprocess.Popen(["node",str(Path(__file__).resolve().parents[1]/"provider-sandbox/check-sealed-restricted-runtime-sql.mjs")],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,bufsize=1,env={"CI":"true","PATH":os.environ["PATH"]})
         def reply(v):
             proc.stdin.write(json.dumps(v,separators=(",",":"))+"\n");proc.stdin.flush()
-        reply(dict(root=str(root),account=account,subject=subject,session=session))
+        reply(dict(root=str(root),account=account,subject=subject,session=session,server=server,browser=browser,head=head))
         current=None;tx=None;done=None;queries=0;failures=[];last_kind=None;last_lane=None
         try:
             for line in proc.stdout:
@@ -53,7 +77,7 @@ def exercise(db,account,subject,session):
                         assert current is not None
                         statement=request["statement"];args=request["args"]
                         assert isinstance(statement,str) and len(statement)<4096 and isinstance(args,list) and len(args)<20
-                        queries+=1;assert queries<4000
+                        queries+=1;assert queries<12000
                         if statement=="BEGIN":
                             assert tx is None
                             tx=db.transaction();tx.__enter__()
@@ -97,6 +121,12 @@ def exercise(db,account,subject,session):
                 raise AssertionError(("sealed runtime fixture",code,locations[:4],categories[:4],queries,last_lane,last_kind,failures[:8]))
             assert done["marker"]=="BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS"
             assert current is None and tx is None and not failures
+            saved=db.execute("SELECT version,command_raw,mixed_revision,mixed_digest FROM bfit_training_candidate.customer_journal WHERE account_id=%s ORDER BY version",(account,)).fetchall()
+            assert len(saved)==len(done["commands"])==6
+            for v,row in enumerate(saved,1):
+                assert row["version"]==v and row["mixed_revision"]==2 and row["mixed_digest"]==head
+                assert row["command_raw"]==encode(done["commands"][v-1])
+            assert one(db,"SELECT revision=2 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(head,account))
             print("Sealed control fixture SQL statements:",queries)
             actual=one(db,"SELECT jsonb_build_array(i.revision,c.revision,c.epoch) AS result FROM bfit_account.identity i JOIN bfit_training_candidate.consent c USING(account_id) WHERE account_id=%s",(account,))
             assert actual==[v+3 for v in initial]==[done["identityRevision"],done["consentRevision"],done["epoch"]]
@@ -108,4 +138,6 @@ def exercise(db,account,subject,session):
                 error=RuntimeError("fixture cleanup");tx.__exit__(RuntimeError,error,None)
     assert one(db,"SELECT jsonb_build_array(i.revision,c.revision,c.epoch) AS result FROM bfit_account.identity i JOIN bfit_training_candidate.consent c USING(account_id) WHERE account_id=%s",(account,))==initial
     assert one(db,"SELECT count(*)=0 AS result FROM bfit_customer_state.credential WHERE account=%s",(account,))
+    assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
+    print("BFIT_EXACT_RESTRICTED_JOURNAL_SQL_PASS; sealed host and runtime, six ordered commands on mixed revision two, replay without duplicate, independently verified SQL binding and rollback")
     print("BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS; exact archived Worker/runtime and client; actual PG17 scope, encrypted state and control confirmations, wrong digest and revoked admission held; savepoint adapter and synthetic provider; all fixture changes rolled back")

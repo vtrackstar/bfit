@@ -100,7 +100,7 @@ def check_trial(db):
     assert invoke("history",base,(aid,))["status"]=="mixed-review-empty"
     if os.environ.get("BFIT_EXACT_RESTRICTED_RUNTIME_SQL_REVIEW")=="1":
         from .check_sealed_restricted_runtime_sql import exercise
-        exercise(db,aid,A,S)
+        exercise(db,aid,A,S,invoke)
     assert invoke("history",base,(foreign,))==HOLD
     assert invoke("history",base,(aid,),who=subject,sid=session)==HOLD
     assert invoke("receipt","SELECT bfit_account.customer_initial_mixed_receipt(%s::uuid,%s::uuid,%s,%s) AS result",(aid,str(uuid4()),"b"*64,"c"*64))==HOLD

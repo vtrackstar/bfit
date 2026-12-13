@@ -15,7 +15,9 @@ const {createRestrictedConnectedRuntime}=await get("runtime/technical/provider-s
 const {createHostedState}=await get("runtime/technical/provider-sandbox/customer-hosted-state-store.mjs");
 const {createRestrictedHost}=await get("host/worker/restricted-host-review.mjs");
 const {createConnectedAccountClient}=await get("host/assets/technical/provider-sandbox/connected-account-client.mjs");
-const {readCustomerReceiptScope}=await get("host/assets/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs");
+const {replayWorkspace:serverReplay}=await get(cfg.server);
+const {replayWorkspace}=await get(cfg.browser);
+const {readCustomerReceiptScope,createAccountJournalTransport}=await get("host/assets/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs");
 const {account,subject,session}=cfg;
 let serial=0;
 async function ask(data){const id=++serial;process.stdout.write(JSON.stringify({id,...data})+"\n");const r=await receive();assert.equal(r.id,id);if(!r.ok)throw Error("rollback fixture SQL held");return r.rows;}
@@ -30,7 +32,7 @@ let admitted=true,providerCalls=0;
 const never=async()=>{throw Error("not part of control-only rehearsal");};
 const options={enabled:true,scope:{subject,account,email:"fixture-customer@example.invalid",disposable:true},admitTrial:async()=>admitted,trialApprovalDigest:"a".repeat(64),secret,connectLane,key,flowKey,publishableKey:"sb_publishable_fixture-only",fetcher:async(url,o)=>{
  assert.equal(url,claims.iss+"/user");assert.equal(o.headers.authorization,authorization);providerCalls++;return Response.json({id:subject,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"});
-},createRequestSnapshotReview:never,validateNutritionRow:never,transition:never,replayStrength:never,replayWorkspace:never};
+},createRequestSnapshotReview:never,validateNutritionRow:never,transition:never,replayStrength:never,replayWorkspace:serverReplay};
 let runtime=createRestrictedConnectedRuntime(options);
 const origin="https://bfit-connected-qa.trainwithbfit.workers.dev",edge="https://plymigufepnnlzgybpuh.supabase.co/functions/v1/bfit-connected-restricted-qa";
 const worker=createRestrictedHost((url,o)=>{assert.equal(url,edge);return runtime(new Request(url,{...o,...o.body?{duplex:"half"}:{}}));});
@@ -53,4 +55,58 @@ assert.equal(enabled.consentRevision,initial.consentRevision+3);assert.equal(ena
 assert.equal((await client.change("pause",initial,true)).status,"unavailable");
 assert.equal((await client.status()).identityRevision,enabled.identityRevision);
 assert(providerCalls>0);
-process.stdout.write(JSON.stringify({kind:"done",marker:"BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS",identityRevision:enabled.identityRevision,consentRevision:enabled.consentRevision,epoch:enabled.epoch})+"\n");
+const post=async payload=>fetcher("/bfit/api/customer-service",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+const read=async()=>{
+ const response=await post({operation:"journal-read",account,explicitTraining:true});
+ assert.equal(response.status,200);
+ const state=await response.json();
+ assert.equal(state.status,"journal-verified");assert.equal(state.account,account);
+ assert.equal(state.revision,2);assert.equal(state.digest,cfg.head);
+ for(const field of ["identityRevision","consentRevision","epoch"])assert.equal(state[field],enabled[field]);
+ return state;
+};
+const {commands:empty,status,releaseAdmission,...base}=await read();
+assert.deepEqual(empty,[]);assert.equal(base.version,0);assert.equal(releaseAdmission,false);
+const sha=s=>createHash("sha256").update(s).digest("hex");
+// Same reviewed exercise and assignment as the two-disk Deno qualification.
+const date="2027-09-01",commands=[];
+const log=(type,values)=>commands.push({id:"fixture-command-"+(commands.length+1),epoch:1,expectedVersion:commands.length,type,...values});
+log("setup",{plan:{id:"fixture-plan",label:"Synthetic week",mode:"season",start:date,end:"2027-09-28",
+ cycles:["preparation","development","taper","competition"].map((name,index)=>({
+  id:"fixture-"+name,label:["Preparation","Development","Reduced volume","Competition"][index],kind:"week",
+  start:"2027-09-"+String(index*7+1).padStart(2,"0"),end:"2027-09-"+String(index*7+7).padStart(2,"0")}))}});
+log("save-day",{date,raw:"Session 1: Strength\nSquat 2x5 @60 kg total\nSession 2: Accessory\nSquat 1x5 @60 kg total"});
+log("review-day",{date,resolutions:[]});
+const scope={tenant:"fixture-bfit-personal",subject:"fixture-"+(await sha(JSON.stringify(["bfit-workspace-scope-v1",account,0]))).slice(0,48),epoch:1};
+const day=()=>replayWorkspace({scope,history:commands,readDate:date}).day;
+const draftLines=day().source.review.candidate.sessions.flatMap(s=>s.blocks.flatMap(b=>b.lines));
+assert.equal(draftLines.length,2);
+log("assign-day",{date,rows:draftLines.map(line=>({draftLineId:line.id,exercise:"fixture-squat",role:"develop",quality:"strength",basis:"total",confirmed:true,
+ setup:{sourceExercise:"squat",equipment:"fixture-barbell",target:"fixture-quads",setType:"working",loadConvention:"total-external"}})),confirmed:true});
+const [workout]=day().workout.sessions;
+log("start",{date,sessionId:workout.id});
+log("record",{date,sessionId:workout.id,lineId:workout.lines[0].id,bout:1,status:"completed",values:{reps:5,load:60,strength_direct_set:1},correctionId:null});
+
+const payload={operation:"journal-append",...base,explicitTraining:true,commands:commands.slice(0,5)};
+const grant=await post({operation:"confirm-training",payload});
+assert.equal(grant.status,200);
+const issued=await grant.json();assert.equal(issued.status,"confirmation-ready");
+const confirmed={...payload,confirmation:issued.confirmation};
+const first=await post(confirmed);assert.equal(first.status,200);assert.equal((await first.json()).version,5);
+assert.equal((await post(confirmed)).status,409);
+const open=()=>createAccountJournalTransport({scope:{subject,account},explicitTraining:true,replayWorkspace,fetcher});
+const writer=await open();
+const last=commands.at(-1);
+const receipt=await writer.transport.append(last);
+assert.deepEqual(receipt,{scope,commandId:last.id,version:6,status:"applied"});
+runtime=createRestrictedConnectedRuntime(options);
+const restarted=await open();
+assert.deepEqual(await restarted.transport.append(last),{...receipt,status:"replayed"});
+assert.equal((await restarted.transport.append({...last,values:{...last.values,load:55}})).status,"rejected");
+const current=await read();
+assert.equal(current.version,6);assert.deepEqual(current.commands,commands);
+assert.equal(current.journalDigest,sha(JSON.stringify([scope,commands])));
+const archive=await restarted.exportJournal({explicit:true});
+assert.deepEqual(archive.commands,commands);assert.equal(archive.journalDigest,current.journalDigest);
+admitted=false;assert.notEqual((await post({operation:"journal-read",account,explicitTraining:true})).status,200);
+process.stdout.write(JSON.stringify({kind:"done",commands,marker:"BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS",identityRevision:enabled.identityRevision,consentRevision:enabled.consentRevision,epoch:enabled.epoch})+"\n");
