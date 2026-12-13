@@ -1,0 +1,50 @@
+// Native disposable SQLite qualification using actual ledger/correction functions.
+// Deliberately fixed manifest fixture seam; NOT full source-to-manifest integration.
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+import {openAttemptStore} from './semantic-attempt-store.mjs';
+import {workoutLedgerPreview} from './workout-ledger-preview.mjs';
+import {actualCorrectionPreview} from './actual-correction-preview.mjs';
+const scope={tenant:'fixture-org',subject:'fixture-athlete',program:'fixture-plan',assignment:'fixture-assignment',block:'fixture-block',revision:1,attempt:'fixture-attempt'};
+const m={status:'REVIEW_REQUIRED',scope,steps:[{key:'left',kind:'work',dose:{kind:'reps',sideBasis:'per-leg',range:[6,8]}},{key:'rest',kind:'rest',seconds:null},{key:'right',kind:'work',dose:{kind:'reps',sideBasis:'per-leg',range:[6,8]}},{key:'fly',kind:'work',dose:{kind:'sprint',measurementScope:'timed-zone-only'}}]};
+const fixture={fixture:'pinned-v1'};
+const resolver=i=>JSON.stringify(i)===JSON.stringify(fixture)?structuredClone(m):{status:'HOLD'};
+const deps={sidedManifest:resolver,sidedLedgerPreview:(i,a,d)=>workoutLedgerPreview(i,a,{...d,visitManifest:resolver}),actualCorrectionPreview};
+const dir=mkdtempSync(join(tmpdir(),'bfit-semantic-')),path=join(dir,'attempt.sqlite'),key='fixture-attempt',actor=scope.subject;
+let store=openAttemptStore(path,deps),n=0;
+const check=(name,fn)=>{fn();n++;console.log('PASS '+name);};
+const reps=amount=>({kind:'reps',amount,sideBasis:'per-leg',load:null});
+const event=(id,step,action,result=null)=>({id:'fixture-'+id,step,action,result});
+const request=(id,base,kind,events)=>({id:'fixture-'+id,base,kind,events});
+const send=(r,fault=false)=>store.submit(key,actor,r,fault);
+const read=()=>store.snapshot(key,actor);
+const corr=(id,previous,amount)=>({id:'fixture-'+id,step:'left',previous:'fixture-'+previous,reason:'entry-error',result:reps(amount)});
+try{
+ store.seed(key,fixture);
+ const first=request('r1',0,'work',[event('start','left','start'),event('result','left','complete',reps(6))]);
+ check('real ledger validates then commits workout',()=>assert.deepEqual(send(first),{revision:1,retry:false}));
+ check('stored original and cursor replay',()=>{const s=read();assert.equal(s.effective[0].originalResult.amount,6);assert.equal(s.cursor.step,'rest');});
+ store.close();store=openAttemptStore(path,deps);
+ check('reopen and receipt retry',()=>assert.deepEqual(send(first),{revision:1,retry:true}));
+ check('changed receipt rejected',()=>assert.throws(()=>send({...first,base:1})));
+ check('foreign subject denied before receipt',()=>assert.throws(()=>store.submit(key,'fixture-foreign',first)));
+ const correction=request('r2',1,'correction',[corr('c1','result',8)]);
+ check('correction write rollback',()=>{assert.throws(()=>send(correction,true));assert.equal(read().revision,1);assert.equal(read().corrections.length,0);});
+ check('corrected value and original both retained',()=>{assert.equal(send(correction).revision,2);const s=read();assert.equal(s.effective[0].effectiveResult.amount,8);assert.equal(s.effective[0].originalResult.amount,6);assert.equal(s.corrections[0].actor,actor);});
+ check('stale competing revision held',()=>assert.throws(()=>send(request('r3',1,'correction',[corr('c2','result',7)]))));
+ check('stale correction head held on current revision',()=>assert.throws(()=>send(request('r3',2,'correction',[corr('c2','result',7)]))));
+ check('spoofed actor rejected',()=>assert.throws(()=>send(request('r4',2,'correction',[{...corr('c2','c1',7),actor:'fixture-other'}]))));
+ check('wrong modality held',()=>assert.throws(()=>send(request('r5',2,'correction',[{...corr('c2','c1',7),result:{...reps(7),kind:'hold'}}]))));
+ check('work cannot reuse correction event ID',()=>assert.throws(()=>send(request('r6',2,'work',[event('c1','rest','skip')]))));
+ check('invalid later work event leaves no partial commit',()=>{assert.throws(()=>send(request('r7',2,'work',[event('rest-skip','rest','skip'),event('bad','fly','start')])));assert.equal(read().revision,2);assert.equal(read().cursor.step,'rest');});
+ check('resume next side after correction',()=>{assert.equal(send(request('r8',2,'work',[event('rest-skip','rest','skip'),event('right-start','right','start'),event('right-result','right','complete',reps(5))])).revision,3);assert.equal(read().effective[2].effectiveResult.amount,5);});
+ const sprint={kind:'sprint',segmentMetres:20,elapsedMilliseconds:2100,measurementScope:'timed-zone-only',runInMetres:null,runOutMetres:null};
+ check('sprint scope retained in durable result',()=>{assert.equal(send(request('r9',3,'work',[event('fly-start','fly','start'),event('fly-result','fly','complete',sprint)])).revision,4);assert.deepEqual(read().effective[3].effectiveResult,sprint);});
+ check('finished cursor and previous correction retained',()=>{const s=read();assert.equal(s.cursor.state,'finished');assert.equal(s.effective[0].effectiveResult.amount,8);});
+ check('correction retry after subsequent work stays idempotent',()=>{assert.deepEqual(send(correction),{revision:2,retry:true});assert.equal(read().revision,4);assert.equal(read().corrections.length,1);});
+ store.retire(key);
+ check('retired scope denies even exact receipt and read',()=>{assert.throws(()=>send(first));assert.throws(read);});
+ console.log(n+'/'+n+' native integrated assertions passed');
+}finally{store.close();rmSync(dir,{recursive:true,force:true});}
