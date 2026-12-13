@@ -100,6 +100,7 @@ def check_hosted_operator(db):
         db.execute("GRANT USAGE ON SCHEMA auth TO postgres")
         db.execute("GRANT SELECT,UPDATE ON auth.users,auth.sessions TO postgres")
         for role in wrapper["OWNERS"]:
+            db.execute("GRANT "+role+" TO supabase_admin WITH ADMIN TRUE, INHERIT FALSE, SET FALSE")
             db.execute("GRANT "+role+" TO postgres WITH ADMIN TRUE, INHERIT FALSE, SET FALSE GRANTED BY supabase_admin")
         db.execute("SET LOCAL SESSION AUTHORIZATION postgres")
         for role in wrapper["PERSIST"]:
