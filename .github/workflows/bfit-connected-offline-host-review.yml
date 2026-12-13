@@ -1,0 +1,36 @@
+name: BFit exact connected offline host assembly and browser
+on:
+  push:
+    branches: [prep/disposable-trial-initialization-2026-12-13]
+    paths:
+      - 'technical/provider-sandbox/package-connected-offline-host-review.py'
+      - 'technical/provider-sandbox/check-connected-offline-host-browser.mjs'
+      - 'technical/provider-sandbox/account-downloaded-workout-bridge-candidate.mjs'
+      - '.github/workflows/bfit-connected-offline-host-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assembled-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Retrieve exact prior host and assemble private derivative
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49150475680 --repo vtrackstar/bfit --name bfit-private-isolated-origin-review --dir "$RUNNER_TEMP/isolated-review"
+          python technical/provider-sandbox/package-connected-offline-host-review.py "$RUNNER_TEMP/isolated-review" "$RUNNER_TEMP/connected-offline"
+      - name: Exercise exact assembled host browser
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+          node technical/provider-sandbox/check-connected-offline-host-browser.mjs "$RUNNER_TEMP/connected-offline/host" "$RUNNER_TEMP/connected-offline/runtime"

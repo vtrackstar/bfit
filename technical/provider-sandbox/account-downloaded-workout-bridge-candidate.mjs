@@ -32,6 +32,9 @@ export async function synchronizeAccountWorkout({scope,fetcher,active,explicit})
  if(!pointer)hold();
  const store=createAccountComplexOfflineStore(pointer.scope),envelope=await store.read();
  if(!envelope.package?.entries.length||envelope.drafts.length||envelope.package.conflict)hold();
+ // Verify the original account before changing local ownership or sealing.
+ await resumeAccountComplexBinding({scope,binding:pointer.binding,envelope,createTransport:createAccountJournalTransport,replayWorkspace,fetcher,explicit:true});
+ await verifiedScope(scope,fetcher,active);
  // Freeze the original local sequence before opening the send path; stale
  // offline tabs cannot append after this atomic CAS seal. No auto resend.
  if(!envelope.package.sealed)await store.apply({type:"seal",packageId:envelope.package.packageId,expectedRevision:envelope.revision,confirmed:true});
