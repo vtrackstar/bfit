@@ -12,11 +12,13 @@ assert.match(current,/Accounts and cloud sync are not available yet/);
 assert.doesNotMatch(current,/Existing eligible account holders can sign in|Choose whether to sync supported/);
 const feature=id=>({id,title:id,planned:"Synthetic fixture only",available:"Synthetic fixture only",status:"available",access:"free",help:"Fixture",verify:"Fixture",evidence:"Synthetic fixture, not public evidence"});
 const scenario=(...ids)=>({...structuredClone(cfg),features:[...cfg.features,...ids.map(feature)]});
+// Dated historical release notes remain accurate for their original date.
+const currentCopy=html=>html.split('<section id="updates">')[0];
 const sign=draw(scenario("account-sign-in"));
 assert.match(sign,/Existing eligible account holders can sign in. New account registration is not available/);
 assert.match(sign,/Cross-device synchronization is not available yet/);
 assert.match(sign,/Workout records stay local. Food and habit records stay local/);
-assert.doesNotMatch(sign,/Accounts and cloud sync are not available yet|Create an optional account/);
+assert.doesNotMatch(currentCopy(sign),/Accounts and cloud sync are not available yet|Create an optional account/);
 const registration=draw(scenario("account-sign-in","account-registration"));
 assert.match(registration,/Create an optional account or sign in/);
 const workout=draw(scenario("account-sign-in","sync-workouts"));
@@ -34,7 +36,7 @@ assert.match(both,/Guest records stay in the browser or app where you saved them
 assert.match(both,/not an automatic restore or a guarantee of backup/);
 assert.match(both,/has not been verified on physical devices/);
 assert.match(both,/Twitch or Discord/);
-assert.doesNotMatch(both,/Accounts and cloud sync are not available yet/);
+assert.doesNotMatch(currentCopy(both),/Accounts and cloud sync are not available yet/);
 for(const id of ["account-registration","sync-workouts","sync-nutrition"])assert.throws(()=>draw(scenario(id)),/require verified public account sign-in/);
 const noNutrition=scenario("account-sign-in","sync-nutrition");noNutrition.features=noNutrition.features.filter(f=>f.id!=="nutrition");assert.throws(()=>draw(noNutrition),/requires verified public nutrition/);
 const noEvidence=scenario("account-sign-in");noEvidence.features.at(-1).evidence=null;assert.throws(()=>draw(noEvidence),/Invalid or unverified feature/);
