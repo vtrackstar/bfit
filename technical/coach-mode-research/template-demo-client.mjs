@@ -26,6 +26,9 @@ function render(){
    const date=field(s,'New practice date','practice-date','date','2027-02-08');
    add(s,'p','Choose the athletes attending the new practice.');
    const choices=data.roster.map(r=>({r,check:check(s,r.name+' — '+(r.group==='fixture-throws'?'Throws':'Runners'))}));
+   const groupDetails=add(s,'details','');add(groupDetails,'summary','Change practice group for an athlete');
+   add(groupDetails,'p','Optional: each attending athlete belongs to exactly one rotation group in this practice. Saved template groups remain unchanged.');
+   const groupFields=choices.map(({r})=>{const l=add(groupDetails,'label',r.name+' practice group'),v=add(groupDetails,'select','');v.id='group-for-'+r.id;l.htmlFor=v.id;for(const g of selected.body.groups){const o=add(v,'option',g.label);o.value=g.id;}v.value=r.group;v.disabled=busy||!!pending;return {r,v};});
    const assistants=check(s,'Assign fictional field and timing assistants');
    const details=add(s,'details','');add(details,'summary','Adjust untracked activity names');
    const blocks=[...selected.body.groups.flatMap(g=>g.blocks),...selected.body.shared].filter(b=>!selected.body.bindings.some(x=>x.block===b.id));
@@ -72,11 +75,26 @@ function render(){
     }
    }
    }
+   const custom=add(s,'details','');add(custom,'summary','Add a practice station');
+   add(custom,'p','Add one activity or timing station to the new rotation. Timing stations use the listed split distances in meters. New timing stations are head-coach backend capture only until a generic station interface is connected.');
+   const customName=field(custom,'New station name','custom-name','text','');customName.maxLength=120;
+   const option=(parent,label,value)=>{const o=add(parent,'option',label);o.value=value;};
+   function select(parent,label,id){const l=add(parent,'label',label),v=add(parent,'select','');v.id=id;l.htmlFor=id;v.disabled=busy||!!pending;return v;}
+   const customGroup=select(custom,'Station group','custom-group');for(const g of selected.body.groups)option(customGroup,g.label,g.id);option(customGroup,'Whole team','shared');
+   const customResource=select(custom,'Station resource','custom-resource');option(customResource,'None','');for(const r of selected.body.resources)option(customResource,r.label,r.id);
+   const customPosition=field(custom,'Position in group rotation','custom-position','number','1');customPosition.min='1';customPosition.max='40';customPosition.step='1';
+   const customDistances=field(custom,'Timing checkpoints (m, blank for untracked activity)','custom-distances','text','');
    button(s,'Review new practice',()=>{
     const athletes=choices.filter(x=>x.check.checked).map(x=>x.r.id),adjustments=fields.filter(x=>x.input.value.trim()&&x.input.value.trim()!==x.b.label).map(x=>({block:x.b.id,label:x.input.value.trim()}));
     if(!date.value||!athletes.length){status('Choose a date and athletes.',true);return;}
     let stationEdits;try{stationEdits=[...stationFields,...sequenceFields].map(f=>f()).filter(Boolean);}catch{status('Enter valid timing distances, implement masses and attempt counts.',true);return;}
-    const payload={template:selected.template,version:selected.version,date:date.value,athletes,adjustments,assistants:assistants.checked,stationEdits};
+    if(customName.value.trim()){
+     const raw=customDistances.value.trim(),parts=raw?raw.split(',').map(v=>v.trim()):null,position=Number(customPosition.value);
+     if(!Number.isSafeInteger(position)||position<1||parts?.some(v=>! /^\d+(\.\d+)?$/.test(v))){status('Enter a valid station position and timing distances.',true);return;}
+     const key=crypto.randomUUID();stationEdits.push({kind:'add-station',stream:'fixture-custom-stream-'+key,block:'fixture-custom-block-'+key,group:customGroup.value,label:customName.value.trim(),resource:customResource.value||null,position,distances:parts?parts.map(Number):null});
+    }else if(customDistances.value.trim()){status('Enter a station name.',true);return;}
+    const groupAssignments=groupFields.filter(x=>athletes.includes(x.r.id)).map(({r,v})=>({athlete:r.id,group:v.value}));
+    const payload={template:selected.template,version:selected.version,date:date.value,athletes,adjustments,assistants:assistants.checked,stationEdits,groupAssignments};
     action('/api/template-preview',payload,x=>{review=x;selection=payload;},'Preview ready.');
    },false,true);
   }else{

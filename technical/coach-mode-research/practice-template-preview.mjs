@@ -40,6 +40,16 @@ function adjustStations(body,edits=[]){
  if(edits.some(e=>e?.sequence!==undefined&&edits.filter(x=>x?.stream===e.stream).length!==1))throw Error('held');
  for(const e of edits){
   if(!e||!id(e.stream))throw Error('held');
+  if(e.kind==='add-station'){
+   if(!exact(e,['kind','stream','block','group','label','resource','position','distances'])||!id(e.block)||!(e.group==='shared'||id(e.group))||typeof e.label!=='string'||!e.label.trim()||e.label.length>120||/[\u0000-\u001f\u007f]/.test(e.label)||!(e.resource===null||adjusted.resources.some(r=>r.id===e.resource))||adjusted.streams.some(s=>s.id===e.stream)||[...adjusted.groups.flatMap(g=>g.blocks),...adjusted.shared].some(b=>b.id===e.block)||seen.has(e.stream))throw Error('held');
+   const phases=e.group==='shared'?adjusted.shared:adjusted.groups.find(g=>g.id===e.group)?.blocks;
+   if(!phases||!Number.isSafeInteger(e.position)||e.position<1||e.position>phases.length+1||phases.length>=40)throw Error('held');
+   if(e.distances!==null&&(!Array.isArray(e.distances)||!e.distances.length||e.distances.length>30||e.distances.some((v,i)=>typeof v!=='number'||!Number.isFinite(v)||v<=0||v>100000||i>0&&v<=e.distances[i-1])))throw Error('held');
+   if(e.distances!==null&&(adjusted.streams.length>=40||adjusted.bindings.length>=40))throw Error('held');
+   seen.add(e.stream);phases.splice(e.position-1,0,{id:e.block,label:e.label.trim(),resource:e.resource});
+   if(e.distances!==null){adjusted.streams.push({id:e.stream,kind:'heat',configuration:{mode:'shared',unit:'m',checkpoints:e.distances.map((distance,i)=>({id:'fixture-custom-cp-'+(i+1),distance}))}});adjusted.bindings.push({stream:e.stream,block:e.block});}
+   changes.push({block:e.block,kind:'new '+(e.distances===null?'untracked activity':'timing station'),original:'Not in template',replacement:e.label.trim()+' · '+(e.group==='shared'?'Whole team':adjusted.groups.find(g=>g.id===e.group).label)+' · position '+e.position+(e.distances===null?'':' · '+e.distances.join(' / ')+' m')});continue;
+  }
   const station=adjusted.streams.find(s=>s.id===e.stream);
   if(!station)throw Error('held');
   if(station.kind==='heat'){
@@ -118,10 +128,10 @@ function previewTemplate(body,source,target,context,deps){
   const originalAssignments=new Set(source.streams.flatMap(s=>(s.kind==='heat'?s.definition.trials:s.definition.slots).map(r=>r.assignment)));
   const originalSlots=new Set(source.streams.flatMap(s=>(s.kind==='heat'?s.definition.trials:s.definition.slots).map(r=>r.id)));
   if(d.streams.some(s=>(s.kind==='heat'?s.definition.trials:s.definition.slots).some(r=>originalAssignments.has(r.assignment)||originalSlots.has(r.id))))return hold();
-  if(!same(plannedTemplate(plan,d,body.bindings),adjusted))return hold();
-  const v=deps.teamPracticeOverview({flow:{plan,revision:0,accepted:[],request:null},practice:{session:d,revision:0,accepted:[],request:null},bindings:body.bindings},{flow:context.flow,practice:context.capture},deps);
+  if(!same(plannedTemplate(plan,d,adjusted.bindings),adjusted))return hold();
+  const v=deps.teamPracticeOverview({flow:{plan,revision:0,accepted:[],request:null},practice:{session:d,revision:0,accepted:[],request:null},bindings:adjusted.bindings},{flow:context.flow,practice:context.capture},deps);
   if(v.status!=='REVIEWED_DRAFT_ONLY')return hold();
-  const draft={plan,bindings:body.bindings,definition:d},challenge=digest(['practice-template-v3',body,draft,context,changes,target.stationEdits??[]]);
+  const draft={plan,bindings:adjusted.bindings,definition:d},challenge=digest(['practice-template-v3',body,draft,context,changes,target.stationEdits??[]]);
   return {status:'REVIEW_REQUIRED',challenge,draft,changes,summary:{athletes:d.athletes.length,groups:plan.groups.length,stations:d.streams.length,attendance:v.view.attendance,practiceRevision:0,flowRevision:0},writeAuthorized:false};
  }catch{return hold();}
 }
