@@ -1,0 +1,29 @@
+name: BFit account complex persistent browser rehearsal
+on:
+  push:
+    branches: [prep/disposable-trial-initialization-2026-12-13]
+    paths:
+      - 'technical/provider-sandbox/build-account-complex-offline-store.mjs'
+      - 'technical/provider-sandbox/check-account-complex-persistent-browser.mjs'
+      - '.github/workflows/bfit-account-complex-persistent-browser.yml'
+permissions:
+  contents: read
+jobs:
+  persistent-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Generate narrow private store and exercise real browser restart
+        run: |
+          node technical/provider-sandbox/build-account-complex-offline-store.mjs technical/provider-sandbox/.account-complex-offline-store.generated.mjs
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+          node technical/provider-sandbox/check-account-complex-persistent-browser.mjs

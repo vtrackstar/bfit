@@ -13,6 +13,7 @@ const require=v=>{if(!v)throw Error("Offline account binding needs review");};
 const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(v)))),b=>b.toString(16).padStart(2,"0")).join("");
 const bindingKeys=["format","packageId","date","baseVersion","scopeDigest","identityRevision","consentRevision","epoch","prefixDigest"];
 function validate(b){require(exact(b,bindingKeys)&&b.format===1&&id(b.packageId)&&iso(b.date)&&num(b.baseVersion)&&b.baseVersion<=1000&&hex(b.scopeDigest)&&hex(b.prefixDigest)&&[b.identityRevision,b.consentRevision,b.epoch].every(num));return structuredClone(b);}
+export {validate as validateAccountComplexBinding};
 const scopeKey=async s=>{require(exact(s,["subject","account"])&&uid(s.subject)&&uid(s.account)&&s.subject!==s.account);return hash(["bfit-complex-offline-binding-v1",s.subject,s.account]);};
 async function boundedJSON(r){
  require(r.status===200&&!r.redirected&&r.headers.get("content-type")?.split(";")[0].trim().toLowerCase()==="application/json"&&r.headers.get("cache-control")?.split(",").some(v=>v.trim().toLowerCase()==="no-store")&&r.body);
