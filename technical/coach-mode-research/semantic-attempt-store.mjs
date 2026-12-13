@@ -24,6 +24,7 @@ function openAttemptStore(path,deps){
   const entries=db.prepare('SELECT kind,body FROM events WHERE attempt=? ORDER BY seq').all(key);
   const pinned=JSON.parse(row.pinned),work=[],corrections=[];
   if(pinned.acceptedManifest?.scope?.attempt!==key||pinned.acceptedManifest.scope.subject!==principal)held();
+  if(deps.authorizeAttempt&&deps.authorizeAttempt(db,key,principal,pinned)!==true)held();
   for(const e of entries){const list=e.kind==='work'?work:corrections;list.push(JSON.parse(e.body));}
   return {revision:row.revision,pinned,work,corrections,count:entries.length};
  }
