@@ -3,7 +3,7 @@ const scopedFetch=(url,opts)=>fetch(practicePrefix+url,opts);
 import {watchSnapshot} from './practice-sync-client.mjs';
 const $=id=>document.getElementById(id);
 let view=null,busy=false,pending=null,pendingPath='/api/phase';
-let attendance=null,attendanceDraft=new Map(),attendancePending=null,attendanceBusy=false,attendanceFilter='all';
+let attendance=null,attendanceDraft=new Map(),attendancePending=null,attendanceBusy=false,attendanceFilter='all',attendanceConflict=null;
 const add=(p,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;p.append(e);return e;};
 function status(text,error=false){$('status').textContent=text;$('status').className=error?'error':'';}
 function control(p,label,fn,disabled=false){const e=add(p,'button',label,'primary');e.type='button';e.disabled=busy||pending!==null||disabled;e.addEventListener('click',fn);return e;}
@@ -92,7 +92,7 @@ function render(){
  if(view.customField?.length){
   const section=add(groups,'section',''),heading=add(section,'h2','Custom field stations');heading.id='custom-field-stations';section.setAttribute('aria-labelledby',heading.id);
   for(const o of view.customField){
-   const box=add(section,'div','','block');add(box,'h3','Field station '+(view.customField.indexOf(o)+1));add(box,'p','Recording coach: '+o.ownerRole);
+   const box=add(section,'div','','block');add(box,'h3',o.label??'Field station');add(box,'p',(o.groupLabel??'')+' · Recording coach: '+o.ownerRole);
    for(const role of ['primary','backup']){const link=add(box,'a','Open '+role+' field station');link.href=practicePrefix+'/field/'+encodeURIComponent(o.station)+'/'+role;add(box,'p','');}
    const d=add(box,'details','');add(d,'summary','Change custom field coach');const l=add(d,'label','Custom field handoff reason'),reason=document.createElement('input');reason.id='field-reason-'+o.station;l.htmlFor=reason.id;reason.maxLength=120;d.append(reason);
    const ack=add(d,'label',''),cb=document.createElement('input');cb.type='checkbox';ack.append(cb,document.createTextNode(' I confirmed pending field recordings are synchronized.'));
@@ -102,7 +102,7 @@ function render(){
  if(view.customTiming?.length){
   const section=add(groups,'section',''),heading=add(section,'h2','Custom timing stations');heading.id='custom-timing-stations';section.setAttribute('aria-labelledby',heading.id);
   for(const o of view.customTiming){
-   const box=add(section,'div','','block');add(box,'h3','Timing station '+(view.customTiming.indexOf(o)+1));add(box,'p','Recording coach: '+o.ownerRole);
+   const box=add(section,'div','','block');add(box,'h3',o.label??'Timing station');add(box,'p',(o.groupLabel??'')+' · Recording coach: '+o.ownerRole);
    for(const role of ['primary','backup']){const link=add(box,'a','Open '+role+' timing station');link.href=practicePrefix+'/timing/'+encodeURIComponent(o.station)+'/'+role;add(box,'p','');}
    if(!o.canTransfer){add(box,'p','Clock active — close or interrupt before changing coaches.');continue;}
    const d=add(box,'details','');add(d,'summary','Change custom timing coach');const l=add(d,'label','Custom handoff reason'),reason=document.createElement('input');reason.id='custom-reason-'+o.station;l.htmlFor=reason.id;reason.maxLength=120;d.append(reason);
@@ -126,6 +126,29 @@ const attendanceValue=v=>v??'unknown';
 function renderAttendance(){
  const root=$('attendance-controls');root.replaceChildren();
  const action=(label,fn,disabled=false)=>{const b=add(root,'button',label);b.type='button';b.disabled=disabled||attendanceBusy;b.onclick=fn;return b;};
+ if(attendanceConflict){
+  const original=attendanceConflict.original;
+  add(root,'h3','Review unsaved attendance');
+  add(root,'p','The original save was held. Compare with current records before choosing changes. Nothing is automatically overwritten.');
+  if(!attendanceConflict.latest){action('Load current attendance for comparison',inspectAttendanceConflict);}
+  else{
+   const latest=attendanceConflict.latest,chosen=new Set();
+   for(const e of original.events){
+    const current=latest.rows.find(r=>r.athlete===e.athlete);
+    const row=add(root,'div','','block');
+    if(!current){add(row,'p','A requested record is no longer available for review.');continue;}
+    add(row,'h3',attendanceNames[e.athlete]??e.athlete);
+    add(row,'p','Current: '+attendanceValue(current.attendance)+' · Requested: '+attendanceValue(e.state));
+    if(current.attendance===e.state){add(row,'p','Already matches current attendance.');continue;}
+    if(!current.canEdit){add(row,'p','Read only; cannot apply this change.');continue;}
+    const lab=add(row,'label',''),box=document.createElement('input');box.type='checkbox';box.disabled=attendanceBusy;lab.append(box,document.createTextNode(' Use requested attendance for '+(attendanceNames[e.athlete]??e.athlete)));
+    box.onchange=()=>{if(box.checked)chosen.add(e.athlete);else chosen.delete(e.athlete);apply.disabled=attendanceBusy||!chosen.size;};
+   }
+   const apply=action('Stage selected changes for review',()=>{attendance=latest;attendanceDraft=new Map(original.events.filter(e=>chosen.has(e.athlete)).map(e=>[e.athlete,e.state]));attendanceConflict=null;attendanceFilter='all';attendanceStatus('Selected changes staged against current attendance. Review and save explicitly.');renderAttendance();},true);
+  }
+  action('Discard held attendance changes',()=>{attendance=attendanceConflict.latest??null;attendanceConflict=null;attendanceDraft.clear();attendanceStatus('Held changes discarded.');renderAttendance();});
+  return;
+ }
  if(!attendance){action('Load attendance',loadAttendance);return;}
  const locked=attendanceBusy||!!attendancePending||attendance.locked;
  const filters=[...new Map(attendance.rows.map(r=>[r.group.id,r.group.label]))];
@@ -149,8 +172,14 @@ function renderAttendance(){
  if(attendance.locked)attendanceStatus('Practice review approved. Attendance is read only.');
  update();
 }
+async function inspectAttendanceConflict(){
+ if(attendanceBusy||!attendanceConflict)return;attendanceBusy=true;renderAttendance();
+ try{const r=await scopedFetch('/api/attendance');if(!r.ok)throw Error();attendanceConflict.latest=await r.json();attendanceStatus('Compare current and requested attendance.');}
+ catch{attendanceStatus('Current attendance unavailable. Original changes retained in this tab.',true);}
+ finally{attendanceBusy=false;renderAttendance();}
+}
 async function loadAttendance(){
- if(attendanceBusy||attendancePending)return;attendanceBusy=true;renderAttendance();
+ if(attendanceBusy||attendancePending||attendanceConflict)return;attendanceBusy=true;renderAttendance();
  try{const r=await scopedFetch('/api/attendance');if(!r.ok)throw Error();attendance=await r.json();attendanceStatus('Attendance up to date.');}
  catch{attendanceStatus('Unable to load attendance. Try again when connected.',true);}
  finally{attendanceBusy=false;renderAttendance();}
@@ -158,7 +187,7 @@ async function loadAttendance(){
 async function saveAttendance(payload){
  if(attendanceBusy||attendancePending&&payload!==attendancePending)return;attendancePending=payload;attendanceBusy=true;renderAttendance();attendanceStatus('Saving attendance…');
  try{const r=await scopedFetch('/api/attendance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  if(r.status===409){attendancePending=null;attendanceDraft.clear();attendance=null;attendanceStatus('Attendance changed or access held. Reload current attendance before making changes.',true);return;}
+  if(r.status===409){attendanceConflict={original:payload,latest:null};attendancePending=null;attendanceStatus('Attendance save held. Original changes retained for comparison.',true);return;}
   if(!r.ok)throw Error();const x=await r.json();attendance=x.attendance;view=x.view;attendanceDraft.clear();attendancePending=null;render();attendanceStatus(x.receipt.retry?'Attendance already saved.':'Attendance saved.');
  }catch{attendanceStatus('Save not confirmed. Retry the exact attendance save.',true);}
  finally{attendanceBusy=false;renderAttendance();}

@@ -178,7 +178,7 @@ function openLivePracticeStore(path,deps){
  }
  // Internal local demo routing only; callers are trusted fixture principals.
  function templatePracticeDefinition(tenant,session,actor){
-  return tx(()=>{const u=db.prepare('SELECT destination FROM practice_template_use WHERE tenant=? AND destination=? AND actor=?').get(tenant,session,actor);if(!u)hold();const {l,t}=headAccess(tenant,session,actor);return {definition:l.definition,head:l.context,plan:t.d.plan,hasStations:ownershipRows(tenant,session).length>0};});
+  return tx(()=>{const u=db.prepare('SELECT destination FROM practice_template_use WHERE tenant=? AND destination=? AND actor=?').get(tenant,session,actor);if(!u)hold();const {l,t}=headAccess(tenant,session,actor);return {definition:l.definition,head:l.context,plan:t.d.plan,bindings:t.d.bindings,hasStations:ownershipRows(tenant,session).length>0};});
  }
  function getPracticeTemplate(tenant,actor,template,version){
   return tx(()=>{const {row,body}=templateRow(tenant,actor,template,version);return {template,version,label:row.label,body};});

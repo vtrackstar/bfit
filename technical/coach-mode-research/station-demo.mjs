@@ -64,7 +64,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    const fieldView=(principal=actor,fieldId=field,queueId=queue)=>store.stationSnapshot(tenant,session,principal,{kind:'field',field:fieldId,queue:queueId});
    const get=()=>fieldView();
    const headView=()=>{const v=store.teamOverview(tenant,session,head.actor);if(!active)return v;
-    const describe=o=>({station:o.station,ownerRole:o.owner===customTimerActor(o.station,'primary')?'primary':'backup',primary:customTimerActor(o.station,'primary'),backup:customTimerActor(o.station,'backup'),generation:o.generation,canTransfer:o.canTransfer});
+    const describe=o=>{const block=active.bindings.find(b=>b.stream===o.station)?.block,g=active.plan.groups.find(g=>g.blocks.some(b=>b.id===block)),phase=(g?.blocks??active.plan.shared).find(b=>b.id===block);return {station:o.station,label:phase?.label??'Recording station',groupLabel:g?.label??'Whole team',ownerRole:o.owner===customTimerActor(o.station,'primary')?'primary':'backup',primary:customTimerActor(o.station,'primary'),backup:customTimerActor(o.station,'backup'),generation:o.generation,canTransfer:o.canTransfer};};
     return {...v,customTiming:v.timingOwnership.filter(o=>o.station!=='fixture-heat').map(describe),customField:v.fieldOwnership.filter(o=>o.station!==field).map(describe)};
    };
    const runnerView=(principal=runnerContext.actor,stream='fixture-heat')=>{const v=store.stationSnapshot(tenant,session,principal,{kind:'heat',stream});if(v.stations.length!==1||v.stations[0].id!==stream)deny();return v;};

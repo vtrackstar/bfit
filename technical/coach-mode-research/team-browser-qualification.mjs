@@ -43,5 +43,18 @@ try{
   const x=await(await head.request.get(demo.url+'/api/attendance')).json();assert.equal(x.revision,1);assert.equal(x.rows.find(r=>r.athlete==='fixture-b').attendance,'partial');
   await head.reload();await status(head,'Practice up to date.');assert.match(await head.locator('#attendance').innerText(),/2 present · 1 absent · 1 partial/);
  });
+ await check('attendance conflict preserves requests and requires separate explicit review and save',async()=>{
+  await head.getByText('Take attendance',{exact:true}).tap();await head.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Attendance up to date.');
+  await head.getByLabel('Alex attendance').selectOption('present');await head.getByLabel('Jordan attendance').selectOption('absent');
+  const before=await(await head.request.get(demo.url+'/api/attendance')).json(),alex=before.rows.find(r=>r.athlete==='fixture-a');
+  const other=await head.request.post(demo.url+'/api/attendance',{headers:{Origin:demo.url,'Content-Type':'application/json'},data:{id:'fixture-other-attendance',stream:'attendance',streamBase:before.revision,events:[{id:'fixture-other-attendance-event',athlete:alex.athlete,previous:alex.attendanceHead,state:'partial'}]}});assert.equal(other.status(),200);
+  await head.getByRole('button',{name:'Save attendance changes'}).tap();await head.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Attendance save held. Original changes retained for comparison.');
+  await head.getByRole('button',{name:'Load current attendance for comparison'}).tap();await head.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Compare current and requested attendance.');
+  assert.match(await head.locator('#attendance-controls').innerText(),/Current: partial · Requested: present/);assert.match(await head.locator('#attendance-controls').innerText(),/Current: partial · Requested: absent/);
+  assert(await head.getByRole('button',{name:'Stage selected changes for review'}).isDisabled());await head.getByLabel('Use requested attendance for Jordan').check();await head.getByRole('button',{name:'Stage selected changes for review'}).tap();
+  assert.equal(await head.getByLabel('Jordan attendance').inputValue(),'absent');assert.equal(await head.getByLabel('Alex attendance').inputValue(),'partial');assert.equal((await(await head.request.get(demo.url+'/api/attendance')).json()).revision,before.revision+1);
+  await head.getByRole('button',{name:'Save attendance changes'}).tap();await head.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Attendance saved.');
+  const after=await(await head.request.get(demo.url+'/api/attendance')).json();assert.equal(after.revision,before.revision+2);assert.equal(after.rows.find(r=>r.athlete==='fixture-a').attendance,'partial');assert.equal(after.rows.find(r=>r.athlete==='fixture-b').attendance,'absent');
+ });
  console.log(n+'/'+n+' team browser checks passed');
 }finally{await browser?.close();await demo?.close();rmSync(dir,{recursive:true,force:true});}
