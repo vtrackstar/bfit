@@ -236,7 +236,7 @@ const runBrowser=async packet=>{
  const marker=packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
  if(!result.success){
   const log=new TextDecoder().decode(result.stderr);
-  for(const step of ["returned","status-ok","bytes","digest-ok","rendered","cleared"]){
+  for(const step of ["guest","saved","account","returned","status-ok","bytes","digest-ok","rendered","cleared"]){
    if(log.includes("browser-stage="+step))console.error("fixture-stage="+step);
   }
  }
@@ -270,7 +270,8 @@ if(populated&&bridge){
  };
  try{
   console.error("fixture-stage=populated");
-  await runBrowser({phase:"history",revision:packet.revision,archiveDigest:packet.archiveDigest});
+  assert(["100","125"].includes(packet.portion));
+  await runBrowser({phase:"history",portion:packet.portion,revision:packet.revision,archiveDigest:packet.archiveDigest});
   assert.equal(bridgeCalls,2);assert(accountResponse);
  }finally{await bridge.shutdown();await closeBrowserConnections();}
  browserIssued=issuedReply;

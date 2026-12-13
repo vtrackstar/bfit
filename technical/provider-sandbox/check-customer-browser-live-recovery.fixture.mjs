@@ -1,7 +1,7 @@
 // Disposable browser-to-Deno-to-PostgreSQL recovery test. Invoked only by
 // the synthetic Deno fixture; loopback relay uses server-owned test sessions.
 import assert from "node:assert/strict";
-import {readFileSync,rmSync} from "node:fs";
+import {readFileSync,rmSync,mkdtempSync} from "node:fs";
 import {join} from "node:path";
 import {chromium} from "playwright";
 assert.equal(process.env.CI,"true");
@@ -9,16 +9,90 @@ assert.equal(process.env.BFIT_BROWSER_RECEIPT_LIVE_FIXTURE,"1");
 const p=JSON.parse(readFileSync(0,"utf8"));
 assert(/^http:\/\/127\.0\.0\.1:[0-9]+$/.test(p.origin));
 assert(["write","recover","history"].includes(p.phase));
-const profile=join(process.env.RUNNER_TEMP,p.phase==="history"?"bfit-live-account-profile":"bfit-live-receipt-profile");
+const profile=p.phase==="history"?mkdtempSync(join(process.env.RUNNER_TEMP,"bfit-live-account-")):join(process.env.RUNNER_TEMP,"bfit-live-receipt-profile");
 let context;
 try{
- context=await chromium.launchPersistentContext(profile,{headless:true});
+ context=await chromium.launchPersistentContext(profile,{headless:true,serviceWorkers:"block"});
  const page=context.pages()[0]??await context.newPage();
  if(p.phase==="history"){
-  await context.route("**/*",route=>new URL(route.request().url()).origin===p.origin?route.continue():route.abort());
-  await page.goto(p.origin+"/bfit/app/app/account.html");
+  // Route the sealed origin entirely inside this fresh browser profile.
+  // Never contact the public application, even on a missing resource.
+  const guestOrigin="https://bfit-app.trainwithbfit.workers.dev",guestPrefix="/bfit/app/";
+  const root=join(process.env.RUNNER_TEMP,"bfit-private-connected");
+  const {createHash}=await import("node:crypto");
+  const digest=b=>createHash("sha256").update(b).digest("hex");
+  const manifest=JSON.parse(readFileSync(join(root,"combined-manifest.json"),"utf8"));
+  assert.equal(manifest.deploy,false);assert.equal(manifest.publicAccess,false);
+  assert.equal(manifest.guestSeal,"c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619");
+  const assets=new Map();
+  for(const {path,sha256,bytes} of manifest.files){
+   assert(/^(guest|private-overlay)\//.test(path)&&path.split("/").every(x=>x&&x!=="."&&x!==".."));
+   const data=readFileSync(join(root,path));assert.equal(data.length,bytes);assert.equal(digest(data),sha256);
+   const key=path.startsWith("guest/")?guestPrefix+path.slice(6):path.slice("private-overlay".length);
+   if(assets.has(key))assert.equal(key,"/bfit/app/app/account.html");
+   assets.set(key,data);
+  }
+  assert.equal(digest(assets.get(guestPrefix+"app/package-inventory.json")),manifest.guestSeal);
+  const guestMime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript; charset=utf-8":p.endsWith(".css")?"text/css":p.endsWith(".json")||p.endsWith(".webmanifest")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":p.endsWith(".webp")?"image/webp":p.endsWith(".jpg")?"image/jpeg":"application/octet-stream";
+  const calls=[];
+  await context.route("**/*",async route=>{
+   const req=route.request(),u=new URL(req.url()),path=u.pathname;
+   if(u.origin!==guestOrigin||u.username||u.password)return route.abort();
+   if(req.method()==="GET"&&assets.has(path))return route.fulfill({contentType:guestMime(path),body:assets.get(path),headers:{"cache-control":"no-store"}});
+   if(req.method()!=="POST"||u.search||!["/bfit/api/customer-auth/receipt-scope","/bfit/api/customer-auth/confirm-export","/bfit/api/customer-service"].includes(path))return route.abort();
+   const headers=await req.allHeaders();
+   if(req.frame()!==page.mainFrame()||page.url()!==guestOrigin+guestPrefix+"app/account.html"||
+      headers.origin!==guestOrigin||headers.authorization||headers.cookie||
+      (headers["sec-fetch-site"]&&headers["sec-fetch-site"]!=="same-origin"))return route.abort();
+   const body=req.postDataBuffer(),scope=path.endsWith("/receipt-scope");
+   if(scope?body?.length:(!body||body.length>1024||headers["content-type"]!=="application/json"))return route.abort();
+   calls.push(path);
+   // The second leg is strictly local. The Deno bridge independently
+   // checks the exact bytes and uses only its own synthetic session.
+   const reply=await context.request.post(p.origin+path,{headers:{origin:p.origin,...(scope?{}:{"content-type":"application/json"})},
+    ...(scope?{}:{data:body}),maxRedirects:0,maxRetries:0,timeout:120000});
+   await route.fulfill({response:reply});
+  });
+  const readGuest=()=>page.evaluate(async()=>{
+   const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+   const observed=await m.inspectFixture(indexedDB);
+   if(observed.status!=="ready")throw Error("Guest authority unavailable");
+   return observed.snapshot;
+  });
+  const note="Disposable guest workout "+p.portion;
+  console.error("browser-stage=guest");
+  await page.goto(guestOrigin+guestPrefix+"app/index.html#today");
+  await page.getByRole("checkbox",{name:/starting fresh/i}).check();
+  await page.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
+  await page.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
+  await page.goto(guestOrigin+guestPrefix+"guides/build-your-glutes/index.html");
+  const idle=()=>page.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
+  await idle();await page.locator("#week").selectOption("4");await idle();await page.locator("#day").selectOption("B");await idle();
+  await context.setOffline(true);
+  assert.equal(await page.evaluate(()=>navigator.onLine),false);
+  await page.locator("#note").fill(note);await page.locator("#note").blur();await idle();
+  await context.setOffline(false);
+  await page.goto(guestOrigin+guestPrefix+"nutrition/full-session-preview.html");
+  const diary=page.frameLocator("#diary-frame");
+  await diary.locator("#mode").selectOption("search");await diary.locator("#query").fill("banana");
+  await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+  await context.setOffline(true);
+  await diary.locator("#food-unit").selectOption("g");await diary.locator("#food-amount").fill(p.portion);await diary.locator("#save-entry").click();
+  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+  await context.setOffline(false);
+  const guestBefore=await readGuest();
+  assert(guestBefore.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes(note)));
+  assert(guestBefore.rows.some(([k,v])=>k.startsWith("bfit-nutrition-v1:")&&v.includes("Bananas, raw")));
+  console.error("browser-stage=saved");
+  await page.goto(guestOrigin+guestPrefix+"app/index.html#today");
+  await page.getByRole("button",{name:"More",exact:true}).click();
+  await page.getByRole("link",{name:"Account settings",exact:true}).click();
+  await page.waitForURL(guestOrigin+guestPrefix+"app/account.html");
+  assert.deepEqual(await readGuest(),guestBefore);
+  assert.deepEqual(calls,[]);
+  console.error("browser-stage=account");
   const panel=page.locator("[data-connected-training]");
-  const read=page.waitForResponse(r=>r.url()===p.origin+"/bfit/api/customer-service",{timeout:125000});
+  const read=page.waitForResponse(r=>r.url()===guestOrigin+"/bfit/api/customer-service",{timeout:125000});
   await panel.getByRole("button",{name:"Check account records"}).click();
   const response=await read;
   console.error("browser-stage=returned");
@@ -26,7 +100,6 @@ try{
   console.error("browser-stage=status-ok");
   const bytes=await response.body();
   console.error("browser-stage=bytes");
-  const {createHash}=await import("node:crypto");
   assert.equal(createHash("sha256").update(bytes).digest("hex"),p.archiveDigest);
   const archive=JSON.parse(bytes.toString());
   assert.equal(archive.revision,p.revision);
@@ -43,6 +116,16 @@ try{
   console.error("browser-stage=cleared");
   await page.reload();
   assert.equal(await panel.getByRole("status").textContent(),"");
+  assert.equal(calls.filter(path=>path.endsWith("/customer-service")).length,1);
+  assert.equal(calls.filter(path=>path.endsWith("/confirm-export")).length,1);
+  await panel.getByRole("link",{name:"Return to training"}).click();
+  await page.waitForURL(guestOrigin+guestPrefix+"app/index.html");
+  assert.deepEqual(await readGuest(),guestBefore);
+  await page.goto(guestOrigin+guestPrefix+"guides/build-your-glutes/index.html");
+  await idle();assert.equal(await page.locator("#note").inputValue(),note);
+  await page.goto(guestOrigin+guestPrefix+"nutrition/full-session-preview.html");
+  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+  assert.deepEqual(await readGuest(),guestBefore);
   console.log("BFIT_CONNECTED_ACCOUNT_BROWSER_PASS; actual private module and current archive");
  }else{
  await context.route("**/*",route=>new URL(route.request().url()).origin===p.origin?route.continue():route.abort());

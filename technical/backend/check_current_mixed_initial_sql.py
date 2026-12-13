@@ -1219,27 +1219,24 @@ def connected(db):
         import tempfile
         with tempfile.TemporaryDirectory(dir=temp) as isolated:
             cache=shutil.copytree(env["DENO_DIR"],Path(isolated)/"cache")
-            live=c["session_id"]==primary
             cmd=list(command)
-            extra={}
-            if live:
-                assert cmd[-2]=="--allow-net=bfit-db-fixture.test:5432"
-                cmd[-2]+=",127.0.0.1"
-                cmd.insert(-1,"--allow-run="+node)
-                extra=dict(BFIT_BROWSER_RECEIPT_LIVE_FIXTURE="1",BFIT_BROWSER_NODE=node,BFIT_BROWSER_HOME=os.environ["HOME"],
-                    BFIT_BROWSER_SCRIPT=str(ROOT/"check-customer-browser-live-recovery.fixture.mjs"))
-            result=subprocess.run(cmd,input=raw(dict(packet=packet,claims=c,passwords=passwords)).encode(),
+            assert cmd[-2]=="--allow-net=bfit-db-fixture.test:5432"
+            cmd[-2]+=",127.0.0.1"
+            cmd.insert(-1,"--allow-run="+node)
+            extra=dict(BFIT_BROWSER_RECEIPT_LIVE_FIXTURE="1",BFIT_BROWSER_NODE=node,BFIT_BROWSER_HOME=os.environ["HOME"],
+                BFIT_BROWSER_SCRIPT=str(ROOT/"check-customer-browser-live-recovery.fixture.mjs"))
+            fixture=dict(packet,portion="100" if c["session_id"]==primary else "125")
+            result=subprocess.run(cmd,input=raw(dict(packet=fixture,claims=c,passwords=passwords)).encode(),
                 capture_output=True,timeout=220,env={**env,**extra,"DENO_DIR":str(cache)},cwd=script.parent)
         if result.returncode:
             import re
             lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
-            stages=re.findall(rb"fixture-stage=(start|signin|populated|issued|received|replayed|history|archive|returned|status-ok|bytes|digest-ok|rendered|cleared)",result.stderr)
+            stages=re.findall(rb"fixture-stage=(start|signin|populated|issued|received|replayed|history|archive|guest|saved|account|returned|status-ok|bytes|digest-ok|rendered|cleared)",result.stderr)
             categories=[name for name in ("AssertionError","NotCapable","PermissionDenied","TypeError","SyntaxError","Timeout","Uncaught","Busy","InvalidData","BrokenPipe","UnexpectedEof","NotFound","BadResource","Permission denied","Requires write access") if name.encode() in result.stderr]
             raise AssertionError(("Populated Deno",result.returncode,stages[-3:],lines[:4],categories))
         assert b"BFIT_POPULATED_RUNTIME_PASS;" in result.stdout
-        if live:
-            assert b"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;" in result.stdout
-            print("BFIT_CONNECTED_ACCOUNT_BROWSER_PASS; packaged private account summary, authenticated current workout and food records")
+        assert b"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;" in result.stdout
+        print("BFIT_CONNECTED_ACCOUNT_BROWSER_PASS; offline guest workout and food, account navigation, exact authenticated archive and guest readback")
     try:
         # SESSION already owns the deliberate retirement sentinel. Never reuse
         # that credential or relax the unique subject/session constraint.
@@ -1256,6 +1253,7 @@ def connected(db):
         assert one(db,"SELECT count(*)=2 AS result FROM bfit_customer_state.credential WHERE account=%s AND session IN (%s,%s) AND issued_at>1 AND state='ready' AND generation=0",(account,primary,second))
         assert one(db,"SELECT count(*)=2 AS result FROM bfit_customer_state.confirmation t JOIN bfit_customer_state.credential c ON t.session_hash=encode(sha256(convert_to(c.ref,'UTF8')),'hex') WHERE c.account=%s AND c.session IN (%s,%s)",(account,primary,second))
         assert one(db,"SELECT count(*)=1 AND max(revision)=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(packet["revision"],account))
+        print("BFIT_TWO_PROFILE_ACCOUNT_READ_PASS; independent profiles and sessions, distinct offline guest input preserved, identical authenticated account archive")
         print("BFIT_CONNECTED_EXPORT_PASS; two independent sessions, same exact mixed archive, TLS, no writes or replay")
         with db.transaction():
             set_claims(db,claims(db))
