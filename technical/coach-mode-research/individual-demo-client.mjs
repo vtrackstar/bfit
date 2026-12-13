@@ -9,7 +9,7 @@ function ack(p,label){const l=add(p,'label',''),x=document.createElement('input'
 async function get(path){const r=await fetch(path);if(!r.ok)throw Error('held');return r.json();}
 async function post(path,payload){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){const e=Error('held');e.held=true;throw e;}return r.json();}
 async function action(path,payload,apply,msg){if(busy||pending&&pending.payload!==payload)return;pending={path,payload,apply,msg};busy=true;render();status('Saving…');try{const x=await post(path,payload);apply(x);pending=null;status(x.retry||x.receipt?.retry?'Already saved.':msg);}catch(e){if(e.held){pending=null;status('Action held. Review or refresh.',true);}else status('Save not confirmed. Retry same action.',true);}finally{busy=false;render();if(pending)$('retry').focus();}}
-async function load(){busy=true;render();try{schedule=await get('/api/schedule');assigned=schedule.length>0;status('Up to date.');}catch{status('Unable to load.',true);}finally{busy=false;render();}}
+async function load(){busy=true;render();try{schedule=await get('/api/schedule');assigned=schedule.length>0;if(!athlete&&!assigned)pin=await get('/api/import-status');status('Up to date.');}catch{status('Unable to load.',true);}finally{busy=false;render();}}
 function render(){
  $('retry').hidden=!pending;$('retry').disabled=busy;const root=$('main');root.replaceChildren();$('heading').textContent=athlete?'Today’s workouts':'Individual workout import';
  if(!athlete){

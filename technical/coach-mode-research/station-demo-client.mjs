@@ -17,7 +17,8 @@ function render(){
  const active=queue.rows.find(r=>r.slot===queue.controls.active),next=queue.rows.find(r=>r.slot===queue.controls.next);
  const record=(state,value)=>perform({kind:'record',id:newId(),slot:active.slot,fieldBase:field.revision,queueBase:queue.revision,state,value});
  const queueAction=(kind,extra)=>perform({kind,id:newId(),queueBase:queue.revision,...extra});
- if(active){
+ if(view.phaseChanges?.length){add(turn,'p','Practice changed: '+view.phaseChanges[0].label+' · '+view.phaseChanges[0].reason+'. Original recording station inactive.');}
+ else if(active){
   add(turn,'p',name(active.athlete),'athlete');add(turn,'p','Attempt '+active.attempt);
   const lab=add(turn,'label','Distance (meters)');lab.htmlFor='distance';
   const input=document.createElement('input');input.id='distance';input.inputMode='decimal';input.type='number';input.min='0.01';input.step='any';input.placeholder='2.85';input.value=mark;input.disabled=busy||pending!==null;turn.append(input);
@@ -32,7 +33,7 @@ function render(){
  }else add(turn,'p',recorded.length===field.rows.length?'All attempts recorded':'No waiting athlete. Return an away athlete.');
  for(const r of queue.rows){
   const e=add(list,'div','','entry');add(e,'strong',name(r.athlete));add(e,'div',r.state,'meta');
-  if(r.state==='waiting'||r.state==='away'){
+  if(!view.phaseChanges?.length&&(r.state==='waiting'||r.state==='away')){
    const row=add(e,'div','','row actions');
    if(r.state==='waiting'){
     button(row,'Temporarily away',()=>queueAction('availability',{athlete:r.athlete,away:true}));

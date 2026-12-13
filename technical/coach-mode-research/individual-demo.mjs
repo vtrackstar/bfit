@@ -17,6 +17,7 @@ async function startIndividualDemo({path,resume=false}){
    if(req.method==='GET'&&req.url==='/individual-demo-client.mjs')return send(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&req.url==='/sample.csv')return send(res,200,d.sample,'text/csv; charset=utf-8');
    if(req.method==='GET'&&req.url==='/api/assignment-review')return send(res,200,d.assignmentRequest());
+   if(req.method==='GET'&&req.url==='/api/import-status')return send(res,200,store.individualImportStatus(tenant,occurrence,coach));
    if(req.method==='GET'&&req.url==='/api/schedule')return send(res,200,schedule());
    if(req.method!=='POST'||!['/api/scan','/api/preview','/api/publish','/api/assign','/api/admit','/api/actual'].includes(req.url))return send(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(res,403,{error:'Origin denied'});

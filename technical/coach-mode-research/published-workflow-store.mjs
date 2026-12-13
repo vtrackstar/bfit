@@ -73,6 +73,16 @@ function openPublishedWorkflow(path,deps){
   if(q.status!=='REVIEW_REQUIRED'||q.additions.length!==1||q.additions[0].athlete!==rule.fixed[0])hold();
   return {tenant,program:row.program,lineage:rule.id,version:r.programRevision,occurrence,date:r.occurrenceDate,athlete:rule.fixed[0],actor,rosterRevision:roster.rosterRevision,permissionRevision:roster.permissionRevision};
  }
+ function individualImportStatus(tenant,occurrence,actor){
+  return tx(()=>{
+   const c=importContext(tenant,occurrence,actor);
+   const rows=db.prepare('SELECT * FROM individual_import_receipt WHERE tenant=? AND occurrence=? AND actor=? AND athlete=?').all(tenant,occurrence,actor,c.athlete);
+   if(!rows.length)return null;if(rows.length!==1)hold();
+   const r=rows[0],pin=db.prepare('SELECT digest,body FROM occurrence_publication WHERE tenant=? AND occurrence=? AND program=? AND version=?').get(tenant,occurrence,c.program,c.version);
+   if(!pin||pin.digest!==r.publication_digest||hash(JSON.parse(pin.body))!==pin.digest)hold();
+   return {digest:pin.digest,sourceDigest:r.source_digest,selected:JSON.parse(r.selected)};
+  });
+ }
  function previewIndividualImport(tenant,occurrence,actor,csv,choices){
   return tx(()=>{const r=deps.individualImportPreview(csv,choices,importContext(tenant,occurrence,actor),null,{...deps,validatePublication});if(r.status!=='REVIEW_REQUIRED')hold();return r;});
  }
@@ -122,6 +132,6 @@ function openPublishedWorkflow(path,deps){
   });
  }
  function athleteCall(tenant,fn){if(!id(tenant)||accessTenant!==null)hold();accessTenant=tenant;try{return fn();}finally{accessTenant=null;}}
- return {register,athleteSchedule,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
+ return {register,athleteSchedule,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
 }
 export {openPublishedWorkflow,validatePublication};
