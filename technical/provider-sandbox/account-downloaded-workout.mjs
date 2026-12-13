@@ -4,6 +4,8 @@ import {createAccountComplexOfflineStore,discoverAccountComplexOffline} from "./
 import {renderComplexOffline} from "./technical/advanced-tracking/complex-offline-ui.fixture.mjs";
 const status=document.querySelector("#status"),out=document.querySelector("#content"),openButton=document.querySelector("#open"),hideButton=document.querySelector("#hide"),prepareButton=document.querySelector("#prepare");
 let store=null,selected=null,visible=false,busy=false,sequence=0;
+function startBusy(label){busy=true;out.inert=true;out.setAttribute("aria-busy","true");status.textContent=label;}
+function finishBusy(){busy=false;out.inert=false;out.removeAttribute("aria-busy");}
 const el=(tag,text,attributes={})=>{const n=document.createElement(tag);if(text!==null&&text!==undefined)n.textContent=text;for(const [k,v] of Object.entries(attributes))n.setAttribute(k,String(v));return n;};
 const button=(label,fn,disabled=false)=>{const n=el("button",label,{type:"button"});n.disabled=!!disabled;n.addEventListener("click",fn);return n;};
 const card=label=>{const n=el("section");n.append(el("h2",label));return n;};
@@ -17,24 +19,24 @@ async function render(){
  const p=envelope.package;
  const act=async(fn,success)=>{
   if(busy||!visible||ticket!==sequence)return;
-  busy=true;
+  startBusy("Saving workout entry…");
   try{await fn();if(visible&&ticket===sequence){await render();status.textContent=success;}}
   catch{if(visible&&ticket===sequence){status.textContent="Change not saved. Reopen the workout to review the current records.";}}
-  finally{busy=false;}
+  finally{finishBusy();}
  };
  renderComplexOffline({envelope,out,el,button,card,act,
   apply:(type,fields)=>s.apply({type,expectedRevision:envelope.revision,packageId:p.packageId,...fields}),
   sync:()=>{throw Error("Online account review required");},reopen:()=>{location.href="../app/account.html";},
-  offlineShell:true,selected,onSelect:id=>{if(busy||!visible||ticket!==sequence)return;selected=id;void render().catch(()=>{hide();status.textContent="Saved workout needs review.";});},timerStore:s});
+  offlineShell:true,selected,onSelect:async id=>{if(busy||!visible||ticket!==sequence)return;startBusy("Opening training session…");selected=id;try{await render();if(visible&&ticket===sequence)status.textContent="Training session opened.";}catch{hide();status.textContent="Saved workout needs review.";}finally{finishBusy();}},timerStore:s});
 }
 openButton.addEventListener("click",async()=>{
- if(busy||visible)return;busy=true;const ticket=++sequence;
+ if(busy||visible)return;startBusy("Opening saved workout…");const ticket=++sequence;
  try{const pointer=await discoverAccountComplexOffline();if(ticket!==sequence)return;
   if(!pointer){status.textContent="No workout has been downloaded on this device.";return;}
   store=createAccountComplexOfflineStore(pointer.scope);visible=true;openButton.disabled=true;hideButton.hidden=false;await render();
   if(visible)status.textContent="Saved workout opened. Entries are local until confirmed online.";
  }catch{hide();status.textContent="Saved workout needs review. Pending entries have not been removed.";}
- finally{busy=false;}
+ finally{finishBusy();}
 });
 hideButton.addEventListener("click",hide);
 window.addEventListener("pagehide",hide);
