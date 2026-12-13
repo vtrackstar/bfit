@@ -3,7 +3,7 @@
 // No transport or writes. Changes to training, habits, library, existing
 // meals or ownership require separately qualified transition paths.
 import {canonicalMixed} from "./customer-mixed-history-review.mjs";
-import {strict,sha,digest} from "./customer-edge-native-replay.mjs";
+import {canonical,strict,sha,digest} from "./customer-edge-native-replay.mjs";
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const hold=()=>({status:"review-required",uploadAuthorized:false,applyAuthorized:false,releaseAdmission:false});
 export async function reviewMixedDiaryAddition({subject,priorRaw,nextRaw,baseDigest,nextDigest,validateNutrition,replayDiary}={}){
@@ -20,5 +20,28 @@ export async function reviewMixedDiaryAddition({subject,priorRaw,nextRaw,baseDig
   const replay=await replayDiary(structuredClone(before),subject,structuredClone(newEntries.at(-1)));
   if(JSON.stringify(replay)!==b.get(key))return hold();
   return {status:"mixed-diary-addition-reviewed",baseDigest,nextDigest,changedKey:key,uploadAuthorized:false,applyAuthorized:false,releaseAdmission:false};
+ }catch{return hold();}
+}
+
+// One independently reviewed native workout transition inside a mixed
+// account snapshot. Nutrition remains byte-exact. The caller supplies the
+// existing sealed native transition authority; this helper does not decide
+// progression, safety, authentication, source provenance, or write admission.
+export async function reviewMixedWorkoutTransition({subject,priorRaw,nextRaw,baseDigest,nextDigest,reviewNativeTransition}={}){
+ try{
+  if(typeof reviewNativeTransition!=="function"||!digest(baseDigest)||!digest(nextDigest)||baseDigest===nextDigest)return hold();
+  const old=strict(priorRaw),next=strict(nextRaw);
+  if(canonicalMixed(old,subject)!==priorRaw||canonicalMixed(next,subject)!==nextRaw||await sha(priorRaw)!==baseDigest||await sha(nextRaw)!==nextDigest)return hold();
+  const food="bfit-nutrition-v1:"+subject,a=new Map(old),b=new Map(next);
+  if(a.get(food)!==b.get(food)||[...a.keys()].some(k=>!b.has(k)))return hold();
+  const added=[...b.keys()].filter(k=>!a.has(k)),changed=[...a.keys()].filter(k=>a.get(k)!==b.get(k));
+  const operation=added.length===1&&changed.length===0?"add-family":added.length===0&&changed.length===1?"increment":null;
+  if(!operation)return hold();
+  const key=operation==="add-family"?added[0]:changed[0];
+  if(key===food)return hold();
+  const nativePrior=canonical(old.filter(([k])=>k!==food)),nativeNext=canonical(next.filter(([k])=>k!==food));
+  const transition={subject,operation,key,priorRaw:nativePrior,nextRaw:nativeNext,baseDigest:await sha(nativePrior),nextDigest:await sha(nativeNext)};
+  if(await reviewNativeTransition(structuredClone(transition))!==true)return hold();
+  return {status:"mixed-workout-transition-reviewed",operation,changedKey:key,baseDigest,nextDigest,uploadAuthorized:false,applyAuthorized:false,releaseAdmission:false};
  }catch{return hold();}
 }
