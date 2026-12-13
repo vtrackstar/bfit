@@ -1,0 +1,19 @@
+name: BFit exact guest origin inventory
+on:
+  push:
+    branches: [prep/disposable-trial-initialization-2026-12-13]
+    paths:
+      - 'technical/provider-sandbox/audit-isolated-guest-origin.py'
+      - '.github/workflows/bfit-isolated-guest-origin.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
+      - run: python technical/provider-sandbox/audit-isolated-guest-origin.py
