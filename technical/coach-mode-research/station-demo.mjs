@@ -13,7 +13,7 @@ import {recordAndNext} from './record-and-next-preview.mjs';
 import {stationPracticeResponse} from './station-practice-response.mjs';
 import {practiceFlow} from './practice-flow-preview.mjs';
 import {teamPracticeOverview} from './team-practice-overview.mjs';
-import {teamDemoFixture} from './team-demo-fixture.mjs';
+import {teamDemoFixture,runnerContext} from './team-demo-fixture.mjs';
 import {practiceReviewDraft} from './practice-review-draft.mjs';
 import {practiceReport} from './practice-report-preview.mjs';
 const deps={practiceReviewDraft,practiceReport,practiceFlow,teamPracticeOverview,practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview,livePracticeSession,recordAndNext,stationPracticeResponse};
@@ -34,12 +34,22 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false}){
  const {tenant,session,actor,field,queue,slots,definition,head,station,team}=teamMode?teamDemoFixture:solo;
  const headHtml=teamMode?readFileSync(new URL('./team-demo.html',import.meta.url)):null;
  const headScript=teamMode?readFileSync(new URL('./team-demo-client.mjs',import.meta.url)):null;
+ const runnerHtml=teamMode?readFileSync(new URL('./runner-demo.html',import.meta.url)):null;
+ const runnerScript=teamMode?readFileSync(new URL('./runner-demo-client.mjs',import.meta.url)):null;
  const reviewHtml=teamMode?readFileSync(new URL('./team-review.html',import.meta.url)):null;
  const reviewScript=teamMode?readFileSync(new URL('./team-review-client.mjs',import.meta.url)):null;
  const store=openLivePracticeStore(path,deps);
- try{if(!resume){store.seed(definition,[head,station],team);if(teamMode)store.setExportGrant(tenant,session,head.actor,{tenant,session,actor:head.actor,active:true,from:definition.date,through:null,athletes:definition.athletes,streams:definition.streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true});}store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
+ try{if(!resume){store.seed(definition,teamMode?[head,station,runnerContext]:[head,station],team);if(teamMode)store.setExportGrant(tenant,session,head.actor,{tenant,session,actor:head.actor,active:true,from:definition.date,through:null,athletes:definition.athletes,streams:definition.streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true});}store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
  const get=()=>store.stationSnapshot(tenant,session,actor);
  const headView=()=>store.teamOverview(tenant,session,head.actor);
+ const runnerView=()=>store.stationSnapshot(tenant,session,runnerContext.actor);
+ function runnerAction(x){
+  if(!exact(x,['id','base','event'])||!id(x.id)||!rev(x.base)||!x.event||Object.hasOwn(x.event,'id'))deny();
+  const e=x.event,keys={start:['kind','epoch','tick','trial'],capture:['kind','epoch','tick','checkpoint'],attribute:['kind','capture','previous','trial'],disposition:['kind','trial','previous','state'],interrupt:['kind','epoch'],close:['kind']};
+  if(!Object.hasOwn(keys,e.kind)||!exact(e,keys[e.kind]))deny();
+  const r=store.submit(tenant,session,runnerContext.actor,{id:x.id,stream:'fixture-heat',streamBase:x.base,events:[{id:x.id+'-event',...e}]});
+  return {retry:r.retry};
+ }
  function action(x){
   if(!id(x?.id))deny();
   if(x.kind==='record'){
@@ -67,13 +77,16 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false}){
    if(req.method==='GET'&&req.url==='/')return respond(res,200,teamMode?headHtml:html,'text/html; charset=utf-8');
    if(teamMode&&req.method==='GET'&&req.url==='/station')return respond(res,200,html.toString('utf8').replace('Standing broad jump','Shot put').replace('<main>','<nav><a href="/">Head coach overview</a></nav><main>'),'text/html; charset=utf-8');
    if(teamMode&&req.method==='GET'&&req.url==='/team-demo-client.mjs')return respond(res,200,headScript,'text/javascript; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&req.url==='/runner')return respond(res,200,runnerHtml,'text/html; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&req.url==='/runner-demo-client.mjs')return respond(res,200,runnerScript,'text/javascript; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&req.url==='/api/runner')return respond(res,200,runnerView());
    if(teamMode&&req.method==='GET'&&req.url==='/review')return respond(res,200,reviewHtml,'text/html; charset=utf-8');
    if(teamMode&&req.method==='GET'&&req.url==='/team-review-client.mjs')return respond(res,200,reviewScript,'text/javascript; charset=utf-8');
    if(teamMode&&req.method==='GET'&&req.url==='/api/review')return respond(res,200,store.reviewPreview(tenant,session,head.actor));
    if(teamMode&&req.method==='GET'&&req.url==='/api/head')return respond(res,200,headView());
    if(req.method==='GET'&&req.url==='/station-demo-client.mjs')return respond(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&req.url==='/api/state')return respond(res,200,get());
-   if(req.method!=='POST'||!(req.url==='/api/action'||teamMode&&['/api/phase','/api/review-edit','/api/review-seal','/api/report'].includes(req.url)))return respond(res,404,{error:'Not found'});
+   if(req.method!=='POST'||!(req.url==='/api/action'||teamMode&&['/api/phase','/api/review-edit','/api/review-seal','/api/report','/api/runner-action'].includes(req.url)))return respond(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return respond(res,403,{error:'Same-origin JSON required'});
    const chunks=[];let size=0;
    for await(const chunk of req){size+=chunk.length;if(size>8192){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
@@ -82,6 +95,9 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false}){
     if(!exact(x,['id','base','group','block','action'])||!id(x.id)||!rev(x.base))deny();
     const receipt=store.submitPhase(tenant,session,head.actor,x);
     return respond(res,200,{receipt:{retry:receipt.retry},view:headView()});
+   }
+   if(req.url==='/api/runner-action'){
+    const receipt=runnerAction(x);return respond(res,200,{receipt,view:runnerView()});
    }
    if(req.url==='/api/review-edit'){
     const receipt=store.reviewCorrect(tenant,session,head.actor,x);return respond(res,200,{receipt,view:store.reviewPreview(tenant,session,head.actor)});
