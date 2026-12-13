@@ -7,6 +7,8 @@ localButton.type=cancelButton.type="button";
 localButton.textContent="Review device records";localButton.dataset.action="local";
 cancelButton.textContent="Cancel device review";cancelButton.hidden=true;
 root.insertBefore(localButton,message);root.insertBefore(cancelButton,message);
+const exportButton=document.createElement("button");exportButton.type="button";exportButton.dataset.action="export";exportButton.textContent="Download confirmed account training (JSON)";root.insertBefore(exportButton,message);
+const exportNote=document.createElement("p");exportNote.textContent="Download current confirmed workouts, nutrition and journal history without resuming synchronization. Selecting Download requests both training and nutrition records. Pending entries, device-only records and other account information are excluded.";root.insertBefore(exportNote,message);
 const buttons=[...root.querySelectorAll("button")].filter(b=>b!==cancelButton);
 const results=document.createElement("div");
 root.append(results);
@@ -325,6 +327,18 @@ async function review(action){
   const scope=await readScope();
   if(!scope||!active())throw Error();
   const outbox=createCustomerReceiptOutbox(scope);
+  if(action==="export"){
+   const [{replayWorkspace},{createWorkspaceOutbox}]=await Promise.all([import("../advanced-tracking/durable-workspace-replay.fixture.mjs"),import("../advanced-tracking/workspace-outbox.fixture.mjs")]);
+   const adapter=await createAccountJournalTransport({scope,explicitTraining:true,replayWorkspace,fetcher});
+   const journalOutbox=createWorkspaceOutbox({...adapter.scope,device:"fixture-browser"});
+   if(await outbox.read()||await journalOutbox.read()||!active())throw Error();
+   const archive=await adapter.exportCombined({explicitTraining:true,explicitNutrition:true,independent:true});
+   if(await outbox.read()||await journalOutbox.read()||!outbox.matchesScope(await readScope())||!active())throw Error();
+   const url=URL.createObjectURL(new Blob([JSON.stringify(archive)],{type:"application/json"}));
+   try{const link=document.createElement("a");link.href=url;link.download="bfit-current-training-journal.json";results.append(link);link.click();link.remove();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+   message.textContent="Confirmed training, nutrition and journal export prepared. Not all account data. Keep the file private.";
+   return;
+  }
   if(action==="journal"){
    if(await outbox.read())throw Error();
    return await openJournal(scope,fetcher,active,()=>ticket===generation&&!document.hidden);

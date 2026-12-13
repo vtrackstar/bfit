@@ -317,7 +317,7 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,journa
    need(exact(input,["claims","account","initial","explicitTraining","explicitNutrition"])&&input.explicitTraining===true&&input.explicitNutrition===true);
    const {claims,account,initial}=input;
    need(claimsOk(claims)&&uid(account)&&account!==claims.sub);
-   const readState=async()=>structuredClone((await one("SELECT bfit_account.customer_journal_read($1::uuid) AS result",[account])).result);
+   const readState=async()=>structuredClone((await one("SELECT bfit_account.customer_journal_export_read($1::uuid,$2,$3) AS result",[account,true,true])).result);
    const state=await readState();
    need(exact(state,["account","subject","identityRevision","consentRevision","epoch","revision","digest","commands"])&&state.subject===claims.sub&&state.account===account&&uint(state.revision)&&state.revision>=2&&digest(state.digest)&&
     [state.identityRevision,state.consentRevision,state.epoch].every(uint)&&state.identityRevision>=1&&state.epoch>=1&&Array.isArray(state.commands)&&state.commands.length<=1000);
@@ -340,7 +340,7 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,journa
    // All reads use the existing restricted history transaction and advisory
    // lock. Reject a changed lifecycle/head/journal before returning bytes.
    need(JSON.stringify(await readState())===JSON.stringify(state));
-   return {status:"mixed-journal-export-reviewed",archive,archiveDigest,historyComplete:false,completeAccountExport:false,deliveryAuthorized:false,restoreAuthorized:false,releaseAdmission:false};
+   return {status:"mixed-journal-export-reviewed",archive,archiveDigest,fence:{identityRevision:state.identityRevision,consentRevision:state.consentRevision,epoch:state.epoch},historyComplete:false,completeAccountExport:false,deliveryAuthorized:false,restoreAuthorized:false,releaseAdmission:false};
   }})):Promise.resolve(HOLD()),
   journalRead:c=>journal===true?run("history",c,({claims,account,initial})=>({async read(one){
    need(claimsOk(claims)&&uid(account));

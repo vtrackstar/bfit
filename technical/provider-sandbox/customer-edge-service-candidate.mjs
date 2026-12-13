@@ -37,24 +37,29 @@ export function createCustomerEdgeService({enabled=false,combinedExport=false,is
     await confirm();await same();return await transactions.control({claims:c,name:"enroll",args:[true]});
    }
    need(account!==null&&r.account===account);
-   if(op==="mixed-journal-export"){
+   if(op==="mixed-journal-export"||op==="mixed-journal-export-preview"){
+    const preview=op==="mixed-journal-export-preview";
     need(combinedExport===true&&allowMixedInitialRead===true&&typeof readMixedOrigin==="function"&&typeof transactions.mixedJournalExportRead==="function");
     const keys=["operation","account","explicitTraining","explicitNutrition"],meta=["archiveDigest","identityRevision","consentRevision","epoch"];
-    need(exact(r,issuing?keys:[...keys,...meta,"confirmation"])&&r.explicitTraining===true&&r.explicitNutrition===true);
+    need(!preview||!issuing);
+    need(exact(r,issuing||preview?keys:[...keys,...meta,"confirmation"])&&r.explicitTraining===true&&r.explicitNutrition===true);
     const fence=async()=>{
      const v=await transactions.control({claims:c,name:"control",args:[account,"inspect",null,null,null,false]});
-     need(v.status==="account-state"&&v.lifecycle==="active"&&v.enabled===true&&[v.identityRevision,v.consentRevision,v.epoch].every(uint));
-     return {identityRevision:v.identityRevision,consentRevision:v.consentRevision,epoch:v.epoch};
+     need(v.status==="account-state"&&["active","paused"].includes(v.lifecycle)&&typeof v.enabled==="boolean"&&(!v.enabled||v.lifecycle==="active")&&[v.identityRevision,v.consentRevision,v.epoch].every(uint));
+     return {identityRevision:v.identityRevision,consentRevision:v.consentRevision,epoch:v.epoch,lifecycle:v.lifecycle,enabled:v.enabled};
     };
     const before=await fence();
-    if(!issuing){need(digest(r.archiveDigest)&&Object.entries(before).every(([k,v])=>r[k]===v));await confirm();}
+    const {lifecycle,enabled,...revisions}=before;
+    if(!issuing&&!preview){need(digest(r.archiveDigest)&&Object.entries(revisions).every(([k,v])=>r[k]===v));await confirm();}
     const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account});
     const reviewed=await transactions.mixedJournalExportRead({claims:c,account,initial,explicitTraining:true,explicitNutrition:true});
     need(reviewed.status==="mixed-journal-export-reviewed"&&reviewed.deliveryAuthorized===false&&reviewed.restoreAuthorized===false&&reviewed.completeAccountExport===false&&reviewed.historyComplete===false&&reviewed.releaseAdmission===false);
+    need(raw(reviewed.fence)===raw(revisions));
     const body=raw(reviewed.archive),archiveDigest=await sha(body);
     need(digest(reviewed.archiveDigest)&&archiveDigest===reviewed.archiveDigest&&enc.encode(body).length<=7000000);
     await same();need(raw(await fence())===raw(before));await same();
-    const binding={archiveDigest,...before};
+    const binding={archiveDigest,...revisions};
+    if(preview){const a=reviewed.archive;return {status:"mixed-journal-export-preview-ready",account,...binding,revision:a.mixedRevision,digest:a.mixedDigest,version:a.journal.version,journalDigest:a.journal.journalDigest,releaseAdmission:false};}
     if(issuing){
      const bound={operation:op,account,explicitTraining:true,explicitNutrition:true,...binding};
      const confirmation=await issueTrainingConfirmation({sessionRef:ref,subject:c.sub,session:c.session_id,account,operation:op,requestDigest:await sha(raw(bound))},{explicit:true,ttl:60});

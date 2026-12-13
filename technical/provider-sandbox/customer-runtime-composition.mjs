@@ -114,7 +114,7 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
     const target=op==="confirm-training"?request.payload?.operation:op;
     const pull=diaryPull&&target==="mixed-diary-pull"||workoutPull&&target==="mixed-workout-pull"||familyPull&&target==="mixed-family-pull";
     const receipt=allowReceiptRecovery===true&&(["initial-receipt","increment-receipt"].includes(op)||canReadHead&&op==="current-training-head"||workoutRead&&["mixed-workout-receipt","current-mixed-workout-head"].includes(op)||familyRead&&["mixed-family-receipt","current-mixed-family-head"].includes(op)||diaryRead&&["mixed-diary-receipt","current-mixed-diary-head"].includes(op)||canReadMixed&&["mixed-initial-receipt","current-mixed-initial-head"].includes(op));
-    if(!pull&&!receipt&&!(combinedExport&&target==="mixed-journal-export")&&!(canExport&&op==="current-training-export"))return {status:"review-required",releaseAdmission:false};
+    if(!pull&&!receipt&&!(combinedExport&&["mixed-journal-export","mixed-journal-export-preview"].includes(target))&&!(canExport&&op==="current-training-export"))return {status:"review-required",releaseAdmission:false};
    }
    return service(ref,body);
   }});

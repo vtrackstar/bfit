@@ -472,15 +472,27 @@ export async function createAccountJournalTransport({scope,replayWorkspace,expli
  };
  // Read-only combined export, bound to the exact current mixed head and
  // journal. Never persist archive bytes, grants, credentials or a download URL.
- const exportCombined=async({explicitTraining=false,explicitNutrition=false}={})=>{
-  requireMatch(explicitTraining===true&&explicitNutrition===true);
-  const first=await verified();
-  const report=replayWorkspace({scope:workspace,history:first.commands});
-  requireMatch(report?.status==="fixture-workspace-report"&&report.version===first.version&&report.trainingAuthorized===false);
+ const exportCombined=async({explicitTraining=false,explicitNutrition=false,independent=false}={})=>{
+  requireMatch(explicitTraining===true&&explicitNutrition===true&&typeof independent==="boolean");
+  // The independent path needs no active journal read. The preview reveals
+  // only verified digests and versions, not journal contents or grants.
+  const preview=async()=>{
+   await check();
+   const p=await send({operation:"mixed-journal-export-preview",account,explicitTraining:true,explicitNutrition:true});
+   await check();
+   requireMatch(exact(p,["status","account","archiveDigest","identityRevision","consentRevision","epoch","revision","digest","version","journalDigest","releaseAdmission"])&&p.status==="mixed-journal-export-preview-ready"&&p.account===account&&p.releaseAdmission===false&&[p.archiveDigest,p.digest,p.journalDigest].every(hash)&&[p.identityRevision,p.consentRevision,p.epoch,p.revision,p.version].every(v=>Number.isSafeInteger(v)&&v>=0)&&p.revision>=2&&p.version<=1000);
+   return p;
+  };
+  const read=independent?preview:verified;
+  const first=await read();
+  if(!independent){
+   const report=replayWorkspace({scope:workspace,history:first.commands});
+   requireMatch(report?.status==="fixture-workspace-report"&&report.version===first.version&&report.trainingAuthorized===false);
+  }
   const request={operation:"mixed-journal-export",account,explicitTraining:true,explicitNutrition:true};
   const grant=await send({operation:"confirm-training",payload:request});
   requireMatch(exact(grant,["status","archiveDigest","identityRevision","consentRevision","epoch","confirmation","releaseAdmission"])&&grant.status==="mixed-journal-export-ready"&&grant.releaseAdmission===false&&hash(grant.archiveDigest)&&hash(grant.confirmation)&&
-   ["identityRevision","consentRevision","epoch"].every(k=>grant[k]===first[k]));
+   ["identityRevision","consentRevision","epoch"].every(k=>grant[k]===first[k])&&(!independent||grant.archiveDigest===first.archiveDigest));
   await check();
   const signal=AbortSignal.timeout(120000);
   const response=await fetcher("/bfit/api/customer-service",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",
@@ -492,8 +504,9 @@ export async function createAccountJournalTransport({scope,replayWorkspace,expli
    archive.mixedRevision===first.revision&&archive.mixedDigest===first.digest&&Array.isArray(archive.rows)&&archive.rows.length>=2&&archive.rows.length<=10&&
    await hashValue(archive.rows)===first.digest&&await hashValue(archive)===grant.archiveDigest&&
    exact(archive.journal,["scope","version","journalDigest","commands"])&&same(archive.journal.scope,workspace)&&archive.journal.version===first.version&&
-   archive.journal.journalDigest===first.journalDigest&&same(archive.journal.commands,first.commands));
-  requireMatch(same(first,await verified()));
+   archive.journal.journalDigest===first.journalDigest&&Array.isArray(archive.journal.commands)&&archive.journal.commands.length===first.version&&await hashValue([workspace,archive.journal.commands])===first.journalDigest&&(independent||same(archive.journal.commands,first.commands)));
+  if(independent){const report=replayWorkspace({scope:workspace,history:archive.journal.commands});requireMatch(report?.status==="fixture-workspace-report"&&report.version===first.version&&report.trainingAuthorized===false);}
+  requireMatch(same(first,await read()));
   await check();
   return archive;
  };

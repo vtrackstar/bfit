@@ -65,8 +65,12 @@ export function createCustomerEdgeHttp({enabled=false,service,journal=false,comb
    const pull=request?.operation==="confirm-training";
    const target=pull?request.payload?.operation:request?.operation;
    if(target==="mixed-family-pull"&&(familyPull!==true||trainingConfirmationEnabled!==true||mixedInitialReadEnabled!==true))return reply(409);
-   if(target==="mixed-journal-export"&&(combinedExport!==true||trainingConfirmationEnabled!==true||mixedInitialReadEnabled!==true))return reply(409);
+   if(["mixed-journal-export","mixed-journal-export-preview"].includes(target)&&(combinedExport!==true||trainingConfirmationEnabled!==true||mixedInitialReadEnabled!==true))return reply(409);
    const result=await service(await sha(token),body);
+   if(target==="mixed-journal-export-preview"){
+    if(pull||!exact(request,["operation","account","explicitTraining","explicitNutrition"])||request.explicitTraining!==true||request.explicitNutrition!==true||!uid(request.account)||!exact(result,["status","account","archiveDigest","identityRevision","consentRevision","epoch","revision","digest","version","journalDigest","releaseAdmission"])||result.status!=="mixed-journal-export-preview-ready"||result.account!==request.account||result.releaseAdmission!==false||![result.archiveDigest,result.digest,result.journalDigest].every(digest)||![result.identityRevision,result.consentRevision,result.epoch,result.revision,result.version].every(uint)||result.revision<2||result.version>1000)return reply(409);
+    return reply(200,result);
+   }
    if(target==="mixed-journal-export"){
     if(pull){
      if(!exact(result,["status","archiveDigest","identityRevision","consentRevision","epoch","confirmation","releaseAdmission"])||
