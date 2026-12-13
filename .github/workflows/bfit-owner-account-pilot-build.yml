@@ -34,7 +34,29 @@ jobs:
           import {readFileSync} from "node:fs";
           import {createHash} from "node:crypto";
           const m=JSON.parse(readFileSync("owner-account-pilot/manifest.json","utf8"));
-          assert.equal(m.files.length,18);
+          const expected=[
+            "app-integration/connected-family-coverage.mjs",
+            "provider-sandbox/customer-auth-routes-candidate.mjs",
+            "provider-sandbox/customer-deno-driver-candidate.mjs",
+            "provider-sandbox/customer-edge-http-candidate.mjs",
+            "provider-sandbox/customer-edge-native-replay.mjs",
+            "provider-sandbox/customer-edge-review-binder.mjs",
+            "provider-sandbox/customer-edge-service-candidate.mjs",
+            "provider-sandbox/customer-edge-transaction-candidate.mjs",
+            "provider-sandbox/customer-established-signin-candidate.mjs",
+            "provider-sandbox/customer-hosted-state-store.mjs",
+            "provider-sandbox/customer-mixed-history-review.mjs",
+            "provider-sandbox/customer-owner-pilot-entry.ts",
+            "provider-sandbox/customer-provider-auth-adapter.mjs",
+            "provider-sandbox/customer-proxy-receiver.mjs",
+            "provider-sandbox/customer-runtime-composition.mjs",
+            "provider-sandbox/customer-session-renewal-candidate.mjs",
+            "provider-sandbox/customer-session-resolver-candidate.mjs",
+            "provider-sandbox/hosted-history-preflight/provider-auth-http.mjs",
+            "provider-sandbox/owner-readiness-probe.mjs"
+          ];
+          assert.deepEqual(m.files.map(e=>e.name).sort(),expected);
+          assert.equal(m.entrypoint_path,"provider-sandbox/customer-owner-pilot-entry.ts");
           assert.equal(m.enabledByDefault,false);
           assert.equal(m.publicEnrollment,false);
           assert.equal(m.trainingWrites,false);
@@ -47,6 +69,9 @@ jobs:
           assert(entry.includes('if(env("BFIT_OWNER_PILOT_ENABLED")!=="enabled")return hold()'));
           assert(entry.includes("allowFirstEnrollment:enrollment,allowProviderCreation:false,allowTrainingWrites:false"));
           assert(entry.includes('const enrollment=env("BFIT_OWNER_PILOT_ENROLLMENT")==="enabled"'));
+          for(const flag of ["allowProviderCreation","allowTrainingWrites","allowTrainingConfirmation","allowAccountExport","allowHistoryHead","allowReceiptRecovery","allowMixedInitialRecovery","allowMixedLink"]){
+            assert(new RegExp("\\b"+flag+"\\s*:\\s*false\\b").test(entry),"Inactive pilot must explicitly disable "+flag);
+          }
           console.log("Exact inactive owner pilot dependency seal verified.");
           JS
       - name: Retain deployment candidate without activating accounts
