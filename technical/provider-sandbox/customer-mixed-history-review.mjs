@@ -27,6 +27,8 @@ export async function reviewInitialMixedHistory({subject,packet,trustedDigest,tr
  const hold={status:"review-required",restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
  try{
   need(uid(subject)&&uid(trustedRequest)&&digest(trustedDigest)&&digest(trustedSourceDigest));
+  // Own the observed packet before asynchronous digest checks.
+  packet=structuredClone(packet);
   fields(packet,["status","head","anchors","events","initialReceipt","releaseAdmission"]);
   need(packet.status==="snapshot-ready"&&packet.releaseAdmission===false);
   const h=packet.head;fields(h,["revision","generation","digest"]);need(h.revision===1&&h.generation===0&&h.digest===trustedDigest);
@@ -47,6 +49,8 @@ export async function reviewRecurringMixedHistory({subject,packet,trustedRevisio
  const hold={status:"review-required",restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
  try{
   need(uid(subject)&&uid(trustedRequest)&&[trustedDigest,trustedInitialDigest,trustedSourceDigest].every(digest));
+  // Own the observed packet before asynchronous digest checks.
+  packet=structuredClone(packet);
   fields(packet,["status","head","anchors","events","initialReceipt","releaseAdmission"]);
   need(packet.status==="snapshot-ready"&&packet.releaseAdmission===false&&enc.encode(JSON.stringify(packet)).length<=10485760);
   const h=packet.head;fields(h,["revision","generation","digest"]);
@@ -121,4 +125,29 @@ export async function reviewMixedInitialReadback({subject,account,intent,readHea
   const after=await readHead(account);valid(after);
   return {subject,account,operation:i.operation,request:i.request,sourceDigest:i.sourceDigest,revision:1,digest:first.digest};
  }catch{return recoveryHold();}
+}
+
+// Recurring-history readback for an independently trusted current head and
+// original mixed-link binding. This is an integrity prerequisite for later
+// synchronization, not semantic approval, a receipt retirement decision,
+// a device apply operation, or a new database/HTTP capability.
+export async function reviewRecurringMixedReadback({subject,account,initial,expectedHead,readHead,readSnapshot}={}){
+ const hold={status:"review-required",restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
+ try{
+  need(uid(subject)&&uid(account)&&subject!==account&&typeof readHead==="function"&&typeof readSnapshot==="function");
+  const i=initialIntent(initial,account),expected=structuredClone(expectedHead);
+  fields(expected,["revision","generation","digest"]);
+  need(Number.isSafeInteger(expected.revision)&&expected.revision>=2&&expected.revision<=1025&&expected.generation===0&&digest(expected.digest));
+  const check=h=>{
+   fields(h,["status","revision","generation","digest","releaseAdmission"]);
+   need(h.status==="head-verified"&&h.revision===expected.revision&&h.generation===expected.generation&&h.digest===expected.digest&&h.releaseAdmission===false);
+  };
+  const first=structuredClone(await readHead(account));check(first);
+  const packet=structuredClone(await readSnapshot(account,first.revision,first.digest));
+  need(packet&&enc.encode(JSON.stringify(packet)).length<=10485760);
+  const proof=await reviewRecurringMixedHistory({subject,packet,trustedRevision:expected.revision,trustedDigest:expected.digest,trustedInitialDigest:i.nextDigest,trustedSourceDigest:i.sourceDigest,trustedRequest:i.request});
+  need(proof.status==="mixed-recurring-history-integrity-verified"&&proof.revision===expected.revision&&proof.digest===expected.digest&&proof.semanticVerified===false&&proof.releaseAdmission===false);
+  const after=structuredClone(await readHead(account));check(after);
+  return {status:"mixed-recurring-readback-verified",subject,account,revision:expected.revision,generation:0,digest:expected.digest,recordCount:proof.recordCount,semanticVerified:false,restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
+ }catch{return hold;}
 }
