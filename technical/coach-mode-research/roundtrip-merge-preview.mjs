@@ -1,5 +1,5 @@
 // Research-only three-way merge of bounded canonical prescriptions; no provider sync, authentication, actual history or write authority.
-function roundtripMerge(input){
+function roundtripMerge(input,normalizeTyped=null){
  const hold=reason=>({status:"HOLD",reason,authority:"none",writeAuthorized:false});
  const exact=(o,k)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
  const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
@@ -16,6 +16,7 @@ function roundtripMerge(input){
    if(!exact(r,["id","state","prescription"])||!id(r.id)||rows.has(r.id)||!["active","deleted"].includes(r.state))throw Error("invalid row");
    if(r.state==="deleted"){if(r.prescription!==null)throw Error("invalid tombstone");rows.set(r.id,{id:r.id,state:r.state,prescription:null});continue;}
    const p=r.prescription;
+   if(normalizeTyped!==null){const normalized=normalizeTyped(p);if(!normalized||!date(normalized.date))throw Error("unsupported typed prescription");rows.set(r.id,{id:r.id,state:r.state,prescription:normalized});continue;}
    if(!exact(p,["date","session","exercise","sets","reps","sideBasis","notes"])||!date(p.date)||!id(p.session)||!str(p.exercise,500)||!p.exercise.trim()||!Number.isSafeInteger(p.sets)||p.sets<1||p.sets>999||!Number.isSafeInteger(p.reps)||p.reps<1||p.reps>999||!["total","per-side"].includes(p.sideBasis)||!str(p.notes,2000))throw Error("unsupported prescription");
    rows.set(r.id,{id:r.id,state:r.state,prescription:{date:p.date,session:p.session,exercise:p.exercise,sets:p.sets,reps:p.reps,sideBasis:p.sideBasis,notes:p.notes}});
   }
