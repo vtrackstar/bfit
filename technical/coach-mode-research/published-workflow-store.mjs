@@ -40,17 +40,26 @@ function validatePublication(p,deps){
 function openPublishedWorkflow(path,deps){
  const db=new DatabaseSync(path);db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=10000;');
  // Existing stores initialize the base schema. Only the composed API is returned.
- let currentDigest=null,requestSteps=0,accessTenant=null;
+ let currentDigest=null,requestSteps=0,accessTenant=null,currentOverrides=null,currentOverrideApproval=null,currentOverrideDraft=null;
  function tx(fn){db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}}
- function lookup(conn,state){
+ function lookup(conn,state,digest=currentDigest){
   const row=conn.prepare('SELECT body,digest FROM occurrence_publication WHERE tenant=? AND occurrence=? AND program=? AND version=?').get(state.tenant,state.occurrence,state.program,state.context.recurring.programRevision);
-  if(!row||row.digest!==currentDigest)hold();const p=JSON.parse(row.body);
+  if(!row||row.digest!==digest)hold();const p=JSON.parse(row.body);
   if(hash(p)!==row.digest||p.date!==state.context.recurring.occurrenceDate)hold();return {p,digest:row.digest};
  }
- const coach=openAssignmentStore(path,{...deps,assignmentRequestDigest(payload){return hash([currentDigest,payload]);},validateAssignmentRequest(conn,state){lookup(conn,state);},pinAssignment(conn,state,a){
-  const {p,digest}=lookup(conn,state);const blocks=p.blocks.map(b=>resolve(p,a,b.id,deps));
+ const coach=openAssignmentStore(path,{...deps,assignmentRequestDigest(payload){return currentOverrides===null?hash([currentDigest,payload]):hash([currentDigest,payload,currentOverrides,currentOverrideApproval]);},validateAssignmentRequest(conn,state,input){
+  const {p}=lookup(conn,state);
+  if(currentOverrides===null)return;
+  // Exact retries remain under the original admission receipt digest and current roster grants.
+  if(state.receipts.some(x=>x.request===input.request))return;
+  const q=overrideDraft(p,state,input,currentOverrides);
+  if(!exact(currentOverrideApproval,['challenge','confirm'])||currentOverrideApproval.confirm!==true||currentOverrideApproval.challenge!==q.challenge)hold();
+  currentOverrideDraft=q;
+ },pinAssignment(conn,state,a){
+  const {p,digest}=lookup(conn,state);const draft=currentOverrideDraft?.athletes.get(a.athlete);const blocks=draft?.blocks??p.blocks.map(b=>resolve(p,a,b.id,deps));
   requestSteps+=blocks.reduce((n,b)=>n+b.manifest.steps.length,0);if(requestSteps>20000)hold();
   conn.prepare('INSERT INTO assignment_publication VALUES(?,?,?,?)').run(a.assignment,digest,json(a),json(blocks));
+  if(draft)for(const item of draft.items)conn.prepare('INSERT INTO assignment_prescription_override VALUES(?,?,?,?,?)').run(a.assignment,item.block,json(item),hash(item),currentOverrideDraft.challenge);
  }});
  const attempts=openAttemptStore(path,{...deps,authorizeAttempt(conn,key,principal,pinned){
   const s=pinned.acceptedManifest.scope;if(s.tenant!==accessTenant)return false;
@@ -60,6 +69,7 @@ function openPublishedWorkflow(path,deps){
  }});
  db.exec(`CREATE TABLE IF NOT EXISTS occurrence_publication(tenant TEXT, occurrence TEXT, program TEXT, version INTEGER, digest TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,occurrence,program,version));
  CREATE TABLE IF NOT EXISTS assignment_publication(assignment TEXT PRIMARY KEY REFERENCES assignment(id), digest TEXT NOT NULL, accepted TEXT NOT NULL, blocks TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS assignment_prescription_override(assignment TEXT REFERENCES assignment_publication(assignment), block TEXT, body TEXT NOT NULL, fingerprint TEXT NOT NULL, review_challenge TEXT NOT NULL, PRIMARY KEY(assignment,block));
  CREATE TABLE IF NOT EXISTS published_binding(assignment TEXT REFERENCES assignment_publication(assignment), block TEXT, attempt TEXT UNIQUE REFERENCES attempts(id), PRIMARY KEY(assignment,block));
  CREATE TABLE IF NOT EXISTS individual_import_receipt(tenant TEXT, occurrence TEXT, id TEXT, actor TEXT NOT NULL, athlete TEXT NOT NULL, request_digest TEXT NOT NULL, source_digest TEXT NOT NULL, publication_digest TEXT NOT NULL, selected TEXT NOT NULL, PRIMARY KEY(tenant,occurrence,id), FOREIGN KEY(tenant,occurrence) REFERENCES occurrence(tenant,id));
  CREATE TABLE IF NOT EXISTS reviewed_import_provenance(tenant TEXT, occurrence TEXT, id TEXT, body TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,occurrence,id), FOREIGN KEY(tenant,occurrence,id) REFERENCES individual_import_receipt(tenant,occurrence,id));`);
@@ -125,9 +135,41 @@ function openPublishedWorkflow(path,deps){
   return tx(()=>{const c=importContext(tenant,occurrence,actor),r=db.prepare('SELECT r.publication_digest,r.source_digest,p.body,p.fingerprint FROM individual_import_receipt r JOIN reviewed_import_provenance p USING(tenant,occurrence,id) WHERE r.tenant=? AND r.occurrence=? AND r.id=? AND r.actor=? AND r.athlete=?').get(tenant,occurrence,requestId,actor,c.athlete);
    const pin=db.prepare('SELECT digest,body FROM occurrence_publication WHERE tenant=? AND occurrence=? AND program=? AND version=?').get(tenant,occurrence,c.program,c.version);if(!r||!pin||pin.digest!==r.publication_digest||hash(JSON.parse(pin.body))!==pin.digest)hold();const v=JSON.parse(r.body);if(hash(v)!==r.fingerprint||v.sourceDigest!==r.source_digest)hold();return v;});
  }
+ // Initial assignment only: reuse the accepted facility variant, preserve exercise,
+ // role, slot, counting basis and measurement protocol. Never edit an existing pin.
+ function overrideDraft(p,state,request,overrides){
+  if(!Array.isArray(overrides)||!overrides.length||overrides.length>100||Buffer.byteLength(json(overrides))>200000)hold();
+  const a=deps.assignmentAdmission(request,state,{...deps,allocate:s=>'fixture-'+hash(s)});
+  if(a.status!=='REVIEWED_DRAFT_ONLY')hold();
+  const additions=new Map(a.draft.appendAssignments.map(x=>[x.athlete,x])),athletes=new Map(),seen=new Set(),changes=[];
+  for(const v of overrides){
+   if(!exact(v,['athlete','block','setCount','dose','load','betweenSetsSeconds','reason'])||!id(v.athlete)||!id(v.block)||!additions.has(v.athlete)||typeof v.reason!=='string'||!v.reason.trim()||v.reason.length>240||/[\u0000-\u001f\u007f]/.test(v.reason)||!Number.isSafeInteger(v.setCount)||v.setCount<1||v.setCount>100||!Number.isSafeInteger(v.betweenSetsSeconds)||v.betweenSetsSeconds<0||v.betweenSetsSeconds>3600)hold();
+   const key=json([v.athlete,v.block]);if(seen.has(key))hold();seen.add(key);
+   const assigned=additions.get(v.athlete),base=resolve(p,assigned,v.block,deps),old=base.manifest.prescription;
+   if(!deps.typedDose(old)||old.kind!=='sets-reps'||(old.load===null)!==(v.load===null)||old.load&&(v.load?.unit!==old.load.unit||v.load?.basis!==old.load.basis))hold();
+   const next=deps.typedDose({...old,sets:[v.setCount,v.setCount],dose:v.dose,load:v.load});if(!next)hold();
+   const changed=structuredClone(p),target=changed.blocks.find(b=>b.id===v.block)?.variants.find(x=>x.id===base.variant);if(!target)hold();
+   target.body={...target.body,prescription:next,setCount:v.setCount,betweenSetsSeconds:v.betweenSetsSeconds};
+   const effective=resolve(changed,assigned,v.block,deps);
+   if(json(effective.protocol)!==json(base.protocol)||json(effective.checks)!==json(base.checks))hold();
+   if(!athletes.has(v.athlete))athletes.set(v.athlete,{blocks:p.blocks.map(b=>resolve(p,assigned,b.id,deps)),items:[]});
+   const entry=athletes.get(v.athlete),index=entry.blocks.findIndex(b=>b.publication.block===v.block);if(index<0)hold();entry.blocks[index]=effective;
+   const item={athlete:v.athlete,block:v.block,variant:base.variant,reason:v.reason,original:{prescription:old,setCount:base.manifestRequest.manifestInput.input.setCount,betweenSetsSeconds:base.manifestRequest.manifestInput.input.betweenSetsSeconds},effective:{prescription:next,setCount:v.setCount,betweenSetsSeconds:v.betweenSetsSeconds}};
+   entry.items.push(item);changes.push(item);
+  }
+  return {challenge:hash(['initial-assignment-overrides-v1',hash(p),state.tenant,state.actor,state.occurrence,state.revision,state.context,request,overrides,changes]),changes,athletes};
+ }
+ function previewAssignmentOverrides(tenant,occurrence,actor,envelope){
+  if(!exact(envelope,['publicationDigest','request','overrides'])||typeof envelope.publicationDigest!=='string'||!/^[0-9a-f]{64}$/.test(envelope.publicationDigest))hold();
+  const state=coach.fixtureState(tenant,occurrence,actor),{p}=lookup(db,state,envelope.publicationDigest),q=overrideDraft(p,state,envelope.request,envelope.overrides);
+  return {status:'REVIEW_REQUIRED',challenge:q.challenge,changes:q.changes,writeAuthorized:false};
+ }
  function submitAssignment(tenant,occurrence,actor,envelope,fault=null){
-  if(!exact(envelope,['publicationDigest','request'])||typeof envelope.publicationDigest!=='string'||!/^[0-9a-f]{64}$/.test(envelope.publicationDigest)||currentDigest!==null)hold();
-  currentDigest=envelope.publicationDigest;requestSteps=0;try{return coach.submit(tenant,occurrence,actor,envelope.request,fault);}finally{currentDigest=null;requestSteps=0;}
+  const hasOverrides=exact(envelope,['publicationDigest','request','overrides','overrideApproval']);
+  if(!(hasOverrides||exact(envelope,['publicationDigest','request']))||typeof envelope.publicationDigest!=='string'||!/^[0-9a-f]{64}$/.test(envelope.publicationDigest)||currentDigest!==null)hold();
+  if(hasOverrides&&(!Array.isArray(envelope.overrides)||!envelope.overrides.length||envelope.overrides.length>100||Buffer.byteLength(json(envelope.overrides))>200000||!exact(envelope.overrideApproval,['challenge','confirm'])||envelope.overrideApproval.confirm!==true||typeof envelope.overrideApproval.challenge!=='string'||!/^[0-9a-f]{64}$/.test(envelope.overrideApproval.challenge)))hold();
+  currentDigest=envelope.publicationDigest;currentOverrides=hasOverrides?envelope.overrides:null;currentOverrideApproval=hasOverrides?envelope.overrideApproval:null;requestSteps=0;
+  try{return coach.submit(tenant,occurrence,actor,envelope.request,fault);}finally{currentDigest=null;currentOverrides=null;currentOverrideApproval=null;currentOverrideDraft=null;requestSteps=0;}
  }
  function admit(tenant,assignment,principal,block,fault=false){return tx(()=>{
   const d=resolvePublishedAssignment(db,tenant,assignment,principal,block),key=d.manifest.scope.attempt,pinned={manifestInput:d.manifestRequest,acceptedManifest:d.manifest};
@@ -154,6 +196,6 @@ function openPublishedWorkflow(path,deps){
   });
  }
  function athleteCall(tenant,fn){if(!id(tenant)||accessTenant!==null)hold();accessTenant=tenant;try{return fn();}finally{accessTenant=null;}}
- return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
+ return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,previewAssignmentOverrides,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
 }
 export {openPublishedWorkflow,validatePublication};
