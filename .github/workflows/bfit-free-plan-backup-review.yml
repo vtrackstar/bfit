@@ -1,0 +1,33 @@
+name: BFit free plan encrypted backup transport rehearsal
+on:
+  push:
+    branches: [prep/disposable-trial-initialization-2026-12-13]
+    paths:
+      - 'technical/provider-sandbox/check-free-plan-backup-transport.py'
+      - '.github/workflows/bfit-free-plan-backup-review.yml'
+permissions:
+  contents: read
+jobs:
+  backup-transport:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bfit_fixture
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: bfit_backup_source
+        options: >-
+          --health-cmd "pg_isready -U bfit_fixture -d bfit_backup_source"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Rehearse encrypted logical backup and isolated restoration
+        env:
+          BFIT_BACKUP_FIXTURE_CONTAINER: ${{ job.services.postgres.id }}
+        run: python technical/provider-sandbox/check-free-plan-backup-transport.py
