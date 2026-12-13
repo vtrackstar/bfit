@@ -15,6 +15,12 @@ function workoutLedgerPreview(input,approval,deps){
  const steps=m.steps,events=[],ids=new Map(),actuals=[];let index=0,started=false;
  function result(step,r){
   if(step.kind==="rest")return exact(r,["seconds"])&&int(r.seconds,0,86400)?{seconds:r.seconds}:null;
+  // Sprint results record the measured target segment only. Never infer actual distance
+  // from the planned run-in, timed zone or run-out, or infer split time from elapsed work.
+  if(step.dose.kind==="sprint"){
+   if(!exact(r,["kind","segmentMetres","elapsedMilliseconds","measurementScope","runInMetres","runOutMetres"])||r.kind!=="sprint"||r.measurementScope!==step.dose.measurementScope||!num(r.segmentMetres,100000)||!(r.elapsedMilliseconds===null||int(r.elapsedMilliseconds,1,86400000))||!(r.runInMetres===null||num(r.runInMetres,100000))||!(r.runOutMetres===null||num(r.runOutMetres,100000))||r.segmentMetres===0&&r.elapsedMilliseconds!==null||r.measurementScope==="prescribed-segment"&&(r.runInMetres!==null||r.runOutMetres!==null))return null;
+   return {kind:r.kind,segmentMetres:r.segmentMetres,elapsedMilliseconds:r.elapsedMilliseconds,measurementScope:r.measurementScope,runInMetres:r.runInMetres,runOutMetres:r.runOutMetres};
+  }
   if(!exact(r,["kind","amount","sideBasis","load"])||r.kind!==step.dose.kind||r.sideBasis!==step.dose.sideBasis||!num(r.amount,r.kind==="distance"?100000:86400)||r.kind!=="distance"&&!Number.isSafeInteger(r.amount))return null;
   let load=null;
   if(r.load!==null){
