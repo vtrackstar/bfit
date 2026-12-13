@@ -34,14 +34,21 @@ function practiceFlow(input,context){
  if(!exact(context,["tenant","session","actor","role","groups","active","asOf","from","through"])||context.tenant!==p.tenant||context.session!==p.session||!id(context.actor)||!["head","group"].includes(context.role)||!ids(context.groups,40)||context.groups.some(g=>!groups.has(g))||context.active!==true||!day(context.asOf)||context.asOf<p.date||!day(context.from)||context.asOf<context.from||!(context.through===null||day(context.through)&&context.through>=context.asOf&&context.through>=context.from))return hold();
  if(context.role==="head"?context.groups.length!==0:!context.groups.length)return hold();
  const head=context.role==="head",can=g=>head||context.groups.includes(g);
- const shared={index:0,active:false},history=[],receipts=new Map(),occupancy=new Map();
+ const shared={index:0,active:false},history=[],receipts=new Map(),occupancy=new Map(),substitutions=new Map();
+ const effective=b=>{const s=substitutions.get(b.id);return s?{id:b.id,label:s.label,resource:s.resource}:b;};
  const ready=()=>[...groups.values()].every(v=>v.index===v.g.blocks.length&&!v.active);
  function apply(r,actor,check){
-  if(!exact(r,["id","base","group","block","action"])||!id(r.id)||receipts.has(r.id)||r.base!==history.length||!(r.group==="shared"||groups.has(r.group))||!id(r.block)||!["start","finish"].includes(r.action))throw Error();
+  if(!exact(r,r?.action==="substitute"?["id","base","group","block","action","replacement"]:["id","base","group","block","action"])||!id(r.id)||receipts.has(r.id)||r.base!==history.length||!(r.group==="shared"||groups.has(r.group))||!id(r.block)||!["start","finish","substitute"].includes(r.action))throw Error();
   if(check&&(r.group==="shared"?!head:!can(r.group)))throw Error();
   const state=r.group==="shared"?shared:groups.get(r.group),list=r.group==="shared"?p.shared:state.g.blocks;
+  if(r.action==="substitute"){
+   const idx=list.findIndex(b=>b.id===r.block),s=r.replacement;
+   if(check&&!head||idx<state.index||idx===state.index&&state.active||!exact(s,["label","resource","reason"])||!label(s.label)||!label(s.reason)||!(s.resource===null||resources.has(s.resource)))throw Error();
+   substitutions.set(r.block,{block:r.block,originalLabel:list[idx].label,label:s.label,resource:s.resource,reason:s.reason});
+   const item={actor,request:r};history.push(item);receipts.set(r.id,item);return;
+  }
   if(r.group==="shared"&&!ready())throw Error();
-  const b=list[state.index];
+  const b=list[state.index]&&effective(list[state.index]);
   if(!b||b.id!==r.block)throw Error();
   if(r.action==="start"){
    if(state.active)throw Error();
@@ -63,13 +70,14 @@ function practiceFlow(input,context){
  if(input.request!==null){
   const r=input.request,old=receipts.get(r?.id);
   if(old){
-   if(old.actor!==context.actor||!eq(old.request,r)||(r.group==="shared"?!head:!can(r.group)))return hold();retry=true;
+   if(old.actor!==context.actor||!eq(old.request,r)||(r.action==="substitute"?!head:r.group==="shared"?!head:!can(r.group)))return hold();retry=true;
   }else{if(history.length>=2000)return hold();apply(r,context.actor,true);}
  }
- const present=(list,state)=>({state:state.index===list.length?"ready":state.active?"active":"waiting",current:list[state.index]??null,next:list[state.index+1]??null,finishedBlocks:state.index,totalBlocks:list.length});
+ const present=(list,state)=>({state:state.index===list.length?"ready":state.active?"active":"waiting",current:list[state.index]?effective(list[state.index]):null,next:list[state.index+1]?effective(list[state.index+1]):null,finishedBlocks:state.index,totalBlocks:list.length});
  const groupViews=[...groups.values()].filter(v=>can(v.g.id)).map(v=>({id:v.g.id,label:v.g.label,athletes:v.g.athletes, ...present(v.g.blocks,v)}));
  // No unrelated roster, raw journal, global resource occupancy or shared state in a group view.
- const view={mode:p.mode,groups:groupViews,shared:head?{...present(p.shared,shared),groupsReady:ready(),canStart:ready()&&!shared.active&&shared.index<p.shared.length}:null,ended:head?ready()&&shared.index===p.shared.length&&!shared.active:null,attendanceChanged:false,performanceChanged:false};
+ const visibleBlocks=new Set([...groups.values()].filter(v=>can(v.g.id)).flatMap(v=>v.g.blocks.map(b=>b.id)).concat(head?p.shared.map(b=>b.id):[]));
+ const view={mode:p.mode,substitutions:[...substitutions.values()].filter(s=>visibleBlocks.has(s.block)),groups:groupViews,shared:head?{...present(p.shared,shared),groupsReady:ready(),canStart:ready()&&!shared.active&&shared.index<p.shared.length}:null,ended:head?ready()&&shared.index===p.shared.length&&!shared.active:null,attendanceChanged:false,performanceChanged:false};
  // internal is for persistence only; server route must never serialize it to clients.
  return {status:"REVIEWED_DRAFT_ONLY",authority:"none",revision:history.length,retry,view,internal:{plan:p,accepted:history},writeAuthorized:false};
  }catch{return hold();}

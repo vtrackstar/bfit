@@ -45,7 +45,8 @@ function teamPracticeOverview(input,contexts,deps){
     work.unrecordedAttempts+=v.counts.unrecorded;
    }else{queues.push({station:sid,waiting:v.rows.filter(x=>x.queueState==="waiting").length,away:v.rows.filter(x=>x.queueState==="away").length,active:v.active,served:v.rows.filter(x=>x.queueState==="served").length});}
   }
-  return {block:block.id,label:block.label,tracking:tracked?"recorded-streams":"not-configured",work:tracked?work:null,queues};
+  const substitution=flow.view.substitutions?.find(s=>s.block===block.id)??null;
+  return {block:block.id,label:substitution?.label??block.label,substitution,tracking:substitution?"replacement-not-tracked":tracked?"recorded-streams":"not-configured",work:tracked?work:null,queues};
  };
  const groups=p.groups.map(g=>{
   const progress=flow.view.groups.find(x=>x.id===g.id);

@@ -10,7 +10,8 @@ function render(){
  $('retry').hidden=!pending;$('retry').disabled=busy;$('refresh').disabled=busy;if(!view)return;
  const s=st(),c=s.controls,root=$('controls'),cap=$('captures'),results=$('results');root.replaceChildren();cap.replaceChildren();results.replaceChildren();
  const fresh=s.revision===0,own=startedAt!==null;
- if(c.closed){add(root,'p',c.interrupted?'Clock interrupted. Previously captured results retained.':'Heat closed. Review remaining captures.');}
+ if(view.phaseChanges?.length){add(root,'p','Practice changed: '+view.phaseChanges[0].label+' · '+view.phaseChanges[0].reason+'. Original timing station inactive.');}
+ else if(c.closed){add(root,'p',c.interrupted?'Clock interrupted. Previously captured results retained.':'Heat closed. Review remaining captures.');}
  else if(fresh){button(root,'Start heat',()=>send({kind:'start',epoch,tick:tick(),trial:null}),false,'primary');}
  else if(!own){add(root,'p','Clock continuity unavailable. Interrupt before starting another heat.');button(root,'Mark clock interrupted',()=>send({kind:'interrupt',epoch}),false,'primary');}
  else{

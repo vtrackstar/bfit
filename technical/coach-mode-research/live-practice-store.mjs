@@ -85,7 +85,7 @@ function openLivePracticeStore(path,deps){
   if(t.replay.view.shared?.state==="active")active.add(t.replay.view.shared.current.id);
   for(const stream of streams){
    if(stream==="attendance")continue;
-   const b=t.d.bindings.find(x=>x.stream===stream);if(!b||!active.has(b.block))hold();
+   const b=t.d.bindings.find(x=>x.stream===stream);if(!b||!active.has(b.block)||t.replay.view.substitutions.some(s=>s.block===b.block))hold();
   }
  }
  function submitPhase(tenant,session,actor,request,fault=null){
@@ -363,7 +363,9 @@ function openLivePracticeStore(path,deps){
    if(typeof deps.stationPracticeResponse!=="function"||!Array.isArray(context.stationStreams)||!context.stationStreams.length)hold();
    const r=deps.stationPracticeResponse({session:definition,revision:s.revision,accepted,request:null},context,deps);
    if(r.status!=="REVIEWED_DRAFT_ONLY"||!r.view||!Array.isArray(r.view.stations))hold();
-   return r.view;
+   const t=loadTeam(tenant,session);if(!t)return r.view;
+   const phaseChanges=r.view.stations.flatMap(st=>{const binding=t.d.bindings.find(b=>b.stream===st.id);const change=t.replay.view.substitutions.find(s=>s.block===binding?.block);return change?[{station:st.id,...change}]:[];});
+   return {...r.view,phaseChanges};
   });
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
