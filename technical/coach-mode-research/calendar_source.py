@@ -158,3 +158,32 @@ def selected_calendar(data, sheet_index, date_column, first_row, last_row):
             if c['kind']!='literal' or c['type'] not in ('s','str','inlineStr'): flags.append('nonliteral-or-nontext')
             entries.append({'address':c['address'],'position':[r,k],'proposedDate':(date_by_row[r]+timedelta(days=offset)).isoformat(),'flags':flags,'valueOrigin':c['kind']})
     return {'status':'REVIEW_REQUIRED','authority':'none','sourceFingerprint':hashlib.sha256(data).hexdigest(),'sheetIndex':sheet_index,'weekDates':proposals,'entries':entries,'coverage':{'positions':len(proposals)*7,'populated':len(entries),'mergeCovered':covered,'blank':blank,'outsideScopePopulated':outside},'requiresHorizonDecision':len(proposals)*7>366,'assignmentAuthorized':False}
+
+
+def draft_input(data, sheet_index, date_column, first_row, last_row, scope_confirmed=False):
+    """Build a local review envelope, never a publishable program or verified consent."""
+    if type(scope_confirmed) is not bool:
+        raise Hold('invalid review choice')
+    result = selected_calendar(data,sheet_index,date_column,first_row,last_row)
+    if result['coverage']['outsideScopePopulated']:
+        raise Hold('populated weekday cells outside selected scope')
+    sheet = inventory_xlsx(data)['sheets'][sheet_index]
+    cells = {c['address']:c for c in sheet['cells']}
+    if len(result['entries'])>512:
+        raise Hold('manifest region limit')
+    regions, candidates, coords = [], [], []
+    part = 'sheet-'+str(sheet_index)
+    for e in result['entries']:
+        cell = cells[e['address']]
+        row,col = e['position']; ident = 'cell-'+e['address']
+        hidden = 'hidden-source' in e['flags']
+        literal = cell['kind']=='literal' and cell['type'] in ('s','str','inlineStr')
+        raw = cell['value'] if literal and not hidden else ''
+        if not isinstance(raw,str): raw = ''
+        rest = raw.strip().lower() in ('off','rest','rest day') and 'merged-scope-review' not in e['flags']
+        origin = 'literal' if literal else 'formula-cache' if cell['kind']=='formula' and cell['value'] is not None else 'formula-missing' if cell['kind']=='formula' else 'unknown'
+        regions.append({'id':ident,'part':part,'range':[row,col,row,col],'visibility':'hidden' if hidden else 'visible','role':'program','roleReviewed':scope_confirmed})
+        candidates.append({'id':ident,'region':ident,'position':[row,col],'kind':'instruction' if rest else 'unresolved','raw':raw,'valueOrigin':origin,'criticalIssues':[] if rest else e['flags']})
+        coords.append({'part':part,'position':[row,col]})
+    fp = result['sourceFingerprint']
+    return {'manifest':{'version':1,'source':{'fingerprint':fp,'format':'xlsx','parserVersion':'calendar-source-v1'},'requestedDomains':['training'],'regions':regions,'candidates':candidates},'inventory':{'fingerprint':fp,'complete':True,'coordinates':coords},'scopeConfirmed':scope_confirmed}
