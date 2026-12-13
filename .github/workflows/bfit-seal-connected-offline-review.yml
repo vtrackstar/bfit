@@ -1,0 +1,67 @@
+name: BFit seal qualified connected offline review bytes
+on:
+  push:
+    branches: [prep/disposable-trial-initialization-2026-12-13]
+    paths:
+      - '.github/workflows/bfit-seal-connected-offline-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  seal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 889c3dc479a8e7795f9f2d0ae9aaf9c6686a3f73
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Read qualification and regenerate byte-identical review package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run view 49159814954 --repo vtrackstar/bfit --json headSha,conclusion > "$RUNNER_TEMP/qualification.json"
+          gh run download 49150475680 --repo vtrackstar/bfit --name bfit-private-isolated-origin-review --dir "$RUNNER_TEMP/isolated-review"
+          gh run download 49153987706 --repo vtrackstar/bfit --name bfit-private-attended-restricted-review --dir "$RUNNER_TEMP/attended-review"
+          GITHUB_SHA=889c3dc479a8e7795f9f2d0ae9aaf9c6686a3f73 python technical/provider-sandbox/package-connected-offline-host-review.py "$RUNNER_TEMP/isolated-review" "$RUNNER_TEMP/connected-offline"
+          python - <<'PY'
+          import os,json,hashlib,zipfile,shutil,pathlib
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          q=json.loads((p/"qualification.json").read_text())
+          assert q["headSha"]=="889c3dc479a8e7795f9f2d0ae9aaf9c6686a3f73" and q["conclusion"]=="success"
+          src=p/"connected-offline"
+          host=src/"PRIVATE-ONLY-connected-offline-host-review.zip"
+          manifest=json.loads((src/"manifest.json").read_bytes())
+          assert manifest["hostSHA256"]==sha(host.read_bytes())=="913ab58b83f2235b9e1ef382684568be4a8441eebce62fb8be5e037eb2d56924"
+          assert len(manifest["hostFiles"])==217 and manifest["deploy"] is False and manifest["releaseAdmission"] is False
+          prior=p/"attended-review"/"PRIVATE-ONLY-attended-restricted-review.zip"
+          assert sha(prior.read_bytes())=="b198f130faee089278af1b9cd8940f436f0ae0a2b6369dab992021f07db8f8d5"
+          out=p/"sealed-connected-review";out.mkdir()
+          with zipfile.ZipFile(prior) as z:
+              for name in ("REVIEW-ONLY-wrangler.json","ROLLBACK-ONLY-core-and-lifecycle-review.sql","FREE-PLAN-BACKUP-RECOVERY.md","qualified-runtime.zip","qualified-configuration.json"):
+                  (out/name).write_bytes(z.read(name))
+              approval=json.loads(z.read("approval-review.json"))
+          assert sha((out/"qualified-runtime.zip").read_bytes())==manifest["runtimeSHA256"]=="77a0c6775af5a8aa728b80c238b919a569b166c02cdf49ca2331c91f94218576"
+          assert approval["approval"] is None and approval["providerWritesAuthorized"] is False and approval["hostDeploymentAuthorized"] is False
+          cfg=json.loads((out/"REVIEW-ONLY-wrangler.json").read_text())
+          assert cfg["vars"]=={"BFIT_CONNECTED_PROXY":"disabled","BFIT_RESTRICTED_HOST_PREVIEW":"disabled"}
+          sql=(out/"ROLLBACK-ONLY-core-and-lifecycle-review.sql").read_bytes()
+          assert sql.startswith(b"BEGIN;\n") and sql.endswith(b"\nROLLBACK;\n") and b"COMMIT;" not in sql
+          shutil.copyfile(host,out/"qualified-private-host.zip")
+          shutil.copyfile(src/"manifest.json",out/"qualified-private-host-manifest.json")
+          approval.update(candidate=manifest["source"],hostSHA256=manifest["hostSHA256"],privateBrowserQualificationRun=49159814954,actualRestrictedRuntimeBrowserQualified=False,physicalDeviceQualified=False,hostedLifecycleVerified=False,actualBackupCustodyVerified=False)
+          (out/"approval-review.json").write_text(json.dumps(approval,sort_keys=True,indent=2)+"\n")
+          inventory=[{"path":x.name,"bytes":x.stat().st_size,"sha256":sha(x.read_bytes())} for x in sorted(out.iterdir())]
+          (out/"review-inventory.json").write_text(json.dumps({"files":inventory,"deploy":False,"releaseAdmission":False},sort_keys=True,indent=2)+"\n")
+          print("BFIT_EXACT_CONNECTED_OFFLINE_REVIEW_SEAL_PASS",json.dumps({"host":manifest["hostSHA256"],"runtime":manifest["runtimeSHA256"],"files":217,"deploy":False,"releaseAdmission":False}))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-connected-offline-sealed-review
+          path: ${{ runner.temp }}/sealed-connected-review
+          retention-days: 7
