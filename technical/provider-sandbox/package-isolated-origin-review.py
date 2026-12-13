@@ -115,7 +115,8 @@ console.log(JSON.stringify({id:next.id,oldId:old.id,entries:next.entries,files:O
     for p,b in files.items():h[prefix+p]=b
     new_entries=manifest(files)
     qa={"scope":"private isolated disposable trial review; not a public release","localBetaAdmission":False,"releaseAdmission":False,"stats":{"files":len(files),"bytes":sum(len(b) for b in files.values())},"entries":new_entries}
-    new_raw=(json.dumps(qa,sort_keys=True,indent=2)+"\\n").encode()
+    new_raw=(json.dumps(qa,sort_keys=True,indent=2)+"\n").encode()
+    assert json.loads(new_raw)==qa
     h[prefix+inv]=new_raw
     return {"baseGuestSeal":GUEST_SEAL,"isolatedGuestSeal":sha(new_raw),"oldCohort":rebuilt["oldId"],"isolatedCohort":rebuilt["id"],"cohortEntries":len(rebuilt["entries"]),"changedGuestPaths":changes,"accountOverlayOnlineOnly":True,"physicalOfflineQualified":False}
 
@@ -149,6 +150,8 @@ def main(runtime_dir,host_dir,out):
     # Independently reseal the isolated guest/overlay assets. Do not touch
     # the public guest source, public manifest or server fixture guards.
     guest_review=isolated_guest(h)
+    unresolved=[p for p,b in h.items() if p.startswith("assets/") and p.endswith((".js",".mjs",".html",".json",".css",".webmanifest",".txt")) and OLD in b]
+    assert not unresolved,{"unresolvedBrowserOriginPaths":sorted(unresolved)}
     print("BFIT_ISOLATED_GUEST_DERIVATIVE_PASS "+json.dumps(guest_review))
     proxy=h["worker/customer-host-proxy.mjs"]
     assert proxy.count(OLD)==1 and proxy.count(OLD_EDGE)==1
