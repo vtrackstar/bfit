@@ -13,7 +13,7 @@ def check_trial(db):
     db.execute(gate["build"]())
     lanes={"control":"bfit_customer_control","writer":"bfit_customer_native_write","history":"bfit_customer_history","receipt":"bfit_customer_receipt"}
     if one(db,"SELECT to_regnamespace('bfit_customer_state') IS NULL AS result"):
-        raw=(ROOT/"customer-hosted-state-dormant-candidate.sql").read_text()
+        raw=(ROOT.parents[1]/"customer-hosted-state-dormant-candidate.sql").read_text()
         db.execute(raw.replace("BEGIN;","",1).rsplit("COMMIT;",1)[0])
     lifecycle=runpy.run_path(str(ROOT.parents[1]/"build-nonpartitioned-lifecycle-review.py"))
     db.execute(lifecycle["build"]())
