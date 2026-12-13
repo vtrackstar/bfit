@@ -10,8 +10,9 @@ function recordAndNext(input,context,deps){
  if(typeof o.id!=="string"||!/^fixture-[a-z0-9-]{1,60}$/.test(o.id)||!["valid","foul","unmeasured","completed","pass"].includes(o.result?.state)||!Number.isSafeInteger(o.fieldBase)||o.fieldBase<0||!Number.isSafeInteger(o.queueBase)||o.queueBase<0||o.result?.previous!==null)return hold();
  const f=session.streams.find(s=>s.id===o.field&&s.kind==="field")?.definition.slots.find(s=>s.id===o.result.slot),q=session.streams.find(s=>s.id===o.queue&&s.kind==="queue")?.definition.slots.find(s=>s.id===o.result.slot);
  if(!f||!q||!["id","athlete","assignment","block","attempt"].every(k=>f[k]===q[k]))return hold();
- const first={id:o.id+"-result",stream:o.field,streamBase:o.fieldBase,events:[o.result]};
- const second={id:o.id+"-next",stream:o.queue,streamBase:o.queueBase,events:[{id:o.id+"-release",kind:"release",slot:q.id,disposition:"served"}]};
+ const pair="fixture-pair-"+o.id.slice(8);
+ const first={id:pair+"-result",stream:o.field,streamBase:o.fieldBase,events:[o.result]};
+ const second={id:pair+"-next",stream:o.queue,streamBase:o.queueBase,events:[{id:o.id+"-release",kind:"release",slot:q.id,disposition:"served"}]};
  const replay=(revision,accepted,request)=>deps.livePracticeSession({session,revision,accepted,request},context,deps);
  const before=replay(revision,accepted,null);
  if(before.status!=="REVIEWED_DRAFT_ONLY")return hold();
