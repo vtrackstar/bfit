@@ -1,0 +1,43 @@
+name: BFit app guide isolated scope review
+on:
+  push:
+    branches: [audit/beginner-homepage-2026-12-13]
+    paths:
+      - 'scripts/sync-bfit-app-guide.mjs'
+      - 'scripts/check-bfit-connected-guide-copy.mjs'
+      - '.github/workflows/bfit-connected-guide-copy-review.yml'
+permissions:
+  contents: read
+jobs:
+  copy-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check conditional copy and preserve existing public rendering
+        run: |
+          node --check scripts/sync-bfit-app-guide.mjs
+          node scripts/check-bfit-connected-guide-copy.mjs
+          git show 70071b1f9691917b5d97ce12895618569c772c5f:scripts/sync-bfit-app-guide.mjs > /tmp/bfit-guide-prior.mjs
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import * as before from '/tmp/bfit-guide-prior.mjs';
+          import * as after from './scripts/sync-bfit-app-guide.mjs';
+          const cfg=JSON.parse(fs.readFileSync('config/bfit-app-guide.json','utf8'));
+          const args=['assets/bfit-design.css','assets/bfit-interaction.css','assets/bfit-visual-navigation.css'].map(p=>fs.readFileSync(p,'utf8'));
+          assert.equal(after.render(cfg,...args),before.render(cfg,...args));
+          for(const [fn,path] of [['teaser','index.html'],['startAppPath','start/index.html']]){
+            const input=fs.readFileSync(path,'utf8');
+            assert.equal(after[fn](input,cfg),before[fn](input,cfg));
+          }
+          console.log('BFIT_PUBLIC_GUIDE_UNCHANGED_PASS');
+          JS
+          git diff --exit-code
