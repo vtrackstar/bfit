@@ -12,16 +12,17 @@ function livePracticeSession(input,context,deps){
  if(!exact(input,["session","revision","accepted","request"])||!Number.isSafeInteger(input.revision)||input.revision<0||!Array.isArray(input.accepted)||input.accepted.length!==input.revision||input.accepted.length>2000)return hold();
  const s=input.session;
  if(!exact(s,["tenant","id","date","athletes","streams"])||![s.tenant,s.id].every(id)||!day(s.date)||!ids(s.athletes,100)||!s.athletes.length||!Array.isArray(s.streams)||!s.streams.length||s.streams.length>40)return hold();
- if(!exact(context,["tenant","actor","asOf","active","grants"])||context.tenant!==s.tenant||!id(context.actor)||!day(context.asOf)||context.asOf<s.date||context.active!==true||!Array.isArray(context.grants)||context.grants.length>1000)return hold();
+ const scoped=Object.hasOwn(context??{},"stationStreams");
+ if(!(scoped?exact(context,["tenant","actor","asOf","active","grants","stationStreams"]):exact(context,["tenant","actor","asOf","active","grants"]))||scoped&&(!ids(context.stationStreams,40)||!context.stationStreams.length)||context.tenant!==s.tenant||!id(context.actor)||!day(context.asOf)||context.asOf<s.date||context.active!==true||!Array.isArray(context.grants)||context.grants.length>1000)return hold();
  const athletes=new Set(s.athletes), grants=new Map();
  for(const g of context.grants){
   if(!exact(g,["athlete","actions","from","through"])||!id(g.athlete)||grants.has(g.athlete)||!Array.isArray(g.actions)||new Set(g.actions).size!==g.actions.length||g.actions.some(x=>!actions.includes(x))||!day(g.from)||!(g.through===null||day(g.through)&&g.through>=g.from))return hold();
   grants.set(g.athlete,g.from<=context.asOf&&(g.through===null||g.through>=context.asOf)?new Set(g.actions):new Set());
  }
  const allowed=(a,act)=>grants.get(a)?.has(act)===true;
- // This first composed backend is deliberately whole-session scoped. A restricted
- // station-recorder projection must not use this API until separately qualified.
- if(s.athletes.some(a=>!allowed(a,"practice-review")))return hold();
+ // Head scope requires review of all athletes. Station scope is explicitly pinned to streams.
+ // The draft contains private server journal/definition; never serialize it to clients.
+ if(!scoped&&s.athletes.some(a=>!allowed(a,"practice-review")))return hold();
  const streams=new Map(), fieldSlots=new Map(), logical=new Set(), assignmentOwners=new Map(), queueClaims=new Set();
  let totalSlots=0;
  function identity(a,assignment,block,rep){
@@ -48,10 +49,17 @@ function livePracticeSession(input,context,deps){
  for(const st of streams.values())if(st.kind==="queue")for(const t of st.definition.slots){
   const f=fieldSlots.get(t.id);if(!f||queueClaims.has(t.id)||!["id","athlete","assignment","block","attempt"].every(k=>f[k]===t[k]))return hold();queueClaims.add(t.id);
  }
- const attendance=new Map(),requestIds=new Map(),globalEvents=new Set(),history=[];
+ const visible=new Set(scoped?context.stationStreams:streams.keys());
+ if([...visible].some(k=>!streams.has(k)))return hold();
+ const visibleAthletes=new Set([...visible].flatMap(k=>[...streams.get(k).members]));
+ if(scoped&&[...visibleAthletes].some(a=>!allowed(a,"practice-review")))return hold();
+ const attendance=new Map(),requestIds=new Map(),globalEvents=new Set(),history=[],streamRevisions=new Map();
+ const canRecord=r=>r.stream==="attendance"?!scoped&&r.events.every(e=>allowed(e.athlete,"attendance")):visible.has(r.stream)&&[...streams.get(r.stream).members].every(a=>allowed(a,"practice-record"));
  function apply(r,actor,checkGrant){
-  if(!exact(r,["id","base","stream","events"])||!id(r.id)||!Number.isSafeInteger(r.base)||r.base!==history.length||!(r.stream==="attendance"||streams.has(r.stream))||!Array.isArray(r.events)||!r.events.length||r.events.length>100||requestIds.has(r.id))throw Error();
-  for(const e of r.events){if(!e||!id(e.id)||globalEvents.has(e.id))throw Error();globalEvents.add(e.id);}
+  const local=Object.hasOwn(r??{},"streamBase");
+  if(!(local?exact(r,["id","streamBase","stream","events"]):exact(r,["id","base","stream","events"]))||!id(r.id)||!(local?Number.isSafeInteger(r.streamBase)&&r.streamBase===(streamRevisions.get(r.stream)??0):Number.isSafeInteger(r.base)&&r.base===history.length)||!(r.stream==="attendance"||streams.has(r.stream))||!Array.isArray(r.events)||!r.events.length||r.events.length>100||requestIds.has(r.id))throw Error();
+  if(checkGrant&&(!canRecord(r)||scoped&&!local))throw Error();
+  for(const e of r.events){if(!e||!id(e.id)||globalEvents.has(e.id)||globalEvents.size>=20000)throw Error();globalEvents.add(e.id);}
   if(r.stream==="attendance"){
    for(const e of r.events){
     if(!exact(e,["id","athlete","previous","state"])||!athletes.has(e.athlete)||!["present","absent","partial",null].includes(e.state)||!(e.previous===null||id(e.previous))||checkGrant&&!allowed(e.athlete,"attendance"))throw Error();
@@ -63,7 +71,7 @@ function livePracticeSession(input,context,deps){
    if(checkGrant&&[...st.members].some(a=>!allowed(a,"practice-record")))throw Error();
    st.log=engine(st,st.log,r.events).events;
   }
-  const item={actor,request:r};history.push(item);requestIds.set(r.id,item);
+  const item={actor,request:r};history.push(item);requestIds.set(r.id,item);streamRevisions.set(r.stream,(streamRevisions.get(r.stream)??0)+1);
  }
  for(const item of input.accepted){if(!exact(item,["actor","request"])||!id(item.actor))return hold();apply(item.request,item.actor,false);}
  let retry=false;
@@ -71,12 +79,12 @@ function livePracticeSession(input,context,deps){
   const r=input.request,prior=requestIds.get(r?.id);
   if(prior){
    if(prior.actor!==context.actor||!eq(prior.request,r))return hold();
-   if(r.stream==="attendance"?r.events.some(e=>!allowed(e.athlete,"attendance")):[...streams.get(r.stream).members].some(a=>!allowed(a,"practice-record")))return hold();
+   if(!canRecord(r)||scoped&&!Object.hasOwn(r,"streamBase"))return hold();
    retry=true;
   }else{if(input.revision>=2000)return hold();apply(r,context.actor,true);}
  }
- const projections=[...streams.values()].map(st=>({id:st.id,kind:st.kind,view:engine(st,st.log)}));
- const roster=s.athletes.map(athlete=>({athlete,attendance:attendance.get(athlete)?.state??null,attendanceHead:attendance.get(athlete)?.head??null}));
+ const projections=[...streams.values()].filter(st=>visible.has(st.id)).map(st=>({id:st.id,kind:st.kind,streamRevision:streamRevisions.get(st.id)??0,view:engine(st,st.log)}));
+ const roster=(scoped?s.athletes.filter(a=>visibleAthletes.has(a)):s.athletes).map(athlete=>({athlete,attendance:attendance.get(athlete)?.state??null,attendanceHead:attendance.get(athlete)?.head??null}));
  return {status:"REVIEWED_DRAFT_ONLY",authority:"none",revision:history.length,retry,draft:{session:s,accepted:history,roster,streams:projections},writeAuthorized:false,historyPublished:false};
  }catch{return hold();}
 }
@@ -109,6 +117,15 @@ function livePracticeSessionTests(deps){
  ["cross-stream duplicate event identity held",()=>{const x=f();apply(x,req("att",0,"attendance",[attendance]));x.input.request=req("field",1,"fixture-field",[{...mark,id:attendance.id}]);return run(x).status==="HOLD"}],
  ["correction head checked",()=>{const x=f();apply(x,req("att",0,"attendance",[attendance]));x.input.request=req("correct",1,"attendance",[{...attendance,id:"fixture-correct",state:"partial"}]);return run(x).status==="HOLD"}],
  ["retry after grant revoked denied",()=>{const x=f(),r=req("att",0,"attendance",[attendance]);apply(x,r);x.context.grants[0].actions=["practice-review"];x.input.request=r;return run(x).status==="HOLD"}],
+ ["independent streams accept local revisions without global conflict",()=>{const x=f();apply(x,{id:"fixture-local-att",streamBase:0,stream:"attendance",events:[attendance]});const r=apply(x,{id:"fixture-local-field",streamBase:0,stream:"fixture-field",events:[mark]});return r.revision===2&&r.draft.streams[0].streamRevision===1}],
+ ["same stream stale local revision held",()=>{const x=f();apply(x,{id:"fixture-local-att",streamBase:0,stream:"attendance",events:[attendance]});x.input.request={id:"fixture-local-correct",streamBase:0,stream:"attendance",events:[{...attendance,id:"fixture-correct",previous:attendance.id,state:"partial"}]};return run(x).status==="HOLD"}],
+ ["station scope excludes unrelated streams and requires local command",()=>{const x=f();x.context.stationStreams=["fixture-field"];x.input.request={id:"fixture-local-field",streamBase:0,stream:"fixture-field",events:[mark]};const r=run(x);return r.status==="REVIEWED_DRAFT_ONLY"&&r.draft.streams.length===1&&r.draft.streams[0].id==="fixture-field"&&r.draft.streams[0].view.counts.completed===1}],
+ ["station scope cannot record another stream",()=>{const x=f();x.context.stationStreams=["fixture-field"];x.input.request={id:"fixture-local-queue",streamBase:0,stream:"fixture-queue",events:[move]};return run(x).status==="HOLD"}],
+ ["station scope cannot change attendance",()=>{const x=f();x.context.stationStreams=["fixture-field"];x.input.request={id:"fixture-local-att",streamBase:0,stream:"attendance",events:[attendance]};return run(x).status==="HOLD"}],
+ ["station scope rejects global revision command",()=>{const x=f();x.context.stationStreams=["fixture-field"];x.input.request=req("field",0,"fixture-field",[mark]);return run(x).status==="HOLD"}],
+ ["station scope rejects unknown stream",()=>{const x=f();x.context.stationStreams=["fixture-other"];return run(x).status==="HOLD"}],
+ ["station scope requires all station member review grants",()=>{const x=f();x.context.stationStreams=["fixture-field"];x.context.grants.pop();return run(x).status==="HOLD"}],
+ ["station stream retry actor and scope checked",()=>{const x=f();x.context.stationStreams=["fixture-field"];const q={id:"fixture-local-field",streamBase:0,stream:"fixture-field",events:[mark]};apply(x,q);x.input.request=q;const r=run(x);if(!r.retry)return false;x.context.stationStreams=["fixture-queue"];return run(x).status==="HOLD"}],
  ["no persistence or publication authority",()=>{const x=f(),before=JSON.stringify(x),r=run(x);return JSON.stringify(x)===before&&!r.writeAuthorized&&!r.historyPublished}]
  ];
  return cases.map(([name,fn])=>{try{return{name,pass:!!fn()}}catch(e){return{name,pass:false,error:String(e)}}});
