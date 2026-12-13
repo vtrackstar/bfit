@@ -1590,6 +1590,20 @@ def concurrent_diary(db):
                 return [one(db,"SELECT count(*) AS result FROM bfit_training_candidate."+t+(" WHERE account_id=%s" if own else " WHERE account_id<>%s"),(account,)) for t in tables]
             before,foreign=inventory(True),inventory(False)
             assert before[0]==8 and before[-1]==1
+            # Compare actual unrelated row contents, not just counts.
+            def sealed_inventory(own):
+                return [sha(raw(one(db,"SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),'[]'::jsonb) AS result FROM bfit_training_candidate."+name+" t WHERE account_id"+("=%s" if own else "<>%s"),(account,)))) for name in tables]
+            own_seals,foreign_seals=sealed_inventory(True),sealed_inventory(False)
+            stale_state=journal_read(sessions[winner])
+            assert len(stale_state["commands"])==8
+            stale_batch=Jsonb([stale_state["commands"][-1]])
+            pending_batch=Jsonb([raw(dict(id="fixture-post-purge-held",epoch=1,expectedVersion=8,type="pause",date="2027-09-01"))])
+            def append_after_fence(batch):
+                set_claims(db,dict(claims(db),session_id=sessions[winner]))
+                db.execute("SET LOCAL ROLE bfit_customer_native_write_gateway")
+                try:
+                    return one(db,"SELECT bfit_account.customer_journal_append(%s::uuid,%s,%s,true) AS result",(account,Jsonb(stale_state),batch))
+                finally:db.execute("RESET ROLE")
             def purge(args):
                 db.execute("SET LOCAL ROLE bfit_journal_purge_fixture")
                 try:return one(db,purge_stmt,args)
@@ -1605,11 +1619,20 @@ def concurrent_diary(db):
             assert purge(args)=={"status":"training-data-purged","identityRetained":True,"providerErasureComplete":False,"releaseAdmission":False}
             assert inventory(True)==[0]*len(tables)
             assert inventory(False)==foreign
+            assert sealed_inventory(False)==foreign_seals
             assert journal_read(sessions[winner])==HOLD
+            # Stale authenticated replay and a newly queued command based on
+            # the deleted head must both hold. They cannot recreate journal data.
+            assert append_after_fence(stale_batch)==HOLD
+            assert append_after_fence(pending_batch)==HOLD
+            assert inventory(True)==[0]*len(tables)
+            assert sealed_inventory(False)==foreign_seals
             assert one(db,"SELECT lifecycle='deletion-review' AS result FROM bfit_account.identity WHERE account_id=%s",(account,))
             assert purge(args)=={"status":"training-data-purged","identityRetained":True,"providerErasureComplete":False,"releaseAdmission":False}
             assert inventory(True)==[0]*len(tables)
         assert one(db,"SELECT count(*)=8 AS result FROM bfit_training_candidate.customer_journal WHERE account_id=%s",(account,))
+        assert sealed_inventory(True)==own_seals and sealed_inventory(False)==foreign_seals
+        print("BFIT_ACCOUNT_JOURNAL_PURGE_REPLAY_FENCE_PASS; stale authenticated replay and pending save denied after purge, exact unrelated rows unchanged, full original row seals restored by disposable rollback; no provider or backup erasure claim")
         print("BFIT_ACCOUNT_JOURNAL_PURGE_PASS; actual eight commands, reviewed restricted training purge, cascade, stale and foreign denial, unrelated inventory retained, fixture rollback; provider and device erasure not claimed")
         print("BFIT_ACCOUNT_JOURNAL_PASS; eight pinned commands on mixed revision five, fresh authenticated readback, stale version, revoked session, paused consent and deletion review held")
     finally:
