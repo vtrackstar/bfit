@@ -45,7 +45,7 @@ function openPublishedWorkflow(path,deps){
   if(!row||row.digest!==currentDigest)hold();const p=JSON.parse(row.body);
   if(hash(p)!==row.digest||p.date!==state.context.recurring.occurrenceDate)hold();return {p,digest:row.digest};
  }
- const coach=openAssignmentStore(path,{...deps,validateAssignmentRequest(conn,state){lookup(conn,state);},pinAssignment(conn,state,a){
+ const coach=openAssignmentStore(path,{...deps,assignmentRequestDigest(payload){return hash([currentDigest,payload]);},validateAssignmentRequest(conn,state){lookup(conn,state);},pinAssignment(conn,state,a){
   const {p,digest}=lookup(conn,state);const blocks=p.blocks.map(b=>resolve(p,a,b.id,deps));
   requestSteps+=blocks.reduce((n,b)=>n+b.manifest.steps.length,0);if(requestSteps>20000)hold();
   conn.prepare('INSERT INTO assignment_publication VALUES(?,?,?,?)').run(a.assignment,digest,json(a),json(blocks));
