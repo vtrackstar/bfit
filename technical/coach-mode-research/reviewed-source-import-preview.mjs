@@ -55,7 +55,7 @@ function reviewedSourceImportPreview(source,selection,context,approval,deps){
   deps.validatePublication(draft,deps);
   const provenance={kind:q.sourceKind,sourceDigest:q.sourceDigest,sourceFingerprint:q.sourceFingerprint,selected:selected.map(r=>({row:r.row,locator:r.locator,daySequence:r.daySequence})),omitted,otherDateRows:q.otherDateRows,omissions:q.omissions};
   const challenge=digest(['reviewed-source-import-v1',context,selection,draft,provenance]);
-  const common={status:'REVIEW_REQUIRED',challenge,sourceDigest:q.sourceDigest,selected:selected.map(r=>r.row),omitted,provenance,athlete:context.athlete,draft:null,writeAuthorized:false};
+  const common={status:'REVIEW_REQUIRED',challenge,sourceDigest:q.sourceDigest,selected:selected.map(r=>r.row),omitted,otherDateRows:q.otherDateRows,omissions:q.omissions,provenance,athlete:context.athlete,draft:null,writeAuthorized:false};
   if(approval===null)return common;
   if(!exact(approval,['challenge','confirm'])||approval.confirm!==true||approval.challenge!==challenge)return held();
   return {...common,status:'REVIEWED_DRAFT_ONLY',draft};
