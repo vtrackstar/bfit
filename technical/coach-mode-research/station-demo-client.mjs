@@ -28,7 +28,7 @@ function render(){
   add(turn,'p',name(active.athlete),'athlete');add(turn,'p','Attempt '+active.attempt);
   const protocol=field.rows.find(r=>r.slot===active.slot);
   if(!protocol){add(turn,'p','Recording protocol unavailable. Refresh station.');return;}
-  add(turn,'p',protocol.drill+(protocol.implement?' · '+protocol.implement.mass+' '+protocol.implement.unit+' implement':'')+(protocol.approach?' · '+(protocol.approach.steps===null?'Approach not specified':protocol.approach.steps+' approach steps')+' · '+(protocol.approach.landing?'Landing':'No landing'):''));
+  add(turn,'p',protocol.drill+(protocol.implement?' · '+protocol.implement.mass+' '+protocol.implement.unit+' implement':'')+(typeof protocol.release==='boolean'?' · '+(protocol.release?'Release':'No release'):'')+(protocol.approach?' · '+(protocol.approach.steps===null?'Approach not specified':protocol.approach.steps+' approach steps')+' · '+(protocol.approach.landing?'Landing':'No landing'):''));
   if(protocol.metric==='completion'){
    add(turn,'p','Completion only — no distance or other measurement.');
    button(turn,'Complete & next',()=>record('completed',null),'primary');button(turn,'Pass',()=>record('pass',null));

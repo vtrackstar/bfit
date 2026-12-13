@@ -50,6 +50,18 @@ function adjustStations(body,edits=[]){
    c.checkpoints=e.distances.map((distance,i)=>({id:'fixture-adjusted-cp-'+(i+1),distance}));
    changes.push({stream:e.stream,kind:'timing checkpoints',original:old.join(' / ')+' '+c.unit,replacement:e.distances.join(' / ')+' '+c.unit});
   }else if(station.kind==='field'){
+   if(exact(e,['stream','sequence','attempts','mass','unit','punchRelease','halfRelease'])){
+    if(e.sequence!=='throw-technique'||!Array.isArray(e.attempts)||e.attempts.length!==3||e.attempts.some(n=>!Number.isSafeInteger(n)||n<1||n>100)||typeof e.mass!=='number'||!Number.isFinite(e.mass)||e.mass<=0||e.mass>100||!['lb','kg'].includes(e.unit)||typeof e.punchRelease!=='boolean'||typeof e.halfRelease!=='boolean')throw Error('held');
+    // Explicit shot-put sequence only; other implements require a reviewed configuration.
+    const old=station.configuration.protocols.map(p=>p.drill).join(' / ');
+    const make=(drill,kind,release)=>({event:'fixture-shot',kind,metric:kind==='throw'?'distance':'completion',unit:kind==='throw'?'m':null,implement:{type:'fixture-shot',mass:e.mass,unit:e.unit},drill,protocol:kind==='throw'?'fixture-tape':'fixture-coach',release});
+    const protocols=[make('Punch drill','drill',e.punchRelease),make('Half-turn drill','drill',e.halfRelease),make('Full throw','throw',true)];
+    station.configuration={protocols,attemptCounts:e.attempts};
+    const binding=body.bindings.find(b=>b.stream===station.id),block=[...adjusted.groups.flatMap(g=>g.blocks),...adjusted.shared].find(b=>b.id===binding?.block);
+    if(!block)throw Error('held');block.label='Throw technique';
+    changes.push({stream:e.stream,kind:'field drill sequence',original:old,replacement:protocols.map((p,i)=>e.attempts[i]+' × '+p.drill+' ('+(p.release?'release':'no release')+'; '+(p.metric==='completion'?'completion only':'measured distance')+')').join(' / ')+' · '+e.mass+' '+e.unit+' shot'});
+    continue;
+   }
    if(exact(e,['stream','sequence','attempts','shortSteps','takeoffSteps'])){
     if(e.sequence!=='jump-technique'||!Array.isArray(e.attempts)||e.attempts.length!==3||e.attempts.some(n=>!Number.isSafeInteger(n)||n<1||n>100)||![e.shortSteps,e.takeoffSteps].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=100))throw Error('held');
     const old=station.configuration.protocols.map(p=>p.drill).join(' / '),make=(drill,kind,steps,landing)=>({event:'fixture-lj',kind,metric:landing?'distance':'completion',unit:landing?'m':null,implement:null,drill,protocol:landing?'fixture-tape':'fixture-coach',approach:{steps,landing}});
@@ -71,7 +83,7 @@ function adjustStations(body,edits=[]){
    }
    if(!exact(e,['stream','protocolIndex','mass','unit'])||!Number.isSafeInteger(e.protocolIndex)||e.protocolIndex<0||typeof e.mass!=='number'||!Number.isFinite(e.mass)||e.mass<=0||e.mass>100||!['lb','kg'].includes(e.unit))throw Error('held');
    const key=e.stream+'|'+e.protocolIndex,protocol=station.configuration.protocols[e.protocolIndex];
-   if(seen.has(key)||!protocol?.implement||protocol.kind!=='throw'||protocol.implement.mass===e.mass&&protocol.implement.unit===e.unit)throw Error('held');
+   if(seen.has(key)||!protocol?.implement||!['throw','drill'].includes(protocol.kind)||protocol.implement.mass===e.mass&&protocol.implement.unit===e.unit)throw Error('held');
    seen.add(key);const before=protocol.implement;
    protocol.implement={...before,mass:e.mass,unit:e.unit};
    changes.push({stream:e.stream,kind:protocol.drill+' implement',original:before.mass+' '+before.unit,replacement:e.mass+' '+e.unit});

@@ -42,18 +42,33 @@ function render(){
     }
     if(st.kind==='field'){
      const use=check(stationDetails,'Use jump technique sequence instead of current field drills');
+     const useThrow=check(stationDetails,'Use shot-put technique sequence instead of current field drills');
      const short=field(stationDetails,'Short approach steps','short-'+st.id,'number','4'),takeoff=field(stationDetails,'Takeoff approach steps','takeoff-'+st.id,'number','8');
      const counts=['Broad jump attempts','Short approach jump attempts','Takeoff-only attempts'].map((label,i)=>field(stationDetails,label,'jump-count-'+st.id+'-'+i,'number','3'));
      for(const f of [short,takeoff,...counts]){f.min='1';f.max='100';f.step='1';f.disabled=true;}
-     use.onchange=()=>{for(const f of [short,takeoff,...counts])f.disabled=!use.checked||busy||!!pending;for(const f of stationDetails.querySelectorAll('[id^="mass-'+st.id+'-"],[id^="attempts-'+st.id+'-"]'))f.disabled=use.checked||busy||!!pending;};
+     const originalShot=st.configuration.protocols.find(p=>p.implement?.type==='fixture-shot')?.implement;
+     const shotMass=field(stationDetails,'Shot-put technique implement mass','throw-mass-'+st.id,'number',String(originalShot?.mass??12));shotMass.min='0.01';shotMass.max='100';shotMass.step='any';
+     const shotUnit=field(stationDetails,'Shot-put technique implement unit (lb or kg)','throw-unit-'+st.id,'text',originalShot?.unit??'lb');
+     const throwCounts=['Punch drill attempts','Half-turn drill attempts','Full throw sequence attempts'].map((label,i)=>field(stationDetails,label,'throw-count-'+st.id+'-'+i,'number','3'));
+     for(const f of throwCounts){f.min='1';f.max='100';f.step='1';}
+     const punchRelease=check(stationDetails,'Punch drill includes release'),halfRelease=check(stationDetails,'Half-turn drill includes release');
+     punchRelease.checked=true;halfRelease.checked=false;
+     const disabled=()=>busy||!!pending;
+     const sync=()=>{
+      for(const f of [short,takeoff,...counts])f.disabled=!use.checked||disabled();
+      for(const f of [shotMass,shotUnit,...throwCounts,punchRelease,halfRelease])f.disabled=!useThrow.checked||disabled();
+      for(const f of stationDetails.querySelectorAll('[id^="mass-'+st.id+'-"],[id^="attempts-'+st.id+'-"]'))f.disabled=use.checked||useThrow.checked||disabled();
+     };
+     use.onchange=()=>{if(use.checked)useThrow.checked=false;sync();};useThrow.onchange=()=>{if(useThrow.checked)use.checked=false;sync();};sync();
+     sequenceFields.push(()=>{if(!useThrow.checked)return null;const mass=Number(shotMass.value),unit=shotUnit.value.trim(),attempts=throwCounts.map(f=>Number(f.value));if(!Number.isFinite(mass)||mass<=0||mass>100||!['lb','kg'].includes(unit)||attempts.some(n=>!Number.isSafeInteger(n)||n<1||n>100))throw Error();return {stream:st.id,sequence:'throw-technique',mass,unit,attempts,punchRelease:punchRelease.checked,halfRelease:halfRelease.checked};});
      sequenceFields.push(()=>{if(!use.checked)return null;const values=[short,takeoff,...counts].map(f=>Number(f.value));if(values.some(v=>!Number.isSafeInteger(v)||v<1||v>100))throw Error();return {stream:st.id,sequence:'jump-technique',shortSteps:values[0],takeoffSteps:values[1],attempts:values.slice(2)};});
      for(const [i,protocol] of st.configuration.protocols.entries()){
      const count=st.configuration.attemptCounts?.[i]??1,attempts=field(stationDetails,protocol.drill+' attempts per athlete','attempts-'+st.id+'-'+i,'number',String(count));attempts.min='1';attempts.max='100';attempts.step='1';
-     stationFields.push(()=>{if(use.checked)return null;const v=Number(attempts.value);if(!attempts.value||!Number.isSafeInteger(v)||v<1||v>100)throw Error();return v===count?null:{stream:st.id,protocolIndex:i,attempts:v};});
-     if(protocol.kind!=='throw'||!protocol.implement)continue;
+     stationFields.push(()=>{if(use.checked||useThrow.checked)return null;const v=Number(attempts.value);if(!attempts.value||!Number.isSafeInteger(v)||v<1||v>100)throw Error();return v===count?null:{stream:st.id,protocolIndex:i,attempts:v};});
+     if(!['throw','drill'].includes(protocol.kind)||!protocol.implement)continue;
      const original=protocol.implement,mass=field(stationDetails,protocol.drill+' implement mass ('+original.unit+')','mass-'+st.id+'-'+i,'number',String(original.mass));
      mass.min='0.01';mass.max='100';mass.step='any';
-     stationFields.push(()=>{if(use.checked)return null;const v=Number(mass.value);if(!mass.value||!Number.isFinite(v)||v<=0||v>100)throw Error();return v===original.mass?null:{stream:st.id,protocolIndex:i,mass:v,unit:original.unit};});
+     stationFields.push(()=>{if(use.checked||useThrow.checked)return null;const v=Number(mass.value);if(!mass.value||!Number.isFinite(v)||v<=0||v>100)throw Error();return v===original.mass?null:{stream:st.id,protocolIndex:i,mass:v,unit:original.unit};});
     }
    }
    }
