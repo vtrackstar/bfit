@@ -1,5 +1,6 @@
 // Actual Chromium DOM interactions with the local durable station demo.
 import assert from 'node:assert/strict';
+import {qualifyCoachTheme} from './coach-theme-browser-qualification.mjs';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -27,3 +28,5 @@ try{
  await check('desktop layout and no client exceptions',async()=>{await page.setViewportSize({width:1280,height:800});await noOverflow();assert.deepEqual(errors,[]);});
  console.log(n+'/'+n+' station browser checks passed');
 }finally{await browser?.close();await demo?.close();rmSync(dir,{recursive:true,force:true});}
+
+await qualifyCoachTheme();
