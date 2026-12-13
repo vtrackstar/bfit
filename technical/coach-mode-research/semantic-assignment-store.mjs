@@ -42,10 +42,14 @@ function openAssignmentStore(path,deps){
   if(!input||Buffer.byteLength(json(input))>4000000)hold();
   return tx(()=>{
    const state=read(tenant,occurrence,actor,input);
+   if(deps.validateAssignmentRequest)deps.validateAssignmentRequest(db,state,input);
    const p=deps.assignmentAdmission(input,state,{...deps,allocate:s=>'fixture-'+hash(json(s))});
    if(p.status==='REVIEWED_RETRY_ONLY')return {revision:p.revision,result:p.receipt,retry:true};
    if(p.status!=='REVIEWED_DRAFT_ONLY'||p.draft.expectedRevision!==state.revision)hold();
-   for(const a of p.draft.appendAssignments)insertAssignment.run(tenant,occurrence,a.athlete,a.assignment,json(a));
+   for(const a of p.draft.appendAssignments){
+    insertAssignment.run(tenant,occurrence,a.athlete,a.assignment,json(a));
+    if(deps.pinAssignment)deps.pinAssignment(db,state,a);
+   }
    if(fault==='before-commit')process.exit(71);
    if(fault==='rollback')hold();
    if(db.prepare('UPDATE occurrence SET revision=revision+1 WHERE tenant=? AND id=? AND revision=? AND active=1').run(tenant,occurrence,state.revision).changes!==1)hold();
