@@ -52,3 +52,7 @@ At exact checkpoint c1a315acaea02bf9970500ccdf618cde88357d1e: technical foundati
 | Commercial launch, school/clinical/PRS, spending and employment decisions | Separate gates; not authorized by this closeout |
 
 Next work is closeout validation and owner-approved operational readiness, not adding independent demo models indefinitely. Verify final workflows, review merge/rebase against the protected current release without merging unapproved changes, then use the private data contract to plan an authorized read-only pilot mapping. No actual financial/customer data, live provider changes, pricing, payroll, purchases, school access or current app deployment occurred in this batch.
+
+
+## Read-only pilot preparation checkpoint
+See section 5 of [qualification and data contract](BFIT-BUSINESS-QUALIFICATION-AND-DATA-CONTRACT.md) for the bounded settlement crosswalk and future private pilot sequence. Settlement bridge and eight tests qualified locally; 37/37 combined executive/operational harness tests passed. Gross receipts, refunds and fees map to a single independently confirmed bank payout, with cleared date retained for cash reporting; unsupported cases HOLD. Actual records and source access not connected. At prior exact head cc391a72 three technical workflows passed, site smoke remained in progress. Main comparison then reported 60 ahead/118 behind, 36 changed files, mergeable but not latest-main-qualified. Do not merge or rebase the active release from this checkpoint; controlled integration and exact-head qualification remain pending.
