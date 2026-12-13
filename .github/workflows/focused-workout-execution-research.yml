@@ -1,0 +1,26 @@
+name: Focused workout execution research
+on:
+  push:
+    branches: [research/focused-workout-execution-2026-12-13]
+    paths:
+      - 'technical/focused-workout-research/**'
+      - '.github/workflows/focused-workout-execution-research.yml'
+permissions:
+  contents: read
+jobs:
+  native-presentation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.16.0'
+      - run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - run: node technical/focused-workout-research/focused-workout-browser.mjs

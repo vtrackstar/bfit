@@ -1,0 +1,7 @@
+/* Isolated presentation rehearsal only. No layout rules outside the focused form. */
+.bfit-focus-hidden{display:none!important}
+.bfit-focused-panel{padding:1rem;border:1px solid var(--bfit-line,#75938b);border-radius:12px;margin:0 0 1rem;overflow-wrap:anywhere}
+.bfit-focused-panel h2{margin:0 0 .5rem}
+.bfit-focused-target{font-size:1.75rem;font-weight:750;font-variant-numeric:tabular-nums}
+.bfit-focused-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.bfit-focused-actions button{min-height:48px;max-width:100%;white-space:normal}
