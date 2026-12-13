@@ -1,0 +1,25 @@
+// Research-only native regression entrypoint; no production or actual history writes.
+import {weekdayDocumentReview,weekdayDocumentTests} from "./weekday-document-review.mjs";
+import {documentDetailReview,documentDetailTests} from "./document-detail-review.mjs";
+import {documentDecisionReview,documentDecisionTests} from "./document-decision-review.mjs";
+import {typedDose,selectedStrengthLine,typedPlanTable,typedPlanMerge,typedDoseTests} from "./typed-plan-interchange.mjs";
+import {documentTypedDraft,documentTypedTests} from "./document-typed-draft.mjs";
+import {relativeLoadPreview,relativeLoadTests} from "./relative-load-preview.mjs";
+import {documentRelativeDraft,documentRelativeTests} from "./document-relative-draft.mjs";
+import {coachBlockDose,coachBlockProjection,coachBlockTests} from "./coach-block-preview.mjs";
+import {coachProgram,coachProgramMerge,coachProgramTests} from "./coach-program-interchange.mjs";
+import {documentGroupDraft,documentGroupTests} from "./document-group-draft.mjs";
+import {coachBlockRevision,coachBlockRevisionTests} from "./coach-block-revision.mjs";
+import {groupedDose,groupedSourceLine,groupedProjection,groupedPlan,groupedMerge,groupedTests} from "./grouped-plan-interchange.mjs";
+import {roundtripMerge,roundtripTests} from "./roundtrip-merge-preview.mjs";
+import {routineLibraryPreview,routineLibraryTests} from "./routine-library-preview.mjs";
+import {outlineRoutineReview,outlineRoutineTests} from "./outline-routine-review.mjs";
+import {routineProgramReview,routineProgramTests} from "./routine-program-review.mjs";
+import {visitManifest,visitManifestTests} from "./visit-manifest-preview.mjs";
+import {workoutLedgerPreview,workoutLedgerTests} from "./workout-ledger-preview.mjs";
+import {routineAttemptTests} from "./routine-attempt-qualification.mjs";
+const deps={weekdayDocumentReview,documentDetailReview,documentDecisionReview,typedDose,selectedStrengthLine,typedPlanTable,typedPlanMerge,documentTypedDraft,relativeLoadPreview,documentRelativeDraft,coachBlockDose,coachBlockProjection,coachProgram,coachProgramMerge,documentGroupDraft,coachBlockRevision,groupedDose,groupedSourceLine,groupedProjection,groupedPlan,groupedMerge,roundtripMerge,routineLibraryPreview,outlineRoutineReview,routineProgramReview,visitManifest,workoutLedgerPreview};
+const checks=[...weekdayDocumentTests(),...documentDetailTests(weekdayDocumentReview),...documentDecisionTests(deps),...documentTypedTests(deps),...relativeLoadTests(),...documentRelativeTests(deps),...coachBlockTests(relativeLoadPreview),...coachProgramTests(deps),...documentGroupTests(deps),...coachBlockRevisionTests(deps),...groupedTests(roundtripMerge,typedDose),...roundtripTests(),...typedDoseTests(roundtripMerge),...routineLibraryTests(deps),...outlineRoutineTests(deps),...routineProgramTests(deps),...visitManifestTests(deps),...workoutLedgerTests(deps),...routineAttemptTests(deps)];
+for(const t of checks)console.log((t.pass?"PASS ":"FAIL ")+t.name);
+console.log(checks.filter(t=>t.pass).length+"/"+checks.length);
+if(checks.some(t=>!t.pass))process.exitCode=1;
