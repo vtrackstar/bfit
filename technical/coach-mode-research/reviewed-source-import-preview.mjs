@@ -15,7 +15,7 @@ const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const held=()=>({status:'HOLD',writeAuthorized:false,draft:null});
 function reviewedSourceCandidates(source,context,deps){
  try{
-  if(!exact(source,['kind','input','decisions'])||Buffer.byteLength(JSON.stringify(source))>4000000||!['workbook','document'].includes(source.kind))return held();
+  if(!(exact(source,['kind','input','decisions'])||exact(source,['kind','input','decisions','nativeFingerprint'])&&source.kind==='document'&&typeof source.nativeFingerprint==='string'&&/^[a-f0-9]{64}$/.test(source.nativeFingerprint))||Buffer.byteLength(JSON.stringify(source))>4000000||!['workbook','document'].includes(source.kind))return held();
   const {input,kind}=source,scope=input?.scope;
   if(!exact(scope,['tenant','program','lineage'])||scope.tenant!==context.tenant||scope.program!==context.program||scope.lineage!==context.lineage)return held();
   const helpers={...deps,mixedWorkbookReview,workbookProfilePreview,reviewWorkbookCoverage,reviewedWeekGrid,previewProfile,documentDecisionReview,documentDetailReview,weekdayDocumentReview};
@@ -28,6 +28,7 @@ function reviewedSourceCandidates(source,context,deps){
    rows=r.candidates.map(c=>({prescription:c.prescription,daySequence:c.daySequence,locator:{sheet:c.sheet,region:c.region,kind:c.kind,reference:c.locator}}));
    omissions={unselectedMaterialLines:0,remainingDecisions:0,excludedRegions:input.request.excluded.length};
   }else{
+   sourceFingerprint=source.nativeFingerprint??null;
    r=documentTypedDraft(input,source.decisions,helpers);
    if(r.status!=='REVIEW_REQUIRED'||r.authority!=='none'||r.writeAuthorized||r.assignmentAuthorized)return held();
    // The order of explicitly reviewed placements defines session sequence for document rows.

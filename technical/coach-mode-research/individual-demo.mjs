@@ -3,12 +3,14 @@ import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {nativeDocumentSource} from './native-document-import-adapter.mjs';
 import {nativeWorkbookSource} from './native-workbook-import-adapter.mjs';
 import {openIndividualDemo} from './individual-demo-fixture.mjs';
 const html=readFileSync(new URL('./individual-demo.html',import.meta.url)),script=readFileSync(new URL('./individual-demo-client.mjs',import.meta.url));
 async function startIndividualDemo({path,resume=false}){
  const d=openIndividualDemo(path,resume),{store,tenant,occurrence,coach,athlete}=d;
  const workbook=file=>nativeWorkbookSource(file,{tenant,program:d.program,lineage:d.lineage,actor:coach});
+ const document=file=>nativeDocumentSource(file,{tenant,program:d.program,lineage:d.lineage,date:d.date});
  const schedule=()=>store.athleteSchedule(tenant,occurrence,athlete);
  const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
  const server=createServer(async(req,res)=>{
@@ -21,10 +23,13 @@ async function startIndividualDemo({path,resume=false}){
    if(req.method==='GET'&&req.url==='/api/assignment-review')return send(res,200,d.assignmentRequest());
    if(req.method==='GET'&&req.url==='/api/import-status')return send(res,200,store.individualImportStatus(tenant,occurrence,coach));
    if(req.method==='GET'&&req.url==='/api/schedule')return send(res,200,schedule());
-   if(req.method!=='POST'||!['/api/scan','/api/preview','/api/publish','/api/assign','/api/admit','/api/actual','/api/xlsx-scan','/api/xlsx-preview','/api/xlsx-publish'].includes(req.url))return send(res,404,{error:'Not found'});
+   if(req.method!=='POST'||!['/api/scan','/api/preview','/api/publish','/api/assign','/api/admit','/api/actual','/api/xlsx-scan','/api/xlsx-preview','/api/xlsx-publish','/api/docx-scan','/api/docx-preview','/api/docx-publish'].includes(req.url))return send(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(res,403,{error:'Origin denied'});
    let size=0;const chunks=[];for await(const c of req){size+=c.length;if(size>4500000)return send(res,413,{error:'Too large'});chunks.push(c);}
    const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+   if(req.url==='/api/docx-scan'){const v=document(x.file);return send(res,200,{...store.scanReviewedSource(tenant,occurrence,coach,v.source),heldLines:v.heldLines});}
+   if(req.url==='/api/docx-preview')return send(res,200,store.previewReviewedSourceImport(tenant,occurrence,coach,document(x.file).source,x.selection));
+   if(req.url==='/api/docx-publish')return send(res,200,store.registerReviewedSourceImport(tenant,occurrence,coach,{id:x.id,source:document(x.file).source,selection:x.selection,approval:x.approval}));
    if(req.url==='/api/xlsx-scan')return send(res,200,store.scanReviewedSource(tenant,occurrence,coach,workbook(x.file)));
    if(req.url==='/api/xlsx-preview')return send(res,200,store.previewReviewedSourceImport(tenant,occurrence,coach,workbook(x.file),x.selection));
    if(req.url==='/api/xlsx-publish')return send(res,200,store.registerReviewedSourceImport(tenant,occurrence,coach,{id:x.id,source:workbook(x.file),selection:x.selection,approval:x.approval}));
