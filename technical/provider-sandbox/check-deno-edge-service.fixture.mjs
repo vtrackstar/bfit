@@ -79,7 +79,7 @@ class BrowserClient {
  }
 }
 const browserLive=process.env.BFIT_BROWSER_RECEIPT_LIVE_FIXTURE==="1";
-let browserPhase=browserLive;
+let browserPhase=browserLive&&packet.populated!==true;
 const closeBrowserConnections=async()=>{
  browserPhase=false;
  const clients=[...idle.values()];idle.clear();
@@ -183,7 +183,7 @@ const ownScope=()=>scopeRequest(createCustomerRuntime({...runtimeOptions,allowRe
 const bridge=browserLive?Deno.serve({hostname:"127.0.0.1",port:0,onListen:()=>{}},async req=>{
  const u=new URL(req.url);
  if(u.search||u.hostname!=="127.0.0.1")return new Response(null,{status:404});
- if(populated&&req.method==="GET"){
+ if(req.method==="GET"&&(populated||u.pathname.startsWith("/technical/")||u.pathname==="/bfit/app/app/account.html")){
   if(!["/bfit/app/app/account.html","/technical/ux-launch-audit/connected-account-entry.mjs",
      "/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs"].includes(u.pathname))return new Response(null,{status:404});
   return new Response(readFileSync(join(root,"bfit-private-connected/private-overlay",u.pathname.slice(1))),
@@ -234,6 +234,12 @@ const runBrowser=async packet=>{
  await input.close();
  const result=await child.output();
  const marker=packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
+ if(!result.success){
+  const log=new TextDecoder().decode(result.stderr);
+  for(const step of ["returned","status-ok","bytes","digest-ok","rendered","cleared"]){
+   if(log.includes("browser-stage="+step))console.error("fixture-stage="+step);
+  }
+ }
  assert(result.success,"disposable browser phase "+packet.phase+" failed (exit "+result.code+")");
  assert(new TextDecoder().decode(result.stdout).includes(marker));
  console.log(marker);
@@ -242,7 +248,6 @@ let accountResponse=null,browserIssued;
 if(populated&&bridge){
  // Require the browser's exact explicit request and let the runtime issue
  // its own grant. The peer independently downloads the same reviewed state.
- browserPhase=true;
  bridgeScope=ownScope;bridgeExpected=JSON.stringify(exportRequest);
  let issuedReply;
  bridgeForward=async body=>{
@@ -258,6 +263,8 @@ if(populated&&bridge){
   }
   const reply=await runtimePost(JSON.parse(body),exportRuntime,"customer-service");
   console.error("fixture-stage=received");
+  assert.equal(reply.status,200);
+  assert.equal(await sha(await reply.clone().text()),packet.archiveDigest);
   accountResponse=reply.clone();
   return reply;
  };

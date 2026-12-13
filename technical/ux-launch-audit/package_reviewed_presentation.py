@@ -108,5 +108,10 @@ if "--combined" in sys.argv[2:] or connected:
         assert set(z.namelist())==set(combined)|{"combined-manifest.json"}
         for item in contract["files"]:
             raw=z.read(item["path"]);assert len(raw)==item["bytes"] and digest(raw)==item["sha256"]
+            if connected and item["path"].startswith("private-overlay/"):
+                target=(out/item["path"]).resolve()
+                assert target.is_relative_to(out.resolve())
+                target.parent.mkdir(parents=True,exist_ok=True)
+                target.write_bytes(raw)
     marker="BFIT_PRIVATE_CONNECTED_ACCOUNT_PACKAGE_PASS " if connected else "BFIT_PRIVATE_COMBINED_APP_PACKAGE_PASS "
     print(marker+json.dumps({"guestFiles":len(original),"overlayFiles":len(combined)-len(original),"manifestSHA256":digest(contract_raw),"zipSHA256":digest(archive.read_bytes()),"releaseAdmission":False}),flush=True)

@@ -221,6 +221,16 @@ export async function readCurrentCustomerTraining({scope,explicit,fetcher=global
      archive.schema!=="bfit-current-training-nutrition-export-v1"||!uint(archive.revision)||
      !Array.isArray(archive.workouts)||!Array.isArray(archive.nutrition?.diary?.entries)||
      !archive.habits||!await current())return null;
-  return {revision:archive.revision,workouts:archive.workouts.length,entries:archive.nutrition.diary.entries.length};
+  // Return only display fields, never the raw device rows or private notes.
+  const keys=archive.workouts.map(w=>w.key);
+  if(new Set(keys).size!==keys.length||keys.some(key=>typeof key!=="string"))return null;
+  const entries=archive.nutrition.diary.entries;
+  const recent=entries.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(({date,meal,item})=>{
+   const name=item.kind==="note"?"Food note":item.kind==="recipe"?item.name:item.food?.name;
+   if(typeof name!=="string"||!name.trim()||typeof meal!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error("diary display");
+   const portion=item.kind==="recipe"?item.servingsEaten+" servings":item.kind==="note"?"":item.qty+" "+item.unit;
+   return {date,meal,name,portion};
+  });
+  return {revision:archive.revision,workouts:keys.length,keys,entries:entries.length,recent};
  }catch{return null;}
 }
