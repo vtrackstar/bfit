@@ -61,3 +61,4 @@ jobs:
           node technical/coach-mode-research/throw-technique-browser-qualification.mjs
           node technical/coach-mode-research/native-import-browser-qualification.mjs
           node technical/coach-mode-research/native-document-browser-qualification.mjs
+          node technical/coach-mode-research/bulk-assignment-browser-qualification.mjs
