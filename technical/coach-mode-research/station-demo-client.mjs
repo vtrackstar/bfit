@@ -38,7 +38,7 @@ function render(){
   button(turn,'Call next athlete',()=>queueAction('call',{slot:next.slot}),'primary');
  }else add(turn,'p',recorded.length===field.rows.length?'All attempts recorded':'No waiting athlete. Return an away athlete.');
  for(const r of queue.rows){
-  const e=add(list,'div','','entry');add(e,'strong',name(r.athlete));add(e,'div',r.state,'meta');
+  const e=add(list,'div','','entry');add(e,'strong',name(r.athlete));add(e,'div','Attempt '+r.attempt+' · '+r.state,'meta');
   if(!view.ownership?.some(o=>!o.canRecord)&&!view.phaseChanges?.length&&(r.state==='waiting'||r.state==='away')){
    const row=add(e,'div','','row actions');
    if(r.state==='waiting'){

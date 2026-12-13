@@ -10,7 +10,21 @@ function plannedTemplate(plan,definition,bindings){
   const d=s.definition;
   let configuration;
   if(s.kind==='heat')configuration={mode:d.mode,unit:d.unit,checkpoints:d.checkpoints};
-  else if(s.kind==='field')configuration={protocols:unique(d.slots.map(({id,athlete,assignment,block,attempt,...protocol})=>protocol))};
+  else if(s.kind==='field'){
+   const protocolOf=({id,athlete,assignment,block,attempt,...protocol})=>protocol;
+   const protocols=unique(d.slots.map(protocolOf)),bound=bindings.find(b=>b.stream===s.id)?.block;
+   const members=plan.groups.find(g=>g.blocks.some(b=>b.id===bound))?.athletes??definition.athletes;
+   const counts=protocols.map(protocol=>{
+    const expected=JSON.stringify(protocol),attempts=members.map(athlete=>{
+     const rows=d.slots.filter(r=>r.athlete===athlete&&JSON.stringify(protocolOf(r))===expected).sort((a,b)=>a.attempt-b.attempt);
+     if(!rows.length||rows.some((r,i)=>r.attempt!==i+1||r.assignment!==rows[0].assignment||r.block!==rows[0].block))throw Error('individual protocol requires explicit review');
+     return rows.length;
+    });
+    if(!attempts.length||attempts.some(n=>n!==attempts[0]))throw Error('nonuniform field attempts require review');
+    return attempts[0];
+   });
+   configuration={protocols,...(counts.some(n=>n!==1)?{attemptCounts:counts}:{})};
+  }
   else if(s.kind==='queue')configuration={fieldStreams:[...new Set(d.slots.map(slot=>definition.streams.find(f=>f.kind==='field'&&f.definition.slots.some(x=>x.id===slot.id))?.id))].sort()};
   else throw Error('unknown station');
   return {id:s.id,kind:s.kind,configuration};
@@ -33,6 +47,15 @@ function adjustStations(body,edits=[]){
    c.checkpoints=e.distances.map((distance,i)=>({id:'fixture-adjusted-cp-'+(i+1),distance}));
    changes.push({stream:e.stream,kind:'timing checkpoints',original:old.join(' / ')+' '+c.unit,replacement:e.distances.join(' / ')+' '+c.unit});
   }else if(station.kind==='field'){
+   if(exact(e,['stream','protocolIndex','attempts'])){
+    const c=station.configuration,key=e.stream+'|attempts|'+e.protocolIndex;
+    if(!Number.isSafeInteger(e.protocolIndex)||e.protocolIndex<0||!c.protocols[e.protocolIndex]||seen.has(key)||!Number.isSafeInteger(e.attempts)||e.attempts<1||e.attempts>100)throw Error('held');
+    const counts=c.attemptCounts??c.protocols.map(()=>1),before=counts[e.protocolIndex];
+    if(before===e.attempts)throw Error('held');seen.add(key);
+    counts[e.protocolIndex]=e.attempts;c.attemptCounts=counts;
+    changes.push({stream:e.stream,kind:c.protocols[e.protocolIndex].drill+' attempts per athlete',original:String(before),replacement:String(e.attempts)});
+    continue;
+   }
    if(!exact(e,['stream','protocolIndex','mass','unit'])||!Number.isSafeInteger(e.protocolIndex)||e.protocolIndex<0||typeof e.mass!=='number'||!Number.isFinite(e.mass)||e.mass<=0||e.mass>100||!['lb','kg'].includes(e.unit))throw Error('held');
    const key=e.stream+'|'+e.protocolIndex,protocol=station.configuration.protocols[e.protocolIndex];
    if(seen.has(key)||!protocol?.implement||protocol.kind!=='throw'||protocol.implement.mass===e.mass&&protocol.implement.unit===e.unit)throw Error('held');
@@ -44,7 +67,9 @@ function adjustStations(body,edits=[]){
  for(const s of adjusted.streams.filter(s=>s.kind==='field')){
   const protocols=s.configuration.protocols;
   if(new Set(protocols.map(x=>JSON.stringify(x))).size!==protocols.length)throw Error('held');
-  protocols.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  const pairs=protocols.map((protocol,i)=>({protocol,count:s.configuration.attemptCounts?.[i]??1})).sort((a,b)=>JSON.stringify(a.protocol).localeCompare(JSON.stringify(b.protocol)));
+  s.configuration.protocols=pairs.map(x=>x.protocol);
+  if(pairs.some(x=>x.count!==1))s.configuration.attemptCounts=pairs.map(x=>x.count);else delete s.configuration.attemptCounts;
  }
  return {adjusted,changes};
 }

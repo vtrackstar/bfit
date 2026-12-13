@@ -41,6 +41,8 @@ function render(){
      stationFields.push(()=>{if(input.value.trim()===original)return null;const parts=input.value.split(',').map(v=>v.trim());if(parts.some(v=>!v||!/^\d+(\.\d+)?$/.test(v)))throw Error();const distances=parts.map(Number);if(JSON.stringify(distances)===JSON.stringify(st.configuration.checkpoints.map(c=>c.distance)))return null;return {stream:st.id,distances};});
     }
     if(st.kind==='field')for(const [i,protocol] of st.configuration.protocols.entries()){
+     const count=st.configuration.attemptCounts?.[i]??1,attempts=field(stationDetails,protocol.drill+' attempts per athlete','attempts-'+st.id+'-'+i,'number',String(count));attempts.min='1';attempts.max='100';attempts.step='1';
+     stationFields.push(()=>{const v=Number(attempts.value);if(!attempts.value||!Number.isSafeInteger(v)||v<1||v>100)throw Error();return v===count?null:{stream:st.id,protocolIndex:i,attempts:v};});
      if(protocol.kind!=='throw'||!protocol.implement)continue;
      const original=protocol.implement,mass=field(stationDetails,protocol.drill+' implement mass ('+original.unit+')','mass-'+st.id+'-'+i,'number',String(original.mass));
      mass.min='0.01';mass.max='100';mass.step='any';
@@ -50,7 +52,7 @@ function render(){
    button(s,'Review new practice',()=>{
     const athletes=choices.filter(x=>x.check.checked).map(x=>x.r.id),adjustments=fields.filter(x=>x.input.value.trim()&&x.input.value.trim()!==x.b.label).map(x=>({block:x.b.id,label:x.input.value.trim()}));
     if(!date.value||!athletes.length){status('Choose a date and athletes.',true);return;}
-    let stationEdits;try{stationEdits=stationFields.map(f=>f()).filter(Boolean);}catch{status('Enter valid timing distances and implement masses.',true);return;}
+    let stationEdits;try{stationEdits=stationFields.map(f=>f()).filter(Boolean);}catch{status('Enter valid timing distances, implement masses and attempt counts.',true);return;}
     const payload={template:selected.template,version:selected.version,date:date.value,athletes,adjustments,assistants:assistants.checked,stationEdits};
     action('/api/template-preview',payload,x=>{review=x;selection=payload;},'Preview ready.');
    },false,true);
