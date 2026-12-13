@@ -229,7 +229,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
 
     // Construct two fictional branches from actual browser-observed workout
     // and nutrition transitions. Not a claim of two physical devices.
-    const {reviewMixedReconciliation}=await import("../provider-sandbox/customer-mixed-reconciliation-review.mjs");
+    const {reviewMixedReconciliation,reviewMixedDiaryRebase}=await import("../provider-sandbox/customer-mixed-reconciliation-review.mjs");
     const ordered=rows=>JSON.stringify(rows.sort(([a],[b])=>a<b?-1:a>b?1:0));
     const snap=(raw,revision)=>({subject:sqlSubject,revision,raw,digest:digest(raw)});
     const priorNative=JSON.parse(nextProof.nextRaw);
@@ -323,6 +323,32 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
      assert.equal(disjoint.status,"mixed-reconciliation-reviewed");assert.equal(disjoint.candidateDigest,peerCombined.digest);
      const collision=await reviewMixedReconciliation({...argsFor(left,peerBranch),reviewCandidate:peerCandidate});
      assert.equal(collision.status,"review-required");assert.equal(collision.conflictCount,1);
+     const rebaseArgs={...argsFor(peerBranch,left),replayDiary,
+      decision:{choice:"keep-both-diary-additions",baseDigest:base.digest,localDigest:peerBranch.digest,remoteDigest:left.digest,explicit:true},
+      reviewRebased:async x=>(await reviewMixedDiaryAddition({...x,validateNutrition,replayDiary})).status==="mixed-diary-addition-reviewed",
+      readCurrentLocal:async()=>{assert.deepEqual(await getSnapshot(peer),peerBefore);return peerBranch;},
+      readCurrentRemote:async()=>{assert.deepEqual(await getSnapshot(p),subsequent);return left;}};
+     const expectedRebase=await replayDiary(nextBundle,sqlSubject,independentEntry);
+     const expectedRaw=ordered([...priorNative,[target[0],JSON.stringify(expectedRebase)]]);
+     const plan=await reviewMixedDiaryRebase(rebaseArgs);
+     assert.equal(plan.status,"mixed-diary-rebase-reviewed");
+     assert.equal(plan.candidateDigest,digest(expectedRaw));assert.equal(plan.retainedEntries,expectedRebase.nutrition.diary.entries.length);
+     assert.deepEqual(expectedRebase.nutrition.diary.entries,[...nextBundle.nutrition.diary.entries,independentEntry]);
+     assert.equal(plan.proposedRevision,left.revision+1);
+     for(const k of ["uploadAuthorized","applyAuthorized","restoreAuthorized","releaseAdmission"])assert.equal(plan[k],false);
+     for(const invalid of [
+      {...rebaseArgs,decision:{...rebaseArgs.decision,explicit:false}},
+      {...rebaseArgs,decision:{...rebaseArgs.decision,remoteDigest:"0".repeat(64)}},
+      {...rebaseArgs,decision:{...rebaseArgs.decision,choice:"overwrite-account"}},
+      {...rebaseArgs,reviewBranch:async()=>false},
+      {...rebaseArgs,reviewRebased:async()=>false},
+      {...rebaseArgs,replayDiary:async()=>nextBundle},
+      {...rebaseArgs,readCurrentLocal:async()=>left},
+      {...rebaseArgs,readCurrentContext:async()=>({...sqlContext,deletionPending:true})}
+     ])assert.equal((await reviewMixedDiaryRebase(invalid)).status,"review-required");
+     assert.deepEqual(await getSnapshot(peer),peerBefore);
+     assert.deepEqual(await getSnapshot(p),subsequent);
+     console.log("BFIT_MIXED_DIARY_EXPLICIT_REBASE_REVIEW_PASS; independently observed diary additions retained in replayed proposal, exact digest, eight denials, no apply");
      await peerContext.setOffline(true);assert.deepEqual(await getSnapshot(peer),peerBefore);
      await peerContext.setOffline(false);await peer.reload();
      await peerDiary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();

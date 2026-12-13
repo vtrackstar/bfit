@@ -63,3 +63,48 @@ export async function reviewMixedReconciliation({context,base,local,remote,recei
   return {status:"mixed-reconciliation-reviewed",baseDigest:b.digest,localDigest:l.digest,remoteDigest:r.digest,candidateDigest,recordCount:proposed.length,...flags};
  }catch{return hold();}
 }
+
+// Explicit keep-both review for two distinct single diary additions.
+// No generic merge, deletion, apply, upload or release authority.
+export async function reviewMixedDiaryRebase(args={}){
+ try{
+  const {reviewBranch,reviewCandidate,readCurrentContext,readCurrentLocal,readCurrentRemote,replayDiary,reviewRebased}=args;
+  if(![reviewBranch,reviewCandidate,readCurrentContext,readCurrentLocal,readCurrentRemote,replayDiary,reviewRebased].every(x=>typeof x==="function"))return hold();
+  const {context,base,local,remote,receipt,consent,decision}=structuredClone(Object.fromEntries(["context","base","local","remote","receipt","consent","decision"].map(k=>[k,args[k]])));
+  const subject=fence(context).subject;
+  if(!exact(decision,["choice","baseDigest","localDigest","remoteDigest","explicit"])||decision.choice!=="keep-both-diary-additions"||decision.explicit!==true||
+   decision.baseDigest!==base.digest||decision.localDigest!==local.digest||decision.remoteDigest!==remote.digest)return hold();
+  const check=()=>reviewMixedReconciliation({context,base,local,remote,receipt,consent,reviewBranch,reviewCandidate,readCurrentContext,readCurrentLocal,readCurrentRemote});
+  const checked=await check();
+  if(checked.status!=="review-required"||checked.conflictCount!==1)return hold();
+  const [bm,lm,rm]=await Promise.all([base,local,remote].map(s=>snapshot(s,subject)));
+  const key="bfit-nutrition-v1:"+subject;
+  if(!bm.has(key)||!lm.has(key)||!rm.has(key)||bm.size!==lm.size||bm.size!==rm.size||
+   [...bm].some(([k,v])=>k!==key&&(lm.get(k)!==v||rm.get(k)!==v)))return hold();
+  const b=strict(bm.get(key)),l=strict(lm.get(key)),r=strict(rm.get(key));
+  const prior=b.nutrition.diary.entries;
+  const append=value=>{
+   const entries=value.nutrition.diary.entries;
+   if(!Array.isArray(prior)||!Array.isArray(entries)||entries.length!==prior.length+1||!same(entries.slice(0,-1),prior)||
+    value.revision!==b.revision+1||value.nutrition.diary.revision!==b.nutrition.diary.revision+1)return null;
+   const copy=structuredClone(value);
+   copy.revision=b.revision;copy.nutrition.diary.revision=b.nutrition.diary.revision;copy.nutrition.diary.entries=prior;
+   const entry=entries.at(-1);
+   return same(copy,b)&&typeof entry?.id==="string"&&entry.id.length>0&&!prior.some(x=>x.id===entry.id)?entry:null;
+  };
+  const left=append(l),right=append(r);
+  if(!left||!right||left.id===right.id||remote.revision>=1025)return hold();
+  for(const branch of [local,remote])if(await reviewBranch({subject,base:structuredClone(base),branch:structuredClone(branch)})!==true)return hold();
+  const rebased=await replayDiary(structuredClone(r),subject,structuredClone(left));
+  if(!rebased||rebased.revision!==r.revision+1||rebased.nutrition.diary.revision!==r.nutrition.diary.revision+1||
+   !same(rebased.nutrition.diary.entries,[...r.nutrition.diary.entries,left]))return hold();
+  const untouched=structuredClone(rebased);
+  untouched.revision=r.revision;untouched.nutrition.diary.revision=r.nutrition.diary.revision;untouched.nutrition.diary.entries=r.nutrition.diary.entries;
+  if(!same(untouched,r))return hold();
+  const raw=canonicalMixed([...rm].map(([k,v])=>[k,k===key?JSON.stringify(rebased):v]),subject),candidateDigest=await sha(raw);
+  if(await reviewRebased({subject,priorRaw:remote.raw,nextRaw:raw,baseDigest:remote.digest,nextDigest:candidateDigest})!==true)return hold();
+  const final=await check();
+  if(final.status!=="review-required"||final.conflictCount!==1)return hold();
+  return {status:"mixed-diary-rebase-reviewed",choice:decision.choice,baseDigest:base.digest,localDigest:local.digest,remoteDigest:remote.digest,candidateDigest,proposedRevision:remote.revision+1,retainedEntries:rebased.nutrition.diary.entries.length,...flags};
+ }catch{return hold();}
+}
