@@ -1,0 +1,100 @@
+name: BFit QA download manager canonical URL regression
+on:
+  push:
+    branches: [prep/netlify-connected-qa-2026-12-13]
+    paths: ['.github/workflows/bfit-netlify-manager-url-review.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Patch exact deployed artifact without changing the offline cohort or worker
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49176917211 --repo vtrackstar/bfit --name bfit-private-netlify-raw-transport-review --dir "$RUNNER_TEMP/prior"
+          python - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);src=root/"prior";out=root/"next";out.mkdir()
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          dump=lambda o:(json.dumps(o,sort_keys=True,indent=2)+"\n").encode()
+          def inv(f):return [{"path":p,"bytes":len(b),"sha256":sha(b)} for p,b in sorted(f.items())]
+          m=json.loads((src/"manifest.json").read_bytes());p=src/"PRIVATE-ONLY-netlify-project.zip"
+          assert sha(p.read_bytes())==m["projectArchiveSHA256"]=="5eb2f4f4ba4ddf97e1402a9c89063b5952bb0f4deecefeae44d6ddab64f4dd31"
+          assert m["releaseAdmission"] is False and m["deploy"] is False
+          with zipfile.ZipFile(p) as z:
+              assert len(z.namelist())==len(set(z.namelist()))
+              assert all(not n.startswith("/") and ".." not in n.split("/") and "\\" not in n for n in z.namelist())
+              f={n:z.read(n) for n in z.namelist()}
+          assert inv(f)==m["projectFiles"];old=dict(f)
+          base="assets/bfit/app/";mgr=base+"install/download.mjs";index=base+"app/package-inventory.json"
+          worker=f[base+"install-worker.js"];line=worker.decode().splitlines()[0]
+          cohort=json.loads(line[len("const COHORT="):-1]);assert len(cohort["entries"])==118
+          assert all(e["path"] not in ["install/download.mjs","app/package-inventory.json"] for e in cohort["entries"])
+          assert sha(f[mgr])=="9b0c8d7eaff865b7281a59f5ed42e411a794a4bf8936f426fd8cb900d84eb23c"
+          anchor="async function init(){\n try{"
+          patch=anchor+'''
+            const canonical=new URL(scope+"install/download.html","https://bfit-connected-qa.netlify.app");
+            if(location.origin!==canonical.origin||location.pathname!==canonical.pathname)throw Error("Unsupported manager URL");
+            if(location.href!==canonical.href){history.replaceState(history.state,"",canonical.href);location.reload();return;}'''
+          code=f[mgr].decode();assert code.count(anchor)==1
+          f[mgr]=code.replace(anchor,patch).encode()
+          spec=json.loads(f[index]);assert spec["releaseAdmission"] is False
+          entry=[e for e in spec["entries"] if e["path"]=="install/download.mjs"];assert len(entry)==1 and entry[0]["sha256"]==sha(old[mgr])
+          entry[0].update(bytes=len(f[mgr]),sha256=sha(f[mgr]))
+          spec["stats"]["bytes"]=sum(e["bytes"] for e in spec["entries"]);f[index]=dump(spec)
+          assert {p for p in f if f[p]!=old[p]}=={mgr,index}
+          for e in cohort["entries"]:
+              b=f[base+e["path"]];assert len(b)==e["bytes"] and sha(b)==e["sha256"]
+          for p,b in f.items():
+              dest=out/"project"/p;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(b)
+          zpath=out/"PRIVATE-ONLY-netlify-project.zip"
+          with zipfile.ZipFile(zpath,"w",compression=zipfile.ZIP_DEFLATED) as z:
+              for p,b in sorted(f.items()):
+                  zi=zipfile.ZipInfo(p,(1980,1,1,0,0,0));zi.compress_type=zipfile.ZIP_DEFLATED;z.writestr(zi,b)
+          m.update(parentProjectArchiveSHA256=m["projectArchiveSHA256"],projectArchiveSHA256=sha(zpath.read_bytes()),projectFiles=inv(f),hostedVerified=False,managerCanonicalization=True)
+          (out/"manifest.json").write_bytes(dump(m))
+          print("BFIT_MANAGER_DERIVATIVE_PASS; unchanged worker and 118-file cohort",m["projectArchiveSHA256"])
+          PY
+      - name: Exercise tracked URL, fragment and verified download in isolated browser
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("technical/provider-sandbox/check-isolated-access-browser.mjs")
+          s=p.read_text()
+          def change(a,b):
+              global s
+              assert s.count(a)==1,a
+              s=s.replace(a,b)
+          change("bfit-connected-qa.trainwithbfit.workers.dev","bfit-connected-qa.netlify.app")
+          change("assert(!url.search&&!url.hash);","assert(!url.hash&&(!url.search||url.pathname==='/bfit/app/install/download.html'));")
+          change('  await p.goto(base+"install/download.html");\x60);','''  await p.goto(base+"install/download.html?utm_source=test#start");
+            await p.waitForURL(base+"install/download.html");
+            await p.locator("#download").waitFor();
+            assert.equal(new URL(p.url()).search,"");
+            assert.equal(new URL(p.url()).hash,"");
+            console.log("BFIT_MANAGER_TRACKED_URL_PASS");
+            \x60);''')
+          p.with_name(".netlify-manager-browser-fixture.mjs").write_text(s)
+          PY
+          node technical/provider-sandbox/.netlify-manager-browser-fixture.mjs "$RUNNER_TEMP/next/project"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-netlify-manager-url-review
+          path: |
+            ${{ runner.temp }}/next/PRIVATE-ONLY-netlify-project.zip
+            ${{ runner.temp }}/next/manifest.json
+          retention-days: 7
