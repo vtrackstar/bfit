@@ -107,6 +107,38 @@ jobs:
       - run: python technical/provider-sandbox/package-connected-host-review.py "$RUNNER_TEMP/connected-handoff" "$RUNNER_TEMP/connected-host-review"
       - run: node technical/provider-sandbox/check-restricted-connected-runtime.fixture.mjs
       - run: python technical/provider-sandbox/package-restricted-connected-runtime.py "$RUNNER_TEMP/server-review-handoff" "$RUNNER_TEMP/restricted-runtime-handoff"
+      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb
+        with:
+          deno-version: v2.5.6
+      - name: Check exact private Deno entrypoint under frozen dependency lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/restricted-runtime-check"
+          python -m zipfile -e "$RUNNER_TEMP/restricted-runtime-handoff/PRIVATE-ONLY-restricted-runtime-source.zip" "$RUNNER_TEMP/restricted-runtime-check"
+          cd "$RUNNER_TEMP/restricted-runtime-check"
+          export DENO_DIR="$RUNNER_TEMP/restricted-runtime-deno-cache"
+          deno cache --lock=deno.lock --frozen index.ts
+          deno check --cached-only --lock=deno.lock --frozen index.ts
+          echo BFIT_RESTRICTED_DENO_ENTRY_CHECK_PASS
+          # Loopback only, no provider connections and no trial environment.
+          unset BFIT_RESTRICTED_TRIAL_ENABLED BFIT_RESTRICTED_TRIAL_DISPOSABLE
+          deno run --cached-only --no-prompt --lock=deno.lock --frozen --allow-net=0.0.0.0:8000 --allow-env=BFIT_RESTRICTED_TRIAL_ENABLED,BFIT_RESTRICTED_TRIAL_DISPOSABLE index.ts > "$RUNNER_TEMP/restricted-runtime-local.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -sS --max-time 1 -D "$RUNNER_TEMP/restricted-runtime-headers" -o "$RUNNER_TEMP/restricted-runtime-body" -w '%{http_code}' -X POST http://127.0.0.1:8000/ > "$RUNNER_TEMP/restricted-runtime-status" 2>/dev/null; then break; fi
+            kill -0 "$pid" 2>/dev/null || { cat "$RUNNER_TEMP/restricted-runtime-local.log"; exit 1; }
+            sleep 0.2
+          done
+          test "$(cat "$RUNNER_TEMP/restricted-runtime-status")" = 503
+          grep -qi '^cache-control: private, no-store' "$RUNNER_TEMP/restricted-runtime-headers"
+          python - <<'PY'
+          import json,os,pathlib
+          result=json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"restricted-runtime-body").read_bytes())
+          assert result=={"status":"review-required","releaseAdmission":False}
+          print("BFIT_RESTRICTED_DENO_DEFAULT_OFF_PASS; exact sealed runtime, loopback only, no provider access")
+          PY
       - name: Seal private connected source and proxy inventory
         run: |
           python - <<'PY'
