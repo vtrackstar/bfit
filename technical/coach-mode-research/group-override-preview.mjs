@@ -36,7 +36,7 @@ function groupOverridePreview(input,typedDose){
   const b=base.get(r.id);
   const p=r.prescription===null?null:typedDose(r.prescription);
   if(r.prescription!==null&&!p)return hold("unsupported individual prescription");
-  if(r.mode==="inherit"&&!eq(p,b.prescription)||r.mode==="override"&&(!p||b.state!=="active")||r.mode==="omit"&&p!==null||r.mode==="retained"&&(!p||!r.protection)||r.protection!==null&&!p)return hold("inconsistent individual snapshot");
+  if(r.mode==="inherit"&&!eq(p,b.prescription)||r.mode==="override"&&!p||r.mode==="omit"&&p!==null||r.mode==="retained"&&(!p||!r.protection)||r.protection!==null&&!p)return hold("inconsistent individual snapshot");
   current.set(r.id,{id:r.id,mode:r.mode,prescription:p,protection:r.protection});
  }
  if([...base.keys()].some(k=>!current.has(k))||!slots([...current.values()]))return hold("incomplete or colliding current assignment");
@@ -126,6 +126,9 @@ function groupOverrideTests(typedDose){
  ["slot collision after mixed decisions held",()=>{const x=f();x.next.rows=[patch(a,{order:2}),patch(b,{order:1})];return resolve(x,[choose(b.id,"keep-individual")]).status==="HOLD"}],
  ["actual fields rejected",()=>{const x=f();x.current.rows[0].actual=5;return run(x).status==="HOLD"}],
  ["no authority after review",()=>{const x=resolve(f(),[choose(b.id,"keep-individual")]);return x.authority==="none"&&!x.assignmentAuthorized&&!x.writeAuthorized&&!x.actualHistoryChanged}],
+ ["override survives explicit group deletion and next revision",()=>{const x=f();x.next.rows[1]={id:b.id,state:"deleted",prescription:null};const first=resolve(x,[choose(b.id,"keep-individual")]);const next={...x,base:x.next,next:{...x.next,revision:3},current:first.draft,review:null};return run(next).draft.rows[1].prescription.load.range[0]===80}],
+ ["protected deletion survives next revision",()=>{const x=f();x.next.rows[0]={id:a.id,state:"deleted",prescription:null};x.current.rows[0].protection="completed";const first=resolve(x,[choose(a.id,"keep-individual"),choose(b.id,"keep-individual")]);return run({...x,base:x.next,next:{...x.next,revision:3},current:first.draft,review:null}).draft.rows[0].mode==="retained"}],
+ ["past-only deletion retention survives next revision",()=>{const x=f();x.editableFrom="2027-01-11";x.next.rows[0]={id:a.id,state:"deleted",prescription:null};const first=resolve(x,[choose(a.id,"keep-individual"),choose(b.id,"keep-individual")]);return run({...x,base:x.next,next:{...x.next,revision:3},current:first.draft,review:null}).draft.rows[0].prescription.dose[0]===5}],
  ["input not mutated",()=>{const x=f(),s=JSON.stringify(x);resolve(x,[choose(b.id,"keep-individual")]);return JSON.stringify(x)===s}]
  ];return tests.map(([name,fn])=>{try{return {name,pass:!!fn()}}catch(e){return {name,pass:false,error:String(e)}}});
 }
