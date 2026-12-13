@@ -40,30 +40,34 @@ function variant(manual,strength=false){
 const publication={tenant,program,version:1,occurrence,date,blocks:[{id:'fixture-speed',variants:[variant(false),variant(true)]},{id:'fixture-lift',variants:[variant(false,true),variant(true,true)]}]};
 
 // Separate disposable scenario for UI tests. No production principals or data.
-function openHistoryDemo(path,{resume=false,existing=true}={}){
+function openHistoryDemo(path,{resume=false,existing=true,measurement='sprint'}={}){
+ if(!['sprint','count'].includes(measurement))throw Error('unsupported fixture');
+ const count=measurement==='count',block=count?'fixture-count':'fixture-speed',stream=count?'fixture-field':'fixture-heat',slotId=count?'fixture-count-slot':'fixture-west-trial',scope=count?'total-reps':'timed-zone-only';
+ const countVariant=manual=>({...variant(manual),body:{prescription:{date,session:'fixture-am',order:3,role:'main',exercise:'Pull-up test',kind:'total-reps',sets:null,dose:[5,10],sideBasis:'total',load:null,notes:''},setCount:null,betweenSetsSeconds:null,sidePolicy:null},protocol:{id:'fixture-pullup-count',version:1,method:'manual',metric:'reps',unit:'count'}});
+ const pub=count?{...publication,blocks:[...publication.blocks,{id:block,variants:[countVariant(false),countVariant(true)]}]}:publication;
  const canonical=openPublishedWorkflow(path,deps),live=openLivePracticeStore(path,deps);
  try{
  if(!resume){
-  canonical.seed(tenant,occurrence,context,[roster]);const reg=canonical.register(publication);
+  canonical.seed(tenant,occurrence,context,[roster]);const reg=canonical.register(pub);
   const assignments=canonical.submitAssignment(tenant,occurrence,coach,{publicationDigest:reg.digest,request}).result.accepted;
   const x=assignments.find(v=>v.athlete===a[0]).assignment,y=assignments.find(v=>v.athlete===a[1]).assignment;
-  const west=canonical.admit(tenant,y,a[1],'fixture-speed');
+  const west=canonical.admit(tenant,y,a[1],block);
   const b=canonical.snapshot(tenant,west.attempt,a[1]);const step=b.cursor.step;
-  if(existing)canonical.submit(tenant,west.attempt,a[1],{id:'fixture-original',base:0,kind:'work',events:[{id:'fixture-original-start',step,action:'start',result:null},{id:'fixture-original-finish',step,action:'complete',result:{kind:'sprint',segmentMetres:20,elapsedMilliseconds:2200,measurementScope:'timed-zone-only',runInMetres:null,runOutMetres:null}}]});
+  if(existing)canonical.submit(tenant,west.attempt,a[1],{id:'fixture-original',base:0,kind:'work',events:[{id:'fixture-original-start',step,action:'start',result:null},{id:'fixture-original-finish',step,action:'complete',result:count?{kind:'reps',amount:6,sideBasis:'total',load:null}:{kind:'sprint',segmentMetres:20,elapsedMilliseconds:2200,measurementScope:'timed-zone-only',runInMetres:null,runOutMetres:null}}]});
   const headCtx={tenant,actor:coach,asOf:date,active:true,grants:a.map(athlete=>({athlete,actions:['practice-review','practice-record','attendance'],from,through:null}))};
   const flowCtx={tenant,session:occurrence,actor:coach,role:'head',groups:[],active:true,asOf:date,from,through:null};
   const plan={tenant,session:occurrence,date,mode:'testing',resources:[],groups:[{id:'fixture-runners',label:'Runners',athletes:a,blocks:[{id:'fixture-timing-block',label:'Timing',resource:null}]}],shared:[]};
-  const definition={tenant,id:occurrence,date,athletes:a,streams:[{id:'fixture-heat',kind:'heat',definition:{tenant,session:occurrence,id:'fixture-heat',mode:'shared',unit:'m',checkpoints:[{id:'fixture-finish',distance:20}],trials:[{id:'fixture-east-trial',athlete:a[0],assignment:x,block:'fixture-speed',repetition:1},{id:'fixture-west-trial',athlete:a[1],assignment:y,block:'fixture-speed',repetition:1}]}}]};
-  live.seed(definition,[headCtx],{plan,bindings:[{stream:'fixture-heat',block:'fixture-timing-block'}],contexts:[flowCtx]});
+  const definition={tenant,id:occurrence,date,athletes:a,streams:count?[{id:stream,kind:'field',definition:{tenant,session:occurrence,id:stream,slots:[{id:slotId,athlete:a[1],assignment:y,block,attempt:1,event:'fixture-pullup',kind:'test',metric:'count',unit:'reps',implement:null,drill:'Pull-up test',protocol:'fixture-pullup-count'}]}}]:[{id:'fixture-heat',kind:'heat',definition:{tenant,session:occurrence,id:'fixture-heat',mode:'shared',unit:'m',checkpoints:[{id:'fixture-finish',distance:20}],trials:[{id:'fixture-east-trial',athlete:a[0],assignment:x,block:'fixture-speed',repetition:1},{id:'fixture-west-trial',athlete:a[1],assignment:y,block:'fixture-speed',repetition:1}]}}]};
+  live.seed(definition,[headCtx],{plan,bindings:[{stream,block:'fixture-timing-block'}],contexts:[flowCtx]});
   live.submitPhase(tenant,occurrence,coach,{id:'fixture-start-phase',base:0,group:'fixture-runners',block:'fixture-timing-block',action:'start'});
-  live.submit(tenant,occurrence,coach,{id:'fixture-capture',stream:'fixture-heat',streamBase:0,events:[{id:'fixture-clock-start',kind:'start',epoch:'fixture-clock',tick:0,trial:null},{id:'fixture-clock-finish',kind:'capture',epoch:'fixture-clock',tick:2300,checkpoint:'fixture-finish'},{id:'fixture-clock-attribution',kind:'attribute',capture:'fixture-clock-finish',previous:'fixture-clock-finish',trial:'fixture-west-trial'}]});
+  live.submit(tenant,occurrence,coach,{id:'fixture-capture',stream,streamBase:0,events:count?[{id:'fixture-count-mark',slot:slotId,previous:null,state:'valid',value:8,source:'coach-reported',method:'manual',note:''}]:[{id:'fixture-clock-start',kind:'start',epoch:'fixture-clock',tick:0,trial:null},{id:'fixture-clock-finish',kind:'capture',epoch:'fixture-clock',tick:2300,checkpoint:'fixture-finish'},{id:'fixture-clock-attribution',kind:'attribute',capture:'fixture-clock-finish',previous:'fixture-clock-finish',trial:'fixture-west-trial'}]});
   live.submitPhase(tenant,occurrence,coach,{id:'fixture-end-phase',base:1,group:'fixture-runners',block:'fixture-timing-block',action:'finish'});
   live.sealReview(tenant,occurrence,coach,{id:'fixture-seal',practiceRevision:1,flowRevision:2,acknowledgeUnresolved:true});
  }
- const athlete=a[1],link=live.historyLinkPreview(tenant,occurrence,coach,athlete).links.find(x=>x.slot==='fixture-west-trial');
+ const athlete=a[1],link=live.historyLinkPreview(tenant,occurrence,coach,athlete).links.find(x=>x.slot===slotId);
  const attempt=link.canonical.attempt;
  const snapshot=()=>canonical.snapshot(tenant,attempt,athlete);
- const selection=()=>{const s=snapshot(),step=s.effective[0]?.step??s.cursor.step;const l=live.historyLinkPreview(tenant,occurrence,coach,athlete).links.find(x=>x.slot==='fixture-west-trial');return {stream:l.stream,slot:l.slot,step,attemptRevision:s.revision,protocol:{id:l.canonical.protocol.id,version:l.canonical.protocol.version,method:l.canonical.protocol.method},measurementScope:'timed-zone-only',confirmed:true};};
+ const selection=()=>{const s=snapshot(),step=s.effective[0]?.step??s.cursor.step;const l=live.historyLinkPreview(tenant,occurrence,coach,athlete).links.find(x=>x.slot===slotId);return {stream:l.stream,slot:l.slot,step,attemptRevision:s.revision,protocol:{id:l.canonical.protocol.id,version:l.canonical.protocol.version,method:l.canonical.protocol.method},measurementScope:scope,confirmed:true};};
  return {live,canonical,tenant,session:occurrence,coach,athlete,attempt,selection,snapshot,close(){live.close();canonical.close();}};
  }catch(e){live.close();canonical.close();throw e;}
 }
