@@ -1,6 +1,7 @@
 // Disposable SQLite adapter. Only fixture admin methods; no production API or auth.
 import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
+import {appendAttemptInTransaction} from './semantic-attempt-store.mjs';
 const json=JSON.stringify, digest=x=>createHash('sha256').update(json(x)).digest('hex');
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const hold=()=>{throw Error('request held');};
@@ -15,7 +16,10 @@ function openLivePracticeStore(path,deps){
  CREATE TABLE IF NOT EXISTS team_request(tenant TEXT, session TEXT, seq INTEGER, id TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,session,seq), UNIQUE(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS team_review_edit(tenant TEXT, session TEXT, id TEXT, actor TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
  CREATE TABLE IF NOT EXISTS team_review(tenant TEXT, session TEXT, id TEXT NOT NULL, actor TEXT NOT NULL, body TEXT NOT NULL, snapshot TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,session), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
- CREATE TABLE IF NOT EXISTS team_export_grant(tenant TEXT, session TEXT, actor TEXT, context TEXT NOT NULL, PRIMARY KEY(tenant,session,actor), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));`);
+ CREATE TABLE IF NOT EXISTS team_export_grant(tenant TEXT, session TEXT, actor TEXT, context TEXT NOT NULL, PRIMARY KEY(tenant,session,actor), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
+ CREATE TABLE IF NOT EXISTS history_consent(tenant TEXT, session TEXT, athlete TEXT, active INTEGER NOT NULL, PRIMARY KEY(tenant,session,athlete), FOREIGN KEY(tenant,session) REFERENCES team_definition(tenant,session));
+ CREATE TABLE IF NOT EXISTS history_offer(tenant TEXT, session TEXT, id TEXT, athlete TEXT NOT NULL, coach TEXT NOT NULL, body TEXT NOT NULL, snapshot TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(tenant,session,id), FOREIGN KEY(tenant,session) REFERENCES team_review(tenant,session));
+ CREATE TABLE IF NOT EXISTS history_decision(tenant TEXT, session TEXT, offer TEXT, athlete TEXT NOT NULL, stream TEXT NOT NULL, slot TEXT NOT NULL, attempt TEXT NOT NULL, step TEXT NOT NULL, body TEXT NOT NULL, receipt TEXT NOT NULL, PRIMARY KEY(tenant,session,offer), UNIQUE(tenant,session,stream,slot), UNIQUE(tenant,attempt,step), FOREIGN KEY(tenant,session,offer) REFERENCES history_offer(tenant,session,id));`);
  function tx(fn){db.exec('BEGIN IMMEDIATE');try{const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}
  function review(session,revision,accepted,request,context){
   const r=deps.livePracticeSession({session,revision,accepted,request},context,deps);
@@ -195,15 +199,98 @@ function openLivePracticeStore(path,deps){
    return {athlete,session,practiceRevision:snapshot.practiceRevision,links,historyPublished:false,writeAuthorized:false};
   });
  }
- function historyReconcilePreview(tenant,session,actor,athlete,selection){
+ // Recompute inside the same transaction for coach proposals and athlete decisions.
+ function reconcileState(tenant,session,actor,athlete,selection){
+  reviewState(tenant,session,actor);
+  const {snapshot}=sealedSnapshot(tenant,session,actor),a=snapshot.draft.athletes.find(x=>x.athlete===athlete);
+  if(!a||!selection||typeof deps.inspectCanonicalActuals!=="function"||typeof deps.reconcilePracticeRecord!=="function")hold();
+  const record=a.records.find(r=>r.stream===selection.stream&&r.id===selection.slot);if(!record)hold();
+  const b=deps.inspectCanonicalActuals(db,tenant,record.assignment,athlete,record.block,deps);
+  if(b.publication.occurrence!==session||b.publication.date!==snapshot.draft.date)hold();
+  return {record,b,result:deps.reconcilePracticeRecord(record,b,selection),practiceRevision:snapshot.practiceRevision};
+ }
+ function historyReconcilePreview(tenant,session,actor,athlete,selection){return tx(()=>reconcileState(tenant,session,actor,athlete,selection).result);}
+ // Fixture administration only. This is not production authentication or consent collection.
+ function setHistoryConsent(tenant,session,athlete,active){
+  if(![tenant,session,athlete].every(id)||typeof active!=="boolean")hold();
+  tx(()=>{const s=db.prepare('SELECT active,definition,fingerprint FROM live_session WHERE tenant=? AND id=?').get(tenant,session);
+   if(!s||s.active!==1||!loadTeam(tenant,session))hold();const d=JSON.parse(s.definition);if(digest(d)!==s.fingerprint||!d.athletes.includes(athlete))hold();
+   db.prepare('INSERT INTO history_consent VALUES(?,?,?,?) ON CONFLICT(tenant,session,athlete) DO UPDATE SET active=excluded.active').run(tenant,session,athlete,active?1:0);
+  });
+ }
+ function consent(tenant,session,athlete){
+  if(![tenant,session,athlete].every(id)||db.prepare('SELECT active FROM history_consent WHERE tenant=? AND session=? AND athlete=?').get(tenant,session,athlete)?.active!==1)hold();
+ }
+ function consumed(tenant,session,selection,result){
+  return db.prepare('SELECT offer FROM history_decision WHERE tenant=? AND (session=? AND stream=? AND slot=? OR attempt=? AND step=?)').get(tenant,session,selection.stream,selection.slot,result.attempt,result.step);
+ }
+ function historyOffer(tenant,session,actor,athlete,offer){
+  if(!offer||Object.keys(offer).length!==2||!Object.hasOwn(offer,'selection')||!id(offer.id)||Buffer.byteLength(json(offer))>8192)hold();
   return tx(()=>{
-   reviewState(tenant,session,actor);
-   const {snapshot}=sealedSnapshot(tenant,session,actor),a=snapshot.draft.athletes.find(x=>x.athlete===athlete);
-   if(!a||!selection||typeof deps.inspectCanonicalActuals!=="function"||typeof deps.reconcilePracticeRecord!=="function")hold();
-   const record=a.records.find(r=>r.stream===selection.stream&&r.id===selection.slot);if(!record)hold();
-   const b=deps.inspectCanonicalActuals(db,tenant,record.assignment,athlete,record.block,deps);
-   if(b.publication.occurrence!==session||b.publication.date!==snapshot.draft.date)hold();
-   return deps.reconcilePracticeRecord(record,b,selection);
+   consent(tenant,session,athlete);
+   const {result,practiceRevision}=reconcileState(tenant,session,actor,athlete,offer.selection);
+   if(!["candidate","matching-actual","conflicting-actual"].includes(result.state))hold();
+   const snap={practiceRevision,result},prior=db.prepare('SELECT * FROM history_offer WHERE tenant=? AND session=? AND id=?').get(tenant,session,offer.id);
+   if(prior){if(prior.coach!==actor||prior.athlete!==athlete||prior.body!==json(offer)||prior.snapshot!==json(snap)||prior.fingerprint!==digest(snap))hold();return {id:offer.id,retry:true,...snap};}
+   if(consumed(tenant,session,offer.selection,result))hold();
+   if(db.prepare('SELECT count(*) AS n FROM history_offer WHERE tenant=? AND session=?').get(tenant,session).n>=2000)hold();
+   db.prepare('INSERT INTO history_offer VALUES(?,?,?,?,?,?,?,?)').run(tenant,session,offer.id,athlete,actor,json(offer),json(snap),digest(snap));
+   return {id:offer.id,retry:false,...snap};
+  });
+ }
+ function loadOffer(tenant,session,principal,offerId){
+  consent(tenant,session,principal);if(!id(offerId))hold();
+  const o=db.prepare('SELECT * FROM history_offer WHERE tenant=? AND session=? AND id=? AND athlete=?').get(tenant,session,offerId,principal);
+  if(!o)hold();const offer=JSON.parse(o.body),snap=JSON.parse(o.snapshot);
+  if(offer.id!==offerId||digest(snap)!==o.fingerprint)hold();
+  reviewState(tenant,session,o.coach);
+  const {snapshot}=sealedSnapshot(tenant,session,o.coach),a=snapshot.draft.athletes.find(x=>x.athlete===principal),record=a?.records.find(r=>r.stream===offer.selection.stream&&r.id===offer.selection.slot);
+  if(!record||snapshot.practiceRevision!==snap.practiceRevision)hold();
+  const canonical=deps.inspectCanonicalActuals(db,tenant,record.assignment,principal,record.block,deps);
+  if(canonical.publication.occurrence!==session||canonical.publication.date!==snapshot.draft.date||canonical.attempt!==snap.result.attempt)hold();
+  return {o,offer,snap,record,canonical};
+ }
+ function athleteOffer(tenant,session,principal,offerId){
+  return tx(()=>{const {offer,snap,record,canonical}=loadOffer(tenant,session,principal,offerId);
+   const d=db.prepare('SELECT receipt FROM history_decision WHERE tenant=? AND session=? AND offer=?').get(tenant,session,offerId);
+   if(d)return {id:offerId,decision:JSON.parse(d.receipt),currentAttemptRevision:canonical.attemptRevision};
+   const current=deps.reconcilePracticeRecord(record,canonical,offer.selection);
+   return {id:offerId,practiceRevision:snap.practiceRevision,state:json(current)===json(snap.result)&&!consumed(tenant,session,offer.selection,snap.result)?"ready":"stale",result:snap.result};
+  });
+ }
+ function athleteDecide(tenant,session,principal,decision,fault=null){
+  const keys=['offer','choice','confirm','confirmCompleted'];
+  if(!decision||Object.keys(decision).length!==keys.length||!keys.every(k=>Object.hasOwn(decision,k))||!id(decision.offer)||!["keep-existing","use-coach","decline"].includes(decision.choice)||decision.confirm!==true||typeof decision.confirmCompleted!=="boolean")hold();
+  return tx(()=>{
+   const {offer,snap,record,canonical}=loadOffer(tenant,session,principal,decision.offer);
+   const prior=db.prepare('SELECT * FROM history_decision WHERE tenant=? AND session=? AND offer=?').get(tenant,session,decision.offer);
+   if(prior){if(prior.athlete!==principal||prior.body!==json(decision))hold();return {...JSON.parse(prior.receipt),retry:true};}
+   const r=deps.reconcilePracticeRecord(record,canonical,offer.selection);
+   if(json(r)!==json(snap.result)||!["candidate","matching-actual","conflicting-actual"].includes(r.state)||consumed(tenant,session,offer.selection,r))hold();
+   if(decision.choice==="keep-existing"&&r.state==="candidate"||decision.choice==="use-coach"&&r.state==="matching-actual"||decision.confirmCompleted!==(r.state==="candidate"&&decision.choice==="use-coach"))hold();
+   let revision=canonical.attemptRevision,wrote=false;
+   if(decision.choice==="use-coach"){
+    const prefix="fixture-admission-"+digest([tenant,session,decision.offer]).slice(0,40);
+    let request;
+    if(r.state==="conflicting-actual")request={id:prefix,base:revision,kind:"correction",events:[{id:prefix+"-correct",step:r.step,previous:r.existing.head,reason:"measurement-review",result:r.proposed}]};
+    else if(r.state==="candidate"){
+     if(canonical.cursor.step!==r.step||!["ready","started"].includes(canonical.cursor.state))hold();
+     const events=canonical.cursor.state==="ready"?[{id:prefix+"-start",step:r.step,action:"start",result:null}]:[];
+     events.push({id:prefix+"-complete",step:r.step,action:"complete",result:r.proposed});
+     request={id:prefix,base:revision,kind:"work",events};
+    }else hold();
+    const scopedDeps={...deps,authorizeAttempt(conn,key,actor,pinned){
+     const now=deps.inspectCanonicalActuals(conn,tenant,record.assignment,actor,record.block,deps);
+     return actor===principal&&key===r.attempt&&now.attempt===key&&now.attemptRevision===revision&&pinned.acceptedManifest.scope.subject===principal;
+    }};
+    const receipt=appendAttemptInTransaction(db,r.attempt,principal,request,scopedDeps);
+    if(receipt.retry||receipt.revision!==revision+1)hold();revision=receipt.revision;wrote=true;
+   }
+   if(fault==="rollback-after-actual")hold();
+   const receipt={offer:decision.offer,choice:decision.choice,attempt:r.attempt,step:r.step,acceptedRevision:revision,canonicalWrite:wrote,source:r.provenance,historyPublished:false};
+   db.prepare('INSERT INTO history_decision VALUES(?,?,?,?,?,?,?,?,?,?)').run(tenant,session,decision.offer,principal,offer.selection.stream,offer.selection.slot,r.attempt,r.step,json(decision),json(receipt));
+   if(fault==="rollback-after-receipt")hold();
+   return {...receipt,retry:false};
   });
  }
  function reviewedReport(tenant,session,actor,selection){
@@ -272,6 +359,6 @@ function openLivePracticeStore(path,deps){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,submit,submitRecordAndNext,snapshot,stationSnapshot,submitPhase,teamOverview,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOffer,athleteDecide,setExportGrant,reviewedReport,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};
