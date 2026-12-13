@@ -204,14 +204,22 @@ function offerPull(source,ticket,program){
    const decide=program?storage=>{storage.setItem(key,expected);return {ok:true};}:decision({owner,expectedBundleRevision:current.revision,command});
    await stable();
    cancelButton.hidden=true;
+   const receiptId=crypto.randomUUID(),action=program?"workout:session":"nutrition:diary";
    const result=await mutateFixture(indexedDB,{expectedRevision:source.revision,allowStaleSafety:false,
-    receipt:{id:crypto.randomUUID(),action:program?"workout:session":"nutrition:diary"},
+    receipt:{id:receiptId,action},
     decide(storage){
      if(!active()||storage.getItem(key)!==raw)return {ok:false,quarantine:false,error:"Check records again"};
      return decide(storage);
     }});
    const after=await inspectFixture(indexedDB);
-   if(!result?.ok||after.status!=="ready"||new Map(after.snapshot.rows).get(key)!==expected)throw Error();
+   if(!result?.ok||after.status!=="ready"||after.snapshot.revision!==source.revision+1)throw Error();
+   const previous=new Map(JSON.parse(source.raw).rows),actual=new Map(after.snapshot.rows);
+   const receiptKey="bfit-fixture-receipt:"+receiptId;
+   // Success requires the exact committed native transaction, not just a
+   // matching target blob. Preserve every unrelated row and the old receipts.
+   if(actual.get(key)!==expected||actual.size!==previous.size+1||
+      previous.has(receiptKey)||actual.get(receiptKey)!==JSON.stringify({id:receiptId,action,revision:source.revision+1})||
+      [...previous].some(([k,v])=>k!==key&&actual.get(k)!==v))throw Error();
    if(active()){clear();message.textContent=program?"Session added to this device. Earlier sessions are unchanged.":"Food entry added to this device. Your earlier entries are unchanged.";}
   }catch{
    if(active()){clear();message.textContent=program?"No matching session could be verified. Compare both workout histories before saving.":"No matching update could be verified. Check both diaries before making another change.";}
