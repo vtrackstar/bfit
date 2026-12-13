@@ -1291,7 +1291,7 @@ def connected(db):
             db.execute(sql.SQL("ALTER ROLE {} NOLOGIN PASSWORD NULL").format(sql.Identifier(name)))
         assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
 
-def qualify_connected_initial_readback(db,p,initial,sid):
+def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
     """Link the verified fictional payload through the isolated authenticated runtime."""
     import secrets,shutil,subprocess
     from psycopg import sql
@@ -1300,7 +1300,11 @@ def qualify_connected_initial_readback(db,p,initial,sid):
     assert os.environ.get("BFIT_DIRECT_EDGE_SERVICE_RUNTIME")=="deno"
     assert one(db,"SELECT current_database()='bfit_synthetic' AND session_user='bfit_fixture' AS result")
     account=p["account"]
-    assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
+    if follow:
+        assert one(db,"SELECT revision=2 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(follow["baseDigest"],account))
+        assert sha(follow["priorRaw"])==follow["baseDigest"] and sha(follow["nextRaw"])==follow["nextDigest"]
+    else:
+        assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
     assert sha(p["reviewSource"])==p["sourceDigest"]
     names={"writer":"bfit_lane_fixture_writer","control":"bfit_lane_fixture_control","receipt":"bfit_lane_fixture_receipt","history":"bfit_lane_fixture_history","state":"bfit_customer_state_login"}
     passwords={lane:secrets.token_hex(32) for lane in names}
@@ -1308,8 +1312,9 @@ def qualify_connected_initial_readback(db,p,initial,sid):
     # The standalone concurrent-diary job already fetched the sealed guest
     # package. Assemble the exact existing private overlay, not a fake page.
     package=temp/"bfit-private-connected"
-    result=subprocess.run([sys.executable,str(ROOT.parent/"ux-launch-audit/package_reviewed_presentation.py"),str(package),"--connected"],capture_output=True,timeout=60,cwd=ROOT.parent.parent)
-    assert result.returncode==0 and b"BFIT_PRIVATE_CONNECTED_ACCOUNT_PACKAGE_PASS " in result.stdout
+    if not follow:
+        result=subprocess.run([sys.executable,str(ROOT.parent/"ux-launch-audit/package_reviewed_presentation.py"),str(package),"--connected"],capture_output=True,timeout=60,cwd=ROOT.parent.parent)
+        assert result.returncode==0 and b"BFIT_PRIVATE_CONNECTED_ACCOUNT_PACKAGE_PASS " in result.stdout
     assert (package/"private-overlay/bfit/app/app/account.html").is_file()
     script=temp/"bfit-native-service-source/technical/provider-sandbox/check-deno-edge-service.fixture.mjs"
     env={k:os.environ[k] for k in ("CI","RUNNER_TEMP","DENO_DIR","BFIT_CUSTOMER_SUBSET_SQL","BFIT_SERVER_NATIVE_REVIEW","BFIT_CUSTOMER_SUBSET_SOURCE")}
@@ -1323,10 +1328,12 @@ def qualify_connected_initial_readback(db,p,initial,sid):
     env.update(BFIT_BROWSER_RECEIPT_LIVE_FIXTURE="1",BFIT_BROWSER_NODE=node,
                BFIT_BROWSER_HOME=os.environ["HOME"],BFIT_BROWSER_SCRIPT=str(ROOT/"check-customer-browser-live-recovery.fixture.mjs"))
     packet=dict(populated=True,mixedInitialOnly=True,account=account,reviewedRows=p["raw"],reviewBinding=p["reviewBinding"],reviewSource=p["reviewSource"],initialIntent=dict(operation="mixed-initial-receipt",account=account,request=initial,sourceDigest=p["sourceDigest"],nextDigest=p["digest"]))
+    if follow:
+        packet.update(follow=follow,diaryIntent=dict(operation="mixed-diary-receipt",account=account,request=str(uuid4()),baseRevision=2,baseDigest=follow["baseDigest"],sourceDigest=follow["sourceDigest"],nextDigest=follow["nextDigest"]))
     try:
         with db.transaction():
             for k,name in names.items():
-                db.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(sql.Identifier(name),sql.Literal(passwords[k])))
+                db.execute(sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(sql.Identifier(name),sql.Literal(passwords[k])))
         result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=220,env=env,cwd=script.parent)
         if result.returncode:
             import re
@@ -1334,6 +1341,12 @@ def qualify_connected_initial_readback(db,p,initial,sid):
             raise AssertionError(("Mixed initial Deno",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-4])",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved)",result.stderr)))
         assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout
         assert b"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;" in result.stdout
+        if follow:
+            assert b"BFIT_AUTHENTICATED_MIXED_DIARY_PASS;" in result.stdout
+            assert one(db,"SELECT revision=3 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(follow["nextDigest"],account))
+            assert one(db,"SELECT count(*)=2 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
+            print("BFIT_AUTHENTICATED_MIXED_DIARY_PASS; explicit account navigation, single new entry at revision three, lost response, restricted receipt and independent history, no replay")
+            return
         assert b"BFIT_AUTHENTICATED_MIXED_LINK_PASS;" in result.stdout
         assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.initial_receipt WHERE account_id=%s",(account,))
         assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.anchor WHERE account_id=%s",(account,))
@@ -1429,6 +1442,9 @@ def concurrent_diary(db):
         assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))
         print("BFIT_CONCURRENT_DIARY_SESSION_FENCE_PASS; revoked synthetic session denied receipt, history, write; remaining session and exact head preserved")
         print("BFIT_CONCURRENT_NATIVE_DIARY_SQL_PASS; two synthetic sessions, independent PostgreSQL connections, one winning write, stale receipt denied, exact independent history; disposable CI only")
+        follow=(p["increment"] if winner==0 else p["peerDiary"])["follow"]
+        assert follow["baseDigest"]==expected
+        qualify_connected_initial_readback(db,p,initial,sessions[winner],follow)
     finally:
         db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
         assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")

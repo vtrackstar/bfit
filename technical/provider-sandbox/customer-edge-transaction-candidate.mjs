@@ -3,7 +3,7 @@
 // query(fixedSql,params)->rows and close(). No pool reuse, caller SQL or DSN.
 // No customer route, secrets or provider-side activation in this module.
 import {canonical,strict,sha,replay} from "./customer-edge-native-replay.mjs";
-import {bindMixedInitialReceipt,reviewMixedInitialReadback} from "./customer-mixed-history-review.mjs";
+import {bindMixedInitialReceipt,reviewMixedInitialReadback,reviewRecurringMixedReadback,canonicalMixed} from "./customer-mixed-history-review.mjs";
 const HOLD=()=>({status:"review-required",releaseAdmission:false});
 const roles=Object.freeze({control:"bfit_customer_control_gateway",receipt:"bfit_customer_receipt_gateway",history:"bfit_customer_history_gateway",writer:"bfit_customer_native_write_gateway",deletion:"bfit_reviewed_deletion_gateway",deletionJob:"bfit_deletion_job_gateway",deletionWorker:"bfit_deletion_worker_gateway"});
 const F=["sub","session_id","iss","aud","role","is_anonymous","iat","exp"];
@@ -109,6 +109,45 @@ async function mixedLink(command,reviewExact){
   return result;
  }};
 }
+function diaryIntent(c){
+ const i=c.intent;
+ need(claimsOk(c.claims)&&exact(i,["operation","account","request","baseRevision","baseDigest","sourceDigest","nextDigest"])&&
+  i.operation==="mixed-diary-receipt"&&uid(i.account)&&i.account!==c.claims.sub&&uid(i.request)&&uint(i.baseRevision)&&
+  i.baseRevision>=1&&i.baseRevision<=1024&&digest(i.baseDigest)&&digest(i.sourceDigest)&&digest(i.nextDigest)&&i.baseDigest!==i.nextDigest);
+ return i;
+}
+function diaryReceipt(c){
+ const i=diaryIntent(c);
+ return {sql:"SELECT bfit_account.customer_mixed_diary_receipt($1::uuid,$2::uuid,$3,$4,$5,$6) AS result",
+  args:[i.account,i.request,i.baseRevision,i.baseDigest,i.nextDigest,i.sourceDigest],
+  ok:v=>exact(v,["status","revision","digest","releaseAdmission"])&&v.status==="receipt-verified"&&
+   v.revision===i.baseRevision+1&&v.digest===i.nextDigest&&v.releaseAdmission===false};
+}
+function diaryHistory(c){
+ const i=diaryIntent(c);
+ return {async read(one){
+  const result=async(sql,args)=>(await one(sql,args)).result;
+  return reviewRecurringMixedReadback({subject:c.claims.sub,account:i.account,initial:c.initial,
+   expectedHead:{revision:i.baseRevision+1,generation:0,digest:i.nextDigest},
+   readHead:a=>result("SELECT bfit_account.customer_mixed_recurring_history_head($1::uuid) AS result",[a]),
+   readSnapshot:(a,r,d)=>result("SELECT bfit_account.customer_mixed_recurring_history_snapshot($1::uuid,$2,$3) AS result",[a,r,d])});
+ }};
+}
+async function diaryAppend(c,verify){
+ const i=diaryIntent(c),r=c.review,bound=JSON.stringify(c);
+ need(typeof verify==="function"&&verify(bound)===true&&r.explicitTraining===true&&r.explicitNutrition===true&&
+  [r.identityRevision,r.consentRevision,r.epoch].every(uint)&&
+  canonicalMixed(JSON.parse(r.priorRaw),c.claims.sub)===r.priorRaw&&canonicalMixed(JSON.parse(r.nextRaw),c.claims.sub)===r.nextRaw&&
+  await sha(r.priorRaw)===i.baseDigest&&await sha(r.nextRaw)===i.nextDigest);
+ return {async read(one){
+  need(verify(bound)===true);
+  const {result}=await one("SELECT bfit_account.customer_append_reviewed_mixed_diary($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) AS result",
+   [i.account,i.request,r.identityRevision,r.consentRevision,r.epoch,i.baseRevision,i.baseDigest,r.priorRaw,r.nextRaw,i.sourceDigest,i.nextDigest,true,true]);
+  need(verify(bound)===true&&exact(result,["status","revision","digest","releaseAdmission"])&&result.status==="committed"&&
+   result.revision===i.baseRevision+1&&result.digest===i.nextDigest&&result.releaseAdmission===false);
+  return result;
+ }};
+}
 function history(c){
  need(exact(c,["claims","account"])&&claimsOk(c.claims)&&uid(c.account));
  return {async read(one){
@@ -169,7 +208,7 @@ async function deletionWorkerRecord(c,verifyExact){
  need(typeof verifyExact==="function"&&await verifyExact(JSON.stringify(binding))===true);
  return {sql:"SELECT bfit_account.customer_record_verified_revocation($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8) AS result",args:[c.jobId,c.account,c.subject,c.identityRevision,c.consentRevision,c.epoch,c.reviewDigest,true],ok:v=>typeof v==="boolean"};
 }
-export function createCustomerEdgeTransactions({enabled=false,connectLane,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
+export function createCustomerEdgeTransactions({enabled=false,connectLane,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
  if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
@@ -205,5 +244,9 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,partit
    if(db){if(begun&&!committed)try{await db.query("ROLLBACK",[]);}catch{}try{await db.close();}catch{}}
   }
  }
- return Object.freeze({control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt),history:c=>run("history",c,history),mixedInitialReceipt:c=>mixedInitialReadEnabled===true?run("receipt",c,mixedInitialReceipt):Promise.resolve(HOLD()),mixedInitialHistory:c=>mixedInitialReadEnabled===true?run("history",c,mixedInitialHistory):Promise.resolve(HOLD()),mixedLink:(c,verify)=>mixedLinkEnabled===true?run("writer",c,v=>mixedLink(v,verify)):Promise.resolve(HOLD()),writer:(c,reviewExact)=>run("writer",c,v=>writer(v,reviewExact)),partitionExportContext:c=>partitionExportEnabled===true?run("history",c,partitionExportContext):Promise.resolve(HOLD()),partitionExportRead:c=>partitionExportEnabled===true?run("history",c,partitionExportRead):Promise.resolve(HOLD()),reviewedDeletion:(c,reviewExact)=>reviewedDeletionEnabled===true?run("deletion",c,v=>reviewedDeletion(v,reviewExact)):Promise.resolve(HOLD()),reviewedDeletionJob:(c,reviewExact)=>deletionJobEnabled===true?run("deletionJob",c,v=>reviewedDeletionJob(v,reviewExact)):Promise.resolve(HOLD()),deletionWorkerRead:c=>deletionWorkerEnabled===true?run("deletionWorker",c,deletionWorkerRead):Promise.resolve(HOLD()),deletionWorkerRecord:(c,verifyExact)=>deletionWorkerEnabled===true?run("deletionWorker",c,v=>deletionWorkerRecord(v,verifyExact)):Promise.resolve(HOLD())});
+ return Object.freeze({
+  diaryReceipt:c=>diaryRead===true?run("receipt",c,diaryReceipt):Promise.resolve(HOLD()),
+  diaryHistory:c=>diaryRead===true?run("history",c,diaryHistory):Promise.resolve(HOLD()),
+  diaryAppend:(c,v)=>diaryWrite===true&&diaryRead===true?run("writer",c,x=>diaryAppend(x,v)):Promise.resolve(HOLD()),
+  control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt),history:c=>run("history",c,history),mixedInitialReceipt:c=>mixedInitialReadEnabled===true?run("receipt",c,mixedInitialReceipt):Promise.resolve(HOLD()),mixedInitialHistory:c=>mixedInitialReadEnabled===true?run("history",c,mixedInitialHistory):Promise.resolve(HOLD()),mixedLink:(c,verify)=>mixedLinkEnabled===true?run("writer",c,v=>mixedLink(v,verify)):Promise.resolve(HOLD()),writer:(c,reviewExact)=>run("writer",c,v=>writer(v,reviewExact)),partitionExportContext:c=>partitionExportEnabled===true?run("history",c,partitionExportContext):Promise.resolve(HOLD()),partitionExportRead:c=>partitionExportEnabled===true?run("history",c,partitionExportRead):Promise.resolve(HOLD()),reviewedDeletion:(c,reviewExact)=>reviewedDeletionEnabled===true?run("deletion",c,v=>reviewedDeletion(v,reviewExact)):Promise.resolve(HOLD()),reviewedDeletionJob:(c,reviewExact)=>deletionJobEnabled===true?run("deletionJob",c,v=>reviewedDeletionJob(v,reviewExact)):Promise.resolve(HOLD()),deletionWorkerRead:c=>deletionWorkerEnabled===true?run("deletionWorker",c,deletionWorkerRead):Promise.resolve(HOLD()),deletionWorkerRecord:(c,verifyExact)=>deletionWorkerEnabled===true?run("deletionWorker",c,v=>deletionWorkerRecord(v,verifyExact)):Promise.resolve(HOLD())});
 }

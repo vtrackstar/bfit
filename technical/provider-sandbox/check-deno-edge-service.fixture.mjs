@@ -248,18 +248,33 @@ const runBrowser=async packet=>{
 // dual-consent review. The browser never supplies destination rows.
 if(packet.mixedInitialOnly===true){
  assert(populated&&browserLive&&bridge);
- const i=packet.initialIntent,b=packet.reviewBinding;
- assert.equal(i.account,account);assert.equal(i.operation,"mixed-initial-receipt");
- assert.equal(await sha(packet.reviewedRows),i.nextDigest);
- assert.equal(await sha(packet.reviewSource),i.sourceDigest);
+ const follow=packet.follow,recurring=!!follow;
+ const i=recurring?packet.diaryIntent:packet.initialIntent,b=packet.reviewBinding;
+ const revision=recurring?i.baseRevision+1:1;
+ const headOperation=recurring?"current-mixed-diary-head":"current-mixed-initial-head";
+ const headStatus=recurring?"mixed-diary-head-verified":"mixed-initial-head-verified";
+ assert.equal(i.account,account);assert.equal(i.operation,recurring?"mixed-diary-receipt":"mixed-initial-receipt");
+ assert.equal(await sha(packet.reviewedRows),packet.initialIntent.nextDigest);
+ assert.equal(await sha(packet.reviewSource),packet.initialIntent.sourceDigest);
+ if(recurring){
+  assert.equal(await sha(follow.priorRaw),i.baseDigest);
+  assert.equal(await sha(follow.nextRaw),i.nextDigest);
+  assert.equal(follow.status,"mixed-diary-addition-reviewed");
+ }
  const review={account,request:i.request,identityRevision:b.controlRevision,consentRevision:b.consentGeneration,
-  epoch:b.sessionEpoch,sourceRevision:b.sourceRevision,sourceDigest:i.sourceDigest,nextDigest:i.nextDigest};
- const payload={operation:"mixed-initial-link",...review,explicitTraining:true,explicitNutrition:true};
- const lookup={operation:"review-mixed-initial",account,sourceRevision:b.sourceRevision,sourceDigest:i.sourceDigest,explicitTraining:true,explicitNutrition:true};
+  epoch:b.sessionEpoch,sourceRevision:recurring?follow.sourceRevision:b.sourceRevision,sourceDigest:i.sourceDigest,nextDigest:i.nextDigest,
+  ...recurring?{baseRevision:i.baseRevision,baseDigest:i.baseDigest}:{}};
+ const payload={operation:recurring?"mixed-diary-add":"mixed-initial-link",...review,explicitTraining:true,explicitNutrition:true};
+ const lookup={operation:recurring?"review-mixed-diary":"review-mixed-initial",account,sourceRevision:review.sourceRevision,sourceDigest:i.sourceDigest,explicitTraining:true,explicitNutrition:true};
  const issue={operation:"confirm-training",payload};
- const options={...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true};
+ const options={...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true,allowMixedDiary:recurring,
+  readMixedOrigin:async r=>r.subject===claims.sub&&r.session===claims.session_id&&r.account===account?packet.initialIntent:null};
  const mixedRuntime=createCustomerRuntime(options);
- const writer=createCustomerRuntime({...options,allowTrainingWrites:true,allowTrainingConfirmation:true,allowMixedLink:true,
+ const writer=createCustomerRuntime({...options,allowTrainingWrites:true,allowTrainingConfirmation:true,allowMixedLink:!recurring,
+  reviewMixedDiary:async({subject,session,request})=>{
+   if(!recurring||subject!==claims.sub||session!==claims.session_id||![payload,lookup].some(v=>JSON.stringify(request)===JSON.stringify(v)))return null;
+   return {...follow,subject,account,request:i.request,baseRevision:i.baseRevision,identityRevision:b.controlRevision,consentRevision:b.consentGeneration,epoch:b.sessionEpoch};
+  },
   reviewMixedLink:async({subject,session,request})=>{
    if(subject!==claims.sub||session!==claims.session_id||![payload,lookup].some(v=>JSON.stringify(request)===JSON.stringify(v)))return null;
    return {status:"mixed-link-evidence-reviewed",request:i.request,binding:b,reviewedRows:packet.reviewedRows,nextDigest:i.nextDigest,releaseAdmission:false};
@@ -270,7 +285,7 @@ if(packet.mixedInitialOnly===true){
   assert.equal(response.headers.get("cache-control"),"private, no-store");
   return [response.status,await response.json()];
  };
- const expected={status:"receipt-verified",operation:i.operation,account,request:i.request,sourceDigest:i.sourceDigest,revision:1,digest:i.nextDigest,releaseAdmission:false};
+ const expected={status:"receipt-verified",operation:i.operation,account,request:i.request,sourceDigest:i.sourceDigest,revision,digest:i.nextDigest,releaseAdmission:false};
  browserPhase=true;
  assert.deepEqual(await read(i),[409,hold]);
  assert.deepEqual(await read(issue),[409,hold]);
@@ -299,22 +314,23 @@ if(packet.mixedInitialOnly===true){
    bridgeExpected=JSON.stringify(committed);
   }else if(step===2){
    assert.equal(reply.status,200);
-   assert.deepEqual(await reply.clone().json(),{status:"committed",revision:1,digest:i.nextDigest,releaseAdmission:false});
+   assert.deepEqual(await reply.clone().json(),{status:"committed",revision,digest:i.nextDigest,releaseAdmission:false});
    bridgeExpected=JSON.stringify(i);
-  }else if(step===3)bridgeExpected=JSON.stringify({...i,operation:"current-mixed-initial-head"});
+  }else if(step===3)bridgeExpected=JSON.stringify({...i,operation:headOperation});
   return reply;
  };
  try{
-  await runBrowser({phase:"mixed-readback",intent:i,receipt:expected});
+  await runBrowser({phase:"mixed-readback",intent:i,receipt:expected,device:follow?.label??"device"});
   assert.equal(bridgeCalls,5);
   assert.equal((await send(committed)).status,409);
   assert.equal(lanes.filter(l=>l==="writer").length,1);
-  console.log("BFIT_AUTHENTICATED_MIXED_LINK_PASS;");
+  console.log(recurring?"BFIT_AUTHENTICATED_MIXED_DIARY_PASS;":"BFIT_AUTHENTICATED_MIXED_LINK_PASS;");
   const afterWrite=lanes.length;
   assert.deepEqual(await read(i),[200,expected]);
-  assert.deepEqual(await read({...i,operation:"current-mixed-initial-head"}),[200,{...expected,status:"mixed-initial-head-verified",subject:claims.sub}]);
+  assert.deepEqual(await read({...i,operation:headOperation}),[200,{...expected,status:headStatus,subject:claims.sub}]);
   assert.deepEqual(await read({...i,request:crypto.randomUUID()}),[409,hold]);
-  assert.deepEqual(await read({...i,operation:"current-mixed-initial-head",sourceDigest:"0".repeat(64)}),[409,hold]);
+  assert.deepEqual(await read({...i,operation:headOperation,nextDigest:"0".repeat(64)}),[409,hold]);
+  assert.deepEqual(await read({...i,operation:headOperation,sourceDigest:"0".repeat(64)}),[409,hold]);
   assert(lanes.slice(afterWrite).includes("receipt")&&lanes.slice(afterWrite).includes("history")&&!lanes.slice(afterWrite).includes("writer"));
  }finally{
   bridgeExpected=null;bridgeForward=null;bridgeScope=null;

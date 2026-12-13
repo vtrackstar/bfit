@@ -138,7 +138,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const nextFood=subsequent.rows.find(([k])=>k===foodRow[0]);
     const nextBundle=await validateNutrition(...nextFood);nextBundle.owner=sqlSubject;nextBundle.nutrition.owner=sqlSubject;
     const nextRaw=JSON.stringify([...native,[target[0],JSON.stringify(nextBundle)]].sort(([a],[b])=>a<b?-1:a>b?1:0));
-    const {reviewMixedDiaryAddition}=await import("../provider-sandbox/customer-mixed-diary-increment-review.mjs");
+    const {reviewMixedDiaryAddition,reviewMixedWorkoutTransition}=await import("../provider-sandbox/customer-mixed-diary-increment-review.mjs");
     const replayDiary=(before,owner,entry)=>p.evaluate(async ([b,o,e])=>{const m=await import("/bfit/app/nutrition/nutrition-local-adapter.mjs");return m.transition(b,o,b.revision,{type:"diary",action:{type:"add",entry:e}});},[before,owner,entry]);
     const incrementArgs={subject:sqlSubject,priorRaw:raw,nextRaw,baseDigest:digest(raw),nextDigest:digest(nextRaw),validateNutrition,replayDiary};
     const increment=await reviewMixedDiaryAddition(incrementArgs);assert.equal(increment.status,"mixed-diary-addition-reviewed");
@@ -149,6 +149,22 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     }
     assert([...addedRows].every(([k,v])=>new Map(subsequent.rows).get(k)===v));
     const sourceDigest=await mixedGuestSourceDigest(subsequent);
+    // Prepare an exact, separately consented one-entry append on whichever
+    // independent device wins the concurrent revision-two race.
+    const followup=async(page,snapshot,localFood,priorRaw,label)=>{
+     const local=await validateNutrition(...localFood);
+     const entry=local.nutrition.diary.entries.at(-1);
+     const prior=JSON.parse(new Map(JSON.parse(priorRaw)).get(target[0]));
+     const mapped=await replayDiary(prior,sqlSubject,entry);
+     const updated=JSON.stringify([...native,[target[0],JSON.stringify(mapped)]].sort(([a],[b])=>a<b?-1:a>b?1:0));
+     const proof=await reviewMixedDiaryAddition({...incrementArgs,priorRaw,nextRaw:updated,baseDigest:digest(priorRaw),nextDigest:digest(updated)});
+     assert.equal(proof.status,"mixed-diary-addition-reviewed");
+     assert.deepEqual(await getSnapshot(page),snapshot);
+     const profile=(await page.context().storageState({indexedDB:true})).origins.find(o=>o.origin===new URL(page.url()).origin);
+     assert(profile?.indexedDB?.length);
+     writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-"+label+".json",JSON.stringify(profile.indexedDB),{flag:"wx",mode:0o600});
+     return {...proof,sourceRevision:snapshot.revision,sourceDigest:await mixedGuestSourceDigest(snapshot),priorRaw,nextRaw:updated,label};
+    };
 
     assert.deepEqual(await getSnapshot(p),subsequent);
     console.log("BFIT_CURRENT_MIXED_DIARY_REPLAY_PASS; actual second diary entry; sealed replay; no training changes");
@@ -310,6 +326,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
      await peerDiary.locator("#food-unit").selectOption("g");await peerDiary.locator("#food-amount").fill("250");await peerDiary.locator("#save-entry").click();
      await poll(async()=>{const q=await getSnapshot(peer);return JSON.parse(q.rows.find(([k])=>k===peerFood[0])[1]).nutrition.diary.entries.length===2;},"peer additional entry persisted");
      const changedPeer=await getSnapshot(peer);
+     peerDiaryEvidence.follow=await followup(peer,changedPeer,changedPeer.rows.find(([k])=>k===peerFood[0]),peerCombined.raw,"peer");
      assert.notDeepEqual(changedPeer,peerBefore);
      assert.equal((await reviewMixedReconciliation(peerArgs)).status,"review-required");
      assert.deepEqual(await getSnapshot(peer),changedPeer);
@@ -341,8 +358,36 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     assert.equal(progressReview.derived,progressRows.get(progressKey));
     assert.equal(new Map(progressed.rows).get(foodRow[0]),nextFood[1]);
     const workoutUpdate={rows:JSON.parse(progressedProof.nextRaw),sourceDigest:await mixedGuestSourceDigest(progressed),key:progressKey};
+    // Bind the mixed transition to the actual sealed source and replay
+    // before either workout is eligible for downstream SQL qualification.
+    const workoutAuthority=async t=>{
+     if(t.subject!==sqlSubject||t.baseDigest!==digest(t.priorRaw)||t.nextDigest!==digest(t.nextRaw))return false;
+     if(t.operation==="add-family")return t.key===extraProgram.key&&t.priorRaw===additionProof.nextRaw&&t.nextRaw===laterProof.nextRaw&&
+      extraProgram.verify(JSON.parse(new Map(JSON.parse(t.nextRaw)).get(t.key)))===true;
+     return t.operation==="increment"&&t.key===progressKey&&t.priorRaw===laterProof.nextRaw&&t.nextRaw===progressedProof.nextRaw&&
+      progressReview.status==="milestone-transition-reviewed"&&progressReview.derived===new Map(JSON.parse(t.nextRaw)).get(t.key);
+    };
+    const progressedMixed=ordered([...progressRows,[target[0],JSON.stringify(nextBundle)]]);
+    for(const [operation,key,priorRaw,updated] of [["add-family",extraProgram.key,nextRaw,familyRaw],["increment",progressKey,familyRaw,progressedMixed]]){
+     const request={subject:sqlSubject,priorRaw,nextRaw:updated,baseDigest:digest(priorRaw),nextDigest:digest(updated),reviewNativeTransition:workoutAuthority};
+     const reviewed=await reviewMixedWorkoutTransition(request);
+     assert.equal(reviewed.status,"mixed-workout-transition-reviewed");
+     assert.equal(reviewed.operation,operation);assert.equal(reviewed.changedKey,key);
+     assert.equal(reviewed.uploadAuthorized,false);assert.equal(reviewed.applyAuthorized,false);
+     for(const changed of [{reviewNativeTransition:async()=>false},{baseDigest:"0".repeat(64)},{priorRaw:raw,baseDigest:digest(raw)}]){
+      assert.equal((await reviewMixedWorkoutTransition({...request,...changed})).status,"review-required");
+     }
+    }
+    console.log("BFIT_SEALED_MIXED_WORKOUT_PASS; real pistol family and push-up replay, nutrition drift, stale base and refused authority held");
     console.log("BFIT_CURRENT_PARTITION_WORKOUT_UPDATE_REVIEW_PASS; third actual native pushup session; exact replay; unrelated workout and nutrition preserved");
-    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,reviewBinding:confirmed.binding,reviewSource:JSON.stringify({schema:1,revision:mixed.revision,quarantined:false,rows:mixed.rows.slice().sort(([a],[b])=>a<b?-1:a>b?1:0)}),sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:confirmed.nextDigest,increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest},peerDiary:peerDiaryEvidence,family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
+    await go(p,"nutrition/full-session-preview.html");
+    await diary.locator("#mode").selectOption("search");await diary.locator("#query").fill("banana");
+    await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+    await diary.locator("#food-unit").selectOption("g");await diary.locator("#food-amount").fill("175");await diary.locator("#save-entry").click();
+    await poll(async()=>JSON.parse((await getSnapshot(p)).rows.find(([k])=>k===foodRow[0])[1]).nutrition.diary.entries.length===3,"third food entry persisted");
+    const third=await getSnapshot(p);
+    const follow=await followup(p,third,third.rows.find(([k])=>k===foodRow[0]),nextRaw,"primary");
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,reviewBinding:confirmed.binding,reviewSource:JSON.stringify({schema:1,revision:mixed.revision,quarantined:false,rows:mixed.rows.slice().sort(([a],[b])=>a<b?-1:a>b?1:0)}),sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:confirmed.nextDigest,increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest,follow},peerDiary:peerDiaryEvidence,family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
 
    }
 

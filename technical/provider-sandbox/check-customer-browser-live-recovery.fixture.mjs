@@ -15,7 +15,8 @@ const mixed=p.phase==="mixed-readback";
 const guestOrigin="https://bfit-app.trainwithbfit.workers.dev";
 try{
  if(mixed){
-  const indexedDB=JSON.parse(readFileSync(join(process.env.RUNNER_TEMP,"bfit-mixed-device.json"),"utf8"));
+  assert(["device","primary","peer"].includes(p.device));
+  const indexedDB=JSON.parse(readFileSync(join(process.env.RUNNER_TEMP,"bfit-mixed-"+p.device+".json"),"utf8"));
   browser=await chromium.launch({headless:true});
   context=await browser.newContext({serviceWorkers:"block",storageState:{cookies:[],origins:[{origin:guestOrigin,localStorage:[],indexedDB}]}});
  }else context=await chromium.launchPersistentContext(profile,{headless:true,serviceWorkers:"block"});
@@ -74,13 +75,13 @@ try{
    calls.push(path);
    const op=mixed&&!scope?req.postDataJSON().operation:null;
    if(op)operations.push(op);
-   if(op==="current-mixed-initial-head")beforeReadback=await readPending();
+   if(op==="current-mixed-initial-head"||op==="current-mixed-diary-head")beforeReadback=await readPending();
    // The second leg is strictly local. The Deno bridge independently
    // checks the exact bytes and uses only its own synthetic session.
    const reply=await context.request.post(p.origin+path,{headers:{origin:p.origin,...(scope?{}:{"content-type":"application/json"})},
     ...(scope?{}:{data:body}),maxRedirects:0,maxRetries:0,timeout:120000});
    if(path==="/bfit/api/customer-service")delivered=await reply.body();
-   if(op==="mixed-initial-link"){observed=reply.status();return route.abort();}
+   if(op==="mixed-initial-link"||op==="mixed-diary-add"){observed=reply.status();return route.abort();}
    await route.fulfill({response:reply});
   });
   const readGuest=()=>page.evaluate(async()=>{
@@ -101,19 +102,22 @@ try{
   const recoverButton=panel.getByRole("button",{name:"Verify interrupted save",exact:true});
   console.error("browser-stage=account");
   await panel.getByRole("button",{name:"Review device records"}).click();
-  const check=panel.getByRole("button",{name:"Check eligibility for first save"});
-  await panel.getByLabel("Include my workout records").check();
+  const recurring=p.device!=="device";
+  if(recurring)await panel.getByLabel("Only add the latest food entry to an existing account").check();
+  const check=panel.getByRole("button",{name:recurring?"Check food entry":"Check eligibility for first save"});
+  await panel.getByLabel(recurring?"Keep account workouts unchanged":"Include my workout records").check();
   assert(await check.isDisabled());
-  await panel.getByLabel("Include my nutrition records").check();
+  await panel.getByLabel(recurring?"Add only my latest food entry":"Include my nutrition records").check();
   assert.deepEqual(calls,[]);
   await check.click();
-  const save=panel.getByRole("button",{name:"Save workouts and nutrition"});
+  const save=panel.getByRole("button",{name:recurring?"Save food entry":"Save workouts and nutrition"});
   await save.waitFor();
   console.error("browser-stage=rendered");
-  assert.deepEqual(operations,["review-mixed-initial"]);
+  const lookup=recurring?"review-mixed-diary":"review-mixed-initial";
+  assert.deepEqual(operations,[lookup]);
   await save.click();
   await panel.getByRole("status").filter({hasText:"Save unverified."}).waitFor();
-  assert.deepEqual(operations,["review-mixed-initial","confirm-training","mixed-initial-link"]);
+  assert.deepEqual(operations,[lookup,"confirm-training",recurring?"mixed-diary-add":"mixed-initial-link"]);
   assert.equal(observed,200);
   console.error("browser-stage=saved");
   await context.setOffline(true);
@@ -127,7 +131,7 @@ try{
   assert.deepEqual(operations,[]);
   await recoverButton.click();
   await panel.getByText("Your interrupted save matches the current account records. Nothing was sent again.",{exact:true}).waitFor({timeout:60000});
-  assert.deepEqual(operations,["mixed-initial-receipt","current-mixed-initial-head"]);
+  assert.deepEqual(operations,recurring?["mixed-diary-receipt","current-mixed-diary-head"]:["mixed-initial-receipt","current-mixed-initial-head"]);
   assert.deepEqual(beforeReadback,{intent:p.intent,receipt:p.receipt});
   assert.equal(await pending(),null);
   assert.deepEqual(await readGuest(),guestBefore);
