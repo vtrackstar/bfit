@@ -1,7 +1,7 @@
 const practicePrefix=/^\/practice\/fixture-practice-\d{4}-\d{2}-\d{2}(?=\/)/.exec(location.pathname)?.[0]??'';
 const scopedFetch=(url,opts)=>fetch(practicePrefix+url,opts);
 const $=id=>document.getElementById(id);
-let data=null,selected=null,review=null,selection=null,busy=false,pending=null;
+let data=null,selected=null,review=null,selection=null,busy=false,pending=null,stagedStations=[],draftForm=null;
 const add=(p,t,v)=>{const e=document.createElement(t);e.textContent=v;p.append(e);return e;};
 const status=(t,e=false)=>{$('status').textContent=t;$('status').className=e?'error':'';};
 function section(p,title){const s=add(p,'section',''),h=add(s,'h2',title);h.id='s-'+p.children.length;s.setAttribute('aria-labelledby',h.id);return s;}
@@ -11,7 +11,7 @@ function check(p,t){const l=add(p,'label',''),x=document.createElement('input');
 async function get(url){const r=await scopedFetch(url);if(!r.ok)throw Error();return r.json();}
 async function action(url,payload,apply,message){if(busy||pending&&pending.payload!==payload)return;pending={url,payload,apply,message};busy=true;render();status('Saving…');try{const r=await scopedFetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){pending=null;status('Action held. Review the selection and try again.',true);return;}const x=await r.json();await apply(x);pending=null;status(x.retry?'Already saved.':message);}catch{status('Save not confirmed. Retry the same action.',true);}finally{busy=false;render();if(pending)$('retry').focus();}}
 async function load(){busy=true;try{data=await get('/api/templates');status('Up to date.');}catch{status('Unable to load templates.',true);}finally{busy=false;render();}}
-async function choose(t){if(busy||pending)return;busy=true;try{selected=await get('/api/template?id='+encodeURIComponent(t.template)+'&version='+t.version);review=null;selection=null;status('Template selected.');}catch{status('Template unavailable.',true);}finally{busy=false;render();}}
+async function choose(t){if(busy||pending)return;busy=true;try{selected=await get('/api/template?id='+encodeURIComponent(t.template)+'&version='+t.version);review=null;selection=null;stagedStations=[];draftForm=null;status('Template selected.');}catch{status('Template unavailable.',true);}finally{busy=false;render();}}
 function render(){
  $('retry').hidden=!pending;$('retry').disabled=busy;const root=$('main');root.replaceChildren();if(!data)return;
  const save=section(root,'Save original practice');const label=field(save,'Template name','template-name','text');label.maxLength=120;
@@ -76,7 +76,7 @@ function render(){
    }
    }
    const custom=add(s,'details','');add(custom,'summary','Add a practice station');
-   add(custom,'p','Add one activity, timing or field technique station to the new rotation. Timing stations use the listed split distances in meters. Select fictional assistants above to enable mobile recording and backup-coach handoff for new timing stations. Without assistants, new timing stations remain head-coach backend only.');
+   add(custom,'p','Configure activities, timing or field technique stations. Add each to the draft, then review the entire practice together. Timing stations use the listed split distances in meters. Select fictional assistants above to enable mobile recording and backup-coach handoff for new timing stations. Without assistants, new timing stations remain head-coach backend only.');
    const customName=field(custom,'New station name','custom-name','text','');customName.maxLength=120;
    const option=(parent,label,value)=>{const o=add(parent,'option',label);o.value=value;};
    function select(parent,label,id){const l=add(parent,'label',label),v=add(parent,'select','');v.id=id;l.htmlFor=id;v.disabled=busy||!!pending;return v;}
@@ -89,20 +89,43 @@ function render(){
    const fieldShort=field(custom,'Field short approach steps','custom-field-short','number','4'),fieldTakeoff=field(custom,'Field takeoff steps','custom-field-takeoff','number','8'),fieldMass=field(custom,'Field shot mass','custom-field-mass','number','12'),fieldUnit=select(custom,'Field shot unit','custom-field-unit');option(fieldUnit,'lb','lb');option(fieldUnit,'kg','kg');
    const punch=check(custom,'Field punch includes release'),half=check(custom,'Field half-turn includes release');punch.checked=true;
    const syncField=()=>{const lock=busy||!!pending,kind=fieldPreset.value;customDistances.disabled=lock||!!kind;for(const x of fieldCounts)x.disabled=lock||!kind;for(const x of [fieldShort,fieldTakeoff])x.disabled=lock||kind!=='jump-technique';for(const x of [fieldMass,fieldUnit,punch,half])x.disabled=lock||kind!=='throw-technique';};fieldPreset.onchange=syncField;syncField();
+   const stationInputs=[customName,customGroup,customResource,customPosition,customDistances,fieldPreset,...fieldCounts,fieldShort,fieldTakeoff,fieldMass,fieldUnit,punch,half];
+   const defaults=stationInputs.map(x=>({value:x.value,checked:x.checked}));
+   function readStation(){
+    const label=customName.value.trim(),raw=customDistances.value.trim(),preset=fieldPreset.value;
+    if(!label){if(raw||preset)throw Error('Enter a station name.');return null;}
+    const parts=raw?raw.split(',').map(v=>v.trim()):null,position=Number(customPosition.value);
+    if(!Number.isSafeInteger(position)||position<1||position>40||parts?.some(v=>!/^\d+(\.\d+)?$/.test(v)))throw Error('Enter a valid station position and timing distances.');
+    const key=crypto.randomUUID(),base={stream:'fixture-custom-stream-'+key,block:'fixture-custom-block-'+key,group:customGroup.value,label,resource:customResource.value||null,position};
+    if(preset){
+     const jump=preset==='jump-technique',attempts=fieldCounts.map(x=>Number(x.value)),shortSteps=Number(fieldShort.value),takeoffSteps=Number(fieldTakeoff.value),mass=Number(fieldMass.value);
+     if(parts)throw Error('Clear timing checkpoints for a field station.');
+     if(attempts.some(n=>!Number.isSafeInteger(n)||n<1||n>100)||jump&&[shortSteps,takeoffSteps].some(n=>!Number.isSafeInteger(n)||n<1||n>100)||!jump&&(!Number.isFinite(mass)||mass<=0||mass>100))throw Error('Enter valid field attempt counts, approach steps or implement mass.');
+     return {kind:'add-field',...base,queue:'fixture-custom-queue-'+key,preset,attempts,shortSteps:jump?shortSteps:null,takeoffSteps:jump?takeoffSteps:null,mass:jump?null:mass,unit:jump?null:fieldUnit.value,punchRelease:jump?null:punch.checked,halfRelease:jump?null:half.checked};
+    }
+    const distances=parts?parts.map(Number):null;
+    if(distances&&(distances.length>30||distances.some((v,i)=>!Number.isFinite(v)||v<=0||v>100000||i&&v<=distances[i-1])))throw Error('Timing distances must increase and be greater than zero.');
+    return {kind:'add-station',...base,distances};
+   }
+   function resetStation(){stationInputs.forEach((x,i)=>{x.value=defaults[i].value;if(x.type==='checkbox')x.checked=defaults[i].checked;});syncField();}
+   const stageButton=button(custom,'Add station to draft',()=>{try{const next=readStation();if(!next)throw Error('Enter a station name.');if(stagedStations.length>=8)throw Error('Use no more than eight new stations per review.');stagedStations.push(next);resetStation();showStaged();status('Station added to draft. Not created yet.');}catch(e){status(e.message,true);}});
+   const stagedList=add(custom,'div','');
+   function showStaged(){stagedList.replaceChildren();add(stagedList,'h3','Draft stations ('+stagedStations.length+')');
+    for(const [i,x] of stagedStations.entries()){const row=add(stagedList,'div','');add(row,'p',x.label+' · '+(selected.body.groups.find(g=>g.id===x.group)?.label??'Whole team')+' · position '+x.position+' · '+(x.kind==='add-field'?x.preset==='jump-technique'?'Long jump technique':'Shot-put technique':x.distances?x.distances.join(' / ')+' m':'Untracked activity'));button(row,'Remove '+x.label+' from draft',()=>{stagedStations.splice(i,1);showStaged();status('Station removed from draft.');});}
+   }
+   showStaged();
+   // Preserve the unsubmitted form across server review errors or explicit Change selection.
+   const formControls=()=>[...s.querySelectorAll('input,select')];
+   const rememberForm=()=>({controls:formControls().map(x=>({value:x.value,checked:x.checked})),details:[...s.querySelectorAll('details')].map(x=>x.open)});
+   if(draftForm){const controls=formControls();if(controls.length===draftForm.controls.length){controls.forEach((x,i)=>{x.value=draftForm.controls[i].value;if(x.type==='checkbox')x.checked=draftForm.controls[i].checked;});for(const x of controls)if(x.onchange)x.onchange();[...s.querySelectorAll('details')].forEach((x,i)=>x.open=!!draftForm.details[i]);}}
    button(s,'Review new practice',()=>{
     const athletes=choices.filter(x=>x.check.checked).map(x=>x.r.id),adjustments=fields.filter(x=>x.input.value.trim()&&x.input.value.trim()!==x.b.label).map(x=>({block:x.b.id,label:x.input.value.trim()}));
     if(!date.value||!athletes.length){status('Choose a date and athletes.',true);return;}
     let stationEdits;try{stationEdits=[...stationFields,...sequenceFields].map(f=>f()).filter(Boolean);}catch{status('Enter valid timing distances, implement masses and attempt counts.',true);return;}
-    if(customName.value.trim()){
-     const raw=customDistances.value.trim(),parts=raw?raw.split(',').map(v=>v.trim()):null,position=Number(customPosition.value);
-     if(!Number.isSafeInteger(position)||position<1||parts?.some(v=>! /^\d+(\.\d+)?$/.test(v))){status('Enter a valid station position and timing distances.',true);return;}
-     const key=crypto.randomUUID(),base={stream:'fixture-custom-stream-'+key,block:'fixture-custom-block-'+key,group:customGroup.value,label:customName.value.trim(),resource:customResource.value||null,position};
-     if(fieldPreset.value){const jump=fieldPreset.value==='jump-technique';if(parts){status('Clear timing checkpoints for a field station.',true);return;}stationEdits.push({kind:'add-field',...base,queue:'fixture-custom-queue-'+key,preset:fieldPreset.value,attempts:fieldCounts.map(x=>Number(x.value)),shortSteps:jump?Number(fieldShort.value):null,takeoffSteps:jump?Number(fieldTakeoff.value):null,mass:jump?null:Number(fieldMass.value),unit:jump?null:fieldUnit.value,punchRelease:jump?null:punch.checked,halfRelease:jump?null:half.checked});}
-     else stationEdits.push({kind:'add-station',...base,distances:parts?parts.map(Number):null});
-    }else if(customDistances.value.trim()||fieldPreset.value){status('Enter a station name.',true);return;}
+    try{const last=readStation();stationEdits.push(...stagedStations,...(last?[last]:[]));if(stationEdits.length>30||stagedStations.length+(last?1:0)>8)throw Error('Use no more than eight new stations per review.');}catch(e){status(e.message,true);return;}
     const groupAssignments=groupFields.filter(x=>athletes.includes(x.r.id)).map(({r,v})=>({athlete:r.id,group:v.value}));
     const payload={template:selected.template,version:selected.version,date:date.value,athletes,adjustments,assistants:assistants.checked,stationEdits,groupAssignments};
-    action('/api/template-preview',payload,x=>{review=x;selection=payload;},'Preview ready.');
+    draftForm=rememberForm();action('/api/template-preview',payload,x=>{review=x;selection=payload;},'Preview ready.');
    },false,true);
   }else{
    add(s,'p',review.date+' · '+review.summary.athletes+' athletes · '+review.summary.stations+' stations');
@@ -112,7 +135,7 @@ function render(){
    add(s,'p',review.assistants?'Field and timing assistants (including custom timing stations) will be provisioned for this roster.':'Head coach only; no assistant recording access.');
    add(s,'p','All attendance and results start unrecorded. Existing practices are unchanged.');
    const ack=check(s,'I confirm the roster and planned activities.');
-   const b=button(s,'Create new practice',()=>action('/api/template-create',{selection,approval:{challenge:review.challenge,confirm:true}},async()=>{data=await get('/api/templates');selected=null;review=null;selection=null;},'Practice created.'),true,true);
+   const b=button(s,'Create new practice',()=>action('/api/template-create',{selection,approval:{challenge:review.challenge,confirm:true}},async()=>{data=await get('/api/templates');selected=null;review=null;selection=null;stagedStations=[];draftForm=null;},'Practice created.'),true,true);
    ack.onchange=()=>{b.disabled=!ack.checked||busy||!!pending;};button(s,'Change selection',()=>{review=null;selection=null;render();});
   }
  }
