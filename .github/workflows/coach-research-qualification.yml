@@ -48,3 +48,4 @@ jobs:
           node technical/coach-mode-research/runner-browser-qualification.mjs
           node technical/coach-mode-research/multi-runner-browser-qualification.mjs
           node technical/coach-mode-research/history-browser-qualification.mjs
+          node technical/coach-mode-research/individual-browser-qualification.mjs

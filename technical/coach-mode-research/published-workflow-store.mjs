@@ -106,7 +106,22 @@ function openPublishedWorkflow(path,deps){
   db.prepare('INSERT INTO published_binding VALUES(?,?,?)').run(assignment,block,key);
   return {attempt:key,retry:false,protocol:d.protocol,variant:d.variant};
  });}
+ // Principal-scoped published workout cards; no admission or completion side effect.
+ function athleteSchedule(tenant,occurrence,principal){
+  if(![tenant,occurrence,principal].every(id))hold();
+  return tx(()=>{
+   const a=db.prepare('SELECT id FROM assignment WHERE tenant=? AND occurrence=? AND athlete=?').get(tenant,occurrence,principal);
+   if(!a)return [];
+   const row=db.prepare('SELECT blocks FROM assignment_publication WHERE assignment=?').get(a.id);if(!row)hold();
+   return JSON.parse(row.blocks).map(b=>{
+    const d=resolvePublishedAssignment(db,tenant,a.id,principal,b.publication.block),m=d.manifest;
+    const binding=db.prepare('SELECT attempt FROM published_binding WHERE assignment=? AND block=?').get(a.id,b.publication.block);
+    const snapshot=binding?deps.inspectCanonicalActuals(db,tenant,a.id,principal,b.publication.block,deps):null;
+    return {assignment:a.id,block:b.publication.block,session:m.prescription.session,order:m.prescription.order,exercise:m.prescription.exercise??'Sprint',steps:m.steps,attempt:snapshot?.attempt??null,revision:snapshot?.attemptRevision??null,cursor:snapshot?.cursor??null,actuals:snapshot?.actuals??[]};
+   });
+  });
+ }
  function athleteCall(tenant,fn){if(!id(tenant)||accessTenant!==null)hold();accessTenant=tenant;try{return fn();}finally{accessTenant=null;}}
- return {register,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
+ return {register,athleteSchedule,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
 }
 export {openPublishedWorkflow,validatePublication};
