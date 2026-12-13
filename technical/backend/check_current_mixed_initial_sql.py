@@ -1305,17 +1305,26 @@ def qualify_connected_initial_readback(db,p,initial,sid):
     env={k:os.environ[k] for k in ("CI","RUNNER_TEMP","DENO_DIR","BFIT_CUSTOMER_SUBSET_SQL","BFIT_SERVER_NATIVE_REVIEW","BFIT_CUSTOMER_SUBSET_SOURCE")}
     env.update(NO_COLOR="1",TZ="UTC")
     command=[shutil.which("deno"),"run","--no-prompt","--cached-only","--lock="+str(script.with_name("customer-deno-service.lock")),"--frozen","--allow-env","--allow-read="+str(temp),"--allow-net=bfit-db-fixture.test:5432",str(script)]
+    node=shutil.which("node")
+    assert node and Path(node).is_absolute()
+    assert command[-2]=="--allow-net=bfit-db-fixture.test:5432"
+    command[-2]+=",127.0.0.1"
+    command.insert(-1,"--allow-run="+node)
+    env.update(BFIT_BROWSER_RECEIPT_LIVE_FIXTURE="1",BFIT_BROWSER_NODE=node,
+               BFIT_BROWSER_HOME=os.environ["HOME"],BFIT_BROWSER_SCRIPT=str(ROOT/"check-customer-browser-live-recovery.fixture.mjs"))
     packet=dict(populated=True,mixedInitialOnly=True,account=account,initialIntent=dict(operation="mixed-initial-receipt",account=account,request=initial,sourceDigest=p["sourceDigest"],nextDigest=p["digest"]))
     try:
         with db.transaction():
             for k,name in names.items():
                 db.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(sql.Identifier(name),sql.Literal(passwords[k])))
-        result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=120,env=env,cwd=script.parent)
+        result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=220,env=env,cwd=script.parent)
         if result.returncode:
             import re
             lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
             raise AssertionError(("Mixed initial Deno",result.returncode,lines[:4]))
         assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout
+        assert b"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;" in result.stdout
+        print("BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS; Chromium persistent pending intent, exact independent restricted receipt and head; disposable only")
         assert one(db,"SELECT revision=1 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(p["digest"],account))
         print("BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS; exact authenticated readback through disposable restricted TLS readers; initial head unchanged")
     finally:
