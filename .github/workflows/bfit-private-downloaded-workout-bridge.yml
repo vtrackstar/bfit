@@ -1,0 +1,32 @@
+name: BFit private downloaded workout account bridge review
+on:
+  push:
+    branches: [prep/disposable-trial-initialization-2026-12-13]
+    paths:
+      - 'technical/provider-sandbox/*connected-training-lock*'
+      - 'technical/provider-sandbox/*downloaded-workout-bridge*'
+      - 'technical/provider-sandbox/build-connected-offline-account-entry.mjs'
+      - '.github/workflows/bfit-private-downloaded-workout-bridge.yml'
+permissions:
+  contents: read
+jobs:
+  bridge-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Build private account derivative and verify cross-tab lock
+        run: |
+          node technical/provider-sandbox/build-connected-offline-account-entry.mjs "$RUNNER_TEMP/connected-account-entry.mjs"
+          node --check "$RUNNER_TEMP/connected-account-entry.mjs"
+          node --check technical/provider-sandbox/account-downloaded-workout-bridge-candidate.mjs
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+          node technical/provider-sandbox/check-connected-training-lock-browser.mjs "$RUNNER_TEMP/connected-account-entry.mjs"
