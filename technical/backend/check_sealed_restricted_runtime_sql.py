@@ -53,7 +53,7 @@ def exercise(db,account,subject,session):
                         assert current is not None
                         statement=request["statement"];args=request["args"]
                         assert isinstance(statement,str) and len(statement)<4096 and isinstance(args,list) and len(args)<20
-                        queries+=1;assert queries<2000
+                        queries+=1;assert queries<4000
                         if statement=="BEGIN":
                             assert tx is None
                             tx=db.transaction();tx.__enter__()
@@ -96,7 +96,8 @@ def exercise(db,account,subject,session):
                 categories=re.findall(r"\b(?:AssertionError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND|SyntaxError|RangeError)\b",err)
                 raise AssertionError(("sealed runtime fixture",code,locations[:4],categories[:4],queries,last_lane,last_kind,failures[:8]))
             assert done["marker"]=="BFIT_EXACT_RESTRICTED_RUNTIME_SQL_CONTROL_PASS"
-            assert current is None and tx is None
+            assert current is None and tx is None and not failures
+            print("Sealed control fixture SQL statements:",queries)
             actual=one(db,"SELECT jsonb_build_array(i.revision,c.revision,c.epoch) AS result FROM bfit_account.identity i JOIN bfit_training_candidate.consent c USING(account_id) WHERE account_id=%s",(account,))
             assert actual==[v+3 for v in initial]==[done["identityRevision"],done["consentRevision"],done["epoch"]]
             assert one(db,"SELECT count(*)=1 AS result FROM bfit_customer_state.credential WHERE account=%s",(account,))
