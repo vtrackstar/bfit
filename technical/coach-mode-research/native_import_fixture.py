@@ -5,6 +5,8 @@ def fixture(kind):
     rows=[['Date','Session','Movement','Sets','Reps'],['2027-01-05','AM','Push-up','2','5'],['2027-01-05','PM','Squat','2','8'],['2027-01-06','AM','Row','2','6']]
     if kind=='extra':
         rows[0].append('Actual reps');rows[1].append('5')
+    if kind=='mapped':
+        rows=[['Exercise','Repetitions','Workout Date','Time','Rounds']]+[[row[i] for i in (2,4,0,1,3)] for row in rows[1:]]
     ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'
     rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
     pack='http://schemas.openxmlformats.org/package/2006/relationships'

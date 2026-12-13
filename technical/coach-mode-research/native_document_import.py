@@ -10,6 +10,8 @@ def extract(data):
             if name.endswith('.rels'):
                 root=xml(z,name)
                 if root.tag!=P+'Relationships' or any(x.tag!=P+'Relationship' or x.get('TargetMode','Internal')!='Internal' for x in root): raise Hold('external relationship')
+        for name in ('word/styles.xml','word/stylesWithEffects.xml','word/settings.xml'):
+            if name in z.namelist() and any(e.tag in (W+'vanish',W+'webHidden',W+'specVanish') for e in xml(z,name).iter()): raise Hold('hidden text configuration')
         root=xml(z,'word/document.xml')
         # Strict text-only structural whitelist. Do not flatten tracked edits, links, hidden text,
         # fields, drawings, embedded content, styles or merged cells into an executable prescription.
