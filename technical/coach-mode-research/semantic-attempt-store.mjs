@@ -15,7 +15,7 @@ function openAttemptStore(path,deps){
  function transaction(fn){db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}}
  function seed(key,manifestInput){
   const m=deps.sidedManifest(manifestInput,deps);
-  if(!id(key)||m.status!=='REVIEW_REQUIRED'||!id(m.scope.subject))held();
+  if(!id(key)||m.status!=='REVIEW_REQUIRED'||!id(m.scope.subject)||m.scope.attempt!==key)held();
   db.prepare('INSERT INTO attempts VALUES(?,?,0,1,?)').run(key,m.scope.subject,JSON.stringify({manifestInput,acceptedManifest:m}));
  }
  function read(key,principal){
@@ -23,6 +23,7 @@ function openAttemptStore(path,deps){
   if(!row||row.subject!==principal||row.active!==1)held();
   const entries=db.prepare('SELECT kind,body FROM events WHERE attempt=? ORDER BY seq').all(key);
   const pinned=JSON.parse(row.pinned),work=[],corrections=[];
+  if(pinned.acceptedManifest?.scope?.attempt!==key||pinned.acceptedManifest.scope.subject!==principal)held();
   for(const e of entries){const list=e.kind==='work'?work:corrections;list.push(JSON.parse(e.body));}
   return {revision:row.revision,pinned,work,corrections,count:entries.length};
  }
