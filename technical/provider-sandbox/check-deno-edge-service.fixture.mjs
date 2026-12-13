@@ -356,6 +356,7 @@ if(packet.mixedInitialOnly===true){
   }else if(step===3)bridgeExpected=JSON.stringify({...i,operation:headOperation});
   return reply;
  };
+ let qualifyIndependentExport=null;
  try{
   await runBrowser({phase:"mixed-readback",intent:i,receipt:expected,device:follow?.label??"device",diskReview:packet.reconcile===true,reconcileWrite:packet.reconcile===true});
   assert.equal(bridgeCalls,5);
@@ -690,6 +691,60 @@ if(packet.mixedInitialOnly===true){
    const afterExport=await exportPost(get,exportJournalReader);
    assert.equal(afterExport.status,200);assert.deepEqual(await afterExport.json(),saved);
    assert(await vault.revoke(exportRef));assert.equal((await scopeRequest(exportOnly,exportCookie)).status,503);
+   // Run after all existing peer reconciliation. Fresh synthetic identity
+   // session, real lifecycle controls, no alteration of training history.
+   qualifyIndependentExport=async()=>{
+    const actor=await establish(packet.pausedExportSession);
+    const reader=createCustomerRuntime({...actor.config,readMixedOriginFromHistory:true,allowCombinedExport:true,allowTrainingWrites:false});
+    const post=payload=>actor.post(payload,reader);
+    const state=()=>transactions.control({claims:actor.live,name:"control",args:[account,"inspect",null,null,null,false]});
+    const change=async op=>{
+     const s=await state();
+     const v=await transactions.control({claims:actor.live,name:"control",args:[account,op,s.identityRevision,s.consentRevision,s.epoch,true]});
+     assert.equal(v.status,"control-applied");return v;
+    };
+    const preview=async()=>{const r=await post(previewRequest);assert.equal(r.status,200);return r.json();};
+    const grant=async()=>{const r=await post(combinedIssue(combinedRequest));assert.equal(r.status,200);return r.json();};
+    const redeem=g=>({...combinedRequest,...Object.fromEntries(["archiveDigest","identityRevision","consentRevision","epoch","confirmation"].map(k=>[k,g[k]]))});
+    const mark=lanes.length;
+    const initialState=await state();assert.equal(initialState.lifecycle,"active");assert.equal(initialState.enabled,true);
+    const stale=await grant();
+    const paused=await change("pause");assert.equal(paused.lifecycle,"paused");assert.equal(paused.enabled,false);
+    assert.equal((await post(redeem(stale))).status,409);
+    const exercise=async life=>{
+     const before=await state();assert.equal(before.lifecycle,life);assert.equal(before.enabled,false);
+     assert.equal((await actor.post(get)).status,409);
+     const meta=await preview();assert.equal(meta.archiveDigest,reviewed.archiveDigest);
+     const start=bridgeCalls;bridgeScope=actor.scope;
+     bridgeExpected=JSON.stringify(previewRequest);
+     let redeemed;
+     bridgeForward=async body=>{
+      const n=bridgeCalls-start,payload=strict(body);
+      bridgeExpected=null;
+      const r=await post(payload);
+      assert.equal(r.status,200);
+      if(n===1){assert.deepEqual(payload,previewRequest);bridgeExpected=JSON.stringify(combinedIssue(combinedRequest));}
+      else if(n===2){assert.deepEqual(payload,combinedIssue(combinedRequest));redeemed=redeem(await r.clone().json());bridgeExpected=JSON.stringify(redeemed);}
+      else if(n===3){assert.deepEqual(payload,redeemed);bridgeExpected=JSON.stringify(previewRequest);}
+      else {assert.equal(n,4);assert.deepEqual(payload,previewRequest);}
+      return r;
+     };
+     await runBrowser({phase:"mixed-readback",device:"device",combined:true,independentExport:true,archiveDigest:reviewed.archiveDigest,mixedDigest:i.nextDigest,journalDigest:saved.journalDigest});
+     assert.equal(bridgeCalls,start+4);
+     assert.equal((await post(redeemed)).status,409);
+     assert.deepEqual(await preview(),meta);assert.deepEqual(await state(),before);
+    };
+    await exercise("paused");
+    const pausedGrant=await grant();
+    const disabled=await change("resume");assert.equal(disabled.lifecycle,"active");assert.equal(disabled.enabled,false);
+    assert.equal((await post(redeem(pausedGrant))).status,409);
+    await exercise("active");
+    assert(!lanes.slice(mark).includes("writer"));
+    const enabled=await change("enable-sync");assert.equal(enabled.enabled,true);
+    assert.deepEqual(await actor.post(get).then(r=>r.json()).then(v=>v.commands),saved.commands);
+    assert(await vault.revoke(actor.ref));assert.equal((await actor.scope()).status,503);
+    console.log("BFIT_PAUSED_DISABLED_INDEPENDENT_EXPORT_BROWSER_PASS; real disposable lifecycle, two exact browser downloads, stale grants held, active journal reader denied, no writer lane");
+   };
    console.log("BFIT_ACCOUNT_JOURNAL_PASS;");
    }
    const now=Math.floor(Date.now()/1000),peerClaims={...claims,session_id:packet.pullSession,iat:now-1,exp:now+240};
@@ -887,6 +942,7 @@ if(packet.mixedInitialOnly===true){
    assert.equal((await scopeRequest(reader,cookie)).status,503);
    console.log("BFIT_ACCOUNT_TWO_DISK_REVIEW_PASS; same independently edited disk profiles, distinct authenticated sessions, both account reconnect orders, exact local records retained, ineligible diary append held, independent revocation");
   }
+  if(qualifyIndependentExport)await qualifyIndependentExport();
  }finally{
   bridgeExpected=null;bridgeForward=null;bridgeScope=null;
   await bridge.shutdown();await closeBrowserConnections();

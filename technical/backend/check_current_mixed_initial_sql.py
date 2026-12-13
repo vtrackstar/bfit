@@ -1394,6 +1394,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         packet["primaryPullSession"]=str(uuid4())
         packet["combinedBrowserSession"]=str(uuid4())
         packet["auditSession"]=str(uuid4())
+        packet["pausedExportSession"]=str(uuid4())
         packet["journalSessions"]=[str(uuid4()) for _ in range(4)]
         # Load only the unchanged manifest-pinned advanced runtime. Verify the
         # Git blobs again in this same disposable account job before import.
@@ -1414,7 +1415,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         packet["primaryOfflineDigest"]=p["primaryOfflineDigest"]
         packet["peerCatchup"]=p["peerCatchup"]
         with db.transaction():
-            for pull_sid in (packet["pullSession"],packet["primaryPullSession"],packet["combinedBrowserSession"],packet["auditSession"],*packet["journalSessions"]):
+            for pull_sid in (packet["pullSession"],packet["primaryPullSession"],packet["combinedBrowserSession"],packet["auditSession"],packet["pausedExportSession"],*packet["journalSessions"]):
                 db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(pull_sid,SUBJECT))
     try:
         with db.transaction():
@@ -1446,6 +1447,8 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
                 assert b"BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_REVIEW_PASS;" in result.stdout
                 assert b"BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_HTTP_PASS;" in result.stdout
                 assert b"BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_BROWSER_PASS;" in result.stdout
+                assert b"BFIT_PAUSED_DISABLED_INDEPENDENT_EXPORT_BROWSER_PASS;" in result.stdout
+                print("BFIT_PAUSED_DISABLED_INDEPENDENT_EXPORT_BROWSER_PASS; actual browser download while paused and disabled, stale grants held, no training writes")
                 print("BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_BROWSER_PASS; actual download with exact archive digest and unchanged native records; pending journal blocks download")
                 print("BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_HTTP_PASS; explicit dual consent, exact one-use private archive delivery, replay held, no write")
                 print("BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_REVIEW_PASS; exact current workout/nutrition rows and eight verified journal commands; internal review only, no HTTP delivery")

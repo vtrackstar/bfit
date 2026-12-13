@@ -127,10 +127,12 @@ try{
   console.error("browser-stage=account");
   if(!p.journal&&!p.combined)await panel.getByRole("button",{name:"Review device records"}).click();
   if(p.combined){
-   await panel.getByLabel("Journal date").fill("2027-09-01");
-   await panel.getByRole("button",{name:"Open account journal"}).click();
-   await panel.getByRole("status").filter({hasText:"Journal version 8"}).waitFor({timeout:60000});
-   const button=panel.getByRole("button",{name:"Download training, nutrition and journal (JSON)",exact:true});
+   if(!p.independentExport){
+    await panel.getByLabel("Journal date").fill("2027-09-01");
+    await panel.getByRole("button",{name:"Open account journal"}).click();
+    await panel.getByRole("status").filter({hasText:"Journal version 8"}).waitFor({timeout:60000});
+   }
+   const button=panel.getByRole("button",{name:p.independentExport?"Download confirmed account training (JSON)":"Download training, nutrition and journal (JSON)",exact:true});
    const pending=page.waitForEvent("download",{timeout:90000});
    await button.click();
    const download=await pending;
@@ -141,7 +143,7 @@ try{
    assert.equal(digest(JSON.stringify(archive.rows)),p.mixedDigest);
    assert.equal(archive.journal.version,8);assert.equal(archive.journal.journalDigest,p.journalDigest);
    assert.equal(digest(JSON.stringify([archive.journal.scope,archive.journal.commands])),p.journalDigest);
-   assert.deepEqual(operations,["journal-read","journal-read","confirm-training","mixed-journal-export","journal-read"]);
+   assert.deepEqual(operations,p.independentExport?["mixed-journal-export-preview","confirm-training","mixed-journal-export","mixed-journal-export-preview"]:["journal-read","journal-read","confirm-training","mixed-journal-export","journal-read"]);
    assert.deepEqual(await readGuest(),guestBefore);
    await download.delete();
    console.log("BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_BROWSER_PASS; actual private JSON download, exact archive and both history digests, no native writes");
