@@ -876,7 +876,7 @@ def check(db,*,stage=False):
                                 assert archive_digest and export_discovered==discover_export()
                                 db.execute((ROOT/"customer-reviewed-deletion-worker-candidate.sql").read_text())
                                 db.execute("UPDATE bfit_account.customer_release_gate SET enabled=false")
-                                return dict(populated=True,account=account,revision=rev,archiveDigest=archive_digest),job_stmt,job_args
+                                return dict(populated=True,account=account,revision=rev,archiveDigest=archive_digest,initialIntent=dict(operation="mixed-initial-receipt",account=account,request=args[1],sourceDigest=p["sourceDigest"],nextDigest=p["digest"])),job_stmt,job_args
                             db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=revision+1 WHERE account_id=%s",(account,))
                             db.execute("UPDATE bfit_training_candidate.consent SET enabled=false,revision=revision+1,epoch=epoch+1 WHERE account_id=%s",(account,))
                             issuance_held(credential_insert,(sha("deleted-issuance"),account,SUBJECT,str(uuid4()),"ready",b"0"*12,b"1"*17))
