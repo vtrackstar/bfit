@@ -223,7 +223,7 @@ def check_hosted_operator(db):
                 assert not one(db,"SELECT pg_has_role('postgres',%s,'SET') OR pg_has_role('postgres',%s,'USAGE') OR has_schema_privilege(%s,%s,'CREATE') AS result",(role,role,role,schema))
             print("BFIT_HOSTED_LIFECYCLE_OPERATOR_ROLLBACK_PASS; non-superuser operator, exact protected state and six-table lifecycle, temporary owner privileges removed, all gates dormant")
         assert one(db,"SELECT to_regclass('bfit_training_candidate.customer_journal') IS NULL AND to_regprocedure('bfit_account.customer_trial_scope_matches(uuid,uuid)') IS NULL AS result")
-        assert one(db,"SELECT to_regnamespace('bfit_deletion_job') IS NULL AND NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname LIKE 'bfit_deletion_%' OR rolname LIKE 'bfit_reviewed_deletion_%' OR rolname LIKE 'bfit_partition_%' OR rolname='bfit_credential_issuer_guard') AS result")
+        assert one(db,"SELECT to_regnamespace('bfit_deletion_job') IS NULL AND NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname LIKE 'bfit_deletion_%%' OR rolname LIKE 'bfit_reviewed_deletion_%%' OR rolname LIKE 'bfit_partition_%%' OR rolname='bfit_credential_issuer_guard') AS result")
     assert one(db,"SELECT current_user='bfit_fixture' AND NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname IN ('postgres','supabase_admin')) AS result")
     print("BFIT_HOSTED_OPERATOR_EXTENSION_ROLLBACK_PASS; exact hosted function fingerprints, non-superuser operator, temporary grants restored, no activation or provider access")
 
