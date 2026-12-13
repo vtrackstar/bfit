@@ -491,6 +491,26 @@ if(packet.mixedInitialOnly===true){
    assert(lanes.slice(beforeExport).every(lane=>lane==="history"));
    assert.deepEqual(await current(),saved);
    console.log("BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_REVIEW_PASS; exact current mixed revision five and all eight journal commands, restricted read only, dual consent, no delivery or restore authority");
+   // Exercise the same combined archive via the existing private HTTP
+   // boundary, with training writes disabled and one-use confirmation.
+   const combinedRequest={operation:"mixed-journal-export",account,explicitTraining:true,explicitNutrition:true};
+   const combinedRuntime=createCustomerRuntime({...options,allowCombinedExport:true,allowTrainingConfirmation:true,allowTrainingWrites:false,replayWorkspace});
+   const combinedPost=payload=>runtimePost(payload,combinedRuntime,"customer-service");
+   const combinedIssue=payload=>({operation:"confirm-training",payload});
+   assert.equal((await send(combinedIssue(combinedRequest))).status,409);
+   assert.equal((await combinedPost(combinedIssue({...combinedRequest,explicitNutrition:false}))).status,409);
+   const grantResponse=await combinedPost(combinedIssue(combinedRequest));assert.equal(grantResponse.status,200);
+   const grant=await grantResponse.json();assert.equal(grant.status,"mixed-journal-export-ready");assert.equal(grant.archiveDigest,reviewed.archiveDigest);
+   assert.deepEqual(Object.keys(grant).sort(),["archiveDigest","confirmation","consentRevision","epoch","identityRevision","releaseAdmission","status"]);
+   const downloadRequest={...combinedRequest,...Object.fromEntries(["archiveDigest","identityRevision","consentRevision","epoch","confirmation"].map(k=>[k,grant[k]]))};
+   const download=await combinedPost(downloadRequest);assert.equal(download.status,200);
+   assert.equal(download.headers.get("content-disposition"),'attachment; filename="bfit-current-training-journal.json"');
+   assert.equal(download.headers.get("cache-control"),"private, no-store");assert.equal(download.headers.get("set-cookie"),null);
+   assert.equal(await download.text(),JSON.stringify(archive));
+   assert.equal((await combinedPost(downloadRequest)).status,409);
+   assert.equal((await combinedPost(get)).status,409);
+   assert.deepEqual(await current(),saved);
+   console.log("BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_HTTP_PASS; dual consent, exact archive bound to one-use confirmation, private download, replay held, no training writes");
    console.log("BFIT_ACCOUNT_JOURNAL_PASS;");
    }
    const now=Math.floor(Date.now()/1000),peerClaims={...claims,session_id:packet.pullSession,iat:now-1,exp:now+240};

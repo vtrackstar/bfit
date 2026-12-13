@@ -26,7 +26,7 @@ function responseOk(v){
  if(["account-state","control-applied"].includes(v?.status))return consent(v,v.status);
  return exact(v,["status","revision","digest","releaseAdmission"])&&["committed","replay-noop","receipt-verified"].includes(v.status)&&uint(v.revision)&&v.revision>=1&&digest(v.digest)&&v.releaseAdmission===false;
 }
-export function createCustomerEdgeHttp({enabled=false,service,journal=false,workoutPull=false,diaryPull=false,familyPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,trainingConfirmationEnabled=false,headReadEnabled=false,partitionExportEnabled=false,mixedInitialReadEnabled=false}={}){
+export function createCustomerEdgeHttp({enabled=false,service,journal=false,combinedExport=false,workoutPull=false,diaryPull=false,familyPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,trainingConfirmationEnabled=false,headReadEnabled=false,partitionExportEnabled=false,mixedInitialReadEnabled=false}={}){
  if(enabled!==true)return async()=>reply(503);
  if(typeof service!=="function")throw Error("private service required");
  return async req=>{
@@ -65,7 +65,25 @@ export function createCustomerEdgeHttp({enabled=false,service,journal=false,work
    const pull=request?.operation==="confirm-training";
    const target=pull?request.payload?.operation:request?.operation;
    if(target==="mixed-family-pull"&&(familyPull!==true||trainingConfirmationEnabled!==true||mixedInitialReadEnabled!==true))return reply(409);
+   if(target==="mixed-journal-export"&&(combinedExport!==true||trainingConfirmationEnabled!==true||mixedInitialReadEnabled!==true))return reply(409);
    const result=await service(await sha(token),body);
+   if(target==="mixed-journal-export"){
+    if(pull){
+     if(!exact(result,["status","archiveDigest","identityRevision","consentRevision","epoch","confirmation","releaseAdmission"])||
+      result.status!=="mixed-journal-export-ready"||result.releaseAdmission!==false||!digest(result.archiveDigest)||!digest(result.confirmation)||
+      ![result.identityRevision,result.consentRevision,result.epoch].every(uint))return reply(409);
+     return reply(200,result);
+    }
+    if(!exact(result,["status","body","archiveDigest","releaseAdmission"])||result.status!=="mixed-journal-export-delivery-ready"||result.releaseAdmission!==false||
+     typeof result.body!=="string"||new TextEncoder().encode(result.body).length>7000000||!digest(result.archiveDigest)||result.archiveDigest!==request.archiveDigest||await sha(result.body)!==result.archiveDigest)return reply(409);
+    const archive=strict(result.body);
+    if(!exact(archive,["schema","mixedRevision","mixedDigest","rows","journal"])||archive.schema!=="bfit-current-mixed-journal-export-v1"||
+     !uint(archive.mixedRevision)||archive.mixedRevision<2||!digest(archive.mixedDigest)||!Array.isArray(archive.rows)||
+     await sha(JSON.stringify(archive.rows))!==archive.mixedDigest||!exact(archive.journal,["scope","version","journalDigest","commands"])||
+     !uint(archive.journal.version)||archive.journal.version>1000||!Array.isArray(archive.journal.commands)||archive.journal.commands.length!==archive.journal.version||
+     await sha(JSON.stringify([archive.journal.scope,archive.journal.commands]))!==archive.journal.journalDigest)return reply(409);
+    return new Response(result.body,{headers:{...HEADERS,"content-disposition":'attachment; filename="bfit-current-training-journal.json"'}});
+   }
    if(target==="mixed-family-pull"){
     const meta=["revision","digest","eventRevision","afterDigest","identityRevision","consentRevision","epoch"];
     if(!exact(result,["status",...meta,"releaseAdmission",...pull?["confirmation"]:["subject","account","key","sourceRevision","sourceDigest","entry"]])||

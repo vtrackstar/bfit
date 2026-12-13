@@ -10,7 +10,7 @@ const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]
 const uint=v=>Number.isSafeInteger(v)&&v>=0;
 const need=v=>{if(!v)throw Error("customer service held");};
 const controls=["enable-sync","pause","resume","request-deletion"];
-export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,replayWorkspace,replayWorkoutPull,replayDiaryPull,familyPull=false,reviewMixedLink,reviewMixedDiary,reviewMixedFamily,reviewMixedWorkout,workoutRead=false,diaryRead=false,familyRead=false,readMixedOrigin,allowHeadRead=false,allowMixedInitialRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
+export function createCustomerEdgeService({enabled=false,combinedExport=false,issueTrainingConfirmation,replayWorkspace,replayWorkoutPull,replayDiaryPull,familyPull=false,reviewMixedLink,reviewMixedDiary,reviewMixedFamily,reviewMixedWorkout,workoutRead=false,diaryRead=false,familyRead=false,readMixedOrigin,allowHeadRead=false,allowMixedInitialRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
  if(enabled!==true)return async()=>HOLD();
  need([resolveSession,consumeConfirmation,transactions?.control,transactions?.receipt,transactions?.history,transactions?.writer,reviewNative,reviewTransition,clock].every(f=>typeof f==="function"));
  async function resolve(ref){
@@ -22,7 +22,7 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
   try{
    need(digest(ref)&&typeof body==="string"&&enc.encode(body).length<=8500000);
    const envelope=strict(body),issuing=envelope?.operation==="confirm-training";
-   if(issuing)need(typeof issueTrainingConfirmation==="function"&&exact(envelope,["operation","payload"])&&["initial-link","increment","mixed-initial-link","mixed-diary-add","mixed-family-add","mixed-workout-edit","mixed-diary-pull","mixed-workout-pull","mixed-family-pull","journal-append"].includes(envelope.payload?.operation));
+   if(issuing)need(typeof issueTrainingConfirmation==="function"&&exact(envelope,["operation","payload"])&&["initial-link","increment","mixed-initial-link","mixed-diary-add","mixed-family-add","mixed-workout-edit","mixed-diary-pull","mixed-workout-pull","mixed-family-pull","journal-append","mixed-journal-export"].includes(envelope.payload?.operation));
    const r=issuing?envelope.payload:envelope;need(r&&typeof r==="object"&&!Array.isArray(r));
    const op=r.operation,state=await resolve(ref),c=state.claims,account=state.account;
    async function same(){need(raw(await resolve(ref))===raw(state));}
@@ -37,6 +37,33 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
     await confirm();await same();return await transactions.control({claims:c,name:"enroll",args:[true]});
    }
    need(account!==null&&r.account===account);
+   if(op==="mixed-journal-export"){
+    need(combinedExport===true&&allowMixedInitialRead===true&&typeof readMixedOrigin==="function"&&typeof transactions.mixedJournalExportRead==="function");
+    const keys=["operation","account","explicitTraining","explicitNutrition"],meta=["archiveDigest","identityRevision","consentRevision","epoch"];
+    need(exact(r,issuing?keys:[...keys,...meta,"confirmation"])&&r.explicitTraining===true&&r.explicitNutrition===true);
+    const fence=async()=>{
+     const v=await transactions.control({claims:c,name:"control",args:[account,"inspect",null,null,null,false]});
+     need(v.status==="account-state"&&v.lifecycle==="active"&&v.enabled===true&&[v.identityRevision,v.consentRevision,v.epoch].every(uint));
+     return {identityRevision:v.identityRevision,consentRevision:v.consentRevision,epoch:v.epoch};
+    };
+    const before=await fence();
+    if(!issuing){need(digest(r.archiveDigest)&&Object.entries(before).every(([k,v])=>r[k]===v));await confirm();}
+    const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account});
+    const reviewed=await transactions.mixedJournalExportRead({claims:c,account,initial,explicitTraining:true,explicitNutrition:true});
+    need(reviewed.status==="mixed-journal-export-reviewed"&&reviewed.deliveryAuthorized===false&&reviewed.restoreAuthorized===false&&reviewed.completeAccountExport===false&&reviewed.historyComplete===false&&reviewed.releaseAdmission===false);
+    const body=raw(reviewed.archive),archiveDigest=await sha(body);
+    need(digest(reviewed.archiveDigest)&&archiveDigest===reviewed.archiveDigest&&enc.encode(body).length<=7000000);
+    await same();need(raw(await fence())===raw(before));await same();
+    const binding={archiveDigest,...before};
+    if(issuing){
+     const bound={operation:op,account,explicitTraining:true,explicitNutrition:true,...binding};
+     const confirmation=await issueTrainingConfirmation({sessionRef:ref,subject:c.sub,session:c.session_id,account,operation:op,requestDigest:await sha(raw(bound))},{explicit:true,ttl:60});
+     need(digest(confirmation));await same();
+     return {status:"mixed-journal-export-ready",...binding,confirmation,releaseAdmission:false};
+    }
+    need(Object.entries(binding).every(([k,v])=>r[k]===v));
+    return {status:"mixed-journal-export-delivery-ready",body,archiveDigest,releaseAdmission:false};
+   }
    if(op==="journal-append"||op==="journal-read"){
     const append=op==="journal-append";
     need(typeof replayWorkspace==="function"&&typeof readMixedOrigin==="function"&&allowMixedInitialRead===true);
