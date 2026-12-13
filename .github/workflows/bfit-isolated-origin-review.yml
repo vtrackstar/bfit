@@ -1,0 +1,206 @@
+name: BFit isolated origin package review
+on:
+  push:
+    branches: [prep/disposable-trial-initialization-2026-12-13]
+    paths:
+      - 'technical/provider-sandbox/package-isolated-origin-review.py'
+      - 'technical/provider-sandbox/check-isolated-origin-proxy.mjs'
+      - '.github/workflows/bfit-isolated-origin-review.yml'
+      - 'technical/ux-launch-audit/package_reviewed_presentation.py'
+      - 'technical/provider-sandbox/package-connected-host-review.py'
+      - 'technical/provider-sandbox/customer-restricted-connected-*.mjs'
+      - 'technical/provider-sandbox/customer-restricted-connected-entry.ts'
+      - 'technical/provider-sandbox/check-restricted-connected-runtime.fixture.mjs'
+      - 'technical/provider-sandbox/package-restricted-connected-runtime.py'
+      - 'technical/ux-launch-audit/build_focused_workout.py'
+      - 'technical/ux-launch-audit/private-account-review*.fixture.*'
+      - 'technical/ux-launch-audit/mixed-workspace-read-review.mjs'
+      - 'technical/ux-launch-audit/account-service-browser-candidate.mjs'
+      - 'technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs'
+      - '.github/workflows/bfit-ux-integration-handoff.yml'
+permissions:
+  contents: read
+jobs:
+  package-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: python technical/combined-qualification/fetch-release2-guest-source.py --current-local-beta
+      - name: Build existing sealed server review dependencies
+        env:
+          BFIT_SERVER_NATIVE_REVIEW: '1'
+        run: node technical/provider-sandbox/check-current-native-source-compatibility.mjs
+      - name: Inventory exact private server review dependencies and schema sources
+        run: |
+          python - <<'PY'
+          import hashlib,json,os,pathlib,re,zipfile
+          root=pathlib.Path(".")
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          out=temp/"server-review-handoff"
+          out.mkdir()
+          files={}
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def add(name,p,expected=None):
+              assert name not in files and p.is_file() and not p.is_symlink()
+              raw=p.read_bytes()
+              assert len(raw)<=8_000_000
+              if expected is not None:assert sha(raw)==expected
+              files[name]=raw
+          source_seal="c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619"
+          for folder,inventory,field,prefix in [
+              ("bfit-request-clock-native-review-candidate","request-clock-inventory.json","entries","native"),
+              ("bfit-portable-increment-replay-candidate","replay-inventory.json","files","replay")]:
+              base=temp/folder
+              spec=json.loads((base/inventory).read_bytes())
+              assert spec["sourceSeal"]==source_seal and spec["fixtureOnly"] is True and spec["deploy"] is False and spec["releaseAdmission"] is False
+              add(prefix+"/"+inventory,base/inventory)
+              for e in spec[field]:
+                  p=pathlib.PurePosixPath(e["path"])
+                  assert not p.is_absolute() and ".." not in p.parts
+                  add(prefix+"/"+str(p),base/str(p),e["sha256"])
+                  assert len(files[prefix+"/"+str(p)])==e["bytes"]
+          guest=root/"combined-guest-release2-source"
+          raw=(guest/"app/package-inventory.json").read_bytes()
+          assert sha(raw)==source_seal
+          inventory={e["path"]:e for e in json.loads(raw)["entries"]}
+          # The exact relative module closure of the existing nutrition validators.
+          visited=set()
+          def visit(name):
+              if name in visited:return
+              visited.add(name)
+              assert name.startswith("nutrition/") and name.endswith(".mjs") and name in inventory
+              add("guest/"+name,guest/name,inventory[name]["sha256"])
+              body=files["guest/"+name].decode()
+              pattern=r"""(?:from\s*|import\s*(?:\(\s*)?)[\"'](\.[^\"']+)[\"']"""
+              import posixpath
+              for dep in re.findall(pattern,body):
+                  visit(posixpath.normpath(posixpath.join(posixpath.dirname(name),dep)))
+          visit("nutrition/nutrition-authority-bridge.mjs")
+          visit("nutrition/nutrition-local-adapter.mjs")
+          # Preserve source-only SQL inventory; never construct a runnable migration
+          # out of test-only grants or execute SQL in the packaging job.
+          source=root/"technical/backend/check_current_mixed_initial_sql.py"
+          names=list(dict.fromkeys(re.findall(r'ROOT/"(customer-[a-z0-9-]+\.sql)"',source.read_text())))
+          assert "customer-mixed-initial-history-candidate.sql" in names and "customer-advanced-journal-candidate.sql" in names
+          schema=[{"path":"technical/provider-sandbox/"+name,"sha256":sha((root/"technical/provider-sandbox"/name).read_bytes())} for name in names]
+          manifest={"commit":os.environ["GITHUB_SHA"],"guestSourceSeal":source_seal,"files":[{"path":name,"bytes":len(body),"sha256":sha(body)} for name,body in sorted(files.items())],"schemaSourcePins":schema,"fixtureOnly":True,"hostConfigurationQualified":False,"deploy":False,"releaseAdmission":False}
+          data=(json.dumps(manifest,sort_keys=True,indent=2)+"\n").encode()
+          archive=out/"PRIVATE-ONLY-server-review-dependencies.zip"
+          with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as z:
+              for name,body in sorted([*files.items(),("manifest.json",data)]):
+                  entry=zipfile.ZipInfo(name,(1980,1,1,0,0,0))
+                  entry.compress_type=zipfile.ZIP_DEFLATED
+                  z.writestr(entry,body)
+          with zipfile.ZipFile(archive) as z:
+              assert set(z.namelist())==set(files)|{"manifest.json"}
+              for e in manifest["files"]:assert sha(z.read(e["path"]))==e["sha256"]
+          (out/"manifest.json").write_bytes(data)
+          print("BFIT_PRIVATE_SERVER_REVIEW_DEPENDENCIES_PASS "+json.dumps({"commit":manifest["commit"],"modules":len(files),"schemaPins":len(schema),"archiveSHA256":sha(archive.read_bytes()),"manifestSHA256":sha(data),"releaseAdmission":False}))
+          PY
+      - run: python technical/ux-launch-audit/package_reviewed_presentation.py "$RUNNER_TEMP/ux-handoff" --combined
+      # Separate exact authenticated application assembly, not the review-only navigation overlay.
+      - run: python technical/ux-launch-audit/package_reviewed_presentation.py "$RUNNER_TEMP/connected-handoff" --connected
+      - run: python technical/provider-sandbox/package-connected-host-review.py "$RUNNER_TEMP/connected-handoff" "$RUNNER_TEMP/connected-host-review"
+      - run: node technical/provider-sandbox/check-restricted-connected-runtime.fixture.mjs
+      - run: python technical/provider-sandbox/package-restricted-connected-runtime.py "$RUNNER_TEMP/server-review-handoff" "$RUNNER_TEMP/restricted-runtime-handoff"
+      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb
+        with:
+          deno-version: v2.5.6
+      - name: Check exact private Deno entrypoint under frozen dependency lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/restricted-runtime-check"
+          python -m zipfile -e "$RUNNER_TEMP/restricted-runtime-handoff/PRIVATE-ONLY-restricted-runtime-source.zip" "$RUNNER_TEMP/restricted-runtime-check"
+          cd "$RUNNER_TEMP/restricted-runtime-check"
+          export DENO_DIR="$RUNNER_TEMP/restricted-runtime-deno-cache"
+          deno cache --lock=deno.lock --frozen index.ts
+          deno check --lock=deno.lock --frozen index.ts
+          echo BFIT_RESTRICTED_DENO_ENTRY_CHECK_PASS
+          # Loopback only, no provider connections and no trial environment.
+          unset BFIT_RESTRICTED_TRIAL_ENABLED BFIT_RESTRICTED_TRIAL_DISPOSABLE
+          deno run --cached-only --no-prompt --lock=deno.lock --frozen --allow-net=0.0.0.0:8000 --allow-env=BFIT_RESTRICTED_TRIAL_ENABLED,BFIT_RESTRICTED_TRIAL_DISPOSABLE index.ts > "$RUNNER_TEMP/restricted-runtime-local.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -sS --max-time 1 -D "$RUNNER_TEMP/restricted-runtime-headers" -o "$RUNNER_TEMP/restricted-runtime-body" -w '%{http_code}' -X POST http://127.0.0.1:8000/ > "$RUNNER_TEMP/restricted-runtime-status" 2>/dev/null; then break; fi
+            kill -0 "$pid" 2>/dev/null || { cat "$RUNNER_TEMP/restricted-runtime-local.log"; exit 1; }
+            sleep 0.2
+          done
+          test "$(cat "$RUNNER_TEMP/restricted-runtime-status")" = 503
+          grep -qi '^cache-control: private, no-store' "$RUNNER_TEMP/restricted-runtime-headers"
+          python - <<'PY'
+          import json,os,pathlib
+          result=json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"restricted-runtime-body").read_bytes())
+          assert result=={"status":"review-required","releaseAdmission":False}
+          print("BFIT_RESTRICTED_DENO_DEFAULT_OFF_PASS; exact sealed runtime, loopback only, no provider access")
+          PY
+      - name: Build and verify separate default-disabled proposed trial host
+        run: |
+          python technical/provider-sandbox/package-isolated-origin-review.py "$RUNNER_TEMP/restricted-runtime-handoff" "$RUNNER_TEMP/connected-host-review" "$RUNNER_TEMP/isolated-origin-review"
+          python -m zipfile -e "$RUNNER_TEMP/isolated-origin-review/PRIVATE-ONLY-isolated-host-review.zip" "$RUNNER_TEMP/isolated-host-check"
+          python -m zipfile -e "$RUNNER_TEMP/isolated-origin-review/PRIVATE-ONLY-isolated-runtime-review.zip" "$RUNNER_TEMP/isolated-runtime-check"
+          node technical/provider-sandbox/check-isolated-origin-proxy.mjs "$RUNNER_TEMP/isolated-host-check" "$RUNNER_TEMP/isolated-runtime-check"
+          cd "$RUNNER_TEMP/isolated-runtime-check"
+          export DENO_DIR="$RUNNER_TEMP/restricted-runtime-deno-cache"
+          deno check --lock=deno.lock --frozen index.ts
+          echo BFIT_ISOLATED_ORIGIN_DENO_CHECK_PASS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-isolated-origin-review
+          path: ${{ runner.temp }}/isolated-origin-review
+          retention-days: 7
+      - name: Seal private connected source and proxy inventory
+        run: |
+          python - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(".")
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"connected-handoff"
+          names=["technical/provider-sandbox/customer-host-proxy.mjs","technical/provider-sandbox/customer-proxy-receiver.mjs","technical/provider-sandbox/customer-runtime-composition.mjs","technical/provider-sandbox/customer-edge-service-candidate.mjs","technical/provider-sandbox/customer-edge-http-candidate.mjs","technical/provider-sandbox/customer-edge-transaction-candidate.mjs","technical/provider-sandbox/customer-hosted-runtime-entry.ts","technical/provider-sandbox/customer-owner-pilot-entry.ts","technical/provider-sandbox/customer-advanced-journal-candidate.sql","technical/backend/advanced-workout-runtime-manifest.json","wrangler.jsonc"]
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          files=[{"path":name,"sha256":sha(root/name)} for name in names]
+          manifest=json.loads((out/"combined-manifest.json").read_text())
+          assert manifest["sourceRevision"]==os.environ["GITHUB_SHA"] and manifest["releaseAdmission"] is False and manifest["deploy"] is False
+          evidence={"commit":os.environ["GITHUB_SHA"],"connectedArchiveSHA256":sha(out/"PRIVATE-ONLY-connected-account.zip"),"connectedManifestSHA256":sha(out/"combined-manifest.json"),"sourcePins":files,"hostConfigurationQualified":False,"deploy":False,"releaseAdmission":False}
+          (out/"connected-source-pins.json").write_text(json.dumps(evidence,sort_keys=True,indent=2)+"\n")
+          print("BFIT_CONNECTED_ASSEMBLY_SOURCE_PINS "+json.dumps(evidence,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-ux-review-package
+          path: ${{ runner.temp }}/ux-handoff
+          retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-connected-account-assembly
+          path: |
+            ${{ runner.temp }}/connected-handoff/PRIVATE-ONLY-connected-account.zip
+            ${{ runner.temp }}/connected-handoff/combined-manifest.json
+            ${{ runner.temp }}/connected-handoff/connected-source-pins.json
+          retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-server-review-dependencies
+          path: ${{ runner.temp }}/server-review-handoff
+          retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-connected-host-layout
+          path: ${{ runner.temp }}/connected-host-review
+          retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-restricted-runtime-source
+          path: ${{ runner.temp }}/restricted-runtime-handoff
+          retention-days: 7
