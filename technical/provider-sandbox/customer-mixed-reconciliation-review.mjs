@@ -43,20 +43,22 @@ export async function reviewMixedReconciliation({context,base,local,remote,recei
    if(right===old){proposed.push([k,left]);continue;}
    conflicts.push(k);
   }
-  if(conflicts.length)return {...hold(),conflictCount:conflicts.length};
+  // Conflict counts also describe private account records. Do not expose
+  // counts from stale context or either superseded branch, even on a hold.
+  const stillCurrent=async()=>{
+   if(!same(fence(await readCurrentContext()),binding))return false;
+   const observe=async read=>structuredClone(await read());
+   const [nowLocal,nowRemote]=await Promise.all([observe(readCurrentLocal),observe(readCurrentRemote)]);
+   await Promise.all([snapshot(nowLocal,subject),snapshot(nowRemote,subject)]);
+   return same(nowLocal,l)&&same(nowRemote,r)&&same(fence(await readCurrentContext()),binding);
+  };
+  if(conflicts.length)return await stillCurrent()?{...hold(),conflictCount:conflicts.length}:hold();
   for(const s of [l,r]){
    if(s.digest!==b.digest&&await reviewBranch({subject,base:structuredClone(b),branch:structuredClone(s)})!==true)return hold();
   }
   const candidateRaw=canonicalMixed(proposed,subject),candidateDigest=await sha(candidateRaw);
   if(await reviewCandidate({subject,raw:candidateRaw,digest:candidateDigest})!==true)return hold();
-  if(!same(fence(await readCurrentContext()),binding))return hold();
-  // Capture each observation as it arrives, not when its peer finishes.
-  // A mutable adapter result must not be rewritten while waiting for the
-  // other device or the asynchronous digest calculation.
-  const observe=async read=>structuredClone(await read());
-  const [nowLocal,nowRemote]=await Promise.all([observe(readCurrentLocal),observe(readCurrentRemote)]);
-  await Promise.all([snapshot(nowLocal,subject),snapshot(nowRemote,subject)]);
-  if(!same(nowLocal,l)||!same(nowRemote,r)||!same(fence(await readCurrentContext()),binding))return hold();
+  if(!await stillCurrent())return hold();
   // No candidate record bytes returned and no automatic local or server apply.
   return {status:"mixed-reconciliation-reviewed",baseDigest:b.digest,localDigest:l.digest,remoteDigest:r.digest,candidateDigest,recordCount:proposed.length,...flags};
  }catch{return hold();}
