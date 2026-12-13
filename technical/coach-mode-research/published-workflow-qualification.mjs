@@ -1,0 +1,83 @@
+// Native research: published program -> accepted equipment variants -> durable attempts.
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {openPublishedWorkflow,validatePublication} from './published-workflow-store.mjs';
+import {publishedAttemptPreview} from './published-attempt-preview.mjs';
+import {rosterSelector,rosterConfirmation} from './roster-selector-preview.mjs';
+import {facilityAssignmentPreview} from './facility-assignment-preview.mjs';
+import {recurringRosterPreview} from './recurring-roster-preview.mjs';
+import {recurringFacilityPreview} from './recurring-facility-preview.mjs';
+import {assignmentAdmission} from './assignment-admission-preview.mjs';
+import {typedDose} from './typed-plan-interchange.mjs';
+import {groupedDose} from './grouped-plan-interchange.mjs';
+import {modalityManifest} from './modality-manifest-preview.mjs';
+import {multimodalManifest} from './multimodal-ledger-preview.mjs';
+import {sidedManifest,sidedLedgerPreview} from './sided-execution-preview.mjs';
+import {workoutLedgerPreview} from './workout-ledger-preview.mjs';
+import {actualCorrectionPreview} from './actual-correction-preview.mjs';
+const deps={publishedAttemptPreview,rosterSelector,rosterConfirmation,facilityAssignmentPreview,recurringRosterPreview,recurringFacilityPreview,assignmentAdmission,typedDose,groupedDose,modalityManifest,multimodalManifest,sidedManifest,sidedLedgerPreview,workoutLedgerPreview,actualCorrectionPreview};
+const tenant='fixture-org',coach='fixture-coach',program='fixture-plan',occurrence='fixture-day',date='2027-01-05',from='2027-01-01',a=['fixture-alex','fixture-blair'];
+const roster={tenant,actor:coach,action:'assign',asOf:'2027-01-04',rosterRevision:1,permissionRevision:1,athletes:a.map((id,i)=>({tenant,id,name:'Athlete '+i,active:true,memberships:[]})),grants:a.map(athlete=>({tenant,actor:coach,athlete,actions:['assign'],from,through:null}))};
+const rule={tenant,id:'fixture-rule',version:1,program,mode:'fixed',fixed:a,filters:[],excluded:[],effectiveFrom:from,effectiveThrough:null,recurringOptIn:false};
+const rc={roster,acceptedRule:rule,occurrence,occurrenceDate:date,programRevision:1,existing:[]};
+const facility={facilityRevision:1,program,revision:1,requirements:[{id:'fixture-timing',capability:'fixture-gates',alternatives:[{id:'fixture-manual',capability:'fixture-stopwatch'}]}],locations:[{tenant,id:'fixture-east',capabilities:[{id:'fixture-gates',state:'available',capacity:null}]},{tenant,id:'fixture-west',capabilities:[{id:'fixture-stopwatch',state:'available',capacity:null}]}],protections:[]};
+const context={recurring:rc,facility},recurring={rule,occurrence,occurrenceDate:date};
+const q=recurringRosterPreview(recurring,rc,null,deps),reviewInput={recurring,recurringApproval:{challenge:q.challenge,confirm:true,include:a},locationChoices:a.map((athlete,i)=>({athlete,location:i?'fixture-west':'fixture-east'})),alternatives:[{athlete:a[1],requirement:'fixture-timing',alternative:'fixture-manual'}]};
+const p=recurringFacilityPreview(reviewInput,context,null,deps),request={request:'fixture-request',baseRevision:0,reviewInput,approval:{challenge:p.challenge,confirm:true,include:a,acknowledgeCapacityWarnings:false}};
+const checks=manual=>[{requirement:'fixture-timing',capability:manual?'fixture-stopwatch':'fixture-gates',alternative:manual?'fixture-manual':null,state:'available'}];
+function variant(manual,strength=false){
+ const prescription=strength?{date,session:'fixture-am',order:2,role:'main',exercise:'Split squat',kind:'sets-reps',sets:[1,1],dose:[6,8],sideBasis:'per-leg',load:null,notes:''}:{date,session:'fixture-am',order:1,role:'main',kind:'nested-fly',dose:{outer:1,inner:manual?1:2,timedMetres:20,statedAccelerationMetres:30,runInBasis:'per-repetition',runOutMetres:10,betweenRepsSeconds:90,betweenGroupsSeconds:null}};
+ return {id:manual?'fixture-manual-variant':'fixture-gate-variant',checks:checks(manual),body:{prescription,setCount:strength?1:null,betweenSetsSeconds:null,sidePolicy:strength?{order:['left','right'],betweenSidesSeconds:15}:null},protocol:strength?{id:'fixture-reps',version:1,method:'manual',metric:'reps',unit:'count'}:{id:manual?'fixture-hand-timing':'fixture-gate-timing',version:1,method:manual?'manual':'electronic',metric:'sprint-time',unit:'ms'}};
+}
+const publication={tenant,program,version:1,occurrence,date,blocks:[{id:'fixture-speed',variants:[variant(false),variant(true)]},{id:'fixture-lift',variants:[variant(false,true),variant(true,true)]}]};
+const copy=x=>JSON.parse(JSON.stringify(x));
+const dir=mkdtempSync(join(tmpdir(),'bfit-publication-')),path=join(dir,'db.sqlite');let store=openPublishedWorkflow(path,deps),n=0;
+const check=(name,fn)=>{fn();n++;console.log('PASS '+name);};
+const bad=change=>{const p=copy(publication);change(p);assert.throws(()=>validatePublication(p,deps));};
+const query=(sql,...args)=>{const d=new DatabaseSync(path);try{return d.prepare(sql).get(...args);}finally{d.close();}};
+const count=table=>query('SELECT count(*) AS n FROM '+table).n;
+try{
+ store.seed(tenant,occurrence,context,[roster]);
+ check('preflight validates all four executable variants',()=>assert.deepEqual(validatePublication(publication,deps),{variants:4,steps:10}));
+ check('unselected invalid geometry rejected before publication',()=>bad(p=>p.blocks[0].variants[0].body.prescription.dose.runInBasis='unknown'));
+ check('different variant slot rejected',()=>bad(p=>p.blocks[1].variants[1].body.prescription.order=3));
+ check('duplicate block slot rejected',()=>bad(p=>p.blocks[1].variants.forEach(v=>v.body.prescription.order=1)));
+ check('missing full equipment pattern rejected',()=>bad(p=>p.blocks[1].variants.pop()));
+ check('same protocol version conflicting definition rejected',()=>bad(p=>p.blocks[0].variants[1].protocol.id='fixture-gate-timing'));
+ check('unpublished assignment held',()=>assert.throws(()=>store.submitAssignment(tenant,occurrence,coach,{publicationDigest:'0'.repeat(64),request})));
+ const incomplete=copy(publication);incomplete.blocks.forEach(b=>b.variants.pop());
+ const reg=store.register(publication),envelope={publicationDigest:reg.digest,request};
+ check('immutable publication rejects replacement',()=>assert.throws(()=>store.register(incomplete)));
+ check('wrong digest holds review',()=>assert.throws(()=>store.submitAssignment(tenant,occurrence,coach,{...envelope,publicationDigest:'0'.repeat(64)})));
+ check('atomic rollback includes all publication pins',()=>{assert.throws(()=>store.submitAssignment(tenant,occurrence,coach,envelope,'rollback'));assert.equal(count('assignment'),0);assert.equal(count('assignment_publication'),0);assert.equal(count('receipt'),0);});
+ const r=store.submitAssignment(tenant,occurrence,coach,envelope),[x,y]=r.result.accepted.map(v=>v.assignment);
+ check('two accepted assignments pin complete block sets',()=>{assert.equal(r.result.accepted.length,2);assert.equal(count('assignment_publication'),2);assert.equal(JSON.parse(query('SELECT blocks FROM assignment_publication WHERE assignment=?',x).blocks).length,2);});
+ check('same assignment request remains idempotent',()=>{assert.equal(store.submitAssignment(tenant,occurrence,coach,envelope).retry,true);assert.equal(count('assignment_publication'),2);});
+ const later=copy(publication);later.version=2;later.blocks[0].variants[0].body.prescription.dose.inner=3;store.register(later);
+ check('new registry version cannot add a block to original assignment',()=>assert.throws(()=>store.admit(tenant,x,a[0],'fixture-new-block')));
+ check('foreign athlete and tenant held',()=>{assert.throws(()=>store.admit(tenant,x,a[1],'fixture-speed'));assert.throws(()=>store.admit('fixture-other',x,a[0],'fixture-speed'));});
+ check('attempt insert and binding rollback together',()=>{assert.throws(()=>store.admit(tenant,x,a[0],'fixture-speed',true));assert.equal(count('attempts'),0);assert.equal(count('published_binding'),0);});
+ const east=store.admit(tenant,x,a[0],'fixture-speed'),west=store.admit(tenant,y,a[1],'fixture-speed');
+ check('distinct variants and measurement protocols persisted',()=>{assert.notEqual(east.attempt,west.attempt);assert.equal(east.protocol.method,'electronic');assert.equal(west.protocol.method,'manual');assert.notEqual(east.protocol.id,west.protocol.id);});
+ const pinned=key=>JSON.parse(query('SELECT pinned FROM attempts WHERE id=?',key).pinned).acceptedManifest;
+ check('exact variant dose preserved from original publication',()=>{assert.equal(pinned(east.attempt).steps.filter(s=>s.kind==='work').length,2);assert.equal(pinned(west.attempt).steps.filter(s=>s.kind==='work').length,1);});
+ check('second connection returns existing attempt',()=>{const peer=openPublishedWorkflow(path,deps);try{assert.equal(peer.admit(tenant,y,a[1],'fixture-speed').retry,true);}finally{peer.close();}});
+ const step=pinned(west.attempt).steps[0].key,result={kind:'sprint',segmentMetres:20,elapsedMilliseconds:2200,measurementScope:'timed-zone-only',runInMetres:null,runOutMetres:null};
+ const work={id:'fixture-work',base:0,kind:'work',events:[{id:'fixture-start',step,action:'start',result:null},{id:'fixture-done',step,action:'complete',result}]};
+ check('actual sprint result stored under selected variant',()=>{assert.equal(store.submit(tenant,west.attempt,a[1],work).revision,1);assert.deepEqual(store.snapshot(tenant,west.attempt,a[1]).effective[0].effectiveResult,result);});
+ check('other athlete and tenant cannot access results',()=>{assert.throws(()=>store.snapshot(tenant,west.attempt,a[0]));assert.throws(()=>store.snapshot('fixture-other',west.attempt,a[1]));assert.throws(()=>store.submit('fixture-other',west.attempt,a[1],work));});
+ check('separate lift block has its own unilateral manifest',()=>{const lift=store.admit(tenant,y,a[1],'fixture-lift');assert.notEqual(lift.attempt,west.attempt);assert.deepEqual(pinned(lift.attempt).steps.map(s=>s.side??s.seconds),['left',15,'right']);});
+ store.close();store=openPublishedWorkflow(path,deps);
+ check('reopen preserves protocol and exact result retry',()=>{assert.equal(store.admit(tenant,y,a[1],'fixture-speed').protocol.id,west.protocol.id);assert.equal(store.submit(tenant,west.attempt,a[1],work).retry,true);});
+ const admin=new DatabaseSync(path);try{
+  const original=JSON.parse(query('SELECT body FROM assignment WHERE id=?',y).body);
+  admin.prepare('UPDATE assignment SET body=? WHERE id=?').run(JSON.stringify({...original,location:'fixture-east'}),y);
+  check('changed assignment cannot reuse old pinned variant',()=>assert.throws(()=>store.snapshot(tenant,west.attempt,a[1])));
+  admin.prepare('UPDATE assignment SET body=? WHERE id=?').run(JSON.stringify({...original,state:'pending-offline'}),y);
+  check('protected bound attempt still resumes',()=>assert.equal(store.admit(tenant,y,a[1],'fixture-speed').retry,true));
+ }finally{admin.close();}
+ console.log(n+'/'+n+' native published workflow assertions passed');
+}finally{store.close();rmSync(dir,{recursive:true,force:true});}
