@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {openPublishedWorkflow} from './published-workflow-store.mjs';
+import {openSavedGroups} from './saved-group-store.mjs';
 import {historyDemoDeps as deps,tenant,coach,program,occurrence,date,roster,rule,context} from './history-demo-fixture.mjs';
 const people=['Alex','Blair','Casey','Drew'].map(name=>({name,id:'fixture-'+name.toLowerCase(),slug:name.toLowerCase()}));
 const ids=people.map(p=>p.id),block='fixture-squat';
@@ -22,9 +23,10 @@ const html=readFileSync(new URL('./bulk-assignment-demo.html',import.meta.url)),
 async function startBulkAssignmentDemo({path,resume=false}){
  const store=openPublishedWorkflow(path,deps);
  if(!resume){store.seed(tenant,occurrence,ctx,[groupRoster]);if(store.register(publication).digest!==digest)throw Error('publication mismatch');}
+ const groups=openSavedGroups(path);
  const state=()=>store.fixtureState(tenant,occurrence,coach);
  const schedule=person=>store.athleteSchedule(tenant,occurrence,person.id);
- const coachView=()=>({people:people.map(p=>({...p,workout:schedule(p)[0]??null})),assigned:state().assignments.length===people.length,shared:{prescription,setCount:3,betweenSetsSeconds:120},block});
+ const coachView=()=>({people:people.map(p=>({...p,workout:schedule(p)[0]??null})),assigned:state().assignments.length===people.length,savedGroups:groups.view(tenant,occurrence,coach),shared:{prescription,setCount:3,betweenSetsSeconds:120},block});
  const baseEnvelope={publicationDigest:digest,request};
  const preview=overrides=>{
   if(!Array.isArray(overrides)||state().assignments.length!==0)throw Error('held');
@@ -41,10 +43,11 @@ async function startBulkAssignmentDemo({path,resume=false}){
    if(req.method==='GET'&&req.url==='/bulk-assignment-client.mjs')return send(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&req.url==='/api/coach')return send(res,200,coachView());
    if(req.method==='GET'&&person&&req.url==='/api/athlete/'+person.slug)return send(res,200,{name:person.name,workout:schedule(person)[0]??null});
-   if(req.method!=='POST'||!(['/api/preview','/api/assign'].includes(req.url)||person&&['/api/athlete/'+person.slug+'/admit','/api/athlete/'+person.slug+'/actual'].includes(req.url)))return send(res,404,{error:'Not found'});
+   if(req.method!=='POST'||!(['/api/preview','/api/assign','/api/groups'].includes(req.url)||person&&['/api/athlete/'+person.slug+'/admit','/api/athlete/'+person.slug+'/actual'].includes(req.url)))return send(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(res,403,{error:'Origin denied'});
    const chunks=[];let size=0;for await(const c of req){size+=c.length;if(size>250000)return send(res,413,{error:'Too large'});chunks.push(c);}
    const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+   if(req.url==='/api/groups'){const receipt=groups.save(tenant,occurrence,coach,x);return send(res,200,{receipt,view:coachView()});}
    if(req.url==='/api/preview'){if(!exact(x,['overrides']))throw Error('held');return send(res,200,preview(x.overrides));}
    if(req.url==='/api/assign'){
     if(!exact(x,['overrides','approval'])||!Array.isArray(x.overrides)||!exact(x.approval,['challenge','confirm'])||x.approval.confirm!==true)throw Error('held');
@@ -59,8 +62,8 @@ async function startBulkAssignmentDemo({path,resume=false}){
    return send(res,200,{name:person.name,workout:schedule(person)[0]??null});
   }catch{return send(res,409,{error:'Action held. Review or refresh.'});}
  });
- try{await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});}catch(e){store.close();throw e;}
- return {url:'http://127.0.0.1:'+server.address().port,close:()=>new Promise((resolve,reject)=>server.close(e=>{store.close();e?reject(e):resolve();}))};
+ try{await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});}catch(e){groups.close();store.close();throw e;}
+ return {url:'http://127.0.0.1:'+server.address().port,close:()=>new Promise((resolve,reject)=>server.close(e=>{groups.close();store.close();e?reject(e):resolve();}))};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){const dir=mkdtempSync(join(tmpdir(),'bfit-bulk-demo-')),d=await startBulkAssignmentDemo({path:join(dir,'db.sqlite')});console.log(d.url);const stop=async()=>{await d.close();rmSync(dir,{recursive:true,force:true});};process.once('SIGINT',stop);process.once('SIGTERM',stop);}
 export {startBulkAssignmentDemo};

@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id),athlete=location.pathname.startsWith('/athlete/'),api=athlete?'/api'+location.pathname:'/api/coach',uid=()=> 'fixture-ui-'+crypto.randomUUID();
-let view=null,selected=new Set(),staged=new Map(),review=null,pending=null,busy=false;
+let view=null,selected=new Set(),staged=new Map(),review=null,pending=null,busy=false,groupsOpen=false;
 const root=$('main'),add=(p,t,v='')=>{const e=document.createElement(t);e.textContent=v;p.append(e);return e;},status=(s,error=false)=>{$('status').textContent=s;$('status').className=error?'error':'';};
 const locked=()=>busy||!!pending;
 function section(p,title){const s=add(p,'section'),h=add(s,'h2',title);h.id='section-'+p.children.length;s.setAttribute('aria-labelledby',h.id);return s;}
@@ -34,6 +34,19 @@ function render(){
  for(const p of view.people){const c=check(s,p.name,selected.has(p.id));boxes.push({p,c});c.onchange=()=>{if(c.checked)selected.add(p.id);else selected.delete(p.id);count.textContent=selected.size+' selected';apply.disabled=locked()||!selected.size;};}
  button(s,'Select all',()=>{for(const {p,c} of boxes){selected.add(p.id);c.checked=true;}count.textContent=selected.size+' selected';apply.disabled=locked();});
  button(s,'Clear selection',()=>{selected.clear();for(const {c} of boxes)c.checked=false;count.textContent='0 selected';apply.disabled=true;});
+ const groupDetails=add(s,'details');groupDetails.open=groupsOpen;groupDetails.ontoggle=()=>groupsOpen=groupDetails.open;add(groupDetails,'summary','Reusable groups and subgroups');
+ add(groupDetails,'p','Saved selections are private to this demo coach. They do not change roster membership, grant access, or assign workouts.');
+ const groupList=view.savedGroups.groups,groupChoice=add(groupDetails,'select');groupChoice.id='saved-group';const groupLabel=add(groupDetails,'label','Saved group');groupLabel.htmlFor=groupChoice.id;groupDetails.insertBefore(groupLabel,groupChoice);
+ const opt=(select,label,value)=>{const o=add(select,'option',label);o.value=value;};opt(groupChoice,'Choose a saved group','');
+ for(const g of groupList)opt(groupChoice,(g.parent?'↳ ':'')+g.label+' ('+g.members.length+')',g.id);groupChoice.disabled=locked();
+ const groupName=field(groupDetails,'Group name','group-name','text','');groupName.maxLength=80;
+ const parentLabel=add(groupDetails,'label','Parent group (optional)');parentLabel.htmlFor='group-parent';const parent=add(groupDetails,'select');parent.id='group-parent';opt(parent,'No parent','');for(const g of groupList.filter(g=>g.parent===null))opt(parent,g.label,g.id);parent.disabled=locked();
+ const groupCommand=(kind,group)=>action('/api/groups',{id:uid(),base:view.savedGroups.revision,rosterChallenge:view.savedGroups.rosterChallenge,kind,group},x=>{view=x.view;},kind==='archive'?'Group archived.':'Group saved.');
+ const loadGroup=button(groupDetails,'Select saved group',()=>{const g=groupList.find(x=>x.id===groupChoice.value);if(!g)return;selected=new Set(g.members);for(const {p,c} of boxes)c.checked=selected.has(p.id);count.textContent=selected.size+' selected';apply.disabled=locked()||!selected.size;status('Saved group selected.');},true);
+ const saveGroup=button(groupDetails,'Save as new group',()=>{if(!selected.size||!groupName.value.trim()){status('Select members and enter a group name.',true);return;}groupCommand('save',{id:uid(),label:groupName.value.trim(),parent:parent.value||null,members:[...selected]});});
+ const updateGroup=button(groupDetails,'Update selected group membership',()=>{const g=groupList.find(x=>x.id===groupChoice.value);if(!g||!selected.size){status('Select a group and its new members.',true);return;}groupCommand('save',{id:g.id,label:g.label,parent:g.parent,members:[...selected]});},true);
+ const archiveGroup=button(groupDetails,'Archive selected group',()=>{if(groupChoice.value)groupCommand('archive',{id:groupChoice.value});},true);
+ groupChoice.onchange=()=>{const g=groupList.find(x=>x.id===groupChoice.value);loadGroup.disabled=updateGroup.disabled=locked()||!g;archiveGroup.disabled=locked()||!g||groupList.some(x=>x.parent===g.id);};
  const details=add(s,'fieldset');add(details,'legend','Prescription for selected athletes');
  const sets=field(details,'Sets','sets','number',3,1,100,1),lo=field(details,'Minimum reps','lo','number',5,1,999,1),hi=field(details,'Maximum reps','hi','number',5,1,999,1),wl=field(details,'Minimum load (kg)','wl','number',60,.001,10000,.001),wh=field(details,'Maximum load (kg)','wh','number',60,.001,10000,.001),rest=field(details,'Recovery seconds','rest','number',120,0,3600,1),reason=field(details,'Reason for adjustment','reason','text','');reason.maxLength=240;
  const apply=button(details,'Apply to selected',()=>{if(!selected.size||[sets,lo,hi,wl,wh,rest].some(x=>x.value===''||!x.checkValidity())||+lo.value>+hi.value||+wl.value>+wh.value||!reason.value.trim()){status('Enter valid ranges, recovery and a reason.',true);return;}
