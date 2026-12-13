@@ -101,6 +101,7 @@ def run(opening, inactive, months, *, terms, plan, provider_budget, schools=(), 
         p=portfolio(segments,shared_cash_cost=m.fixed_cash+meter['normal_cost'],shared_minutes=m.shared_minutes,
                     available_minutes=m.capacity,labor_hourly_cents=terms.labor_hourly,synthetic=True)
         if p['status']=='hold': return hold('portfolio:'+p['reason'])
+        flags.extend('month_'+str(i)+':negative_paid_segment:'+r['key'] for r in p['segments'] if r['key']!='complimentary' and r['direct_contribution']<0)
         adult_value=p['totals']['revenue']
         if adult_value!=b['closing_mrr']+m.orders*terms.order_price: return hold('adult_bridge_mismatch')
         get=lambda k:s.get(k,0)
@@ -145,3 +146,8 @@ def demo():
     return {'adult':run(a,(),months,**args),
             'school':run(a,(),months,schools=(school,),contracts=(contract,),institution_costs=costs,school_gate=True,**args),
             'usage_stress':run(a,(),tuple(replace(x,resources=(Resource('writes','thousand',400,600),)) for x in months),**args)}
+
+
+if __name__=='__main__':
+    import json
+    print(json.dumps(demo(),indent=2))
