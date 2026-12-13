@@ -1288,6 +1288,40 @@ def connected(db):
             db.execute(sql.SQL("ALTER ROLE {} NOLOGIN PASSWORD NULL").format(sql.Identifier(name)))
         assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
 
+def qualify_connected_initial_readback(db,p,initial,sid):
+    """Read the already committed fictional initial state through existing TLS lanes."""
+    import secrets,shutil,subprocess
+    from psycopg import sql
+    guard()
+    assert os.environ.get("GITHUB_ACTIONS")=="true"
+    assert os.environ.get("BFIT_DIRECT_EDGE_SERVICE_RUNTIME")=="deno"
+    assert one(db,"SELECT current_database()='bfit_synthetic' AND session_user='bfit_fixture' AS result")
+    account=p["account"]
+    assert one(db,"SELECT revision=1 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(p["digest"],account))
+    names={"control":"bfit_lane_fixture_control","receipt":"bfit_lane_fixture_receipt","history":"bfit_lane_fixture_history","state":"bfit_customer_state_login"}
+    passwords={lane:secrets.token_hex(32) for lane in names}
+    temp=Path(os.environ["RUNNER_TEMP"])
+    script=temp/"bfit-native-service-source/technical/provider-sandbox/check-deno-edge-service.fixture.mjs"
+    env={k:os.environ[k] for k in ("CI","RUNNER_TEMP","DENO_DIR","BFIT_CUSTOMER_SUBSET_SQL","BFIT_SERVER_NATIVE_REVIEW","BFIT_CUSTOMER_SUBSET_SOURCE")}
+    env.update(NO_COLOR="1",TZ="UTC")
+    command=[shutil.which("deno"),"run","--no-prompt","--cached-only","--lock="+str(script.with_name("customer-deno-service.lock")),"--frozen","--allow-env","--allow-read="+str(temp),"--allow-net=bfit-db-fixture.test:5432",str(script)]
+    packet=dict(populated=True,mixedInitialOnly=True,account=account,initialIntent=dict(operation="mixed-initial-receipt",account=account,request=initial,sourceDigest=p["sourceDigest"],nextDigest=p["digest"]))
+    try:
+        with db.transaction():
+            for k,name in names.items():
+                db.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(sql.Identifier(name),sql.Literal(passwords[k])))
+        result=subprocess.run(command,input=raw(dict(packet=packet,claims=dict(claims(db),session_id=sid),passwords=passwords)).encode(),capture_output=True,timeout=120,env=env,cwd=script.parent)
+        if result.returncode:
+            import re
+            lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
+            raise AssertionError(("Mixed initial Deno",result.returncode,lines[:4]))
+        assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout
+        assert one(db,"SELECT revision=1 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(p["digest"],account))
+        print("BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS; exact authenticated readback through disposable restricted TLS readers; initial head unchanged")
+    finally:
+        for name in names.values():
+            db.execute(sql.SQL("ALTER ROLE {} NOLOGIN PASSWORD NULL").format(sql.Identifier(name)))
+
 def concurrent_diary(db):
     """Final standalone CI step; separate synthetic sessions and SQL transactions."""
     import threading,subprocess
@@ -1302,6 +1336,8 @@ def concurrent_diary(db):
         sessions=[str(uuid4()),str(uuid4())]
         with db.transaction():
             for sid in sessions:db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(sid,SUBJECT))
+        # Before either competing write, qualify actual mixed readback of the committed initial state.
+        qualify_connected_initial_readback(db,p,initial,sessions[0])
         barrier=threading.Barrier(2,timeout=10)
         stmt="SELECT bfit_account.customer_append_reviewed_mixed_diary(%s::uuid,%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS result"
         def write(item):
