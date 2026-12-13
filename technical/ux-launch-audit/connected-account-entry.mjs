@@ -1,5 +1,5 @@
 // Private account page. Initial save requires a matching server review and separate consent.
-import {createAccountJournalTransport,previewDevicePull,receiveDeviceEntry,requestMixedReview,confirmMixedInitialLink,readCustomerReceiptScope,createCustomerReceiptOutbox,recoverCustomerReceipt,reconcileCustomerReceipt,recoverMixedInitialReceipt,readCurrentCustomerTraining} from "../provider-sandbox/customer-browser-receipt-outbox-candidate.mjs";
+import {createAccountJournalTransport,previewDevicePull,receiveDeviceEntry,previewFamilyPull,receiveFamilyEntry,requestMixedReview,confirmMixedInitialLink,readCustomerReceiptScope,createCustomerReceiptOutbox,recoverCustomerReceipt,reconcileCustomerReceipt,recoverMixedInitialReceipt,readCurrentCustomerTraining} from "../provider-sandbox/customer-browser-receipt-outbox-candidate.mjs";
 const root=document.querySelector("[data-connected-training]");
 const message=root.querySelector('[role="status"]');
 const localButton=document.createElement("button"),cancelButton=document.createElement("button");
@@ -71,10 +71,75 @@ async function reviewLocal(){
    for(const [key] of JSON.parse(first.raw).rows){
     if(["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(key))offerPull(first,ticket,key);
    }
+   offerFamilyPull(first,ticket);
    offerSave(first,ticket);}
   else if(first.other)message.textContent+=" Some records need review before account saving is available.";
  }catch{if(ticket===generation){clear();message.textContent="Device records could not be reviewed. Keep your local copy and try again.";}}
  finally{busy=false;buttons.forEach(b=>b.disabled=false);}
+}
+// Review one missing native family, then separately confirm the local
+// transaction. No automatic import, replacement of existing rows, or restore.
+function offerFamilyPull(source,ticket){
+ const rows=new Map(JSON.parse(source.raw).rows);
+ const missing=[...programs].filter(([key])=>!rows.has(key));
+ if(!missing.length)return;
+ const label=document.createElement("label"),select=document.createElement("select"),button=document.createElement("button");
+ label.textContent="Program to check on your account ";
+ for(const [key,name] of missing){
+  const option=document.createElement("option");option.value=key;option.textContent=name;select.append(option);
+ }
+ label.append(select);button.type="button";button.textContent="Check for a new program from another device";
+ results.append(label,button);
+ const active=()=>ticket===generation&&deviceReview===source&&!document.hidden&&navigator.onLine;
+ const fetcher=(...args)=>{if(!active())throw Error();return fetch(...args);};
+ let preview=null;
+ button.onclick=async()=>{
+  if(busy||!active())return;
+  busy=true;button.disabled=select.disabled=true;buttons.forEach(b=>b.disabled=true);
+  try{
+   const key=select.value;
+   if(!programs.has(key)||rows.has(key))throw Error();
+   const scope=await readCustomerReceiptScope({fetcher});
+   if(!scope||!active())throw Error();
+   const outbox=createCustomerReceiptOutbox(scope);
+   const sourceDigest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(source.raw))),v=>v.toString(16).padStart(2,"0")).join("");
+   const stable=async()=>{
+    if(!active()||await outbox.read()||!outbox.matchesScope(await readCustomerReceiptScope({fetcher}))||
+     (await readDeviceSource()).raw!==source.raw||!active())throw Error();
+   };
+   await stable();
+   if(!preview){
+    const grant=await previewFamilyPull({scope,key,sourceRevision:source.revision,sourceDigest,explicitTraining:true,fetcher});
+    if(!grant)throw Error();
+    await stable();preview={scope,grant};
+    results.replaceChildren(label,button);
+    message.textContent="A saved "+programs.get(key)+" program can be added to this device. Existing records will stay unchanged. The local copy stays here after sign-out.";
+    button.textContent="Add new program to this device";
+    return;
+   }
+   if(!outbox.matchesScope(preview.scope)||preview.grant.key!==key||preview.grant.sourceRevision!==source.revision||
+    preview.grant.sourceDigest!==sourceDigest)throw Error();
+   const entry=await receiveFamilyEntry({scope,grant:preview.grant,explicit:true,fetcher});
+   if(!entry||entry.key!==key||typeof entry.raw!=="string")throw Error();
+   const {inspectFixture,mutateFixture}=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+   await stable();cancelButton.hidden=true;
+   const receiptId=crypto.randomUUID();
+   const result=await mutateFixture(indexedDB,{expectedRevision:source.revision,allowStaleSafety:false,
+    receipt:{id:receiptId,action:"workout:family-add"},
+    decide(storage){
+     if(!active()||storage.getItem(key)!==null)return {ok:false,quarantine:false,error:"Check records again"};
+     storage.setItem(key,entry.raw);return {ok:true};
+    }});
+   const after=await inspectFixture(indexedDB);
+   if(!result?.ok||after.status!=="ready"||after.snapshot.revision!==source.revision+1)throw Error();
+   const actual=new Map(after.snapshot.rows);
+   if(actual.size!==rows.size+2||actual.get(key)!==entry.raw||
+    !actual.has("bfit-fixture-receipt:"+receiptId)||[...rows].some(([k,v])=>actual.get(k)!==v))throw Error();
+   if(active()){clear();message.textContent="Program added to this device. Earlier workout and nutrition records are unchanged.";}
+  }catch{
+   if(active()){clear();message.textContent="No matching new program could be verified. Review your device records before trying again.";}
+  }finally{busy=false;buttons.forEach(b=>b.disabled=false);button.disabled=false;select.disabled=preview!==null;}
+ };
 }
 function offerPull(source,ticket,program){
  const button=document.createElement("button");
