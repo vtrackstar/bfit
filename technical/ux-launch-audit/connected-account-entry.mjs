@@ -1,5 +1,5 @@
 // Private account page. Initial save requires a matching server review and separate consent.
-import {previewDevicePull,receiveDeviceEntry,requestMixedReview,confirmMixedInitialLink,readCustomerReceiptScope,createCustomerReceiptOutbox,recoverCustomerReceipt,reconcileCustomerReceipt,recoverMixedInitialReceipt,readCurrentCustomerTraining} from "../provider-sandbox/customer-browser-receipt-outbox-candidate.mjs";
+import {createAccountJournalTransport,previewDevicePull,receiveDeviceEntry,requestMixedReview,confirmMixedInitialLink,readCustomerReceiptScope,createCustomerReceiptOutbox,recoverCustomerReceipt,reconcileCustomerReceipt,recoverMixedInitialReceipt,readCurrentCustomerTraining} from "../provider-sandbox/customer-browser-receipt-outbox-candidate.mjs";
 const root=document.querySelector("[data-connected-training]");
 const message=root.querySelector('[role="status"]');
 const localButton=document.createElement("button"),cancelButton=document.createElement("button");
@@ -246,6 +246,10 @@ async function review(action){
   const scope=await readScope();
   if(!scope||!active())throw Error();
   const outbox=createCustomerReceiptOutbox(scope);
+  if(action==="journal"){
+   if(await outbox.read())throw Error();
+   return await openJournal(scope,fetcher,active);
+  }
   let summary,records;
   if(action==="history"){
    const result=await readCurrentCustomerTraining({scope,explicit:true,fetcher});
@@ -277,3 +281,79 @@ async function review(action){
  }
 }
 for(const button of buttons)button.addEventListener("click",()=>review(button.dataset.action));
+
+async function openJournal(scope,fetcher,active){
+ const [{createDurableClient},{replayWorkspace},{createWorkspaceOutbox}]=await Promise.all([
+  import("../advanced-tracking/durable-workspace-client.fixture.mjs"),
+  import("../advanced-tracking/durable-workspace-replay.fixture.mjs"),
+  import("../advanced-tracking/workspace-outbox.fixture.mjs")
+ ]);
+ const adapter=await createAccountJournalTransport({scope,explicitTraining:true,replayWorkspace,fetcher});
+ const outbox=createWorkspaceOutbox({...adapter.scope,device:"fixture-browser"});
+ const client=createDurableClient({...adapter,outbox,newId:()=>"fixture-"+crypto.randomUUID()});
+ const picker=root.querySelector("[data-journal-date]");
+ const selected=picker.value||(await outbox.read())?.date;
+ if(!selected){message.textContent="Choose a training date first.";return;}
+ const element=(tag,label)=>{const n=document.createElement(tag);n.textContent=label;return n;};
+ function control(label,fn,parent=results){
+  const button=element("button",label);button.type="button";parent.append(button);
+  button.onclick=async()=>{
+   if(!active()||busy)return;
+   busy=true;buttons.forEach(b=>b.disabled=true);button.disabled=true;
+   try{
+    if(await createCustomerReceiptOutbox(scope).read())throw Error();
+    const result=await fn();
+    if(active()&&result.status!=="invalid")render(result.status==="saved");
+   }catch{if(active()){clear();message.textContent="Journal unavailable. Reopen the day before saving.";}}
+   finally{busy=false;buttons.forEach(b=>b.disabled=false);button.disabled=false;}
+  };
+ }
+ function render(saved=false){
+  const {date,pending,snapshot:view,status}=client.state();
+  results.replaceChildren();picker.value=date;
+  if(pending){
+   message.textContent="A journal save needs review. Your local entry is still here.";
+   results.append(element("p",date+" · "+pending.command.type),element("pre",JSON.stringify(pending.command.values??{},null,2)));
+   if(status==="conflict"){
+    results.append(element("p","A different entry was saved first. Keep a copy of these values before discarding your pending entry."));
+    control("Discard pending entry and review account",()=>client.reviewConflict(true));
+   }else control("Verify or retry this exact entry",()=>client.retry());
+   return;
+  }
+  if(!view?.day)throw Error();
+  message.textContent=(saved?"Journal entry verified. ":"")+"Journal version "+view.version+" for "+date+".";
+  for(const s of view.day.workout.sessions??[]){
+   results.append(element("h3",s.title),element("p",s.status.completedBouts+" of "+s.status.plannedBouts+" completed"));
+   for(const t of s.sequence){
+    const line=s.lines.find(l=>l.id===t.lineId),prev=line.attempts.find(a=>a.bout===t.bout);
+    const block=element("fieldset","");
+    block.append(element("legend",line.raw+" · Bout "+t.bout));results.append(block);
+    if(prev){block.append(element("p",prev.status+" · "+prev.metrics.map(m=>m.key.replaceAll("_"," ")+" "+m.value).join(", ")));continue;}
+    if(view.paused.includes(date)||s.status.lifecycle!=="started"||view.drafts.some(d=>d.sessionId===s.id&&d.lineId===line.id&&d.bout===t.bout))continue;
+    const inputs=new Map();
+    for(const field of line.loggingFields){
+     if(line.context.kind==="endurance"&&line.context.finalRecovery===false&&t.bout===line.bouts&&field.key==="rest")continue;
+     const label=element("label",({reps:"Repetitions",load:"Load (kg)",strength_direct_set:"Qualifying strength set (0 or 1)"})[field.key]??field.key+" ("+field.unit+")");
+     const input=document.createElement("input");input.type="number";input.step="any";input.inputMode="decimal";input.dataset.metric=field.key;
+     label.append(input);block.append(label);inputs.set(field.key,input);
+    }
+    control("Save completed bout "+t.bout+" to account",async()=>{
+     if(picker.value!==date)throw Error();
+     const values={};
+     for(const [key,input] of inputs)if(input.value.trim())values[key]=input.valueAsNumber;
+     const fields={date,sessionId:s.id,lineId:line.id,bout:t.bout,status:"completed",values,correctionId:null};
+     const command={id:"fixture-"+crypto.randomUUID(),epoch:1,type:"record",expectedVersion:view.version,...fields};
+     // The server repeats replay under the authenticated account before commit.
+     if(!await adapter.preview(command)){
+      message.textContent="Check your values before saving. Nothing was sent.";
+      return {status:"invalid"};
+     }
+     return client.submit("record",fields,view.version);
+    },block);
+   }
+  }
+ }
+ await client.read(selected);
+ if(active())render();
+}
+root.querySelector("[data-journal-date]")?.addEventListener("change",clear);

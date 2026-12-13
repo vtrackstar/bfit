@@ -225,6 +225,9 @@ const bridge=browserLive?Deno.serve({hostname:"127.0.0.1",port:0,onListen:()=>{}
   return new Response(JSON.stringify(hold),{status:409,headers:{"content-type":"application/json"}});
  const body=await req.text();
  let matched=body===bridgeExpected;
+ if(typeof bridgeExpected==="function"&&new TextEncoder().encode(body).length<=1024){
+  try{matched=bridgeExpected(strict(body))===true;}catch{matched=false;}
+ }
  if(packet.mixedInitialOnly===true&&bridgeCalls===0&&new TextEncoder().encode(body).length<=8500000){
   try{
    const {source,...metadata}=strict(body);
@@ -245,7 +248,7 @@ const runBrowser=async packet=>{
  await input.write(new TextEncoder().encode(JSON.stringify({...packet,origin:"http://127.0.0.1:"+bridge.addr.port,...packet.phase==="history"?{}:{scope:{subject:claims.sub,account},intent:packet.intent}})));
  await input.close();
  const result=await child.output();
- const marker=packet.order?"BFIT_PEER_WORKOUT_APPLY_PASS;":packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
+ const marker=packet.journal?"BFIT_JOURNAL_BROWSER_PASS;":packet.order?"BFIT_PEER_WORKOUT_APPLY_PASS;":packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
  if(!result.success){
   const log=new TextDecoder().decode(result.stderr);
   for(const step of ["guest","saved","account","returned","status-ok","bytes","digest-ok","rendered","cleared","pull","received","applied"]){
@@ -400,27 +403,37 @@ if(packet.mixedInitialOnly===true){
    const receipt=await result.json();assert.equal(receipt.status,"journal-committed");assert.equal(receipt.version,5);
    assert.equal((await journalPost(confirmed)).status,409);
    assert.equal((await grant(save)).status,409);
-   assert.equal((await current()).journalDigest,receipt.journalDigest);
-   const {createAccountJournalTransport}=await import("./customer-browser-receipt-outbox-candidate.mjs");
-   const {createDurableClient}=await import(pathToFileURL(join(root,"bfit-verified-workspace","durable-workspace-client.fixture.mjs")).href);
-   let attempts=0;
-   const adapter=await createAccountJournalTransport({scope:{subject:claims.sub,account},explicitTraining:true,replayWorkspace,
-    fetcher:async(path,opts)=>{
-     if(path==="/bfit/api/customer-auth/receipt-scope")return ownScope();
-     assert.equal(path,"/bfit/api/customer-service");
-     const payload=strict(opts.body),response=await journalPost(payload);
-     if(payload.operation==="journal-append"){
-      attempts++;assert.equal(response.status,200);
-      throw Error("disposable acknowledgement lost");
-     }
-     return response;
-    }});
-   const client=createDurableClient({...adapter,newId:()=>commands[5].id});
-   assert.equal((await client.read(date)).status,"loaded");
-   const {id,expectedVersion,epoch,type,...fields}=commands[5];
-   await client.submit(type,fields,expectedVersion);
-   assert.equal(client.state().status,"save-unconfirmed");
-   assert.equal((await client.retry()).status,"saved");assert.equal(attempts,1);
+   const {commands:priorCommands,status:verified,releaseAdmission:release,...cursor}=await current();
+   assert.equal(cursor.journalDigest,receipt.journalDigest);
+   assert.deepEqual(priorCommands,commands.slice(0,5));
+   bridgeScope=ownScope;
+   const begin=bridgeCalls;
+   let confirmedEntry;
+   bridgeExpected=JSON.stringify(get);
+   bridgeForward=async body=>{
+    const n=bridgeCalls-begin;
+    console.error("mixed-stage="+(20+n));
+    bridgeExpected=null;
+    const response=await journalPost(strict(body));
+    assert.equal(response.status,200);
+    if(n===2){
+     bridgeExpected=req=>{
+      const command=req.payload.commands[0];
+      assert.match(command.id,/^fixture-[a-f0-9-]{36}$/);
+      assert.deepEqual(command,{...commands[5],id:command.id});
+      assert.deepEqual(req,{operation:"confirm-training",payload:{operation:"journal-append",...cursor,explicitTraining:true,commands:[command]}});
+      return true;
+     };
+    }else if(n===3){
+     const grant=await response.clone().json();
+     confirmedEntry={...strict(body).payload,confirmation:grant.confirmation};
+     bridgeExpected=JSON.stringify(confirmedEntry);
+    }else if(n<6)bridgeExpected=JSON.stringify(get);
+    return response;
+   };
+   await runBrowser({phase:"mixed-readback",device:"device",journal:true});
+   assert.equal(bridgeCalls,begin+6);
+   commands[5]=confirmedEntry.commands[0];
    const saved=await current();assert.equal(saved.version,6);
    assert.deepEqual(saved.commands,commands);
    assert.equal(replayWorkspace({scope,history:saved.commands,readDate:date}).ledger.attemptHeads.length,1);
@@ -463,6 +476,7 @@ if(packet.mixedInitialOnly===true){
    assert.equal((await post(issuePull({...request,beforeDigest:"0".repeat(64)}))).status,409);
    assert.equal((await post(JSON.stringify(issue))).status,409);
    bridgeScope=()=>scopeRequest(reader,cookie);
+   const beforePull=bridgeCalls;
    const divergent=issuePull({...request,beforeDigest:packet.offlineDigest});
    const conflict=async()=>{
     bridgeExpected=divergent;
@@ -474,7 +488,7 @@ if(packet.mixedInitialOnly===true){
     await runBrowser({phase:"mixed-readback",device:"peer",pull:true,conflict:true});
    };
    await conflict();
-   assert.equal(bridgeCalls,6);
+   assert.equal(bridgeCalls,beforePull+1);
    const key="bfit-first-pushup-v1";
    const training={operation:"mixed-workout-pull",account,beforeDigest:await sha(new Map(base.rows).get(key)),key,explicitTraining:true};
    assert.equal((await post(issuePull({...training,explicitTraining:false}))).status,409);
@@ -508,7 +522,7 @@ if(packet.mixedInitialOnly===true){
     for(const body of spent)assert.equal((await post(body)).status,409);
    }
    await conflict();
-   assert.equal(bridgeCalls,17);
+   assert.equal(bridgeCalls,beforePull+12);
    assert(!lanes.slice(mark).includes("writer")&&lanes.slice(mark).includes("history"));
    assert(await vault.revoke(peerRef));
   }

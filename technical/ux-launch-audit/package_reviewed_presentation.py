@@ -83,12 +83,26 @@ if "--combined" in sys.argv[2:] or connected:
         visited.clear()
         collect(entry)
         assert visited=={entry,"technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs"}
+        # Keep the durable runtime byte-identical. Only its browser dependencies
+        # enter the isolated overlay. No fixture server, worker or host settings.
+        pinned=json.loads((ROOT/"technical/backend/advanced-workout-runtime-manifest.json").read_bytes())
+        assert pinned["sourceCommit"]==manifest["pinnedRuntime"] and pinned["productionAdmission"] is False
+        for module in ("durable-workspace-client","durable-workspace-replay","workspace-outbox"):
+            collect("technical/advanced-tracking/"+module+".fixture.mjs")
+        for path in visited:
+            if path.startswith("technical/advanced-tracking/"):
+                body=files[path][0]
+                assert hashlib.sha1(b"blob "+str(len(body)).encode()+b"\0"+body).hexdigest()==pinned["files"][path]
         panel=b'''<section data-connected-training aria-labelledby="account-review-title">
 <h2 id="account-review-title">Private training review</h2>
 <p>Check current workout and food records from your account. This does not import anything onto this device.</p>
 <button type="button" data-action="history">Check account records</button>
 <p>For an interrupted save, verify the receipt and clear the pending check only if the account still matches.</p>
 <button type="button" data-action="receipt">Verify interrupted save</button>
+<h3>Advanced workout journal</h3>
+<p>Open a saved training day. An unfinished save stays on this device until you resolve it.</p>
+<label>Journal date <input type="date" data-journal-date></label>
+<button type="button" data-action="journal">Open account journal</button>
 <p role="status"></p><a href="/bfit/app/app/index.html">Return to training</a>
 </section><script type="module" src="/technical/ux-launch-audit/connected-account-entry.mjs"></script>'''
         combined={"guest/"+p:raw for p,raw in original.items()}
@@ -97,7 +111,7 @@ if "--combined" in sys.argv[2:] or connected:
             combined["private-overlay/"+name]=files[name][0]
     contract={"format":1,"scope":"isolated application assembly; fictional review only","sourceRevision":revision,"guestSeal":guest_seal,"releaseAdmission":False,"deploy":False,"publicAccess":False,"cloudSync":False,"guestFiles":len(original),"overlayBaseSHA256":digest(account),"files":[{"path":p,"bytes":len(raw),"sha256":digest(raw)} for p,raw in sorted(combined.items())]}
     if connected:
-        contract["scope"]="isolated authenticated account summary and receipt reconciliation only"
+        contract["scope"]="isolated authenticated account, reviewed device transfers and advanced journal"
     contract_raw=(json.dumps(contract,sort_keys=True,indent=2)+"\n").encode()
     archive=out/("PRIVATE-ONLY-connected-account.zip" if connected else "PRIVATE-ONLY-combined-app-review.zip")
     with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as z:

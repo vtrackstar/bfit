@@ -82,7 +82,7 @@ try{
    const reply=await context.request.post(p.origin+path,{headers:{origin:p.origin,...(scope?{}:{"content-type":"application/json"})},
     ...(scope?{}:{data:body}),maxRedirects:0,maxRetries:0,timeout:120000});
    if(path==="/bfit/api/customer-service")delivered=await reply.body();
-   if(op==="mixed-initial-link"||op==="mixed-diary-add"||op==="mixed-family-add"||op==="mixed-workout-edit"){observed=reply.status();return route.abort();}
+   if(op==="journal-append"||op==="mixed-initial-link"||op==="mixed-diary-add"||op==="mixed-family-add"||op==="mixed-workout-edit"){observed=reply.status();return route.abort();}
    await route.fulfill({response:reply});
   });
   const readGuest=()=>page.evaluate(async()=>{
@@ -102,8 +102,40 @@ try{
   const panel=page.locator("[data-connected-training]");
   const recoverButton=panel.getByRole("button",{name:"Verify interrupted save",exact:true});
   console.error("browser-stage=account");
-  await panel.getByRole("button",{name:"Review device records"}).click();
-  if(p.pull){
+  if(!p.journal)await panel.getByRole("button",{name:"Review device records"}).click();
+  if(p.journal){
+   const open=panel.getByRole("button",{name:"Open account journal"});
+   await panel.getByLabel("Journal date").fill("2027-09-01");
+   await open.click();
+   const status=panel.getByRole("status");
+   await status.filter({hasText:"Journal version 5"}).waitFor();
+   console.error("browser-stage=rendered");
+   const first=panel.locator("fieldset").filter({hasText:"Bout 1"}).first();
+   for(const [metric,value] of Object.entries({reps:5,load:60,strength_direct_set:1})){
+    await first.locator('[data-metric="'+metric+'"]').fill(String(value));
+   }
+   await panel.getByRole("button",{name:"Save completed bout 1 to account"}).click();
+   const recover=panel.getByRole("button",{name:"Verify or retry this exact entry"});
+   await recover.waitFor({timeout:60000});
+   assert.equal(observed,200);
+   assert.deepEqual(operations,["journal-read","journal-read","confirm-training","journal-append"]);
+   console.error("browser-stage=saved");
+   await context.setOffline(true);
+   await page.waitForFunction(()=>!navigator.onLine);
+   assert.deepEqual(await readGuest(),guestBefore);
+   await context.setOffline(false);
+   await page.reload();
+   await open.click();
+   await recover.waitFor();
+   assert.equal(operations.length,4);
+   await recover.click();
+   await status.filter({hasText:"Journal entry verified. Journal version 6"}).waitFor({timeout:60000});
+   assert.deepEqual(operations.slice(4),["journal-read","journal-read"]);
+   assert.deepEqual(await readGuest(),guestBefore);
+   await first.getByText(/completed .*60/).waitFor();
+   assert.equal(await panel.getByRole("button",{name:"Save completed bout 1 to account"}).count(),0);
+   console.log("BFIT_JOURNAL_BROWSER_PASS; native persistent outbox, one confirmed record, lost reply, reload and verified receipt");
+  }else if(p.pull){
    const check=food=>panel.getByRole("button",{name:food?"Check for a food entry from another device":"Check for a session from another device · Your First Push-Up",exact:true});
    let before=guestBefore;
    const requested=[];

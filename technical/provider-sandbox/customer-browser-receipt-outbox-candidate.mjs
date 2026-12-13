@@ -404,7 +404,9 @@ export async function createAccountJournalTransport({scope,replayWorkspace,expli
    const {status,releaseAdmission,commands,...base}=await verified();
    const receipt={scope:structuredClone(workspace),commandId:command.id,version:command.expectedVersion+1};
    if(base.version!==command.expectedVersion){
-    return {...receipt,status:same(commands[command.expectedVersion],command)?"replayed":"rejected"};
+    if(same(commands[command.expectedVersion],command))return {...receipt,status:"replayed"};
+    if(base.version<command.expectedVersion)throw Error("Workspace behind pending command");
+    return {scope:structuredClone(workspace),commandId:command.id,status:"rejected"};
    }
    const payload={operation:"journal-append",...base,explicitTraining:true,commands:[command]};
    const grant=await send({operation:"confirm-training",payload});
@@ -418,5 +420,11 @@ export async function createAccountJournalTransport({scope,replayWorkspace,expli
    return {...receipt,status:"applied"};
   }
  };
- return {transport,scope:structuredClone(workspace)};
+ const preview=async command=>{
+  await check();
+  if(prior.length!==command.expectedVersion)return false;
+  const checked=replayWorkspace({scope:workspace,history:prior,command});
+  return checked.status==="fixture-validated"&&checked.version===prior.length+1;
+ };
+ return {transport,preview,scope:structuredClone(workspace)};
 }
