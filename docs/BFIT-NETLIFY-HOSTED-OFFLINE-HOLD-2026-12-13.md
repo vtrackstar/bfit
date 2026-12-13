@@ -17,3 +17,7 @@ Owner reports 'saved download verified' after navigating directly to the clean m
 ## iPhone guest recording milestone
 
 Owner provided screenshots showing the Train first-use screen in Safari with airplane mode indicator and a separate online manager screen showing 'Saved download verified', 118 files, 2.33 MB. Owner subsequently reported workout and nutrition entries saved during the requested offline recording test. Treat offline guest access and workout/nutrition saving as owner-reported physical iPhone passes. Do not infer cold-reopen persistence, post-reconnection readback, standalone home-screen storage or cross-device sync from the brief confirmation alone. Confirm remaining checks explicitly. First-use setup copy is unnecessarily verbose; queue beginner-first simplification without weakening the fresh-start/recovery safeguard. Existing hosted account gates and no public release remain unchanged.
+
+## Safari reconnection and persistence
+
+Owner confirmed both test entries remained after being asked to reconnect, close and reopen Safari. Record owner-reported iPhone Safari offline guest recording and post-reconnection persistence PASS. Standalone home-screen app download, offline access and record persistence still require separate verification; Android and hosted accounts/sync remain unverified. No production admission. Preserve the tracked-URL fix requirement and existing account safety gates.
