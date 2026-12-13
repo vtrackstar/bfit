@@ -1,7 +1,9 @@
+const practicePrefix=/^\/practice\/fixture-practice-\d{4}-\d{2}-\d{2}(?=\/)/.exec(location.pathname)?.[0]??'';
+const scopedFetch=(url,opts)=>fetch(practicePrefix+url,opts);
 import {openCaptureOutbox} from './capture-outbox.mjs';
 import {watchSnapshot} from './practice-sync-client.mjs';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),epoch='fixture-clock-'+uid(),newId=()=> 'fixture-ui-'+uid(),name=a=>({'fixture-b':'Jordan','fixture-c':'Sam','fixture-d':'Casey'})[a]??'Fictional athlete';
-const backup=location.pathname==='/runner-backup',stateUrl=backup?'/api/runner-backup':'/api/runner',actionUrl=backup?'/api/runner-backup-action':'/api/runner-action';
+const backup=location.pathname.endsWith('/runner-backup'),stateUrl=backup?'/api/runner-backup':'/api/runner',actionUrl=backup?'/api/runner-backup-action':'/api/runner-action';
 const canRecord=()=>!view?.ownership?.some(o=>!o.canRecord);
 let view=null,pending=null,busy=false,startedAt=null,queue=[],queueBlocked=false,storageBlocked=false;
 let outbox=null,scope=null,diagnosis=null;
@@ -66,7 +68,7 @@ async function drain(){
  try{
   while(queue.length){
    const payload=queue[0];
-   const r=await fetch(actionUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const r=await scopedFetch(actionUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
    if(!r.ok)throw Error('held');const x=await r.json();view=x.view;lastRetry=x.receipt.retry;
    if(!persist(queue.slice(1)))throw Error('storage');
    queueStatus();
@@ -79,16 +81,16 @@ async function drain(){
 }
 async function inspect(){
  if(busy||!queue.length)return;busy=true;diagnosis=null;status('Inspecting pending capture…');render();
- try{const r=await fetch(inspectUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(queue[0])});if(!r.ok)throw Error();diagnosis=await r.json();status('Pending capture reviewed. No measurement changed.');}
+ try{const r=await scopedFetch(inspectUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(queue[0])});if(!r.ok)throw Error();diagnosis=await r.json();status('Pending capture reviewed. No measurement changed.');}
  catch{status('Cannot inspect while disconnected. Pending measurements retained.',true);}
  finally{busy=false;render();}
 }
 async function perform(payload){if(busy||pending&&payload!==pending)return;pending=payload;busy=true;status('Saving…');render();
- try{const r=await fetch(actionUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const x=await r.json();view=x.view;if(payload.event.kind==='start')startedAt=payload.event.tick;pending=null;status(x.receipt.retry?'Already saved.':'Saved.');}
+ try{const r=await scopedFetch(actionUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const x=await r.json();view=x.view;if(payload.event.kind==='start')startedAt=payload.event.tick;pending=null;status(x.receipt.retry?'Already saved.':'Saved.');}
  catch{status('Save not confirmed. Retry the same action or refresh to inspect.',true);}finally{busy=false;render();if(pending)$('retry').focus();}
 }
-async function refresh(){if(busy)return;busy=true;render();try{const r=await fetch(stateUrl);if(!r.ok)throw Error();const next=await r.json();await ensureOutbox(next);view=next;status(pending?'Refreshed. Retry same action.':queue.length?'Pending captures retained. Retry to synchronize.':'Station up to date.');}catch{status(storageBlocked?'Capture storage unavailable. Close other timing tabs or review local data.':'Unable to refresh station.',true);}finally{busy=false;render();}}
+async function refresh(){if(busy)return;busy=true;render();try{const r=await scopedFetch(stateUrl);if(!r.ok)throw Error();const next=await r.json();await ensureOutbox(next);view=next;status(pending?'Refreshed. Retry same action.':queue.length?'Pending captures retained. Retry to synchronize.':'Station up to date.');}catch{status(storageBlocked?'Capture storage unavailable. Close other timing tabs or review local data.':'Unable to refresh station.',true);}finally{busy=false;render();}}
 $('inspect-pending').addEventListener('click',inspect);$('refresh').addEventListener('click',refresh);$('retry').addEventListener('click',()=>{if(pending)perform(pending);else if(queue.length)drain();});setInterval(()=>{const s=st();$('clock').textContent=startedAt===null||!s||s.controls.closed?'—':seconds(Math.max(0,tick()-startedAt));},100);refresh();
 
 const syncIndicator=document.createElement('p');syncIndicator.id='sync-state';syncIndicator.setAttribute('role','status');syncIndicator.className='meta';$('status').after(syncIndicator);syncIndicator.textContent='Checking connection…';
-watchSnapshot({snapshot:()=>view,url:stateUrl,blocked:()=>busy||!!pending||queue.length>0||document.activeElement?.tagName==='SELECT',accept:next=>{if(outbox&&next.outboxScope!==scope){storageBlocked=true;view=next;status('Practice scope changed. Reload to review local captures.',true);render();return;}if(outbox&&next.outboxScope===scope&&JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
+watchSnapshot({snapshot:()=>view,url:practicePrefix+stateUrl,blocked:()=>busy||!!pending||queue.length>0||document.activeElement?.tagName==='SELECT',accept:next=>{if(outbox&&next.outboxScope!==scope){storageBlocked=true;view=next;status('Practice scope changed. Reload to review local captures.',true);render();return;}if(outbox&&next.outboxScope===scope&&JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});

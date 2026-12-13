@@ -6,7 +6,7 @@ const roster=[{id:'fixture-a',name:'Alex',group:'fixture-throws'},{id:'fixture-e
 function templateDemoRoutes(store,tenant,session,actor){
  const get=()=>({templates:store.listPracticeTemplates(tenant,actor),practices:store.listTemplatePractices(tenant,actor),roster});
  function provision(x){
-  if(!exact(x,['template','version','date','athletes','adjustments'])||!id(x.template)||!Number.isSafeInteger(x.version)||typeof x.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!Array.isArray(x.athletes)||new Set(x.athletes).size!==x.athletes.length||x.athletes.some(a=>!roster.some(r=>r.id===a))||!Array.isArray(x.adjustments))throw Error('held');
+  if(!exact(x,['template','version','date','athletes','adjustments','assistants'])||typeof x.assistants!=='boolean'||!id(x.template)||!Number.isSafeInteger(x.version)||typeof x.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!Array.isArray(x.athletes)||new Set(x.athletes).size!==x.athletes.length||x.athletes.some(a=>!roster.some(r=>r.id===a))||!Array.isArray(x.adjustments))throw Error('held');
   const {body}=store.getPracticeTemplate(tenant,actor,x.template,x.version),next='fixture-practice-'+x.date;
   const groupRosters=body.groups.map(g=>({group:g.id,athletes:roster.filter(r=>r.group===g.id&&x.athletes.includes(r.id)).map(r=>r.id)}));
   if(groupRosters.some(g=>!g.athletes.length)||groupRosters.flatMap(g=>g.athletes).length!==x.athletes.length)throw Error('held');
@@ -25,9 +25,19 @@ function templateDemoRoutes(store,tenant,session,actor){
    throw Error('held');
   });
   const definition={tenant,id:next,date:x.date,athletes:groupRosters.flatMap(g=>g.athletes),streams},capture=[{tenant,actor,asOf:x.date,active:true,grants:definition.athletes.map(athlete=>({athlete,actions:['practice-record','practice-review','attendance'],from:x.date,through:null}))}],flow=[{tenant,session:next,actor,role:'head',groups:[],active:true,asOf:x.date,from:x.date,through:null}];
-  return {target:{definition,groupRosters,adjustments:x.adjustments},contexts:{capture,flow}};
+  const stationSetup=[];
+  if(x.assistants){
+   for(const [station,owner,backup,ids] of [['fixture-field','fixture-assistant','fixture-backup-assistant',['fixture-field','fixture-queue']],['fixture-heat','fixture-runner-timer','fixture-backup-timer',['fixture-heat']]]){
+    const st=body.streams.find(s=>s.id===station);if(!st||ids.some(id=>!body.streams.some(s=>s.id===id)))throw Error('held');
+    const athletes=members(st);
+    for(const actor of [owner,backup])capture.push({tenant,actor,asOf:x.date,active:true,stationStreams:ids,grants:athletes.map(athlete=>({athlete,actions:['practice-record','practice-review'],from:x.date,through:null}))});
+    stationSetup.push({station,owner,streams:ids});
+   }
+  }
+  const exportGrant={tenant,session:next,actor,active:true,from:x.date,through:null,athletes:definition.athletes,streams:streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true,replacementBlocks:[...body.groups.flatMap(g=>g.blocks.map(b=>b.id)),...body.shared.map(b=>b.id)]};
+  return {target:{definition,groupRosters,adjustments:x.adjustments},contexts:{capture,flow,stationSetup,exportGrant}};
  }
- function preview(x){const {target,contexts}=provision(x),r=store.previewPracticeFromTemplate(tenant,actor,x.template,x.version,target,contexts);return {challenge:r.challenge,summary:r.summary,changes:r.changes,date:x.date,groups:r.draft.plan.groups.map(g=>({label:g.label,athletes:g.athletes.map(a=>roster.find(r=>r.id===a).name),activities:g.blocks.map(b=>b.label)})),shared:r.draft.plan.shared.map(b=>b.label)};}
+ function preview(x){const {target,contexts}=provision(x),r=store.previewPracticeFromTemplate(tenant,actor,x.template,x.version,target,contexts);return {challenge:r.challenge,summary:r.summary,changes:r.changes,date:x.date,assistants:x.assistants,groups:r.draft.plan.groups.map(g=>({label:g.label,athletes:g.athletes.map(a=>roster.find(r=>r.id===a).name),activities:g.blocks.map(b=>b.label)})),shared:r.draft.plan.shared.map(b=>b.label)};}
  function create(x){if(!exact(x,['selection','approval']))throw Error('held');const v=x.selection,{target,contexts}=provision(v);return store.createPracticeFromTemplate(tenant,actor,v.template,v.version,target,contexts,x.approval);}
  return {get,save:x=>store.savePracticeTemplate(tenant,session,actor,x),template:(id,version)=>store.getPracticeTemplate(tenant,actor,id,version),preview,create};
 }

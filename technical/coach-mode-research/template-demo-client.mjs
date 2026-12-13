@@ -1,3 +1,5 @@
+const practicePrefix=/^\/practice\/fixture-practice-\d{4}-\d{2}-\d{2}(?=\/)/.exec(location.pathname)?.[0]??'';
+const scopedFetch=(url,opts)=>fetch(practicePrefix+url,opts);
 const $=id=>document.getElementById(id);
 let data=null,selected=null,review=null,selection=null,busy=false,pending=null;
 const add=(p,t,v)=>{const e=document.createElement(t);e.textContent=v;p.append(e);return e;};
@@ -6,8 +8,8 @@ function section(p,title){const s=add(p,'section',''),h=add(s,'h2',title);h.id='
 function button(p,t,fn,disabled=false,primary=false){const b=add(p,'button',t);b.type='button';b.disabled=busy||!!pending||disabled;if(primary)b.className='primary';b.onclick=fn;return b;}
 function field(p,t,key,type,value=''){const l=add(p,'label',t),x=document.createElement('input');l.htmlFor=key;x.id=key;x.type=type;x.value=value;x.disabled=busy||!!pending;p.append(x);return x;}
 function check(p,t){const l=add(p,'label',''),x=document.createElement('input');x.type='checkbox';x.disabled=busy||!!pending;l.append(x,document.createTextNode(' '+t));return x;}
-async function get(url){const r=await fetch(url);if(!r.ok)throw Error();return r.json();}
-async function action(url,payload,apply,message){if(busy||pending&&pending.payload!==payload)return;pending={url,payload,apply,message};busy=true;render();status('Saving…');try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){pending=null;status('Action held. Review the selection and try again.',true);return;}const x=await r.json();await apply(x);pending=null;status(x.retry?'Already saved.':message);}catch{status('Save not confirmed. Retry the same action.',true);}finally{busy=false;render();if(pending)$('retry').focus();}}
+async function get(url){const r=await scopedFetch(url);if(!r.ok)throw Error();return r.json();}
+async function action(url,payload,apply,message){if(busy||pending&&pending.payload!==payload)return;pending={url,payload,apply,message};busy=true;render();status('Saving…');try{const r=await scopedFetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){pending=null;status('Action held. Review the selection and try again.',true);return;}const x=await r.json();await apply(x);pending=null;status(x.retry?'Already saved.':message);}catch{status('Save not confirmed. Retry the same action.',true);}finally{busy=false;render();if(pending)$('retry').focus();}}
 async function load(){busy=true;try{data=await get('/api/templates');status('Up to date.');}catch{status('Unable to load templates.',true);}finally{busy=false;render();}}
 async function choose(t){if(busy||pending)return;busy=true;try{selected=await get('/api/template?id='+encodeURIComponent(t.template)+'&version='+t.version);review=null;selection=null;status('Template selected.');}catch{status('Template unavailable.',true);}finally{busy=false;render();}}
 function render(){
@@ -24,6 +26,7 @@ function render(){
    const date=field(s,'New practice date','practice-date','date','2027-02-08');
    add(s,'p','Choose the athletes attending the new practice.');
    const choices=data.roster.map(r=>({r,check:check(s,r.name+' — '+(r.group==='fixture-throws'?'Throws':'Runners'))}));
+   const assistants=check(s,'Assign fictional field and timing assistants');
    const details=add(s,'details','');add(details,'summary','Adjust untracked activity names');
    const blocks=[...selected.body.groups.flatMap(g=>g.blocks),...selected.body.shared].filter(b=>!selected.body.bindings.some(x=>x.block===b.id));
    const fields=blocks.map(b=>({b,input:field(details,'Replace '+b.label+' ('+b.id.replace('fixture-','')+')','adjust-'+b.id,'text','')}));
@@ -31,7 +34,7 @@ function render(){
    button(s,'Review new practice',()=>{
     const athletes=choices.filter(x=>x.check.checked).map(x=>x.r.id),adjustments=fields.filter(x=>x.input.value.trim()&&x.input.value.trim()!==x.b.label).map(x=>({block:x.b.id,label:x.input.value.trim()}));
     if(!date.value||!athletes.length){status('Choose a date and athletes.',true);return;}
-    const payload={template:selected.template,version:selected.version,date:date.value,athletes,adjustments};
+    const payload={template:selected.template,version:selected.version,date:date.value,athletes,adjustments,assistants:assistants.checked};
     action('/api/template-preview',payload,x=>{review=x;selection=payload;},'Preview ready.');
    },false,true);
   }else{
@@ -39,6 +42,7 @@ function render(){
    for(const g of review.groups){add(s,'h3',g.label+' — '+g.athletes.join(', '));add(s,'p',g.activities.join(' → '));}
    add(s,'p','Whole team: '+review.shared.join(' → '));
    for(const c of review.changes)add(s,'p','Adjusted: '+c.original+' → '+c.replacement);
+   add(s,'p',review.assistants?'Field and timing assistants will be provisioned for this roster.':'Head coach only; no assistant recording access.');
    add(s,'p','All attendance and results start unrecorded. Existing practices are unchanged.');
    const ack=check(s,'I confirm the roster and planned activities.');
    const b=button(s,'Create new practice',()=>action('/api/template-create',{selection,approval:{challenge:review.challenge,confirm:true}},async()=>{data=await get('/api/templates');selected=null;review=null;selection=null;},'Practice created.'),true,true);
@@ -47,6 +51,6 @@ function render(){
  }
  const future=section(root,'Created practices');
  if(!data.practices.length)add(future,'p','No new practices created yet.');
- for(const p of data.practices){const box=add(future,'div','');add(box,'h3',p.date);for(const g of p.groups)add(box,'p',g.label+' · '+g.athletes+' athletes · '+g.activities.join(' → '));add(box,'p','Whole team: '+p.shared.join(' → '));add(box,'p','Recording revision '+p.practiceRevision+' · phase revision '+p.flowRevision);}
+ for(const p of data.practices){const box=add(future,'div','');add(box,'h3',p.date);for(const g of p.groups)add(box,'p',g.label+' · '+g.athletes+' athletes · '+g.activities.join(' → '));add(box,'p','Whole team: '+p.shared.join(' → '));add(box,'p','Recording revision '+p.practiceRevision+' · phase revision '+p.flowRevision);const link=add(box,'a','Open practice '+p.date);link.href='/practice/'+encodeURIComponent(p.destination)+'/';}
 }
 $('retry').onclick=()=>{if(pending)action(pending.url,pending.payload,pending.apply,pending.message);};load();

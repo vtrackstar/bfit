@@ -1,8 +1,10 @@
+const practicePrefix=/^\/practice\/fixture-practice-\d{4}-\d{2}-\d{2}(?=\/)/.exec(location.pathname)?.[0]??'';
+const scopedFetch=(url,opts)=>fetch(practicePrefix+url,opts);
 import {watchSnapshot} from './practice-sync-client.mjs';
 const $=id=>document.getElementById(id);
-const names={'fixture-a':'Alex','fixture-b':'Jordan','fixture-athlete-1':'Alex','fixture-athlete-2':'Jordan','fixture-athlete-3':'Sam'};
+const names={'fixture-e':'Taylor','fixture-a':'Alex','fixture-b':'Jordan','fixture-c':'Sam','fixture-d':'Casey','fixture-athlete-1':'Alex','fixture-athlete-2':'Jordan','fixture-athlete-3':'Sam'};
 const name=a=>names[a]??'Fictional athlete';
-const backup=location.pathname==='/backup',stateUrl=backup?'/api/backup':'/api/state',actionUrl=backup?'/api/backup-action':'/api/action';
+const backup=location.pathname.endsWith('/backup'),stateUrl=backup?'/api/backup':'/api/state',actionUrl=backup?'/api/backup-action':'/api/action';
 let view=null,pending=null,busy=false,mark='';
 const status=(message,error=false)=>{$('status').textContent=message;$('status').className=error?'error':'';};
 const add=(parent,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e;};
@@ -49,7 +51,7 @@ function render(){
 }
 async function refresh(){
  if(busy)return;busy=true;render();
- try{const r=await fetch(stateUrl);if(!r.ok)throw Error();view=await r.json();status(pending?'Station refreshed. Retry same action to confirm, or reload to inspect current results.':'Station up to date.');}
+ try{const r=await scopedFetch(stateUrl);if(!r.ok)throw Error();view=await r.json();status(pending?'Station refreshed. Retry same action to confirm, or reload to inspect current results.':'Station up to date.');}
  catch{status('Unable to load station. Refresh when connected.',true);}
  finally{busy=false;render();}
 }
@@ -57,11 +59,11 @@ async function perform(payload){
  if(!pending&&view?.ownership?.length)payload={...payload,generation:view.ownership[0].generation};
  if(busy||pending&&payload!==pending)return;
  pending=payload;busy=true;status('Saving…');render();
- try{const r=await fetch(actionUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const data=await r.json();view=data.view;pending=null;mark='';status(data.receipt.retry?'Already saved.':'Saved.');}
+ try{const r=await scopedFetch(actionUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const data=await r.json();view=data.view;pending=null;mark='';status(data.receipt.retry?'Already saved.':'Saved.');}
  catch{status('Save not confirmed. Retry the same action; do not enter it again.',true);}
  finally{busy=false;render();if(pending)$('retry').focus();else {const target=$('turn').querySelector('input:not(:disabled),button.primary:not(:disabled)');target?.focus();}}
 }
 $('retry').addEventListener('click',()=>{if(pending)perform(pending);});$('refresh').addEventListener('click',refresh);refresh();
 
 const syncIndicator=document.createElement('p');syncIndicator.id='sync-state';syncIndicator.setAttribute('role','status');syncIndicator.className='meta';$('status').after(syncIndicator);syncIndicator.textContent='Checking connection…';
-watchSnapshot({snapshot:()=>view,url:stateUrl,blocked:()=>busy||!!pending||mark!=='',accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
+watchSnapshot({snapshot:()=>view,url:practicePrefix+stateUrl,blocked:()=>busy||!!pending||mark!=='',accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});

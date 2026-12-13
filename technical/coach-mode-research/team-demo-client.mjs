@@ -1,3 +1,5 @@
+const practicePrefix=/^\/practice\/fixture-practice-\d{4}-\d{2}-\d{2}(?=\/)/.exec(location.pathname)?.[0]??'';
+const scopedFetch=(url,opts)=>fetch(practicePrefix+url,opts);
 import {watchSnapshot} from './practice-sync-client.mjs';
 const $=id=>document.getElementById(id);
 let view=null,busy=false,pending=null,pendingPath='/api/phase';
@@ -31,9 +33,9 @@ function render(){
    const d=add(el,'details','');add(d,'summary','Record replacement results');
    d.addEventListener('toggle',async()=>{
     if(!d.open||d.dataset.loaded)return;d.dataset.loaded='1';
-    try{const r=await fetch('/api/replacements');if(!r.ok)throw Error();const x=await r.json();if(x.flowRevision!==view.flowRevision)throw Error();
+    try{const r=await scopedFetch('/api/replacements');if(!r.ok)throw Error();const x=await r.json();if(x.flowRevision!==view.flowRevision)throw Error();
      for(const row of x.rows.filter(r=>r.block===curr.block)){
-      const card=add(d,'div','','block'),names={'fixture-a':'Alex','fixture-b':'Jordan','fixture-c':'Sam','fixture-d':'Casey'};
+      const card=add(d,'div','','block'),names={'fixture-e':'Taylor','fixture-a':'Alex','fixture-b':'Jordan','fixture-c':'Sam','fixture-d':'Casey'};
       add(card,'h3',names[row.athlete]??'Fictional athlete');add(card,'p',row.state===null?'Not recorded':row.state==='not-performed'?'Not performed':row.value+' '+row.work.metric);
       const l=add(card,'label','Actual '+row.work.metric),v=document.createElement('input');v.id='replacement-result-'+row.athlete;l.htmlFor=v.id;v.type='number';v.min=0;v.max=86400;v.value=row.value??'';card.append(v);
       const send=(state,value)=>perform({id:'fixture-ui-'+crypto.randomUUID(),base:x.flowRevision,action:'replacement-record',group:g.id,block:curr.block,athlete:row.athlete,previous:row.head,state,value});
@@ -94,9 +96,9 @@ function render(){
  $('review-link').hidden=!view.ended;
  $('review').textContent=(view.ended?'Practice phases finished. ':'Practice in progress. ')+unresolved+' unresolved individual records · '+unmatched+' unmatched captures · '+unconfigured+' phases without individual tracking. Review before publishing history.';
 }
-async function refresh(){if(busy)return;busy=true;render();try{const r=await fetch('/api/head');if(!r.ok)throw Error();view=await r.json();status(pending?'Refreshed. Retry same action to confirm.':'Practice up to date.');}catch{status('Unable to refresh practice.',true);}finally{busy=false;render();}}
-async function perform(payload,path='/api/phase'){if(busy||pending&&payload!==pending)return;busy=true;pending=payload;pendingPath=path;status('Saving…');render();try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const x=await r.json();view=x.view;pending=null;status((x.receipt??x).retry?'Already saved.':'Saved.');}catch{status('Action not confirmed. Refresh or retry the same action; reload to inspect if blocked.',true);}finally{busy=false;render();(pending?$('retry'):$('refresh')).focus();}}
+async function refresh(){if(busy)return;busy=true;render();try{const r=await scopedFetch('/api/head');if(!r.ok)throw Error();view=await r.json();status(pending?'Refreshed. Retry same action to confirm.':'Practice up to date.');}catch{status('Unable to refresh practice.',true);}finally{busy=false;render();}}
+async function perform(payload,path='/api/phase'){if(busy||pending&&payload!==pending)return;busy=true;pending=payload;pendingPath=path;status('Saving…');render();try{const r=await scopedFetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error();const x=await r.json();view=x.view;pending=null;status((x.receipt??x).retry?'Already saved.':'Saved.');}catch{status('Action not confirmed. Refresh or retry the same action; reload to inspect if blocked.',true);}finally{busy=false;render();(pending?$('retry'):$('refresh')).focus();}}
 $('refresh').addEventListener('click',refresh);$('retry').addEventListener('click',()=>{if(pending)perform(pending,pendingPath);});refresh();
 
 const syncIndicator=document.createElement('p');syncIndicator.id='sync-state';syncIndicator.setAttribute('role','status');syncIndicator.className='meta';$('status').after(syncIndicator);syncIndicator.textContent='Checking connection…';
-watchSnapshot({snapshot:()=>view,url:'/api/head',blocked:()=>busy||!!pending||document.querySelector('details[open]')!==null,accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
+watchSnapshot({snapshot:()=>view,url:practicePrefix+'/api/head',blocked:()=>busy||!!pending||document.querySelector('details[open]')!==null,accept:next=>{if(JSON.stringify(next)!==JSON.stringify(view)){view=next;render();}},connection:message=>{syncIndicator.textContent=message;}});
