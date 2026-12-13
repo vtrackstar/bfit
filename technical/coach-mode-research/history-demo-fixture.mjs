@@ -71,4 +71,4 @@ function openHistoryDemo(path,{resume=false,existing=true,measurement='sprint'}=
  return {live,canonical,tenant,session:occurrence,coach,athlete,attempt,selection,snapshot,close(){live.close();canonical.close();}};
  }catch(e){live.close();canonical.close();throw e;}
 }
-export {openHistoryDemo};
+export {openHistoryDemo,deps as historyDemoDeps,tenant,coach,program,occurrence,date,roster,rule,context,a};

@@ -59,8 +59,40 @@ function openPublishedWorkflow(path,deps){
  }});
  db.exec(`CREATE TABLE IF NOT EXISTS occurrence_publication(tenant TEXT, occurrence TEXT, program TEXT, version INTEGER, digest TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(tenant,occurrence,program,version));
  CREATE TABLE IF NOT EXISTS assignment_publication(assignment TEXT PRIMARY KEY REFERENCES assignment(id), digest TEXT NOT NULL, accepted TEXT NOT NULL, blocks TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS published_binding(assignment TEXT REFERENCES assignment_publication(assignment), block TEXT, attempt TEXT UNIQUE REFERENCES attempts(id), PRIMARY KEY(assignment,block));`);
+ CREATE TABLE IF NOT EXISTS published_binding(assignment TEXT REFERENCES assignment_publication(assignment), block TEXT, attempt TEXT UNIQUE REFERENCES attempts(id), PRIMARY KEY(assignment,block));
+ CREATE TABLE IF NOT EXISTS individual_import_receipt(tenant TEXT, occurrence TEXT, id TEXT, actor TEXT NOT NULL, athlete TEXT NOT NULL, request_digest TEXT NOT NULL, source_digest TEXT NOT NULL, publication_digest TEXT NOT NULL, selected TEXT NOT NULL, PRIMARY KEY(tenant,occurrence,id), FOREIGN KEY(tenant,occurrence) REFERENCES occurrence(tenant,id));`);
  function register(p){const stats=validatePublication(p,deps),digest=hash(p);tx(()=>db.prepare('INSERT INTO occurrence_publication VALUES(?,?,?,?,?,?)').run(p.tenant,p.occurrence,p.program,p.version,digest,json(p)));return {digest,...stats};}
+ // Current one-athlete rule and roster must authorize the import. The typed file
+ // carries no grant; actual assignment still goes through submitAssignment.
+ function importContext(tenant,occurrence,actor){
+  if(![tenant,occurrence,actor].every(id))hold();
+  const row=db.prepare('SELECT * FROM occurrence WHERE tenant=? AND id=? AND active=1').get(tenant,occurrence),rr=db.prepare('SELECT body FROM roster WHERE tenant=? AND occurrence=? AND actor=?').get(tenant,occurrence,actor);
+  if(!row||!rr)hold();const ctx=JSON.parse(row.context),roster=JSON.parse(rr.body),r=ctx.recurring,rule=r.acceptedRule;
+  if(rule.mode!=='fixed'||rule.fixed.length!==1||rule.recurringOptIn||ctx.facility.requirements.length||roster.actor!==actor||roster.tenant!==tenant||roster.action!=='assign')hold();
+  const q=deps.recurringRosterPreview({rule,occurrence,occurrenceDate:r.occurrenceDate},{...r,roster,existing:[]},null,deps);
+  if(q.status!=='REVIEW_REQUIRED'||q.additions.length!==1||q.additions[0].athlete!==rule.fixed[0])hold();
+  return {tenant,program:row.program,lineage:rule.id,version:r.programRevision,occurrence,date:r.occurrenceDate,athlete:rule.fixed[0],actor,rosterRevision:roster.rosterRevision,permissionRevision:roster.permissionRevision};
+ }
+ function previewIndividualImport(tenant,occurrence,actor,csv,choices){
+  return tx(()=>{const r=deps.individualImportPreview(csv,choices,importContext(tenant,occurrence,actor),null,{...deps,validatePublication});if(r.status!=='REVIEW_REQUIRED')hold();return r;});
+ }
+ function registerIndividualImport(tenant,occurrence,actor,request,fault=null){
+  if(!exact(request,['id','csv','choices','approval'])||!id(request.id)||typeof request.csv!=='string'||Buffer.byteLength(request.csv)>4000000)hold();
+  return tx(()=>{
+   const context=importContext(tenant,occurrence,actor),r=deps.individualImportPreview(request.csv,request.choices,context,request.approval,{...deps,validatePublication});
+   if(r.status!=='REVIEWED_DRAFT_ONLY')hold();
+   const requestDigest=hash(request),digest=hash(r.draft),prior=db.prepare('SELECT * FROM individual_import_receipt WHERE tenant=? AND occurrence=? AND id=?').get(tenant,occurrence,request.id);
+   if(prior){
+    const pin=db.prepare('SELECT digest,body FROM occurrence_publication WHERE tenant=? AND occurrence=? AND program=? AND version=?').get(tenant,occurrence,context.program,context.version);
+    if(prior.actor!==actor||prior.athlete!==context.athlete||prior.request_digest!==requestDigest||prior.publication_digest!==digest||prior.source_digest!==r.sourceDigest||!pin||pin.digest!==digest||hash(JSON.parse(pin.body))!==digest)hold();
+    return {digest,sourceDigest:r.sourceDigest,selected:r.selected,retry:true};
+   }
+   db.prepare('INSERT INTO occurrence_publication VALUES(?,?,?,?,?,?)').run(tenant,occurrence,r.draft.program,r.draft.version,digest,json(r.draft));
+   if(fault==='rollback')hold();
+   db.prepare('INSERT INTO individual_import_receipt VALUES(?,?,?,?,?,?,?,?,?)').run(tenant,occurrence,request.id,actor,context.athlete,requestDigest,r.sourceDigest,digest,json(r.selected));
+   return {digest,sourceDigest:r.sourceDigest,selected:r.selected,retry:false};
+  });
+ }
  function submitAssignment(tenant,occurrence,actor,envelope,fault=null){
   if(!exact(envelope,['publicationDigest','request'])||typeof envelope.publicationDigest!=='string'||!/^[0-9a-f]{64}$/.test(envelope.publicationDigest)||currentDigest!==null)hold();
   currentDigest=envelope.publicationDigest;requestSteps=0;try{return coach.submit(tenant,occurrence,actor,envelope.request,fault);}finally{currentDigest=null;requestSteps=0;}
@@ -75,6 +107,6 @@ function openPublishedWorkflow(path,deps){
   return {attempt:key,retry:false,protocol:d.protocol,variant:d.variant};
  });}
  function athleteCall(tenant,fn){if(!id(tenant)||accessTenant!==null)hold();accessTenant=tenant;try{return fn();}finally{accessTenant=null;}}
- return {register,seed:coach.seed,fixtureState:coach.fixtureState,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
+ return {register,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
 }
 export {openPublishedWorkflow,validatePublication};
