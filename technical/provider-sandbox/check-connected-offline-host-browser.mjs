@@ -124,8 +124,11 @@ try{
  assert.equal(writes,0);
  await p.getByRole("link",{name:"Open downloaded workout on this device",exact:true}).click();
  await click("Prepare offline opening");await msg("Offline opening prepared on this browser.");
+ const workerProof=await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration(location.href);return {scope:r?.scope,active:r?.active?.state,script:navigator.serviceWorker.controller?.scriptURL};});
+ assert.deepEqual(workerProof,{scope:base+"downloaded-workout/",active:"activated",script:base+"downloaded-workout/worker.js"});
+ console.log("BFIT_NESTED_WORKER_READY_PASS; exact nested controller active before disconnect");
  await ctx.close();ctx=null;
- await launch(true);await p.goto(shellURL);
+ await launch(true);const response=await p.goto(shellURL);assert.equal(response.status(),200);
  await click("Open saved workout on this device");await p.getByRole("heading",{name:"Downloaded training day — offline logging"}).waitFor();
  await click("Start this session");await p.locator("#complex-command-count").filter({hasText:"0 of 1 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
  await p.getByLabel("Complex jump_mark 1",{exact:true}).fill("5.6");await click("Save complex result 1");await p.locator("#complex-command-count").filter({hasText:"0 of 2 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
