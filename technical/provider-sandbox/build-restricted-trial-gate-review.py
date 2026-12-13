@@ -46,6 +46,7 @@ RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $tri
   SELECT NOT g.enabled AND NOT g.owner_pilot_enabled AND g.restricted_trial_enabled
    AND p_subject IS NOT NULL AND g.restricted_trial_subject=p_subject
    AND (p_account IS NULL OR p_account=g.restricted_trial_account)
+   AND g.restricted_trial_approval_digest=nullif(current_setting('bfit.restricted_trial_approval',true),'')
    AND g.restricted_trial_expires>clock_timestamp()
    AND g.restricted_trial_expires<=clock_timestamp()+interval '24 hours'
    AND session_user IN ('bfit_customer_control_login','bfit_customer_native_write_login','bfit_customer_history_login','bfit_customer_receipt_login')

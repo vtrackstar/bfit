@@ -20,10 +20,11 @@ def check_trial(db):
     db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(session,subject))
     db.execute("INSERT INTO bfit_account.identity(account_id,auth_subject) VALUES (%s,%s),(%s,%s)",(aid,A,foreign,subject))
     db.execute("INSERT INTO bfit_training_candidate.consent(account_id,enabled,revision,epoch) VALUES (%s,false,0,1),(%s,false,0,1)",(aid,foreign))
-    def invoke(lane,statement,args=(),who=A,sid=S):
+    def invoke(lane,statement,args=(),who=A,sid=S,approval="a"*64):
         t=one(db,"SELECT floor(extract(epoch FROM clock_timestamp()))::bigint AS result")
         claims=dict(sub=who,session_id=sid,iss="https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud="authenticated",role="authenticated",is_anonymous=False,iat=t-1,exp=t+240)
         db.execute("SELECT set_config('request.jwt.claims',%s,true)",(json.dumps(claims),))
+        db.execute("SELECT set_config('bfit.restricted_trial_approval',%s,true)",(approval,))
         db.execute("SET SESSION AUTHORIZATION "+lanes[lane]+"_login")
         try:
             db.execute("SET LOCAL ROLE "+lanes[lane]+"_gateway")
@@ -31,6 +32,7 @@ def check_trial(db):
         finally:
             db.execute("RESET ROLE")
             db.execute("RESET SESSION AUTHORIZATION")
+            db.execute("SELECT set_config('bfit.restricted_trial_approval','',true)")
     lookup="SELECT bfit_account.customer_own_account() AS result"
     base="SELECT bfit_account.customer_mixed_review_base(%s::uuid) AS result"
     enroll="SELECT bfit_account.customer_enroll(true) AS result"
@@ -47,6 +49,9 @@ def check_trial(db):
     db.execute("UPDATE bfit_account.customer_release_gate SET owner_pilot_enabled=false,owner_pilot_subject=NULL")
     # Only fictional CI activation, rolled back with all DDL and records.
     db.execute("UPDATE bfit_account.customer_release_gate SET restricted_trial_enabled=true,restricted_trial_subject=%s,restricted_trial_account=%s,restricted_trial_expires=clock_timestamp()+interval '1 hour',restricted_trial_approval_digest=%s",(A,aid,"a"*64))
+    assert invoke("control",lookup,approval="")==HOLD
+    assert invoke("control",lookup,approval="b"*64)==HOLD
+    assert invoke("control",control,enable,approval="b"*64)==HOLD
     assert invoke("control",lookup)["accountId"]==aid
     assert invoke("control",control,inspect)["enabled"] is False
     assert invoke("control",enroll)==HOLD
@@ -54,6 +59,7 @@ def check_trial(db):
     assert invoke("control",control,(foreign,"enable-sync",1,0,1,True))==HOLD
     assert invoke("control",lookup,who=A,sid=session)==HOLD
     assert invoke("control",control,enable)["enabled"] is True
+    assert invoke("history",base,(aid,),approval="b"*64)==HOLD
     assert invoke("history",base,(aid,))["status"]=="mixed-review-empty"
     assert invoke("history",base,(foreign,))==HOLD
     assert invoke("history",base,(aid,),who=subject,sid=session)==HOLD

@@ -25,7 +25,7 @@ async function initialize(){
  const flowKey=await crypto.subtle.importKey("raw",hex(flow),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
  const driverOptions={enabled:true,Client,readLane:(lane:keyof typeof names)=>({host:"aws-2-us-east-1.pooler.supabase.com",port:6543,database:"postgres",user:names[lane]+"."+project,password:saved["BFIT_CUSTOMER_DB_"+lane.toUpperCase()],ca:saved.BFIT_CUSTOMER_DB_CA})};
  const connectLane=createCustomerDenoDriver(driverOptions);
- const runtimeOptions={enabled:true,scope:{subject:saved.BFIT_RESTRICTED_TRIAL_SUBJECT,account:saved.BFIT_RESTRICTED_TRIAL_ACCOUNT,email:saved.BFIT_RESTRICTED_TRIAL_EMAIL,disposable:true},admitTrial,secret,connectLane,key,flowKey,publishableKey:saved.BFIT_CUSTOMER_PUBLISHABLE_KEY,createRequestSnapshotReview,validateNutritionRow,transition,replayStrength,replayWorkspace};
+ const runtimeOptions={enabled:true,scope:{subject:saved.BFIT_RESTRICTED_TRIAL_SUBJECT,account:saved.BFIT_RESTRICTED_TRIAL_ACCOUNT,email:saved.BFIT_RESTRICTED_TRIAL_EMAIL,disposable:true},admitTrial,trialApprovalDigest:saved.BFIT_RESTRICTED_TRIAL_APPROVAL_SHA256,secret,connectLane,key,flowKey,publishableKey:saved.BFIT_CUSTOMER_PUBLISHABLE_KEY,createRequestSnapshotReview,validateNutritionRow,transition,replayStrength,replayWorkspace};
  return createRestrictedConnectedRuntime(runtimeOptions);
 }
 let instance:Awaited<ReturnType<typeof initialize>>|null=null;

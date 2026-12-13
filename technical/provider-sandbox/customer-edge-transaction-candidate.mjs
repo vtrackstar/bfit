@@ -263,9 +263,11 @@ async function deletionWorkerRecord(c,verifyExact){
  need(typeof verifyExact==="function"&&await verifyExact(JSON.stringify(binding))===true);
  return {sql:"SELECT bfit_account.customer_record_verified_revocation($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8) AS result",args:[c.jobId,c.account,c.subject,c.identityRevision,c.consentRevision,c.epoch,c.reviewDigest,true],ok:v=>typeof v==="boolean"};
 }
-export function createCustomerEdgeTransactions({enabled=false,connectLane,journal=false,journalExport=false,replayExportWorkspace,workoutPull=false,diaryPull=false,familyPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
+export function createCustomerEdgeTransactions({enabled=false,connectLane,trialApprovalDigest,journal=false,journalExport=false,replayExportWorkspace,workoutPull=false,diaryPull=false,familyPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
  if(enabled!==true)return Object.freeze({mixedReviewBase:async()=>HOLD(),mixedOrigin:async()=>HOLD(),mixedJournalExportRead:async()=>HOLD(),nextFamilyEntry:async()=>HOLD(),control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
  need(typeof connectLane==="function");
+ need(trialApprovalDigest===undefined||digest(trialApprovalDigest));
+ const settings=trialApprovalDigest===undefined?GUC:[...GUC,"bfit.restricted_trial_approval"];
  async function run(name,command,prepare){
   let db,begun=false,committed=false;
   try{
@@ -278,12 +280,12 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,journa
     if(db.postgresSettingsBatch===true){
      // Compile only the fixed internal setting names into one read. Check all
      // seven before role change, after role change, and after RESET ROLE.
-     const fields=GUC.map((key,i)=>"pg_catalog.current_setting('"+key+"',true) AS g"+i);
-     const settings=await one("SELECT "+fields.join(","));
-     need(GUC.every((_,i)=>settings["g"+i]===null||settings["g"+i]===""));
+     const fields=settings.map((key,i)=>"pg_catalog.current_setting('"+key+"',true) AS g"+i);
+     const observed=await one("SELECT "+fields.join(","));
+     need(settings.every((_,i)=>observed["g"+i]===null||observed["g"+i]===""));
      return;
     }
-    for(const k of GUC)need(!(await one("SELECT current_setting($1,true) AS v",[k])).v);
+    for(const k of settings)need(!(await one("SELECT current_setting($1,true) AS v",[k])).v);
    };
    await query("BEGIN");begun=true;
    await query("SET LOCAL statement_timeout = '5s'");
@@ -297,10 +299,13 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,journa
    await query("SET LOCAL ROLE "+role);
    const during=await scope();need(during.original===false&&during.role===role);
    if(name!=="deletionWorker")await query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify(command.claims)]);
+   if(trialApprovalDigest!==undefined)await query("SELECT set_config('bfit.restricted_trial_approval',$1,true)",[trialApprovalDigest]);
    let result;
    if(spec.read)result=await spec.read(one);
    else{const row=await one(spec.sql,spec.args);need(exact(row,["result"])&&spec.ok(row.result));result=row.result;}
-   await query("SELECT set_config('request.jwt.claims','',true)");await clean();
+   await query("SELECT set_config('request.jwt.claims','',true)");
+   if(trialApprovalDigest!==undefined)await query("SELECT set_config('bfit.restricted_trial_approval','',true)");
+   await clean();
    await query("RESET ROLE");const after=await scope();need(after.original===true&&after.role===before.role);await clean();
    await query("COMMIT");committed=true;
    return result;
