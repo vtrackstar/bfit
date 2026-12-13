@@ -173,29 +173,6 @@ const runtimeOptions={enabled:true,connectLane:connect,key,flowKey,publishableKe
 const exportRuntime=createCustomerRuntime({...runtimeOptions,allowAccountExport:true,createPartitionExport:createPrivatePartitionExportService});
 const runtimePost=(payload,handler=exportRuntime,path="customer-auth/confirm-export")=>handler(new Request(origin+"/bfit/api/"+path,{
  method:"POST",headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie:"__Host-bfit-customer="+cookie},body:JSON.stringify(payload)}));
-// Standalone positive mixed recovery: existing committed revision-one
-// fixture from the independent diary conflict job, before competing edits.
-// No writes, export grants, browser relay or new roles in this phase.
-if(packet.mixedInitialOnly===true){
- assert(populated&&!browserLive);
- const i=packet.initialIntent;assert.equal(i.account,account);assert.equal(i.operation,"mixed-initial-receipt");
- const mixedRuntime=createCustomerRuntime({...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true});
- const read=async payload=>{
-  const response=await runtimePost(payload,mixedRuntime,"customer-service");
-  assert.equal(response.headers.get("cache-control"),"private, no-store");
-  return [response.status,await response.json()];
- };
- const expected={status:"receipt-verified",operation:i.operation,account,request:i.request,sourceDigest:i.sourceDigest,revision:1,digest:i.nextDigest,releaseAdmission:false};
- assert.deepEqual(await read(i),[200,expected]);
- assert.deepEqual(await read({...i,operation:"current-mixed-initial-head"}),[200,{...expected,status:"mixed-initial-head-verified",subject:claims.sub}]);
- assert.deepEqual(await read({...i,request:crypto.randomUUID()}),[409,hold]);
- assert.deepEqual(await read({...i,operation:"current-mixed-initial-head",sourceDigest:"0".repeat(64)}),[409,hold]);
- assert(lanes.includes("receipt")&&lanes.includes("history")&&!lanes.includes("writer"));
- assert(await vault.revoke(ref));
- assert.deepEqual(await read(i),[409,hold]);
- console.log("BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS; established synthetic provider session, TLS restricted receipt and independent history lanes, exact positive readback, wrong intent and revoked session held, no writes");
- Deno.exit(0);
-}
 assert.equal((await runtimePost(exportRequest,createCustomerRuntime(runtimeOptions))).status,503);
 assert.equal((await runtimePost({...exportRequest,claims})).status,503);
 assert.equal((await runtimePost({operation:"inspect",account},exportRuntime,"customer-service")).status,409);
@@ -206,7 +183,7 @@ const ownScope=()=>scopeRequest(createCustomerRuntime({...runtimeOptions,allowRe
 const bridge=browserLive?Deno.serve({hostname:"127.0.0.1",port:0,onListen:()=>{}},async req=>{
  const u=new URL(req.url);
  if(u.search||u.hostname!=="127.0.0.1")return new Response(null,{status:404});
- if(req.method==="GET"&&(populated||u.pathname.startsWith("/technical/")||u.pathname==="/bfit/app/app/account.html")){
+ if(req.method==="GET"&&packet.mixedInitialOnly!==true&&(populated||u.pathname.startsWith("/technical/")||u.pathname==="/bfit/app/app/account.html")){
   if(!["/bfit/app/app/account.html","/technical/ux-launch-audit/connected-account-entry.mjs",
      "/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs"].includes(u.pathname))return new Response(null,{status:404});
   return new Response(readFileSync(join(root,"bfit-private-connected/private-overlay",u.pathname.slice(1))),
@@ -239,7 +216,7 @@ const bridge=browserLive?Deno.serve({hostname:"127.0.0.1",port:0,onListen:()=>{}
  }
  // Only relay the exact fixture request. No general proxy or provider access;
  // browser cookies are not used as real provider credentials in this harness.
- const route=populated&&bridgeCalls===0?"/bfit/api/customer-auth/confirm-export":"/bfit/api/customer-service";
+ const route=populated&&packet.mixedInitialOnly!==true&&bridgeCalls===0?"/bfit/api/customer-auth/confirm-export":"/bfit/api/customer-service";
  if(req.method!=="POST"||u.pathname!==route||req.headers.get("origin")!==u.origin||req.headers.get("content-type")!=="application/json"||!bridgeForward)
   return new Response(JSON.stringify(hold),{status:409,headers:{"content-type":"application/json"}});
  const body=await req.text();
@@ -256,7 +233,7 @@ const runBrowser=async packet=>{
  await input.write(new TextEncoder().encode(JSON.stringify({...packet,origin:"http://127.0.0.1:"+bridge.addr.port,...packet.phase==="history"?{}:{scope:{subject:claims.sub,account},intent:packet.intent}})));
  await input.close();
  const result=await child.output();
- const marker=packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
+ const marker=packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
  if(!result.success){
   const log=new TextDecoder().decode(result.stderr);
   for(const step of ["guest","saved","account","returned","status-ok","bytes","digest-ok","rendered","cleared"]){
@@ -267,6 +244,46 @@ const runBrowser=async packet=>{
  assert(new TextDecoder().decode(result.stdout).includes(marker));
  console.log(marker);
 };
+// Standalone positive mixed recovery: existing committed revision-one
+// fixture from the independent diary conflict job, before competing edits.
+// No writes, export grants or new roles in this phase.
+if(packet.mixedInitialOnly===true){
+ assert(populated&&browserLive&&bridge);
+ const i=packet.initialIntent;assert.equal(i.account,account);assert.equal(i.operation,"mixed-initial-receipt");
+ const mixedRuntime=createCustomerRuntime({...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true});
+ const read=async payload=>{
+  const response=await runtimePost(payload,mixedRuntime,"customer-service");
+  assert.equal(response.headers.get("cache-control"),"private, no-store");
+  return [response.status,await response.json()];
+ };
+ const expected={status:"receipt-verified",operation:i.operation,account,request:i.request,sourceDigest:i.sourceDigest,revision:1,digest:i.nextDigest,releaseAdmission:false};
+ assert.deepEqual(await read(i),[200,expected]);
+ assert.deepEqual(await read({...i,operation:"current-mixed-initial-head"}),[200,{...expected,status:"mixed-initial-head-verified",subject:claims.sub}]);
+ assert.deepEqual(await read({...i,request:crypto.randomUUID()}),[409,hold]);
+ assert.deepEqual(await read({...i,operation:"current-mixed-initial-head",sourceDigest:"0".repeat(64)}),[409,hold]);
+ assert(lanes.includes("receipt")&&lanes.includes("history")&&!lanes.includes("writer"));
+ // Use the existing exact-request loopback relay and same live session.
+ // The browser receives only its pending metadata, never the server cookie.
+ browserPhase=true;
+ bridgeScope=()=>scopeRequest(mixedRuntime,"__Host-bfit-customer="+cookie);
+ bridgeExpected=JSON.stringify(i);
+ bridgeCalls=0;
+ bridgeForward=async body=>{
+  bridgeExpected=bridgeCalls===1?JSON.stringify({...i,operation:"current-mixed-initial-head"}):null;
+  return runtimePost(JSON.parse(body),mixedRuntime,"customer-service");
+ };
+ try{
+  await runBrowser({phase:"mixed-readback",intent:i,receipt:expected});
+  assert.equal(bridgeCalls,2);
+ }finally{
+  bridgeExpected=null;bridgeForward=null;bridgeScope=null;
+  await bridge.shutdown();await closeBrowserConnections();
+ }
+ assert(await vault.revoke(ref));
+ assert.deepEqual(await read(i),[409,hold]);
+ console.log("BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS; established synthetic provider session, TLS restricted receipt and independent history lanes, exact positive readback, wrong intent and revoked session held, no writes");
+ Deno.exit(0);
+}
 let accountResponse=null,browserIssued;
 if(populated&&bridge){
  // Require the browser's exact explicit request and let the runtime issue
