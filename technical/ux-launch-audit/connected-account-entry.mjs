@@ -1,7 +1,13 @@
-// Private account page. Explicit reads only, with no local import or caching.
+// Private account page. Explicit account reads and device-source review only; no upload, import or caching.
 import {readCustomerReceiptScope,createCustomerReceiptOutbox,recoverCustomerReceipt,reconcileCustomerReceipt,readCurrentCustomerTraining} from "../provider-sandbox/customer-browser-receipt-outbox-candidate.mjs";
 const root=document.querySelector("[data-connected-training]");
-const message=root.querySelector('[role="status"]'),buttons=[...root.querySelectorAll("button")];
+const message=root.querySelector('[role="status"]');
+const localButton=document.createElement("button"),cancelButton=document.createElement("button");
+localButton.type=cancelButton.type="button";
+localButton.textContent="Review device records";localButton.dataset.action="local";
+cancelButton.textContent="Cancel device review";cancelButton.hidden=true;
+root.insertBefore(localButton,message);root.insertBefore(cancelButton,message);
+const buttons=[...root.querySelectorAll("button")].filter(b=>b!==cancelButton);
 const results=document.createElement("div");
 root.append(results);
 const programs=new Map([
@@ -25,17 +31,48 @@ function showRecords(records){
  list("Programs with saved records",records.keys.map(key=>programs.get(key)??"Training record"));
  list("Recent food entries",records.recent.map(row=>[row.date,row.meal,row.name,row.portion].filter(Boolean).join(" · ")));
 }
-let generation=0,busy=false;
+// Use the same sealed IndexedDB authority as the actual guest workout and diary pages.
+// Preserve every original row and revision; never project mixed rows into the native-only writer.
+async function readDeviceSource(){
+ const {inspectFixture}=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+ const observed=await inspectFixture(indexedDB),s=observed?.snapshot;
+ if(observed?.status!=="ready"||!s||s.schema!==1||s.quarantined!==false||!Number.isSafeInteger(s.revision)||s.revision<1||!Array.isArray(s.rows)||s.rows.length>10000)throw Error("device source unavailable");
+ const seen=new Set();
+ for(const row of s.rows){if(!Array.isArray(row)||row.length!==2||row.some(x=>typeof x!=="string")||seen.has(row[0]))throw Error("invalid device source");seen.add(row[0]);}
+ const rows=s.rows.slice().sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+ const raw=JSON.stringify({schema:1,revision:s.revision,quarantined:false,rows});
+ if(new TextEncoder().encode(raw).length>8000000)throw Error("device source too large");
+ return {raw,revision:s.revision,workouts:rows.filter(([k])=>programs.has(k)).length,nutrition:rows.filter(([k])=>k.startsWith("bfit-nutrition-v1:")).length,other:rows.filter(([k])=>!programs.has(k)&&!k.startsWith("bfit-nutrition-v1:")&&!k.startsWith("bfit-fixture-receipt:")&&k!=="bfit-fixture-cutover-baseline-v1").length};
+}
+let generation=0,busy=false,deviceReview=null;
 function clear(){
  generation++;
- message.textContent="";results.replaceChildren();
+ message.textContent="";results.replaceChildren();deviceReview=null;cancelButton.hidden=true;
 }
 addEventListener("pagehide",clear);
 addEventListener("offline",clear);
 document.addEventListener("visibilitychange",clear);
 const channel=typeof BroadcastChannel==="function"?new BroadcastChannel("bfit-account-review-change-v1"):null;
 channel?.addEventListener("message",clear);
+cancelButton.addEventListener("click",()=>{clear();message.textContent="Device review cancelled. Your records are unchanged.";});
+async function reviewLocal(){
+ if(busy||document.hidden)return;
+ clear();const ticket=generation;busy=true;buttons.forEach(b=>b.disabled=true);cancelButton.hidden=false;
+ message.textContent="Checking records on this device…";
+ try{
+  const first=await readDeviceSource();
+  if(ticket!==generation||document.hidden)return;
+  const second=await readDeviceSource();
+  if(ticket!==generation||document.hidden)return;
+  if(first.raw!==second.raw)throw Error("device records changed");
+  deviceReview=first;
+  message.textContent="Device revision "+first.revision+" contains "+first.workouts+" workout record groups and "+first.nutrition+" nutrition record groups. No records have been sent.";
+  const hold=document.createElement("p");hold.textContent="Account saving is not available in this review. All original device records remain unchanged.";results.append(hold);
+ }catch{if(ticket===generation){clear();message.textContent="Device records could not be reviewed. Keep your local copy and try again.";}}
+ finally{busy=false;buttons.forEach(b=>b.disabled=false);}
+}
 async function review(action){
+ if(action==="local")return reviewLocal();
  if(busy||document.hidden||!navigator.onLine)return;
  clear();
  const ticket=generation;
