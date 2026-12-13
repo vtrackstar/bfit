@@ -104,7 +104,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const prepared=JSON.parse(execFileSync("python3",["-m","technical.backend.check_current_mixed_initial_sql","prepare"],{encoding:"utf8",timeout:15000,maxBuffer:4096}));
     const sqlSubject=prepared.subject,sqlAccount=prepared.account;
     const sqlContext={...ctx,...prepared};
-    const sqlLink=createMixedLinkReview({readContext:async()=>sqlContext,readSnapshot:()=>getSnapshot(p),readDestination:async()=>({subject:sqlSubject,account:sqlAccount,verified:true,fresh:true,history:"verified-empty",revision:0,rows:[]}),reviewNative:mixedArgs.reviewNative,validateNutrition});
+    const sqlLink=createMixedLinkReview({includeReviewedRows:true,readContext:async()=>sqlContext,readSnapshot:()=>getSnapshot(p),readDestination:async()=>({subject:sqlSubject,account:sqlAccount,verified:true,fresh:true,history:"verified-empty",revision:0,rows:[]}),reviewNative:mixedArgs.reviewNative,validateNutrition});
     const observed=await sqlLink.review();assert.equal(observed.status,"mixed-link-preview");
     const confirmed=await sqlLink.confirm({...observed.preview,explicitTraining:true,explicitNutrition:true});assert.equal(confirmed.status,"mixed-link-evidence-reviewed");
     const bundle=await validateNutrition(...foodRow);bundle.owner=sqlSubject;bundle.nutrition.owner=sqlSubject;
@@ -112,7 +112,14 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     assert.equal(digest(JSON.stringify(target)),confirmed.binding.nutritionTargetDigest);
     assert.equal(JSON.stringify(await validateNutrition(...target)),target[1]);
     const native=JSON.parse(additionProof.nextRaw);assert.equal(digest(JSON.stringify(native)),confirmed.binding.workoutDigest);
-    const rows=[...native,target].sort(([a],[b])=>a<b?-1:a>b?1:0),raw=JSON.stringify(rows);
+    const rows=[...native,target].sort(([a],[b])=>a<b?-1:a>b?1:0);
+    const raw=confirmed.reviewedRows;
+    assert(!Object.hasOwn(observed.preview,"reviewedRows")&&!Object.hasOwn(observed,"reviewedRows"));
+    assert(typeof raw==="string"&&raw===JSON.stringify(rows),"reviewed mixed rows differ from native reconstruction");
+    assert.equal(digest(raw),confirmed.nextDigest);
+    assert.equal(confirmed.uploadAuthorized,false);
+    assert.equal((await sqlLink.confirm({...observed.preview,explicitTraining:true,explicitNutrition:true})).status,"review-required");
+    console.log("BFIT_EXACT_MIXED_PAYLOAD_PASS; dual consent, exact native and mapped diary bytes, one-use review");
     // This is fixture-only reviewed content, not a client-supplied authorization.
     // Bind the expected destination account in the SQL fixture before writing.
     assert.deepEqual(await getSnapshot(p),mixed);
@@ -330,7 +337,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     assert.equal(new Map(progressed.rows).get(foodRow[0]),nextFood[1]);
     const workoutUpdate={rows:JSON.parse(progressedProof.nextRaw),sourceDigest:await mixedGuestSourceDigest(progressed),key:progressKey};
     console.log("BFIT_CURRENT_PARTITION_WORKOUT_UPDATE_REVIEW_PASS; third actual native pushup session; exact replay; unrelated workout and nutrition preserved");
-    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:digest(raw),increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest},peerDiary:peerDiaryEvidence,family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:confirmed.nextDigest,increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest},peerDiary:peerDiaryEvidence,family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
 
    }
 
