@@ -245,7 +245,7 @@ const runBrowser=async packet=>{
  await input.write(new TextEncoder().encode(JSON.stringify({...packet,origin:"http://127.0.0.1:"+bridge.addr.port,...packet.phase==="history"?{}:{scope:{subject:claims.sub,account},intent:packet.intent}})));
  await input.close();
  const result=await child.output();
- const marker=packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
+ const marker=packet.order?"BFIT_PEER_WORKOUT_APPLY_PASS;":packet.conflict?"BFIT_PEER_DIARY_CONFLICT_PASS;":packet.pull?"BFIT_PEER_DIARY_APPLY_PASS;":packet.phase==="mixed-readback"?"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;":packet.phase==="history"?"BFIT_CONNECTED_ACCOUNT_BROWSER_PASS;":packet.phase==="write"?"BFIT_LIVE_BROWSER_WRITE_LOST_PASS;":"BFIT_LIVE_BROWSER_PEER_RECOVERY_PASS;";
  if(!result.success){
   const log=new TextDecoder().decode(result.stderr);
   for(const step of ["guest","saved","account","returned","status-ok","bytes","digest-ok","rendered","cleared","pull","received","applied"]){
@@ -254,6 +254,7 @@ const runBrowser=async packet=>{
  }
  assert(result.success,"disposable browser phase "+packet.phase+" failed (exit "+result.code+")");
  assert(new TextDecoder().decode(result.stdout).includes(marker));
+ if(packet.order){assert(new TextDecoder().decode(result.stdout).includes("BFIT_PEER_DIARY_APPLY_PASS;"));console.log("BFIT_PEER_DIARY_APPLY_PASS;");}
  console.log(marker);
 };
 // The isolated mixed link uses only the exact output of the sealed
@@ -372,6 +373,13 @@ if(packet.mixedInitialOnly===true){
      assert.equal(url,claims.iss+"/user");assert.equal(opts.headers.authorization,peerAuth);
      return Response.json({id:claims.sub,role:"authenticated",is_anonymous:false,email_confirmed_at:"fixture"});
     },
+    allowWorkoutPull:true,
+    replayWorkoutPull:async({key,prior,next})=>{
+     let derived;
+     const checked=await reviewMilestoneTransition({key,prior,next,fictional:true,
+      replayNative:async({prior,entry})=>{derived=await replayStrength(key,prior,entry,packet.serverTime);return derived;}});
+     return checked.status==="milestone-transition-reviewed"&&derived===next?{key,raw:derived}:null;
+    },
     replayDiaryPull:async({subject,prior,next})=>{
      const key="bfit-nutrition-v1:"+subject;
      const before=validateNutritionRow(key,prior),after=validateNutritionRow(key,next);
@@ -400,27 +408,40 @@ if(packet.mixedInitialOnly===true){
    };
    await conflict();
    assert.equal(bridgeCalls,6);
-   bridgeExpected=issuePull(request);
-   let redeemed;
-   bridgeForward=async body=>{
-    console.error("mixed-stage="+bridgeCalls);
-    bridgeExpected=null;
-    const reply=await post(body);assert.equal(reply.status,200);
-    const data=await reply.clone().json();
-    if(bridgeCalls===7){
-     const {revision,digest,afterDigest,identityRevision,consentRevision,epoch,confirmation}=data;
-     assert.equal(data.status,"diary-pull-ready");assert.equal(revision,5);assert.equal(digest,i.nextDigest);
-     assert.equal(afterDigest,firstFood.newBlobDigest);
-     redeemed=JSON.stringify({...request,revision,digest,afterDigest,identityRevision,consentRevision,epoch,confirmation});
-     bridgeExpected=redeemed;
-    }else assert.equal(data.status,"diary-entry-verified");
-    return reply;
-   };
-   await runBrowser({phase:"mixed-readback",device:"device",pull:true,foodDigest:firstFood.newBlobDigest});
-   assert.equal(bridgeCalls,8);
-   assert.equal((await post(redeemed)).status,409);
+   const key="bfit-first-pushup-v1";
+   const training={operation:"mixed-workout-pull",account,beforeDigest:await sha(new Map(base.rows).get(key)),key,explicitTraining:true};
+   assert.equal((await post(issuePull({...training,explicitTraining:false}))).status,409);
+   for(const order of [["food","session"],["session","food"]]){
+    const queue=order.map(type=>type==="food"?request:training);
+    queue.push({...training,beforeDigest:packet.expectedSessionDigest});
+    bridgeExpected=issuePull(queue[0]);
+    const spent=[];
+    let redeem=false;
+    bridgeForward=async body=>{
+     console.error("mixed-stage="+bridgeCalls);
+     bridgeExpected=null;
+     const reply=await post(body);
+     if(queue.length===1){assert.equal(reply.status,409);queue.shift();return reply;}
+     assert.equal(reply.status,200);
+     const data=await reply.clone().json(),current=queue[0],kind=current===request?"diary":"workout";
+     if(!redeem){
+      const {revision,digest,afterDigest,identityRevision,consentRevision,epoch,confirmation}=data;
+      assert.equal(data.status,kind+"-pull-ready");assert.equal(revision,5);assert.equal(digest,i.nextDigest);
+      assert.equal(afterDigest,current===request?firstFood.newBlobDigest:packet.expectedSessionDigest);
+      bridgeExpected=JSON.stringify({...current,revision,digest,afterDigest,identityRevision,consentRevision,epoch,confirmation});
+     }else{
+      assert.equal(data.status,kind+"-entry-verified");spent.push(body);
+      queue.shift();bridgeExpected=issuePull(queue[0]);
+     }
+     redeem=!redeem;
+     return reply;
+    };
+    await runBrowser({phase:"mixed-readback",device:"device",pull:true,order,key,sessionDigest:packet.expectedSessionDigest,foodDigest:firstFood.newBlobDigest});
+    assert.equal(queue.length,0);assert.equal(spent.length,2);
+    for(const body of spent)assert.equal((await post(body)).status,409);
+   }
    await conflict();
-   assert.equal(bridgeCalls,9);
+   assert.equal(bridgeCalls,17);
    assert(!lanes.slice(mark).includes("writer")&&lanes.slice(mark).includes("history"));
    assert(await vault.revoke(peerRef));
   }

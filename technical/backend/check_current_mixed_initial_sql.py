@@ -1357,6 +1357,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
         packet.update(follow={k:follow[k] for k in ("sourceRevision","label")},diaryIntent=dict(operation="mixed-workout-receipt" if workout else "mixed-family-receipt" if family else "mixed-diary-receipt",account=account,request=str(uuid4()),baseRevision=base,baseDigest=follow["baseDigest"],sourceDigest=follow["sourceDigest"],nextDigest=follow["nextDigest"]))
     if follow and workout:
         packet["pullSession"]=str(uuid4())
+        packet["expectedSessionDigest"]=sha(dict(json.loads(follow["nextRaw"]))["bfit-first-pushup-v1"])
         packet["offlineDigest"]=p["peerDiary"]["offlineDigest"]
         with db.transaction():
             db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(packet["pullSession"],SUBJECT))
@@ -1377,6 +1378,8 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
             if workout:
                 assert b"BFIT_AUTHENTICATED_MIXED_WORKOUT_PASS;" in result.stdout
                 assert b"BFIT_PEER_DIARY_APPLY_PASS;" in result.stdout
+                assert result.stdout.count(b"BFIT_PEER_WORKOUT_APPLY_PASS;")==2
+                print("BFIT_PEER_WORKOUT_APPLY_PASS; workout then food and food then workout, exact local transactions, offline persistence and duplicate hold")
                 print("BFIT_PEER_DIARY_APPLY_PASS; independent account session and browser, matching local base, one sealed diary append, reload and offline persistence, replay and conflict held")
                 assert one(db,"SELECT revision=5 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(follow["nextDigest"],account))
                 assert one(db,"SELECT count(*)=4 AS result FROM bfit_training_candidate.event WHERE account_id=%s",(account,))

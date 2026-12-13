@@ -113,7 +113,7 @@ async function readPrivateReply(response,signal,limit=2048){
 async function requestPrivateReply(fetcher,path,body){
  const signal=AbortSignal.timeout(10000);
  const response=await fetcher(path,{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:body===undefined?{"accept":"application/json"}:{"content-type":"application/json","accept":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),signal});
- return readPrivateReply(response,signal,body?.operation==="mixed-diary-pull"?35000:2048);
+ return readPrivateReply(response,signal,["mixed-diary-pull","mixed-workout-pull"].includes(body?.operation)?35000:2048);
 }
 // Resolve the live private scope through the same-origin server, never from
 // an account ID in storage or a caller-provided identity token.
@@ -340,24 +340,30 @@ export async function readCurrentCustomerTraining({scope,explicit,fetcher=global
 
 // Pull one independently replayed entry. Never store a grant, replace the
 // account bundle wholesale, or choose between divergent offline edits.
-export async function previewDiaryPull({scope,beforeDigest,explicitNutrition,fetcher=globalThis.fetch}){
- if(explicitNutrition!==true||!hash(beforeDigest)||!same(scope,await readCustomerReceiptScope({fetcher})))return null;
- const payload={operation:"mixed-diary-pull",account:scope.account,beforeDigest,explicitNutrition};
+export async function previewDevicePull({scope,beforeDigest,explicitNutrition,key,explicitTraining,fetcher=globalThis.fetch}){
+ const workout=key!==undefined;
+ if(workout?explicitTraining!==true||!["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(key):explicitNutrition!==true)return null;
+ if(!hash(beforeDigest)||!same(scope,await readCustomerReceiptScope({fetcher})))return null;
+ const payload=workout?{operation:"mixed-workout-pull",account:scope.account,beforeDigest,key,explicitTraining}:{operation:"mixed-diary-pull",account:scope.account,beforeDigest,explicitNutrition};
  const grant=await requestPrivateReply(fetcher,"/bfit/api/customer-service",{operation:"confirm-training",payload});
  if(!exact(grant,["status","revision","digest","afterDigest","identityRevision","consentRevision","epoch","confirmation","releaseAdmission"])||
-    grant.status!=="diary-pull-ready"||grant.releaseAdmission!==false||!hash(grant.confirmation)||!hash(grant.digest)||
+    grant.status!==(workout?"workout-pull-ready":"diary-pull-ready")||grant.releaseAdmission!==false||!hash(grant.confirmation)||!hash(grant.digest)||
     !hash(grant.afterDigest)||grant.afterDigest===beforeDigest||!uint(grant.revision)||grant.revision<2||
     !same(scope,await readCustomerReceiptScope({fetcher})))return null;
  const {revision,digest,afterDigest,identityRevision,consentRevision,epoch,confirmation}=grant;
  return {...payload,revision,digest,afterDigest,identityRevision,consentRevision,epoch,confirmation};
 }
-export async function receiveDiaryEntry({scope,grant,explicit,fetcher=globalThis.fetch}){
- if(explicit!==true||!grant||grant.account!==scope.account||grant.operation!=="mixed-diary-pull"||
+export async function receiveDeviceEntry({scope,grant,explicit,fetcher=globalThis.fetch}){
+ if(explicit!==true||!grant||grant.account!==scope.account||!["mixed-workout-pull","mixed-diary-pull"].includes(grant.operation)||
     !same(scope,await readCustomerReceiptScope({fetcher})))return null;
  const response=await requestPrivateReply(fetcher,"/bfit/api/customer-service",grant);
  const keys=["account","beforeDigest","revision","digest","afterDigest","identityRevision","consentRevision","epoch"];
- if(!exact(response,["status","subject",...keys,"entry","releaseAdmission"])||response.status!=="diary-entry-verified"||
+ if(!exact(response,["status","subject",...keys,"entry","releaseAdmission"])||response.status!==(grant.operation==="mixed-workout-pull"?"workout-entry-verified":"diary-entry-verified")||
     response.releaseAdmission!==false||response.subject!==scope.subject||keys.some(k=>response[k]!==grant[k])||
     !same(scope,await readCustomerReceiptScope({fetcher})))return null;
  return response.entry;
 }
+
+// Preserve the original food-only API.
+export const previewDiaryPull=options=>previewDevicePull({...options,key:undefined});
+export const receiveDiaryEntry=options=>options.grant?.operation==="mixed-diary-pull"?receiveDeviceEntry(options):Promise.resolve(null);

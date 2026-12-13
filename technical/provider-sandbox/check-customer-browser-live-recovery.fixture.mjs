@@ -104,50 +104,66 @@ try{
   console.error("browser-stage=account");
   await panel.getByRole("button",{name:"Review device records"}).click();
   if(p.pull){
-   await panel.getByRole("button",{name:"Check for a food entry from another device"}).waitFor();
-   await context.setOffline(true);
-   await page.waitForFunction(()=>!navigator.onLine);
-   assert.deepEqual(await readGuest(),guestBefore);
-   await context.setOffline(false);
-   await page.waitForFunction(()=>navigator.onLine);
-   assert.deepEqual(operations,[]);
-   await panel.getByRole("button",{name:"Review device records"}).click();
-   console.error("browser-stage=pull");
-   await panel.getByRole("button",{name:"Check for a food entry from another device"}).click();
-   if(p.conflict){
-    await panel.getByRole("status").filter({hasText:"No matching update could be verified."}).waitFor({timeout:30000});
-    assert.deepEqual(operations,["confirm-training"]);
-    assert.deepEqual(await readGuest(),guestBefore);
+   const check=food=>panel.getByRole("button",{name:food?"Check for a food entry from another device":"Check for a session from another device · Your First Push-Up",exact:true});
+   let before=guestBefore;
+   const requested=[];
+   for(const kind of p.conflict?["conflict"]:[...p.order,"duplicate"]){
+    const food=kind==="food"||kind==="conflict";
+    await check(food).waitFor();
+    await context.setOffline(true);
+    await page.waitForFunction(()=>!navigator.onLine);
+    assert.deepEqual(await readGuest(),before);
+    await context.setOffline(false);
+    await page.waitForFunction(()=>navigator.onLine);
+    assert.deepEqual(operations,requested);
+    await panel.getByRole("button",{name:"Review device records"}).click();
+    console.error("browser-stage=pull");
+    await check(food).click();
+    requested.push("confirm-training");
+    if(p.conflict||kind==="duplicate"){
+     await panel.getByRole("status").filter({hasText:food?"No matching update could be verified.":"No matching session could be verified."}).waitFor({timeout:30000});
+     assert.deepEqual(await readGuest(),before);
+     await page.reload();
+     assert.deepEqual(await readGuest(),before);
+     assert.deepEqual(operations,requested);
+     console.log(food?"BFIT_PEER_DIARY_CONFLICT_PASS; original divergent guest records preserved":"BFIT_PEER_WORKOUT_APPLY_PASS; exact append and duplicate held");
+     break;
+    }
+    const add=panel.getByRole("button",{name:food?"Add one food entry to this device":"Add one session to this device"});
+    await add.waitFor({timeout:45000});
+    assert.deepEqual(await readGuest(),before);
+    assert.deepEqual(operations,requested);
+    console.error("browser-stage=received");
+    await add.click();
+    requested.push(food?"mixed-diary-pull":"mixed-workout-pull");
+    await panel.getByRole("status").filter({hasText:food?"Food entry added to this device.":"Session added to this device."}).waitFor({timeout:45000});
+    console.error("browser-stage=applied");
+    const local=await readGuest(),after=new Map(local.rows);
+    assert.equal(local.revision,before.revision+1);
+    const [key,value]=before.rows.find(([k])=>food?k.startsWith("bfit-nutrition-v1:"):k===p.key);
+    for(const [k,v] of before.rows)if(k!==key)assert.equal(after.get(k),v);
+    const previous=JSON.parse(value),updated=JSON.parse(after.get(key));
+    if(food){
+     assert.equal(updated.owner,previous.owner);assert.equal(updated.nutrition.owner,previous.owner);
+     assert.equal(updated.nutrition.diary.entries.length,previous.nutrition.diary.entries.length+1);
+     assert.deepEqual(updated.nutrition.diary.entries.slice(0,-1),previous.nutrition.diary.entries);
+     updated.owner=p.scope.subject;updated.nutrition.owner=p.scope.subject;
+     assert.equal(digest(JSON.stringify(updated)),p.foodDigest);
+    }else{
+     assert.equal(digest(after.get(key)),p.sessionDigest);
+     assert.equal(updated.history.length,previous.history.length+1);
+     assert.deepEqual(updated.history.slice(0,-1),previous.history);
+    }
     await page.reload();
-    assert.deepEqual(await readGuest(),guestBefore);
-    assert.deepEqual(operations,["confirm-training"]);
-    console.log("BFIT_PEER_DIARY_CONFLICT_PASS; original divergent guest records preserved");
-   }else{
-   const add=panel.getByRole("button",{name:"Add one food entry to this device"});
-   await add.waitFor({timeout:45000});
-   assert.deepEqual(await readGuest(),guestBefore);
-   assert.deepEqual(operations,["confirm-training"]);
-   console.error("browser-stage=received");
-   await add.click();
-   await panel.getByRole("status").filter({hasText:"Food entry added to this device."}).waitFor({timeout:45000});
-   console.error("browser-stage=applied");
-   const local=await readGuest(),after=new Map(local.rows);
-   assert.equal(local.revision,guestBefore.revision+1);
-   const [key,value]=guestBefore.rows.find(([k])=>k.startsWith("bfit-nutrition-v1:"));
-   for(const [k,v] of guestBefore.rows)if(k!==key)assert.equal(after.get(k),v);
-   const previous=JSON.parse(value),updated=JSON.parse(after.get(key));
-   assert.equal(updated.owner,previous.owner);assert.equal(updated.nutrition.owner,previous.owner);
-   assert.equal(updated.nutrition.diary.entries.length,previous.nutrition.diary.entries.length+1);
-   assert.deepEqual(updated.nutrition.diary.entries.slice(0,-1),previous.nutrition.diary.entries);
-   updated.owner=p.scope.subject;updated.nutrition.owner=p.scope.subject;
-   assert.equal(digest(JSON.stringify(updated)),p.foodDigest);
-   await page.reload();
-   assert.deepEqual(await readGuest(),local);
-   await context.setOffline(true);
-   assert.deepEqual(await readGuest(),local);
-   await context.setOffline(false);
-   assert.deepEqual(operations,["confirm-training","mixed-diary-pull"]);
-   console.log("BFIT_PEER_DIARY_APPLY_PASS; exact locally rekeyed native entry survives reload");
+    assert.deepEqual(await readGuest(),local);
+    await context.setOffline(true);
+    assert.deepEqual(await readGuest(),local);
+    await context.setOffline(false);
+    await page.waitForFunction(()=>navigator.onLine);
+    assert.deepEqual(operations,requested);
+    if(food)console.log("BFIT_PEER_DIARY_APPLY_PASS; exact locally rekeyed native entry survives reload");
+    before=local;
+    await panel.getByRole("button",{name:"Review device records"}).click();
    }
   }else{
   const recurring=p.device!=="device",family=p.device==="family",workout=p.device==="workout";

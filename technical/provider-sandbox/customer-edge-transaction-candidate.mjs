@@ -135,7 +135,7 @@ function recurringHistory(c){
 }
 // Read one account diary delta from the independently replayed chain. Do not
 // return an archive or make arbitrary account rows available for device apply.
-function nextDiaryEntry(c){
+function nextDeviceEntry(c,workoutKey=null){
  const {claims,account,initial,beforeDigest}=c;
  need(claimsOk(claims)&&uid(account)&&account!==claims.sub&&digest(beforeDigest));
  return {async read(one){
@@ -150,10 +150,14 @@ function nextDiaryEntry(c){
     return packet;
    }});
   need(proof.status==="mixed-recurring-readback-verified"&&proof.account===account&&proof.subject===claims.sub);
-  const key="bfit-nutrition-v1:"+claims.sub;
+  const key=workoutKey??"bfit-nutrition-v1:"+claims.sub;
   let previous=new Map(packet.anchors.find(a=>a.revision===1).body.rows).get(key);
   for(const {body} of packet.events){
-   if(body.domain!=="customer-mixed-diary-addition-v1")continue;
+   if(workoutKey){
+    if(body.key!==key)continue;
+    if(body.domain==="customer-mixed-family-addition-v1"){previous=body.newRaw;continue;}
+    need(body.domain==="customer-mixed-workout-edit-v1"&&typeof previous==="string");
+   }else if(body.domain!=="customer-mixed-diary-addition-v1")continue;
    need(body.key===key&&await sha(previous)===body.oldBlobDigest);
    if(beforeDigest===body.oldBlobDigest)return {revision:h.revision,digest:h.digest,prior:previous,next:body.newRaw,afterDigest:body.newBlobDigest};
    previous=body.newRaw;
@@ -242,7 +246,7 @@ async function deletionWorkerRecord(c,verifyExact){
  need(typeof verifyExact==="function"&&await verifyExact(JSON.stringify(binding))===true);
  return {sql:"SELECT bfit_account.customer_record_verified_revocation($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8) AS result",args:[c.jobId,c.account,c.subject,c.identityRevision,c.consentRevision,c.epoch,c.reviewDigest,true],ok:v=>typeof v==="boolean"};
 }
-export function createCustomerEdgeTransactions({enabled=false,connectLane,diaryPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
+export function createCustomerEdgeTransactions({enabled=false,connectLane,workoutPull=false,diaryPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
  if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
@@ -280,7 +284,8 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,diaryP
  }
  const readable=c=>c?.intent?.operation==="mixed-workout-receipt"?workoutRead===true:c?.intent?.operation==="mixed-family-receipt"?familyRead===true:diaryRead===true;
  return Object.freeze({
-  nextDiaryEntry:c=>diaryPull===true?run("history",c,nextDiaryEntry):Promise.resolve(HOLD()),
+  nextWorkoutEntry:c=>workoutPull===true&&["bfit-first-pushup-v1","bfit-first-pullup-v1"].includes(c.key)?run("history",c,v=>nextDeviceEntry(v,c.key)):Promise.resolve(HOLD()),
+  nextDiaryEntry:c=>diaryPull===true?run("history",c,nextDeviceEntry):Promise.resolve(HOLD()),
   recurringReceipt:c=>readable(c)?run("receipt",c,recurringReceipt):Promise.resolve(HOLD()),
   recurringHistory:c=>readable(c)?run("history",c,recurringHistory):Promise.resolve(HOLD()),
   recurringAppend:(c,v)=>readable(c)&&(c.intent.operation==="mixed-workout-receipt"?workoutWrite:c.intent.operation==="mixed-family-receipt"?familyWrite:diaryWrite)===true?run("writer",c,x=>recurringAppend(x,v)):Promise.resolve(HOLD()),
