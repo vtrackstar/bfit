@@ -12,6 +12,13 @@ def check_trial(db):
     gate=runpy.run_path(str(ROOT.parents[1]/"build-restricted-trial-gate-review.py"))
     db.execute(gate["build"]())
     lanes={"control":"bfit_customer_control","writer":"bfit_customer_native_write","history":"bfit_customer_history","receipt":"bfit_customer_receipt"}
+    if one(db,"SELECT to_regnamespace('bfit_customer_state') IS NULL AS result"):
+        raw=(ROOT/"customer-hosted-state-dormant-candidate.sql").read_text()
+        db.execute(raw.replace("BEGIN;","",1).rsplit("COMMIT;",1)[0])
+    lifecycle=runpy.run_path(str(ROOT.parents[1]/"build-nonpartitioned-lifecycle-review.py"))
+    db.execute(lifecycle["build"]())
+    db.execute("CREATE ROLE bfit_restricted_deletion_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION")
+    db.execute("GRANT bfit_deletion_job_gateway TO bfit_restricted_deletion_login WITH INHERIT FALSE, SET TRUE")
     for lane in lanes.values():
         db.execute("CREATE ROLE "+lane+"_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION")
         db.execute("GRANT "+lane+"_gateway TO "+lane+"_login WITH INHERIT FALSE, SET TRUE")
@@ -88,6 +95,59 @@ def check_trial(db):
                 db.execute("UPDATE bfit_account.customer_release_gate SET "+patch)
             raise AssertionError("exclusive admission constraint failed")
         except CheckViolation:pass
+    with db.transaction(force_rollback=True):
+        # Fictional rows with the exact non-partitioned table shape.
+        h="c"*64
+        for acct in (aid,foreign):
+            db.execute("INSERT INTO bfit_training_candidate.head(account_id,revision,digest) VALUES (%s,1,%s)",(acct,h))
+            db.execute("INSERT INTO bfit_training_candidate.anchor(account_id,revision,digest,body) VALUES (%s,1,%s,'{}')",(acct,h))
+            db.execute("INSERT INTO bfit_training_candidate.initial_receipt(account_id,intent,fingerprint,digest) VALUES (%s,'fixture',%s,%s)",(acct,h,h))
+            db.execute("INSERT INTO bfit_training_candidate.customer_journal VALUES (%s,1,'fixture-delete','{}',1,%s)",(acct,h))
+        cred_a,cred_b="1"*64,"2"*64
+        for cref,acct,subj,ss in ((cred_a,aid,A,S),(cred_b,foreign,subject,session)):
+            db.execute("INSERT INTO bfit_customer_state.credential(ref,account,subject,session,generation,issued_at,expires_at,local_until,state,nonce,ciphertext) VALUES(%s,%s,%s,%s,0,1,61,121,'ready',%s,%s)",(cref,acct,subj,ss,b"0"*12,b"1"*17))
+        job=str(uuid4())
+        def deletion(args,approval="a"*64,who=A,sid=S):
+            t=one(db,"SELECT floor(extract(epoch FROM clock_timestamp()))::bigint AS result")
+            db.execute("SELECT set_config('request.jwt.claims',%s,true)",(json.dumps(dict(sub=who,session_id=sid,iss="https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud="authenticated",role="authenticated",is_anonymous=False,iat=t-1,exp=t+240)),))
+            db.execute("SELECT set_config('bfit.restricted_trial_approval',%s,true)",(approval,))
+            db.execute("SET SESSION AUTHORIZATION bfit_restricted_deletion_login")
+            try:
+                db.execute("SET LOCAL ROLE bfit_deletion_job_gateway")
+                return one(db,"SELECT bfit_account.customer_complete_reviewed_deletion_job(%s::uuid,%s::uuid,%s::uuid,%s,%s,%s,%s,%s) AS result",args)
+            finally:
+                db.execute("RESET ROLE")
+                db.execute("RESET SESSION AUTHORIZATION")
+                db.execute("SELECT set_config('bfit.restricted_trial_approval','',true)")
+        s=invoke("control",control,inspect)
+        args=(job,aid,A,s["identityRevision"]+1,s["consentRevision"]+1,s["epoch"]+1,h,True)
+        assert deletion(args)==HOLD
+        fence=invoke("control",control,(aid,"request-deletion",s["identityRevision"],s["consentRevision"],s["epoch"],True))
+        assert fence["lifecycle"]=="deletion-review" and fence["enabled"] is False
+        assert deletion(args,approval="b"*64)==HOLD
+        assert deletion((job,foreign,subject,*args[3:]),who=subject,sid=session)==HOLD
+        assert deletion((*args[:-1],False))==HOLD
+        assert deletion((job,aid,A,s["identityRevision"],*args[4:]))==HOLD
+        committed={"status":"reviewed-deletion-job-committed","jobId":job,"databaseComplete":True,"providerErasureComplete":False,"releaseAdmission":False}
+        assert deletion(args)==committed
+        assert deletion(args)==committed
+        assert deletion((str(uuid4()),*args[1:]))==HOLD
+        for table in lifecycle["TABLES"]:
+            assert one(db,"SELECT count(*) AS result FROM bfit_training_candidate."+table+" WHERE account_id=%s",(aid,))==0
+        for table in ("head","anchor","initial_receipt","customer_journal"):
+            assert one(db,"SELECT count(*) AS result FROM bfit_training_candidate."+table+" WHERE account_id=%s",(foreign,))==1
+        assert one(db,"SELECT state='retired' AND nonce IS NULL AND ciphertext IS NULL AS result FROM bfit_customer_state.credential WHERE ref=%s",(cred_a,))
+        assert one(db,"SELECT state='ready' AS result FROM bfit_customer_state.credential WHERE ref=%s",(cred_b,))
+        assert one(db,"SELECT count(*) AS result FROM bfit_deletion_job.job")==1
+        assert invoke("history",base,(aid,))==HOLD
+        db.execute("SET LOCAL ROLE bfit_deletion_worker_gateway")
+        try:
+            observed=one(db,"SELECT bfit_account.customer_read_reviewed_deletion_job(%s::uuid) AS result",(job,))
+            assert observed["state"]=="database-complete"
+            assert not one(db,"SELECT bfit_account.customer_record_verified_revocation(%s::uuid,%s::uuid,%s::uuid,%s,%s,%s,%s,false) AS result",args[:-1])
+        finally:db.execute("RESET ROLE")
+        assert one(db,"SELECT state='database-complete' AS result FROM bfit_deletion_job.job WHERE job_id=%s",(job,))
+        print("BFIT_NONPARTITIONED_TRIAL_DELETION_ROLLBACK_PASS; exact five training tables, scoped credential retirement, durable one-job retry, foreign/wrong approval/active denial; provider revocation not claimed")
     db.execute("UPDATE bfit_account.customer_release_gate SET restricted_trial_expires=clock_timestamp()-interval '1 second'")
     assert invoke("control",lookup)==HOLD
     assert invoke("history",base,(aid,))==HOLD
