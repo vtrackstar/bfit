@@ -117,8 +117,7 @@ try{
  await launch();
  // Install the existing guest cohort first; the nested shell must coexist.
  await p.goto(base+"install/download.html");
- const download=p.getByRole("button",{name:/download.*training/i}).first();await download.click();
- await p.waitForFunction(async()=> (await caches.keys()).some(k=>k.startsWith("bfit-mobile-training-v1-")),{},{timeout:30000});
+ await click("Download training");await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor({timeout:90000});
  await p.goto(accountURL);await p.locator("[data-connected-training]").waitFor({state:"visible"});
  await p.locator("[data-journal-date]").fill(date);await click("Download selected training day");
  await msg("3 sessions saved locally. Open the downloaded workout and prepare offline opening before disconnecting.");
@@ -128,13 +127,16 @@ try{
  await ctx.close();ctx=null;
  await launch(true);await p.goto(shellURL);
  await click("Open saved workout on this device");await p.getByRole("heading",{name:"Downloaded training day — offline logging"}).waitFor();
- await click("Start this session");await msg("Workout entry saved locally.");
- await p.getByLabel("Complex jump_mark 1",{exact:true}).fill("5.6");await click("Save complex result 1");await msg("Workout entry saved locally.");
- await click("Finish this session partial");await msg("Workout entry saved locally.");
- await p.getByRole("button",{name:/Session 2 —/}).click();await click("Start this session");await msg("Workout entry saved locally.");
- await p.getByLabel("Complex reps 1",{exact:true}).fill("5");await p.getByLabel("Complex load 1",{exact:true}).fill("60");await p.getByLabel("Complex strength_direct_set 1",{exact:true}).fill("1");await click("Save complex result 1");await msg("Workout entry saved locally.");
- await p.getByRole("button",{name:/Session 3 —/}).click();await click("Start this session");await msg("Workout entry saved locally.");
- await p.getByLabel("Complex elapsed 1",{exact:true}).fill("29");await p.getByLabel("Complex rest 1",{exact:true}).fill("61");await click("Save complex result 1");await msg("Workout entry saved locally.");
+ await click("Start this session");await p.locator("#complex-command-count").filter({hasText:"0 of 1 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
+ await p.getByLabel("Complex jump_mark 1",{exact:true}).fill("5.6");await click("Save complex result 1");await p.locator("#complex-command-count").filter({hasText:"0 of 2 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
+ await click("Finish this session partial");await p.locator("#complex-command-count").filter({hasText:"0 of 3 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
+ await p.getByRole("button",{name:/Session 2 —/}).click();await click("Start this session");await p.locator("#complex-command-count").filter({hasText:"0 of 4 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
+ await p.getByLabel("Complex reps 1",{exact:true}).fill("5");await p.getByLabel("Complex load 1",{exact:true}).fill("60");await p.getByLabel("Complex strength_direct_set 1",{exact:true}).fill("1");await click("Save complex result 1");await p.locator("#complex-command-count").filter({hasText:"0 of 5 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
+ await p.getByRole("button",{name:/Session 3 —/}).click();await click("Start this session");await p.locator("#complex-command-count").filter({hasText:"0 of 6 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
+ await p.getByLabel("Complex elapsed 1",{exact:true}).fill("29");await p.getByLabel("Complex rest 1",{exact:true}).fill("61");await click("Save complex result 1");await p.locator("#complex-command-count").filter({hasText:"0 of 7 commands acknowledged"}).waitFor({timeout:15000});await msg("Workout entry saved locally.");
+ const pending=await p.evaluate(async()=>{const m=await import("./technical/provider-sandbox/account-complex-offline-store.generated.mjs");const q=await m.discoverAccountComplexOffline();return (await m.createAccountComplexOfflineStore(q.scope).read()).package.entries.map(e=>e.command);});
+ assert.equal(pending.length,7);assert.deepEqual(pending.map(c=>c.type),["start","record","close","start","record","start","record"]);
+ assert.equal(new Set(pending.map(c=>c.id)).size,7);
  assert.equal(writes,0);
  await ctx.close();ctx=null;await launch();
  await p.goto(accountURL);await p.locator("[data-connected-training]").waitFor({state:"visible"});
@@ -143,7 +145,7 @@ try{
  lose=true;await click("Review and synchronize downloaded workout");await msg("Workout needs review. Pending entries remain on this device.");assert.equal(writes,1);
  await ctx.close();ctx=null;await launch();await p.goto(accountURL);await p.locator("[data-connected-training]").waitFor({state:"visible"});
  await click("Review and synchronize downloaded workout");await msg("Downloaded workout synchronized.");
- assert.equal(writes,7);assert.equal(grants,7);assert.equal(commands.length,start+7);
+ assert.equal(writes,7);assert.equal(grants,7);assert.equal(commands.length,start+7);assert.deepEqual(commands.slice(start),pending);
  await p.getByRole("link",{name:"Open downloaded workout on this device",exact:true}).click();await click("Open saved workout on this device");await msg("No workout has been downloaded on this device.");
  const keys=await p.evaluate(async()=>{const names=await caches.keys(),urls=[];for(const n of names)for(const k of await (await caches.open(n)).keys())urls.push(new URL(k.url).pathname);return {names,urls};});
  assert(keys.names.some(n=>n.startsWith("bfit-mobile-training-v1-"))&&keys.names.some(n=>n.startsWith("bfit-account-downloaded-shell-")));
