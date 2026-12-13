@@ -173,6 +173,29 @@ const runtimeOptions={enabled:true,connectLane:connect,key,flowKey,publishableKe
 const exportRuntime=createCustomerRuntime({...runtimeOptions,allowAccountExport:true,createPartitionExport:createPrivatePartitionExportService});
 const runtimePost=(payload,handler=exportRuntime,path="customer-auth/confirm-export")=>handler(new Request(origin+"/bfit/api/"+path,{
  method:"POST",headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",cookie:"__Host-bfit-customer="+cookie},body:JSON.stringify(payload)}));
+// Standalone positive mixed recovery: existing committed revision-one
+// fixture from the independent diary conflict job, before competing edits.
+// No writes, export grants, browser relay or new roles in this phase.
+if(packet.mixedInitialOnly===true){
+ assert(populated&&!browserLive);
+ const i=packet.initialIntent;assert.equal(i.account,account);assert.equal(i.operation,"mixed-initial-receipt");
+ const mixedRuntime=createCustomerRuntime({...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true});
+ const read=async payload=>{
+  const response=await runtimePost(payload,mixedRuntime,"customer-service");
+  assert.equal(response.headers.get("cache-control"),"private, no-store");
+  return [response.status,await response.json()];
+ };
+ const expected={status:"receipt-verified",operation:i.operation,account,request:i.request,sourceDigest:i.sourceDigest,revision:1,digest:i.nextDigest,releaseAdmission:false};
+ assert.deepEqual(await read(i),[200,expected]);
+ assert.deepEqual(await read({...i,operation:"current-mixed-initial-head"}),[200,{...expected,status:"mixed-initial-head-verified",subject:claims.sub}]);
+ assert.deepEqual(await read({...i,request:crypto.randomUUID()}),[409,hold]);
+ assert.deepEqual(await read({...i,operation:"current-mixed-initial-head",sourceDigest:"0".repeat(64)}),[409,hold]);
+ assert(lanes.includes("receipt")&&lanes.includes("history")&&!lanes.includes("writer"));
+ assert(await vault.revoke(ref));
+ assert.deepEqual(await read(i),[409,hold]);
+ console.log("BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS; established synthetic provider session, TLS restricted receipt and independent history lanes, exact positive readback, wrong intent and revoked session held, no writes");
+ Deno.exit(0);
+}
 assert.equal((await runtimePost(exportRequest,createCustomerRuntime(runtimeOptions))).status,503);
 assert.equal((await runtimePost({...exportRequest,claims})).status,503);
 assert.equal((await runtimePost({operation:"inspect",account},exportRuntime,"customer-service")).status,409);
