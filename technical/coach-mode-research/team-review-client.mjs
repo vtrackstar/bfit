@@ -19,6 +19,7 @@ function render(){
    const reason=input(section,'Attendance correction reason','ar-'+a.athlete);
    button(section,'Save attendance',()=>{if(!reason.value.trim()){reason.focus();status('Enter a correction reason.',true);return;}edit('attendance',reason.value,[{id:id(),athlete:a.athlete,previous:a.attendanceHead,state:sel.value}]);});
   }
+  for(const r of a.replacements??[]){const e=add(section,'div','','entry');add(e,'h3','Replacement: '+r.replacement);add(e,'p',r.work.exercise+' · planned '+r.work.target+' '+r.work.metric);add(e,'p',r.state===null?'Not recorded':r.state==='not-performed'?'Not performed':'Actual: '+r.value+' '+r.work.metric);add(e,'p','Separate from the original workout.','meta');}
   for(const r of a.records){
    const e=add(section,'div','','entry');add(e,'h3',r.recordType==='field'?r.drill:'Timed trial');
    add(e,'p',r.recordType==='field'?(r.state??'unrecorded')+(r.value!==null?' · '+r.value+' '+r.unit:''):(r.state+' · '+(r.finishMilliseconds===null?'No finish recorded':r.finishMilliseconds+' ms')));
@@ -38,6 +39,7 @@ function render(){
  }
  if(!view.sealed)add(rc,'p','Approve review to preview and export results.');
  else{
+  if(s.replacementPlanned)add(rc,'p','The current CSV exports field, timing and attendance records only. Replacement results are retained in this review but not included in this export.','meta');
   const who=select(rc,'Athletes','filter-athlete',[['all','All authorized athletes'],...view.athletes.map(a=>[a.athlete,name(a.athlete)])]);
   const stream=select(rc,'Records','filter-stream',[['all','All results and attendance'],['fixture-field','Field results'],['fixture-heat','Timed results'],['attendance','Attendance only']]);
   button(rc,'Preview report',()=>preview({athletes:who.value==='all'?null:[who.value],streams:stream.value==='all'?null:stream.value==='attendance'?[]:[stream.value],attendance:['all','attendance'].includes(stream.value)}),false,'primary');
