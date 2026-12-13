@@ -1,0 +1,59 @@
+name: BFit exact isolated guest browser qualification
+on:
+  push:
+    branches: [prep/disposable-trial-initialization-2026-12-13]
+    paths:
+      - 'technical/provider-sandbox/check-isolated-guest-browser.mjs'
+      - '.github/workflows/bfit-isolated-guest-browser.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Retrieve exact completed isolated artifact, not a rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 49149898099 --repo vtrackstar/bfit --name bfit-private-isolated-origin-review --dir "$RUNNER_TEMP/isolated-review"
+      - name: Validate exact archive, manifest and every served byte
+        run: |
+          python - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"isolated-review"
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          archive=root/"PRIVATE-ONLY-isolated-host-review.zip"
+          assert sha(archive.read_bytes())=="0dcc80107455652ee58a66980f25d1d6bc60fa006b00be20a8060dc3d1ff200f"
+          proof=json.loads((root/"manifest.json").read_bytes())
+          assert proof["commit"]=="856098e0ba90bd4fe535ce45ddb5617dc50e7c48" and proof["deploy"] is False and proof["releaseAdmission"] is False
+          assert proof["hostArchiveSHA256"]==sha(archive.read_bytes())
+          assert sha((root/"configuration-review.json").read_bytes())=="9c6400fea60bb13b47e3febeb4a883a034456fbc1ada181a3fd62980a67c055e"
+          assert sha((root/"PRIVATE-ONLY-isolated-runtime-review.zip").read_bytes())=="77a0c6775af5a8aa728b80c238b919a569b166c02cdf49ca2331c91f94218576"
+          assert proof["guestDerivative"]["isolatedCohort"]=="6429d952c8dc7ba694d645c5f750ee3d84ff6fe68ffa0eabb07027227b4ab78c"
+          out=root/"host";out.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.namelist())==len(proof["hostFiles"])==len(set(z.namelist()))
+              for e in proof["hostFiles"]:
+                  path=pathlib.PurePosixPath(e["path"]);assert not path.is_absolute() and ".." not in path.parts and "\\" not in e["path"]
+                  b=z.read(e["path"]);assert sha(b)==e["sha256"] and len(b)==e["bytes"]
+                  target=out/path;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(b)
+          inv=(out/"assets/bfit/app/app/package-inventory.json").read_bytes()
+          assert sha(inv)=="783066828b3ac9cdb8559d9096bd644cfe3cf27e8c9722f334d0f393d1089d8b"
+          spec=json.loads(inv);assert spec["releaseAdmission"] is False and len(spec["entries"])==173
+          print("BFIT_ISOLATED_EXACT_ARTIFACT_READBACK_PASS; all host archive bytes matched")
+          PY
+      - name: Install existing locked browser tools
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Exercise existing native and offline journey on isolated loopback TLS
+        run: node technical/provider-sandbox/check-isolated-guest-browser.mjs "$RUNNER_TEMP/isolated-review/host"
