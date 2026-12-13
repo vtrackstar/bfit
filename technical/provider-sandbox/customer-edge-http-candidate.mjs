@@ -63,6 +63,17 @@ export function createCustomerEdgeHttp({enabled=false,service,trainingConfirmati
    const mixed=["mixed-initial-receipt","current-mixed-initial-head"].includes(request?.operation);
    if(mixed&&(mixedInitialReadEnabled!==true||!exact(request,["operation","account","request","sourceDigest","nextDigest"])||!uid(request.account)||!uid(request.request)||!digest(request.sourceDigest)||!digest(request.nextDigest)))return reply(409);
    const result=await service(await sha(token),body);
+   if(request?.operation==="review-mixed-initial"){
+    if(trainingConfirmationEnabled!==true||mixedInitialReadEnabled!==true||
+       !exact(request,["operation","account","sourceRevision","sourceDigest","explicitTraining","explicitNutrition"])||
+       request.explicitTraining!==true||request.explicitNutrition!==true||
+       !exact(result,["status","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","releaseAdmission"])||
+       result.status!=="mixed-review-ready"||result.releaseAdmission!==false||result.account!==request.account||
+       !uid(result.account)||!uid(result.request)||result.sourceRevision!==request.sourceRevision||
+       ![result.identityRevision,result.consentRevision,result.epoch,result.sourceRevision].every(uint)||
+       result.sourceDigest!==request.sourceDigest||!digest(result.sourceDigest)||!digest(result.nextDigest))return reply(409);
+    return reply(200,result);
+   }
    if(mixed){
     const receipt=request.operation==="mixed-initial-receipt";
     const keys=["status","operation","account","request","sourceDigest","revision","digest","releaseAdmission",...receipt?[]:["subject"]];

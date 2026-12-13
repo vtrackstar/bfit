@@ -103,6 +103,11 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     // The browser's native source and local device bundle are not modified.
     const prepared=JSON.parse(execFileSync("python3",["-m","technical.backend.check_current_mixed_initial_sql","prepare"],{encoding:"utf8",timeout:15000,maxBuffer:4096}));
     const sqlSubject=prepared.subject,sqlAccount=prepared.account;
+    // Transfer the browser-created guest databases only, without credentials
+    // or any modification of the guest rows, to the isolated account journey.
+    const deviceState=(await p.context().storageState({indexedDB:true})).origins.find(o=>o.origin===new URL(p.url()).origin);
+    assert(deviceState?.indexedDB?.length);
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-device.json",JSON.stringify(deviceState.indexedDB),{flag:"wx",mode:0o600});
     const sqlContext={...ctx,...prepared};
     const sqlLink=createMixedLinkReview({includeReviewedRows:true,readContext:async()=>sqlContext,readSnapshot:()=>getSnapshot(p),readDestination:async()=>({subject:sqlSubject,account:sqlAccount,verified:true,fresh:true,history:"verified-empty",revision:0,rows:[]}),reviewNative:mixedArgs.reviewNative,validateNutrition});
     const observed=await sqlLink.review();assert.equal(observed.status,"mixed-link-preview");

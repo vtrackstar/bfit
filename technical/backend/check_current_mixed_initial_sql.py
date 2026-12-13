@@ -1331,13 +1331,13 @@ def qualify_connected_initial_readback(db,p,initial,sid):
         if result.returncode:
             import re
             lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
-            raise AssertionError(("Mixed initial Deno",result.returncode,lines[:4],re.findall(rb"mixed-stage=([1-4])",result.stderr)))
+            raise AssertionError(("Mixed initial Deno",result.returncode,lines[:4],re.findall(rb"mixed-stage=([0-4])",result.stderr),re.findall(rb"fixture-stage=(guest|account|rendered|saved)",result.stderr)))
         assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout
         assert b"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;" in result.stdout
         assert b"BFIT_AUTHENTICATED_MIXED_LINK_PASS;" in result.stdout
         assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.initial_receipt WHERE account_id=%s",(account,))
         assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.anchor WHERE account_id=%s",(account,))
-        print("BFIT_AUTHENTICATED_MIXED_LINK_PASS; single-use browser confirmation, one reviewed anchor and receipt, dropped response, replay denied")
+        print("BFIT_AUTHENTICATED_MIXED_LINK_PASS; More / Account settings, device review, separate consent, single-use browser confirmation, one reviewed anchor and receipt, dropped response, replay denied")
         print("BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS; actual account button, Chromium persistent pending intent, exact independent restricted receipt and head; disposable only")
         assert one(db,"SELECT revision=1 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(p["digest"],account))
         print("BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS; exact authenticated readback through disposable restricted TLS readers; initial head unchanged")

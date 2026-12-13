@@ -37,6 +37,24 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
     await confirm();await same();return await transactions.control({claims:c,name:"enroll",args:[true]});
    }
    need(account!==null&&r.account===account);
+   if(op==="review-mixed-initial"){
+    need(allowMixedInitialRead===true&&typeof issueTrainingConfirmation==="function"&&typeof reviewMixedLink==="function"&&typeof transactions.mixedLink==="function");
+    need(exact(r,["operation","account","sourceRevision","sourceDigest","explicitTraining","explicitNutrition"])&&
+     r.explicitTraining===true&&r.explicitNutrition===true&&uint(r.sourceRevision)&&r.sourceRevision>0&&digest(r.sourceDigest));
+    const current=await transactions.control({claims:c,name:"control",args:[account,"inspect",null,null,null,false]});
+    need(current.status==="account-state"&&current.lifecycle==="active"&&current.enabled===true);
+    const evidence=structuredClone(await reviewMixedLink({subject:c.sub,session:c.session_id,request:structuredClone(r)}));
+    const b=evidence?.binding;
+    need(evidence?.status==="mixed-link-evidence-reviewed"&&evidence.releaseAdmission===false&&uid(evidence.request)&&
+     b?.subject===c.sub&&b.account===account&&b.controlRevision===current.identityRevision&&b.consentGeneration===current.consentRevision&&
+     b.sessionEpoch===current.epoch&&b.sourceRevision===r.sourceRevision&&b.sourceDigest===r.sourceDigest&&
+     b.destinationRevision===0&&b.destinationHistory==="verified-empty"&&typeof evidence.reviewedRows==="string"&&
+     enc.encode(evidence.reviewedRows).length<=2400000&&await sha(evidence.reviewedRows)===evidence.nextDigest);
+    await same();
+    return {status:"mixed-review-ready",account,request:evidence.request,identityRevision:b.controlRevision,
+     consentRevision:b.consentGeneration,epoch:b.sessionEpoch,sourceRevision:r.sourceRevision,sourceDigest:r.sourceDigest,
+     nextDigest:evidence.nextDigest,releaseAdmission:false};
+   }
    if(op==="mixed-initial-link"){
     need(allowMixedInitialRead===true&&typeof issueTrainingConfirmation==="function"&&typeof reviewMixedLink==="function"&&typeof transactions.mixedLink==="function");
     const fields=["operation","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","explicitTraining","explicitNutrition"];

@@ -140,6 +140,21 @@ export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=glo
 
 // Browser sends metadata only. The service independently resolves the
 // trusted review and binds its exact rows to a single-use grant.
+// Ask for a server-owned review of this exact snapshot. No device rows,
+// mapped records or authority claims are submitted by this lookup.
+export async function requestMixedReview({scope,source,explicitTraining,explicitNutrition,fetcher=globalThis.fetch}){
+ if(explicitTraining!==true||explicitNutrition!==true||!uint(source.revision)||typeof source.raw!=="string")return null;
+ const bytes=new TextEncoder().encode(source.raw);
+ if(!bytes.length||bytes.length>8000000)return null;
+ const sourceDigest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
+ const response=await requestPrivateReply(fetcher,"/bfit/api/customer-service",{
+  operation:"review-mixed-initial",account:scope.account,sourceRevision:source.revision,sourceDigest,explicitTraining,explicitNutrition});
+ if(!exact(response,["status","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","releaseAdmission"]))return null;
+ const {status,releaseAdmission,...review}=response;
+ return status==="mixed-review-ready"&&releaseAdmission===false&&review.account===scope.account&&
+  review.sourceRevision===source.revision&&review.sourceDigest===sourceDigest&&uid(review.request)&&hash(review.nextDigest)?review:null;
+}
+
 export async function confirmMixedInitialLink({outbox,scope,review,readDeviceSource,explicitTraining,explicitNutrition,fetcher=globalThis.fetch}={}){
  const hold={status:"review-required",releaseAdmission:false};
  try{

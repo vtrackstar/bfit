@@ -10,14 +10,20 @@ const p=JSON.parse(readFileSync(0,"utf8"));
 assert(/^http:\/\/127\.0\.0\.1:[0-9]+$/.test(p.origin));
 assert(["write","recover","history","mixed-readback"].includes(p.phase));
 const profile=["history","mixed-readback"].includes(p.phase)?mkdtempSync(join(process.env.RUNNER_TEMP,"bfit-live-account-")):join(process.env.RUNNER_TEMP,"bfit-live-receipt-profile");
-let context;
+let context,browser;
+const mixed=p.phase==="mixed-readback";
+const guestOrigin="https://bfit-app.trainwithbfit.workers.dev";
 try{
- context=await chromium.launchPersistentContext(profile,{headless:true,serviceWorkers:"block"});
+ if(mixed){
+  const indexedDB=JSON.parse(readFileSync(join(process.env.RUNNER_TEMP,"bfit-mixed-device.json"),"utf8"));
+  browser=await chromium.launch({headless:true});
+  context=await browser.newContext({serviceWorkers:"block",storageState:{cookies:[],origins:[{origin:guestOrigin,localStorage:[],indexedDB}]}});
+ }else context=await chromium.launchPersistentContext(profile,{headless:true,serviceWorkers:"block"});
  const page=context.pages()[0]??await context.newPage();
- if(p.phase==="history"){
+ if(p.phase==="history"||mixed){
   // Route the sealed origin entirely inside this fresh browser profile.
   // Never contact the public application, even on a missing resource.
-  const guestOrigin="https://bfit-app.trainwithbfit.workers.dev",guestPrefix="/bfit/app/";
+  const guestPrefix="/bfit/app/";
   const root=join(process.env.RUNNER_TEMP,"bfit-private-connected");
   const {createHash}=await import("node:crypto");
   const digest=b=>createHash("sha256").update(b).digest("hex");
@@ -35,7 +41,9 @@ try{
   assert.equal(digest(assets.get(guestPrefix+"app/package-inventory.json")),manifest.guestSeal);
   const guestMime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript; charset=utf-8":p.endsWith(".css")?"text/css":p.endsWith(".json")||p.endsWith(".webmanifest")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":p.endsWith(".webp")?"image/webp":p.endsWith(".jpg")?"image/jpeg":"application/octet-stream";
   const calls=[];
-  let delivered;
+  const operations=[];
+  let delivered,observed,beforeReadback;
+  const readPending=()=>page.evaluate(async scope=>(await import("/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs")).createCustomerReceiptOutbox(scope).read(),p.scope);
   // Chromium may evict the debugging protocol's copy of a completed
   // response. Observe a clone of the actual in-page response before the
   // renderer consumes it. Never replace the response or synthesize data.
@@ -64,11 +72,15 @@ try{
    const body=req.postDataBuffer(),scope=path.endsWith("/receipt-scope");
    if(scope?body?.length:(!body||body.length>1024||headers["content-type"]!=="application/json"))return route.abort();
    calls.push(path);
+   const op=mixed&&!scope?req.postDataJSON().operation:null;
+   if(op)operations.push(op);
+   if(op==="current-mixed-initial-head")beforeReadback=await readPending();
    // The second leg is strictly local. The Deno bridge independently
    // checks the exact bytes and uses only its own synthetic session.
    const reply=await context.request.post(p.origin+path,{headers:{origin:p.origin,...(scope?{}:{"content-type":"application/json"})},
     ...(scope?{}:{data:body}),maxRedirects:0,maxRetries:0,timeout:120000});
    if(path==="/bfit/api/customer-service")delivered=await reply.body();
+   if(op==="mixed-initial-link"){observed=reply.status();return route.abort();}
    await route.fulfill({response:reply});
   });
   const readGuest=()=>page.evaluate(async()=>{
@@ -77,6 +89,50 @@ try{
    if(observed.status!=="ready")throw Error("Guest authority unavailable");
    return observed.snapshot;
   });
+  if(mixed){
+  await page.goto(guestOrigin+guestPrefix+"app/index.html#today");
+  const guestBefore=await readGuest();
+  console.error("browser-stage=guest");
+  await page.getByRole("button",{name:"More",exact:true}).click();
+  await page.getByRole("link",{name:"Account settings",exact:true}).click();
+  await page.waitForURL(guestOrigin+guestPrefix+"app/account.html");
+  assert.deepEqual(await readGuest(),guestBefore);
+  const panel=page.locator("[data-connected-training]");
+  const recoverButton=panel.getByRole("button",{name:"Verify interrupted save",exact:true});
+  console.error("browser-stage=account");
+  await panel.getByRole("button",{name:"Review device records"}).click();
+  const check=panel.getByRole("button",{name:"Check eligibility for first save"});
+  await panel.getByLabel("Include my workout records").check();
+  assert(await check.isDisabled());
+  await panel.getByLabel("Include my nutrition records").check();
+  assert.deepEqual(calls,[]);
+  await check.click();
+  const save=panel.getByRole("button",{name:"Save workouts and nutrition"});
+  await save.waitFor();
+  console.error("browser-stage=rendered");
+  assert.deepEqual(operations,["review-mixed-initial"]);
+  await save.click();
+  await panel.getByRole("status").filter({hasText:"Save unverified."}).waitFor();
+  assert.deepEqual(operations,["review-mixed-initial","confirm-training","mixed-initial-link"]);
+  assert.equal(observed,200);
+  console.error("browser-stage=saved");
+  await context.setOffline(true);
+  assert.equal(await page.evaluate(()=>navigator.onLine),false);
+  await context.setOffline(false);
+  await page.reload();
+  const pending=()=>page.evaluate(async scope=>(await import("/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs")).createCustomerReceiptOutbox(scope).read(),p.scope);
+  assert.deepEqual(await pending(),{intent:p.intent,receipt:null});
+  operations.length=0;
+  assert.equal(await panel.getByRole("status").textContent(),"");
+  assert.deepEqual(operations,[]);
+  await recoverButton.click();
+  await panel.getByText("Your interrupted save matches the current account records. Nothing was sent again.",{exact:true}).waitFor({timeout:60000});
+  assert.deepEqual(operations,["mixed-initial-receipt","current-mixed-initial-head"]);
+  assert.deepEqual(beforeReadback,{intent:p.intent,receipt:p.receipt});
+  assert.equal(await pending(),null);
+  assert.deepEqual(await readGuest(),guestBefore);
+  console.log("BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS; real account button, Chromium IndexedDB reload, exact live restricted receipt and history readback after lost acknowledgement");
+  }else{
   const note="Disposable guest workout "+p.portion;
   console.error("browser-stage=guest");
   await page.goto(guestOrigin+guestPrefix+"app/index.html#today");
@@ -167,57 +223,7 @@ try{
   await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
   assert.deepEqual(await readGuest(),guestBefore);
   console.log("BFIT_CONNECTED_ACCOUNT_BROWSER_PASS; actual private module and current archive");
- }else if(p.phase==="mixed-readback"){
-  await context.route("**/*",route=>new URL(route.request().url()).origin===p.origin?route.continue():route.abort());
-  await page.goto(p.origin+"/bfit/app/app/account.html");
-  const panel=page.locator("[data-connected-training]");
-  const recoverButton=panel.getByRole("button",{name:"Verify interrupted save",exact:true});
-  await recoverButton.waitFor();
-  const dispatched=[];
-  let observed;
-  const loseAck=async route=>{
-   const op=route.request().postDataJSON().operation;dispatched.push(op);
-   if(op==="confirm-training")return route.continue();
-   try{const response=await route.fetch({maxRetries:0});observed=response.status();}
-   finally{await route.abort();}
-  };
-  await page.route("**/bfit/api/customer-service",loseAck);
-  const outcome=await page.evaluate(async ({scope,review,source})=>{
-   const m=await import("/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs");
-   const outbox=m.createCustomerReceiptOutbox(scope);
-   const readDeviceSource=async()=>({revision:review.sourceRevision,raw:source});
-   const input={outbox,scope,review,readDeviceSource,explicitTraining:true,explicitNutrition:true};
-   for(const changed of [{explicitTraining:false},{explicitNutrition:false},{readDeviceSource:async()=>({revision:review.sourceRevision,raw:source+" "})}]){
-    const result=await m.confirmMixedInitialLink({...input,...changed});
-    if(result.status!=="review-required"||await outbox.read())throw Error("invalid review admitted");
-   }
-   return m.confirmMixedInitialLink(input);
-  },p);
-  assert.equal(outcome.status,"review-required");
-  assert.deepEqual(dispatched,["confirm-training","mixed-initial-link"]);
-  assert.equal(observed,200);
-  await page.unroute("**/bfit/api/customer-service",loseAck);
-  await context.setOffline(true);
-  assert.equal(await page.evaluate(()=>navigator.onLine),false);
-  await context.setOffline(false);
-  await page.reload();
-  const pending=()=>page.evaluate(async scope=>(await import("/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs")).createCustomerReceiptOutbox(scope).read(),p.scope);
-  assert.deepEqual(await pending(),{intent:p.intent,receipt:null});
-  const operations=[];
-  let beforeReadback;
-  await page.route("**/bfit/api/customer-service",async route=>{
-   const op=route.request().postDataJSON().operation;operations.push(op);
-   if(op==="current-mixed-initial-head")beforeReadback=await pending();
-   await route.continue();
-  });
-  assert.equal(await panel.getByRole("status").textContent(),"");
-  assert.deepEqual(operations,[]);
-  await recoverButton.click();
-  await panel.getByText("Your interrupted save matches the current account records. Nothing was sent again.",{exact:true}).waitFor({timeout:60000});
-  assert.deepEqual(operations,["mixed-initial-receipt","current-mixed-initial-head"]);
-  assert.deepEqual(beforeReadback,{intent:p.intent,receipt:p.receipt});
-  assert.equal(await pending(),null);
-  console.log("BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS; real account button, Chromium IndexedDB reload, exact live restricted receipt and history readback after lost acknowledgement");
+  }
  }else{
  await context.route("**/*",route=>new URL(route.request().url()).origin===p.origin?route.continue():route.abort());
  await page.goto(p.phase==="recover"?p.origin+"/bfit/app/app/account.html":p.origin);
@@ -275,5 +281,6 @@ try{
  }
 }finally{
  if(context)await context.close();
+ if(browser)await browser.close();
  if(p.phase!=="write")rmSync(profile,{recursive:true,force:true});
 }

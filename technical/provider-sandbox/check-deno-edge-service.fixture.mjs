@@ -255,13 +255,14 @@ if(packet.mixedInitialOnly===true){
  const review={account,request:i.request,identityRevision:b.controlRevision,consentRevision:b.consentGeneration,
   epoch:b.sessionEpoch,sourceRevision:b.sourceRevision,sourceDigest:i.sourceDigest,nextDigest:i.nextDigest};
  const payload={operation:"mixed-initial-link",...review,explicitTraining:true,explicitNutrition:true};
+ const lookup={operation:"review-mixed-initial",account,sourceRevision:b.sourceRevision,sourceDigest:i.sourceDigest,explicitTraining:true,explicitNutrition:true};
  const issue={operation:"confirm-training",payload};
  const options={...runtimeOptions,allowReceiptRecovery:true,allowMixedInitialRecovery:true};
  const mixedRuntime=createCustomerRuntime(options);
  const writer=createCustomerRuntime({...options,allowTrainingWrites:true,allowTrainingConfirmation:true,allowMixedLink:true,
   reviewMixedLink:async({subject,session,request})=>{
-   if(subject!==claims.sub||session!==claims.session_id||JSON.stringify(request)!==JSON.stringify(payload))return null;
-   return {status:"mixed-link-evidence-reviewed",binding:b,reviewedRows:packet.reviewedRows,nextDigest:i.nextDigest,releaseAdmission:false};
+   if(subject!==claims.sub||session!==claims.session_id||![payload,lookup].some(v=>JSON.stringify(request)===JSON.stringify(v)))return null;
+   return {status:"mixed-link-evidence-reviewed",request:i.request,binding:b,reviewedRows:packet.reviewedRows,nextDigest:i.nextDigest,releaseAdmission:false};
   }});
  const send=value=>runtimePost(value,writer,"customer-service");
  const read=async payload=>{
@@ -279,14 +280,19 @@ if(packet.mixedInitialOnly===true){
  assert(!lanes.includes("writer"));
  let committed;
  bridgeScope=()=>scopeRequest(mixedRuntime,"__Host-bfit-customer="+cookie);
- bridgeExpected=JSON.stringify(issue);
+ assert.deepEqual(await read(lookup),[409,hold]);
+ assert.equal((await send({...lookup,sourceDigest:"0".repeat(64)})).status,409);
+ bridgeExpected=JSON.stringify(lookup);
  bridgeCalls=0;
  bridgeForward=async body=>{
-  const step=bridgeCalls;
+  const step=bridgeCalls-1;
   console.error("mixed-stage="+step);
   bridgeExpected=null;
   const reply=await runtimePost(JSON.parse(body),step<=2?writer:mixedRuntime,"customer-service");
-  if(step===1){
+  if(step===0){
+   assert.deepEqual(await reply.clone().json(),{status:"mixed-review-ready",...review,releaseAdmission:false});
+   bridgeExpected=JSON.stringify(issue);
+  }else if(step===1){
    const grant=await reply.clone().json();
    assert.equal(grant.status,"confirmation-ready");
    committed={...payload,confirmation:grant.confirmation};
@@ -299,8 +305,8 @@ if(packet.mixedInitialOnly===true){
   return reply;
  };
  try{
-  await runBrowser({phase:"mixed-readback",intent:i,receipt:expected,review,source:packet.reviewSource});
-  assert.equal(bridgeCalls,4);
+  await runBrowser({phase:"mixed-readback",intent:i,receipt:expected});
+  assert.equal(bridgeCalls,5);
   assert.equal((await send(committed)).status,409);
   assert.equal(lanes.filter(l=>l==="writer").length,1);
   console.log("BFIT_AUTHENTICATED_MIXED_LINK_PASS;");

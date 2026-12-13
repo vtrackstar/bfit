@@ -1,5 +1,5 @@
-// Private account page. Explicit account reads and device-source review only; no upload, import or caching.
-import {readCustomerReceiptScope,createCustomerReceiptOutbox,recoverCustomerReceipt,reconcileCustomerReceipt,recoverMixedInitialReceipt,readCurrentCustomerTraining} from "../provider-sandbox/customer-browser-receipt-outbox-candidate.mjs";
+// Private account page. Initial save requires a matching server review and separate consent.
+import {requestMixedReview,confirmMixedInitialLink,readCustomerReceiptScope,createCustomerReceiptOutbox,recoverCustomerReceipt,reconcileCustomerReceipt,recoverMixedInitialReceipt,readCurrentCustomerTraining} from "../provider-sandbox/customer-browser-receipt-outbox-candidate.mjs";
 const root=document.querySelector("[data-connected-training]");
 const message=root.querySelector('[role="status"]');
 const localButton=document.createElement("button"),cancelButton=document.createElement("button");
@@ -67,9 +67,66 @@ async function reviewLocal(){
   if(first.raw!==second.raw)throw Error("device records changed");
   deviceReview=first;
   message.textContent="Device revision "+first.revision+" contains "+first.workouts+" workout record groups and "+first.nutrition+" nutrition record groups. No records have been sent.";
-  const hold=document.createElement("p");hold.textContent="Account saving is not available in this review. All original device records remain unchanged.";results.append(hold);
+  if(first.workouts&&first.nutrition&&navigator.onLine)offerSave(first,ticket);
  }catch{if(ticket===generation){clear();message.textContent="Device records could not be reviewed. Keep your local copy and try again.";}}
  finally{busy=false;buttons.forEach(b=>b.disabled=false);}
+}
+function offerSave(source,ticket){
+ const active=()=>generation===ticket&&deviceReview===source&&!document.hidden&&navigator.onLine;
+ const consent=text=>{
+  const label=document.createElement("label"),input=document.createElement("input");
+  input.type="checkbox";label.append(input," "+text);results.append(label,document.createElement("br"));return input;
+ };
+ const training=consent("Include my workout records");
+ const nutrition=consent("Include my nutrition records");
+ const save=document.createElement("button");
+ save.type="button";save.textContent="Check eligibility for first save";save.disabled=true;
+ results.append(save);
+ const update=()=>{save.disabled=busy||!training.checked||!nutrition.checked;};
+ training.onchange=nutrition.onchange=update;
+ let prepared=null;
+ save.onclick=async()=>{
+  if(busy||!active()||!training.checked||!nutrition.checked)return;
+  busy=true;buttons.forEach(b=>b.disabled=true);training.disabled=nutrition.disabled=save.disabled=true;
+  const fetcher=(...args)=>{if(!active())throw Error();return fetch(...args);};
+  const readCurrent=async()=>{
+   const latest=await readDeviceSource();
+   if(!active()||latest.raw!==source.raw)throw Error();
+   return latest;
+  };
+  let sending=false;
+  try{
+   const scope=await readCustomerReceiptScope({fetcher});
+   if(!scope||!active())throw Error();
+   const outbox=createCustomerReceiptOutbox(scope);
+   if(await outbox.read())throw Error();
+   await readCurrent();
+   const options={scope,explicitTraining:training.checked,explicitNutrition:nutrition.checked,fetcher};
+   if(!prepared){
+    const review=await requestMixedReview({...options,source});
+    if(!review||!outbox.matchesScope(await readCustomerReceiptScope({fetcher})))throw Error();
+    await readCurrent();
+    prepared={scope,review};
+    message.textContent="Your signed-in account matches the review for device revision "+source.revision+". Save both groups together? Your local copy will stay on this device.";
+    save.textContent="Save workouts and nutrition";
+    return;
+   }
+   if(!outbox.matchesScope(prepared.scope))throw Error();
+   sending=true;cancelButton.hidden=true;
+   message.textContent="Saving and checking your account…";
+   const result=await confirmMixedInitialLink({...options,outbox,review:prepared.review,readDeviceSource:readCurrent});
+   if(result.status!=="receipt-reconciled")throw Error();
+   if(active()){clear();message.textContent="Workouts and nutrition saved and verified. Your local copy is unchanged.";}
+  }catch{
+   if(active()){
+    clear();
+    message.textContent=sending?"Save unverified. Use Verify interrupted save before trying again. Your local copy is unchanged.":"First save unavailable. Check your account and any interrupted save. Your local copy is unchanged.";
+   }
+  }finally{
+   busy=false;buttons.forEach(b=>b.disabled=false);
+   if(active())update();
+  }
+ };
 }
 async function review(action){
  if(action==="local")return reviewLocal();
