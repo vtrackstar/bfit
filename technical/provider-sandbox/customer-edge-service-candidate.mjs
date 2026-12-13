@@ -10,7 +10,7 @@ const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]
 const uint=v=>Number.isSafeInteger(v)&&v>=0;
 const need=v=>{if(!v)throw Error("customer service held");};
 const controls=["enable-sync","pause","resume","request-deletion"];
-export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,allowHeadRead=false,allowMixedInitialRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
+export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,reviewMixedLink,allowHeadRead=false,allowMixedInitialRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
  if(enabled!==true)return async()=>HOLD();
  need([resolveSession,consumeConfirmation,transactions?.control,transactions?.receipt,transactions?.history,transactions?.writer,reviewNative,reviewTransition,clock].every(f=>typeof f==="function"));
  async function resolve(ref){
@@ -22,7 +22,7 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
   try{
    need(digest(ref)&&typeof body==="string"&&enc.encode(body).length<=8500000);
    const envelope=strict(body),issuing=envelope?.operation==="confirm-training";
-   if(issuing)need(typeof issueTrainingConfirmation==="function"&&exact(envelope,["operation","payload"])&&["initial-link","increment"].includes(envelope.payload?.operation));
+   if(issuing)need(typeof issueTrainingConfirmation==="function"&&exact(envelope,["operation","payload"])&&["initial-link","increment","mixed-initial-link"].includes(envelope.payload?.operation));
    const r=issuing?envelope.payload:envelope;need(r&&typeof r==="object"&&!Array.isArray(r));
    const op=r.operation,state=await resolve(ref),c=state.claims,account=state.account;
    async function same(){need(raw(await resolve(ref))===raw(state));}
@@ -37,6 +37,39 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
     await confirm();await same();return await transactions.control({claims:c,name:"enroll",args:[true]});
    }
    need(account!==null&&r.account===account);
+   if(op==="mixed-initial-link"){
+    need(allowMixedInitialRead===true&&typeof issueTrainingConfirmation==="function"&&typeof reviewMixedLink==="function"&&typeof transactions.mixedLink==="function");
+    const fields=["operation","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","explicitTraining","explicitNutrition"];
+    need(exact(r,issuing?fields:[...fields,"confirmation"])&&r.explicitTraining===true&&r.explicitNutrition===true&&
+     uid(r.request)&&digest(r.sourceDigest)&&digest(r.nextDigest)&&[r.identityRevision,r.consentRevision,r.epoch,r.sourceRevision].every(uint)&&r.sourceRevision>0);
+    const start=clock(),until=Math.min(start+60,c.exp,c.iat+300);
+    const current=await transactions.control({claims:c,name:"control",args:[account,"inspect",null,null,null,false]});
+    need(current.status==="account-state"&&current.lifecycle==="active"&&current.enabled===true&&
+     ["identityRevision","consentRevision","epoch"].every(k=>current[k]===r[k]));
+    const payload=Object.fromEntries(Object.entries(r).filter(([k])=>k!=="confirmation"));
+    // Resolve the trusted review anew on both calls. Never accept rows or
+    // a claim of a verified destination from the browser.
+    const reviewed=structuredClone(await reviewMixedLink({subject:c.sub,session:c.session_id,request:structuredClone(payload)}));
+    const b=reviewed?.binding;
+    need(reviewed?.status==="mixed-link-evidence-reviewed"&&reviewed.releaseAdmission===false&&
+     b?.subject===c.sub&&b.account===account&&b.controlRevision===r.identityRevision&&
+     b.consentGeneration===r.consentRevision&&b.sessionEpoch===r.epoch&&b.sourceRevision===r.sourceRevision&&
+     b.sourceDigest===r.sourceDigest&&b.destinationRevision===0&&b.destinationHistory==="verified-empty"&&
+     reviewed.nextDigest===r.nextDigest&&typeof reviewed.reviewedRows==="string"&&
+     enc.encode(reviewed.reviewedRows).length<=2400000&&await sha(reviewed.reviewedRows)===r.nextDigest);
+    await same();
+    const fresh=()=>clock()>=start&&clock()<until;
+    need(fresh());
+    if(issuing){
+     const confirmation=await issueTrainingConfirmation({sessionRef:ref,subject:c.sub,session:c.session_id,account,operation:op,
+      requestDigest:await sha(raw(payload))},{explicit:true,ttl:60});
+     need(digest(confirmation));await same();need(fresh());
+     return {status:"confirmation-ready",confirmation,releaseAdmission:false};
+    }
+    await confirm();
+    const command={claims:c,review:{...payload,reviewedRows:reviewed.reviewedRows}},bound=raw(command);
+    return await transactions.mixedLink(command,value=>value===bound&&fresh());
+   }
    if(op==="current-training-export"){
     need(typeof createPartitionExport==="function"&&digest(r.confirmation));
     // Keep the exact authenticated claims stable through the last lifecycle read.

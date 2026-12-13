@@ -90,6 +90,25 @@ async function writer(c,reviewExact){
  need(typeof reviewExact==="function"&&await reviewExact(evidence)===true);
  return {sql,args:a,ok:v=>isHold(v)||exact(v,["status","revision","digest","releaseAdmission"])&&["committed","replay-noop"].includes(v.status)&&v.revision===rev&&v.digest===p.nextDigest&&v.releaseAdmission===false};
 }
+// Only the authenticated service may supply the exact, dual-reviewed bytes.
+async function mixedLink(command,reviewExact){
+ need(exact(command,["claims","review"])&&claimsOk(command.claims)&&typeof reviewExact==="function");
+ const {claims,review:r}=command;
+ need(exact(r,["operation","account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest","explicitTraining","explicitNutrition","reviewedRows"]));
+ need(r.operation==="mixed-initial-link"&&uid(r.account)&&r.account!==claims.sub&&uid(r.request)&&
+  r.explicitTraining===true&&r.explicitNutrition===true&&[r.identityRevision,r.consentRevision,r.epoch,r.sourceRevision].every(uint)&&
+  Math.min(r.identityRevision,r.epoch,r.sourceRevision)>=1&&digest(r.sourceDigest)&&digest(r.nextDigest)&&
+  typeof r.reviewedRows==="string"&&new TextEncoder().encode(r.reviewedRows).length<=2400000&&await sha(r.reviewedRows)===r.nextDigest);
+ const evidence=JSON.stringify(command);
+ need(reviewExact(evidence)===true);
+ return {async read(one){
+  need(reviewExact(evidence)===true);
+  const {result}=await one("SELECT bfit_account.customer_link_reviewed_mixed_initial($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10) AS result",
+   [r.account,r.request,r.identityRevision,r.consentRevision,r.epoch,r.sourceDigest,r.reviewedRows,r.nextDigest,true,true]);
+  need(exact(result,["status","revision","digest","releaseAdmission"])&&result.status==="committed"&&result.revision===1&&result.digest===r.nextDigest&&result.releaseAdmission===false&&reviewExact(evidence)===true);
+  return result;
+ }};
+}
 function history(c){
  need(exact(c,["claims","account"])&&claimsOk(c.claims)&&uid(c.account));
  return {async read(one){
@@ -150,8 +169,8 @@ async function deletionWorkerRecord(c,verifyExact){
  need(typeof verifyExact==="function"&&await verifyExact(JSON.stringify(binding))===true);
  return {sql:"SELECT bfit_account.customer_record_verified_revocation($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8) AS result",args:[c.jobId,c.account,c.subject,c.identityRevision,c.consentRevision,c.epoch,c.reviewDigest,true],ok:v=>typeof v==="boolean"};
 }
-export function createCustomerEdgeTransactions({enabled=false,connectLane,partitionExportEnabled=false,mixedInitialReadEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
- if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
+export function createCustomerEdgeTransactions({enabled=false,connectLane,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
+ if(enabled!==true)return Object.freeze({control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
   let db,begun=false,committed=false;
@@ -186,5 +205,5 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,partit
    if(db){if(begun&&!committed)try{await db.query("ROLLBACK",[]);}catch{}try{await db.close();}catch{}}
   }
  }
- return Object.freeze({control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt),history:c=>run("history",c,history),mixedInitialReceipt:c=>mixedInitialReadEnabled===true?run("receipt",c,mixedInitialReceipt):Promise.resolve(HOLD()),mixedInitialHistory:c=>mixedInitialReadEnabled===true?run("history",c,mixedInitialHistory):Promise.resolve(HOLD()),writer:(c,reviewExact)=>run("writer",c,v=>writer(v,reviewExact)),partitionExportContext:c=>partitionExportEnabled===true?run("history",c,partitionExportContext):Promise.resolve(HOLD()),partitionExportRead:c=>partitionExportEnabled===true?run("history",c,partitionExportRead):Promise.resolve(HOLD()),reviewedDeletion:(c,reviewExact)=>reviewedDeletionEnabled===true?run("deletion",c,v=>reviewedDeletion(v,reviewExact)):Promise.resolve(HOLD()),reviewedDeletionJob:(c,reviewExact)=>deletionJobEnabled===true?run("deletionJob",c,v=>reviewedDeletionJob(v,reviewExact)):Promise.resolve(HOLD()),deletionWorkerRead:c=>deletionWorkerEnabled===true?run("deletionWorker",c,deletionWorkerRead):Promise.resolve(HOLD()),deletionWorkerRecord:(c,verifyExact)=>deletionWorkerEnabled===true?run("deletionWorker",c,v=>deletionWorkerRecord(v,verifyExact)):Promise.resolve(HOLD())});
+ return Object.freeze({control:c=>run("control",c,control),receipt:c=>run("receipt",c,receipt),history:c=>run("history",c,history),mixedInitialReceipt:c=>mixedInitialReadEnabled===true?run("receipt",c,mixedInitialReceipt):Promise.resolve(HOLD()),mixedInitialHistory:c=>mixedInitialReadEnabled===true?run("history",c,mixedInitialHistory):Promise.resolve(HOLD()),mixedLink:(c,verify)=>mixedLinkEnabled===true?run("writer",c,v=>mixedLink(v,verify)):Promise.resolve(HOLD()),writer:(c,reviewExact)=>run("writer",c,v=>writer(v,reviewExact)),partitionExportContext:c=>partitionExportEnabled===true?run("history",c,partitionExportContext):Promise.resolve(HOLD()),partitionExportRead:c=>partitionExportEnabled===true?run("history",c,partitionExportRead):Promise.resolve(HOLD()),reviewedDeletion:(c,reviewExact)=>reviewedDeletionEnabled===true?run("deletion",c,v=>reviewedDeletion(v,reviewExact)):Promise.resolve(HOLD()),reviewedDeletionJob:(c,reviewExact)=>deletionJobEnabled===true?run("deletionJob",c,v=>reviewedDeletionJob(v,reviewExact)):Promise.resolve(HOLD()),deletionWorkerRead:c=>deletionWorkerEnabled===true?run("deletionWorker",c,deletionWorkerRead):Promise.resolve(HOLD()),deletionWorkerRecord:(c,verifyExact)=>deletionWorkerEnabled===true?run("deletionWorker",c,v=>deletionWorkerRecord(v,verifyExact)):Promise.resolve(HOLD())});
 }

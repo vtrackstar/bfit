@@ -168,20 +168,38 @@ try{
   assert.deepEqual(await readGuest(),guestBefore);
   console.log("BFIT_CONNECTED_ACCOUNT_BROWSER_PASS; actual private module and current archive");
  }else if(p.phase==="mixed-readback"){
-  // The DB has already committed the fictional initial state. Seed only
-  // its exact pending metadata, not a write or a fabricated receipt.
   await context.route("**/*",route=>new URL(route.request().url()).origin===p.origin?route.continue():route.abort());
   await page.goto(p.origin+"/bfit/app/app/account.html");
   const panel=page.locator("[data-connected-training]");
   const recoverButton=panel.getByRole("button",{name:"Verify interrupted save",exact:true});
   await recoverButton.waitFor();
-  await page.evaluate(async ({scope,intent})=>{
+  const dispatched=[];
+  let observed;
+  const loseAck=async route=>{
+   const op=route.request().postDataJSON().operation;dispatched.push(op);
+   if(op==="confirm-training")return route.continue();
+   try{const response=await route.fetch({maxRetries:0});observed=response.status();}
+   finally{await route.abort();}
+  };
+  await page.route("**/bfit/api/customer-service",loseAck);
+  const outcome=await page.evaluate(async ({scope,review,source})=>{
    const m=await import("/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs");
-   const live=await m.readCustomerReceiptScope();
-   if(JSON.stringify(live)!==JSON.stringify(scope))throw Error("scope mismatch");
-   const q=m.createCustomerReceiptOutbox(live);
-   await q.reserveNew(intent);
+   const outbox=m.createCustomerReceiptOutbox(scope);
+   const readDeviceSource=async()=>({revision:review.sourceRevision,raw:source});
+   const input={outbox,scope,review,readDeviceSource,explicitTraining:true,explicitNutrition:true};
+   for(const changed of [{explicitTraining:false},{explicitNutrition:false},{readDeviceSource:async()=>({revision:review.sourceRevision,raw:source+" "})}]){
+    const result=await m.confirmMixedInitialLink({...input,...changed});
+    if(result.status!=="review-required"||await outbox.read())throw Error("invalid review admitted");
+   }
+   return m.confirmMixedInitialLink(input);
   },p);
+  assert.equal(outcome.status,"review-required");
+  assert.deepEqual(dispatched,["confirm-training","mixed-initial-link"]);
+  assert.equal(observed,200);
+  await page.unroute("**/bfit/api/customer-service",loseAck);
+  await context.setOffline(true);
+  assert.equal(await page.evaluate(()=>navigator.onLine),false);
+  await context.setOffline(false);
   await page.reload();
   const pending=()=>page.evaluate(async scope=>(await import("/technical/provider-sandbox/customer-browser-receipt-outbox-candidate.mjs")).createCustomerReceiptOutbox(scope).read(),p.scope);
   assert.deepEqual(await pending(),{intent:p.intent,receipt:null});
@@ -199,7 +217,7 @@ try{
   assert.deepEqual(operations,["mixed-initial-receipt","current-mixed-initial-head"]);
   assert.deepEqual(beforeReadback,{intent:p.intent,receipt:p.receipt});
   assert.equal(await pending(),null);
-  console.log("BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS; real account button, Chromium IndexedDB reload, exact live restricted receipt and history readback, no write");
+  console.log("BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS; real account button, Chromium IndexedDB reload, exact live restricted receipt and history readback after lost acknowledgement");
  }else{
  await context.route("**/*",route=>new URL(route.request().url()).origin===p.origin?route.continue():route.abort());
  await page.goto(p.phase==="recover"?p.origin+"/bfit/app/app/account.html":p.origin);

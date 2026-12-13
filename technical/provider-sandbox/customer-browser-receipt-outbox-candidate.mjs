@@ -138,6 +138,42 @@ export async function recoverCustomerReceipt({outbox,scope,readScope,fetcher=glo
  }catch{return {status:"review-required"};}
 }
 
+// Browser sends metadata only. The service independently resolves the
+// trusted review and binds its exact rows to a single-use grant.
+export async function confirmMixedInitialLink({outbox,scope,review,readDeviceSource,explicitTraining,explicitNutrition,fetcher=globalThis.fetch}={}){
+ const hold={status:"review-required",releaseAdmission:false};
+ try{
+  scope=copy(scope);review=copy(review);
+  if(explicitTraining!==true||explicitNutrition!==true||!outbox.matchesScope(scope)||
+     !exact(review,["account","request","identityRevision","consentRevision","epoch","sourceRevision","sourceDigest","nextDigest"])||
+     review.account!==scope.account||![review.identityRevision,review.epoch,review.sourceRevision].every(uint)||
+     !Number.isSafeInteger(review.consentRevision)||review.consentRevision<0)return hold;
+  const intent=intentFor(scope.account,{operation:"mixed-initial-receipt",account:scope.account,request:review.request,
+   sourceDigest:review.sourceDigest,nextDigest:review.nextDigest});
+  const current=async()=>{
+   if(!outbox.matchesScope(await readCustomerReceiptScope({fetcher})))return false;
+   const source=copy(await readDeviceSource());
+   if(source?.revision!==review.sourceRevision||typeof source.raw!=="string")return false;
+   const bytes=new TextEncoder().encode(source.raw);
+   if(!bytes.length||bytes.length>8000000)return false;
+   const digest=await crypto.subtle.digest("SHA-256",bytes);
+   return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,"0")).join("")===review.sourceDigest;
+  };
+  if(!await current()||await outbox.read())return hold;
+  const path="/bfit/api/customer-service";
+  const payload={operation:"mixed-initial-link",...review,explicitTraining,explicitNutrition};
+  const grant=await requestPrivateReply(fetcher,path,{operation:"confirm-training",payload});
+  if(!exact(grant,["status","confirmation","releaseAdmission"])||grant.status!=="confirmation-ready"||
+     grant.releaseAdmission!==false||!hash(grant.confirmation)||!await current())return hold;
+  await outbox.reserveNew(intent);
+  if(!await current())return hold;
+  const ack=await requestPrivateReply(fetcher,path,{...payload,confirmation:grant.confirmation});
+  if(!exact(ack,["status","revision","digest","releaseAdmission"])||ack.status!=="committed"||
+     ack.revision!==1||ack.digest!==review.nextDigest||ack.releaseAdmission!==false||!await current())return hold;
+  return await recoverMixedInitialReceipt({outbox,scope,explicit:true,fetcher});
+ }catch{return hold;}
+}
+
 // Separate explicit mixed recovery. Only the same-origin read-only service
 // can provide bound receipt and history evidence. Never retry the write,
 // apply records or use the native head domain for a mixed intent.

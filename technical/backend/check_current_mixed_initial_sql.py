@@ -234,6 +234,7 @@ def check(db,*,stage=False):
             else:raise AssertionError("receipt fault unexpectedly committed")
             empty();assert receipt()==HOLD
             db.execute("DROP TRIGGER bfit_mixed_fault ON bfit_training_candidate.initial_receipt")
+            if stage=="rival":db.execute("SAVEPOINT before_reviewed_link")
             assert call()=={"status":"committed","revision":1,"digest":p["digest"],"releaseAdmission":False}
             assert call()["status"]=="replay-noop"
             assert receipt()=={"status":"receipt-verified","revision":1,"digest":p["digest"],"releaseAdmission":False}
@@ -307,9 +308,11 @@ def check(db,*,stage=False):
                 assert history()=={"status":"head-verified","revision":1,"generation":0,"digest":p["digest"],"releaseAdmission":False}
             print("BFIT_INDEPENDENT_DIARY_SQL_CONFLICT_PASS; two native browser entries; both sequential winner orderings; stale receipt denied; exact history; rollback only")
             if stage=="rival":
-                # Final standalone job only: commit the already reviewed
-                # fictional initial state to its disposable service for a
-                # race across independent connections. Never stage on hosted DB.
+                # Keep the prior rollback assertions. Only the subsequent
+                # authenticated browser link may establish the race baseline.
+                db.execute("ROLLBACK TO SAVEPOINT before_reviewed_link")
+                db.execute("RELEASE SAVEPOINT before_reviewed_link")
+                empty()
                 return p,args[1],inc,rival
             # Exercise compact format in its own savepoint; retain previous
             # qualified v1 scenario unchanged after rollback.
@@ -1289,7 +1292,7 @@ def connected(db):
         assert one(db,"SELECT NOT enabled AS result FROM bfit_account.customer_release_gate WHERE singleton")
 
 def qualify_connected_initial_readback(db,p,initial,sid):
-    """Read the already committed fictional initial state through existing TLS lanes."""
+    """Link the verified fictional payload through the isolated authenticated runtime."""
     import secrets,shutil,subprocess
     from psycopg import sql
     guard()
@@ -1297,8 +1300,9 @@ def qualify_connected_initial_readback(db,p,initial,sid):
     assert os.environ.get("BFIT_DIRECT_EDGE_SERVICE_RUNTIME")=="deno"
     assert one(db,"SELECT current_database()='bfit_synthetic' AND session_user='bfit_fixture' AS result")
     account=p["account"]
-    assert one(db,"SELECT revision=1 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(p["digest"],account))
-    names={"control":"bfit_lane_fixture_control","receipt":"bfit_lane_fixture_receipt","history":"bfit_lane_fixture_history","state":"bfit_customer_state_login"}
+    assert one(db,"SELECT count(*)=0 AS result FROM bfit_training_candidate.head WHERE account_id=%s",(account,))
+    assert sha(p["reviewSource"])==p["sourceDigest"]
+    names={"writer":"bfit_lane_fixture_writer","control":"bfit_lane_fixture_control","receipt":"bfit_lane_fixture_receipt","history":"bfit_lane_fixture_history","state":"bfit_customer_state_login"}
     passwords={lane:secrets.token_hex(32) for lane in names}
     temp=Path(os.environ["RUNNER_TEMP"])
     # The standalone concurrent-diary job already fetched the sealed guest
@@ -1318,7 +1322,7 @@ def qualify_connected_initial_readback(db,p,initial,sid):
     command.insert(-1,"--allow-run="+node)
     env.update(BFIT_BROWSER_RECEIPT_LIVE_FIXTURE="1",BFIT_BROWSER_NODE=node,
                BFIT_BROWSER_HOME=os.environ["HOME"],BFIT_BROWSER_SCRIPT=str(ROOT/"check-customer-browser-live-recovery.fixture.mjs"))
-    packet=dict(populated=True,mixedInitialOnly=True,account=account,initialIntent=dict(operation="mixed-initial-receipt",account=account,request=initial,sourceDigest=p["sourceDigest"],nextDigest=p["digest"]))
+    packet=dict(populated=True,mixedInitialOnly=True,account=account,reviewedRows=p["raw"],reviewBinding=p["reviewBinding"],reviewSource=p["reviewSource"],initialIntent=dict(operation="mixed-initial-receipt",account=account,request=initial,sourceDigest=p["sourceDigest"],nextDigest=p["digest"]))
     try:
         with db.transaction():
             for k,name in names.items():
@@ -1327,9 +1331,13 @@ def qualify_connected_initial_readback(db,p,initial,sid):
         if result.returncode:
             import re
             lines=re.findall(rb"check-deno-edge-service[.]fixture[.]mjs:(\d+):",result.stderr)
-            raise AssertionError(("Mixed initial Deno",result.returncode,lines[:4]))
+            raise AssertionError(("Mixed initial Deno",result.returncode,lines[:4],re.findall(rb"mixed-stage=([1-4])",result.stderr)))
         assert b"BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS;" in result.stdout
         assert b"BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS;" in result.stdout
+        assert b"BFIT_AUTHENTICATED_MIXED_LINK_PASS;" in result.stdout
+        assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.initial_receipt WHERE account_id=%s",(account,))
+        assert one(db,"SELECT count(*)=1 AS result FROM bfit_training_candidate.anchor WHERE account_id=%s",(account,))
+        print("BFIT_AUTHENTICATED_MIXED_LINK_PASS; single-use browser confirmation, one reviewed anchor and receipt, dropped response, replay denied")
         print("BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS; actual account button, Chromium persistent pending intent, exact independent restricted receipt and head; disposable only")
         assert one(db,"SELECT revision=1 AND generation=0 AND digest=%s AS result FROM bfit_training_candidate.head WHERE account_id=%s",(p["digest"],account))
         print("BFIT_LIVE_MIXED_INITIAL_RECOVERY_PASS; exact authenticated readback through disposable restricted TLS readers; initial head unchanged")
