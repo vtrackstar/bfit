@@ -1637,6 +1637,35 @@ def concurrent_diary(db):
             assert one(db,"SELECT lifecycle='deletion-review' AS result FROM bfit_account.identity WHERE account_id=%s",(account,))
             assert purge(args)=={"status":"training-data-purged","identityRetained":True,"providerErasureComplete":False,"releaseAdmission":False}
             assert inventory(True)==[0]*len(tables)
+            # Current deletion evidence is held independently in fixture
+            # memory, not obtained from the simulated restored database.
+            # This is a scoped read-only resurrection detector, not a
+            # provider backup, trusted external ledger or restore approval.
+            def fence_snapshot():
+                return one(db,"SELECT jsonb_build_array(i.lifecycle,i.revision,c.enabled,c.revision,c.epoch) AS result FROM bfit_account.identity i JOIN bfit_training_candidate.consent c USING(account_id) WHERE i.account_id=%s",(account,))
+            current_deletion_fence=fence_snapshot()
+            assert current_deletion_fence==["deletion-review",identity+1,False,consent[0]+1,consent[1]+1]
+            def read_only_restore_review():
+                if fence_snapshot()!=current_deletion_fence:
+                    return "fence-hold"
+                if inventory(True)!=[0]*len(tables):
+                    return "resurrection-hold"
+                if sealed_inventory(False)!=foreign_seals:
+                    return "unrelated-hold"
+                return "scoped-inventory-reviewed"
+            assert read_only_restore_review()=="scoped-inventory-reviewed"
+        # The rollback restores exact pre-purge data, like a stale snapshot
+        # in this disposable fixture. Reject stale fence first, then prove
+        # that restoring the current fence alone cannot admit resurrected
+        # journal/history rows. Never repair or erase during this review.
+        assert read_only_restore_review()=="fence-hold"
+        with db.transaction(force_rollback=True):
+            db.execute("UPDATE bfit_account.identity SET lifecycle='deletion-review',revision=revision+1 WHERE account_id=%s",(account,))
+            db.execute("UPDATE bfit_training_candidate.consent SET enabled=false,revision=revision+1,epoch=epoch+1 WHERE account_id=%s",(account,))
+            assert fence_snapshot()==current_deletion_fence
+            assert read_only_restore_review()=="resurrection-hold"
+            assert sealed_inventory(True)==own_seals and sealed_inventory(False)==foreign_seals
+        print("BFIT_CURRENT_JOURNAL_BACKUP_RESURRECTION_REVIEW_PASS; current independent fixture fence, nine scoped table inventories including actual journal; stale fence and revived data denied; no actual backup or restore admission")
         assert one(db,"SELECT count(*)=8 AS result FROM bfit_training_candidate.customer_journal WHERE account_id=%s",(account,))
         assert sealed_inventory(True)==own_seals and sealed_inventory(False)==foreign_seals
         print("BFIT_ACCOUNT_JOURNAL_PURGE_REPLAY_FENCE_PASS; stale authenticated replay and pending save denied after purge, exact unrelated rows unchanged, full original row seals restored by disposable rollback; no provider or backup erasure claim")
