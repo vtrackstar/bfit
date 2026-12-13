@@ -7,9 +7,11 @@ import {reviewWorkbookCoverage} from "./workbook-coverage-review.mjs";
 import {workbookProfilePreview} from "./workbook-profile-bridge.mjs";
 import {suggestWorkbookProfiles} from "./workbook-profile-discovery.mjs";
 import {previewProfile} from "./coach-layout-profile.mjs";
+import {mixedWorkbookReview} from "./mixed-workbook-review.mjs";
+import {reviewedWeekGrid} from "./reviewed-week-grid.mjs";
 import {typedDose} from "./typed-plan-interchange.mjs";
 
-const deps={reviewWorkbookCoverage,workbookProfilePreview,suggestWorkbookProfiles,previewProfile,typedDose};
+const deps={reviewWorkbookCoverage,workbookProfilePreview,suggestWorkbookProfiles,previewProfile,typedDose,reviewedWeekGrid};
 function readBounded(path,max){
  const fd=fs.openSync(path,"r");
  try{
@@ -43,7 +45,8 @@ try{
   writePrivate(out,{sourceFingerprint:source.sourceFingerprint,sheetCount:source.inventory.sheets.length,authority:"none"});
  }else{
   const request=JSON.parse(readBounded(requestPath,2_000_000).toString("utf8"));
-  writePrivate(out,nativeReviewPipeline(source,request,deps));
+  const result=request?.mode==="review-mixed"?mixedWorkbookReview(source,request,deps):nativeReviewPipeline(source,request,deps);
+  writePrivate(out,result);
  }
  console.log("Private review output created; no program or account changes.");
 }catch{
