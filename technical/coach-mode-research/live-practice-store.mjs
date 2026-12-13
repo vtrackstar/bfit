@@ -143,6 +143,17 @@ function openLivePracticeStore(path,deps){
    if(r.status!=="REVIEWED_DRAFT_ONLY"||json(r.internal.accepted.slice(0,t.flow.accepted.length))!==json(t.flow.accepted))hold();
    if(r.retry){if(r.revision!==t.t.revision)hold();return {retry:true,revision:r.revision,view:r.view};}
    requireUnsealed(tenant,session);
+   if(request.action==='replace-batch'){
+    // The coach confirms remote pending work was drained. Server additionally
+    // refuses to interrupt a running heat or an athlete still called to a field queue.
+    for(const change of request.changes.filter(x=>x.interrupt)){
+     for(const binding of t.d.bindings.filter(b=>b.block===change.block)){
+      const st=l.r.draft.streams.find(s=>s.id===binding.stream);if(!st)hold();
+      if(st.kind==='queue'&&st.view.active!==null)hold();
+      if(st.kind==='heat'&&st.streamRevision>0&&!st.view.closed)hold();
+     }
+    }
+   }
    if(r.revision!==t.t.revision+1||json(r.internal.accepted.at(-1))!==json({actor,request}))hold();
    db.prepare('INSERT INTO team_request VALUES(?,?,?,?,?,?)').run(tenant,session,r.revision,request.id,actor,json(request));
    if(fault==="rollback")hold();

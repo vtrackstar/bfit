@@ -100,7 +100,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    for await(const chunk of req){size+=chunk.length;if(size>8192){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
    const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));
    if(req.url==='/api/phase'){
-    if(!exact(x,x.action==='substitute'?['id','base','group','block','action','replacement']:['id','base','group','block','action'])||!id(x.id)||!rev(x.base))deny();
+    if(!exact(x,x.action==='replace-batch'?['id','base','action','changes','confirmDrained']:x.action==='substitute'?['id','base','group','block','action','replacement']:['id','base','group','block','action'])||!id(x.id)||!rev(x.base))deny();
     const receipt=store.submitPhase(tenant,session,head.actor,x);
     return respond(res,200,{receipt:{retry:receipt.retry},view:headView()});
    }

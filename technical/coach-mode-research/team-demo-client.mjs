@@ -12,7 +12,7 @@ function render(){
  const a=view.attendance;$('attendance').textContent=a.present+' present · '+a.absent+' absent · '+a.partial+' partial · '+a.unknown+' unknown';
  const groups=$('groups'),shared=$('shared');groups.replaceChildren();shared.replaceChildren();
  let unresolved=0,unmatched=0,unconfigured=0;
- function coverage(p,b){const el=add(p,'div','','block');add(el,'h3',b.label);if(b.substitution)add(el,'p','Replaces '+b.substitution.originalLabel+' · '+b.substitution.reason+' · replacement not individually tracked','meta');add(el,'p',workText(b.work),'meta');if(b.work){unresolved+=b.work.unrecordedAttempts+b.work.openTrials+b.work.unresolvedTrials+b.work.unfinished;unmatched+=b.work.unmatchedCaptures;}else unconfigured++;}
+ function coverage(p,b){const el=add(p,'div','','block');add(el,'h3',b.label);if(b.substitution)add(el,'p','Replaces '+b.substitution.originalLabel+' · '+b.substitution.reason+(b.substitution.interrupted?' · original activity interrupted':'')+' · replacement not individually tracked','meta');add(el,'p',workText(b.work),'meta');if(b.work){unresolved+=b.work.unrecordedAttempts+b.work.openTrials+b.work.unresolvedTrials+b.work.unfinished;unmatched+=b.work.unmatchedCaptures;}else unconfigured++;}
  for(const g of view.groups){
   const el=add(groups,'section','');const h=add(el,'h2',g.label);h.id='heading-'+g.id;el.setAttribute('aria-labelledby',h.id);
   add(el,'p',g.athletes+' athlete'+(g.athletes===1?'':'s')+' · '+g.progress.finishedBlocks+' of '+g.progress.totalBlocks+' phases finished');
@@ -27,6 +27,27 @@ function render(){
    control(d,'Confirm temporary substitution',()=>{if(!label.value.trim()||!reason.value.trim()){status('Enter activity and reason.',true);return;}perform({id:'fixture-ui-'+crypto.randomUUID(),base:view.flowRevision,group:g.id,block:curr.block,action:'substitute',replacement:{label:label.value,resource:null,reason:reason.value}});});
   }
   for(const b of g.blocks)coverage(el,b);
+ }
+ const eligible=view.groups.filter(g=>g.progress.current!==null);
+ if(eligible.length){
+  const section=add(groups,'section','');const heading=add(section,'h2','Rain-day group changes');heading.id='rain-group-change';section.setAttribute('aria-labelledby',heading.id);
+  const d=add(section,'details','');add(d,'summary','Replace multiple current activities');
+  const selected=[];
+  for(const g of eligible){
+   const b=g.blocks.find(x=>x.block===g.progress.current),active=g.progress.state==='active';
+   const l=add(d,'label','');const checkbox=document.createElement('input');checkbox.type='checkbox';l.append(checkbox,document.createTextNode(' '+g.label+' — '+b.label+(active?' (active)':' (upcoming)')));
+   const input=document.createElement('input');input.id='rain-'+g.id;input.maxLength=120;const label=add(d,'label','Replacement for '+g.label);label.htmlFor=input.id;d.append(input);
+   selected.push({g,b,active,checkbox,input});
+  }
+  const l=add(d,'label','Reason for all changes');const reason=document.createElement('input');reason.id='rain-reason';reason.maxLength=120;l.htmlFor=reason.id;d.append(reason);
+  const ack=add(d,'label','');const cb=document.createElement('input');cb.type='checkbox';ack.append(cb,document.createTextNode(' I confirmed affected coaches stopped recording and synchronized pending results.'));
+  add(d,'p','Active heats must be closed or interrupted and called field athletes returned or recorded first. Existing records stay intact. Replacements start as separate untracked activities.','meta');
+  const btn=control(d,'Apply selected rain-day changes',()=>{
+   const chosen=selected.filter(x=>x.checkbox.checked);
+   if(!chosen.length||!reason.value.trim()||chosen.some(x=>!x.input.value.trim())||!cb.checked){status('Choose groups, replacement activities and confirm recordings.',true);return;}
+   perform({id:'fixture-ui-'+crypto.randomUUID(),base:view.flowRevision,action:'replace-batch',confirmDrained:true,changes:chosen.map(x=>({group:x.g.id,block:x.b.block,interrupt:x.active,replacement:{label:x.input.value,resource:null,reason:reason.value}}))});
+  },true);
+  cb.addEventListener('change',()=>{btn.disabled=!cb.checked||busy||!!pending;});
  }
  for(const o of view.fieldOwnership??[]){
   const el=add(groups,'section','');const h=add(el,'h2','Field station handoff');h.id='handoff-'+o.station;el.setAttribute('aria-labelledby',h.id);

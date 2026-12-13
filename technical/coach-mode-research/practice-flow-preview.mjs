@@ -38,6 +38,20 @@ function practiceFlow(input,context){
  const effective=b=>{const s=substitutions.get(b.id);return s?{id:b.id,label:s.label,resource:s.resource}:b;};
  const ready=()=>[...groups.values()].every(v=>v.index===v.g.blocks.length&&!v.active);
  function apply(r,actor,check){
+  if(r?.action==='replace-batch'){
+   if(!exact(r,['id','base','action','changes','confirmDrained'])||!id(r.id)||receipts.has(r.id)||r.base!==history.length||r.confirmDrained!==true||!Array.isArray(r.changes)||!r.changes.length||r.changes.length>40||check&&!head)throw Error();
+   const seen=new Set();
+   for(const c of r.changes){
+    if(!exact(c,['group','block','interrupt','replacement'])||!(c.group==='shared'||groups.has(c.group))||!id(c.block)||typeof c.interrupt!=='boolean'||seen.has(c.block))throw Error();seen.add(c.block);
+    const state=c.group==='shared'?shared:groups.get(c.group),list=c.group==='shared'?p.shared:state.g.blocks,idx=list.findIndex(b=>b.id===c.block),s=c.replacement;
+    if(idx<state.index||!exact(s,['label','resource','reason'])||!label(s.label)||!label(s.reason)||!(s.resource===null||resources.has(s.resource)))throw Error();
+    const active=idx===state.index&&state.active;
+    if(c.interrupt!==active)throw Error();
+    if(active){const old=effective(list[idx]);if(old.resource!==null){const n=occupancy.get(old.resource)??0;if(n<=0)throw Error();occupancy.set(old.resource,n-1);}state.active=false;}
+    substitutions.set(c.block,{block:c.block,originalLabel:list[idx].label,label:s.label,resource:s.resource,reason:s.reason,interrupted:active||substitutions.get(c.block)?.interrupted===true});
+   }
+   const item={actor,request:r};history.push(item);receipts.set(r.id,item);return;
+  }
   if(!exact(r,r?.action==="substitute"?["id","base","group","block","action","replacement"]:["id","base","group","block","action"])||!id(r.id)||receipts.has(r.id)||r.base!==history.length||!(r.group==="shared"||groups.has(r.group))||!id(r.block)||!["start","finish","substitute"].includes(r.action))throw Error();
   if(check&&(r.group==="shared"?!head:!can(r.group)))throw Error();
   const state=r.group==="shared"?shared:groups.get(r.group),list=r.group==="shared"?p.shared:state.g.blocks;
@@ -70,7 +84,7 @@ function practiceFlow(input,context){
  if(input.request!==null){
   const r=input.request,old=receipts.get(r?.id);
   if(old){
-   if(old.actor!==context.actor||!eq(old.request,r)||(r.action==="substitute"?!head:r.group==="shared"?!head:!can(r.group)))return hold();retry=true;
+   if(old.actor!==context.actor||!eq(old.request,r)||(["substitute","replace-batch"].includes(r.action)?!head:r.group==="shared"?!head:!can(r.group)))return hold();retry=true;
   }else{if(history.length>=2000)return hold();apply(r,context.actor,true);}
  }
  const present=(list,state)=>({state:state.index===list.length?"ready":state.active?"active":"waiting",current:list[state.index]?effective(list[state.index]):null,next:list[state.index+1]?effective(list[state.index+1]):null,finishedBlocks:state.index,totalBlocks:list.length});
