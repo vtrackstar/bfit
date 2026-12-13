@@ -53,3 +53,27 @@ jobs:
                           print("ORIGIN_DEPENDENCY",name,raw.count(old))
           print("BFIT_NETLIFY_SEALED_ORIGIN_INVENTORY_PASS; no retarget, provider calls, activation or deploy")
           PY
+      - name: Assemble Netlify private derivative
+        run: python technical/provider-sandbox/package-netlify-restricted-review.py "$RUNNER_TEMP/sealed" "$RUNNER_TEMP/netlify-review"
+      - name: Verify origin retarget and guest offline browser
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("technical/provider-sandbox/check-isolated-access-browser.mjs")
+          s=p.read_text()
+          old="bfit-connected-qa.trainwithbfit.workers.dev"
+          assert s.count(old)==1
+          p.with_name(".netlify-access-browser-fixture.mjs").write_text(s.replace(old,"bfit-connected-qa.netlify.app"))
+          PY
+          node technical/provider-sandbox/.netlify-access-browser-fixture.mjs "$RUNNER_TEMP/netlify-review/project"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-netlify-restricted-review
+          path: |
+            ${{ runner.temp }}/netlify-review/PRIVATE-ONLY-netlify-project.zip
+            ${{ runner.temp }}/netlify-review/PRIVATE-ONLY-netlify-runtime.zip
+            ${{ runner.temp }}/netlify-review/manifest.json
+          retention-days: 7
