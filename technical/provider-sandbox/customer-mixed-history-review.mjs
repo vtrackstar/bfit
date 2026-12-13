@@ -141,7 +141,7 @@ export async function reviewMixedInitialReadback({subject,account,intent,readHea
 // original mixed-link binding. This is an integrity prerequisite for later
 // synchronization, not semantic approval, a receipt retirement decision,
 // a device apply operation, or a new database/HTTP capability.
-export async function reviewRecurringMixedReadback({subject,account,initial,expectedHead,readHead,readSnapshot}={}){
+export async function reviewRecurringMixedReadback({subject,account,initial,expectedHead,readHead,readSnapshot,onVerifiedRows}={}){
  const hold={status:"review-required",restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
  try{
   need(uid(subject)&&uid(account)&&subject!==account&&typeof readHead==="function"&&typeof readSnapshot==="function");
@@ -155,9 +155,15 @@ export async function reviewRecurringMixedReadback({subject,account,initial,expe
   const first=structuredClone(await readHead(account));check(first);
   const packet=structuredClone(await readSnapshot(account,first.revision,first.digest));
   need(packet&&enc.encode(JSON.stringify(packet)).length<=10485760);
-  const proof=await reviewRecurringMixedHistory({subject,packet,trustedRevision:expected.revision,trustedDigest:expected.digest,trustedInitialDigest:i.nextDigest,trustedSourceDigest:i.sourceDigest,trustedRequest:i.request});
+  let rows;
+  const proof=await reviewRecurringMixedHistory({subject,packet,trustedRevision:expected.revision,trustedDigest:expected.digest,trustedInitialDigest:i.nextDigest,trustedSourceDigest:i.sourceDigest,trustedRequest:i.request,
+   onVerifiedRows:typeof onVerifiedRows==="function"?value=>{rows=structuredClone(value);}:undefined});
   need(proof.status==="mixed-recurring-history-integrity-verified"&&proof.revision===expected.revision&&proof.digest===expected.digest&&proof.semanticVerified===false&&proof.releaseAdmission===false);
   const after=structuredClone(await readHead(account));check(after);
+  if(typeof onVerifiedRows==="function"){
+   need(Array.isArray(rows)&&rows.length===proof.recordCount&&await sha(canonicalMixed(rows,subject))===expected.digest);
+   onVerifiedRows(structuredClone(rows));
+  }
   return {status:"mixed-recurring-readback-verified",subject,account,revision:expected.revision,generation:0,digest:expected.digest,recordCount:proof.recordCount,semanticVerified:false,restoreAuthorized:false,applyAuthorized:false,releaseAdmission:false};
  }catch{return hold;}
 }

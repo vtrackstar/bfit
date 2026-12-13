@@ -259,8 +259,8 @@ async function deletionWorkerRecord(c,verifyExact){
  need(typeof verifyExact==="function"&&await verifyExact(JSON.stringify(binding))===true);
  return {sql:"SELECT bfit_account.customer_record_verified_revocation($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8) AS result",args:[c.jobId,c.account,c.subject,c.identityRevision,c.consentRevision,c.epoch,c.reviewDigest,true],ok:v=>typeof v==="boolean"};
 }
-export function createCustomerEdgeTransactions({enabled=false,connectLane,journal=false,workoutPull=false,diaryPull=false,familyPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
- if(enabled!==true)return Object.freeze({nextFamilyEntry:async()=>HOLD(),control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
+export function createCustomerEdgeTransactions({enabled=false,connectLane,journal=false,journalExport=false,replayExportWorkspace,workoutPull=false,diaryPull=false,familyPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,partitionExportEnabled=false,mixedInitialReadEnabled=false,mixedLinkEnabled=false,reviewedDeletionEnabled=false,deletionJobEnabled=false,deletionWorkerEnabled=false}={}){
+ if(enabled!==true)return Object.freeze({mixedJournalExportRead:async()=>HOLD(),nextFamilyEntry:async()=>HOLD(),control:async()=>HOLD(),receipt:async()=>HOLD(),history:async()=>HOLD(),mixedInitialReceipt:async()=>HOLD(),mixedInitialHistory:async()=>HOLD(),mixedLink:async()=>HOLD(),writer:async()=>HOLD(),partitionExportContext:async()=>HOLD(),partitionExportRead:async()=>HOLD(),reviewedDeletion:async()=>HOLD(),reviewedDeletionJob:async()=>HOLD(),deletionWorkerRead:async()=>HOLD(),deletionWorkerRecord:async()=>HOLD()});
  need(typeof connectLane==="function");
  async function run(name,command,prepare){
   let db,begun=false,committed=false;
@@ -307,6 +307,37 @@ export function createCustomerEdgeTransactions({enabled=false,connectLane,journa
  }
  const readable=c=>c?.intent?.operation==="mixed-workout-receipt"?workoutRead===true:c?.intent?.operation==="mixed-family-receipt"?familyRead===true:diaryRead===true;
  return Object.freeze({
+  // Internal export review only. No runtime/HTTP admission, new SQL grant,
+  // delivery authority, restore permission or complete personal-data claim.
+  mixedJournalExportRead:c=>journalExport===true&&journal===true&&typeof replayExportWorkspace==="function"?run("history",c,input=>({async read(one){
+   need(exact(input,["claims","account","initial","explicitTraining","explicitNutrition"])&&input.explicitTraining===true&&input.explicitNutrition===true);
+   const {claims,account,initial}=input;
+   need(claimsOk(claims)&&uid(account)&&account!==claims.sub);
+   const readState=async()=>structuredClone((await one("SELECT bfit_account.customer_journal_read($1::uuid) AS result",[account])).result);
+   const state=await readState();
+   need(exact(state,["account","subject","identityRevision","consentRevision","epoch","revision","digest","commands"])&&state.subject===claims.sub&&state.account===account&&uint(state.revision)&&state.revision>=2&&digest(state.digest)&&
+    [state.identityRevision,state.consentRevision,state.epoch].every(uint)&&state.identityRevision>=1&&state.epoch>=1&&Array.isArray(state.commands)&&state.commands.length<=1000);
+   let rows;
+   const proof=await reviewRecurringMixedReadback({subject:claims.sub,account,initial,
+    expectedHead:{revision:state.revision,generation:0,digest:state.digest},
+    readHead:async()=>(await one("SELECT bfit_account.customer_mixed_recurring_history_head($1::uuid) AS result",[account])).result,
+    readSnapshot:async(a,r,d)=>(await one("SELECT bfit_account.customer_mixed_recurring_history_snapshot($1::uuid,$2,$3) AS result",[a,r,d])).result,
+    onVerifiedRows:value=>{rows=structuredClone(value);}});
+   need(proof.status==="mixed-recurring-readback-verified"&&proof.subject===claims.sub&&proof.account===account&&Array.isArray(rows)&&await sha(canonicalMixed(rows,claims.sub))===state.digest);
+   const scope={tenant:"fixture-bfit-personal",subject:"fixture-"+(await sha(JSON.stringify(["bfit-workspace-scope-v1",account,0]))).slice(0,48),epoch:1};
+   const history=state.commands.map(value=>strict(value));
+   const view=replayExportWorkspace({scope,history:structuredClone(history)});
+   need(view?.status==="fixture-workspace-report"&&view.version===history.length&&view.trainingAuthorized===false);
+   const archive={schema:"bfit-current-mixed-journal-export-v1",mixedRevision:state.revision,mixedDigest:state.digest,
+    rows,journal:{scope,version:history.length,journalDigest:await sha(JSON.stringify([scope,history])),commands:history}};
+   const body=JSON.stringify(archive);
+   need(new TextEncoder().encode(body).length<=7000000);
+   const archiveDigest=await sha(body);
+   // All reads use the existing restricted history transaction and advisory
+   // lock. Reject a changed lifecycle/head/journal before returning bytes.
+   need(JSON.stringify(await readState())===JSON.stringify(state));
+   return {status:"mixed-journal-export-reviewed",archive,archiveDigest,historyComplete:false,completeAccountExport:false,deliveryAuthorized:false,restoreAuthorized:false,releaseAdmission:false};
+  }})):Promise.resolve(HOLD()),
   journalRead:c=>journal===true?run("history",c,({claims,account,initial})=>({async read(one){
    need(claimsOk(claims)&&uid(account));
    const state=(await one("SELECT bfit_account.customer_journal_read($1::uuid) AS result",[account])).result;

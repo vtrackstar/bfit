@@ -1411,6 +1411,8 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
                 assert b"BFIT_JOURNAL_NAVIGATION_PASS;" in result.stdout
                 assert b"BFIT_JOURNAL_SESSION_LIFECYCLE_PASS;" in result.stdout
                 assert b"BFIT_JOURNAL_EXPORT_BROWSER_PASS;" in result.stdout
+                assert b"BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_REVIEW_PASS;" in result.stdout
+                print("BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_REVIEW_PASS; exact current workout/nutrition rows and eight verified journal commands; internal review only, no HTTP delivery")
                 assert b"BFIT_JOURNAL_CONFLICT_REVIEW_PASS;" in result.stdout
                 assert result.stdout.count(b"BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;")==4
                 assert b"BFIT_ACCOUNT_TWO_DISK_REVIEW_PASS;" in result.stdout

@@ -467,6 +467,27 @@ if(packet.mixedInitialOnly===true){
    assert.equal(verifiedDay.ledger.attemptHeads.length,1);
    assert.equal(verifiedDay.day.workout.sessions[0].status.completion,"partial");
    assert.equal(verifiedDay.day.workout.sessions[1].status.lifecycle,"started");
+   // Combine the current verified mixed records and complete journal at
+   // the same locked head. Internal candidate only; no HTTP delivery.
+   const request={claims,account,initial:packet.initialIntent,explicitTraining:true,explicitNutrition:true};
+   const exportReader=createCustomerEdgeTransactions({enabled:true,connectLane:connect,journal:true,journalExport:true,replayExportWorkspace:replayWorkspace});
+   assert.deepEqual(await createCustomerEdgeTransactions({enabled:true,connectLane:connect,journal:true}).mixedJournalExportRead(request),hold);
+   assert.deepEqual(await exportReader.mixedJournalExportRead({...request,explicitNutrition:false}),hold);
+   const beforeExport=lanes.length;
+   const reviewed=await exportReader.mixedJournalExportRead(request);
+   assert.equal(reviewed.status,"mixed-journal-export-reviewed");
+   assert.equal(reviewed.completeAccountExport,false);assert.equal(reviewed.historyComplete,false);
+   assert.equal(reviewed.deliveryAuthorized,false);assert.equal(reviewed.restoreAuthorized,false);assert.equal(reviewed.releaseAdmission,false);
+   const archive=reviewed.archive;
+   assert.deepEqual(Object.keys(archive).sort(),["journal","mixedDigest","mixedRevision","rows","schema"]);
+   assert.equal(archive.schema,"bfit-current-mixed-journal-export-v1");
+   assert.equal(archive.mixedRevision,5);assert.equal(archive.mixedDigest,i.nextDigest);
+   assert.equal(await sha(JSON.stringify(archive.rows)),i.nextDigest);
+   assert.deepEqual(archive.journal,{scope,version:8,journalDigest:saved.journalDigest,commands:saved.commands});
+   assert.equal(reviewed.archiveDigest,await sha(JSON.stringify(archive)));
+   assert(lanes.slice(beforeExport).every(lane=>lane==="history"));
+   assert.deepEqual(await current(),saved);
+   console.log("BFIT_COMBINED_CURRENT_JOURNAL_EXPORT_REVIEW_PASS; exact current mixed revision five and all eight journal commands, restricted read only, dual consent, no delivery or restore authority");
    console.log("BFIT_ACCOUNT_JOURNAL_PASS;");
    }
    const now=Math.floor(Date.now()/1000),peerClaims={...claims,session_id:packet.pullSession,iat:now-1,exp:now+240};
