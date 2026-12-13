@@ -480,7 +480,17 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
      }finally{for(const disk of reopened.reverse())await disk.close();}
     }
     console.log("BFIT_TWO_DISK_NATIVE_RECONNECT_PASS; independent offline food edits, terminated disk profiles, both restart orders, exact native records and namespaces; no account apply");
-    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,serverTime:additionClock,reviewBinding:confirmed.binding,reviewSource:JSON.stringify({schema:1,revision:mixed.revision,quarantined:false,rows:mixed.rows.slice().sort(([a],[b])=>a<b?-1:a>b?1:0)}),sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:confirmed.nextDigest,increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest,follow},peerDiary:peerDiaryEvidence,family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
+    const {renameSync}=await import("node:fs");
+    for(const [label,{path,expected}] of Object.entries(profiles)){
+     // Move closed profiles, not snapshot imports. The next CI stage opens
+     // these exact directories. Store only the expected digest for readback.
+     renameSync(path,process.env.RUNNER_TEMP+"/bfit-account-disk-"+label);
+     writeFileSync(process.env.RUNNER_TEMP+"/bfit-account-disk-"+label+".sha256",digest(JSON.stringify(expected)),{flag:"wx",mode:0o600});
+    }
+    const primaryMapped=JSON.parse(third.rows.find(([k])=>k===foodRow[0])[1]);
+    primaryMapped.owner=sqlSubject;primaryMapped.nutrition.owner=sqlSubject;
+    const primaryOfflineDigest=digest(JSON.stringify(primaryMapped));
+    writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,serverTime:additionClock,reviewBinding:confirmed.binding,reviewSource:JSON.stringify({schema:1,revision:mixed.revision,quarantined:false,rows:mixed.rows.slice().sort(([a],[b])=>a<b?-1:a>b?1:0)}),sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:confirmed.nextDigest,increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest,follow},peerDiary:peerDiaryEvidence,primaryOfflineDigest,family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
 
    }
 

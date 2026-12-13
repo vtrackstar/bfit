@@ -259,6 +259,7 @@ const runBrowser=async packet=>{
  assert(new TextDecoder().decode(result.stdout).includes(marker));
  if(packet.journal){for(const marker of ["BFIT_JOURNAL_NAVIGATION_PASS;","BFIT_JOURNAL_SESSION_LIFECYCLE_PASS;","BFIT_JOURNAL_EXPORT_BROWSER_PASS;","BFIT_JOURNAL_CONFLICT_REVIEW_PASS;"]){assert(new TextDecoder().decode(result.stdout).includes(marker));console.log(marker);}}
  if(packet.order){assert(new TextDecoder().decode(result.stdout).includes("BFIT_PEER_DIARY_APPLY_PASS;"));console.log("BFIT_PEER_DIARY_APPLY_PASS;");}
+ if(packet.diskReview){assert(new TextDecoder().decode(result.stdout).includes("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;"));console.log("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;");}
  console.log(marker);
 };
 // The isolated mixed link uses only the exact output of the sealed
@@ -581,7 +582,26 @@ if(packet.mixedInitialOnly===true){
    await runBrowser({phase:"mixed-readback",device:"device",familyPull:true,key:familyEvent.key,familyDigest:familyEvent.newBlobDigest});
    assert.equal(bridgeCalls,beforePull+14);assert.equal(spentFamily,familyRedeem);
    assert.equal((await post(spentFamily)).status,409);
+   // The same two disk-backed profiles created and independently edited
+   // in the source stage now reopen against the actual verified account.
+   // Both are ahead of or divergent from the eligible next diary event.
+   // No upload, overwrite or automatic merge may be inferred from this hold.
+   for(const order of [["primary","peer"],["peer","primary"]]){
+    for(const device of order){
+     const beforeDigest=device==="primary"?packet.primaryOfflineDigest:packet.offlineDigest;
+     assert(/^[a-f0-9]{64}$/.test(beforeDigest));
+     bridgeExpected=issuePull({...request,beforeDigest});
+     bridgeForward=async body=>{
+      bridgeExpected=null;
+      const reply=await post(body);assert.equal(reply.status,409);
+      return reply;
+     };
+     await runBrowser({phase:"mixed-readback",device,pull:true,conflict:true,diskReview:true});
+    }
+   }
+   assert.equal(bridgeCalls,beforePull+18);
    assert(!lanes.slice(mark).includes("writer")&&lanes.slice(mark).includes("history"));
+   console.log("BFIT_ACCOUNT_TWO_DISK_REVIEW_PASS; same independently edited disk profiles, both account reconnect orders, exact local records retained, ineligible diary append held");
    assert(await vault.revoke(peerRef));
   }
  }finally{

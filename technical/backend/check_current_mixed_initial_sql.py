@@ -1378,6 +1378,7 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
             if src.suffix==".mjs":(pinned/src.name).write_bytes(data)
         packet["expectedSessionDigest"]=sha(dict(json.loads(follow["nextRaw"]))["bfit-first-pushup-v1"])
         packet["offlineDigest"]=p["peerDiary"]["offlineDigest"]
+        packet["primaryOfflineDigest"]=p["primaryOfflineDigest"]
         with db.transaction():
             db.execute("INSERT INTO auth.sessions VALUES (%s,%s,NULL)",(packet["pullSession"],SUBJECT))
     try:
@@ -1408,6 +1409,9 @@ def qualify_connected_initial_readback(db,p,initial,sid,follow=None):
                 assert b"BFIT_JOURNAL_SESSION_LIFECYCLE_PASS;" in result.stdout
                 assert b"BFIT_JOURNAL_EXPORT_BROWSER_PASS;" in result.stdout
                 assert b"BFIT_JOURNAL_CONFLICT_REVIEW_PASS;" in result.stdout
+                assert result.stdout.count(b"BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS;")==4
+                assert b"BFIT_ACCOUNT_TWO_DISK_REVIEW_PASS;" in result.stdout
+                print("BFIT_ACCOUNT_TWO_DISK_REVIEW_PASS; both original disk profiles, both reconnect orders, exact local records retained against current account; no automatic merge")
                 print("BFIT_JOURNAL_CONFLICT_REVIEW_PASS; synthetic stale pending intent, actual account readback, explicit discard after newer history, no write")
                 print("BFIT_JOURNAL_EXPORT_BROWSER_PASS; explicit verified journal-only JSON download, exact eight-command history, no write or credentials")
                 print("BFIT_JOURNAL_SESSION_LIFECYCLE_PASS; reviewed partial close and independent second-session start, original measured result retained")

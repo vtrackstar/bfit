@@ -9,12 +9,15 @@ assert.equal(process.env.BFIT_BROWSER_RECEIPT_LIVE_FIXTURE,"1");
 const p=JSON.parse(readFileSync(0,"utf8"));
 assert(/^http:\/\/127\.0\.0\.1:[0-9]+$/.test(p.origin));
 assert(["write","recover","history","mixed-readback"].includes(p.phase));
-const profile=["history","mixed-readback"].includes(p.phase)?mkdtempSync(join(process.env.RUNNER_TEMP,"bfit-live-account-")):join(process.env.RUNNER_TEMP,"bfit-live-receipt-profile");
+const diskReview=p.diskReview===true;
+if(diskReview)assert(p.phase==="mixed-readback"&&p.pull===true&&p.conflict===true&&["primary","peer"].includes(p.device));
+const profile=diskReview?join(process.env.RUNNER_TEMP,"bfit-account-disk-"+p.device):["history","mixed-readback"].includes(p.phase)?mkdtempSync(join(process.env.RUNNER_TEMP,"bfit-live-account-")):join(process.env.RUNNER_TEMP,"bfit-live-receipt-profile");
 let context,browser;
 const mixed=p.phase==="mixed-readback";
 const guestOrigin="https://bfit-app.trainwithbfit.workers.dev";
 try{
- if(mixed){
+ if(diskReview)context=await chromium.launchPersistentContext(profile,{headless:true,serviceWorkers:"block",timezoneId:"America/New_York"});
+ else if(mixed){
   assert(["device","primary","peer","family","workout"].includes(p.device));
   const indexedDB=JSON.parse(readFileSync(join(process.env.RUNNER_TEMP,"bfit-mixed-"+p.device+".json"),"utf8"));
   browser=await chromium.launch({headless:true});
@@ -94,6 +97,7 @@ try{
   if(mixed){
   await page.goto(guestOrigin+guestPrefix+"app/index.html#today");
   const guestBefore=await readGuest();
+  if(diskReview)assert.equal(digest(JSON.stringify(guestBefore)),readFileSync(profile+".sha256","utf8"));
   console.error("browser-stage=guest");
   await page.getByRole("button",{name:"More",exact:true}).click();
   await page.getByRole("link",{name:"Account settings",exact:true}).click();
@@ -257,6 +261,7 @@ try{
      assert.deepEqual(await readGuest(),before);
      assert.deepEqual(operations,requested);
      console.log(food?"BFIT_PEER_DIARY_CONFLICT_PASS; original divergent guest records preserved":"BFIT_PEER_WORKOUT_APPLY_PASS; exact append and duplicate held");
+     if(diskReview)console.log("BFIT_ACCOUNT_DISK_DIARY_HOLD_PASS; original independently edited disk profile, current account review, no matching append, exact local records preserved");
      break;
     }
     const add=panel.getByRole("button",{name:food?"Add one food entry to this device":"Add one session to this device"});
@@ -485,5 +490,5 @@ try{
 }finally{
  if(context)await context.close();
  if(browser)await browser.close();
- if(p.phase!=="write")rmSync(profile,{recursive:true,force:true});
+ if(p.phase!=="write"&&!diskReview)rmSync(profile,{recursive:true,force:true});
 }
