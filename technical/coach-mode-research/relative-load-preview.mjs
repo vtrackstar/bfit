@@ -44,6 +44,7 @@ function relativeLoadPreview(input,approval=null){
   const b=bench.get(JSON.stringify([r.benchmark.id,r.benchmark.version]));
   if(!b)return {status:"UNRESOLVED",reason:"benchmark missing"};
   const expected=r.relative.kind==="percent"?r.relative.basis:"bodyweight";
+  if(r.relative.kind==="percent"&&expected==="bodyweight")return {status:"UNRESOLVED",reason:"bodyweight percentage needs external or total-system meaning"};
   if(b.kind!==expected||b.exercise!==null&&b.exercise!==r.exercise||b.unit!==r.rounding.unit||b.effectiveFrom>r.date||b.validThrough!==null&&b.validThrough<r.date)return {status:"UNRESOLVED",reason:"benchmark scope, unit or date mismatch"};
   // Integer arithmetic in thousandths; raw ratio is retained without premature rounding.
   const numerator=Math.round(b.value*1000)*Math.round(r.relative.value*1000),denominator=r.relative.kind==="percent"?100000000:1000000;
@@ -112,6 +113,7 @@ function relativeLoadTests(){
  ["accepted benchmark cannot disappear",()=>{const x=f();x.benchmarks.shift();return run(x).status==="HOLD"}],
  ["prior must reference accepted benchmark",()=>{const x=f();x.acceptedBenchmarks=[];return run(x).status==="HOLD"}],
  ["cannot backfill lower version",()=>{const x=f();x.benchmarks=[b(2,120),b(3,130),b(1,100)];x.acceptedBenchmarks=[b(2,120)];x.prior=[r(2)];return run(x).status==="HOLD"}],
+ ["bodyweight percentage meaning unresolved",()=>{const x=f();x.benchmarks=[b(1,70,"bodyweight"),b(2,75,"bodyweight")];x.acceptedBenchmarks=[b(1,70,"bodyweight")];x.prior[0].relative.basis="bodyweight";x.next[0].relative.basis="bodyweight";return confirm(x).draft===null}],
  ["no writes or assignment",()=>{const a=confirm(f());return a.status==="REVIEWED_DRAFT_ONLY"&&!a.actualHistoryChanged&&!a.writeAuthorized&&!a.assignmentAuthorized}],
  ["input unchanged",()=>{const x=f(),s=JSON.stringify(x);confirm(x);return JSON.stringify(x)===s}]
  ];return cases.map(([name,fn])=>{try{return{name,pass:!!fn()}}catch(e){return{name,pass:false,error:String(e)}}});
