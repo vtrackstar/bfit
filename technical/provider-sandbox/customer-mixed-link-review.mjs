@@ -1,8 +1,12 @@
-// Private preview/confirm of a possible initial account link. No write or
+// Private preview/confirm of a possible initial account link. The optional
+// reviewed-row handoff is for the trusted server/CI writer boundary only; never
+// enable it in a browser-facing response. No write or
 // account admission; the device-local nutrition row is never replaced here.
 // Only a verified empty destination is considered; existing history requires
 // independent reconciliation. The account subject and internal account ID differ.
 import {reviewMixedGuestSource,mixedGuestSourceDigest} from "./customer-mixed-guest-source-review.mjs";
+import {nativeKeys} from "../app-integration/connected-family-coverage.mjs";
+const allowedNative=new Set(nativeKeys);
 const uuid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const rev=v=>Number.isSafeInteger(v)&&v>=0;
 const exact=(v,ks)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
@@ -15,7 +19,7 @@ function destination(d,c){
  return structuredClone(d);
 }
 const fence=c=>{if(!c||c.fictional!==true||!uuid(c.subject)||!uuid(c.account)||!rev(c.controlRevision)||!rev(c.sessionEpoch)||!rev(c.consentGeneration)||c.accountFenced!==false||c.deletionPending!==false||c.syncState!=="not-paused")throw Error("context");return {subject:c.subject,account:c.account,deviceOwner:c.deviceOwner,controlRevision:c.controlRevision,sessionEpoch:c.sessionEpoch,consentGeneration:c.consentGeneration};};
-export function createMixedLinkReview({readContext,readSnapshot,readDestination,reviewNative,validateNutrition}={}){
+export function createMixedLinkReview({readContext,readSnapshot,readDestination,reviewNative,validateNutrition,includeReviewedRows=false}={}){
  if(![readContext,readSnapshot,readDestination,reviewNative,validateNutrition].every(f=>typeof f==="function"))throw Error("trusted adapters required");
  let generation=0,preview=null;
  async function observe(){
@@ -36,17 +40,28 @@ export function createMixedLinkReview({readContext,readSnapshot,readDestination,
   if(JSON.stringify(roundtrip)!==raw)throw Error("record preservation");
   const nutritionTargetDigest=await hash(JSON.stringify([targetKey,targetRaw]));
   if(!same(fence(await readContext()),binding)||!same(destination(await readDestination(),c),d)||await mixedGuestSourceDigest(await readSnapshot())!==sourceDigest)throw Error("stale");
-  return {...binding,sourceRevision:s.revision,sourceDigest,workoutDigest:proof.workoutDigest,nutritionSourceDigest:proof.nutritionDigest,nutritionTargetDigest,workoutRecords:proof.workoutRecords,nutritionRecords:1,destinationRevision:d.revision,destinationHistory:d.history};
+  const info={...binding,sourceRevision:s.revision,sourceDigest,workoutDigest:proof.workoutDigest,nutritionSourceDigest:proof.nutritionDigest,nutritionTargetDigest,workoutRecords:proof.workoutRecords,nutritionRecords:1,destinationRevision:d.revision,destinationHistory:d.history};
+  // The existing semantic reviewer has already accounted for every source row.
+  // Derive the SQL payload from exactly those reviewed rows, not another caller
+  // snapshot; retain the original native strings and lossless mapped food row.
+  const order=([a],[b])=>a<b?-1:a>b?1:0;
+  const native=s.rows.filter(([k])=>allowedNative.has(k)).sort(order);
+  if(native.length!==proof.workoutRecords||await hash(JSON.stringify(native))!==proof.workoutDigest)throw Error("native bytes");
+  const reviewedRows=JSON.stringify([...native,[targetKey,targetRaw]].sort(order));
+  if(new TextEncoder().encode(reviewedRows).length>2400000)throw Error("mixed capacity");
+  const nextDigest=await hash(reviewedRows);
+  if(!same(fence(await readContext()),binding)||!same(destination(await readDestination(),c),d)||await mixedGuestSourceDigest(await readSnapshot())!==sourceDigest)throw Error("stale payload");
+  return {info,reviewedRows,nextDigest};
  }
  return Object.freeze({
   async review(){
    const ticket=++generation;preview=null;
-   try{const next=await observe();if(ticket!==generation)return deny();preview={...next,reviewGeneration:ticket};return {status:"mixed-link-preview",preview:structuredClone(preview),...flags};}catch{return deny();}
+   try{const next=await observe();if(ticket!==generation)return deny();preview={...next.info,reviewGeneration:ticket};return {status:"mixed-link-preview",preview:structuredClone(preview),...flags};}catch{return deny();}
   },
   async confirm(consent){
    const prior=preview,ticket=++generation;preview=null;
    if(!prior||!exact(consent,[...Object.keys(prior),"explicitTraining","explicitNutrition"])||consent.explicitTraining!==true||consent.explicitNutrition!==true||Object.keys(prior).some(k=>consent[k]!==prior[k]))return deny();
-   try{const next=await observe();const {reviewGeneration,...expected}=prior;if(ticket!==generation||!same(next,expected))return deny();return {status:"mixed-link-evidence-reviewed",binding:next,...flags};}catch{return deny();}
+   try{const next=await observe();const {reviewGeneration,...expected}=prior;if(ticket!==generation||!same(next.info,expected))return deny();return {status:"mixed-link-evidence-reviewed",binding:next.info,...flags,...(includeReviewedRows===true?{reviewedRows:next.reviewedRows,nextDigest:next.nextDigest}:{})};}catch{return deny();}
   },
   reset(){generation++;preview=null;}
  });
