@@ -292,6 +292,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     // A second isolated native guest device contributes its own actual diary
     // entry. Keep both device-local authorities intact; account-mapped branch
     // replay is review-only, not restoration or synchronized storage.
+    diaryHistory:{
     let peerDiaryEvidence,peerSaved,rebaseCandidates;
     const peerContext=await kind.launchPersistentContext(peerProfile,diskOptions);
     try{
@@ -414,7 +415,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
        nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:confirmed.nextDigest,
        increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest},peerDiary:peerDiaryEvidence,rebaseCandidates
       }),{flag:"wx",mode:0o600});
-      continue;
+      break diaryHistory;
      }
      // Change only the peer through its normal native form while offline.
      // Rechecking the old branch must fail; both real guest records survive.
@@ -582,6 +583,7 @@ s=s.replace(anchor,`   await go(p,"nutrition/full-session-preview.html");
     const peerCatchup={sourceRevision:peerSaved.revision,sourceDigest:await mixedGuestSourceDigest(peerSaved)};
     writeFileSync(process.env.RUNNER_TEMP+"/bfit-mixed-link-fixture.json",JSON.stringify({...prepared,serverTime:additionClock,reviewBinding:confirmed.binding,reviewSource:JSON.stringify({schema:1,revision:mixed.revision,quarantined:false,rows:mixed.rows.slice().sort(([a],[b])=>a<b?-1:a>b?1:0)}),sourceDigest:confirmed.binding.sourceDigest,nutritionDigest:confirmed.binding.nutritionTargetDigest,workoutDigest:confirmed.binding.workoutDigest,raw,digest:confirmed.nextDigest,increment:{raw:nextRaw,digest:digest(nextRaw),sourceDigest,follow},peerDiary:peerDiaryEvidence,rebaseCandidates,primaryOfflineDigest,peerCatchup,family:familyEvidence,workoutUpdate,compactDelta:compact.delta,cutover:cutoverEvidence,partitions:[beforePartition,afterPartition].map(({manifestRaw,manifestDigest,pages})=>({manifestRaw,manifestDigest,pages}))}),{flag:"wx",mode:0o600});
 
+    }
    }
 
 
