@@ -22,14 +22,16 @@ function nativeWorkbookSource(file,context){
  const sessionIndex=normalized.indexOf(norm(mapping.session));
  const bottom=Math.max(...sheet.cells.map(c=>Number(c.address.slice(1))));if(bottom<2||bottom>1001)throw Error('held');
  const rows=Array.from({length:bottom-1},(_,i)=>Array.from('ABCDE',c=>({text:at.get(c+(i+2))?.value??'',origin:'literal'})));
- if(rows.some(row=>row.some(x=>x.text.trim())&&!['AM','PM'].includes(row[sessionIndex].text.trim())))throw Error('held');
+ if(rows.some(row=>row.some(x=>x.text.trim())&&!['AM','MID','PM'].includes(row[sessionIndex].text.trim())))throw Error('held');
  const {tenant,program,lineage,actor}=context,scope={tenant,program,lineage};
  const profile=createProfile({tenant,coach:actor,profileId:'fixture-native-flat',revision:1,headers,mapping,approved:true}).profile;
  const fileContext={role:'main',sideBasis:'total',loadUnit:null,loadBasis:null,trainingOnlyReviewed:true};
  const region={kind:'flat',id:'flat',sheet:0,range:[1,1,bottom,5],program:'fixture-native-staging',lineage:'fixture-native-lineage',audience:'individual-template',reviewed:true,profile,fileContext};
  const q=previewProfile({tenant,coach:actor,program:region.program,lineage:region.lineage,sourceFingerprint:source.sourceFingerprint,profile,headers,rows,fileContext},typedDose);
  if(q.status!=='REVIEW_REQUIRED')throw Error('held');
- const placements=[...new Map(q.candidates.map(c=>{const p=c.prescription;return [JSON.stringify([p.date,p.session]),{region:'flat',date:p.date,localSession:p.session,stableSession:c.sessionLabel==='AM'?'fixture-am':'fixture-pm',daySequence:c.sessionLabel==='AM'?1:2,startOrder:1}];})).values()];
+ const middayDates=new Set(q.candidates.filter(c=>c.sessionLabel==='MID').map(c=>c.prescription.date));
+ const sessionIds={AM:'fixture-am',MID:'fixture-midday',PM:'fixture-pm'};
+ const placements=[...new Map(q.candidates.map(c=>{const p=c.prescription;return [JSON.stringify([p.date,p.session]),{region:'flat',date:p.date,localSession:p.session,stableSession:sessionIds[c.sessionLabel],daySequence:c.sessionLabel==='AM'?1:c.sessionLabel==='MID'?2:middayDates.has(p.date)?3:2,startOrder:1}];})).values()];
  return {kind:'workbook',decisions:null,input:{source,scope,audience:'individual-template',reviewed:true,request:{mode:'review-mixed',tenant,coach:actor,sourceFingerprint:source.sourceFingerprint,regions:[region],excluded:[]},placements}};
 }
 export {nativeWorkbookSource};
