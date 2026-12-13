@@ -66,11 +66,22 @@ def main(source,out):
     sql=runpy.run_path(str(ROOT/"build-hosted-core-trial-extension-review.py"))["build"]().encode()
     assert sql.startswith(b"BEGIN;\n") and sql.endswith(b"\nROLLBACK;\n")
     assert b"COMMIT;" not in sql
+    # The two qualified reviews were rehearsed together under the modeled
+    # hosted operator. Strip only their outer transaction boundaries, so
+    # the lifecycle observes the dormant core, then roll back everything.
+    lifecycle=runpy.run_path(str(ROOT/"build-nonpartitioned-lifecycle-review.py"))["build_hosted_operator"]().encode()
+    assert lifecycle.startswith(b"BEGIN;\n") and lifecycle.endswith(b"\nROLLBACK;\n") and b"COMMIT;" not in lifecycle
+    combined=b"BEGIN;\n"+sql[len(b"BEGIN;\n"):-len(b"\nROLLBACK;\n")]+b"\n"+lifecycle[len(b"BEGIN;\n"):-len(b"\nROLLBACK;\n")]+b"\nROLLBACK;\n"
+    assert combined.count(b"BEGIN;\n")==1 and combined.count(b"\nROLLBACK;\n")==1 and b"COMMIT;" not in combined
+    backup=(ROOT/"FREE-PLAN-BACKUP-RECOVERY.md").read_bytes()
     files={"REVIEW-ONLY-wrangler.json":dump(wrangler),"ROLLBACK-ONLY-core-trial-extension.sql":sql,
            "qualified-host.zip":h.read_bytes(),"qualified-runtime.zip":r.read_bytes(),
-           "qualified-manifest.json":proof_raw,"qualified-configuration.json":c}
+           "qualified-manifest.json":proof_raw,"qualified-configuration.json":c,"ROLLBACK-ONLY-core-and-lifecycle-review.sql":combined,"FREE-PLAN-BACKUP-RECOVERY.md":backup}
     approval={"candidate":SOURCE,"hostSHA256":HOST,"runtimeSHA256":RUNTIME,"reviewConfigurationSHA256":CONFIG,
         "wranglerReviewSHA256":sha(files["REVIEW-ONLY-wrangler.json"]),"rollbackSQLSHA256":sha(sql),
+        "combinedRollbackReviewSHA256":sha(combined),"lifecycleQualificationCommit":"289d61c64a55b186fb93319f6ea6e3e717bfd6fc",
+        "lifecycleQualificationRun":49153546487,"backupTransportQualificationRun":49151333776,"backupProcedureSHA256":sha(backup),
+        "hostedLifecycleVerified":False,"actualBackupCustodyVerified":False,
         "guestSHA256":GUEST,"offlineCohortSHA256":COHORT,"scope":"one explicitly approved disposable account; no public enrollment",
         "origin":ORIGIN,"providerProject":"bfit-account-sandbox","providerRegion":"us-east-1",
         "edgeFunction":"bfit-connected-restricted-qa","gatewayJWTVerification":False,
@@ -88,7 +99,7 @@ def main(source,out):
         "Confirm newly designated disposable identity privately and actual callback allowlist.",
         "Review exact Edge function slug and gateway custom authentication; no overwrite of any existing endpoint.",
         "Confirm existing project-level secret custody and consumers; do not rotate, overwrite or remove shared credentials.",
-        "Prepare actual hosted deletion/restore/backup non-resurrection evidence and rollback/cleanup scope; no release on missing evidence."],
+        "Review the combined rollback-only core/lifecycle SQL and actual operator fingerprints; no live migration authority. Verify provider worker revocation, actual backup custody and independent restore/non-resurrection evidence; no release on missing evidence."],
       "retirement":["Close admission and reconcile unknown receipts before any retry.",
         "Sign out and independently verify session invalidation; reconcile trial-owned resources only.",
         "Do not clear local records, downgrade active schema or claim provider backups erased.",
@@ -106,5 +117,5 @@ def main(source,out):
         assert set(z.namelist())==set(files)
         for p,b in files.items():assert z.read(p)==b
     (out/"review-inventory.json").write_bytes(files["review-inventory.json"])
-    print("BFIT_ATTENDED_RESTRICTED_REVIEW_PACKAGE_PASS "+json.dumps({"source":SOURCE,"archiveSHA256":sha(dest.read_bytes()),"approvalReviewSHA256":sha(files["approval-review.json"]),"rollbackSQLSHA256":sha(sql),"wranglerReviewSHA256":sha(files["REVIEW-ONLY-wrangler.json"]),"hostFiles":len(host),"runtimeFiles":len(runtime),"deploy":False}))
+    print("BFIT_ATTENDED_RESTRICTED_REVIEW_PACKAGE_PASS "+json.dumps({"source":SOURCE,"archiveSHA256":sha(dest.read_bytes()),"approvalReviewSHA256":sha(files["approval-review.json"]),"rollbackSQLSHA256":sha(sql),"combinedRollbackReviewSHA256":sha(combined),"backupProcedureSHA256":sha(backup),"wranglerReviewSHA256":sha(files["REVIEW-ONLY-wrangler.json"]),"hostFiles":len(host),"runtimeFiles":len(runtime),"deploy":False}))
 if __name__=="__main__":main(*map(Path,sys.argv[1:]))
