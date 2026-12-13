@@ -1,0 +1,29 @@
+name: BFit attended restricted launch review package
+on:
+  push:
+    branches: [prep/disposable-trial-initialization-2026-12-13]
+    paths:
+      - 'technical/provider-sandbox/package-attended-restricted-review.py'
+      - '.github/workflows/bfit-attended-restricted-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Retrieve already-qualified package without rebuilding
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 49150475680 --repo vtrackstar/bfit --name bfit-private-isolated-origin-review --dir "$RUNNER_TEMP/isolated-review"
+      - name: Build exact default-disabled attended review package
+        run: python technical/provider-sandbox/package-attended-restricted-review.py "$RUNNER_TEMP/isolated-review" "$RUNNER_TEMP/attended-review"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-attended-restricted-review
+          path: ${{ runner.temp }}/attended-review
+          retention-days: 7
