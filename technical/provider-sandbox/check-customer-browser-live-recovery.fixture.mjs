@@ -8,8 +8,8 @@ assert.equal(process.env.CI,"true");
 assert.equal(process.env.BFIT_BROWSER_RECEIPT_LIVE_FIXTURE,"1");
 const p=JSON.parse(readFileSync(0,"utf8"));
 assert(/^http:\/\/127\.0\.0\.1:[0-9]+$/.test(p.origin));
-assert(["write","recover","history"].includes(p.phase));
-const profile=p.phase==="history"?mkdtempSync(join(process.env.RUNNER_TEMP,"bfit-live-account-")):join(process.env.RUNNER_TEMP,"bfit-live-receipt-profile");
+assert(["write","recover","history","mixed-readback"].includes(p.phase));
+const profile=["history","mixed-readback"].includes(p.phase)?mkdtempSync(join(process.env.RUNNER_TEMP,"bfit-live-account-")):join(process.env.RUNNER_TEMP,"bfit-live-receipt-profile");
 let context;
 try{
  context=await chromium.launchPersistentContext(profile,{headless:true,serviceWorkers:"block"});
@@ -167,6 +167,37 @@ try{
   await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
   assert.deepEqual(await readGuest(),guestBefore);
   console.log("BFIT_CONNECTED_ACCOUNT_BROWSER_PASS; actual private module and current archive");
+ }else if(p.phase==="mixed-readback"){
+  // The DB has already committed the fictional initial state. Seed only
+  // its exact pending metadata, not a write or a fabricated receipt.
+  await context.route("**/*",route=>new URL(route.request().url()).origin===p.origin?route.continue():route.abort());
+  await page.goto(p.origin);
+  await page.evaluate(async ({scope,intent})=>{
+   const m=await import("/module.mjs");
+   const live=await m.readCustomerReceiptScope();
+   if(JSON.stringify(live)!==JSON.stringify(scope))throw Error("scope mismatch");
+   const q=m.createCustomerReceiptOutbox(live);
+   await q.reserveNew(intent);
+  },p);
+  await page.reload();
+  const pending=()=>page.evaluate(async scope=>(await import("/module.mjs")).createCustomerReceiptOutbox(scope).read(),p.scope);
+  assert.deepEqual(await pending(),{intent:p.intent,receipt:null});
+  const operations=[];
+  let beforeReadback;
+  await page.route("**/bfit/api/customer-service",async route=>{
+   const op=route.request().postDataJSON().operation;operations.push(op);
+   if(op==="current-mixed-initial-head")beforeReadback=await pending();
+   await route.continue();
+  });
+  const result=await page.evaluate(async scope=>{
+   const m=await import("/module.mjs");
+   return m.recoverMixedInitialReceipt({outbox:m.createCustomerReceiptOutbox(scope),scope,explicit:true});
+  },p.scope);
+  assert.deepEqual(result,{status:"receipt-reconciled",releaseAdmission:false});
+  assert.deepEqual(operations,["mixed-initial-receipt","current-mixed-initial-head"]);
+  assert.deepEqual(beforeReadback,{intent:p.intent,receipt:p.receipt});
+  assert.equal(await pending(),null);
+  console.log("BFIT_LIVE_MIXED_BROWSER_RECOVERY_PASS; real Chromium IndexedDB reload, exact live restricted receipt and history readback, no write");
  }else{
  await context.route("**/*",route=>new URL(route.request().url()).origin===p.origin?route.continue():route.abort());
  await page.goto(p.phase==="recover"?p.origin+"/bfit/app/app/account.html":p.origin);
