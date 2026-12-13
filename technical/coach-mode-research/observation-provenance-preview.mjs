@@ -50,7 +50,7 @@ function observationPreview(input){
   if(!Object.hasOwn(unit,metric)||planned.metric!==metric||!s.dose||!["total","per-side","per-leg","per-arm"].includes(v.sideBasis??s.dose.sideBasis))return hold();
   const value=metric==="sprint-time"?v.elapsedMilliseconds:v.amount;
   if(!(metric==="sprint-time"&&value===null)&&!num(value))return hold();
-  if(metric==="sprint-time"&&(!num(v.segmentMetres)||v.segmentMetres<=0||!["timed-zone-only","prescribed-segment"].includes(v.measurementScope)))return hold();
+  if(metric==="sprint-time"&&(!num(v.segmentMetres)||v.segmentMetres<=0||!["timed-zone-only","prescribed-segment"].includes(v.measurementScope)||![v.runInMetres,v.runOutMetres].every(x=>x===null||num(x))))return hold();
   const o=observations.get(s.key),definition=o?.definition??null;
   if(definition&&definition.metric!==metric)return hold();
   const method=o?.method??"unknown",quality=o?.quality??"unknown",source=o?.source??"unknown";
@@ -62,7 +62,7 @@ function observationPreview(input){
   const geometry=metric==="sprint-time"?{segmentMetres:v.segmentMetres,measurementScope:v.measurementScope,runInMetres:v.runInMetres,runOutMetres:v.runOutMetres}:null;
   const exercise=s.exercise??manifest.prescription?.exercise??(metric==="sprint-time"?manifest.geometry?.kind:null);
   if(definition&&quality==="measured"&&source!=="unknown"&&value!==null&&exercise&&
-    (metric!=="sprint-time"||(geometry.runInMetres!==null&&geometry.runOutMetres!==null))){
+    (metric!=="sprint-time"||(geometry.measurementScope==="prescribed-segment"?geometry.runInMetres===null&&geometry.runOutMetres===null:num(geometry.runInMetres)&&num(geometry.runOutMetres)))){
    comparisonKey=JSON.stringify([scope.tenant,definition.id,definition.version,definition.method,definition.setup,metric,unit[metric],exercise,v.sideBasis??s.dose.sideBasis,s.side??null,geometry,manifest.geometry??null,v.load??null]);
   }
   counts[comparisonKey?"comparable":"unclassified"]++;
@@ -89,6 +89,7 @@ function observationTests(){
  ["estimated value not comparable",()=>{const x=f();x.observations[0].quality="estimated";const r=run(x);return r.counts.estimated===1&&r.rows[0].comparisonKey===null}],
  ["missing time remains null",()=>{const x=f();x.effective[0].effectiveResult.elapsedMilliseconds=null;return run(x).rows[0].value===null&&run(x).counts.unclassified===1}],
  ["unknown actual run-in held out of comparison",()=>{const x=f();x.effective[0].effectiveResult.runInMetres=null;return run(x).counts.unclassified===1}],
+ ["acceleration segment has no inferred fly geometry",()=>{const x=f();Object.assign(x.effective[0].effectiveResult,{measurementScope:"prescribed-segment",runInMetres:null,runOutMetres:null});x.manifest.geometry={kind:"acceleration",measurementScope:"prescribed-segment",terrain:null,resistance:null};return run(x).counts.comparable===1}],
  ["different geometry separates comparison",()=>{const x=f(),a=run(x);x.effective[0].effectiveResult.runInMetres=40;return run(x).rows[0].comparisonKey!==a.rows[0].comparisonKey}],
  ["different setup separates comparison",()=>{const x=f(),a=run(x);x.protocols[0].setup="fixture-new-setup";return run(x).rows[0].comparisonKey!==a.rows[0].comparisonKey}],
  ["old observation after correction held",()=>{const x=f();x.effective[0].head="fixture-corrected";x.effective[0].correctionCount=1;return run(x).status==="HOLD"}],
