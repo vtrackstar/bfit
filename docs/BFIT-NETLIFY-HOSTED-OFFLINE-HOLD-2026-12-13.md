@@ -13,3 +13,7 @@ Deploy `6b1f275a4530073196bb456e`, upload workflow 49177246821. Owner reports le
 ## Owner mobile confirmation
 
 Owner reports 'saved download verified' after navigating directly to the clean manager URL and checking the existing download. This resolves the observed confirmation failure without redownloading. Record physical iPhone saved-cohort verification as owner-reported PASS; full offline cold-launch, workout/nutrition persistence, reconnection and standalone app context tests remain pending. Permanent tracked-URL fix and hosted account gates remain open. No release admission or provider activation.
+
+## iPhone guest recording milestone
+
+Owner provided screenshots showing the Train first-use screen in Safari with airplane mode indicator and a separate online manager screen showing 'Saved download verified', 118 files, 2.33 MB. Owner subsequently reported workout and nutrition entries saved during the requested offline recording test. Treat offline guest access and workout/nutrition saving as owner-reported physical iPhone passes. Do not infer cold-reopen persistence, post-reconnection readback, standalone home-screen storage or cross-device sync from the brief confirmation alone. Confirm remaining checks explicitly. First-use setup copy is unnecessarily verbose; queue beginner-first simplification without weakening the fresh-start/recovery safeguard. Existing hosted account gates and no public release remain unchanged.
