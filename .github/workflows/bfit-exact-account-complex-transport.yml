@@ -4,6 +4,7 @@ on:
     branches: [prep/disposable-trial-initialization-2026-12-13]
     paths:
       - 'technical/provider-sandbox/check-exact-account-complex-transport.mjs'
+      - 'technical/provider-sandbox/account-complex-offline-binding-candidate.mjs'
       - '.github/workflows/bfit-exact-account-complex-transport.yml'
 permissions:
   contents: read

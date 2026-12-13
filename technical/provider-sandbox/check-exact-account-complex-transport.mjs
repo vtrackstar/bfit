@@ -83,8 +83,14 @@ const fetcher=async(path,opts)=>{
  return worker.fetch(new Request(origin+path,{method:opts.method,headers:h,body:opts.body}),env);
 };
 const adapter=()=>createAccountJournalTransport({scope,replayWorkspace,explicitTraining:true,fetcher});
+const {prepareAccountComplexBinding,resumeAccountComplexBinding}=await import("./account-complex-offline-binding-candidate.mjs");
+const options={scope,createTransport:createAccountJournalTransport,replayWorkspace,fetcher,explicit:true};
+const downloaded=await prepareAccountComplexBinding({...options,packageId:"fixture-day",date});
+assert.equal(downloaded.binding.baseVersion,start);
+assert(!JSON.stringify(downloaded.binding).includes(subject)&&!JSON.stringify(downloaded.binding).includes(account));
+const originalBinding=JSON.parse(JSON.stringify(downloaded.binding));
 let a=await adapter();assert.deepEqual(a.scope,workspace);
-const report=await a.transport.read(date);assert.equal(report.version,start);assert.equal(report.day.workout.sessions.length,3);
+const report=downloaded.report;assert.equal(report.version,start);assert.equal(report.day.workout.sessions.length,3);
 // Use the exact reducer and sync driver with a serialized test CAS store;
 // production IndexedDB/reopen and UI are a separate integration step.
 function local(device){const s={...workspace,device};let data=null;const now=Date.now();
@@ -109,14 +115,27 @@ assert.equal(requests,before);assert.equal(writes,0);assert.equal((await primary
 const snapshot=primary.snapshot();primary.reopen(JSON.parse(JSON.stringify(snapshot)));assert.deepEqual(await primary.read(),snapshot);
 assert.equal((await syncComplexPackage({store:primary,transport:a.transport,confirmed:false})).status,"review");assert.equal(writes,0);
 connected=true;admitted=false;await assert.rejects(adapter);assert.equal(writes,0);
-admitted=true;a=await adapter();lose=true;
+admitted=true;
+const resume=(store,binding=originalBinding,extra={})=>store.read().then(envelope=>resumeAccountComplexBinding({...options,...extra,binding,envelope}));
+const saved=primary.snapshot();
+const noWrites=async(fn)=>{const before=[writes,grants];await assert.rejects(fn);assert.deepEqual([writes,grants],before);assert.deepEqual(primary.snapshot(),saved);};
+await noWrites(()=>resume(primary,null));
+await noWrites(()=>resume(primary,{...originalBinding,packageId:"fixture-other"}));
+await noWrites(()=>resume(primary,originalBinding,{scope:{subject,account:"33333333-3333-4333-8333-333333333333"}}));
+await noWrites(()=>resume(primary,originalBinding,{explicit:false}));
+consentRevision++;await noWrites(()=>resume(primary));consentRevision--;
+identityRevision++;await noWrites(()=>resume(primary));identityRevision--;
+const priorCommand=commands[0];commands[0]={...priorCommand,id:"fixture-fork"};await noWrites(()=>resume(primary));commands[0]=priorCommand;
+a=await resume(primary);lose=true;
 assert.equal((await syncComplexPackage({store:primary,transport:a.transport,confirmed:true})).status,"held");assert.equal(writes,1);assert.equal((await primary.read()).package.receipts.length,0);
-const interrupted=primary.snapshot();primary.reopen(interrupted);a=await adapter();
+const interrupted=primary.snapshot();primary.reopen(interrupted);a=await resume(primary,JSON.parse(JSON.stringify(originalBinding)));
 assert.deepEqual(await syncComplexPackage({store:primary,transport:a.transport,confirmed:true}),{status:"synced",accepted:12,version:start+12});
 assert.equal(writes,12);assert.equal(grants,12);assert.equal((await primary.read()).package,null);
 const latest=await a.transport.read(date);assert.equal(latest.version,start+12);
 assert.equal(latest.ledger.attemptHeads.length,6);
 assert.deepEqual(latest.ledger.sessions.filter(s=>s.completion!==null).map(s=>s.completion).sort(),["completed","completed","partial"]);
-const b=await adapter();assert.deepEqual(await syncComplexPackage({store:peer,transport:b.transport,confirmed:true}),{status:"conflict",accepted:0,pending:1});
+const b=await resume(peer);assert.deepEqual(await syncComplexPackage({store:peer,transport:b.transport,confirmed:true}),{status:"conflict",accepted:0,pending:1});
 assert.equal(writes,12);assert.equal((await peer.read()).package.entries.length,1);
 console.log("BFIT_EXACT_ACCOUNT_COMPLEX_TRANSPORT_PASS; sealed Worker and receiver plus actual account transport, pinned offline reducers, three sessions, 12 unique commands, lost response, stale peer retained, no provider/SQL/device or offline shell claim");
+
+console.log("BFIT_COMPLEX_OFFLINE_ORIGINAL_FENCE_PASS; serialized binding, wrong account, missing binding, changed consent/identity, divergent prefix denied; exact retry and stale peer preserved");
