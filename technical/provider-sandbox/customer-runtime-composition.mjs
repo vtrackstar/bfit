@@ -12,7 +12,7 @@ import {createCustomerEdgeHttp} from "./customer-edge-http-candidate.mjs";
 import {sha,strict} from "./customer-edge-native-replay.mjs";
 const ORIGIN="https://bfit-app.trainwithbfit.workers.dev";
 const hold=()=>new Response(JSON.stringify({status:"review-required",releaseAdmission:false}),{status:503,headers:{"content-type":"application/json","cache-control":"private, no-store","referrer-policy":"no-referrer"}});
-export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,publishableKey,admit,reviewNative,reviewTransition,fetcher=fetch,admitSubject=async()=>true,admitEmail=async()=>true,allowFirstEnrollment=true,allowProviderCreation=true,allowAccountExport=false,allowTrainingConfirmation=false,allowHistoryHead=false,allowReceiptRecovery=false,allowMixedInitialRecovery=false,allowMixedLink=false,reviewMixedLink,allowMixedDiary=false,reviewMixedDiary,allowMixedFamily=false,reviewMixedFamily,allowMixedWorkout=false,reviewMixedWorkout,allowJournal=false,replayWorkspace,allowWorkoutPull=false,replayWorkoutPull,allowDiaryPull=false,replayDiaryPull,readMixedOrigin,allowTrainingWrites=allowAccountExport!==true&&allowReceiptRecovery!==true,createPartitionExport}={}){
+export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,publishableKey,admit,reviewNative,reviewTransition,fetcher=fetch,admitSubject=async()=>true,admitEmail=async()=>true,allowFirstEnrollment=true,allowProviderCreation=true,allowAccountExport=false,allowTrainingConfirmation=false,allowHistoryHead=false,allowReceiptRecovery=false,allowMixedInitialRecovery=false,allowMixedLink=false,reviewMixedLink,allowMixedDiary=false,reviewMixedDiary,allowMixedFamily=false,reviewMixedFamily,allowMixedWorkout=false,reviewMixedWorkout,allowJournal=false,replayWorkspace,allowWorkoutPull=false,replayWorkoutPull,allowDiaryPull=false,replayDiaryPull,allowFamilyPull=false,readMixedOrigin,allowTrainingWrites=allowAccountExport!==true&&allowReceiptRecovery!==true,createPartitionExport}={}){
  if(enabled!==true)return async()=>hold();
  if(![connectLane,admit,reviewNative,reviewTransition,fetcher,admitSubject,admitEmail].every(f=>typeof f==="function"))throw Error("private runtime configuration");
  const {vault,confirmations,flows}=createHostedState({connectLane,key,flowKey});
@@ -33,7 +33,8 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
   typeof readMixedOrigin==="function"&&typeof replayWorkoutPull==="function";
  const diaryPull=allowDiaryPull===true&&canReadMixed&&allowTrainingConfirmation===true&&
   typeof readMixedOrigin==="function"&&typeof replayDiaryPull==="function";
- const transactions=createCustomerEdgeTransactions({enabled:true,journal,workoutPull,diaryPull,workoutRead,workoutWrite,familyRead,familyWrite,diaryRead,diaryWrite,mixedLinkEnabled:canLink,connectLane,partitionExportEnabled:canExport,mixedInitialReadEnabled:canReadMixed});
+ const familyPull=allowFamilyPull===true&&canReadMixed&&allowTrainingConfirmation===true&&typeof readMixedOrigin==="function";
+ const transactions=createCustomerEdgeTransactions({enabled:true,journal,workoutPull,diaryPull,familyPull,workoutRead,workoutWrite,familyRead,familyWrite,diaryRead,diaryWrite,mixedLinkEnabled:canLink,connectLane,partitionExportEnabled:canExport,mixedInitialReadEnabled:canReadMixed});
  const accountForSubject=async claims=>{
   if(await admitSubject(claims.sub)!==true)return null;
   const r=await transactions.control({claims,name:"own-account",args:[]});
@@ -101,16 +102,16 @@ export function createCustomerRuntime({enabled=false,connectLane,key,flowKey,pub
   return new Response(JSON.stringify({status:"confirmation-ready",confirmation:token,releaseAdmission:false}),{headers:{"content-type":"application/json","cache-control":"private, no-store","vary":"Cookie","referrer-policy":"no-referrer"}});
  };
  const canReadHead=allowReceiptRecovery===true&&allowHistoryHead===true;
- const service=createCustomerEdgeService({enabled:true,replayWorkspace:journal?replayWorkspace:undefined,replayWorkoutPull:workoutPull?replayWorkoutPull:undefined,replayDiaryPull:diaryPull?replayDiaryPull:undefined,workoutRead,reviewMixedWorkout:workoutWrite?reviewMixedWorkout:undefined,familyRead,diaryRead,reviewMixedFamily:familyWrite?reviewMixedFamily:undefined,reviewMixedDiary:diaryWrite?reviewMixedDiary:undefined,readMixedOrigin:(journal||workoutPull||diaryPull||diaryRead||familyRead||workoutRead)?readMixedOrigin:undefined,reviewMixedLink:canLink?reviewMixedLink:undefined,allowHeadRead:canReadHead,allowMixedInitialRead:canReadMixed,
-  issueTrainingConfirmation:canConfirm||workoutPull||diaryPull?confirmations.issue:undefined,transactions,resolveSession,consumeConfirmation:confirmations.consume,reviewNative,reviewTransition,
+ const service=createCustomerEdgeService({enabled:true,replayWorkspace:journal?replayWorkspace:undefined,replayWorkoutPull:workoutPull?replayWorkoutPull:undefined,replayDiaryPull:diaryPull?replayDiaryPull:undefined,familyPull,workoutRead,reviewMixedWorkout:workoutWrite?reviewMixedWorkout:undefined,familyRead,diaryRead,reviewMixedFamily:familyWrite?reviewMixedFamily:undefined,reviewMixedDiary:diaryWrite?reviewMixedDiary:undefined,readMixedOrigin:(journal||workoutPull||diaryPull||familyPull||diaryRead||familyRead||workoutRead)?readMixedOrigin:undefined,reviewMixedLink:canLink?reviewMixedLink:undefined,allowHeadRead:canReadHead,allowMixedInitialRead:canReadMixed,
+  issueTrainingConfirmation:canConfirm||workoutPull||diaryPull||familyPull?confirmations.issue:undefined,transactions,resolveSession,consumeConfirmation:confirmations.consume,reviewNative,reviewTransition,
   createPartitionExport:canExport?createPartitionExport:undefined});
- const http=createCustomerEdgeHttp({enabled:true,journal,workoutPull,diaryPull,partitionExportEnabled:canExport,
-  workoutRead,workoutWrite,familyRead,familyWrite,diaryRead,diaryWrite,trainingConfirmationEnabled:canConfirm||workoutPull||diaryPull,headReadEnabled:canReadHead,mixedInitialReadEnabled:canReadMixed,
+ const http=createCustomerEdgeHttp({enabled:true,journal,workoutPull,diaryPull,familyPull,partitionExportEnabled:canExport,
+  workoutRead,workoutWrite,familyRead,familyWrite,diaryRead,diaryWrite,trainingConfirmationEnabled:canConfirm||workoutPull||diaryPull||familyPull,headReadEnabled:canReadHead,mixedInitialReadEnabled:canReadMixed,
   service:async(ref,body)=>{
    if(allowTrainingWrites!==true){
     const request=strict(body),op=request?.operation;
     const target=op==="confirm-training"?request.payload?.operation:op;
-    const pull=diaryPull&&target==="mixed-diary-pull"||workoutPull&&target==="mixed-workout-pull";
+    const pull=diaryPull&&target==="mixed-diary-pull"||workoutPull&&target==="mixed-workout-pull"||familyPull&&target==="mixed-family-pull";
     const receipt=allowReceiptRecovery===true&&(["initial-receipt","increment-receipt"].includes(op)||canReadHead&&op==="current-training-head"||workoutRead&&["mixed-workout-receipt","current-mixed-workout-head"].includes(op)||familyRead&&["mixed-family-receipt","current-mixed-family-head"].includes(op)||diaryRead&&["mixed-diary-receipt","current-mixed-diary-head"].includes(op)||canReadMixed&&["mixed-initial-receipt","current-mixed-initial-head"].includes(op));
     if(!pull&&!receipt&&!(canExport&&op==="current-training-export"))return {status:"review-required",releaseAdmission:false};
    }

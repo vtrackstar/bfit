@@ -62,3 +62,40 @@ console.log("BFIT_CUSTOMER_EDGE_NATIVE_REPLAY_PASS; strict_json_denials=6; histo
  assert.equal(connections,0);
  console.log("BFIT_MIXED_FAMILY_DELIVERY_REVIEW_PASS; original addition, later edit not substituted, tampered and stale history held, internal opt-in disabled; no device apply");
 }
+
+
+// Existing service contract: independent family reader and native semantic
+// review are mandatory; preview leaks no row and consumes one exact grant.
+{
+ const {createCustomerEdgeService}=await import("./customer-edge-service-candidate.mjs");
+ const {createCustomerEdgeHttp}=await import("./customer-edge-http-candidate.mjs");
+ const account="22222222-2222-4222-8222-222222222222",subject=id,session="33333333-3333-4333-8333-333333333333";
+ const claims={sub:subject,session_id:session,iss:"https://plymigufepnnlzgybpuh.supabase.co/auth/v1",aud:"authenticated",role:"authenticated",is_anonymous:false,iat:100,exp:400};
+ const sourceDigest="c".repeat(64),ref="a".repeat(64),token="b".repeat(64),nativeRaw='{"history":[]}',afterDigest=await sha(nativeRaw);
+ const delta={status:"mixed-family-delivery-reviewed",account,subject,key:second,eventRevision:2,revision:3,digest:"d".repeat(64),afterDigest,sourceDigest,raw:nativeRaw,applyAuthorized:false,releaseAdmission:false};
+ let grant=null,live=true,semantic=true,head=delta,reads=0;
+ const options={enabled:true,familyPull:true,allowMixedInitialRead:true,clock:()=>110,resolveSession:async()=>({account,claims}),
+  readMixedOrigin:async()=>({}),transactions:{control:async()=>({status:"account-state",lifecycle:live?"active":"paused",enabled:live,identityRevision:1,consentRevision:1,epoch:1}),
+  nextFamilyEntry:async()=>{reads++;return head;},receipt:async()=>null,history:async()=>null,writer:async()=>{throw Error("unexpected write");}},
+  reviewNative:async(who,body)=>semantic?{status:"source-subset-reviewed",subject:who,sourceRevision:1,sourceDigest:await sha(body),nextRaw:canonical([[second,nativeRaw]]),nextDigest:await sha(canonical([[second,nativeRaw]])),recordCount:1,uploadAuthorized:false,restoreAuthorized:false,releaseAdmission:false}:null,
+  reviewTransition:async()=>false,issueTrainingConfirmation:async binding=>{grant=binding;return token;},
+  consumeConfirmation:async(t,binding)=>{const ok=t===token&&JSON.stringify(grant)===JSON.stringify(binding);grant=null;return ok;}};
+ const service=createCustomerEdgeService(options),call=body=>service(ref,JSON.stringify(body));
+ const payload={operation:"mixed-family-pull",account,key:second,sourceRevision:2,sourceDigest,explicitTraining:true};
+ const preview=()=>call({operation:"confirm-training",payload});
+ assert.equal((await createCustomerEdgeService({...options,familyPull:false})(ref,JSON.stringify({operation:"confirm-training",payload}))).status,"review-required");
+ assert.equal(reads,0);
+ semantic=false;assert.equal((await preview()).status,"review-required");semantic=true;
+ const first=await preview();assert.equal(first.status,"family-pull-ready");assert(!Object.hasOwn(first,"entry")&&!Object.hasOwn(first,"raw"));
+ const redeem={...payload,...Object.fromEntries(["revision","digest","eventRevision","afterDigest","identityRevision","consentRevision","epoch","confirmation"].map(k=>[k,first[k]]))};
+ assert.equal((await call({...redeem,sourceRevision:3})).status,"review-required");
+ const secondGrant=await preview();const exactRedeem={...redeem,confirmation:secondGrant.confirmation};
+ const received=await call(exactRedeem);assert.equal(received.status,"family-entry-verified");assert.deepEqual(received.entry,{key:second,raw:nativeRaw});
+ assert.equal((await call(exactRedeem)).status,"review-required");
+ await preview();head={...delta,digest:"e".repeat(64)};assert.equal((await call(exactRedeem)).status,"review-required");head=delta;
+ live=false;assert.equal((await preview()).status,"review-required");live=true;
+ let httpCalls=0;const handler=createCustomerEdgeHttp({enabled:true,service:async()=>{httpCalls++;return first;},trainingConfirmationEnabled:true,mixedInitialReadEnabled:true});
+ const req=new Request("https://bfit-app.trainwithbfit.workers.dev/bfit/api/customer-service",{method:"POST",headers:{origin:"https://bfit-app.trainwithbfit.workers.dev","sec-fetch-site":"same-origin","content-type":"application/json",cookie:"__Host-bfit-customer="+token},body:JSON.stringify({operation:"confirm-training",payload})});
+ assert.equal((await handler(req)).status,409);assert.equal(httpCalls,0);
+ console.log("BFIT_MIXED_FAMILY_PULL_CONTRACT_PASS; disabled, semantic refusal, exact grant, stale head, replay and paused lifecycle; synthetic only");
+}

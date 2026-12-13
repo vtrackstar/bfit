@@ -10,7 +10,7 @@ const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]
 const uint=v=>Number.isSafeInteger(v)&&v>=0;
 const need=v=>{if(!v)throw Error("customer service held");};
 const controls=["enable-sync","pause","resume","request-deletion"];
-export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,replayWorkspace,replayWorkoutPull,replayDiaryPull,reviewMixedLink,reviewMixedDiary,reviewMixedFamily,reviewMixedWorkout,workoutRead=false,diaryRead=false,familyRead=false,readMixedOrigin,allowHeadRead=false,allowMixedInitialRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
+export function createCustomerEdgeService({enabled=false,issueTrainingConfirmation,replayWorkspace,replayWorkoutPull,replayDiaryPull,familyPull=false,reviewMixedLink,reviewMixedDiary,reviewMixedFamily,reviewMixedWorkout,workoutRead=false,diaryRead=false,familyRead=false,readMixedOrigin,allowHeadRead=false,allowMixedInitialRead=false,createPartitionExport,resolveSession,consumeConfirmation,transactions,reviewNative,reviewTransition,clock=()=>Date.now()/1000}={}){
  if(enabled!==true)return async()=>HOLD();
  need([resolveSession,consumeConfirmation,transactions?.control,transactions?.receipt,transactions?.history,transactions?.writer,reviewNative,reviewTransition,clock].every(f=>typeof f==="function"));
  async function resolve(ref){
@@ -22,7 +22,7 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
   try{
    need(digest(ref)&&typeof body==="string"&&enc.encode(body).length<=8500000);
    const envelope=strict(body),issuing=envelope?.operation==="confirm-training";
-   if(issuing)need(typeof issueTrainingConfirmation==="function"&&exact(envelope,["operation","payload"])&&["initial-link","increment","mixed-initial-link","mixed-diary-add","mixed-family-add","mixed-workout-edit","mixed-diary-pull","mixed-workout-pull","journal-append"].includes(envelope.payload?.operation));
+   if(issuing)need(typeof issueTrainingConfirmation==="function"&&exact(envelope,["operation","payload"])&&["initial-link","increment","mixed-initial-link","mixed-diary-add","mixed-family-add","mixed-workout-edit","mixed-diary-pull","mixed-workout-pull","mixed-family-pull","journal-append"].includes(envelope.payload?.operation));
    const r=issuing?envelope.payload:envelope;need(r&&typeof r==="object"&&!Array.isArray(r));
    const op=r.operation,state=await resolve(ref),c=state.claims,account=state.account;
    async function same(){need(raw(await resolve(ref))===raw(state));}
@@ -79,6 +79,53 @@ export function createCustomerEdgeService({enabled=false,issueTrainingConfirmati
     need(saved.status==="journal-committed"&&saved.version===history.length);
     await same();
     return {...saved,journalDigest:await sha(raw([scope,history]))};
+   }
+   if(op==="mixed-family-pull"){
+    // Missing-key transfer, not an edit or archive restore. Device digest
+    // binds the explicit local review; it does not attest device ownership.
+    need(familyPull===true&&allowMixedInitialRead===true&&typeof readMixedOrigin==="function"&&typeof transactions.nextFamilyEntry==="function");
+    const keys=["operation","account","key","sourceRevision","sourceDigest","explicitTraining"];
+    const meta=["revision","digest","eventRevision","afterDigest","identityRevision","consentRevision","epoch"];
+    need(exact(r,issuing?keys:[...keys,...meta,"confirmation"])&&r.explicitTraining===true&&uint(r.sourceRevision)&&r.sourceRevision>=1&&digest(r.sourceDigest));
+    canonical([[r.key,"{}"]]);
+    const control=async()=>{
+     const value=await transactions.control({claims:c,name:"control",args:[account,"inspect",null,null,null,false]});
+     need(value.status==="account-state"&&value.lifecycle==="active"&&value.enabled===true);
+     const {identityRevision,consentRevision,epoch}=value;
+     need([identityRevision,consentRevision,epoch].every(uint)&&identityRevision>=1&&epoch>=1);
+     return {identityRevision,consentRevision,epoch};
+    };
+    const fence=await control();
+    if(!issuing){need(Object.entries(fence).every(([k,v])=>v===r[k]));await confirm();}
+    const initial=await readMixedOrigin({subject:c.sub,session:c.session_id,account});
+    const delta=await transactions.nextFamilyEntry({claims:c,account,initial,key:r.key});
+    need(delta.status==="mixed-family-delivery-reviewed"&&delta.subject===c.sub&&delta.account===account&&delta.key===r.key&&
+     delta.applyAuthorized===false&&delta.releaseAdmission===false&&uint(delta.revision)&&uint(delta.eventRevision)&&delta.eventRevision>=2&&
+     delta.eventRevision<=delta.revision&&digest(delta.digest)&&digest(delta.afterDigest)&&digest(delta.sourceDigest)&&
+     typeof delta.raw==="string"&&await sha(delta.raw)===delta.afterDigest);
+    const entry={key:r.key,raw:delta.raw};
+    need(enc.encode(raw(entry)).length<=32000);
+    // Reuse sealed native source semantics on a deliberately synthetic
+    // single-row review envelope. This is not a real-device source claim;
+    // provenance remains the independently checked account event above.
+    const row=canonical([[r.key,delta.raw]]);
+    const nativeRows=[["bfit-fixture-cutover-baseline-v1",raw({version:1,sha256:await sha("[]")})],[r.key,delta.raw]].sort(([a],[b])=>a<b?-1:a>b?1:0);
+    const candidate=raw({schema:1,revision:1,quarantined:false,rows:nativeRows});
+    const reviewed=await reviewNative(c.sub,candidate);
+    need(reviewed?.status==="source-subset-reviewed"&&reviewed.subject===c.sub&&reviewed.sourceRevision===1&&
+     reviewed.sourceDigest===await sha(candidate)&&reviewed.nextRaw===row&&reviewed.nextDigest===await sha(row)&&reviewed.recordCount===1&&
+     reviewed.uploadAuthorized===false&&reviewed.restoreAuthorized===false&&reviewed.releaseAdmission===false);
+    await same();need(raw(await control())===raw(fence));
+    const version={revision:delta.revision,digest:delta.digest,eventRevision:delta.eventRevision,afterDigest:delta.afterDigest,...fence};
+    if(issuing){
+     const bound={operation:op,account,key:r.key,sourceRevision:r.sourceRevision,sourceDigest:r.sourceDigest,explicitTraining:true,...version};
+     const confirmation=await issueTrainingConfirmation({sessionRef:ref,subject:c.sub,session:c.session_id,account,operation:op,
+      requestDigest:await sha(raw(bound))},{explicit:true,ttl:60});
+     need(digest(confirmation));await same();
+     return {status:"family-pull-ready",...version,confirmation,releaseAdmission:false};
+    }
+    need(Object.entries(version).every(([k,v])=>r[k]===v));
+    return {status:"family-entry-verified",account,subject:c.sub,key:r.key,sourceRevision:r.sourceRevision,sourceDigest:r.sourceDigest,...version,entry,releaseAdmission:false};
    }
    if(op==="mixed-diary-pull"||op==="mixed-workout-pull"){
     const workout=op==="mixed-workout-pull";

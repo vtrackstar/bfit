@@ -113,7 +113,7 @@ async function readPrivateReply(response,signal,limit=2048){
 async function requestPrivateReply(fetcher,path,body){
  const signal=AbortSignal.timeout(10000);
  const response=await fetcher(path,{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:body===undefined?{"accept":"application/json"}:{"content-type":"application/json","accept":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),signal});
- return readPrivateReply(response,signal,["mixed-diary-pull","mixed-workout-pull"].includes(body?.operation)?35000:body?.operation==="journal-read"?4300000:2048);
+ return readPrivateReply(response,signal,["mixed-diary-pull","mixed-workout-pull","mixed-family-pull"].includes(body?.operation)?35000:body?.operation==="journal-read"?4300000:2048);
 }
 // Resolve the live private scope through the same-origin server, never from
 // an account ID in storage or a caller-provided identity token.
@@ -362,6 +362,35 @@ export async function receiveDeviceEntry({scope,grant,explicit,fetcher=globalThi
     response.releaseAdmission!==false||response.subject!==scope.subject||keys.some(k=>response[k]!==grant[k])||
     !same(scope,await readCustomerReceiptScope({fetcher})))return null;
  return response.entry;
+}
+
+// Missing-key pull uses a separate domain; the caller still has to
+// fence the exact local source and perform the existing native transaction.
+const familyPullKeys=new Set(["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1","bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"]);
+const familyMeta=["revision","digest","eventRevision","afterDigest","identityRevision","consentRevision","epoch"];
+const familyVersion=v=>uint(v.revision)&&uint(v.eventRevision)&&v.eventRevision>=2&&v.eventRevision<=v.revision&&hash(v.digest)&&hash(v.afterDigest)&&uint(v.identityRevision)&&Number.isSafeInteger(v.consentRevision)&&v.consentRevision>=0&&uint(v.epoch);
+export async function previewFamilyPull({scope,key,sourceRevision,sourceDigest,explicitTraining,fetcher=globalThis.fetch}={}){
+ try{
+  if(explicitTraining!==true||!familyPullKeys.has(key)||!uint(sourceRevision)||!hash(sourceDigest)||!same(scope,await readCustomerReceiptScope({fetcher})))return null;
+  const payload={operation:"mixed-family-pull",account:scope.account,key,sourceRevision,sourceDigest,explicitTraining};
+  const reply=await requestPrivateReply(fetcher,"/bfit/api/customer-service",{operation:"confirm-training",payload});
+  if(!exact(reply,["status",...familyMeta,"confirmation","releaseAdmission"])||reply.status!=="family-pull-ready"||
+     reply.releaseAdmission!==false||!familyVersion(reply)||!hash(reply.confirmation)||!same(scope,await readCustomerReceiptScope({fetcher})))return null;
+  return {...payload,...Object.fromEntries(familyMeta.map(k=>[k,reply[k]])),confirmation:reply.confirmation};
+ }catch{return null;}
+}
+export async function receiveFamilyEntry({scope,grant,explicit,fetcher=globalThis.fetch}={}){
+ try{
+  if(explicit!==true||grant?.operation!=="mixed-family-pull"||grant.account!==scope.account||!familyPullKeys.has(grant.key)||
+     !familyVersion(grant)||!same(scope,await readCustomerReceiptScope({fetcher})))return null;
+  const reply=await requestPrivateReply(fetcher,"/bfit/api/customer-service",grant);
+  const keys=["account","key","sourceRevision","sourceDigest",...familyMeta];
+  if(!exact(reply,["status","subject",...keys,"entry","releaseAdmission"])||reply.status!=="family-entry-verified"||reply.releaseAdmission!==false||
+     reply.subject!==scope.subject||keys.some(k=>reply[k]!==grant[k])||!exact(reply.entry,["key","raw"])||
+     reply.entry.key!==grant.key||typeof reply.entry.raw!=="string")return null;
+  const actual=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(reply.entry.raw))),v=>v.toString(16).padStart(2,"0")).join("");
+  return actual===grant.afterDigest&&same(scope,await readCustomerReceiptScope({fetcher}))?reply.entry:null;
+ }catch{return null;}
 }
 
 // Preserve the original food-only API.

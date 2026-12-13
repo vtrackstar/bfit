@@ -26,7 +26,7 @@ function responseOk(v){
  if(["account-state","control-applied"].includes(v?.status))return consent(v,v.status);
  return exact(v,["status","revision","digest","releaseAdmission"])&&["committed","replay-noop","receipt-verified"].includes(v.status)&&uint(v.revision)&&v.revision>=1&&digest(v.digest)&&v.releaseAdmission===false;
 }
-export function createCustomerEdgeHttp({enabled=false,service,journal=false,workoutPull=false,diaryPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,trainingConfirmationEnabled=false,headReadEnabled=false,partitionExportEnabled=false,mixedInitialReadEnabled=false}={}){
+export function createCustomerEdgeHttp({enabled=false,service,journal=false,workoutPull=false,diaryPull=false,familyPull=false,workoutRead=false,workoutWrite=false,familyRead=false,familyWrite=false,diaryRead=false,diaryWrite=false,trainingConfirmationEnabled=false,headReadEnabled=false,partitionExportEnabled=false,mixedInitialReadEnabled=false}={}){
  if(enabled!==true)return async()=>reply(503);
  if(typeof service!=="function")throw Error("private service required");
  return async req=>{
@@ -62,9 +62,23 @@ export function createCustomerEdgeHttp({enabled=false,service,journal=false,work
    const request=strict(body);
    const mixed=["mixed-initial-receipt","current-mixed-initial-head"].includes(request?.operation);
    if(mixed&&(mixedInitialReadEnabled!==true||!exact(request,["operation","account","request","sourceDigest","nextDigest"])||!uid(request.account)||!uid(request.request)||!digest(request.sourceDigest)||!digest(request.nextDigest)))return reply(409);
-   const result=await service(await sha(token),body);
    const pull=request?.operation==="confirm-training";
    const target=pull?request.payload?.operation:request?.operation;
+   if(target==="mixed-family-pull"&&(familyPull!==true||trainingConfirmationEnabled!==true||mixedInitialReadEnabled!==true))return reply(409);
+   const result=await service(await sha(token),body);
+   if(target==="mixed-family-pull"){
+    const meta=["revision","digest","eventRevision","afterDigest","identityRevision","consentRevision","epoch"];
+    if(!exact(result,["status",...meta,"releaseAdmission",...pull?["confirmation"]:["subject","account","key","sourceRevision","sourceDigest","entry"]])||
+       result.releaseAdmission!==false||!digest(result.digest)||!digest(result.afterDigest)||
+       ![result.revision,result.eventRevision,result.identityRevision,result.consentRevision,result.epoch].every(uint)||
+       result.eventRevision<2||result.eventRevision>result.revision||result.identityRevision<1||result.epoch<1||
+       (pull?result.status!=="family-pull-ready"||!digest(result.confirmation):
+        result.status!=="family-entry-verified"||!uid(result.subject)||result.subject===result.account||!uid(result.account)||
+        ["account","key","sourceRevision","sourceDigest",...meta].some(k=>result[k]!==request[k])||
+        !exact(result.entry,["key","raw"])||result.entry.key!==request.key||typeof result.entry.raw!=="string"||
+        new TextEncoder().encode(JSON.stringify(result.entry)).length>32000||await sha(result.entry.raw)!==result.afterDigest))return reply(409);
+    return reply(200,result);
+   }
    if(target==="mixed-workout-pull"||target==="mixed-diary-pull"){
     const strength=target==="mixed-workout-pull";
     const meta=["revision","digest","afterDigest","identityRevision","consentRevision","epoch"];
