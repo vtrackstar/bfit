@@ -9,7 +9,7 @@ const manifest=JSON.parse(fs.readFileSync(path.join(site,'assets/bfit-design-man
 const inv=JSON.parse(fs.readFileSync(path.join(root,'app/package-inventory.json')));
 const app=new Map(inv.entries.map(e=>[e.path,fs.readFileSync(path.join(root,e.path))]));
 const mime=p=>p.endsWith('.html')?'text/html':/\.m?js$/.test(p)?'text/javascript':p.endsWith('.css')?'text/css':/\.(json|webmanifest)$/.test(p)?'application/json':p.endsWith('.svg')?'image/svg+xml':p.endsWith('.png')?'image/png':/\.jpe?g$/.test(p)?'image/jpeg':p.endsWith('.webp')?'image/webp':'application/octet-stream';
-const base='https://bfit-app.trainwithbfit.workers.dev/bfit/app/',review='https://bfit-review.invalid/';
+const base='https://bfit-connected-qa.netlify.app/bfit/app/',review='https://bfit-review.invalid/';
 const surfaces=[...Object.entries(manifest).map(([file,[resource,surface]])=>({name:file,file,resource,surface})),{name:'services',file:'services/index.html',surface:'dark'},{name:'storefront fixture',file:'build/index.html',surface:'dark'},{name:'storefront programs',file:'build/index.html#programs',surface:'dark'},{name:'storefront coaching',file:'build/index.html#coaching',surface:'dark'},...['home','personal','today','train','learn','progress','more'].map(tab=>({name:'app '+tab,files:app,tab}))];
 const rgb=hex=>'rgb('+hex.match(/.{2}/g).map(x=>parseInt(x,16)).join(', ')+')';
 const roles={dark:{bg:rgb('101820'),heading:rgb('b8ddf2'),action:rgb('a7e3aa')},light:{bg:rgb('f5f7f6'),heading:rgb('234c64'),action:rgb('184a35')}};
