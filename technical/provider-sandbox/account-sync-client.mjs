@@ -5,7 +5,7 @@
 const SUPABASE_URL = "https://plymigufepnnlzgybpuh.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_Yxmfhv1caCkF68bmulXYEA_jkvaxCuA";
 const SYNC_PATH = "/bfit/api/account-sync";
-const PENDING_KEY = "bfit.account.pkce.pending.v1";
+const PENDING_PREFIX = "bfit.account.pkce.pending.v1:";
 const MAX_BYTES = 8 * 1024 * 1024;
 const encoder = new TextEncoder();
 
@@ -130,7 +130,7 @@ export function createBfitAccountSyncClient({
         const challenge = await sha256(verifier);
         const redirect = new URL(callback.href);
         redirect.searchParams.set("bfit_state", state);
-        storage.setItem(PENDING_KEY, JSON.stringify({
+        storage.setItem(PENDING_PREFIX + state, JSON.stringify({
           verifier, state, callback: callback.href, createdAt: Date.now()
         }));
         const url = new URL(SUPABASE_URL + "/auth/v1/otp");
@@ -145,13 +145,13 @@ export function createBfitAccountSyncClient({
           cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer"
         });
         if (!response.ok) {
-          storage.removeItem(PENDING_KEY);
+          storage.removeItem(PENDING_PREFIX + state);
           return { status: "could-not-send" };
         }
         if (response.body) await response.body.cancel();
         return { status: "check-email" };
       } catch {
-        try { storage.removeItem(PENDING_KEY); } catch {}
+        try { if (state) storage.removeItem(PENDING_PREFIX + state); } catch {}
         return { status: "could-not-send" };
       } finally { busy = false; }
     },
@@ -163,10 +163,10 @@ export function createBfitAccountSyncClient({
         const current = new URL(location.href);
         const code = current.searchParams.get("code");
         const state = current.searchParams.get("bfit_state");
-        if (!code || !state || current.origin !== callback.origin || current.pathname !== callback.pathname) {
+        if (!code || !/^[A-Za-z0-9_-]{32}$/.test(state ?? "") || code.length > 512 || current.origin !== callback.origin || current.pathname !== callback.pathname) {
           return { status: "no-callback" };
         }
-        const pendingRaw = storage.getItem(PENDING_KEY);
+        const pendingRaw = storage.getItem(PENDING_PREFIX + state);
         if (!pendingRaw) return { status: "callback-expired" };
         const pending = JSON.parse(pendingRaw);
         if (pending.callback !== callback.href || pending.state !== state ||
@@ -197,7 +197,7 @@ export function createBfitAccountSyncClient({
         user = data.user;
         return { status: "signed-in", user: { id: user.id, email: user.email ?? null } };
       } catch {
-        try { storage.removeItem(PENDING_KEY); } catch {}
+        try { for (let i = storage.length - 1; i >= 0; i--) { const key = storage.key(i); if (key?.startsWith(PENDING_PREFIX)) storage.removeItem(key); } } catch {}
         clearSession();
         return { status: "sign-in-failed" };
       } finally { busy = false; }
