@@ -5,6 +5,8 @@ Reuse the existing release fetcher for strict TLS/URL/transport checks.
 The seam report is discovery, not a claim of executable workout admission.
 """
 import concurrent.futures
+import subprocess
+import sys
 import json
 import pathlib
 import re
@@ -77,6 +79,9 @@ def run():
         root = pathlib.Path(d)
         raw = get(INVENTORY)
         rows = inventory(raw)
+        manifest = root/INVENTORY
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_bytes(raw)
         def capture(e):
             p = e["path"]
             b = get(p)
@@ -99,6 +104,10 @@ def run():
         print("BFIT_PERSONAL_INTEGRATION_BASELINE_PASS", SEAL, COHORT, len(rows)+1)
         print(json.dumps(discover(root), indent=2, ensure_ascii=True))
         print("BFIT_PERSONAL_INTEGRATION_DISCOVERY_PASS read-only; no runtime changes")
+        if sys.argv[1:] == ["--shared-transaction"]:
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-personal-shared-transaction.mjs")), str(root)], check=True)
+        else:
+            assert not sys.argv[1:]
 
 if __name__ == "__main__":
     run()
