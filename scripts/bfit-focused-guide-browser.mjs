@@ -92,6 +92,30 @@ try{
   assert.equal((await state(p,gl)).records['1A'].moves.thrust.reps[0],'8');
   await p.reload();assert(await start.isDisabled());await snap('safety-hold');
  });
+ await run('build-your-mobility',width,async(p,snap)=>{
+  const key='bfit-mobility-draft-v1',main=p.locator('#main'),all=p.locator('#cards > article'),visible=p.locator('#cards > article:visible');
+  await p.locator('#build-routine-link').click();
+  await p.getByRole('button',{name:'See my workout',exact:true}).click();
+  assert.equal(await main.getAttribute('data-focus-view'),'exercise');
+  assert.equal(await visible.count(),1);assert(await all.count()>1);
+  const original=await raw(p,key),first=await visible.locator('h3').innerText();
+  await p.evaluate(()=>window.scrollTo(0,0));
+  assert(await visible.locator('h3').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'first movement heading must be visible');
+  await snap('first-movement');
+  await p.locator('#focus-next').click();assert.notEqual(await visible.locator('h3').innerText(),first);assert.equal(await raw(p,key),original);
+  await p.locator('#focus-prev').click();assert.equal(await visible.locator('h3').innerText(),first);
+  await visible.getByLabel('How did this movement feel?').selectOption('comfortable');
+  await visible.locator('input[type=checkbox]').first().check();
+  await visible.getByRole('button',{name:'Save how this felt'}).click();
+  await visible.getByText('Practice recorded today.',{exact:false}).waitFor();
+  assert(await p.locator('#status').isVisible());assert.equal((await state(p,key)).plan[0].history.length,1);
+  await p.locator('#focus-all').click();assert.equal(await main.getAttribute('data-focus-view'),null);assert.equal(await visible.count(),await all.count());
+  await p.reload();await p.locator('#saved-routine-link').click();assert.equal(await visible.count(),1);assert.equal(await visible.locator('h3').innerText(),first);
+  await visible.getByRole('button',{name:'Report pain or unusual instability'}).click();
+  assert.equal(await main.getAttribute('data-focus-view'),null);await p.getByRole('heading',{name:'Workout stopped for pain or uncertainty'}).waitFor();assert.ok((await state(p,key)).safetyHold);
+  await p.reload();await p.locator('#saved-routine-link').click();assert.equal(await main.getAttribute('data-focus-view'),null);assert.ok((await state(p,key)).plan[0].history.some(h=>h.interrupted));
+  await snap('safety-hold');
+ });
  }
 }finally{if(browser)await browser.close();server.kill();writeFileSync(out+'/report.json',JSON.stringify(results,null,2));console.log('BFIT_FOCUSED_GUIDE_DONE '+JSON.stringify({checks:results.length,passed:results.filter(r=>r.status==='pass').length,failed:results.filter(r=>r.status!=='pass').map(r=>({guide:r.guide,width:r.width,error:r.error}))}));}
-if(results.length!==8||results.some(r=>r.status!=='pass'))process.exitCode=1;
+if(results.length!==12||results.some(r=>r.status!=='pass'))process.exitCode=1;
