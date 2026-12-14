@@ -1,0 +1,51 @@
+name: Athlete-first private reading edition qualification
+on:
+  push:
+    branches: [design/app-shell-integration-2026-12-14]
+    paths:
+      - technical/combined-qualification/athlete-first-book-resources.mjs
+      - technical/combined-qualification/check-athlete-first-books.mjs
+      - .github/workflows/bfit-athlete-first-books.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: athlete-first-books-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  private-books:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Retrieve exact qualified source-bound book artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16778441381" --jq '.workflow_run.id')" = 49332730374
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16778441381" --jq '.expired')" = false
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16778441381/zip" > "$RUNNER_TEMP/bfit-reading-editions.zip"
+          mkdir -p "$RUNNER_TEMP/bfit-reading-editions"
+          unzip -q "$RUNNER_TEMP/bfit-reading-editions.zip" 'site-preview/downloads/books/catalog.json' 'site-preview/downloads/books/mobility-b3d90f67ebf928e1.pdf' 'site-preview/downloads/books/run-strong-2077d851867f3bbe.pdf' -d "$RUNNER_TEMP/bfit-reading-editions"
+      - name: Install pinned app tools
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify actual app reading edition downloads and original admission
+        run: |
+          BFIT_BOOK_OVERLAY="$RUNNER_TEMP/bfit-reading-editions" python3 technical/combined-qualification/capture-personal-integration-baseline.py --athlete-first-books
+      - name: Retain private screenshots and exact byte checks
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: athlete-first-books-evidence
+          path: artifacts/athlete-first-books/
+          if-no-files-found: warn
