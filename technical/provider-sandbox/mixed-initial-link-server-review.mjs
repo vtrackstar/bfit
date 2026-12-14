@@ -100,9 +100,10 @@ export function createMixedInitialLinkServerReviewer({
         rows: source.rows.filter(([key]) => key !== sourceFoodKey)
       };
       const nativeReview = await reviewNativeSource({subject, snapshot:nativeSnapshot});
-      if (!exact(nativeReview, ["status","nextRaw","nextDigest","recordCount","retainedLocal",
+      if (!exact(nativeReview, ["status","subject","sourceRevision","sourceDigest","nextRaw","nextDigest","recordCount","retainedLocal",
           "uploadAuthorized","restoreAuthorized","releaseAdmission"]) ||
-          nativeReview.status !== "source-subset-reviewed" ||
+          nativeReview.status !== "source-subset-reviewed" || nativeReview.subject !== subject ||
+          nativeReview.sourceRevision !== source.revision || !digestShape(nativeReview.sourceDigest) ||
           nativeReview.uploadAuthorized !== false || nativeReview.restoreAuthorized !== false ||
           nativeReview.releaseAdmission !== false || !digestShape(nativeReview.nextDigest) ||
           typeof nativeReview.nextRaw !== "string" ||
