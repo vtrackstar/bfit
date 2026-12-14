@@ -32,6 +32,7 @@ try{
  const panel=p.getByRole('region',{name:'Focused workout'}),reps=p.locator('#logForm input[id^=rep]');
  const n=await reps.count();assert(n>=2);
  assert(await panel.getByRole('status').evaluate(n=>n===document.activeElement),'Start must focus the workout prompt, not open the phone keyboard');
+ assert.equal(await p.locator('main > nav[aria-label="Guide sections"]').isVisible(),false);
  assert.equal(await reps.filter({visible:true}).count(),1);
  assert(await p.locator('input[name=logPainChoice][value=no]').isVisible());assert.equal(await p.locator('input[name=effortChoice]:visible').count(),0);assert.equal(await p.getByRole('button',{name:'Save session',exact:true}).isVisible(),false);assert(await p.getByRole('button',{name:'Start 2-minute rest',exact:true}).isVisible());
  const original=(await read()).history;
@@ -41,7 +42,7 @@ try{
   await input.fill('2');await p.getByRole('button',{name:i===n-1?'Review session':'Next set',exact:true}).click();
   assert(await panel.getByRole('status').evaluate(n=>n===document.activeElement),'Next and review must restore focus to the updated prompt');
  }
- assert.match(await panel.innerText(),/Review your entries/);assert.equal(await reps.filter({visible:true}).count(),n);
+ assert.match(await panel.innerText(),/Review your entries/);assert.equal(await reps.filter({visible:true}).count(),n);assert(await p.locator('main > nav[aria-label="Guide sections"]').isVisible());
  assert.deepEqual((await read()).history,original);
  await p.getByRole('button',{name:'Back to last set'}).click();assert.equal(await p.locator('#rep'+(n-1)).inputValue(),'2');
  await p.getByRole('button',{name:'Review session'}).click();await p.getByRole('button',{name:'Show full workout'}).click();
@@ -158,15 +159,15 @@ try{
  await pistol.getByRole('button',{name:"Start today's workout",exact:true}).click();await pistol.getByRole('region',{name:'Focused workout'}).waitFor();
  const pistolRead=()=>pistol.evaluate(()=>{const J=globalThis.BFitPistolJournal;return J.decode(localStorage.getItem(J.KEY),'2026-12-14');});
  const pb=await pistolRead();assert(pb.ok&&pb.state.activeSession&&pb.state.activeSession.records.length===0);
- assert.equal(await pistol.getByRole('button',{name:'Record set',exact:true}).count(),1);assert(await pistol.getByRole('button',{name:'Stop and record safety concern'}).isVisible());
- await pistol.getByRole('button',{name:'Show workout overview'}).click();assert((await pistol.getByRole('button',{name:'Record set',exact:true}).count())>1);assert.deepEqual(await pistolRead(),pb);
+ assert.equal(await pistol.getByRole('button',{name:'Record set',exact:true}).count(),1);assert(await pistol.getByRole('button',{name:'Stop and record safety concern'}).isVisible());assert.equal(await pistol.locator('main > div.card > nav').isVisible(),false);assert(await pistol.locator('#screen-title').isVisible());
+ await pistol.getByRole('button',{name:'Show workout overview'}).click();assert((await pistol.getByRole('button',{name:'Record set',exact:true}).count())>1);assert.deepEqual(await pistolRead(),pb);assert(await pistol.locator('main > div.card > nav').isVisible());
  await pistol.getByRole('button',{name:'Focus current set'}).click();
  const row=pb.state.activeSession.sets[0],pc=pistol.getByRole('button',{name:'Record set',exact:true}).locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' card ')][1]");
  await pc.getByLabel('Actual '+row.unit+' attempted',{exact:true}).fill(String(row.target));await pc.getByLabel('Actual controlled '+row.unit,{exact:true}).fill(String(row.target));await pc.getByLabel('How did the movement feel?',{exact:true}).selectOption('controlled');await pc.getByLabel('Hand help',{exact:true}).selectOption('two-hands');await pc.getByLabel('Repeatable depth marker or comfortable range',{exact:true}).fill('fictional range');await pc.getByLabel('Free leg',{exact:true}).selectOption('near-straight');
  for(const [label,value] of [['Stable seat height (cm)','40'],['Wedge height (cm)','2'],['Weight (kg)','2']])if(await pc.getByLabel(label,{exact:true}).count())await pc.getByLabel(label,{exact:true}).fill(value);
  await pc.getByLabel('No pain or uncertainty during this set.',{exact:true}).check();await pc.getByRole('button',{name:'Record set',exact:true}).click();
  await pistol.getByText(/1 of .* prescribed rows recorded/).waitFor();await pistol.getByRole('region',{name:'Focused workout'}).waitFor();assert.equal((await pistolRead()).state.activeSession.records.length,1);
- await pistol.getByLabel('Symptoms',{exact:true}).selectOption('unsure');await pistol.getByRole('button',{name:'Stop and record safety concern'}).click();await pistol.getByText(/This session is stopped/).waitFor();assert.equal(await pistol.getByRole('region',{name:'Focused workout'}).count(),0);assert.equal(await pistol.getByRole('button',{name:'Record set',exact:true}).count(),0);
+ await pistol.getByLabel('Symptoms',{exact:true}).selectOption('unsure');await pistol.getByRole('button',{name:'Stop and record safety concern'}).click();await pistol.getByText(/This session is stopped/).waitFor();assert.equal(await pistol.getByRole('region',{name:'Focused workout'}).count(),0);assert.equal(await pistol.getByRole('button',{name:'Record set',exact:true}).count(),0);assert(await pistol.locator('main > div.card > nav').isVisible());
  console.log('PASS Pistol native record acknowledgement advances focus and safety stop removes active set controls');await pistolCtx.close();
  const condCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
  await condCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const cond=await condCtx.newPage();

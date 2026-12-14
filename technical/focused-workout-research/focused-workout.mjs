@@ -4,11 +4,13 @@ function button(parent,label,fn){const b=document.createElement('button');b.type
 function elem(parent,tag,label){const e=document.createElement(tag);e.textContent=label;parent.append(e);return e;}
 // Focus the current workout prompt rather than a numeric field: entering a workout should not summon a phone keyboard.
 function focusPrompt(status,panel){status.focus({preventScroll:true});panel.scrollIntoView({block:'start'});}
-export function mountFocusedWorkout({form,steps,reviewNodes=[],title='Workout',cue='',guard=()=>true,startIndex=0}){
+export function mountFocusedWorkout({form,steps,reviewNodes=[],overviewNodes=[],title='Workout',cue='',guard=()=>true,startIndex=0}){
  if(!(form instanceof HTMLFormElement)||!form.isConnected||!Array.isArray(steps)||!steps.length||steps.length>100||form.querySelector('[data-bfit-focused]'))return null;
  if(!Number.isInteger(startIndex)||startIndex<0||startIndex>=steps.length)return null;
  const nodes=steps.map(s=>s.container);
  if(new Set(nodes).size!==nodes.length||steps.some(s=>!form.contains(s.container)||!s.container.contains(s.input)||typeof s.title!=='string'||typeof s.target!=='string'||!(s.input instanceof HTMLInputElement)||s.input.type!=='number'||s.input.disabled)||reviewNodes.some(n=>!form.contains(n)||nodes.some(x=>n.contains(x)||x.contains(n))))return null;
+ // External overview nodes must be known and never contain the form or a safety/status control.
+ if(overviewNodes.some(n=>!n?.isConnected||n.contains(form)||form.contains(n)||n.matches('[role=alert],[role=status],[data-stop-warning]')||n.querySelector('[role=alert],[role=status],[data-stop-warning],#painHint,#painNotice,[name=pain],#logPain')))return null;
  // The adapter must explicitly name only ordinary review controls. Never hide safety controls.
  if(reviewNodes.some(n=>n.matches('#logPain,#painNotice,[role=alert]')||n.querySelector('#logPain,#painNotice,[role=alert],[name=pain]')))return null;
  const panel=document.createElement('section');panel.dataset.bfitFocused='true';panel.setAttribute('aria-label','Focused workout');panel.className='bfit-focused-panel';form.prepend(panel);
@@ -18,13 +20,14 @@ export function mountFocusedWorkout({form,steps,reviewNodes=[],title='Workout',c
  const actions=elem(panel,'div','');actions.className='bfit-focused-actions';
  let current=-1;
  const touched=new Set();const hide=(n,on)=>{n.classList.toggle(marked,on);touched.add(n);};
- function clear(){for(const n of touched)n.classList.remove(marked);}
+ function clear(){for(const n of touched)n.classList.remove(marked);panel.removeAttribute('data-bfit-active-view');}
  function paint(focus=false){
   clear();actions.replaceChildren();target.hidden=false;reminder.hidden=false;
   if(!guard())current=-1;
   if(current<0){const ready=guard();status.textContent=ready?'Ready when you are. Review your workout below.':'Review the original safety or workout status below.';target.hidden=true;reminder.hidden=true;const start=button(actions,'Start focused workout',()=>{if(guard()){current=startIndex;paint(true);}});start.className='primary';start.disabled=!ready;if(focus)focusPrompt(status,panel);return;}
   if(current===steps.length){status.textContent='Review your entries, answer the remaining questions and use the original Save session button.';target.hidden=true;reminder.hidden=true;button(actions,'Back to last set',()=>{current--;paint(true);});button(actions,'Show full workout',()=>{current=-1;paint(true);});if(focus)focusPrompt(status,panel);return;}
   const step=steps[current];status.textContent='Set '+(current+1)+' of '+steps.length+' · '+step.title;target.textContent=step.target;
+  panel.dataset.bfitActiveView='true';for(const n of overviewNodes)hide(n,true);
   for(const [i,n] of nodes.entries())hide(n,i!==current);
   for(const n of reviewNodes)hide(n,true);
   if(current>startIndex)button(actions,'Previous set',()=>{current--;paint(true);});
@@ -41,9 +44,11 @@ export function mountFocusedWorkout({form,steps,reviewNodes=[],title='Workout',c
  const preventEnter=e=>{if(e.key==='Enter'&&e.target instanceof HTMLInputElement&&e.target.type==='number'&&current>=0&&current<steps.length)e.preventDefault();};
  // Observe existing native answers after their handlers; never clear or write a safety hold.
  const onNativeInput=()=>{if(form.isConnected&&!guard())paint();else if(form.isConnected&&current<0&&actions.querySelector('button')?.disabled)paint();};
+ // Restore external navigation if the native renderer removes the form, including pain stops or route changes.
+ const observer=new MutationObserver(()=>{if(!form.isConnected){clear();observer.disconnect();}});observer.observe(form.ownerDocument.body,{childList:true,subtree:true});
  form.addEventListener('input',onNativeInput);form.addEventListener('change',onNativeInput);
  form.addEventListener('submit',preventPrematureSubmit,true);form.addEventListener('keydown',preventEnter,true);
- return {dispose(){clear();form.removeEventListener('input',onNativeInput);form.removeEventListener('change',onNativeInput);form.removeEventListener('submit',preventPrematureSubmit,true);form.removeEventListener('keydown',preventEnter,true);panel.remove();},state:()=>current};
+ return {dispose(){observer.disconnect();clear();form.removeEventListener('input',onNativeInput);form.removeEventListener('change',onNativeInput);form.removeEventListener('submit',preventPrematureSubmit,true);form.removeEventListener('keydown',preventEnter,true);panel.remove();},state:()=>current};
 }
 // Narrow source-specific adapter. Declines milestones with separate floor-work fields.
 export function attachPushupWorkout(doc=document){
@@ -59,7 +64,8 @@ export function attachPushupWorkout(doc=document){
  }
  const save=[...form.querySelectorAll('button')].find(b=>b.textContent.trim()==='Save session');if(save)reviewNodes.push(save);
  // Existing lowering, substitution, pain and timer UI stay visible in this initial slice.
- return mountFocusedWorkout({form,steps,reviewNodes,title:'Focused push-up workout',cue:'Chest and hips move together. Keep breathing.',guard:()=>form.isConnected&&!['yes','unsure'].includes(form.querySelector('#logPain')?.value)});
+ const nav=doc.querySelector('main > nav[aria-label="Guide sections"]');const overviewNodes=nav&&[...nav.querySelectorAll('button[data-page]')].map(n=>n.dataset.page).join('|')==='start|setup|workout|progress'?[nav]:[];
+ return mountFocusedWorkout({form,steps,reviewNodes,overviewNodes,title:'Focused push-up workout',cue:'Chest and hips move together. Keep breathing.',guard:()=>form.isConnected&&!['yes','unsure'].includes(form.querySelector('#logPain')?.value)});
 }
 
 export function attachPullupWorkout(doc=document){
@@ -75,7 +81,8 @@ export function attachPullupWorkout(doc=document){
  const reviewNodes=[...form.querySelectorAll('fieldset')].filter(n=>n.querySelector('input[name=effort],input[name=recovery],input[name=changed],input[name=bridge]'));
  for(const id of ['note','changeNote']){const input=form.querySelector('#'+id),label=form.querySelector('label[for="'+id+'"]');if(input&&label)reviewNodes.push(input,label);}
  const save=[...form.querySelectorAll('button')].find(b=>b.textContent.trim()==='Save session');if(save)reviewNodes.push(save);
- return mountFocusedWorkout({form,steps,reviewNodes,title:'Focused pull-up workout',cue:'Keep each repetition controlled. Rest longer if needed.',startIndex:credited||remaining?1:0,guard:()=>form.isConnected&&!form.querySelector('input[name=pain][value=yes]:checked,input[name=pain][value=unsure]:checked')});
+ const nav=doc.querySelector('main > nav#nav[aria-label="Guide pages"]');const overviewNodes=nav&&nav.querySelector('a[href="#workout"]')?[nav]:[];
+ return mountFocusedWorkout({form,steps,reviewNodes,overviewNodes,title:'Focused pull-up workout',cue:'Keep each repetition controlled. Rest longer if needed.',startIndex:credited||remaining?1:0,guard:()=>form.isConnected&&!form.querySelector('input[name=pain][value=yes]:checked,input[name=pain][value=unsure]:checked')});
 }
 
 // Timed mode reorders only native presentation; never owns the clock or its lifecycle.
@@ -208,12 +215,16 @@ export function attachPistolWorkout(doc=document){
  const cards=[...host.children].filter(n=>n.matches('.card')&&[...n.children].some(b=>b.matches('button')&&b.textContent.trim()==='Record set'));
  if(!cards.length||!cards.every(n=>n.querySelector('h3')&&n.querySelector('input[type=number]')))return null;
  const panel=doc.createElement('section');panel.dataset.bfitPistolFocus='true';panel.className='bfit-focused-panel';panel.setAttribute('aria-label','Focused workout');cards[0].before(panel);
- const title=elem(panel,'h2','Current set'),note=elem(panel,'p',''),actions=elem(panel,'div','');actions.className='bfit-focused-actions';
+ const title=elem(panel,'h2','Current set'),note=elem(panel,'p',''),actions=elem(panel,'div','');actions.className='bfit-focused-actions';note.tabIndex=-1;note.setAttribute('role','status');
+ const intro=doc.querySelector('main > div.card:first-child'),copy=intro?.querySelector(':scope > p:not(.label)'),journey=intro?.querySelector(':scope > .actions[aria-label="Choose your experience"]'),shortcuts=intro?.querySelector(':scope > nav[aria-label="Training shortcuts"]'),contents=doc.querySelector('main > details');
+ const reviewed=intro?.querySelector('h1')?.textContent==='Your First Pistol Squat'&&copy?.textContent.startsWith('Learn how to lower and stand on one leg')&&journey?.querySelector('#journey-assess-build')&&shortcuts?.querySelector('#journey-workout')&&contents?.querySelector('summary')?.textContent==='Contents';
+ const overviewNodes=reviewed?[copy,journey,shortcuts,contents]:[];
  let active=true;
- function paint(){actions.replaceChildren();for(const [i,n] of cards.entries())n.classList.toggle(marked,active&&i>0);
+ function paint(){actions.replaceChildren();panel.toggleAttribute('data-bfit-active-view',active);for(const n of overviewNodes)n.classList.toggle(marked,active);for(const [i,n] of cards.entries())n.classList.toggle(marked,active&&i>0);
  title.textContent=active?'Current set':'Workout overview';note.textContent=active?cards[0].querySelector('h3').textContent+' · '+cards.length+' unrecorded sets remaining':'Review the remaining sets. Nothing is recorded by changing this view.';
- button(actions,active?'Show workout overview':'Focus current set',()=>{active=!active;paint();});}
- paint();return {dispose(){for(const n of cards)n.classList.remove(marked);panel.remove();},state:()=>active};
+ button(actions,active?'Show workout overview':'Focus current set',()=>{active=!active;paint();focusPrompt(note,panel);});}
+ const clear=()=>{for(const n of [...cards,...overviewNodes])n.classList.remove(marked);};
+ paint();return {dispose(){clear();panel.remove();},state:()=>active};
 }
 // Native conditioning timer owns the phase, clock, interruptions, and record.
 // In ready/active timer state, group only the reviewed dose explanation, keep setup/safety and every native control visible.
