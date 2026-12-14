@@ -28,6 +28,7 @@ const html=readFileSync(new URL('./station-demo.html',import.meta.url));
 const script=readFileSync(new URL('./station-demo-client.mjs',import.meta.url));
 const syncScript=readFileSync(new URL('./practice-sync-client.mjs',import.meta.url));
 const id=x=>typeof x==='string'&&/^fixture-ui-[a-z0-9-]{1,48}$/.test(x);
+const fixtureId=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const rev=x=>Number.isSafeInteger(x)&&x>=0;
 const deny=()=>{throw Error('held')};
@@ -184,7 +185,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(route==='/api/coach-performance')return respond(res,200,store.coachPerformance(tenant,head.actor,x));
    if(route==='/api/capture-decision')return respond(res,200,store.decideCaptureCase(tenant,session,head.actor,x));
    if(route==='/api/group-phase'&&teamMode&&!active&&groupCoach){
-    if(!exact(x,['id','base','group','block','action'])||!id(x.id)||!x.id.startsWith('fixture-ui-')||!rev(x.base)||!id(x.group)||!id(x.block)||!['start','finish'].includes(x.action))deny();
+    if(!exact(x,['id','base','group','block','action'])||!id(x.id)||!x.id.startsWith('fixture-ui-')||!rev(x.base)||!fixtureId(x.group)||!fixtureId(x.block)||!['start','finish'].includes(x.action))deny();
     const receipt=store.submitPhase(tenant,session,groupCoach.actor,x);
     return respond(res,200,{receipt:{retry:receipt.retry},view:store.teamGroupOverview(tenant,session,groupCoach.actor)});
    }
