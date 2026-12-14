@@ -124,9 +124,10 @@ export function createBfitAccountSyncClient({
         return { status: "invalid-email" };
       }
       busy = true;
+      let state = null;
       try {
         const verifier = randomToken(32);
-        const state = randomToken(24);
+        state = randomToken(24);
         const challenge = await sha256(verifier);
         const redirect = new URL(callback.href);
         redirect.searchParams.set("bfit_state", state);
