@@ -4,6 +4,7 @@ on:
     branches: [prep/role-aware-personal-app-2026-12-13]
     paths:
       - 'technical/focused-workout-research/check-remaining-packaged-families.mjs'
+      - 'technical/focused-workout-research/build-personal-timed-confirmation.py'
       - '.github/workflows/bfit-native-entry-remaining-review.yml'
 permissions:
   contents: read
@@ -36,9 +37,20 @@ jobs:
               assert [{'path':k,'bytes':len(z.read(k)),'sha256':sha(z.read(k))} for k in sorted(n)]==m['projectFiles']
               z.extractall('/tmp/bfit-current')
           PY
+      - name: Derive exact native timer presentation successor
+        run: |
+          python3 technical/focused-workout-research/build-personal-timed-confirmation.py /tmp/bfit-sealed /tmp/bfit-timed
+          node --check /tmp/bfit-timed/project/assets/bfit/app/shared/focused-workout.mjs
       - name: Test native strength and timed entry in fresh browser contexts
         run: |
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npx --no-install playwright install --with-deps chromium
-          node technical/focused-workout-research/check-remaining-packaged-families.mjs /tmp/bfit-current
+          node technical/focused-workout-research/check-remaining-packaged-families.mjs /tmp/bfit-timed/project
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-personal-timed-entry-review
+          path: |
+            /tmp/bfit-timed/PRIVATE-ONLY-netlify-project.zip
+            /tmp/bfit-timed/manifest.json
+          retention-days: 7
