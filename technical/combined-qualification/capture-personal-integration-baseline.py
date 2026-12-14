@@ -110,6 +110,8 @@ def run():
             subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-shell.mjs")), str(root)], check=True)
         elif sys.argv[1:] == ["--athlete-first-books"]:
             subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-books.mjs")), str(root)], check=True)
+        elif sys.argv[1:] == ["--athlete-first-native-families"]:
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-native-families.mjs")), str(root)], check=True)
         else:
             assert not sys.argv[1:]
 
