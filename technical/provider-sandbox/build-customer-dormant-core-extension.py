@@ -13,7 +13,7 @@ PINS={
     "customer-mixed-family-addition-candidate.sql": "d295c21b26ff0da4e70c34fc3e11401e4b645d24",
     "customer-mixed-recurring-history-candidate.sql": "305c116fad2eed3c894a70291bff470b43415aa9",
     "customer-mixed-diary-receipt-candidate.sql": "92a095ad910705a5d9b62af25a3c65593916c08e",
-    "customer-advanced-journal-candidate.sql": "867a096425d97823d9e9e1da6be0ee2b20d7e1b4"
+    "customer-advanced-journal-candidate.sql": "9cf7f04ebfdb68e8fcb18c74b00131e954c4fe27"
 }
 GRANTS={
  "bfit_customer_native_write_gateway":(
@@ -49,7 +49,7 @@ $pre$;
 # Exact scoped consent policy used by existing qualified export context.
 CONSENT="""GRANT SELECT(revision) ON bfit_account.identity TO bfit_customer_history_reader;
 GRANT SELECT(account_id,epoch) ON bfit_training_candidate.consent TO bfit_customer_history_reader;
-CREATE POLICY export_context_consent_read ON bfit_training_candidate.consent FOR SELECT TO bfit_customer_history_reader USING (account_id=nullif(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=consent.account_id AND i.auth_subject=nullif(current_setting('bfit.training_subject',true),'')::uuid AND i.lifecycle IN ('active','paused')));
+CREATE POLICY export_context_consent_read ON bfit_training_candidate.consent FOR SELECT TO bfit_customer_history_reader USING (account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid) AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=consent.account_id AND i.auth_subject=(SELECT nullif(current_setting('bfit.training_subject',true),'')::uuid) AND i.lifecycle IN ('active','paused')));
 """
 def build():
     parts=[PRE,CONSENT]
