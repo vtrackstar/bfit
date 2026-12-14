@@ -239,14 +239,19 @@ export function attachConditioningWorkout(doc=document){
  // The native ticket already exists. Collapse reviewed discovery and redundant resume copy only.
  const hero=doc.querySelector('main > .hero.companion-hero'),intro=hero?.querySelector('div > p:not(.eyebrow)'),heroActions=hero?.querySelector('div > .actions'),next=doc.querySelector('#next-action'),nextTitle=next?.querySelector('#next-title'),nextLink=next?.querySelector('#next-link'),nextCopy=next?.querySelector('#next-copy');
  const reviewed=hero?.querySelector('h1')?.textContent==='Your First Conditioning Workout'&&intro?.textContent.startsWith('Choose an activity you already know')&&heroActions?.querySelector('#hero-next')&&nextTitle&&nextLink&&nextCopy;
+ // The original setup is disabled by the native active-ticket renderer. Hide it
+ // only when that exact condition is true; keep calendar and plan/storage status.
+ const plan=doc.querySelector('section#plan'),setup=plan?.querySelector('form#setup'),planIntro=plan?.querySelector(':scope > p:not(.eyebrow)');
+ const reviewedSetup=setup?.querySelector('#setup-count')&&setup?.querySelector('#setup-save')&&planIntro?.textContent.startsWith('Choose an activity and tell me what you can comfortably do today')&&plan?.querySelector('#plan-message[role="status"]')&&plan?.querySelector('#calendar');
+ const setupDisabled=()=>reviewedSetup&&[...setup.querySelectorAll('input,select,button')].every(n=>n.disabled);
  let compact=!!reviewed;
  const resumeOnly=()=>nextTitle?.textContent==='Your unfinished workout'&&nextCopy?.textContent==='Your workout is saved. Return to finish or record what you actually did.'&&nextLink?.textContent==='Resume workout'&&nextLink?.getAttribute('href')==='#workout';
- const paint=()=>{if(reviewed){intro.classList.toggle(marked,compact);heroActions.classList.toggle(marked,compact&&resumeOnly());next.classList.toggle(marked,compact&&resumeOnly());}};
+ const paint=()=>{if(reviewed){intro.classList.toggle(marked,compact);heroActions.classList.toggle(marked,compact&&resumeOnly());next.classList.toggle(marked,compact&&resumeOnly());if(reviewedSetup){const hideSetup=compact&&resumeOnly()&&setupDisabled();setup.classList.toggle(marked,hideSetup);planIntro.classList.toggle(marked,hideSetup);}}};
  const toggle=reviewed?button(card,'Show workout overview',()=>{compact=!compact;paint();toggle.textContent=compact?'Show workout overview':'Focus workout';}):null;
  if(toggle)details.after(toggle);
- const nextObserver=new MutationObserver(paint);if(reviewed)nextObserver.observe(next,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['href','hidden']});
+ const nextObserver=new MutationObserver(paint);if(reviewed){nextObserver.observe(next,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['href','hidden']});if(reviewedSetup)nextObserver.observe(setup,{subtree:true,attributes:true,attributeFilter:['disabled']});}
  paint();
- const clearCompact=()=>{nextObserver.disconnect();if(reviewed)for(const n of [intro,heroActions,next])n.classList.remove(marked);toggle?.remove();};
+ const clearCompact=()=>{nextObserver.disconnect();if(reviewed)for(const n of [intro,heroActions,next])n.classList.remove(marked);if(reviewedSetup)for(const n of [setup,planIntro])n.classList.remove(marked);toggle?.remove();};
  // Keep native phase, clock and actions together ahead of explanatory paragraphs, without changing any handlers.
  const phase=clock.previousElementSibling,cue=phase?.previousElementSibling,actions=clock.nextElementSibling;
  if(cue?.matches('p.status')&&phase?.matches('p.small')&&actions?.matches('.actions')){
@@ -280,6 +285,12 @@ export function attachWeekendWorkout(doc=document){
  function beforeClick(e){if(e.target.closest('#start'))requested=cards().find(n=>'Open '+n.querySelector('h2 button').textContent===start.textContent)?.id??null;}
  function afterClick(e){
   if(disposed||start.disabled)return;
+  // Acknowledge the native circuit start/resume before bringing the actual clock
+  // into view; do not start the timer, collapse its instructions or change focus.
+  const timerButton=e.target.closest('#timerButton');
+  if(active==='card1'&&timerButton?.textContent==='Pause'){
+   timerButton.closest('section[aria-label="Circuit timer"]')?.scrollIntoView({block:'start',behavior:'instant'});return;
+  }
   const wasStart=e.target.closest('#start'),card=e.target.closest('#cards > section');
   if(!wasStart&&!card?.querySelector('h2 button')?.contains(e.target))return;
   const opened=cards().filter(n=>n.querySelector('h2 button').getAttribute('aria-expanded')==='true'&&!n.querySelector('.body')?.hidden);

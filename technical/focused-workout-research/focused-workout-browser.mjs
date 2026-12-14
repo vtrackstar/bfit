@@ -192,26 +192,26 @@ try{
  await cond.locator('#setup-next').click();await cond.locator('[data-step="1"]').waitFor();await cond.locator('[name=setup]').fill('Fictional neighborhood walk');await cond.locator('[name=comfortableMinutes]').fill('10');await cond.locator('#setup-next').click();await cond.locator('[data-step="2"]').waitFor();await cond.locator('[name=restricted]').selectOption('false');await cond.locator('[name=vigorousSuitable]').selectOption('true');await cond.locator('#setup-next').click();await cond.locator('[data-step="3"]').waitFor();await cond.locator('#setup-next').click();await cond.locator('[data-step="4"]').waitFor();await cond.locator('#setup-save').click();
  await cond.locator('#start-workout [name=recovery]').selectOption('normal');await cond.locator('#start-workout [name=method]').selectOption('timer');await cond.locator('#start-workout button[type=submit]').click();
  const cd=cond.locator('[data-bfit-conditioning-focus]');await cd.waitFor();assert(await cond.locator('#clock').isVisible());assert(await cond.locator('[data-stop-warning]').isVisible());assert.equal(await cd.locator('p:visible').count(),0);
- assert.equal(await cond.locator('#next-action').isVisible(),false);assert(await cond.locator('main > section.safety').isVisible());assert(await cond.locator('#plan').isVisible());
+ assert.equal(await cond.locator('#next-action').isVisible(),false);assert(await cond.locator('main > section.safety').isVisible());assert(await cond.locator('#plan').isVisible());assert.equal(await cond.locator('#setup').isVisible(),false);assert(await cond.locator('#calendar').isVisible());assert.equal(await cond.locator('#plan-message').evaluate(n=>!!n.closest('.bfit-focus-hidden')),false);
  await measure(cond,'conditioning','active');const viewBefore=await cond.evaluate(()=>localStorage.getItem('bfit.conditioning.public.v1'));
- await cond.getByRole('button',{name:'Show workout overview',exact:true}).click();assert(await cond.locator('#next-action').isVisible());await measure(cond,'conditioning','overview');
+ await cond.getByRole('button',{name:'Show workout overview',exact:true}).click();assert(await cond.locator('#next-action').isVisible());assert(await cond.locator('#setup').isVisible());await measure(cond,'conditioning','overview');
  await cond.getByRole('button',{name:'Focus workout',exact:true}).click();assert.equal(await cond.locator('#next-action').isVisible(),false);assert.equal(await cond.evaluate(()=>localStorage.getItem('bfit.conditioning.public.v1')),viewBefore);
  await cd.locator('summary').click();assert((await cd.locator('p:visible').count())>=3);await cd.locator('summary').click();
  const condRead=()=>cond.evaluate(()=>JSON.parse(localStorage.getItem('bfit.conditioning.public.v1'))),cb=await condRead();assert(cb.app.active.timer.state==='ready');
  await cond.locator('[data-timer=start]').click();await cond.locator('[data-timer=pause]').waitFor();await cond.clock.runFor(2100);await cond.locator('[data-timer=pause]').click();await cond.locator('[data-timer=start]').waitFor();await cd.waitFor();
  const ca=await condRead();assert.equal(ca.app.active.ticket.id,cb.app.active.ticket.id);assert.equal(ca.app.active.timer.state,'paused');assert(ca.app.active.timer.elapsedMs>0);assert.deepEqual(ca.app.history,cb.app.history);
  assert.equal(await cond.locator('#next-action').isVisible(),false);assert(await cond.locator('[data-stop-warning]').isVisible());
- await cond.locator('[data-stop-warning]').click();await cond.locator('#next-title').filter({hasText:'Training paused for safety'}).waitFor();assert(await cond.locator('#next-action').isVisible());
+ await cond.locator('[data-stop-warning]').click();await cond.locator('#next-title').filter({hasText:'Training paused for safety'}).waitFor();assert(await cond.locator('#next-action').isVisible());assert(await cond.locator('#setup').isVisible());
  console.log('PASS Conditioning focus follows native timer rerender; pause preserves confirmed elapsed time and original ticket');await condCtx.close();
  const wwCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
  await wwCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const ww=await wwCtx.newPage();await ww.goto(origin+'/guides/weekend-warrior/index.html');
  await ww.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});await ww.evaluate(async()=>{window.focusEntry=(await import('/technical/focused-workout-research/focused-workout.mjs')).installFocusedEntry();});
  const wwRead=()=>ww.evaluate(()=>localStorage.getItem('bfit-weekend-warrior-v1')),wb=await wwRead();
  await measure(ww,'weekend','overview');await ww.getByRole('button',{name:'Open next workout',exact:true}).click();await measure(ww,'weekend','active');assert.equal(await ww.locator('#cards > section:visible').count(),1);assert.equal(await wwRead(),wb);assert.equal(await ww.locator('#training-setup').isVisible(),false);assert(await ww.locator('#manual-safety').isVisible());
- const wwNote=ww.locator('#cards > section:visible textarea');await wwNote.fill('Fictional actual session log');const ws=await wwRead();assert.notEqual(ws,wb);
- await ww.getByRole('button',{name:'Show workout overview'}).click();assert.equal(await ww.locator('#cards > section:visible').count(),4);assert.equal(await wwRead(),ws);assert(await ww.locator('#training-setup').isVisible());
+ const wwNote=ww.locator('#cards > section:visible textarea');await wwNote.fill('Fictional actual session log');const ws=await wwRead();assert.notEqual(ws,wb);await measure(ww,'weekend','same-open-focused');
+ await ww.getByRole('button',{name:'Show workout overview'}).click();assert.equal(await ww.locator('#cards > section:visible').count(),4);assert.equal(await wwRead(),ws);assert(await ww.locator('#training-setup').isVisible());await measure(ww,'weekend','same-open-overview');
  await ww.locator('#card1 h2 button').click();assert.equal(await ww.locator('#cards > section:visible').count(),1);
- await ww.locator('#card1 .body select').selectOption('HIIT');await ww.getByRole('button',{name:'Start circuit',exact:true}).click();await ww.getByRole('button',{name:'Pause',exact:true}).waitFor();await ww.getByRole('button',{name:'Pause',exact:true}).click();
+ await ww.locator('#card1 .body select').selectOption('HIIT');await ww.getByRole('button',{name:'Start circuit',exact:true}).click();await ww.getByRole('button',{name:'Pause',exact:true}).waitFor();assert(await ww.locator('section[aria-label="Circuit timer"]').evaluate(n=>{const r=n.getBoundingClientRect();return r.top>=-2&&r.top<innerHeight;}));assert(await ww.locator('#stations').isVisible());await ww.getByRole('button',{name:'Pause',exact:true}).click();
  assert(await ww.locator('#manual-safety').isVisible());assert(await ww.locator('#card1 textarea').isVisible());
  console.log('PASS Weekend Warrior focused native session log and existing circuit start/pause');await wwCtx.close();
  const kmCtx=await browser.newContext({viewport:{width:320,height:680},hasTouch:true,isMobile:true,timezoneId:'UTC',acceptDownloads:true});
@@ -225,5 +225,5 @@ try{
 
 
 
- assert.equal(observations.length,18);console.log('BFIT_FOCUSED_LAYOUT_OBSERVATIONS '+JSON.stringify(observations));
+ assert.equal(observations.length,20);console.log('BFIT_FOCUSED_LAYOUT_OBSERVATIONS '+JSON.stringify(observations));
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

@@ -22,3 +22,6 @@ All 18 observed states had zero horizontal overflow. 5K ready vs running and Wee
 - Review visual consistency with hub/storefront/educational guides against assets/bfit-design.css; test first viewport and task count with real beginners and advanced users. New controls use existing theme tokens; no claim of full cross-ecosystem review.
 - Physical iOS Safari + installed PWA, Android Chrome + installed PWA, keyboard/screen-reader, focus, reduced motion, larger text, airplane-mode reopen, timer interruption, safety stops, history and archive. This is new interface qualification; earlier launch guest tests do not certify it.
 - Explicitly finish/review, preserve pending/failed save cues. Any exact new release candidate needs fresh approval and remaining release gates. No production change/spending in this workstream.
+
+## Later measured refinement
+Run 49185575569 both jobs passed. Keep Moving 1816→1516 words, 38→29 controls, 14970→12392 CSS px height; all 18 states zero overflow. Next Conditioning disabled setup / Weekend timer viewport and matched-state measurements committed separately, pending CI. No promotion approval implied.
