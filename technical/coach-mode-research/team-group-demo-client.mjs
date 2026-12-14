@@ -91,7 +91,7 @@ async function refresh(){
  finally{busy=false;render();}
 }
 async function submit(payload){
- if(busy||pending||attendanceBusy||attendancePending||attendanceConflict||attendanceDraft.size)return;
+ if(busy||pending&&payload!==pending||attendanceBusy||attendancePending||attendanceConflict||attendanceDraft.size)return;
  pending=payload;busy=true;render();status('Saving group progress…');
  try{
   const r=await fetch('/api/group-phase',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
