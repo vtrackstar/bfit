@@ -1,6 +1,7 @@
 // PRIVATE loopback integration only. Uses the existing ledger reducer and the
 // existing app's strict transaction. No production identity or training grant.
 import * as ledger from "./workout-ledger.fixture.mjs";
+import "../shared/safety-ledger.js";
 export const ROW="bfit-personal-integration-fixture-v1";
 const grant=Object.freeze({tenant:"fixture-local-integration",subject:"fixture-local-person",actor:"fixture-local-person",scope:"fixture-self-log",active:true,epoch:1});
 const exact=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
@@ -87,6 +88,16 @@ export function validatePersonalFixtureRow(key,raw){
 function guard(){
  if(globalThis.location?.hostname!=="127.0.0.1"||globalThis.location.protocol!=="http:"||!globalThis.location.pathname.startsWith("/bfit/app/"))throw Error("Loopback only");
 }
+// Reuse native safety ledger in the same strict transaction as training.
+// The derived loopback candidate extends only the known-source allowlist.
+// No automatic return, no diagnosis, no training authorization.
+const safetySource="personal-custom";
+const safety=storage=>globalThis.BFitSafetyLedger.createStore(storage);
+function readSafety(rows){
+ const map=new Map(rows),keys=[...map.keys()];
+ return safety({length:keys.length,key:i=>keys[i]??null,getItem:k=>map.get(k)??null}).inspect(safetySource);
+}
+const reportIdOK=id=>typeof id==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id);
 const held=reason=>({status:"held",reason,trainingAuthorized:false});
 export function createPersonalTransaction({inspect,mutate}){
  guard();
@@ -95,12 +106,47 @@ export function createPersonalTransaction({inspect,mutate}){
   if(s?.status!=="ready"||s.snapshot?.quarantined!==false)throw Error("Existing authority unavailable");
   const raw=s.snapshot.rows.find(([k])=>k===ROW)?.[1]??null;
   const {state}=replay(raw);
-  return {revision:s.snapshot.revision,state,report:ledger.report(state,grant)};
+  return {revision:s.snapshot.revision,state,report:ledger.report(state,grant),safety:readSafety(s.snapshot.rows)};
  }
  return Object.freeze({
   async read(){
-   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,report:clone(q.report),sessions:clone(q.state.sessions),definitions:clone(q.state.receipts.filter(r=>r.command.type==="assign"&&r.command.definition).map(r=>({sessionId:r.command.session.id,definition:r.command.definition}))),trainingAuthorized:false};}
+   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,safety:clone(q.safety),report:clone(q.report),sessions:clone(q.state.sessions),definitions:clone(q.state.receipts.filter(r=>r.command.type==="assign"&&r.command.definition).map(r=>({sessionId:r.command.session.id,definition:r.command.definition}))),trainingAuthorized:false};}
    catch{return held("authority unavailable");}
+  },
+  async reportConcern({id,answer}={}){
+   if(!reportIdOK(id)||!["pain","unsure"].includes(answer))return held("invalid concern");
+   const scope=answer==="unsure"?"broad":"local";
+   const key="bfit-safety-v1:hold:"+id;
+   try{
+    const result=await mutate({allowStaleSafety:true,decide:storage=>{
+     const existing=storage.getItem(key);
+     const q=safety(storage).inspect(safetySource);
+     if(!q.ok)return {ok:false,error:"Safety record needs review"};
+     if(existing!==null){
+      const h=JSON.parse(existing);
+      return h.source===safetySource&&h.scope===scope&&q.active.some(x=>x.id===id)?{ok:true}:{ok:false,error:"Concern identity conflict"};
+     }
+     const outcome=globalThis.BFitSafetyLedger.createStore(storage,{makeId:()=>id}).report(safetySource,scope);
+     return outcome.ok?{ok:true}:{ok:false,error:"Concern not confirmed"};
+    }});
+    if(!result.ok||result.quarantined)return held("Concern not confirmed; stay paused");
+    const q=project(await inspect());
+    if(!q.safety.ok||!q.safety.active.some(h=>h.id===id&&h.source===safetySource&&h.scope===scope))return held("Concern readback needs review");
+    return {status:"saved",revision:q.revision,safety:clone(q.safety),trainingAuthorized:false};
+   }catch{return held("Concern not confirmed; stay paused");}
+  },
+  async reviewReturn({id,expectedRevision,advice,safeNow}={}){
+   if(!reportIdOK(id)||!Number.isSafeInteger(expectedRevision)||expectedRevision<0||advice!==true||safeNow!==true)return held("explicit return review required");
+   try{
+    const result=await mutate({expectedRevision,decide:storage=>{
+     const q=safety(storage).resolve(safetySource,id,{advice,safeNow});
+     return q.ok?{ok:true}:{ok:false,error:"Return not confirmed"};
+    }});
+    if(!result.ok||result.quarantined)return held("Return not confirmed");
+    const q=project(await inspect());
+    if(!q.safety.ok||q.safety.active.some(h=>h.id===id))return held("Return needs review");
+    return {status:"saved",revision:q.revision,safety:clone(q.safety),trainingAuthorized:false};
+   }catch{return held("Return not confirmed");}
   },
   async submit({command,expectedRevision}={}){
    try{
@@ -108,7 +154,10 @@ export function createPersonalTransaction({inspect,mutate}){
     const current=project(await inspect()),existing=current.state.receipts.find(r=>r.id===command.id);
     if(existing)return equal(existing.command,command)?{status:"replayed",revision:current.revision,ledgerVersion:existing.version,trainingAuthorized:false}:held("command identity conflict");
     if(current.revision!==expectedRevision)return held("shared revision changed");
+    if(!current.safety.ok||current.safety.blocked)return held("safety review required");
     const result=await mutate({expectedRevision,decide:storage=>{
+     const q=safety(storage).inspect(safetySource);
+     if(!q.ok||q.blocked)return {ok:false,error:"Safety review required"};
      const raw=storage.getItem(ROW),{envelope,state}=replay(raw);
      if(envelope.commands.length>=cap)return {ok:false,error:"Fixture capacity"};
      if(!compatible(state,command))return {ok:false,error:"Template or measurement needs review"};
