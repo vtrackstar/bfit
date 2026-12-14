@@ -106,6 +106,8 @@ def run():
         print("BFIT_PERSONAL_INTEGRATION_DISCOVERY_PASS read-only; no runtime changes")
         if sys.argv[1:] == ["--shared-transaction"]:
             subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-personal-shared-transaction.mjs")), str(root)], check=True)
+        elif sys.argv[1:] == ["--athlete-first-shell"]:
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-shell.mjs")), str(root)], check=True)
         else:
             assert not sys.argv[1:]
 
