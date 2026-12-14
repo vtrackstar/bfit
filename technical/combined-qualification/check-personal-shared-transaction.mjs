@@ -16,11 +16,13 @@ const once=(s,a,b)=>{assert.equal(s.split(a).length,2,a);return s.replace(a,b);}
 let derived=once(original,'||seen.has(pair[0]))fail("Invalid diagnostic row");seen.add(pair[0]);',
  '||seen.has(pair[0]))fail("Invalid diagnostic row");seen.add(pair[0]);if(pair[0]==="bfit-personal-integration-fixture-v1")validatePersonalFixtureRow(pair[0],pair[1]);');
 derived=once(derived,'/^(bfit-nutrition-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])',
- '(/^(bfit-nutrition-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])||pair[0]==="bfit-personal-integration-fixture-v1")');
-derived='import {validatePersonalFixtureRow} from "./personal-shared-transaction.fixture.mjs";\n'+derived;
+ '(/^(bfit-nutrition-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])||pair[0]==="bfit-personal-integration-fixture-v1"||pair[0].startsWith("bfit-personal-pages-fixture-v1:"))');
+derived=once(derived,'if(size>8000000)fail("Diagnostic record limit");}\n return s;','if(size>8000000)fail("Diagnostic record limit");}\n validatePagedRows(s.rows);return s;');
+derived='import {validatePersonalFixtureRow} from "./personal-shared-transaction.fixture.mjs";\nimport {validatePagedRows} from "./personal-page-authority.fixture.mjs";\n'+derived;
 for(const name of ["workout-ledger.fixture.mjs","attempt-contract.mjs"])files.set("runtime/"+name,readFileSync(new URL("../advanced-tracking/"+name,import.meta.url)));
 files.set("runtime/personal-shared-transaction.fixture.mjs",readFileSync(new URL("./personal-shared-transaction.fixture.mjs",import.meta.url)));
 files.set("runtime/personal-page-format.fixture.mjs",readFileSync(new URL("./personal-page-format.fixture.mjs",import.meta.url)));
+files.set("runtime/personal-page-authority.fixture.mjs",readFileSync(new URL("./personal-page-authority.fixture.mjs",import.meta.url)));
 // Inventory the exact sealed source, not the older tracked authority.
 const storageLimits=Object.fromEntries([...files].filter(([p])=>p===authorityPath||/combined-local-archive.*\.mjs$/.test(p)).map(([p,b])=>[p,b.toString().split("\n").filter(l=>/size\s*>|length\s*>|const limit=|createObjectStore\(|\.put\(next,KEY\)/.test(l)).map(l=>l.trim().slice(0,1000))]));
 console.log("BFIT_PERSONAL_SEALED_STORAGE_LIMITS "+JSON.stringify(storageLimits));
@@ -978,6 +980,42 @@ try{
   console.log("BFIT_PERSONAL_PAGE_FORMAT_PASS exact command roundtrip and original semantics, immutable page prefix, missing/reordered/corrupted/duplicate/stale/oversized denial, 16790 opaque format records; no persistent admission");
   console.log("BFIT_PERSONAL_CAPACITY_CHARACTERIZATION "+JSON.stringify(capacity));
   console.log("BFIT_PERSONAL_CAPACITY_BOUNDARY_PASS exact 120-command limit, 121 denied, fictional one-year sizes, no persisted load-test records; not production-scale qualification");
+  // Atomic bounded page conversion/append on actual sealed-source strict
+  // IndexedDB authority. No additional database, no persisted stress data.
+  const pageTx=await p.evaluate(async()=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-page-authority.fixture.mjs"),t=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+   const inspect=()=>a.inspectFixture(indexedDB),mutate=x=>a.mutateFixture(indexedDB,x),adapter=m.createPageAuthority({inspect,mutate});
+   const before=(await inspect()).snapshot,raw=new Map(before.rows).get(t.ROW),commands=JSON.parse(raw).commands;
+   const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y),other=rows=>rows.filter(([k])=>k!==t.ROW&&!k.startsWith(m.PREFIX));
+   const unconfirmed=await adapter.migrate({expectedRevision:before.revision,confirmed:false});
+   const unchanged=same((await inspect()).snapshot,before);
+   const migrated=await adapter.migrate({expectedRevision:before.revision,confirmed:true}),paged=(await inspect()).snapshot;
+   const decoded=await adapter.read();
+   const old=await t.createPersonalTransaction({inspect,mutate}).read();
+   const legacyHeld=old.status==="held";
+   const s=commands.at(-1).session.id;
+   const start={id:"fixture-page-atomic-start",epoch:1,expectedVersion:commands.length,type:"start",sessionId:s};
+   const stale=await adapter.append({command:start,expectedRevision:before.revision});
+   const beforeAbort=(await inspect()).snapshot;
+   let aborted=false;
+   try{await mutate({expectedRevision:paged.revision,decide:store=>{
+    store.removeItem(m.PREFIX+"manifest");return {ok:true};
+   }});}catch{aborted=true;}
+   const abortUnchanged=same((await inspect()).snapshot,beforeAbort);
+   const append=await adapter.append({command:start,expectedRevision:paged.revision});
+   const after=(await inspect()).snapshot;
+   const retry=await adapter.append({command:start,expectedRevision:after.revision});
+   const invalid=await adapter.append({command:{...start,id:"fixture-page-invalid-start",expectedVersion:commands.length+1},expectedRevision:after.revision});
+   const unchangedDenied=same((await inspect()).snapshot,after);
+   const latest=await adapter.read();
+   const exactAppend=same(JSON.parse(latest.raw).commands,[...commands,start]);
+   const immutablePrefix=paged.rows.filter(([k])=>k.startsWith(m.PREFIX+"page-")).every(([k,v])=>new Map(after.rows).get(k)===v);
+   const back=await adapter.convertBack({expectedRevision:after.revision,confirmed:true});
+   const restored=(await inspect()).snapshot;
+   return {unconfirmed:unconfirmed.status,unchanged,migrated:migrated.status,decodeExact:same(JSON.parse(decoded.raw),JSON.parse(raw)),legacyHeld,stale:stale.status,aborted,abortUnchanged,append:append.status,retry:retry.status,invalid:invalid.status,unchangedDenied,exactAppend,immutablePrefix,back:back.status,restoredExact:same(JSON.parse(new Map(restored.rows).get(t.ROW)).commands,[...commands,start]),foreignPreserved:same(other(restored.rows),other(before.rows)),noPages:!restored.rows.some(([k])=>k.startsWith(m.PREFIX))};
+  });
+  assert.deepEqual(pageTx,{unconfirmed:"held",unchanged:true,migrated:"saved",decodeExact:true,legacyHeld:true,stale:"held",aborted:true,abortUnchanged:true,append:"saved",retry:"replayed",invalid:"held",unchangedDenied:true,exactAppend:true,immutablePrefix:true,back:"saved",restoredExact:true,foreignPreserved:true,noPages:true});
+  console.log("BFIT_PERSONAL_PAGE_AUTHORITY_PASS actual strict IndexedDB CAS, explicit bounded conversion, legacy reader hold, invalid manifest transaction abort, semantic append and replay, preserved pages/native records, exact conversion back");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.
   await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));

@@ -283,7 +283,7 @@ export function createPersonalTransaction({inspect,mutate}){
  guard();
  if(typeof inspect!=="function"||typeof mutate!=="function")throw Error("Existing authority required");
  function project(s){
-  if(s?.status!=="ready"||s.snapshot?.quarantined!==false)throw Error("Existing authority unavailable");
+  if(s?.status!=="ready"||s.snapshot?.quarantined!==false||s.snapshot.rows.some(([k])=>k.startsWith("bfit-personal-pages-fixture-v1:")))throw Error("Existing authority unavailable");
   const raw=s.snapshot.rows.find(([k])=>k===ROW)?.[1]??null;
   const {state,envelope}=replay(raw);
   return {revision:s.snapshot.revision,state,sleep:envelope.sleep??[],capacity:capacityOf(state,raw?.length??JSON.stringify(envelope).length),report:ledger.report(state,grant),safety:readSafety(s.snapshot.rows)};
