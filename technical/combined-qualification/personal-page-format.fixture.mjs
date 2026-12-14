@@ -21,7 +21,7 @@ function checkManifest(m){
  if(count!==m.count)fail();
 }
 export function emptyPages(){return {manifest:JSON.stringify({schema:1,kind:"fixture-personal-pages",count:0,pages:[]}),pages:[]};}
-export async function readPages(bundle){
+async function readWith(bundle,verifiedPage){
  if(!exact(bundle,["manifest","pages"])||typeof bundle.manifest!=="string"||bundle.manifest.length>1000000||!Array.isArray(bundle.pages))fail();
  const m=decode(bundle.manifest);checkManifest(m);
  if(bundle.pages.length!==m.pages.length)fail();
@@ -30,9 +30,7 @@ export async function readPages(bundle){
   const pair=bundle.pages[i];
   if(!Array.isArray(pair)||pair.length!==2||pair[0]!==p.key||typeof pair[1]!=="string")fail();
   const raw=pair[1];
-  if(bytes(raw)!==p.bytes||await digest(raw)!==p.sha256)fail();
-  const page=decode(raw);
-  if(!exact(page,["schema","first","commands"])||page.schema!==1||page.first!==p.first||!Array.isArray(page.commands)||page.commands.length!==p.count)fail();
+  const page=await verifiedPage(p,raw);
   for(const c of page.commands){
    if(!validHeader(c,commands.length)||ids.has(c.id))fail();
    ids.add(c.id);commands.push(c);
@@ -40,6 +38,39 @@ export async function readPages(bundle){
  }
  if(commands.length!==m.count)fail();
  return commands;
+}
+async function verifyPage(p,raw){
+ if(bytes(raw)!==p.bytes||await digest(raw)!==p.sha256)fail();
+ const page=decode(raw);
+ if(!exact(page,["schema","first","commands"])||page.schema!==1||page.first!==p.first||!Array.isArray(page.commands)||page.commands.length!==p.count)fail();
+ return page;
+}
+export const readPages=bundle=>readWith(bundle,verifyPage);
+// Memory-only, bounded cache of exact verified page bytes. Never trust a
+// stored checksum, revision, cache supplied by a caller, or page key alone.
+// Every read still validates manifest, global sequence and duplicate IDs.
+export function createPageReader(){
+ const entries=new Map();let hits=0,misses=0,cachedBytes=0;
+ const maxEntries=8,maxBytes=1048576;
+ async function verified(p,raw){
+  const descriptor=JSON.stringify(p),entry=entries.get(p.key);
+  if(entry&&entry.raw===raw&&entry.descriptor===descriptor){
+   hits++;entries.delete(p.key);entries.set(p.key,entry);
+   return structuredClone(entry.page);
+  }
+  misses++;
+  const page=await verifyPage(p,raw);
+  // Concurrent reads may complete out of order. Cache entries remain safe
+  // because every lookup compares both exact bytes and exact descriptor.
+  const prior=entries.get(p.key);
+  if(prior){cachedBytes-=prior.bytes;entries.delete(p.key);}
+  entries.set(p.key,{raw,descriptor,page:structuredClone(page),bytes:p.bytes});cachedBytes+=p.bytes;
+  while(entries.size>maxEntries||cachedBytes>maxBytes){
+   const key=entries.keys().next().value;cachedBytes-=entries.get(key).bytes;entries.delete(key);
+  }
+  return page;
+ }
+ return Object.freeze({read:bundle=>readWith(bundle,verified),stats:()=>({hits,misses,entries:entries.size,cachedBytes}),clear(){entries.clear();cachedBytes=0;}});
 }
 // Produces a detached candidate; caller must validate semantics and use one
 // atomic authoritative transaction to install all pages plus manifest.

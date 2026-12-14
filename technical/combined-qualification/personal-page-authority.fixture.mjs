@@ -2,7 +2,7 @@
 // shared snapshot transaction, not a new DB. Full snapshot rewrite remains.
 // No production migration, training authorization or new capacity admission.
 import {ROW,validatePersonalFixtureRow,createPersonalTransaction} from "./personal-shared-transaction.fixture.mjs";
-import {emptyPages,appendPages,readPages} from "./personal-page-format.fixture.mjs";
+import {emptyPages,appendPages,readPages,createPageReader} from "./personal-page-format.fixture.mjs";
 export const PREFIX="bfit-personal-pages-fixture-v1:";
 const MANIFEST=PREFIX+"manifest",META=PREFIX+"meta";
 const exact=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
@@ -34,11 +34,11 @@ export function validatePagedRows(rows){
  if(count!==manifest.count)fail();
  return true;
 }
-async function decodeRows(rows){
+async function decodeRows(rows,read=readPages){
  validatePagedRows(rows);
  const m=new Map(pageRows(rows)),manifest=m.get(MANIFEST),meta=JSON.parse(m.get(META));
  const pages=JSON.parse(manifest).pages.map(p=>[p.key,m.get(PREFIX+p.key)]);
- const commands=await readPages({manifest,pages});
+ const commands=await read({manifest,pages});
  const raw=JSON.stringify({schema:1,commands,...(meta.sleep?{sleep:meta.sleep}:{})});
  validatePersonalFixtureRow(ROW,raw);
  return {raw,bundle:{manifest,pages},meta};
@@ -70,11 +70,12 @@ function detachedPersonal(s,decoded){
  return {policy,candidate:()=>JSON.parse(new Map(view.rows).get(ROW))};
 }
 export function createLayoutAwarePersonalTransaction({inspect,mutate}){
+ const reader=createPageReader();
  const legacy=createPersonalTransaction({inspect,mutate}),pages=createPageAuthority({inspect,mutate});
  async function projected(){
   const q=await inspect();
   if(q.status!=="ready"||!pageRows(q.snapshot.rows).length)return q;
-  return {status:"ready",snapshot:logical(q.snapshot,await decodeRows(q.snapshot.rows))};
+  return {status:"ready",snapshot:logical(q.snapshot,await decodeRows(q.snapshot.rows,reader.read))};
  }
  // Safety records use the actual shared safety transaction, not a detached
  // writer. If page corruption prevents readback, the stop remains recorded
@@ -101,6 +102,7 @@ export function createLayoutAwarePersonalTransaction({inspect,mutate}){
 }
 export function createPageAuthority({inspect,mutate}){
  if(location.hostname!=="127.0.0.1"||location.protocol!=="http:"||!location.pathname.startsWith("/bfit/app/"))fail();
+ const reader=createPageReader();
  async function observed(){
   const q=await inspect();
   if(q?.status!=="ready"||q.snapshot?.quarantined!==false)fail();
@@ -122,7 +124,7 @@ export function createPageAuthority({inspect,mutate}){
  }
  return Object.freeze({
   async read(){
-   try{const s=await observed(),decoded=await decodeRows(s.rows);return {status:"ready",revision:s.revision,raw:decoded.raw,trainingAuthorized:false};}catch{return held("paged records need review");}
+   try{const s=await observed(),decoded=await decodeRows(s.rows,reader.read);return {status:"ready",revision:s.revision,raw:decoded.raw,trainingAuthorized:false};}catch{return held("paged records need review");}
   },
   async migrate({expectedRevision,confirmed}={}){
    try{
@@ -133,7 +135,7 @@ export function createPageAuthority({inspect,mutate}){
     const legacy=JSON.parse(raw),meta={schema:1,...(legacy.sleep?{sleep:legacy.sleep}:{})};
     if(!legacy.commands.length)return held("empty history");
     const bundle=await appendPages(emptyPages(),legacy.commands),rows=encodeRows(bundle,meta);
-    const check=await decodeRows(rows);
+    const check=await decodeRows(rows,reader.read);
     if(!same(JSON.parse(check.raw),legacy))return held("conversion mismatch");
     return await commit(s,rows);
    }catch{return held("conversion needs review");}
@@ -141,7 +143,7 @@ export function createPageAuthority({inspect,mutate}){
   async append({command,commands,expectedRevision}={}){
    try{
     const s=await observed();
-    const decoded=await decodeRows(s.rows),prior=JSON.parse(decoded.raw);
+    const decoded=await decodeRows(s.rows,reader.read),prior=JSON.parse(decoded.raw);
     const detached=detachedPersonal(s,decoded);
     const outcome=await detached.policy.submit({command,commands,expectedRevision});
     if(outcome.status!=="saved")return outcome;
@@ -149,7 +151,7 @@ export function createPageAuthority({inspect,mutate}){
     const added=candidate.commands.slice(prior.commands.length);
     if(!added.length||!same(candidate.commands.slice(0,prior.commands.length),prior.commands))fail();
     const bundle=await appendPages(decoded.bundle,added,{packTail:true}),rows=encodeRows(bundle,decoded.meta);
-    const check=await decodeRows(rows);
+    const check=await decodeRows(rows,reader.read);
     if(!same(JSON.parse(check.raw),candidate))fail();
     // The CAS protects the safety/other records observed during policy
     // evaluation, including a safety stop committed after preparation.
@@ -158,14 +160,14 @@ export function createPageAuthority({inspect,mutate}){
   },
   async saveSleep(args={}){
    try{
-    const s=await observed(),decoded=await decodeRows(s.rows),prior=JSON.parse(decoded.raw);
+    const s=await observed(),decoded=await decodeRows(s.rows,reader.read),prior=JSON.parse(decoded.raw);
     const detached=detachedPersonal(s,decoded),outcome=await detached.policy.saveSleep(args);
     if(outcome.status!=="saved")return outcome;
     const candidate=detached.candidate();
     if(!same(candidate.commands,prior.commands))fail();
     if(same(candidate,prior))return outcome;
     const meta={schema:1,...(candidate.sleep?{sleep:candidate.sleep}:{})},rows=encodeRows(decoded.bundle,meta);
-    const check=await decodeRows(rows);
+    const check=await decodeRows(rows,reader.read);
     if(!same(JSON.parse(check.raw),candidate))fail();
     return await commit(s,rows);
    }catch{return held("sleep save needs review");}
@@ -174,7 +176,7 @@ export function createPageAuthority({inspect,mutate}){
    try{
     if(confirmed!==true)return held("explicit fixture conversion required");
     const s=await observed();if(s.revision!==expectedRevision)return held("source changed");
-    const decoded=await decodeRows(s.rows);
+    const decoded=await decodeRows(s.rows,reader.read);
     return await commit(s,[[ROW,decoded.raw]]);
    }catch{return held("conversion back needs review");}
   }

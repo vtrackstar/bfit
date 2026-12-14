@@ -282,11 +282,21 @@ const held=reason=>({status:"held",reason,trainingAuthorized:false});
 export function createPersonalTransaction({inspect,mutate}){
  guard();
  if(typeof inspect!=="function"||typeof mutate!=="function")throw Error("Existing authority required");
+ let previousRaw,previousReplay;
  function project(s){
   if(s?.status!=="ready"||s.snapshot?.quarantined!==false||s.snapshot.rows.some(([k])=>k.startsWith("bfit-personal-pages-fixture-v1:")))throw Error("Existing authority unavailable");
   const raw=s.snapshot.rows.find(([k])=>k===ROW)?.[1]??null;
-  const {state,envelope}=replay(raw);
-  return {revision:s.snapshot.revision,state,sleep:envelope.sleep??[],capacity:capacityOf(state,raw?.length??JSON.stringify(envelope).length),report:ledger.report(state,grant),safety:readSafety(s.snapshot.rows)};
+  // Only exact unchanged history bytes can reuse the private projection.
+  // Fresh authoritative inspection, revision and safety are always required.
+  // All public outputs are cloned; mutation decisions still replay from
+  // the transaction's own raw row, never from this memory cache.
+  if(previousReplay===undefined||raw!==previousRaw){
+   const {state,envelope}=replay(raw);
+   previousReplay={state,envelope,capacity:capacityOf(state,raw?.length??JSON.stringify(envelope).length),report:ledger.report(state,grant)};
+   previousRaw=raw;
+  }
+  const {state,envelope,capacity,report}=previousReplay;
+  return {revision:s.snapshot.revision,state,sleep:envelope.sleep??[],capacity,report,safety:readSafety(s.snapshot.rows)};
  }
  return Object.freeze({
   async read(){

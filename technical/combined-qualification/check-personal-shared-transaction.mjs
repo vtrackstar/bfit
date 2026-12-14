@@ -1106,6 +1106,49 @@ try{
   assert(pageChecks.bad.every(Boolean));assert.equal(pageChecks.count,16790);assert(pageChecks.largestPage<=131072);
   assert.deepEqual(pageChecks.packed,{commands:260,pages:3,counts:[128,128,4],packedExact:true,sealed:true,unchangedInput:true,oversizeHeld:true,oversizeUnchanged:true,byteSplit:true});
   console.log("BFIT_PERSONAL_PACKED_TAIL_PASS "+JSON.stringify(pageChecks.packed));
+  const cacheChecks=await p.evaluate(async commands=>{
+   const p=await import("/bfit/app/runtime/personal-page-format.fixture.mjs");
+   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+   const records=Array.from({length:260},(_,i)=>({id:"fixture-cache-"+i,epoch:1,expectedVersion:i,type:"format-test",payload:"x".repeat(400)}));
+   const initial=await p.appendPages(p.emptyPages(),records),reader=p.createPageReader();
+   const first=await reader.read(initial),cold=reader.stats();
+   first[0].payload="caller mutation";
+   const second=await reader.read(initial),warm=reader.stats();
+   const next={id:"fixture-cache-next",epoch:1,expectedVersion:260,type:"format-test",payload:"next"};
+   const appended=await p.appendPages(initial,[next],{packTail:true}),third=await reader.read(appended),incremental=reader.stats();
+   const bad=structuredClone(appended);bad.pages[0][1]=bad.pages[0][1].replace("fixture-cache-0","fixture-cache-x");
+   let corrupt=false;try{await reader.read(bad);}catch{corrupt=true;}
+   const again=await reader.read(appended);
+   const large=await p.appendPages(p.emptyPages(),Array.from({length:128*10},(_,i)=>({id:"fixture-cache-bound-"+i,epoch:1,expectedVersion:i,type:"format-test",payload:"y".repeat(400)})));
+   await reader.read(large);const bounded=reader.stats();
+   reader.clear();
+   return {cold,warm,incremental,bounded,cleared:reader.stats().entries===0,exact:equal(second,records)&&equal(third,[...records,next])&&equal(again,third),corrupt};
+  },repeatedCommands);
+  assert.equal(cacheChecks.cold.misses,3);assert.equal(cacheChecks.warm.hits,3);
+  assert.equal(cacheChecks.incremental.hits,5);assert.equal(cacheChecks.incremental.misses,4);
+  assert(cacheChecks.exact&&cacheChecks.corrupt&&cacheChecks.cleared);assert(cacheChecks.bounded.entries<=8&&cacheChecks.bounded.cachedBytes<=1048576);
+  console.log("BFIT_PERSONAL_PAGE_CACHE_PASS "+JSON.stringify(cacheChecks));
+  // Exact replay projection cache must not reuse safety state, stale revision
+  // or caller-mutated outputs even when the training row is unchanged.
+  const projectionCache=await p.evaluate(async commands=>{
+   const m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+   const raw=JSON.stringify({schema:1,commands});
+   let s={schema:1,revision:10,quarantined:false,rows:[[m.ROW,raw]]};
+   const adapter=m.createPersonalTransaction({inspect:async()=>({status:"ready",snapshot:structuredClone(s)}),mutate:async()=>{throw Error("read-only test");}});
+   const a=await adapter.read(),expected=JSON.stringify(a);
+   if(a.sessions.length)a.sessions[0].date="2099-01-01";
+   const b=await adapter.read(),detached=JSON.stringify(b)===expected;
+   const map=new Map(s.rows);
+   const storage={get length(){return map.size;},key:i=>[...map.keys()][i]??null,getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+   const stop=BFitSafetyLedger.createStore(storage).report("first-push-up","broad");
+   s={...s,revision:11,rows:[...map]};
+   const c=await adapter.read();
+   s={...s,revision:12,rows:s.rows.map(([k,v])=>[k,k===m.ROW?"invalid":v])};
+   const d=await adapter.read();
+   return {detached,stop:stop.ok,fresh:c.revision===11&&c.safety.blocked,corrupt:d.status==="held"};
+  },repeatedCommands);
+  assert.deepEqual(projectionCache,{detached:true,stop:true,fresh:true,corrupt:true});
+  console.log("BFIT_PERSONAL_PROJECTION_CACHE_PASS detached outputs, fresh shared revision and safety, invalid changed history held");
   assert.deepEqual((await read()).snapshot,removedSleep);
   console.log("BFIT_PERSONAL_PAGE_FORMAT_PROFILE "+JSON.stringify(pageChecks));
   console.log("BFIT_PERSONAL_PAGE_FORMAT_PASS exact command roundtrip and original semantics, immutable page prefix, missing/reordered/corrupted/duplicate/stale/oversized denial, 16790 opaque format records; no persistent admission");
