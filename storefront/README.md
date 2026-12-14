@@ -16,3 +16,18 @@ Run the registry integrity check with node scripts/verify-storefront-release.mjs
 
 ## Owner operational acceptance — December 7 (current priority override)
 Owner explicitly confirms the current 36-offering Tiiny storefront works and directs that inaccessible independent hosted verification no longer be a publication priority. Mark storefront operational check complete (owner-confirmed); do not reopen, request repeated confirmation, repeat upload, or hold unrelated publication because assistant host access is unavailable. Independent exact hosted byte parity remains unmeasured, not a defect. The registry's blocked/current-null status only describes independently verified canonical artifact promotion, not live operation. Preserve the exact private backup and historical evidence; revisit only for a material new update, reported defect or contradictory evidence. Optional Jump guidance is not a storefront release blocker. Actual payment/intake/delivery, account/business and app-specific gates remain separate; do not manufacture a transaction to test. This decision supersedes older hosted-verification priorities in this document.
+
+
+## Mandatory delivery gate — December 14, 2026
+
+Owner directs that every final delivered BFit storefront HTML be committed to GitHub, rather than relying on a temporary chat download or disconnected private copy. This is the existing canonical release-control branch; do not create parallel storefront archives or regenerate an older file as if it were the current one.
+
+**Current owner-designated baseline:** `BFit-Storefront-2026-12-11-Beta.html` (latest file delivered December 11). Exact bytes and digest are not yet recovered. Earlier Drive publication/r2/readability files and the December 7 registry are historical, not substitutes. The earlier operational acceptance remains valid; inaccessible live Tiiny is not a reason to repeat an upload or block unrelated app work.
+
+**Archive before handoff, not after:** 
+- Recover the actual owner-designated file. Inspect for secrets, private/customer data and unpublished payment mappings; only public storefront content belongs in this repository.
+- Preserve byte-identical HTML as `storefront/current.html.txt` on this branch and in immutable Git history; use the existing release.json and verifier to record filename, SHA-256, byte count, exact qualified commit and evidence. Verify repository readback against the delivered file. No stale fallback if the bytes are unavailable.
+- Any subsequent final deliverable must be generated or copied from that committed, qualified artifact; compare digest before giving the owner a download. Include the permanent GitHub commit/file link with the download. A sandbox file alone, a test artifact alone, or a successful build without committed bytes does not satisfy delivery.
+- Record owner-reported upload separately from independently verified host parity. Do not alter Tiiny or real checkout to archive a file. Keep the last accepted artifact available through Git history and never silently replace it.
+
+Do not mark the December 11 baseline archived until the exact file is recovered and readback verified. If unavailable, request that one exact file once, rather than reopening the host-access problem.
