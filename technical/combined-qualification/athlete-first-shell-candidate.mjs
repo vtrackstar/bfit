@@ -94,6 +94,16 @@ export function athleteFirstIndex(source){
   s=unique(s,"  if(setView){\n   const field=current.querySelector('fieldset')","  if(setView){\n   compactStrength(current);\n   const field=current.querySelector('fieldset')");
   s=unique(s,"  if(index>0)button(actions,'Previous '+noun.toLowerCase(),()=>{index--;setIndex=0;paint(true);});\n  button(actions,index===cards.length-1?", "  const movementActions=setView?lowerActions:actions;if(setView)lowerActions.hidden=false;\n  if(index>0)button(movementActions,'Previous '+noun.toLowerCase(),()=>{index--;setIndex=0;paint(true);});\n  button(movementActions,index===cards.length-1?");
   s=unique(s,"route.dispose();clear();entry?.remove();panel.remove();","route.dispose();clear();lowerActions.remove();entry?.remove();panel.remove();");
+  // Shared milestone runner: keep the original form and its validation,
+  // but place set navigation immediately after the actual current input.
+  s=unique(s," let current=-1;\n const touched=new Set();"," let current=-1;\n const setActions=elem(form,'div','');setActions.className='bfit-focused-actions athlete-milestone-actions';setActions.hidden=true;\n const touched=new Set();");
+  s=unique(s,"function clear(){for(const n of touched)n.classList.remove(marked);panel.removeAttribute('data-bfit-active-view');}","function clear(){for(const n of touched)n.classList.remove(marked);panel.removeAttribute('data-bfit-active-view');setActions.hidden=true;setActions.replaceChildren();}");
+  s=unique(s,"  if(current>startIndex)button(actions,'Previous set'","  const anchor=step.container.closest('table')||step.container;anchor.after(setActions);setActions.hidden=false;\n  if(current>startIndex)button(setActions,'Previous set'");
+  s=unique(s,"  button(actions,current+1===steps.length?'Review session':'Next set'","  const advance=button(setActions,current+1===steps.length?'Review session':'Next set'");
+  s=unique(s,"  }).className='primary';\n  button(actions,'Show full workout'","  });advance.className='primary';advance.dataset.diagnostic='true';for(const control of setActions.querySelectorAll('button'))control.dataset.diagnostic='true';\n  button(actions,'Show full workout'");
+  s=unique(s,"form.removeEventListener('keydown',preventEnter,true);panel.remove();","form.removeEventListener('keydown',preventEnter,true);setActions.remove();panel.remove();");
+  // Running overview uses the original Pause click; do not create a second timer.
+  s=unique(s,"const back=button(section,'Show workout overview',()=>restore(true));","const back=button(section,'Show workout overview',()=>{if(state.textContent==='Timer running'&&!pause.disabled){pause.click();if(state.textContent==='Timer running')return;}restore(true);});");
   return s;
  }
  export const athleteNativeDetailCSS=`
@@ -106,5 +116,23 @@ export function athleteFirstIndex(source){
  .athlete-prescribed-dose{font-weight:650;font-size:16px;line-height:1.35;margin:8px 0}
  .athlete-movement-instructions{border:1px solid var(--bfit-line,#75938b);border-radius:var(--bfit-control-radius,10px);padding:4px 10px;margin:8px 0}
  .athlete-movement-instructions summary{min-height:44px;font-size:14px;padding:8px 0;cursor:pointer}
+}
+`;
+
+export const athleteNativeOtherCSS=`
+@media screen{
+ .athlete-milestone-actions[hidden]{display:none!important}
+ .athlete-milestone-actions{margin:8px 0 12px}
+ .athlete-milestone-actions .primary{flex:1 1 100%}
+ .bfit-app-session-panel[data-bfit-focused][data-bfit-active-view] .bfit-focused-target{font-size:clamp(30px,8vw,42px);margin:4px 0}
+ .bfit-app-session-panel[data-bfit-focused][data-bfit-active-view] h2{font-size:20px}
+ .bfit-app-session-panel[data-bfit-pistol-focus][data-bfit-active-view]{padding:12px}
+ .bfit-app-session-panel[data-bfit-pistol-focus][data-bfit-active-view] [role=status]{font-size:16px}
+ .bfit-app-session-panel[data-bfit-weekend-focus][data-bfit-active-view]~#cards section:not(.bfit-focus-hidden) :is(h2,h3){font-size:clamp(22px,5vw,26px);line-height:1.25}
+ .bfit-app-session-panel[data-bfit-weekend-focus][data-bfit-active-view]~#cards #clock{font-size:clamp(42px,12vw,60px);font-variant-numeric:tabular-nums}
+ #workout-panel:has([data-bfit-conditioning-focus]) #clock{font-size:clamp(42px,12vw,60px);font-variant-numeric:tabular-nums}
+ #workout-panel:has([data-bfit-conditioning-focus]) [data-timer],#workout-panel:has([data-bfit-conditioning-focus]) [data-stop-warning]{min-height:48px}
+ [data-bfit-keep-moving-focus] button[data-bfit-focus-action]{min-height:52px!important;font-size:17px}
+ [data-bfit-keep-moving-focus]~#weekPlan article.day{font-size:18px;line-height:1.5}
 }
 `;
