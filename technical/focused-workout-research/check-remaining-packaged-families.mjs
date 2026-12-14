@@ -24,7 +24,7 @@ async function review(name,exercise){
   await p.getByRole('heading',{name:'Choose what to work on',exact:true}).waitFor();
   await exercise(p);assert.deepEqual(errors,[]);
   console.log('BFIT_REMAINING_NATIVE_ENTRY_PASS '+name);
- }catch(e){failures.push(name);console.log('BFIT_REMAINING_NATIVE_ENTRY_HOLD '+name+' '+String(e).slice(0,1800));console.log('BFIT_REMAINING_VISIBLE '+name+' '+(await p.locator('body').innerText()).slice(0,1500));}
+ }catch(e){failures.push(name);console.log('BFIT_REMAINING_NATIVE_ENTRY_HOLD '+name+' '+String(e.stack??e).slice(0,1800));console.log('BFIT_REMAINING_VISIBLE '+name+' '+(await p.locator('body').innerText()).slice(0,1500));}
  finally{await ctx.close();}
 }
 try{
@@ -34,12 +34,12 @@ try{
   await p.locator('#checkReps').fill('2');await p.locator('#checkResult').selectOption('manageable');await p.getByRole('button',{name:'Record check',exact:true}).click();
   await p.getByRole('button',{name:'Use this surface',exact:true}).click();await p.locator('#logForm').waitFor();
   await p.locator('[data-bfit-focused][data-bfit-active-view]').waitFor();assert.equal(await p.locator('#logForm input[id^=rep]:visible').count(),1);
-  assert(await p.locator('input[name=logPainChoice][value=no]').isVisible());
+  assert(await p.getByLabel('Did any push-up or slow lowering cause pain?',{exact:true}).isVisible());assert(await p.getByRole('button',{name:'Start 2-minute rest',exact:true}).isVisible());
   await p.getByRole('button',{name:'Show full workout',exact:true}).click();assert((await p.locator('#logForm input[id^=rep]:visible').count())>=2);
  });
  await review('pull-up',async p=>{
   await p.goto(base+'milestones/first-pull-up/index.html#setup');
-  for(const [k,v] of [['method','machine'],['mode','solo'],['days','2'],['pain','no']])await p.locator('#setup input[name='+k+'][value='+v+']').check();
+  for(const [k,v] of [['method','machine'],['mode','solo'],['days','2'],['pain','no']])await p.locator('#setup input[name="'+k+'"][value="'+v+'"]').check();
   await p.locator('#setting').fill('70 lb assistance');await p.getByRole('button',{name:'Continue to movement check',exact:true}).click();
   await p.locator('#checkReps').fill('3');await p.locator('#check input[name=effort][value=steady]').check();await p.locator('#check input[name=pain][value=no]').check();
   await p.getByRole('button',{name:'Save my starting check',exact:true}).click();await p.locator('form#workout').waitFor();
