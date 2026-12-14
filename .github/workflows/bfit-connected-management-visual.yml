@@ -1,7 +1,7 @@
 name: Connected Coach and Team management visual qualification
 on:
   push:
-    branches: [design/connected-workout-visual-2026-12-14, integration/bfit-connected-account-coach-team-seams-2026-12-14]
+    branches: [design/connected-workout-visual-2026-12-14]
     paths:
       - technical/coach-mode-research/coach-theme.css
       - technical/coach-mode-research/team-browser-qualification.mjs
@@ -16,10 +16,6 @@ on:
       - technical/coach-mode-research/live-practice-store.mjs
       - technical/coach-mode-research/station-demo.mjs
       - technical/coach-mode-research/individual-browser-qualification.mjs
-      - .github/workflows/bfit-connected-management-visual.yml
-  pull_request:
-    paths:
-      - technical/coach-mode-research/**
       - .github/workflows/bfit-connected-management-visual.yml
 permissions:
   contents: read
