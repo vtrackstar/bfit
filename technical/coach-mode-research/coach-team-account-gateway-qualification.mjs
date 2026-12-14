@@ -62,7 +62,10 @@ assert.equal(response.status,403,"revoked membership is denied on next request")
 membershipActive=true;serviceActive=false;
 response=await gateway(request(read));
 assert.equal(response.status,403,"inactive service lifecycle is denied");
-serviceActive=true;membershipEpoch=0;\nresponse=await gateway(request(read));\nassert.equal(response.status,403,"stale membership epoch is denied");\nmembershipEpoch=2;sessionActive=false;
+serviceActive=true;membershipEpoch=0;
+response=await gateway(request(read));
+assert.equal(response.status,403,"stale membership epoch is denied");
+membershipEpoch=2;sessionActive=false;
 response=await gateway(request(read));
 assert.equal(response.status,403,"inactive trusted session is denied");
 sessionActive=true;
