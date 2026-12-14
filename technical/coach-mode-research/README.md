@@ -602,3 +602,6 @@ Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COA
 
 ### Dec 13 — team sprint/side qualified / coach-approved history slice
 49197917310 passed all 19 jobs. Extend canonical internal snapshot to exact accepted practice-offer/decision and attempt receipt evidence for reserved practice admission events. Bridge retains historical proof and original coach source, tests actual sealed timing correction with athlete approval, rollback/retry and missing/tampered proof holds. No current access grant inferred from past consent, no production write. CI pending.
+
+### Dec 13 — historical acceptance passed / I04 access rehearsal
+49200634245 passed 19/19. Add explicit fixture-only session/workspace/member/resource-grant access resolver in same local transaction as actual canonical training read, per-action scope and expiry/epoch revocation; minimal assignment vs performance views; no billing or historical consent grants. Tests real fictional coach/athlete views and denied cross-scope/role/paid/revoked requests. Not real auth/RLS or deployable; CI pending, no provider/spend.

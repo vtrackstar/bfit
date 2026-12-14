@@ -5,6 +5,7 @@ import {openAssignmentStore} from './semantic-assignment-store.mjs';
 import {openAttemptStore} from './semantic-attempt-store.mjs';
 import {reviewedSourceCandidates,reviewedSourceImportPreview} from './reviewed-source-import-preview.mjs';
 import {resolvePublishedAssignment} from './published-assignment-binding.mjs';
+import {authorizeReviewedRead,trainingReadView} from './connected-authority-fixture.mjs';
 const json=JSON.stringify, hash=x=>createHash('sha256').update(json(x)).digest('hex');
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const hold=()=>{throw Error('request held');};
@@ -202,9 +203,8 @@ function openPublishedWorkflow(path,deps){
  }
  // Internal fixture-only source for reviewed assignment binding. Do not expose
  // this as a browser API or trust a client-supplied principal in production.
- function readReviewedAssignment(tenant,occurrence,principal,withActuals=false){
+ function readReviewedAssignmentInTransaction(tenant,occurrence,principal,withActuals=false){
   if(![tenant,occurrence,principal].every(id))hold();
-  return tx(()=>{
    const a=db.prepare('SELECT id FROM assignment WHERE tenant=? AND occurrence=? AND athlete=?').get(tenant,occurrence,principal);
    if(!a)return withActuals?{source:[],schedule:[]}:[];
    const row=db.prepare('SELECT blocks FROM assignment_publication WHERE assignment=?').get(a.id);if(!row)hold();
@@ -215,11 +215,13 @@ function openPublishedWorkflow(path,deps){
     return {publication:d.publication,assignment:d.assignment,athlete:d.athlete,state:d.state,digest:d.digest,variant:d.variant,protocol:d.protocol,prescription:d.manifest.prescription,steps:d.manifest.steps};
    });
    return withActuals?{source,schedule}:source;
-  });
  }
+ function readReviewedAssignment(tenant,occurrence,principal,withActuals=false){return tx(()=>readReviewedAssignmentInTransaction(tenant,occurrence,principal,withActuals));}
+ // Internal research-only adapter. No browser route or production session verification.
+ function reviewedTrainingView(sessionHandle,request,serverNow){return tx(()=>{const access=authorizeReviewedRead(db,sessionHandle,request,serverNow);const snapshot=readReviewedAssignmentInTransaction(access.tenant,access.occurrence,access.subject,access.withActuals);return trainingReadView(snapshot,access.withActuals);});}
  function reviewedAssignmentSource(tenant,occurrence,principal){return readReviewedAssignment(tenant,occurrence,principal);}
  function reviewedAssignmentSnapshot(tenant,occurrence,principal){return readReviewedAssignment(tenant,occurrence,principal,true);}
  function athleteCall(tenant,fn){if(!id(tenant)||accessTenant!==null)hold();accessTenant=tenant;try{return fn();}finally{accessTenant=null;}}
- return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,reviewedAssignmentSource,reviewedAssignmentSnapshot,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,previewAssignmentOverrides,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
+ return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,reviewedAssignmentSource,reviewedAssignmentSnapshot,reviewedTrainingView,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,previewAssignmentOverrides,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
 }
 export {openPublishedWorkflow,validatePublication};

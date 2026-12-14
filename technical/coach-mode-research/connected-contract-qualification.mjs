@@ -1,5 +1,7 @@
 // Exact connected-app reference compatibility rehearsal. No production writer or credentials.
 import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {installAccessFixture} from './connected-authority-fixture.mjs';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
@@ -195,4 +197,35 @@ try{
  for(const fn of [()=>[],p=>p.map(x=>({...x,athlete:'fixture-other'})),p=>p.map(x=>({...x,eventDigest:'wrong'})),p=>[...p,...p]])assert.equal(previewBoundActuals(changedProof(fn),teamReview,teamScope,ledger).status,'held');
  assert.equal(JSON.stringify(team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete)),approvedBefore);
  console.log('PASS athlete-approved coach timing correction preserves exact receipt and source provenance; rollback, retry, missing/foreign/tampered/duplicate approval held, no new observation root');
+ // Same disposable DB, actual canonical read, independent server-side access fixture.
+ const accessDb=new DatabaseSync(join(dir,'team-sport.sqlite'));accessDb.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
+ try{
+  installAccessFixture(accessDb);
+  const now=1000,workspace='fixture-team-workspace',other='fixture-other-workspace',otherAthlete='fixture-alex',paid='fixture-paid-outsider',coachHandle='fixture-coach-session',athleteHandle='fixture-athlete-session',paidHandle='fixture-paid-session';
+  const account=accessDb.prepare('INSERT INTO research_access_account VALUES(?,1,1,?)');
+  for(const [actor,isPaid] of [[demo.coach,0],[demo.athlete,0],[otherAthlete,0],[paid,1]])account.run(actor,isPaid);
+  const session=accessDb.prepare('INSERT INTO research_access_session VALUES(?,?,1,1,2000)');
+  session.run(coachHandle,demo.coach);session.run(athleteHandle,demo.athlete);session.run(paidHandle,paid);
+  const ws=accessDb.prepare("INSERT INTO research_access_workspace VALUES(?,?,'team',1)");ws.run(workspace,demo.tenant);ws.run(other,'fixture-foreign-tenant');
+  const member=accessDb.prepare('INSERT INTO research_access_member VALUES(?,?,?,1,1)');member.run(workspace,demo.coach,'coach');member.run(workspace,demo.athlete,'athlete');member.run(workspace,otherAthlete,'athlete');member.run(other,demo.coach,'coach');member.run(other,demo.athlete,'athlete');
+  const occurrenceRow=accessDb.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)');occurrenceRow.run(workspace,demo.session);occurrenceRow.run(other,demo.session);
+  const request={workspace,mode:'team',subject:demo.athlete,occurrence:demo.session,action:'view-performance'},read=(h=coachHandle,q=request,t=now)=>team.reviewedTrainingView(h,q,t),deny=(h=coachHandle,q=request,t=now)=>assert.throws(()=>read(h,q,t),/request held/);
+  // Historical approval by itself never authorizes a coach.
+  deny();deny(paidHandle);deny(athleteHandle,{...request,mode:'coach'});deny(athleteHandle,{...request,mode:'athlete',subject:otherAthlete});deny(coachHandle,{...request,tenant:demo.tenant});deny(coachHandle,{...request,action:'export'});
+  const self=read(athleteHandle,{...request,mode:'athlete'});assert.equal(self.cards.length,2);assert(self.actuals.some(s=>s.actuals.some(a=>a.result?.elapsedMilliseconds===2300)));
+  const grant=accessDb.prepare('INSERT INTO research_access_grant VALUES(?,?,?,?,?,1,1,1,2000)');
+  grant.run(workspace,demo.coach,demo.athlete,demo.session,'view-assignment');
+  const assignedView=read(coachHandle,{...request,action:'view-assignment'});assert.equal(assignedView.cards.length,2);assert(!Object.hasOwn(assignedView,'actuals'));deny();
+  grant.run(workspace,demo.coach,demo.athlete,demo.session,'view-performance');
+  assert.deepEqual(read(),self);assert.deepEqual(read(coachHandle,{...request,mode:'coach'}),self);
+  assert(!JSON.stringify(self).includes('practiceApprovals'));assert(!JSON.stringify(self).includes('originalEvents'));assert(!JSON.stringify(self).includes('fixture-bridge-coach-offer'));
+  deny(coachHandle,{...request,workspace:other});deny(coachHandle,{...request,subject:otherAthlete});deny(coachHandle,{...request,occurrence:'fixture-other-day'});deny(coachHandle,request,2000);
+  const grantToggle=accessDb.prepare("UPDATE research_access_grant SET active=? WHERE workspace=? AND actor=? AND subject=? AND action='view-performance'");
+  grantToggle.run(0,workspace,demo.coach,demo.athlete);deny();assert.deepEqual(read(athleteHandle,{...request,mode:'athlete'}),self);grantToggle.run(1,workspace,demo.coach,demo.athlete);
+  const memberEpoch=accessDb.prepare("UPDATE research_access_member SET epoch=? WHERE workspace=? AND actor=? AND role='coach'");
+  memberEpoch.run(2,workspace,demo.coach);deny();memberEpoch.run(1,workspace,demo.coach);
+  accessDb.prepare('UPDATE research_access_session SET active=0 WHERE handle=?').run(coachHandle);deny();assert.deepEqual(read(athleteHandle,{...request,mode:'athlete'}),self);
+  assert.equal(JSON.stringify(team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete)),approvedBefore);
+  console.log('PASS database-backed role/context read boundary: historical approval and paid status grant nothing, explicit independent actions, same-transaction canonical read, minimized view, foreign workspace/athlete/role/expiry/revocation held, athlete own records unchanged');
+ }finally{accessDb.close();}
 }finally{demo?.close();rmSync(dir,{recursive:true,force:true});}
