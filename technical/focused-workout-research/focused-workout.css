@@ -1,0 +1,32 @@
+/* Isolated presentation rehearsal only. No layout rules outside the focused form. */
+.bfit-focus-hidden{display:none!important}
+.bfit-focused-panel{padding:1rem;border:1px solid var(--bfit-line,#75938b);border-radius:12px;margin:0 0 1rem;overflow-wrap:anywhere}
+.bfit-focused-panel h2{margin:0 0 .5rem}
+.bfit-focused-target{font-size:1.75rem;font-weight:750;font-variant-numeric:tabular-nums}
+.bfit-focused-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.bfit-focused-actions button{min-height:48px;max-width:100%;white-space:normal}
+
+.bfit-timed-active .timer-panel{scroll-margin-top:1rem;font-variant-numeric:tabular-nums}
+.bfit-timed-active [data-bfit-timed-focus]{margin-top:1rem}
+.bfit-timed-active [data-bfit-timed-focus] summary{min-height:44px;cursor:pointer;padding:.5rem 0}
+
+[data-bfit-card-focus]{scroll-margin-top:1rem}
+[data-bfit-card-focus] .bfit-focused-actions button{border-radius:var(--bfit-control-radius,10px)}
+[data-bfit-card-focus] .primary{background:var(--bfit-action,#a7e3aa);color:var(--bfit-action-ink,#14251a);font-weight:700}
+
+[data-bfit-conditioning-focus] summary{min-height:44px;cursor:pointer;padding:.5rem 0}
+
+:is([data-bfit-weekend-focus],[data-bfit-keep-moving-focus]){scroll-margin-top:1rem}
+
+/* Align only newly introduced controls with the existing embedded BFit theme. */
+.bfit-focused-panel{border-radius:var(--bfit-radius,12px);scroll-margin-top:1rem;min-width:0}
+.bfit-focused-panel h2{color:var(--bfit-heading,currentColor)}
+.bfit-focused-actions button{border-radius:var(--bfit-control-radius,10px);font:inherit}
+.bfit-focused-actions button.primary{background:var(--bfit-action,#a7e3aa);color:var(--bfit-action-ink,#14251a);font-weight:700}
+.bfit-focused-panel :focus-visible,.bfit-focused-panel [tabindex="-1"]:focus-visible{outline:3px solid var(--bfit-focus,#75938b);outline-offset:3px}
+
+/* Every new action, including the timer overview buttons outside the panel,
+   uses the same touch geometry. Native controls and safety colors are untouched. */
+/* Native embedded guide rules may set a more specific target size. Override only our generated controls. */
+button[data-bfit-focus-action]{box-sizing:border-box;min-height:48px!important;min-width:48px!important;max-width:100%;border-radius:var(--bfit-control-radius,10px);font:inherit;white-space:normal;overflow-wrap:anywhere}
+button[data-bfit-focus-action]:focus-visible{outline:3px solid var(--bfit-focus,#75938b);outline-offset:3px}
