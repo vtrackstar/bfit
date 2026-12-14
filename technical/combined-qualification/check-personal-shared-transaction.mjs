@@ -350,6 +350,58 @@ try{
   console.log("BFIT_PERSONAL_INTENSITY_PASS separate subjective effort, fixed reference load percentage, computed display only, blank actuals and fresh-plan invalid intensity denials");
   console.log("BFIT_PERSONAL_TARGETS_PASS optional typed targets, blank actuals, actual-versus-target separation, immutable template, invalid target denials");
   console.log("BFIT_PERSONAL_MIXED_UI_PASS seven movements, left/right, lb/kg canonical round-trip, blank guard, hold/distance, flat/hill/sled protocols, draft removal, resume, ordered history, template mutation rejection and 320px layout");
+  // Revision and copy use the existing authoring UI and shared transaction.
+  // Choose other dates so the existing same-day ordering tests are unchanged.
+  await p.goto(base+"app/index.html#today");
+  await section().getByText("Manage Fictional strength (v1)",{exact:true}).click();
+  await section().getByRole("button",{name:"Create new version of Fictional strength (v1)",exact:true}).click();
+  assert.equal(await section().getByLabel("Workout name",{exact:true}).inputValue(),"Fictional strength");
+  const set2=section().getByRole("group",{name:"Set 2 targets",exact:true});
+  assert.equal(await set2.getByLabel("Target Repetitions",{exact:true}).inputValue(),"8");
+  await set2.getByLabel("Target Repetitions",{exact:true}).fill("10");
+  await section().getByLabel("Workout date",{exact:true}).fill("2026-12-20");
+  assert.deepEqual((await read()).snapshot,mixed,"revision draft does not write");
+  await section().getByRole("button",{name:"Save new workout version",exact:true}).click();
+  await section().getByText("Workout version 2",{exact:true}).waitFor();
+  const revised=(await read()).snapshot;
+  const revisionCommands=JSON.parse(revised.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
+  const v2=revisionCommands.at(-1);
+  assert.deepEqual(revisionCommands.slice(0,-1),records);
+  assert.equal(v2.session.plan,assignments[0].session.plan);
+  assert.equal(v2.session.revision,2);
+  assert.notEqual(v2.session.lines[0].protocol,assignments[0].session.lines[0].protocol);
+  assert.deepEqual(v2.definition.movements[0].setTargets,[{reps:0},{reps:10}]);
+  assert.equal(v2.session.date,"2026-12-20");
+  await section().getByRole("button",{name:"Back to custom workouts",exact:true}).click();
+  await section().getByText("Manage Fictional strength (v1)",{exact:true}).click();
+  assert.equal(await section().getByRole("button",{name:"Create new version of Fictional strength (v1)",exact:true}).count(),0);
+  await section().getByText("Manage Fictional strength (v2)",{exact:true}).click();
+  await section().getByRole("button",{name:"Copy Fictional strength (v2)",exact:true}).click();
+  assert.equal(await section().getByRole("group",{name:"Set 2 targets",exact:true}).getByLabel("Target Repetitions",{exact:true}).inputValue(),"10");
+  await section().getByLabel("Workout name",{exact:true}).fill("Fictional strength copy");
+  await section().getByLabel("Workout date",{exact:true}).fill("2026-12-21");
+  await section().getByRole("button",{name:"Save workout copy",exact:true}).click();
+  await section().getByRole("heading",{name:"Fictional strength copy",exact:true}).waitFor();
+  const copied=(await read()).snapshot;
+  const copiedCommands=JSON.parse(copied.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
+  const copy=copiedCommands.at(-1);
+  assert.deepEqual(copiedCommands.slice(0,-1),revisionCommands);
+  assert.notEqual(copy.session.plan,v2.session.plan);assert.equal(copy.session.revision,1);
+  assert.deepEqual(copy.definition.movements,v2.definition.movements);
+  for(const [revision,reuseProtocol] of [[4,false],[3,true]]){
+   const denied=await p.evaluate(async({c,sharedRevision,version,revision,reuseProtocol})=>{
+    const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+    const fresh=()=> "fixture-"+crypto.randomUUID();
+    const session={...c.session,id:fresh(),revision,date:"2026-12-22",order:1,lines:c.session.lines.map(l=>({...l,id:fresh(),protocol:reuseProtocol?l.protocol:fresh()}))};
+    return m.createPersonalTransaction({inspect:()=>a.inspectFixture(indexedDB),mutate:x=>a.mutateFixture(indexedDB,x)}).submit({expectedRevision:sharedRevision,command:{id:fresh(),epoch:1,expectedVersion:version,type:"assign",session,definition:c.definition}});
+   },{c:v2,sharedRevision:copied.revision,version:copiedCommands.length,revision,reuseProtocol});
+   assert.equal(denied.status,"held");assert.deepEqual((await read()).snapshot,copied);
+  }
+  await p.goto(base+"app/index.html#progress");
+  await section().getByText("Sample squat · Set 2: 8 repetitions",{exact:true}).waitFor();
+  assert.deepEqual((await read()).snapshot,copied);
+  assert.deepEqual(copied.rows.filter(([k])=>k!=="bfit-personal-integration-fixture-v1"),before.rows);
+  console.log("BFIT_PERSONAL_WORKOUT_VERSIONS_PASS prefilled draft, immutable historical commands, contiguous revisions, independent copy, new protocol cohort, old history and foreign records preserved");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.
   await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));

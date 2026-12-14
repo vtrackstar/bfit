@@ -74,7 +74,17 @@ export const toCanonical=(m,value)=>m.unit==="lb"?value*0.45359237:value;
 export const displayValue=(m,value)=>m.unit==="lb"?Number((value/0.45359237).toFixed(3)):value;
 function compatible(state,c){
  if(c.type==="assign"){
-  const prior=state.receipts.filter(r=>r.command.type==="assign"&&r.command.session.plan===c.session.plan&&r.command.session.revision===c.session.revision);
+  const family=state.receipts.filter(r=>r.command.type==="assign"&&r.command.session.plan===c.session.plan);
+  const prior=family.filter(r=>r.command.session.revision===c.session.revision);
+  if(c.definition&&!prior.length){
+   if(family.some(r=>!r.command.definition))return false;
+   const latest=Math.max(0,...family.map(r=>r.command.session.revision));
+   if(c.session.revision!==latest+1)return false;
+   // A new revision is a distinct prescription/protocol cohort. No historical
+   // occurrence is changed; comparisons across revised protocols stay separate.
+   const used=new Set(family.flatMap(r=>r.command.session.lines.map(l=>l.protocol)));
+   if(c.session.lines.some(l=>used.has(l.protocol)))return false;
+  }
   const shape=s=>s.lines.map(({id,...line})=>line);
   return prior.every(r=>equal(r.command.definition??null,c.definition??null)&&(!c.definition||equal(shape(r.command.session),shape(c.session))));
  }

@@ -102,11 +102,13 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   const session={id:id(),plan,revision,date,order,kind:"training",lines:lines.map((line,i)=>({...line,id:id(),order:i+1}))};
   void submit("assign",{session,definition},()=>{selected=session.id;});
  }
- function builder(){
+ function builder(source=null,mode="new"){
   const form=add(body,"form");
+  if(source)add(form,"p",mode==="revision"?"Create a new version for a new session. Existing scheduled and completed sessions keep their original version.":"Create an independent workout from this version. Existing sessions stay unchanged.");
   const name=field(form,"Workout name","input",{required:"",maxlength:"80"});
+  if(source)name.value=source.definition.name;
   const container=add(form,"div"),rows=[];
-  function addMovement(){
+  function addMovement(initial=null,line=null){
    const group=add(container,"fieldset");add(group,"legend","Exercise "+(rows.length+1));
    const movement=field(group,"Exercise","input",{required:"",maxlength:"80"});
    const type=field(group,"Track","select",{});for(const [key,m] of Object.entries(metricTypes)){const option=add(type,"option",m.label);option.value=key;}
@@ -139,15 +141,27 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
    }
    updateTargets();type.addEventListener("change",updateTargets);variable.addEventListener("change",updateTargets);
    slots.addEventListener("change",()=>{if(variable.checked&&row.setTargets.length!==slots.valueAsNumber)updateTargets();});rows.push(row);
+   if(initial&&line){
+    movement.value=initial.movement;type.value=initial.metric;
+    type.dispatchEvent(new Event("change"));basis.value=initial.basis;
+    if(initial.basis!=="total")details.open=true;
+    slots.value=String(line.bouts);variable.checked=Array.isArray(initial.setTargets);updateTargets();
+    const restore=(fields,values)=>{for(const t of fields)if(Object.hasOwn(values??{},t.key)){
+     t.input.value=String(values[t.key]);t.input.closest("details").open=true;
+    }};
+    if(initial.setTargets)row.setTargets.forEach((fields,i)=>restore(fields,initial.setTargets[i]));
+    else restore(row.targets,initial.targets);
+    if(initial.targets||initial.setTargets)targetDetails.open=true;
+   }
    const remove=button(group,"Remove exercise",()=>{if(rows.length<2)return;rows.splice(rows.indexOf(row),1);group.remove();renumber();});
    row.remove=remove;renumber();
   }
   function renumber(){rows.forEach((r,i)=>{r.group.querySelector("legend").textContent="Exercise "+(i+1);r.remove.disabled=rows.length===1;});if(addMore)addMore.disabled=rows.length>=20;}
   const addMore=button(form,"Add exercise",()=>{if(rows.length<20)addMovement();});
-  addMovement();
+  if(source)movements(source.definition).forEach((m,i)=>addMovement(m,source.lines[i]));else addMovement();
   const date=field(form,"Workout date","input",{type:"date",required:""});date.value=today();
   const controls=add(form,"div");controls.className="bfit-focused-actions";
-  button(controls,"Save custom workout",()=>form.requestSubmit(),true);button(controls,"Cancel",()=>draw());
+  button(controls,mode==="revision"?"Save new workout version":mode==="copy"?"Save workout copy":"Save custom workout",()=>form.requestSubmit(),true);button(controls,"Cancel",()=>draw());
   form.addEventListener("submit",e=>{e.preventDefault();if(!form.reportValidity()||!name.value.trim()||rows.some(r=>!r.movement.value.trim()||!Object.hasOwn(metricTypes,r.type.value)))return;
    if(rows.reduce((n,r)=>n+r.slots.valueAsNumber,0)>60){status.textContent="Limit this private test to 60 tracking slots.";return;}
    const def={name:name.value.trim(),movements:rows.map(r=>{
@@ -163,7 +177,9 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
     status.textContent="Review intensity targets: use a positive reference load with its percentage, or a direct load, not both.";return;
    }
    const lines=def.movements.map((m,i)=>({kind:metricTypes[m.metric].kind,basis:m.basis,protocol:id(),bouts:rows[i].slots.valueAsNumber}));
-   schedule(def,lines,id(),1,date.value);
+   const plan=mode==="revision"?source.plan:id();
+   const revision=mode==="revision"?source.revision+1:1;
+   schedule(def,lines,plan,revision,date.value);
   });
   name.focus();
  }
@@ -171,6 +187,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   const definitions=movements(s.definition),observations=heads(s);
   add(body,"h3",s.definition.name);
   add(body,"p",s.date+" · Session "+s.order);
+  add(body,"p","Workout version "+s.revision);
   const controls=add(body,"div");controls.className="bfit-focused-actions";
   button(controls,"Back to custom workouts",()=>{selected=null;draw();});
   const overview=add(body,"details");add(overview,"summary","Workout overview");
@@ -212,6 +229,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
    add(body,"h3","Custom workout history");
    for(const s of all.filter(s=>s.lifecycle==="closed").sort((a,b)=>b.date.localeCompare(a.date)||b.order-a.order)){
     const row=add(body,"section");add(row,"h4",s.definition.name);add(row,"p",s.date+" · Session "+s.order+" · "+s.completion);
+    add(row,"p","Workout version "+s.revision);
     for(const a of heads(s).sort((x,y)=>s.lines.findIndex(l=>l.id===x.line)-s.lines.findIndex(l=>l.id===y.line)||x.bout-y.bout)){
      const d=movements(s.definition)[s.lines.findIndex(l=>l.id===a.line)];if(!d)continue;
      const text=metricTypes[d.metric].metrics.map(m=>{const v=a.metrics.find(x=>x.key===m.key);return v?displayValue(m,v.value)+" "+m.unit:null;}).filter(v=>v!==null).join(" · ");
@@ -229,7 +247,18 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
    button(row,"Open "+s.definition.name+" session "+s.order,()=>{selected=s.id;draw();});
   }
   const templates=[...new Map(all.map(s=>[s.plan+"@"+s.revision,s])).values()];
-  if(templates.length){add(body,"h3","Reuse a workout");for(const s of templates)button(body,"Repeat "+s.definition.name+" today",()=>schedule(s.definition,s.lines,s.plan,s.revision,today()));}
+  if(templates.length){
+   add(body,"h3","Reuse a workout");
+   for(const s of templates){
+    const row=add(body,"section"),label=s.definition.name+" (v"+s.revision+")";
+    const family=templates.filter(t=>t.plan===s.plan),latest=Math.max(...family.map(t=>t.revision));
+    add(row,"h4",label);
+    button(row,"Repeat "+s.definition.name+" today"+(family.length>1?" (v"+s.revision+")":""),()=>schedule(s.definition,s.lines,s.plan,s.revision,today()));
+    const edit=add(row,"details");add(edit,"summary","Manage "+label);
+    if(s.revision===latest)button(edit,"Create new version of "+label,()=>{body.replaceChildren();builder(s,"revision");});
+    button(edit,"Copy "+label,()=>{body.replaceChildren();builder(s,"copy");});
+   }
+  }
  }
  void refresh().then(ok=>{if(ok){status.textContent="Your saved custom workouts";draw();}});
 }
