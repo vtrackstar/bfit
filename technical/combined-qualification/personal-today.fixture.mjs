@@ -128,7 +128,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   date.addEventListener("change",prefill);prefill();
   async function save(value){
    if(!alive()||busy||!state||!date.reportValidity()||date.value>today())return;
-   busy=true;lock();
+   busy=true;status.textContent="Saving sleep entry…";lock();
    const outcome=await tx.saveSleep({date:date.value,minutes:value,expectedRevision:state.revision});
    busy=false;if(!alive())return;
    if(await refresh()){status.textContent=outcome.status==="saved"?"Sleep log saved.":"Sleep save not confirmed. Review saved values before retry.";draw();}

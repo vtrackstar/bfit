@@ -697,6 +697,7 @@ try{
   await section().getByLabel("Additional minutes",{exact:true}).fill("30");
   await section().getByRole("button",{name:"Save sleep duration",exact:true}).click();
   await section().getByText("Sleep log saved.",{exact:true}).waitFor();
+  await section().getByRole("button",{name:"Log sleep (optional)",exact:true}).waitFor();
   const slept=(await read()).snapshot,sleepEnvelope=JSON.parse(slept.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]);
   assert.deepEqual(sleepEnvelope.sleep,[{date:sleepDate,minutes:450}]);
   assert.deepEqual(sleepEnvelope.commands,repeatedCommands);
@@ -732,15 +733,40 @@ try{
   await section().getByLabel("Additional minutes",{exact:true}).fill("0");
   await section().getByRole("button",{name:"Save sleep duration",exact:true}).click();
   await section().getByText("Sleep log saved.",{exact:true}).waitFor();
+  await section().getByRole("button",{name:"Log sleep (optional)",exact:true}).waitFor();
   const zeroSleep=(await read()).snapshot;
   assert.deepEqual(JSON.parse(zeroSleep.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).sleep,[{date:sleepDate,minutes:0}]);
   await section().getByRole("button",{name:"Log sleep (optional)",exact:true}).click();
   await section().getByLabel("Remove the saved sleep entry for this date",{exact:true}).check();
   await section().getByRole("button",{name:"Remove sleep entry",exact:true}).click();
   await section().getByText("Sleep log saved.",{exact:true}).waitFor();
+  await section().getByRole("button",{name:"Log sleep (optional)",exact:true}).waitFor();
   const removedSleep=(await read()).snapshot;
   assert.deepEqual(removedSleep.rows,repeated.rows,"delete restores the same workout/native rows");
   console.log("BFIT_PERSONAL_SLEEP_TRENDS_PASS optional date-bound sleep, zero vs blank, edit/delete, stale/invalid denial, read-only progress, same-protocol daily paired correlation, seven-day threshold and constant-value suppression");
+  // Capacity characterization uses fictional records only, in memory.
+  // Do not enlarge the validator's cap or persist a stress fixture.
+  const capacity=await p.evaluate(async()=>{
+   const m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+   const commands=[];
+   function add(type,fields){commands.push({id:"fixture-cap-command-"+commands.length,epoch:1,expectedVersion:commands.length,type,...fields});}
+   const date="2026-01-01",definition={name:"Fictional capacity strength",movements:[{movement:"Fictional lift",metric:"loaded-kg",basis:"total"}]};
+   for(let i=1;i<=366;i++){
+    const session={id:"fixture-cap-session-"+i,plan:"fixture-cap-plan",revision:1,date,order:i,kind:"training",lines:[{id:"fixture-cap-line-"+i,order:1,kind:"strength",basis:"total",protocol:"fixture-cap-protocol",bouts:12}]};
+    add("assign",{session});add("start",{sessionId:session.id});
+    for(let bout=1;bout<=12;bout++)add("log",{attempt:{id:"fixture-cap-attempt-"+i+"-"+bout,tenant:"fixture-local-integration",subject:"fixture-local-person",plan:session.plan,revision:1,session:session.id,line:session.lines[0].id,bout,kind:"strength",status:"completed",basis:"total",protocol:"fixture-cap-protocol",metrics:[{key:"reps",unit:"repetitions",value:8},{key:"load",unit:"kg",value:40}],supersedes:null}});
+    add("close",{sessionId:session.id,completion:"completed"});
+   }
+   const envelope=n=>JSON.stringify({schema:1,commands:commands.slice(0,n)});
+   const validate=n=>{const raw=envelope(n),start=performance.now();let accepted=false;try{accepted=m.validatePersonalFixtureRow(m.ROW,raw)===true;}catch{}return {commands:n,bytes:new TextEncoder().encode(raw).length,accepted,ms:Number((performance.now()-start).toFixed(2))};};
+   return {boundary:[validate(15),validate(60),validate(120),validate(121)],yearThreeWeekly: new TextEncoder().encode(envelope(156*15)).length,yearDaily:new TextEncoder().encode(envelope(365*15)).length,commandsPerSession:15};
+  });
+  assert(capacity.boundary.slice(0,3).every(r=>r.accepted));
+  assert.equal(capacity.boundary[3].accepted,false);
+  assert(capacity.yearThreeWeekly>180000);assert(capacity.yearDaily>capacity.yearThreeWeekly);
+  assert.deepEqual((await read()).snapshot,removedSleep);
+  console.log("BFIT_PERSONAL_CAPACITY_CHARACTERIZATION "+JSON.stringify(capacity));
+  console.log("BFIT_PERSONAL_CAPACITY_BOUNDARY_PASS exact 120-command limit, 121 denied, fictional one-year sizes, no persisted load-test records; not production-scale qualification");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.
   await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));
