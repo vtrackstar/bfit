@@ -171,7 +171,7 @@ export function createBfitAccountSyncClient({
         const pending = JSON.parse(pendingRaw);
         if (pending.callback !== callback.href || pending.state !== state ||
             typeof pending.verifier !== "string" || Date.now() - pending.createdAt > 10 * 60 * 1000) {
-          storage.removeItem(PENDING_KEY);
+          storage.removeItem(PENDING_PREFIX + state);
           return { status: "callback-expired" };
         }
         const clean = new URL(current.href);
@@ -184,7 +184,7 @@ export function createBfitAccountSyncClient({
           body: JSON.stringify({ auth_code: code, code_verifier: pending.verifier }),
           cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer"
         });
-        storage.removeItem(PENDING_KEY);
+        storage.removeItem(PENDING_PREFIX + state);
         if (!response.ok) return { status: "sign-in-failed" };
         const data = await readJson(response);
         if (!validAccessToken(data.access_token) || typeof data.refresh_token !== "string" ||
@@ -260,7 +260,7 @@ export function createBfitAccountSyncClient({
 
     clear() {
       clearSession();
-      try { storage.removeItem(PENDING_KEY); } catch {}
+      try { for (let i = storage.length - 1; i >= 0; i--) { const key = storage.key(i); if (key?.startsWith(PENDING_PREFIX)) storage.removeItem(key); } } catch {}
     }
   });
 }
