@@ -87,6 +87,14 @@ export function createBfitAccountSyncClient({
     expiresAt = 0;
     user = null;
   };
+  const clearPending = () => {
+    try {
+      for (let i = storage.length - 1; i >= 0; i--) {
+        const key = storage.key(i);
+        if (key?.startsWith(PENDING_PREFIX)) storage.removeItem(key);
+      }
+    } catch {}
+  };
   async function readJson(response, max = 65536) {
     const text = await response.text();
     if (encoder.encode(text).length > max) throw Error("Response too large");
@@ -253,7 +261,7 @@ export function createBfitAccountSyncClient({
     },
 
     async signOut() {
-      if (!accessToken) return { status: "signed-out" };
+      if (!accessToken) { clearPending(); return { status: "signed-out" }; }
       let confirmed = false;
       try {
         await refreshIfNeeded();
@@ -265,12 +273,13 @@ export function createBfitAccountSyncClient({
         if (response.body) await response.body.cancel();
       } catch {}
       clearSession();
+      clearPending();
       return { status: confirmed ? "signed-out" : "logout-unconfirmed" };
     },
 
     clear() {
       clearSession();
-      try { for (let i = storage.length - 1; i >= 0; i--) { const key = storage.key(i); if (key?.startsWith(PENDING_PREFIX)) storage.removeItem(key); } } catch {}
+      clearPending();
     }
   });
 }
