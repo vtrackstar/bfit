@@ -127,3 +127,9 @@ The isolated bearer-token snapshot transport candidate now serializes concurrent
 Exact pull-request workflow [49414585649 / job 152098690418](https://github.com/vtrackstar/bfit/actions/runs/49414585649/job/152098690418) completed SUCCESS: 16/16 injected Coach/Team gateway checks and 25 mocked account transport checks. This remains transport-contract evidence only; no real session provider, live credentials, account record transfer or production customer data was used.
 
 The account/session incompatibility decision remains unchanged. The bearer transport must not be wired to the cookie-only customer runtime. The current PR #154 is the single integration review point; no public merge or deployment.
+
+## Repository audit closeout after documentation relocation — December 14, 2026
+
+Full BFit site-smoke workflow [49414585714](https://github.com/vtrackstar/bfit/actions/runs/49414585714) completed SUCCESS on the integration PR merge ref. All three jobs passed: First 5K browser, purpose journeys and the full site audit. The audit completed every stage, including source fingerprint validation, public pages/links, design snapshots, responsive desktop/mobile browser loads, keyboard/accessibility, guides, workout save/download flows, Gamer Fit, 50+ flows, public links and read-only coaching form review. Moving the integration documentation outside the fingerprinted app source tree restored the source seal check without changing the app source or refreshing its evidence.
+
+A later transport change clears pending PKCE verifier entries on sign-out, including when no active access token exists. Its exact-head gateway workflow is running separately; do not count the previous 25-check pass as qualification of this new 28-check version until the new run completes.
