@@ -22,16 +22,33 @@ export function refineReturn(html){
  assert.equal(next.split('</head>').length,2);
  return next.replace('</head>',style+'</head>');
 }
+export const shellPath='app/index.html';
+export const utilityHrefs=['/bfit/app/install/download.html','../offline/pilot.html','../nutrition/full-session-preview.html'];
+export const shellStyle='<style id="bfit-personal-utility-journey">@media screen{a[data-bfit-app-utility-journey]{display:inline-flex!important;align-items:center;min-height:48px!important;min-width:48px;max-width:100%;box-sizing:border-box;padding:8px 6px!important;font-size:max(14px,1em)!important;line-height:1.4!important;white-space:normal!important;overflow-wrap:anywhere}a[data-bfit-app-utility-journey]:focus-visible{outline:3px solid currentColor;outline-offset:3px}}</style>';
+export function refineShell(html){
+ const seen=new Set();
+ const next=html.replace(/<a\b[^>]*>/gi,a=>{
+  const href=a.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
+  if(!utilityHrefs.includes(href))return a;
+  assert(!seen.has(href),'Duplicate static utility link '+href);seen.add(href);
+  return a.replace(/^<a\b/i,'<a data-bfit-app-utility-journey');
+ });
+ assert.equal(seen.size,utilityHrefs.length);
+ assert.equal(next.split('</head>').length,2);
+ return next.replace('</head>',shellStyle+'</head>');
+}
+export const overlayPaths=[...paths,shellPath];
 export function build(root,out){
  assert(!existsSync(out),'Existing output');
  const raw=readFileSync(join(root,'app/package-inventory.json'));assert.equal(hash(raw),seal);
  const inv=JSON.parse(raw);assert.equal(inv.entries.length,176);
  const source=new Map(inv.entries.map(e=>{const b=readFileSync(join(root,e.path));assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b]}));
  const changed=[];
- for(const p of paths){
-  assert(source.has(p),p);const b=source.get(p),html=b.toString('utf8');const next=refineReturn(html);
+ for(const p of overlayPaths){
+  assert(source.has(p),p);const b=source.get(p),html=b.toString('utf8');const next=p===shellPath?refineShell(html):refineReturn(html);
   // Reversibility proves every original byte, including inline scripts, is preserved.
-  assert.equal(next.replace(style,'').replace(' data-bfit-app-return-journey',''),html,p);
+  const reversed=p===shellPath?next.replace(shellStyle,'').replaceAll(' data-bfit-app-utility-journey',''):next.replace(style,'').replace(' data-bfit-app-return-journey','');
+  assert.equal(reversed,html,p);
   const n=Buffer.from(next);changed.push({path:p,before:hash(b),after:hash(n)});
   const dest=join(out,p);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,n,{flag:'wx'});
  }
