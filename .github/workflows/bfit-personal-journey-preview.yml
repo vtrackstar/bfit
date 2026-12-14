@@ -6,6 +6,9 @@ on:
       - scripts/build-personal-journey-preview.mjs
       - scripts/check-personal-journey-preview.mjs
       - .github/workflows/bfit-personal-journey-preview.yml
+concurrency:
+  group: personal-journey-preview-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
