@@ -2,7 +2,7 @@
 // Mount only in a trusted host after provider callback configuration and
 // admission have been verified. No public activation by importing this file.
 import {sha,digest} from "./customer-edge-native-replay.mjs";
-const ORIGIN="https://bfit-app.trainwithbfit.workers.dev";
+const ORIGIN="https://bfit-connected-qa.trainwithbfit.workers.dev";
 const START="/bfit/api/customer-auth/start";
 const CALLBACK="/bfit/api/customer-auth/callback",LOGOUT="/bfit/api/customer-auth/logout";
 const FLOW="__Host-bfit-flow",SESSION="__Host-bfit-customer";
