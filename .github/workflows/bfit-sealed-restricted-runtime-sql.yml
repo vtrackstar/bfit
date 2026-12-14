@@ -5,6 +5,11 @@ on:
     paths:
       - 'technical/provider-sandbox/check-connected-offline-host-browser.mjs'
       - 'technical/provider-sandbox/customer-advanced-journal-candidate.sql'
+      - 'technical/provider-sandbox/customer-runtime-composition.mjs'
+      - 'technical/provider-sandbox/customer-edge-http-candidate.mjs'
+      - 'technical/provider-sandbox/customer-auth-routes-candidate.mjs'
+      - 'technical/provider-sandbox/customer-proxy-receiver.mjs'
+      - 'technical/provider-sandbox/customer-hosted-state-store.mjs'
       - 'technical/provider-sandbox/build-customer-dormant-core-extension.py'
       - 'technical/provider-sandbox/build-restricted-trial-gate-review.py'
       - 'technical/provider-sandbox/build-hosted-core-trial-extension-review.py'
