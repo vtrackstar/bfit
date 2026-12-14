@@ -29,3 +29,5 @@ jobs:
 # Qualification remains branch-only; no host route or production admission is enabled.
 
 # Rerun on the corrected epoch assertion.
+
+# Re-run after fail-closed dependency assertion correction.
