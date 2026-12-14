@@ -1,0 +1,44 @@
+name: BFit remaining native program entry review
+on:
+  push:
+    branches: [prep/role-aware-personal-app-2026-12-13]
+    paths:
+      - 'technical/focused-workout-research/check-remaining-packaged-families.mjs'
+      - '.github/workflows/bfit-native-entry-remaining-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-native-entry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.16.0'
+          package-manager-cache: false
+      - name: Verify exact qualified program-family package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49195185917 --repo vtrackstar/bfit --name bfit-private-personal-program-family-review --dir /tmp/bfit-sealed
+          python3 - <<'PY'
+          import pathlib,hashlib,json,zipfile
+          root=pathlib.Path('/tmp/bfit-sealed'); p=root/'PRIVATE-ONLY-netlify-project.zip';m=json.loads((root/'manifest.json').read_bytes());sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(p.read_bytes())==m['projectArchiveSHA256']=='868db06bb1051bad61c9af5bbd9890b0d671db8c891d12be1b845645f66a9be6'
+          assert m['personalProgramFamilyReview']['cohort']=='65ae1407fcc475ab1076f99b201cd8bce16d2a3ae376e22eb443c9d01b14a0c3'
+          assert m['releaseAdmission'] is False and m['deploy'] is False
+          with zipfile.ZipFile(p) as z:
+              n=z.namelist();assert len(n)==len(set(n))==281 and all(not x.startswith('/') and '..' not in x.split('/') and '\\' not in x for x in n)
+              assert [{'path':k,'bytes':len(z.read(k)),'sha256':sha(z.read(k))} for k in sorted(n)]==m['projectFiles']
+              z.extractall('/tmp/bfit-current')
+          PY
+      - name: Test native strength and timed entry in fresh browser contexts
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+          node technical/focused-workout-research/check-remaining-packaged-families.mjs /tmp/bfit-current
