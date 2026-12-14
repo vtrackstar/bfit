@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 // Source-specific admission profiles; do not treat unknown interactive pages as books.
 const profiles = {
  mobility: {title:'Mobility', accent:'#a9d4b3', ids:['learn','methods','explore','ninety','overhead-squat','training','references'],heading:':scope > h2',subtitle:'.hero h1',intro:':scope > .hero > p, :scope > p[data-guide-overview]',companion:'../build-your-mobility/',companionLabel:'Your First Mobility Routine',note:'This is a reading edition. To build and record a routine, use the interactive guide.',tables:0,minimumLinks:15},
- 'run-strong': {title:'Run Strong',accent:'#91d9d4',ids:['start','effort','zones','terms','build','week','progress','coaching','sources'],heading:':scope > .section-head h2',subtitle:'.hero-sub',intro:':scope > .hero .hero-copy p:not(.eyebrow)',companion:'../../milestones/first-5k/',companionLabel:'Your First 5K',note:'This is a reading edition, not a runnable workout, safety check or training log. Follow the readiness and safety guidance; use the website for current interactive tools.',tables:11,minimumLinks:30}
+ 'run-strong': {title:'Run Strong',accent:'#91d9d4',ids:['start','effort','zones','terms','build','week','progress','coaching','sources'],heading:':scope > .section-head h2',subtitle:'.hero-sub',intro:':scope > .hero .hero-copy p:not(.eyebrow)',companion:'../../milestones/first-5k/',companionLabel:'Your First 5K',note:'This is a reading edition, not a runnable workout, safety check or training log. Follow the readiness and safety guidance; use the website for current interactive tools. All lesson sections are expanded; use the contents or PDF bookmarks. References to website controls apply online.',tables:11,minimumLinks:30}
 };
 const key = process.argv[2] || 'mobility';
 const profile = profiles[key];assert.ok(profile,'Unknown education book profile');
@@ -136,6 +136,18 @@ try {
       .decisions > div,.concept-grid > div,.session-flow > div {margin:6pt 0;}
       .review-line {overflow-wrap:anywhere;} .monogram {font:bold 14pt Arial,sans-serif;color:#184a35;}
       .plus {font-weight:normal;}
+      .routes a {display:block;padding:6pt 0;border-bottom:0.6pt solid #d8e3db;break-inside:avoid;}
+      .bfit-running-start a > span,.bfit-running-start a > strong,.bfit-running-start a > small {display:block;}
+      .bfit-running-start a > span {font:bold 9pt Arial,sans-serif;color:#506357;}
+      .bfit-running-start a > small {font-size:10pt;color:#506357;margin-top:3pt;}
+      .zone-scale a span {display:block;} .zone-domains > div {padding:5pt 7pt;border-left:2pt solid #91d9d4;margin:4pt 0;break-inside:avoid;}
+      .zone-domains > div > span,.session-flow > div > span,.decisions > div > span {display:block;}
+      .session-flow > div,.decisions > div {border:0.6pt solid #d8e3db;padding:5pt 7pt;break-inside:avoid;}
+      .example {break-inside:avoid;} .eyebrow {break-after:avoid;break-inside:avoid;}
+      .plus[aria-hidden="true"] {display:none;}
+      .sources li {break-inside:avoid;} .sources li > span,.sources li > a {display:block;}
+      .sources li > span {font-weight:bold;}
+      .reading-note,#start .topic.small-details {break-inside:avoid;}
       footer {font-size:10pt;}
     `:''}
   `);
