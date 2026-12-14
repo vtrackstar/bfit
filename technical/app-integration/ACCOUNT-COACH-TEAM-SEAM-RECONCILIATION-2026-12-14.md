@@ -28,3 +28,25 @@ The Coach/Team branch is 577 commits ahead and 191 commits behind current `main`
 ## Next integration boundary
 
 The next implementation must attach both seams to the exact released app source: the account transport to the real local record authority and the Coach/Team gateway to the same trusted identity/membership transaction and canonical workout ledger. Keep both features disabled until the real providers, callbacks, data adapter, readback and revocation paths are qualified.
+
+## Unified-chat continuation — 2026-12-14
+
+The owner designated this integration branch as the single continuation point. PR #151's latest connected-workout/visual source at `09b3aae4dc467285f291f51612c3b55bd983987e` has now been selectively ported: Client/Athlete outbox and browser qualification, connected authority fixture, Coach/Team gateway and its latest qualification, Team/Coach practice/store surfaces, both role visual workflows, and the complete visual handoff. The focused source files and research HTML/CSS were ported without importing the 270-file research parent history.
+
+### Current exact-head CI evidence
+
+At integration head `92b4d959a5a917d3f194dff0ff801b90f7c38490`:
+- Gateway contract plus mocked account transport qualification: PASS (16 gateway checks; 20 transport checks). No live identity provider or customer data.
+- Backend, Python/SQL, coaching, First 5K browser and purpose journey checks: PASS where completed.
+- The initial attempt to rerun the PR #151 visual workflows in this clean main-based branch failed because those workflows depend on unchanged parent research modules not present in main (`individual-demo-fixture.mjs`, `practice-heat-preview.mjs`, `individual-demo.mjs`, and their transitive fixture graph). This is a source-parent dependency issue, not a failing browser assertion. Those visual workflows are now deliberately scoped back to their original PR #151 source branch; their recorded source-branch qualification remains separate evidence, not a claim that the copied files passed again on this clean branch.
+- The generic repository audit fails at the existing `sync-bfit-app-guide.mjs --check` source fingerprint guard. It says the app source changed and requires a deliberate review/refresh of guide evidence. This branch did not alter app source or refresh/bypass that seal.
+- Cloudflare `bfit-host-rehearsal` preview build fails because its configured command references `technical/native-reliability/prepare-cloudflare-final-version.mjs`, which is absent from this main-based branch. Cloudflare `bfit-app` is configured with an empty build command and `deploy_command: exit 1`; its failure is the deliberate deployment block. No Worker deployment occurred.
+- The source PR #151's recorded browser evidence remains: 20/20 Team and 4/4 individual Coach visual checks at four viewport widths and both themes, plus the Client/Athlete visual suite and scoped accessibility checks. Those results apply to the source branch and its full research parent, not this selective port.
+
+### Current review vehicle
+
+Use PR #154 as the one combined review point for the account transport, current Coach/Team authorization gateway, and selectively ported Client/Athlete/Coach/Team source. PR #151 remains open as provenance for the complete research branch and its visual test environment. PR #152 remains open as transport provenance. PR #150 remains separate: its private 176-file guest shell candidate depends on its own exact sealed package and must not be copied into this branch without rebuilding and requalifying the package.
+
+### Production gates remain unchanged
+
+No live account login, app-local IndexedDB bridge, remote restore, two-device sync, production workspace membership provider, canonical Coach/Team writer, or live browser role switch has been connected. No public deployment, role grant, customer data transfer, or main merge is authorized by this integration candidate. Guest/local records remain unchanged.
