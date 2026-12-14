@@ -62,3 +62,21 @@ The ordered release gates are maintained in [BFit Launch Readiness and Release G
 Read-only Supabase inspection confirms the dormant customer-runtime release gate is closed: `enabled=false`, `owner_pilot_enabled=false`, `restricted_trial_enabled=false`. Its hosted credential, PKCE-flow and confirmation tables each contain zero rows. The separate snapshot table also contains zero rows. The customer runtime's database schema exists, but there are no active customer sessions or enabled owner/restricted pilot.
 
 This means the cookie runtime is not a live identity service today. The bearer snapshot endpoint is deployed and the Edge Function is active, but its browser entry/callback and local-record adapter are not connected and no authenticated roundtrip has been performed. Neither architecture is production-qualified. Do not infer that an installed schema means the service is enabled or that the deployed snapshot endpoint proves a working account UI.
+
+## Recommended implementation direction
+
+**Prefer Path B's server-owned cookie/session boundary as the canonical customer identity, subject to the existing release gate and host review.** This is a recommendation for the next implementation—not permission to enable it.
+
+Reasons:
+- The customer runtime already derives an account ID from verified provider claims and the existing account mapping; the snapshot function keys data directly by Auth user ID.
+- The customer runtime stores provider authorization and refresh material encrypted in the server-side state vault, with generation, expiry, renewal and revocation state. The browser receives only a host-only session cookie.
+- The existing customer service already uses explicit confirmation, receipt/replay and account lifecycle controls. The simple bearer snapshot endpoint does not yet share those controls or the canonical local record writer.
+- The Coach/Team gateway can consume the same server-derived session object without accepting a browser-selected actor or role.
+
+Required implementation sequence if this recommendation is approved by the release owner:
+1. Keep the customer release gate closed while wiring and qualifying the existing runtime into the deployed Worker; do not enable an owner pilot or restricted trial merely to make the route respond.
+2. Add account-sync read/write as a narrowly scoped operation under the same resolved account session, with explicit consent, current revision, immutable receipts and the real app's approved storage adapter. Do not map a second Auth-user identity or use the bearer snapshot function as a parallel writer.
+3. Supply the Coach/Team gateway with that same trusted session resolver plus a separately approved current workspace membership/action reader; call canonical workout/attendance operations in the same transaction.
+4. Only after exact source/package, local storage, callback, revocation, deletion/export, restore and two-device evidence pass, plan the cutover of the standalone bearer snapshot endpoint. Until then leave it dormant and do not delete its data/schema.
+
+This recommendation does not remove the requirement for a reviewed local-record authority. The production app's actual writer is still not identified in the accessible source tree; the tracked common IndexedDB module is a diagnostic fixture. No live user records may be routed through that fixture.
