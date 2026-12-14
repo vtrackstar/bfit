@@ -70,3 +70,41 @@ export function athleteFirstIndex(source){
 }
 `;
 }
+
+ // Exact native exercise-card presentation change. Existing card nodes,
+ // input events, dose, guards, set validation and finish stay authoritative.
+ export function athleteFirstNativeRunner(source){
+  let s=unique(source,"let cards=readCards(),scope=identity(),active=false,index=0,setIndex=0;","let cards=readCards(),scope=identity(),active=false,index=0,setIndex=0;");
+  const head=" const clear=()=>{for(const n of [...cards,...overviewNodes])";
+  s=unique(s,head,` const lowerActions=elem(host.parentElement,'div','');lowerActions.className='bfit-focused-actions athlete-current-actions';lowerActions.hidden=true;host.after(lowerActions);
+ const instructionMoves=[];
+ function restoreInstructions(){for(const {marker,node} of instructionMoves)if(marker.parentNode)marker.replaceWith(node);instructionMoves.length=0;for(const card of cards)for(const n of card.querySelectorAll('[data-athlete-instructions]'))n.remove();}
+ function compactStrength(card){
+  const cue=card.querySelector(':scope > .cue'),demo=card.querySelector(':scope > .demo'),field=card.querySelector(':scope > fieldset');
+  if(!cue||!demo||!field)return;
+  const match=/^(\\d+–\\d+ reps(?: per side)?\\.)/.exec(cue.textContent);
+  if(!match)return;
+  const dose=document.createElement('p');dose.className='athlete-prescribed-dose';dose.dataset.athleteInstructions='';dose.textContent=match[1]+(match[1].includes('per side')?' If you do 8 on one side and 7 on the other, enter 7.':'');
+  const info=document.createElement('details');info.className='athlete-movement-instructions';info.dataset.athleteInstructions='';elem(info,'summary','Review movement instructions before lifting');
+  for(const node of [cue,demo]){const marker=document.createComment('original movement guidance');node.before(marker);instructionMoves.push({marker,node});info.append(node);}
+  field.before(dose,info);
+ }
+ const clear=()=>{restoreInstructions();lowerActions.hidden=true;lowerActions.replaceChildren();for(const n of [...cards,...overviewNodes])`);
+  s=unique(s,"  const current=cards[index];status.textContent=noun+' '+(index+1)+' of '+cards.length+' · '+current.querySelector('h3').textContent;","  const current=cards[index];status.textContent=noun+' '+(index+1)+' of '+cards.length+(setView?'':' · '+current.querySelector('h3').textContent);");
+  s=unique(s,"  if(setView){\n   const field=current.querySelector('fieldset')","  if(setView){\n   compactStrength(current);\n   const field=current.querySelector('fieldset')");
+  s=unique(s,"  if(index>0)button(actions,'Previous '+noun.toLowerCase(),()=>{index--;setIndex=0;paint(true);});\n  button(actions,index===cards.length-1?", "  const movementActions=setView?lowerActions:actions;if(setView)lowerActions.hidden=false;\n  if(index>0)button(movementActions,'Previous '+noun.toLowerCase(),()=>{index--;setIndex=0;paint(true);});\n  button(movementActions,index===cards.length-1?");
+  s=unique(s,"route.dispose();clear();entry?.remove();panel.remove();","route.dispose();clear();lowerActions.remove();entry?.remove();panel.remove();");
+  return s;
+ }
+ export const athleteNativeDetailCSS=`
+@media screen{
+ .athlete-current-actions[hidden]{display:none!important}
+ .athlete-current-actions{margin:8px 0 16px}
+ .athlete-current-actions button.primary{flex:1 1 100%;background:var(--bfit-action,#a7e3aa);color:var(--bfit-action-ink,#14251a);font-weight:700}
+ .bfit-app-session-panel[data-bfit-card-focus][data-bfit-active-view]:has(+ #cards article fieldset) .bfit-focused-actions button{min-height:44px!important;font-size:14px}
+ .bfit-app-session-panel[data-bfit-card-focus][data-bfit-active-view]:has(+ #cards article fieldset) .bfit-app-education{font-size:14px}
+ .athlete-prescribed-dose{font-weight:650;font-size:16px;line-height:1.35;margin:8px 0}
+ .athlete-movement-instructions{border:1px solid var(--bfit-line,#75938b);border-radius:var(--bfit-control-radius,10px);padding:4px 10px;margin:8px 0}
+ .athlete-movement-instructions summary{min-height:44px;font-size:14px;padding:8px 0;cursor:pointer}
+}
+`;
