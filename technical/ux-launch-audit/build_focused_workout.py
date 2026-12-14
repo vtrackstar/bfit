@@ -30,6 +30,14 @@ def build(dest):
     s=patch(s,"' bouts recorded locally'","' efforts saved on this device'")
     s=patch(s,"'Qualifying strength set (0 or 1)'","'Count toward strength training (0 or 1)'")
     s=patch(s,"'Qualifying hypertrophy set (0 or 1)'","'Count toward muscle-building training (0 or 1)'")
+    # The native selected session remains the only active workout. The day list is a
+    # disclosure, not a new route, cursor, persisted preference or workout authority.
+    s=patch(s," n.append(sessionNav);",""" const selectedCommands=commands.filter(x=>x.sessionId===selectedPacket.sessionId);
+ const activeSelected=(selectedPacket.wasStarted||selectedCommands.some(x=>x.type==='start'))&&!selectedCommands.some(x=>x.type==='close')&&!locked&&!p.paused.includes(selectedPacket.sessionId);
+ const dayOverview=el('details',null,{class:'focused-day-overview'});
+ dayOverview.open=!activeSelected;
+ dayOverview.append(el('summary','Training day overview · '+p.packets.length+' sessions'),sessionNav);
+ n.append(dayOverview);""")
     s=patch(s," const section=el('section');", """ const section=el('section',null,{class:'focused-session'});
  const first=s.sequence.findIndex(t=>!c.some(x=>x.type==='record'&&x.lineId===t.lineId&&x.bout===t.bout));
  const recorded=c.filter(x=>x.type==='record').length;
@@ -92,7 +100,7 @@ def build(dest):
     css=dest/"unified-workout.fixture.css"
     css.write_text(css.read_text()+"""
 :root{color-scheme:dark;--paper:#0e151b;--ink:#eff5f9;--muted:#b7c7d4;--edge:#425464;--accent:#b5eacb;--on:#123c29}
-body{background:var(--paper)}.card{background:#18232c}.complex-workout-step{border:1px solid var(--edge);border-radius:10px;margin:8px 0;padding:8px 12px}.complex-workout-step>summary{font-weight:650}.focused-advanced,.focused-timer{grid-column:1/-1;border:1px solid var(--edge);border-radius:8px;padding:4px 10px;margin:6px 0}.focused-advanced summary,.focused-timer summary{color:var(--accent);font-weight:650}.focused-advanced label{margin:8px 0}.focused-preference{border-top:1px solid var(--edge);margin:8px 0;padding:8px 0}.focused-preference p{font-size:.9rem;color:var(--muted)}.focused-preference button{width:100%;font-size:.9rem}.focused-progress{font-weight:700;color:var(--accent)}.complex-result-form button[type=submit]{background:var(--accent);color:var(--on);font-weight:700}.complex-session-nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}.complex-session-choice button{font-size:.875rem}
+body{background:var(--paper)}.card{background:#18232c}.complex-workout-step{border:1px solid var(--edge);border-radius:10px;margin:8px 0;padding:8px 12px}.complex-workout-step>summary{font-weight:650}.focused-advanced,.focused-timer{grid-column:1/-1;border:1px solid var(--edge);border-radius:8px;padding:4px 10px;margin:6px 0}.focused-advanced summary,.focused-timer summary{color:var(--accent);font-weight:650}.focused-advanced label{margin:8px 0}.focused-preference{border-top:1px solid var(--edge);margin:8px 0;padding:8px 0}.focused-preference p{font-size:.9rem;color:var(--muted)}.focused-preference button{width:100%;font-size:.9rem}.focused-progress{font-weight:700;color:var(--accent)}.complex-result-form button[type=submit]{background:var(--accent);color:var(--on);font-weight:700}.complex-session-nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))} .complex-session-choice button{font-size:.875rem}.focused-day-overview{border:1px solid var(--edge);border-radius:10px;padding:8px 12px;margin:8px 0}.focused-day-overview>summary{font-weight:700;cursor:pointer;min-height:44px;display:list-item;align-content:center}
 """)
     # Run the exact existing expanded athletic journey against this UI variant,
     # changing only how a collapsed result is opened and the progress label.
@@ -104,6 +112,10 @@ body{background:var(--paper)}.card{background:#18232c}.complex-workout-step{bord
                         field=page.get_by_label(f'Complex {k} {i}',exact=True)
                         assert field.is_visible(),f'core field hidden: {k}'
                     page.get_by_label(f'Complex result status {i}',exact=True).select_option(status)""")
+    t=patch(t,"                def choose(i):page.get_by_role('button',name=f'Session {i} —',exact=False).click()", """                def choose(i):
+                    overview=page.locator('.focused-day-overview')
+                    if overview.get_attribute('open') is None:overview.locator(':scope > summary').click()
+                    page.get_by_role('button',name=f'Session {i} —',exact=False).click()""")
     t=t.replace("0 of 15 commands acknowledged","0 of 15 workout entries synced")
     check.write_text(t)
     # Existing complex timer and interval journey: only adapt navigation and copy.
@@ -124,6 +136,10 @@ body{background:var(--paper)}.card{background:#18232c}.complex-workout-step{bord
                 result(1,{'elapsed':29,'rest':61})""")
     t=patch(t,"                result(1,{'jump_mark':5.6})", """                expect(page.locator('.focused-timer > summary').first).to_contain_text('Running')
                 result(1,{'jump_mark':5.6})""")
+    t=patch(t,"                def choose(i):page.get_by_role('button',name=f'Session {i} —',exact=False).click()", """                def choose(i):
+                    overview=page.locator('.focused-day-overview')
+                    if overview.get_attribute('open') is None:overview.locator(':scope > summary').click()
+                    page.get_by_role('button',name=f'Session {i} —',exact=False).click()""")
     t=t.replace("0 of 12 commands acknowledged","0 of 12 workout entries synced")
     timercheck.write_text(t)
     changed={p.name,css.name,check.name,timercheck.name}

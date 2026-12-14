@@ -1,0 +1,28 @@
+name: Advanced focused day interface research
+on:
+  push:
+    branches: [research/focused-workout-execution-2026-12-13]
+    paths:
+      - 'technical/ux-launch-audit/build_focused_workout.py'
+      - 'technical/ux-launch-audit/check_focused_workout.py'
+      - '.github/workflows/focused-advanced-day-research.yml'
+permissions:
+  contents: read
+jobs:
+  advanced:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      BFIT_BROWSER: chromium
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python -m pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python technical/ux-launch-audit/check_focused_workout.py "$RUNNER_TEMP/advanced-focus"
+      - name: Reuse expanded athletic and timer regression
+        run: |
+          python -c 'import sys;from pathlib import Path;sys.path.insert(0,"technical/ux-launch-audit");from build_focused_workout import build;build(Path(sys.argv[1]))' "$RUNNER_TEMP/advanced-runtime"
+          python "$RUNNER_TEMP/advanced-runtime/check_expanded_athletic_offline_browser.py"
+          python "$RUNNER_TEMP/advanced-runtime/check_complex_offline_ui_browser.py"

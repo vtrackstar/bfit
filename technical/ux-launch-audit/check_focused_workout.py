@@ -21,9 +21,23 @@ with tempfile.TemporaryDirectory() as tmp:
             click("Prepare offline opening");expect(page.locator("#shell-status")).to_have_text("Offline opening prepared on this browser.")
             page.get_by_label("Sample date").select_option(DATE);message("Saved records loaded.")
             click("Download training day for offline logging")
-            nav=page.get_by_role("group",name="Downloaded training sessions")
-            nav.get_by_role("button",name="Session 2 —",exact=False).click()
+            def choose_session(i):
+                overview=page.locator(".focused-day-overview")
+                if overview.get_attribute("open") is None:overview.locator(":scope > summary").click()
+                page.get_by_role("group",name="Downloaded training sessions").get_by_role("button",name=f"Session {i} —",exact=False).click()
+            choose_session(2)
             click("Start this session");message("Workout entry saved locally.")
+            overview=page.locator(".focused-day-overview")
+            assert overview.get_attribute("open") is None
+            assert not page.get_by_role("group",name="Downloaded training sessions").is_visible()
+            assert page.get_by_role("button",name="Pause this session",exact=True).is_visible()
+            assert page.get_by_role("button",name="Pause training day",exact=True).is_visible()
+            counter=page.locator("#complex-command-count").inner_text()
+            overview.locator(":scope > summary").click()
+            assert page.get_by_role("group",name="Downloaded training sessions").is_visible()
+            overview.locator(":scope > summary").click()
+            assert page.locator("#complex-command-count").inner_text()==counter
+            assert journal.read(token)["version"]==version
             steps=page.locator(".complex-workout-step")
             assert steps.count()>1 and steps.locator(":scope[open]").count()==1
             assert page.get_by_label("Complex reps 1",exact=True).is_visible()
@@ -44,22 +58,22 @@ with tempfile.TemporaryDirectory() as tmp:
             assert not page.get_by_label("Complex rpe 1",exact=True).is_visible()
             # Cancel a session switch while unsaved inputs exist, even when hidden.
             page.once("dialog",lambda d:d.dismiss())
-            nav.get_by_role("button",name="Session 1 —",exact=False).click()
+            choose_session(1)
             expect(page.get_by_label("Complex reps 1",exact=True)).to_have_value("8")
             expect(page.get_by_label("Complex rpe 1",exact=True)).to_have_value("7")
             click("Save unfinished entry 1");message("Unfinished entry saved locally.")
-            nav.get_by_role("button",name="Session 1 —",exact=False).click()
-            nav.get_by_role("button",name="Session 2 —",exact=False).click()
+            choose_session(1)
+            choose_session(2)
             expect(page.get_by_label("Complex reps 1",exact=True)).to_have_value("8")
             page.reload();nav=page.get_by_role("group",name="Downloaded training sessions")
-            nav.get_by_role("button",name="Session 2 —",exact=False).click()
+            choose_session(2)
             expect(page.get_by_label("Complex reps 1",exact=True)).to_have_value("8")
             expect(page.get_by_label("Complex rpe 1",exact=True)).to_have_value("7")
             assert page.get_by_label("Complex rpe 1",exact=True).is_visible()
             if engine=="webkit":server.fixture_service_unavailable=True
             else:server.fixture_network_available=False;ctx.set_offline(True)
             page.reload();nav=page.get_by_role("group",name="Downloaded training sessions")
-            nav.get_by_role("button",name="Session 2 —",exact=False).click()
+            choose_session(2)
             expect(page.get_by_label("Complex rpe 1",exact=True)).to_have_value("7")
             page.get_by_label("Complex strength_direct_set 1",exact=True).fill("1")
             click("Save complex result 1");message("Workout entry saved locally.")
@@ -71,10 +85,10 @@ with tempfile.TemporaryDirectory() as tmp:
             assert page.evaluate("localStorage.getItem('bfit-fixture-ux-advanced-v1:strength')") is None
             assert next_form.locator(".focused-advanced").get_attribute("open") is not None
             nav=page.get_by_role("group",name="Downloaded training sessions")
-            nav.get_by_role("button",name="Session 1 —",exact=False).click()
+            choose_session(1)
             # Other workout types do not inherit a strength preference.
             assert page.evaluate("localStorage.getItem('bfit-fixture-ux-advanced-v1:sprint')") is None
-            nav.get_by_role("button",name="Session 2 —",exact=False).click()
+            choose_session(2)
             assert page.get_by_role("form",name="Result for step 2").locator(".focused-advanced").get_attribute("open") is None
             assert journal.read(token)["version"]==version
             for width in (320,390,768,1366):
