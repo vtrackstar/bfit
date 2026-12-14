@@ -23,16 +23,13 @@ focus="shared/focused-workout.mjs";css="shared/focused-workout.css"
 # Do not add a leave link during an active native timer or unsaved workout.
 # Education links already open separately and keep the original app context.
 patch(focus,"const result=match[1](doc);if(result){controller=result;anchor=doc.querySelector(selectors);const education=",'''const result=match[1](doc);if(result){controller=result;anchor=doc.querySelector(selectors);
-   if(anchor){anchor.classList.add('bfit-app-session-panel');const badge=doc.createElement('p');badge.className='bfit-app-session-label';badge.textContent='PERSONAL · TRAINING';anchor.prepend(badge);}
+   if(anchor){anchor.classList.add('bfit-app-session-panel');const badge=doc.createElement('p');badge.className='bfit-app-session-label';badge.textContent='PERSONAL · TRAINING';if(anchor.matches('details'))anchor.querySelector(':scope > summary')?.after(badge);else anchor.prepend(badge);}
    const education=''')
 # Only dedicated active forms/cards, never wholesale hide native safety or status.
 # Put generated navigation below the active native input, not above it.
 patch(focus,"const current=cards[index];status.textContent=noun+' '+(index+1)+' of '+cards.length+' · '+current.querySelector('h3').textContent;",'''const current=cards[index];status.textContent=noun+' '+(index+1)+' of '+cards.length+' · '+current.querySelector('h3').textContent;
   panel.style.setProperty('--bfit-session-progress',((index+1)/cards.length*100)+'%');''')
 patch(focus,"panel.dataset.bfitActiveView='true';for(const n of overviewNodes)hide(n,true);",'''panel.dataset.bfitActiveView='true';panel.style.setProperty('--bfit-session-progress',((current+1)/steps.length*100)+'%');for(const n of overviewNodes)hide(n,true);''')
-# Education links must not hide the native summary label of a details disclosure.
-patch(focus,"anchor.append(a);}}}};",'''anchor.append(a);}}}};
-'''.strip()) if False else None
 # A return link is visible on the guide overview and never embedded in the
 # focused form. Explicit warning preserves user agency without implying draft save.
 # Insert on reviewed app-only pages (not on original public website).
