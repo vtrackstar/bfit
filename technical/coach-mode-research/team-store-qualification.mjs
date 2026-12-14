@@ -36,9 +36,12 @@ try{
  check('station scope has no unrelated runner',()=>{const v=s.stationSnapshot(tenant,session,assistant);assert(!JSON.stringify(v).includes(b));assert(!JSON.stringify(v).includes('fixture-heat'));});
  check('finish preserves result, exact retry survives phase close',()=>{phase('ts-end',6,'fixture-throws','fixture-t-skill','finish',groupAssistant);assert.equal(s.submitRecordAndNext(tenant,session,assistant,op).retry,true);assert.throws(()=>s.submit(tenant,session,assistant,{id:'fixture-edit',stream:'fixture-field',streamBase:1,events:[{...op.result,id:'fixture-correction',previous:op.result.id,value:13}]}));assert.equal(view().groups[0].blocks[1].work.valid,1);});
  check('group attendance intersects group assignment with athlete grant and shares head journal',()=>{
-  const flowRevision=view().flowRevision,v=s.groupPracticeAttendance(tenant,session,groupAssistant);
+  const flowRevision=view().flowRevision,v=s.groupPracticeAttendance(tenant,session,groupAssistant),schedule=s.teamGroupOverview(tenant,session,groupAssistant),snapshot=s.snapshot(tenant,session,groupAssistant);
   assert.deepEqual(v.rows.map(r=>r.athlete),[a]);assert.equal(v.rows[0].canEdit,true);
+  assert.equal(schedule.groups.length,1);assert.equal(schedule.groups[0].id,'fixture-throws');assert.deepEqual(snapshot.roster.map(r=>r.athlete),[a]);assert.equal(snapshot.streams.length,0);
+  assert.throws(()=>s.teamGroupOverview(tenant,session,head));assert.throws(()=>s.teamGroupOverview(tenant,session,assistant));
   assert.throws(()=>s.groupPracticeAttendance(tenant,session,assistant),'station principal is not the group coach');
+  assert.throws(()=>s.submit(tenant,session,groupAssistant,call),'group role cannot record practice streams');assert.throws(()=>s.submitRecordAndNext(tenant,session,groupAssistant,op));assert.throws(()=>s.stationSnapshot(tenant,session,groupAssistant));
   const saved=s.submitGroupPracticeAttendance(tenant,session,groupAssistant,{id:'fixture-group-attendance',stream:'attendance',streamBase:v.revision,events:[{id:'fixture-group-attendance-event',athlete:a,previous:v.rows[0].attendanceHead,state:'present'}]});
   assert.equal(saved.attendance.rows[0].attendance,'present');assert.equal(s.practiceAttendance(tenant,session,head).rows.find(r=>r.athlete===a).attendance,'present');
   const latest=s.groupPracticeAttendance(tenant,session,groupAssistant);
