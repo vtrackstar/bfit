@@ -104,6 +104,48 @@ export function athleteFirstIndex(source){
   s=unique(s,"form.removeEventListener('keydown',preventEnter,true);panel.remove();","form.removeEventListener('keydown',preventEnter,true);setActions.remove();panel.remove();");
   // Running overview uses the original Pause click; do not create a second timer.
   s=unique(s,"const back=button(section,'Show workout overview',()=>restore(true));","const back=button(section,'Show workout overview',()=>{if(state.textContent==='Timer running'&&!pause.disabled){pause.click();if(state.textContent==='Timer running')return;}restore(true);});");
+  // Keep the native milestone form and every required/safety field. Bring
+  // its focus panel directly to the current actual field rather than before
+  // the legacy education blocks. Restore the original placement on exit.
+  s=unique(s,"setActions.hidden=true;setActions.replaceChildren();}","setActions.hidden=true;setActions.replaceChildren();if(form.firstElementChild!==panel)form.prepend(panel);}");
+  s=unique(s,"const anchor=step.container.closest('table')||step.container;anchor.after(setActions);","const anchor=step.container.closest('table')||step.container;anchor.before(panel);anchor.after(setActions);");
+  s=unique(s,"  button(actions,'Show full workout',()=>{current=-1;paint(true);});\n  if(focus)focusPrompt(status,panel);","  button(actions,'Show full workout',()=>{current=-1;paint(true);});\n  button(actions,'Preparation and rest',()=>{(form.closest('.card')||form).scrollIntoView({block:'start'});});\n  const symptom=[...form.querySelectorAll('input[name=logPainChoice],input[name=pain],#logPain')].find(n=>n.getClientRects().length&&!n.disabled);if(symptom)button(actions,'Report pain or uncertainty',()=>{symptom.focus({preventScroll:true});symptom.scrollIntoView({block:'center'});});\n  if(focus)focusPrompt(status,panel);");
+  s=unique(s," if(form.ownerDocument.location.hash==='#workout'&&guard())current=startIndex;\n paint();"," if(form.ownerDocument.location.hash==='#workout'&&guard())current=startIndex;\n paint(current>=0);");
+  // Mobility's original movement, dose, immediate symptom selector, and
+  // feedback form stay present. Only repetitive explanatory prose collapses.
+  s=unique(s," function compactStrength(card){",` function compactMobility(card){
+  const form=card.querySelector(':scope > form');if(!form)return;
+  const policy=[...card.querySelectorAll(':scope > p')].find(n=>n.textContent==='Reporting pain pauses this routine. Reporting uncertainty about symptoms also pauses other BFit guides that share this check in your browser. Your recorded practice stays available.');
+  const feedback=[...form.querySelectorAll(':scope > p')].find(n=>n.textContent==='After you finish, tell me how the movement went. If you had pain or unusual instability, select that option even if you completed the exercise.');
+  if(!policy||!feedback)return;
+  const cue=document.createElement('p');cue.className='athlete-mobility-cue';cue.dataset.athleteInstructions='';cue.textContent='After practice, report how it felt. Select pain or uncertainty if symptoms occurred, even if you finished. Reporting symptoms pauses training.';
+  const info=document.createElement('details');info.className='athlete-movement-instructions';info.dataset.athleteInstructions='';elem(info,'summary','About symptom reporting');
+  for(const node of [policy,feedback]){const marker=document.createComment('original feedback guidance');node.before(marker);instructionMoves.push({marker,node});info.append(node);}
+  form.prepend(cue,info);
+ }
+ function compactStrength(card){`);
+  s=unique(s,"status.textContent=noun+' '+(index+1)+' of '+cards.length+(setView?'':' · '+current.querySelector('h3').textContent);","status.textContent=noun+' '+(index+1)+' of '+cards.length;");
+  s=unique(s,"  if(setView){\n   compactStrength(current);","  if(!setView)compactMobility(current);\n  if(setView){\n   compactStrength(current);");
+  s=unique(s,"const movementActions=setView?lowerActions:actions;if(setView)lowerActions.hidden=false;","const movementActions=lowerActions;lowerActions.hidden=false;");
+  // Compact only the reviewed home session preamble, preserving the exact
+  // original paragraphs in a disclosure and restoring them on exit/rerender.
+  s=unique(s," let active=null,scope=week.value,disposed=false,requested=null,pending=null;",` let active=null,scope=week.value,disposed=false,requested=null,pending=null;
+ const prepMoves=[];let prepDetails=null,prepCue=null;
+ function restoreWeekendPrep(){for(const {marker,node} of prepMoves)if(marker.parentNode)marker.replaceWith(node);prepMoves.length=0;prepDetails?.remove();prepCue?.remove();prepDetails=null;prepCue=null;}
+ function compactWeekendPrep(card){
+  if(card?.id!=='card0')return;
+  const body=card.querySelector('.panel .body'),list=body?.querySelector(':scope > ol');
+  if(!list)return;
+  const nodes=[...body.querySelectorAll(':scope > p')].filter(n=>n.compareDocumentPosition(list)&Node.DOCUMENT_POSITION_FOLLOWING);
+  if(nodes.length!==2||!nodes[0].textContent.startsWith('Your ')||!nodes[0].textContent.includes('minutes include getting set up')||!nodes[1].textContent.startsWith('Practice three easy reps of each exercise.'))return;
+  prepCue=doc.createElement('p');prepCue.className='athlete-weekend-prep';prepCue.textContent='Practice 3 easy reps. Do two rounds at the listed reps, resting as needed (about a minute after both). Both sides count as one set. Log only what you finish. Stop for pain or uncertainty and seek appropriate advice before returning.';
+  prepDetails=doc.createElement('details');prepDetails.className='athlete-movement-instructions';elem(prepDetails,'summary','Full preparation and rest instructions');
+  for(const node of nodes){const marker=doc.createComment('original session preparation');node.before(marker);prepMoves.push({marker,node});prepDetails.append(node);}
+  list.before(prepCue,prepDetails);
+ }`);
+  s=unique(s," function paint(){\n  const list=cards(),chosen=list.find(n=>n.id===active)"," function paint(){\n  restoreWeekendPrep();const list=cards(),chosen=list.find(n=>n.id===active)");
+  s=unique(s,"  if(active)route.enter();else route.exit();\n  for(const n of overviewNodes)","  if(active){route.enter();compactWeekendPrep(chosen);}else route.exit();\n  for(const n of overviewNodes)");
+  s=unique(s,"dispose(){disposed=true;route.dispose();obs.disconnect();doc.removeEventListener('click',beforeClick,true);","dispose(){disposed=true;route.dispose();obs.disconnect();restoreWeekendPrep();doc.removeEventListener('click',beforeClick,true);");
   return s;
  }
  export const athleteNativeDetailCSS=`
@@ -116,6 +158,10 @@ export function athleteFirstIndex(source){
  .athlete-prescribed-dose{font-weight:650;font-size:16px;line-height:1.35;margin:8px 0}
  .athlete-movement-instructions{border:1px solid var(--bfit-line,#75938b);border-radius:var(--bfit-control-radius,10px);padding:4px 10px;margin:8px 0}
  .athlete-movement-instructions summary{min-height:44px;font-size:14px;padding:8px 0;cursor:pointer}
+ .athlete-mobility-cue,.athlete-weekend-prep{font-size:15px;line-height:1.4;margin:8px 0}
+ [data-bfit-focused][data-bfit-active-view] .bfit-focused-actions{gap:4px}
+ [data-bfit-focused][data-bfit-active-view] .bfit-focused-actions button{min-height:44px;font-size:14px}
+ [data-bfit-focused][data-bfit-active-view] .bfit-app-education{font-size:14px}
 }
 `;
 
