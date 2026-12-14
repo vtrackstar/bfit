@@ -668,3 +668,6 @@ Add narrow template/session/actual preview against exact pinned consumer ledger 
 
 ### Dec 14 — Personal durable pending action
 49210001535 passed 20/20 including complete Personal lifecycle. Add shared lock/storage primitive with separate Personal scope and receipt-first retry, offline/reload and duplicate-tab regression. One pending command only, not full offline PWA or real account storage. CI pending.
+
+### Dec 14 — Personal conflict review and browser harness repair
+49254807130 browser failed in single-page Playwright context when opening second tab; backend passed. Fix explicit context. Rehearse narrow same-slot Personal review, fresh comparison, correction or keep saved; other conflicts held. New CI pending.

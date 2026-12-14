@@ -20,12 +20,13 @@ try{
   if(req.headers.host!==origin.slice(7))return send(403,'text/plain','Held');
   if(req.method==='GET'&&files.has(req.url)){const f=files.get(req.url);return send(200,f.type,f.body);}
   if(req.method==='GET'&&req.url==='/state')return send(200,'application/json',JSON.stringify(store.read(grant)));
-  if(req.method!=='POST'||!['/preview','/command','/receipt'].includes(req.url)||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(403,'text/plain','Held');
+  if(req.method!=='POST'||!['/preview','/command','/receipt','/conflict'].includes(req.url)||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(403,'text/plain','Held');
   try{let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>262144)return send(413,'text/plain','Held');chunks.push(chunk);}
    const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-   if(req.url==='/command'||req.url==='/receipt'){
+   if([' /command','/receipt','/conflict'].map(x=>x.trim()).includes(req.url)){
     if(!x||Object.keys(x).length!==2||!Object.hasOwn(x,'scope')||!Object.hasOwn(x,'command')||x.scope!==store.read(grant).scope)throw Error('held');
     if(req.url==='/receipt')return send(200,'application/json',JSON.stringify(store.receipt(grant,x.command,x.scope)));
+    if(req.url==='/conflict')return send(200,'application/json',JSON.stringify(store.conflict(grant,x.command,x.scope)));
     writes++;return send(200,'application/json',JSON.stringify(store.execute(grant,x.command,false,x.scope)));
    }
    if(!x||Object.keys(x).length!==5||!['instance','date','order','kind','template'].every(k=>Object.hasOwn(x,k)))throw Error('held');
@@ -35,7 +36,7 @@ try{
   }catch{return send(409,'text/plain','Held');}
  });
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
- browser=await chromium.launch();const page=await browser.newPage({viewport:{width:320,height:700},isMobile:true,hasTouch:true});
+ browser=await chromium.launch();const context=await browser.newContext({viewport:{width:320,height:700},isMobile:true,hasTouch:true}),page=await context.newPage();
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.getByLabel('Workout name').fill('Morning strength');await page.getByLabel('Date',{exact:true}).fill('2027-01-05');
  const first=page.getByRole('group',{name:'Exercise 1'});
@@ -90,4 +91,26 @@ try{
  const end=store.read(grant);assert.equal(end.sessions.length,2);assert.equal(end.templates.length,1);assert.equal(end.report.sessions[1].observedBouts,0);assert.equal(end.report.sessions[0].completion,'completed');
  console.log('PASS Personal browser create/save template, explicit start, one effort at a time, lost-response exact retry, DB/page reopen, finish and independent same-day template reuse; BFIT_PERSONAL_ACTIVE_BROWSER_PASS');
  console.log('PASS Personal scoped Web Lock and durable one-command queue, committed lost response recovered by receipt only after reload, offline actual retained through reconnect/reload and exact retry; BFIT_PERSONAL_DURABLE_OUTBOX_BROWSER_PASS');
+ // Separate browser contexts simulate two independent devices of same subject.
+ await page.getByRole('button',{name:'Start workout',exact:true}).tap();await saveVerified();
+ const peer=await browser.newContext({viewport:{width:375,height:700},isMobile:true,hasTouch:true}),other=await peer.newPage();
+ await other.goto(page.url());await other.getByRole('button',{name:/Open workout.*Session 2.*started/}).tap();
+ const fill=async(p,reps,load)=>{await p.getByLabel('Repetitions',{exact:true}).fill(String(reps));await p.getByLabel('Weight (lb)',{exact:true}).fill(String(load));await p.getByRole('button',{name:'Save result',exact:true}).tap();};
+ await context.setOffline(true);await fill(page,7,45);await status('Save not confirmed. Retry same action.');
+ await fill(other,8,47.5);await other.waitForFunction(()=>document.querySelector('#status').textContent==='Saved. Receipt verified.');
+ await context.setOffline(false);await page.getByRole('button',{name:'Retry same action',exact:true}).tap();await status('Conflict held. Original action retained.');
+ const beforeReview=JSON.stringify(store.read(grant));await page.getByRole('button',{name:'Review conflict',exact:true}).tap();await status('Review both results. Nothing changed.');
+ assert.match(await page.getByRole('region',{name:'Review Personal conflict'}).innerText(),/Saved: 8 Repetitions · 47.5 lb. Pending: 7 Repetitions · 45 lb/);
+ assert.equal(JSON.stringify(store.read(grant)),beforeReview);
+ await page.getByRole('button',{name:'Use pending as correction',exact:true}).tap();await saveVerified();
+ const corrected=store.read(grant),secondId=corrected.sessions[1].context.session.id,heads=corrected.report.attemptHeads.filter(a=>a.session===secondId);assert.equal(heads.length,1);assert.equal(heads[0].metrics[0].value,7);assert(heads[0].supersedes);
+ // Reload peer for fresh cursor/version; then competing second slot, keep saved.
+ await other.reload();await other.getByRole('button',{name:/Open workout.*Session 2.*started/}).tap();
+ await context.setOffline(true);await fill(page,5,50);await status('Save not confirmed. Retry same action.');
+ await fill(other,6,50);await other.waitForFunction(()=>document.querySelector('#status').textContent==='Saved. Receipt verified.');
+ await context.setOffline(false);await page.getByRole('button',{name:'Retry same action',exact:true}).tap();await status('Conflict held. Original action retained.');
+ await page.getByRole('button',{name:'Review conflict',exact:true}).tap();await status('Review both results. Nothing changed.');
+ const beforeKeep=JSON.stringify(store.read(grant));await page.getByRole('button',{name:'Keep saved result',exact:true}).tap();await status('Saved result kept. Pending draft cleared.');
+ assert.equal(JSON.stringify(store.read(grant)),beforeKeep);assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),'null');await peer.close();
+ console.log('PASS Personal same-slot conflict compare original units, explicit correction and keep saved, no mutation during review or keep; BFIT_PERSONAL_CONFLICT_BROWSER_PASS');
 }finally{await browser?.close();if(server)await new Promise(r=>server.close(r));store?.close();rmSync(dir,{recursive:true,force:true});}

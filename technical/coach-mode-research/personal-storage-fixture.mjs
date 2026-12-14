@@ -28,6 +28,23 @@ export function openPersonalStorageFixture(path,ledger,checkAttempt){
   if(prior){if(prior.digest!==digest)hold();return {status:'confirmed',scope,...prior.receipt};}
   return {status:c.expectedVersion===state.ledger.version?'absent':'conflict',scope,id:c.id,digest};
  });}
+ // Narrow same-slot stale completed log comparison. No mutation, no
+ // automatic rebase, no review of unsupported lifecycle commands.
+ function conflict(g,c,expectedScope){return tx(()=>{
+  const {state,scope}=context(g),key=queueScope(g);
+  if(expectedScope!==key||!exact(c,['id','epoch','expectedVersion','type','sessionId','actual'])||!id(c.id)||c.epoch!==g.epoch||c.type!=='log'||!Number.isSafeInteger(c.expectedVersion)||c.expectedVersion<0||c.expectedVersion>=state.ledger.version||state.receipts.some(r=>r.id===c.id)||state.ledger.attempts.some(a=>a.id===c.actual?.id))hold();
+  const s=state.sessions.find(s=>s.context.session.id===c.sessionId),p=personalActualPreview(c.actual,s,scope,checkAttempt);
+  if(p.status!=='personal-actual-preview-only'||p.record.status!=='completed'||p.record.supersedes!==null)hold();
+  const report=ledger.report(state.ledger,g);
+  if(report.sessions.find(x=>x.id===c.sessionId)?.lifecycle!=='started')hold();
+  const head=report.attemptHeads.find(a=>a.session===c.sessionId&&a.line===p.record.line&&a.bout===p.record.bout);
+  if(!head||head.status!=='completed'||head.protocol!==p.record.protocol||head.basis!==p.record.basis||head.kind!==p.record.kind)hold();
+  const prov=state.provenance.filter(x=>x.id===head.id);
+  if(prov.length!==1||prov[0].sessionDigest!==s.digest||prov[0].loadUnit!==p.provenance.loadUnit)hold();
+  const saved=personalActualPreview({...c.actual,id:head.id,values:prov[0].originalValues,supersedes:head.supersedes},s,scope,checkAttempt);
+  if(saved.status!=='personal-actual-preview-only'||json(saved.record)!==json(head))hold();
+  return {scope:key,digest:hash(c),version:state.ledger.version,sessionId:c.sessionId,line:head.line,bout:head.bout,head:head.id,basis:head.basis,loadUnit:prov[0].loadUnit,savedValues:prov[0].originalValues,pendingValues:p.provenance.originalValues};
+ });}
  function execute(g,c,failBeforeCommit=false,expectedScope=undefined){return tx(()=>{
   const {scope,key,state}=context(g);
   if(expectedScope!==undefined&&expectedScope!==queueScope(g))hold();
@@ -65,5 +82,5 @@ export function openPersonalStorageFixture(path,ledger,checkAttempt){
   if(failBeforeCommit)throw Error('fixture rollback');
   return receipt;
  });}
- return {read,execute,receipt,close:()=>db.close()};
+ return {read,execute,receipt,conflict,close:()=>db.close()};
 }

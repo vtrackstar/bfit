@@ -2,7 +2,7 @@
 import {openPersonalOutbox} from './athlete-outbox-fixture.mjs';
 const $=id=>document.getElementById(id),root=$('movements');
 const id=()=> 'fixture-'+crypto.randomUUID();
-let templateId=id(),instance=id(),busy=false,review=null,reviewInput=null,state=null,selected=null,pending=null,templateVersion=1,outbox=null,held=false;
+let templateId=id(),instance=id(),busy=false,review=null,reviewInput=null,state=null,selected=null,pending=null,templateVersion=1,outbox=null,held=false,comparison=null;
 const types=[['reps','Repetitions'],['loaded-reps','Repetitions and weight'],['hold','Hold duration'],['distance','Distance'],['timed-distance','Distance and time']];
 function control(tag,label,options){
  const wrap=document.createElement('div'),caption=document.createElement('label'),el=document.createElement(tag);
@@ -100,7 +100,7 @@ async function sendPending(){
  try{
   const expected=await digest(command),matches=r=>r.scope===envelope.scope&&r.id===command.id&&r.digest===expected;
   let receipt=await post('/receipt',envelope);if(!matches(receipt))throw Error('receipt mismatch');
-  if(receipt.status==='conflict'){held=true;$('status').textContent='Conflict held. Original action retained.';return;}
+  if(receipt.status==='conflict'){held=true;$('status').textContent='Conflict held. Original action retained.';showConflict();return;}
   if(receipt.status==='absent'){await post('/command',envelope);receipt=await post('/receipt',envelope);}
   if(!matches(receipt)||receipt.status!=='confirmed'||receipt.version!==command.expectedVersion+1)throw Error('unverified receipt');
   await refresh();if(state.version<receipt.version)throw Error('state unavailable');
@@ -112,6 +112,49 @@ async function sendPending(){
   pending=null;busy=false;unlockUI();renderSaved();renderActive();$('status').textContent='Saved. Receipt verified.';
  }catch(error){if(error.held){held=true;$('status').textContent='Access or action held. Original action retained.';}else{$('retry-command').hidden=false;$('status').textContent='Save not confirmed. Retry same action.';}}
  finally{busy=false;}
+}
+// Same-slot Personal conflict review only; all other stale commands remain held.
+const conflictPanel=document.createElement('section');conflictPanel.hidden=true;conflictPanel.setAttribute('aria-label','Review Personal conflict');$('retry-command').after(conflictPanel);
+function showConflict(){
+ conflictPanel.replaceChildren();conflictPanel.hidden=false;comparison=null;
+ const b=document.createElement('button');b.type='button';b.textContent='Review conflict';b.onclick=async()=>{
+  if(busy||!held||!pending)return;busy=true;b.disabled=true;
+  try{
+   const r=await readConflict();comparison=r;
+   conflictPanel.replaceChildren();
+   const label=v=>Object.entries(v).map(([k,x])=>x+' '+(k==='load'?r.loadUnit:units[k])).join(' · ');
+   const p=document.createElement('p');p.textContent='Saved: '+label(r.savedValues)+'. Pending: '+label(r.pendingValues)+'.'+(r.basis==='total'?'':' Side: '+r.basis);conflictPanel.append(p);
+   for(const [text,use] of [['Keep saved result',false],['Use pending as correction',true]]){
+    const choice=document.createElement('button');choice.type='button';choice.textContent=text;choice.disabled=use&&JSON.stringify(r.savedValues)===JSON.stringify(r.pendingValues);choice.onclick=()=>resolveConflict(use);conflictPanel.append(choice);
+   }
+   $('status').textContent='Review both results. Nothing changed.';
+  }catch{$('status').textContent='Unable to review. Original action retained.';}
+  finally{busy=false;b.disabled=false;}
+ };conflictPanel.append(b);
+}
+async function readConflict(){
+ const r=await post('/conflict',{scope:state.scope,command:pending});
+ if(r.scope!==state.scope||r.digest!==await digest(pending)||!Number.isSafeInteger(r.version)||r.version<=pending.expectedVersion||r.sessionId!==pending.sessionId||r.line!==pending.actual?.line||r.bout!==pending.actual?.bout||JSON.stringify(r.pendingValues)!==JSON.stringify(pending.actual.values)||typeof r.head!=='string')throw Error('review mismatch');
+ return r;
+}
+async function resolveConflict(use){
+ if(busy||!held||!pending||!comparison)return;busy=true;
+ try{
+  const fresh=await readConflict();
+  if(JSON.stringify(fresh)!==JSON.stringify(comparison)){showConflict();$('status').textContent='Saved result changed. Review again.';return;}
+  if(use){
+   if(JSON.stringify(fresh.savedValues)===JSON.stringify(fresh.pendingValues))throw Error('no change');
+   const command={id:id(),epoch:state.epoch,expectedVersion:fresh.version,type:'correct',sessionId:fresh.sessionId,actual:{...pending.actual,id:id(),supersedes:fresh.head}};
+   outbox.write({scope:state.scope,command});pending=command;
+  }else{
+   await refresh();if(state.version!==fresh.version){showConflict();$('status').textContent='Saved result changed. Review again.';return;}
+   selected=pending.sessionId;outbox.write(null);pending=null;
+  }
+  comparison=null;held=false;conflictPanel.hidden=true;
+  if(!use){busy=false;unlockUI();renderSaved();renderActive();$('status').textContent='Saved result kept. Pending draft cleared.';}
+ }catch{$('status').textContent='Unable to resolve. Original action retained.';}
+ finally{busy=false;}
+ if(use&&!held&&pending)await sendPending();
 }
 $('retry-command').onclick=sendPending;
 try{
