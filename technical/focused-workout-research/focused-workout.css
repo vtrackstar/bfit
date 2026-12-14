@@ -27,5 +27,6 @@
 
 /* Every new action, including the timer overview buttons outside the panel,
    uses the same touch geometry. Native controls and safety colors are untouched. */
-button[data-bfit-focus-action]{box-sizing:border-box;min-height:48px;min-width:48px;max-width:100%;border-radius:var(--bfit-control-radius,10px);font:inherit;white-space:normal;overflow-wrap:anywhere}
+/* Native embedded guide rules may set a more specific target size. Override only our generated controls. */
+button[data-bfit-focus-action]{box-sizing:border-box;min-height:48px!important;min-width:48px!important;max-width:100%;border-radius:var(--bfit-control-radius,10px);font:inherit;white-space:normal;overflow-wrap:anywhere}
 button[data-bfit-focus-action]:focus-visible{outline:3px solid var(--bfit-focus,#75938b);outline-offset:3px}
