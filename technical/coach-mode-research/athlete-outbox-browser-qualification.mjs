@@ -124,7 +124,7 @@ try{
  sportDb.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(sportWorkspace,sport.athlete);
  sportDb.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(sportWorkspace,sport.session);
  const sportRequest={workspace:sportWorkspace,mode:'athlete',subject:sport.athlete,occurrence:sport.session,action:'record-self'};
- const html='<!doctype html><html lang="en" data-bfit-resource="coaching" data-bfit-surface="light"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><link rel="stylesheet" href="/bfit-design.css"><link rel="stylesheet" href="/athlete-workout-fixture.css"><main><header><p id="mode-label" class="eyebrow">BFit · Workout</p><h1>Workout recording</h1></header><p id="status" role="status">Loading…</p><p id="active-info" hidden></p><section id="day-nav" hidden aria-label="Workout navigation"><h2 id="session-title"></h2><button id="next-exercise" hidden>Next exercise</button><p id="switch-note" role="status"></p><details><summary>Today’s workouts</summary><div id="day-list"></div></details></section><button id="start-step" hidden>Start step</button><button id="skip-rest" hidden>Skip recovery</button><div id="measurement-fields"><p id="prescribed-target" hidden></p><section id="timer-panel" hidden aria-label="Measurement timer"><p id="timer-display" role="timer">00:00</p><p id="timer-target"></p><p id="timer-note"></p><button id="timer-start">Start timer</button><button id="timer-stop" disabled>Stop timer</button><button id="timer-use" disabled>Use measured time</button><button id="timer-reset" disabled>Reset timer</button></section><p id="side-info" hidden></p><label id="amount-label" for="reps">Repetitions</label><input id="reps" type="number" min="0"><div id="load-fields" hidden><label id="load-label" for="actual-load">Actual load</label><input id="actual-load" type="number" min="0" step="0.001"></div><div id="sprint-fields" hidden><label for="elapsed">Elapsed time (seconds, optional)</label><input id="elapsed" type="number" min="0" step="0.001"><div id="fly-fields" hidden><label for="run-in">Measured run-in (meters, optional)</label><input id="run-in" type="number" min="0" step="0.001"><label for="run-out">Measured run-out (meters, optional)</label><input id="run-out" type="number" min="0" step="0.001"></div></div><button id="save" class="primary" disabled>Save result</button></div><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
+ const html='<!doctype html><html lang="en" data-bfit-resource="coaching" data-bfit-surface="light"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><link rel="stylesheet" href="/bfit-design.css"><link rel="stylesheet" href="/athlete-workout-fixture.css"><main><header><p id="mode-label" class="eyebrow">BFit · Workout</p><h1>Workout recording</h1></header><p id="status" role="status">Loading…</p><p id="active-info" hidden></p><section id="day-nav" hidden aria-label="Workout navigation"><h2 id="session-title"></h2><button id="next-exercise" hidden>Next exercise</button><p id="switch-note" role="status"></p><details><summary>Today’s workouts</summary><div id="day-list"></div></details></section><button id="start-step" hidden>Start step</button><button id="skip-rest" hidden>Skip recovery</button><div id="measurement-fields"><p id="prescribed-target" hidden></p><section id="timer-panel" hidden aria-label="Measurement timer"><p id="timer-display" role="timer">00:00</p><p id="timer-target"></p><p id="timer-note"></p><button id="timer-start">Start timer</button><button id="timer-stop" disabled>Stop timer</button><button id="timer-use" disabled>Use measured time</button><button id="timer-reset" disabled>Reset timer</button></section><p id="side-info" hidden></p><label id="amount-label" for="reps">Repetitions</label><input id="reps" type="number" min="0"><div id="load-fields" hidden><label id="load-label" for="actual-load">Actual load</label><input id="actual-load" type="number" min="0" step="0.001"></div><div id="sprint-fields" hidden><label for="elapsed">Elapsed time (seconds, optional)</label><input id="elapsed" type="number" min="0" step="0.001"><div id="fly-fields" hidden><label for="run-in">Measured run-in (meters, optional)</label><input id="run-in" type="number" min="0" step="0.001"><label for="run-out">Measured run-out (meters, optional)</label><input id="run-out" type="number" min="0" step="0.001"></div></div><button id="save" class="primary" disabled>Save result</button></div><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section><section id="workspace-nav" hidden aria-label="Workspace navigation"><button id="browse-workspaces" type="button">Browse workspaces</button><div id="workspace-panel" hidden><p id="workspace-message" role="status"></p><div id="workspace-list"></div><button id="workspace-next" type="button" hidden>Next workspaces</button><button id="workspace-close" type="button">Close workspaces</button></div></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
  const scripts=new Map(['athlete-outbox-fixture.mjs','athlete-outbox-client-fixture.mjs'].map(f=>['/'+f,readFileSync(new URL('./'+f,import.meta.url))]));
  const styles=new Map([['/bfit-design.css',readFileSync(new URL('../../assets/bfit-design.css',import.meta.url))],['/athlete-workout-fixture.css',readFileSync(new URL('./athlete-workout-fixture.css',import.meta.url))]]);
  const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
@@ -136,13 +136,24 @@ try{
    if(req.method==='GET'&&styles.has(req.url))return send(res,200,styles.get(req.url),'text/css');
    // Private gateway for the existing session-bound workspace read methods.
    // The fixture route-to-handle map is NOT production authentication.
-   const navigation=/^\/(a|b|c|coach)\/workspace\/(page|view)$/.exec(req.url);
+   const navigation=/^\/(a|b|c|coach)\/workspace\/(page|view|entry)$/.exec(req.url);
    if(navigation){
     if(req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json'||req.headers.authorization)return send(res,403,{error:'held'});
     const chunks=[];let size=0;
     for await(const chunk of req){size+=chunk.length;if(size>4096)return send(res,413,{error:'held'});chunks.push(chunk);}
     const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
     const handle=navigation[1]==='coach'?coachHandle:handles[navigation[1]];
+    if(navigation[2]==='entry'){
+     if(navigation[1]==='coach')throw Error('held');
+     const candidate=body?.mode==='client'?clientRequest:request;
+     const expected={...candidate,action:'view-assignment'};
+     if(!body||Object.keys(body).length!==Object.keys(expected).length||!Object.keys(expected).every(k=>body[k]===expected[k]))throw Error('held');
+     store.reviewedTrainingView(handle,body,now);
+     // Recheck the existing admitted self-workout before returning its exact
+     // known fixture route. No attempt admission or role creation.
+     store.reviewedSelfState(handle,candidate,typedBlocks.distance.block,now,true);
+     return send(res,200,{path:'/'+navigation[1]+'/'+(body.mode==='client'?'client':'distance')+'/active'});
+    }
     const result=navigation[2]==='page'?store.reviewedWorkspaceContextPage(handle,now,body):store.reviewedTrainingView(handle,body,now);
     return send(res,200,result);
    }
@@ -377,13 +388,21 @@ try{
  assert.equal(await pb.locator('#mode-label').innerText(),'BFit · Workout');assert.equal(await pb.getByRole('button',{name:'Save result'}).isVisible(),false);
  assert.equal((await pb.request.get(url+'/b/client/active/state')).status(),409);
  db.prepare("INSERT INTO research_access_member VALUES(?,?,'client',1,1)").run(clientWorkspace,athlete);
- await pb.reload();await status(pb,'Ready.');assert.equal(await pb.locator('#mode-label').innerText(),'BFit · Client');
+ await pb.goto(url+'/b/distance/active');await status(pb,'Ready.');
+ const browse=pb.getByRole('button',{name:'Browse workspaces',exact:true});
+ await pb.getByLabel('Distance (meters)').fill('12');assert(await browse.isDisabled(),'unsaved result blocks workspace switch');
+ await pb.getByLabel('Distance (meters)').fill('');assert(await browse.isEnabled());
+ await browse.tap();await pb.getByRole('button',{name:'Open Client workouts',exact:true}).waitFor();
+ await pb.getByRole('button',{name:'Open Client workouts',exact:true}).tap();
+ await pb.waitForURL(url+'/b/client/active');await status(pb,'Ready.');assert.equal(await pb.locator('#mode-label').innerText(),'BFit · Client');
+ assert.equal(JSON.stringify(typedSnapshot('distance')),visualBefore);
+ console.log('BFIT_REVIEWED_WORKSPACE_SWITCH_BROWSER_PASS');
  assert.equal(await pb.locator('#prescribed-target').innerText(),'Target: 10–15 m');assert.equal(await pb.getByLabel('Distance (meters)').inputValue(),'');
  const clientState=await (await pb.request.get(url+'/b/client/active/state')).json(),athleteState=await (await pb.request.get(url+'/b/distance/active/state')).json();
  assert.equal(clientState.mode,'client');assert.equal(athleteState.mode,'athlete');assert.notEqual(clientState.scope,athleteState.scope);assert.equal(clientState.revision,athleteState.revision);
  for(const theme of ['light','dark']){await pb.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});await pb.waitForFunction(t=>document.documentElement.dataset.bfitSurface===t,theme);for(const width of [320,390,768,1280]){await pb.setViewportSize({width,height:844});assert(await pb.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));await pb.evaluate(()=>window.scrollTo(0,0));await pb.screenshot({path:visualOut+'/client-'+theme+'-'+width+'.png'});}const report=await new AxeBuilder({page:pb}).withRules(['button-name','label','color-contrast','aria-valid-attr-value']).analyze();assert.deepEqual(report.violations.map(v=>v.id),[],theme);}await pb.setViewportSize({width:390,height:844});assert.equal(JSON.stringify(typedSnapshot('distance')),visualBefore);
  await b.setOffline(true);await pb.getByLabel('Distance (meters)').fill('14.25');await pb.getByRole('button',{name:'Save result'}).tap();await status(pb,'Save not confirmed. Retry same action.');
- const clientKey='bfit-fixture-athlete-outbox-v1:'+clientState.scope,clientPending=await pb.evaluate(k=>localStorage.getItem(k),clientKey);assert(clientPending);
+ const clientKey='bfit-fixture-athlete-outbox-v1:'+clientState.scope,clientPending=await pb.evaluate(k=>localStorage.getItem(k),clientKey);assert(clientPending);assert(await pb.getByRole('button',{name:'Browse workspaces',exact:true}).isDisabled(),'pending result blocks workspace switch');
  await b.setOffline(false);
  const forbidden=await pb.request.post(url+'/b/distance/active/record',{headers:{Origin:url,'Content-Type':'application/json'},data:JSON.parse(clientPending)});assert.equal(forbidden.status(),409);
  const wrongReceipt=await pb.request.post(url+'/b/distance/active/receipt',{headers:{Origin:url,'Content-Type':'application/json'},data:JSON.parse(clientPending)});assert.equal(wrongReceipt.status(),409);
@@ -391,9 +410,14 @@ try{
  await pb.getByRole('button',{name:'Retry same action'}).tap();await status(pb,'Saved. Receipt verified.');
  assert.equal(typedSnapshot('distance').cursor.state,'finished');assert.deepEqual(typedSnapshot('distance').effective[2].effectiveResult,{kind:'distance',amount:14.25,sideBasis:'total',load:null});
  const afterClient=JSON.stringify(typedSnapshot('distance'));
- await pb.goto(url+'/b/distance/active');await status(pb,'Ready.');assert.equal(await pb.locator('#mode-label').innerText(),'BFit · Athlete');assert.equal(await pb.locator('#active-info').innerText(),'Exercise complete.');
+ await pb.getByRole('button',{name:'Browse workspaces',exact:true}).tap();await pb.getByRole('button',{name:'Open Athlete workouts',exact:true}).tap();
+ await pb.waitForURL(url+'/b/distance/active');await status(pb,'Ready.');assert.equal(await pb.locator('#mode-label').innerText(),'BFit · Athlete');assert.equal(await pb.locator('#active-info').innerText(),'Exercise complete.');
  assert.equal(JSON.stringify(typedSnapshot('distance')),afterClient);
+ await pb.getByRole('button',{name:'Browse workspaces',exact:true}).tap();await pb.getByRole('button',{name:'Open Client workouts',exact:true}).waitFor();
  db.prepare("UPDATE research_access_member SET active=0,epoch=epoch+1 WHERE workspace=? AND actor=? AND role='client'").run(clientWorkspace,athlete);
+ await pb.getByRole('button',{name:'Open Client workouts',exact:true}).tap();await pb.waitForFunction(()=>document.getElementById('workspace-message').textContent==='Workspace access changed. Refresh to try again.');
+ assert.equal(pb.url(),url+'/b/distance/active');assert.equal(await pb.locator('#mode-label').innerText(),'BFit · Athlete');
+ console.log('BFIT_REVIEWED_WORKSPACE_SWITCH_REVOCATION_PASS');
  assert.equal((await pb.request.get(url+'/b/client/active/state')).status(),409);
  const revoked=await pb.request.post(url+'/b/client/active/receipt',{headers:{Origin:url,'Content-Type':'application/json'},data:JSON.parse(clientPending)});assert.equal(revoked.status(),409);
  assert.equal((await pb.request.get(url+'/b/distance/active/state')).status(),200);assert.equal(JSON.stringify(typedSnapshot('distance')),afterClient);
