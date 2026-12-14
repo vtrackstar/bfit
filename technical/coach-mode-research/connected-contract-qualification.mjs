@@ -13,6 +13,7 @@ import {openHistoryDemo,historyDemoDeps} from './history-demo-fixture.mjs';
 import {openPublishedWorkflow} from './published-workflow-store.mjs';
 import {previewBinding,assignmentSourceDigest,bindingProtocol} from './connected-assignment-binding.mjs';
 import {previewBoundActuals} from './connected-actuals-preview.mjs';
+import {personalTemplatePreview,personalSessionPreview,personalActualPreview} from './personal-authoring-preview.mjs';
 const candidate=resolve(process.argv[2]??'connected-reference');
 const {checkAttempt,observationHeads}=await import(pathToFileURL(join(candidate,'technical/advanced-tracking/attempt-contract.mjs')));
 const ledger=await import(pathToFileURL(join(candidate,'technical/advanced-tracking/workout-ledger.fixture.mjs')));
@@ -35,6 +36,42 @@ function compareRecord(card,actual,mapping,scope){
  return {status:'representation-candidate-only',record,source:{assignment:card.assignment,block:card.block,attempt:card.attempt,session:card.session,head:actual.head,originalEvent:actual.originalEvent,digest:digest(actual)},writeAuthorized:false,assignmentAuthorized:false};
 }
 try{
+ // Self-authored sessions use the exact existing consumer scratch ledger;
+ // no second authoritative writer, no coach assignment, no target fabrication.
+ const selfScope={tenant:'fixture-personal-tenant',subject:'fixture-personal-subject'},selfGrant={...selfScope,actor:selfScope.subject,scope:'fixture-self-log',active:true,epoch:1};
+ const template={id:'fixture-my-template',version:1,name:'My workout',movements:[
+  {id:'fixture-my-squat',name:'Goblet squat',tracking:'loaded-reps',basis:'total',slots:2,loadUnit:'lb'},
+  {id:'fixture-my-hold',name:'Left hold',tracking:'hold',basis:'left',slots:1,loadUnit:null}
+ ]};
+ const td=personalTemplatePreview(template);assert.equal(td.status,'personal-template-preview-only');
+ const input={instance:'fixture-my-am',date:'2027-01-05',order:1,kind:'training',template,templateDigest:td.digest,confirmed:true};
+ const am=personalSessionPreview(input,selfScope),pm=personalSessionPreview({...input,instance:'fixture-my-pm',order:2},selfScope);
+ assert.equal(am.status,'personal-session-preview-only');assert.equal(pm.status,am.status);assert.notEqual(am.context.session.id,pm.context.session.id);assert.notEqual(am.context.session.lines[0].id,pm.context.session.lines[0].id);
+ assert.equal(am.context.session.lines[0].protocol,pm.context.session.lines[0].protocol);
+ assert(am.context.entries.every(e=>e.prescription===null));assert.deepEqual(personalSessionPreview(input,selfScope),am);
+ assert.equal(personalSessionPreview({...input,confirmed:false},selfScope).status,'held');
+ assert.equal(personalSessionPreview({...input,template:{...template,name:'changed'}},selfScope).status,'held');
+ assert.equal(personalSessionPreview({...input,template:{...template,movements:[{...template.movements[0],target:8}]}},selfScope).status,'held');
+ let self=ledger.init(selfGrant),seq=0;
+ const command=(type,extra)=>({id:'fixture-personal-command-'+(++seq),epoch:1,expectedVersion:self.version,type,...extra});
+ const apply=cmd=>{const q=ledger.execute(self,selfGrant,cmd);assert.equal(q.status,'fixture-applied',JSON.stringify(q));self=q.state;return q;};
+ const a1=command('assign',{session:am.context.session});apply(a1);assert.equal(ledger.execute(self,selfGrant,a1).status,'replayed');
+ apply(command('assign',{session:pm.context.session}));assert.equal(ledger.report(self,selfGrant).days[0].scheduledSessions,2);
+ assert.equal(ledger.execute(self,selfGrant,command('assign',{session:personalSessionPreview({...input,instance:'fixture-my-collision'},selfScope).context.session})).status,'review');
+ apply(command('start',{sessionId:am.context.session.id}));
+ const actual={sessionDigest:am.digest,id:'fixture-personal-observation-one',line:am.context.session.lines[0].id,bout:1,status:'completed',values:{reps:0,load:45},supersedes:null};
+ const preview=personalActualPreview(actual,am,selfScope,checkAttempt);assert.equal(preview.status,'personal-actual-preview-only');assert.equal(preview.record.metrics[0].value,0);assert.equal(preview.record.metrics[1].value,45*.45359237);assert.deepEqual(preview.provenance.originalValues,{reps:0,load:45});
+ for(const values of [{reps:0},{reps:0,load:null},{reps:0,load:45,planned:8}])assert.equal(personalActualPreview({...actual,values},am,selfScope,checkAttempt).status,'held');
+ assert.equal(personalActualPreview(actual,pm,selfScope,checkAttempt).status,'held');assert.equal(personalActualPreview(actual,am,{...selfScope,subject:'fixture-other'},checkAttempt).status,'held');
+ const forged=structuredClone(am);forged.context.entries[0].prescription=8;assert.equal(personalActualPreview(actual,forged,selfScope,checkAttempt).status,'held');
+ const recordCmd=command('log',{attempt:preview.record});apply(recordCmd);assert.equal(ledger.execute(self,selfGrant,recordCmd).status,'replayed');
+ assert.equal(ledger.execute(self,selfGrant,command('log',{attempt:{...preview.record,id:'fixture-personal-duplicate'}})).status,'review');
+ const correction=personalActualPreview({...actual,id:'fixture-personal-observation-correction',values:{reps:6,load:47.5},supersedes:actual.id},am,selfScope,checkAttempt);apply(command('correct',{attempt:correction.record}));
+ const hold=personalActualPreview({...actual,id:'fixture-personal-hold',line:am.context.session.lines[1].id,values:{hold:27}},am,selfScope,checkAttempt);apply(command('log',{attempt:hold.record}));
+ apply(command('close',{sessionId:am.context.session.id,completion:'partial'}));
+ assert.equal(ledger.report(self,selfGrant).attemptHeads.length,2);assert.equal(ledger.report(self,selfGrant).sessions[1].observedBouts,0);
+ assert.equal(ledger.report(self,selfGrant).days[0].status,'unresolved');assert.equal(preview.writeAuthorized,false);
+ console.log('PASS personal template/session/actual compatibility on exact consumer ledger: independent same-day IDs, blank prescription, explicit zero/load, normalized kg with original retained, correction/replay and foreign scope held; BFIT_PERSONAL_AUTHORING_PREVIEW_PASS');
  demo=openIndividualDemo(join(dir,'coach.sqlite'));
  const {store,tenant,occurrence,coach,athlete,sample}=demo;
  const rows=demo.scan(sample),choices=rows.map(r=>({row:r.id,setCount:2,betweenSetsSeconds:60,sidePolicy:null,protocol:{id:'fixture-count-protocol',version:1,method:'manual',metric:'reps',unit:'count'}}));

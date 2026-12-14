@@ -650,3 +650,6 @@ Reorder existing browser script to run athlete suite first (no additional jobs);
 
 ### Dec 13 — visual suite qualified / shared Client and Athlete workout
 49207774047 passed 20/20, including scoped mobile visual/accessibility evidence. Rehearse separately authorized Client on exact active workout interface and canonical writer, independent workspace/outbox scope; paid-only and cross-context replay denial, offline receipt and revocation. New CI pending. Personal authoring and full product role navigation still held.
+
+### Dec 13 — Personal authoring compatibility
+Add narrow template/session/actual preview against exact pinned consumer ledger with no target or coach assignment, explicit metrics and independent same-day occurrence IDs. Scratch validation only, new tests pending. Client shared workout browser passed. Real Personal authoring UI and durable account/guest integration held.
