@@ -1,0 +1,108 @@
+name: BFit launch candidate - focused interface integration
+on:
+  push:
+    branches: [prep/netlify-connected-qa-2026-12-13]
+    paths: ['.github/workflows/bfit-launch-focused-interface-review.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-integrated-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.16.0'
+          package-manager-cache: false
+      - name: Verify exact qualified parent and reviewed presentation sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49181609892 --repo vtrackstar/bfit --name bfit-private-netlify-manager-url-review --dir "$RUNNER_TEMP/parent"
+          python - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);src=root/"parent"
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          m=json.loads((src/"manifest.json").read_bytes())
+          p=src/"PRIVATE-ONLY-netlify-project.zip"
+          assert sha(p.read_bytes())==m["projectArchiveSHA256"]=="d97951489ff4310d141a8fa7f64d2412d0d10cd0120e0bbeaa3a639741596eb4"
+          assert m["deploy"] is False and m["releaseAdmission"] is False and m["managerCanonicalization"] is True
+          with zipfile.ZipFile(p) as z:
+              names=z.namelist()
+              assert len(names)==len(set(names)) and all(not n.startswith("/") and ".." not in n.split("/") and "\\" not in n for n in names)
+              f={n:z.read(n) for n in names}
+              assert [{"path":p,"bytes":len(b),"sha256":sha(b)} for p,b in sorted(f.items())]==m["projectFiles"]
+              z.extractall(src/"project")
+          for name,expected in {
+              "focused-workout.mjs":"bc087293fad13daaec7b2645f668a2d6e479a90b",
+              "focused-workout.css":"cffa995aad5a9742c3f0969f047177b398dc8223",
+              "build-focused-package.py":"ac07f0339f440cbd13e82015b05cfb1df6374b3c",
+              "check-packaged-focused.mjs":"60b6c6a971cd22cdeeb589fb170379ad8b3369ea",
+          }.items():
+              b=(pathlib.Path("technical/focused-workout-research")/name).read_bytes()
+              assert hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()==expected
+          print("Exact manager parent and qualified interface sources verified")
+          PY
+      - name: Assemble presentation-only successor and seal inventory
+        run: |
+          python3 technical/focused-workout-research/build-focused-package.py "$RUNNER_TEMP/parent/project" "$RUNNER_TEMP/integrated/project"
+          python - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);out=root/"integrated";src=root/"parent"
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          m=json.loads((src/"manifest.json").read_bytes());r=json.loads((out/"focused-review.json").read_bytes())
+          a={p.relative_to(src/"project").as_posix():p.read_bytes() for p in (src/"project").rglob("*") if p.is_file()}
+          f={p.relative_to(out/"project").as_posix():p.read_bytes() for p in (out/"project").rglob("*") if p.is_file()}
+          assert r["deploy"] is False and r["releaseAdmission"] is False and r["cohortFiles"]==121
+          assert r["candidateCohort"]=="7fae8108a0957df32ded5ec0b783e1bfe0b2cddc663cd14c5682e5a59ad13de0"
+          assert r["cohortBytes"]==2378705
+          assert a["assets/bfit/app/install/download.mjs"]==f["assets/bfit/app/install/download.mjs"]
+          assert all(f[p]==b for p,b in a.items() if p.startswith("edge/") or p=="netlify.toml" or "/account" in p)
+          assert all(p in f for p in a)
+          inv=[{"path":p,"bytes":len(b),"sha256":sha(b)} for p,b in sorted(f.items())]
+          assert inv==r["projectFiles"]
+          zpath=out/"PRIVATE-ONLY-netlify-project.zip"
+          with zipfile.ZipFile(zpath,"w",compression=zipfile.ZIP_DEFLATED) as z:
+              for p,b in sorted(f.items()):
+                  zi=zipfile.ZipInfo(p,(1980,1,1,0,0,0));zi.compress_type=zipfile.ZIP_DEFLATED;z.writestr(zi,b)
+          m.update(parentProjectArchiveSHA256=m["projectArchiveSHA256"],projectArchiveSHA256=sha(zpath.read_bytes()),projectFiles=inv,focusedPresentationSource="4376f366e64b4242d9942029adc5485a0e431a14",focusedReview=r,hostedVerified=False)
+          (out/"manifest.json").write_text(json.dumps(m,sort_keys=True,indent=2)+"\n")
+          print("BFIT_INTEGRATED_LAUNCH_PACKAGE_PASS",m["projectArchiveSHA256"],r["candidateCohort"],len(inv))
+          PY
+      - name: Verify combined protected browser, tracked URL and offline workout
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("technical/provider-sandbox/check-isolated-access-browser.mjs")
+          s=p.read_text()
+          def change(a,b):
+              global s
+              assert s.count(a)==1,a
+              s=s.replace(a,b)
+          change("assert(!url.search&&!url.hash);","assert(!url.hash&&(!url.search||url.pathname==='/bfit/app/install/download.html'));")
+          change("const bytes=await readFile(p);","let bytes=await readFile(p);if(extname(p)==='.html')bytes=Buffer.concat([bytes,Buffer.from('<!-- simulated Netlify toolbar injection -->')]);")
+          change('  await p.goto(base+"install/download.html");\x60);','''  await p.goto(base+"install/download.html?utm_source=test#start");
+            await p.waitForURL(base+"install/download.html");
+            await p.locator("#download").waitFor();
+            assert.equal(new URL(p.url()).search,"");
+            assert.equal(new URL(p.url()).hash,"");
+            console.log("BFIT_INTEGRATED_MANAGER_URL_PASS");
+            \x60);''')
+          p.write_text(s)
+          PY
+          node technical/focused-workout-research/check-packaged-focused.mjs "$RUNNER_TEMP/integrated/project"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-integrated-interface-launch-review
+          path: |
+            ${{ runner.temp }}/integrated/PRIVATE-ONLY-netlify-project.zip
+            ${{ runner.temp }}/integrated/manifest.json
+            ${{ runner.temp }}/integrated/focused-review.json
+          retention-days: 7
