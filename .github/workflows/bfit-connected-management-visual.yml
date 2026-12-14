@@ -9,6 +9,8 @@ on:
       - technical/coach-mode-research/team-store-qualification.mjs
       - technical/coach-mode-research/live-practice-session.mjs
       - technical/coach-mode-research/live-practice-session-qualification.mjs
+      - technical/coach-mode-research/coach-team-account-gateway.mjs
+      - technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
       - technical/coach-mode-research/team-group-demo.html
       - technical/coach-mode-research/team-group-demo-client.mjs
       - technical/coach-mode-research/live-practice-store.mjs
@@ -37,6 +39,9 @@ jobs:
       - name: Live practice session scope qualification
         if: always()
         run: node technical/coach-mode-research/live-practice-session-qualification.mjs
+      - name: Trusted account session and workspace authority gateway qualification
+        if: always()
+        run: node technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
       - name: Install pinned browser tools
         id: install-browser
         if: always()
