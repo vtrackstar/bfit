@@ -268,7 +268,7 @@ function showJourneyExercise(move=false){
  const active=Number.isInteger(journeyFocus)&&journeyFocus>=0&&journeyFocus<cards.length;
  cards.forEach((card,i)=>{card.hidden=active&&i!==journeyFocus;if(active&&i===journeyFocus)card.dataset.focusCurrent='';else delete card.dataset.focusCurrent;});
  $('journey-exercise-nav').hidden=!active;
- if(!active){delete focusMain.dataset.focusView;delete focusMain.dataset.focusSafety;journeyReview=false;return;}
+ if(!active){delete focusMain.dataset.focusView;delete focusMain.dataset.focusSafety;journeyReview=false;for(const card of cards)card.querySelector('.bfit-focus-instructions').open=true;return;}
  focusMain.dataset.focusView=journeyReview?'review':'exercise';
  $('focus-context').textContent='Week '+state.week+' of 8 · Day '+state.day+(journeyReview?' · Review':' · Exercise '+(journeyFocus+1)+' of '+cards.length);
  $('journey-review').hidden=journeyReview;$('journey-return-exercise').hidden=!journeyReview;
@@ -276,7 +276,7 @@ function showJourneyExercise(move=false){
  $('journey-previous').hidden=false;$('journey-next').hidden=false;
  $('journey-previous').disabled=journeyFocus===0;
  $('journey-next').textContent=journeyFocus===cards.length-1?'Review & finish':'Next exercise';
- if(move){const h=cards[journeyFocus].querySelector('h3');h.tabIndex=-1;h.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
+ if(move){cards[journeyFocus].querySelector('.bfit-focus-instructions').open=false;const h=cards[journeyFocus].querySelector('h3');h.tabIndex=-1;h.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
 }
 function refreshJourney(){
  const r=record(),upcoming=nextVisit(),held=blockedTraining();
