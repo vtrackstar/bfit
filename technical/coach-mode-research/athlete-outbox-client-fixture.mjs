@@ -60,6 +60,67 @@ const supportedStep=step=>!!step&&(isRest(step)||step.kind==='work'&&(
  step.dose?.kind==='sprint'&&active&&step.dose.sideBasis==='total'&&['timed-zone-only','prescribed-segment'].includes(step.dose.measurementScope)&&step.load===null||
  ['reps','hold','distance'].includes(step.dose?.kind)&&(step.dose.sideBasis==='total'||active&&namedSide(step)&&['reps','hold'].includes(step.dose.kind))&&(step.load===null||step.dose.kind==='reps'&&['kg','lb'].includes(step.load.unit)&&step.load.basis==='combined')
 ));
+// Narrow private workspace switcher for the already-admitted shared distance
+// workout. No production route, role grant, persistence or new workout writer.
+const workspaceBase=/^\/([abc])\/(?:distance|client)\/active$/.exec(prefix);
+let workspaceOpen=false,workspaceLoading=false,workspaceGeneration=0,workspacePage=null,workspaceMessage='';
+const workspaceBlocked=()=>!workspaceBase||!state||!outbox||!!pending||!!clock||hasUnsavedInput()||busy&&!workspaceLoading;
+function clearWorkspace(message=''){
+ workspaceGeneration++;workspaceOpen=false;workspacePage=null;workspaceMessage=message;
+}
+function renderWorkspace(){
+ const root=$('workspace-nav');if(!root)return;
+ root.hidden=!workspaceBase||!state||!outbox;
+ if(workspaceBlocked()&&workspaceOpen)clearWorkspace();
+ $('browse-workspaces').disabled=workspaceBlocked()||workspaceLoading;
+ $('workspace-panel').hidden=!workspaceOpen;
+ $('workspace-message').textContent=workspaceMessage;
+ const list=$('workspace-list');list.replaceChildren();
+ $('workspace-next').hidden=!workspacePage?.next;
+ $('workspace-next').disabled=workspaceLoading||workspaceBlocked();
+ if(!workspaceOpen||!workspacePage)return;
+ for(const context of workspacePage.contexts){
+  const button=document.createElement('button');button.type='button';
+  button.textContent=context.mode==='client'?'Open Client workouts':context.mode==='athlete'?'Open Athlete workouts':'Context unavailable';
+  button.disabled=workspaceLoading||workspaceBlocked()||!['athlete','client'].includes(context.mode);
+  button.onclick=()=>enterWorkspace(context);list.append(button);
+ }
+}
+async function workspacePost(operation,body){
+ const r=await fetch('/'+workspaceBase[1]+'/workspace/'+operation,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+ if(!r.ok)throw Error('held');return r.json();
+}
+async function loadWorkspaces(after=null){
+ if(workspaceBlocked()||workspaceLoading)return;
+ workspaceOpen=true;workspacePage=null;workspaceMessage='Checking available workspaces…';
+ const generation=++workspaceGeneration;workspaceLoading=true;busy=true;render();
+ try{
+  const page=await workspacePost('page',{limit:10,after});
+  if(generation!==workspaceGeneration||document.hidden)return;
+  if(!Array.isArray(page.contexts)||page.contexts.length>10)throw Error('held');
+  workspacePage=page;workspaceMessage=page.contexts.length?'Choose a workspace.':'No available workspaces.';
+ }catch{if(generation===workspaceGeneration){workspacePage=null;workspaceMessage='Workspace access unavailable. Refresh to try again.';}}
+ finally{workspaceLoading=false;busy=false;render();}
+}
+async function enterWorkspace(context){
+ if(workspaceBlocked()||workspaceLoading||!workspaceOpen)return;
+ const generation=++workspaceGeneration;workspacePage=null;workspaceMessage='Checking workspace access…';workspaceLoading=true;busy=true;render();
+ try{
+  const next=await workspacePost('entry',context);
+  if(generation!==workspaceGeneration||document.hidden)return;
+  const expected='/'+workspaceBase[1]+'/'+(context.mode==='client'?'client':'distance')+'/active';
+  if(next.path!==expected)throw Error('held');
+  clearWorkspace();location.assign(next.path);
+ }catch{if(generation===workspaceGeneration){workspacePage=null;workspaceMessage='Workspace access changed. Refresh to try again.';}}
+ finally{workspaceLoading=false;busy=false;render();}
+}
+if($('workspace-nav')){
+ $('browse-workspaces').onclick=()=>loadWorkspaces();
+ $('workspace-next').onclick=()=>{if(workspacePage?.next)loadWorkspaces(workspacePage.next);};
+ $('workspace-close').onclick=()=>{clearWorkspace();renderWorkspace();};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){clearWorkspace();renderWorkspace();}});
+ window.addEventListener('pagehide',()=>{clearWorkspace();renderWorkspace();});
+}
 function renderDay(){
  $('day-nav').hidden=!active||!state?.day;
  $('mode-label').textContent=state?.mode==='client'?'BFit · Client':state?.mode==='athlete'||state&&!active?'BFit · Athlete':'BFit · Workout';
@@ -113,7 +174,7 @@ function render(){
  $('review-conflict').hidden=!conflict||!pending;$('review-conflict').disabled=busy;
  $('conflict-panel').hidden=!review;$('keep-saved').disabled=busy;$('use-pending').disabled=busy||!review||same(review.savedResult,review.pendingResult);
  if(review){$('comparison').textContent='Saved: '+resultLabel(review.savedResult,review.side)+'. Pending: '+resultLabel(review.pendingResult,review.side)+'.';}
- renderClock();renderDay();
+ renderClock();renderDay();renderWorkspace();
 }
 async function getState(){const r=await fetch(prefix+'/state',{cache:'no-store'});if(!r.ok)throw Error('held');return r.json();}
 async function post(path,x){const r=await fetch(prefix+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x),cache:'no-store'});if(!r.ok){const e=Error('held');e.held=r.status===409;throw e;}return r.json();}
@@ -170,7 +231,7 @@ $('skip-rest').onclick=()=>{
  const id=makeId();enqueue({id,base:state.revision,kind:'work',events:[{id:id+'-skip',step:workStep().key,action:'skip',result:null}]});
 };
 $('retry').onclick=send;
-for(const id of actualFields)$(id).addEventListener('input',renderDay);
+for(const id of actualFields)$(id).addEventListener('input',()=>{renderDay();renderWorkspace();});
 async function readConflict(){
  const x=pending,r=await post('/conflict',x);
  if(r.scope!==x.scope||r.commandDigest!==await digest(x.command)||!Number.isSafeInteger(r.revision)||r.revision<=x.command.base||!r.savedResult||!r.pendingResult||!same(r.pendingResult,x.command.events.at(-1).result)||r.step!==x.command.events.at(-1).step||typeof r.head!=='string')throw Error('review mismatch');

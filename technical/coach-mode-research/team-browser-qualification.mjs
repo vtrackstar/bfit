@@ -1,6 +1,6 @@
-// Two browser contexts, one fictional local durable session. No production authentication or realtime claim.
+// Qualify least-privilege group-only live scope, attendance, and existing station isolation.
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
+import {mkdtempSync,rmSync,readFileSync,mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {chromium} from 'playwright';
@@ -18,6 +18,8 @@ try{
  await head.goto(demo.url);await station.goto(demo.url+'/station');
  const throws=group('Throws'),runners=group('Runners'),shared=head.getByRole('region',{name:'Whole team'});
  await check('mobile head dashboard and accessible initial layout',async()=>{await status(head,'Practice up to date.');assert(await head.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));assert(await shared.getByRole('button',{name:'Start Core'}).isDisabled());assert.match(await head.locator('#attendance').innerText(),/2 unknown/);const ax=await new AxeBuilder({page:head}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.deepEqual(ax.violations.map(v=>v.id),[]);});
+ await check('compact practice navigation keeps all original destinations and attendance accessible',async()=>{const menu=head.locator('.coach-practice-navigation');assert.equal(await menu.evaluate(e=>e.open),false);const links=await menu.locator('a').evaluateAll(es=>es.map(e=>e.getAttribute('href')));assert.deepEqual(links,['/station','/runner','/templates','/inbox','/coach-dashboard']);await menu.locator('summary').focus();await head.keyboard.press('Enter');assert(await menu.evaluate(e=>e.open));assert(await menu.getByRole('link',{name:'Coach dashboard',exact:true}).isVisible());await head.keyboard.press('Enter');assert.equal(await menu.evaluate(e=>e.open),false);assert(await head.locator('#attendance').isVisible());assert(await head.locator('#attendance').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),'attendance should fit first phone viewport');});
+ await check('shared BFit management palette, four-width layout and accessible actions',async()=>{const out='artifacts/connected-management-visual';mkdirSync(out,{recursive:true});for(const [name,page] of [['team-head',head],['team-station',station]]){for(const theme of ['light','dark']){await page.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),name+' '+theme+' '+width+' overflow');assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--coach-bg').trim()),theme==='dark'?'#101820':'#f5f7f6');await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:out+'/'+name+'-'+theme+'-'+width+'.png'});}await page.setViewportSize({width:390,height:844});const ax=await new AxeBuilder({page}).withRules(['button-name','label','color-contrast','aria-valid-attr-value']).analyze();assert.deepEqual(ax.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),[],name+' '+theme);}await page.emulateMedia({colorScheme:'light',reducedMotion:'reduce'});await page.setViewportSize({width:375,height:667});}});
  await check('routine group controls precede station management and link directly to current recording',async()=>{assert.match(await head.locator('#practice-glance').innerText(),/0 active · 2 waiting/);assert.match(await throws.innerText(),/After this: Throws/);assert.equal(await runners.getByRole('link',{name:'Go to Track recording'}).getAttribute('href'),'/runner');assert.equal(await throws.getByRole('link',{name:/Go to .* recording/}).count(),0);assert(await head.evaluate(()=>document.getElementById('groups').compareDocumentPosition(document.getElementById('management')) & Node.DOCUMENT_POSITION_FOLLOWING));assert.equal(await head.locator('#management').getByRole('region',{name:'Rain-day group changes'}).count(),1);});
  await check('parallel phases and group readiness',async()=>{await click(throws,'Start Weights');await click(runners,'Start Track');assert.match(await throws.innerText(),/Current: Weights/);assert.match(await runners.innerText(),/Current: Track/);await click(throws,'Finish Weights');await click(throws,'Start Throws');assert.match(await head.locator('#practice-glance').innerText(),/2 active/);assert.equal(await throws.getByRole('link',{name:'Go to Throws recording'}).getAttribute('href'),'/station');});
  await check('assistant records actual and head sees same database on refresh',async()=>{const turn=station.locator('#turn');await turn.getByRole('button',{name:'Call next athlete'}).tap();await status(station,'Saved.');await turn.getByLabel('Distance (meters)').fill('12.4');await turn.getByRole('button',{name:'Record & next'}).tap();await status(station,'Saved.');assert.match(await station.locator('#results').innerText(),/12\.4 m/);await head.getByRole('button',{name:'Refresh practice'}).tap();await status(head,'Practice up to date.');assert.match(await throws.innerText(),/1 of 1 attempts recorded/);assert.match(await runners.innerText(),/0 of 1 timed trials finished/);assert.match(await head.locator('#attendance').innerText(),/2 unknown/);});
@@ -29,6 +31,7 @@ try{
  await check('exception filter hides resolved records without modifying the review',async()=>{await head.getByLabel('Show only records needing review').check();assert.equal(await head.getByRole('region',{name:'Alex',exact:true}).count(),0);assert.equal(await head.getByRole('region',{name:'Jordan',exact:true}).count(),1);assert.match(await head.locator('#summary').innerText(),/2 unresolved/);await head.getByLabel('Show only records needing review').uncheck();assert.equal(await head.getByRole('region',{name:'Alex',exact:true}).count(),1);});
  await check('save filtered report and reuse after reload without saved data copies',async()=>{await head.getByLabel('Athletes',{exact:true}).selectOption('fixture-a');await head.getByLabel('Records',{exact:true}).selectOption('fixture-field');await head.getByRole('button',{name:'Preview report'}).tap();await status(head,'Report ready.');await head.getByLabel('Save filter as').fill('Field marks');await head.getByRole('button',{name:'Save report filter'}).tap();await status(head,'Saved.');await head.reload();await status(head,'Review up to date.');await head.getByRole('button',{name:'Use Field marks'}).tap();await status(head,'Report ready.');assert.equal(await head.getByLabel('Athletes',{exact:true}).inputValue(),'fixture-a');assert.equal(await head.getByLabel('Records',{exact:true}).inputValue(),'fixture-field');assert.match(await head.locator('#report-preview').innerText(),/best 12\.7 m/);assert(!((await head.locator('#report-preview').innerText()).includes('Jordan')));});
  await check('populated longitudinal athlete graph and fresh CSV export',async()=>{await head.goto(demo.url+'/coach-dashboard');await status(head,'Dashboard up to date.');await head.getByLabel('Athlete',{exact:true}).selectOption('fixture-a');await head.getByRole('button',{name:'Select up to 30 eligible practices'}).tap();assert(await head.getByLabel('2027-02-01',{exact:true}).isChecked());await head.getByRole('button',{name:'Clear practice selection'}).tap();assert(await head.getByRole('button',{name:'Analyze selected practices'}).isDisabled());await head.getByRole('button',{name:'Select up to 30 eligible practices'}).tap();await head.getByRole('button',{name:'Analyze selected practices'}).tap();await status(head,'Performance report ready.');assert.match(await head.getByRole('region',{name:'Athlete performance'}).innerText(),/12\.7 m/);assert.equal(await head.getByRole('img',{name:/session best/}).count(),1);const dl=head.waitForEvent('download');await head.getByRole('button',{name:'Download longitudinal CSV'}).tap();const file=await dl;const csv=readFileSync(await file.path(),'utf8');assert(csv.includes('12.7'));assert(!csv.includes('fixture-b'));});
+ await check('actual populated coach performance dashboard visual matrix',async()=>{const out='artifacts/connected-management-visual';mkdirSync(out,{recursive:true});const before=await head.getByRole('region',{name:'Athlete performance'}).innerText();for(const theme of ['light','dark']){await head.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});for(const width of [320,390,768,1280]){await head.setViewportSize({width,height:844});assert(await head.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));await head.evaluate(()=>window.scrollTo(0,0));await head.screenshot({path:out+'/coach-dashboard-'+theme+'-'+width+'.png',fullPage:true});}await head.setViewportSize({width:390,height:844});const ax=await new AxeBuilder({page:head}).withRules(['button-name','label','color-contrast','aria-valid-attr-value']).analyze();assert.deepEqual(ax.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),[]);assert.equal(await head.getByRole('region',{name:'Athlete performance'}).innerText(),before);}await head.emulateMedia({colorScheme:'light',reducedMotion:'reduce'});await head.setViewportSize({width:375,height:667});});
  await check('group dashboard shows measured athlete coverage and accessible graph',async()=>{await head.getByLabel('Analysis type').selectOption('group');await head.getByLabel('Training group',{exact:true}).selectOption('fixture-throws');await head.getByLabel('2027-02-01',{exact:true}).check();await head.getByRole('button',{name:'Analyze selected practices'}).tap();await status(head,'Performance report ready.');assert.match(await head.getByRole('region',{name:'Athlete performance'}).innerText(),/1 \/ 1/);assert.equal(await head.getByRole('img',{name:/mean of athlete bests/}).count(),1);assert(await head.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));const ax=await new AxeBuilder({page:head}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.deepEqual(ax.violations.map(v=>v.id),[]);});
  await check('save and reuse longitudinal group selection then delete without affecting measurements',async()=>{await head.getByLabel('Save analysis as').fill('Throwers weekly');await head.getByRole('button',{name:'Save analysis',exact:true}).tap();await status(head,'Analysis saved.');await head.reload();await status(head,'Dashboard up to date.');await head.getByRole('button',{name:'Use Throwers weekly'}).tap();await status(head,'Performance report ready.');assert.equal(await head.getByLabel('Analysis type').inputValue(),'group');assert.equal(await head.getByLabel('Training group',{exact:true}).inputValue(),'fixture-throws');assert.match(await head.getByRole('region',{name:'Athlete performance'}).innerText(),/12\.7 m/);await head.getByText('Manage Throwers weekly',{exact:true}).tap();await head.getByRole('button',{name:'Delete Throwers weekly'}).tap();await status(head,'Analysis removed.');assert.equal(await head.getByRole('button',{name:'Use Throwers weekly'}).count(),0);});
  await check('whole team report shows full roster coverage without missing results as zero',async()=>{await head.getByLabel('Analysis type').selectOption('team');await head.getByLabel('2027-02-01',{exact:true}).check();await head.getByRole('button',{name:'Analyze selected practices'}).tap();await status(head,'Performance report ready.');assert.match(await head.getByRole('region',{name:'Athlete performance'}).innerText(),/1 \/ 2/);assert.match(await head.getByRole('region',{name:'Athlete performance'}).innerText(),/12\.7 m/);});
@@ -57,5 +60,94 @@ try{
   await head.getByRole('button',{name:'Save attendance changes'}).tap();await head.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Attendance saved.');
   const after=await(await head.request.get(demo.url+'/api/attendance')).json();assert.equal(after.revision,before.revision+2);assert.equal(after.rows.find(r=>r.athlete==='fixture-a').attendance,'partial');assert.equal(after.rows.find(r=>r.athlete==='fixture-b').attendance,'absent');
  });
+ // Separate fixture resource IDs from UI receipt IDs in the assistant gateway tests.
+ const gc=await browser.newContext({viewport:{width:375,height:667},isMobile:true,hasTouch:true}),groupPage=await gc.newPage(),groupStatus=text=>groupPage.waitForFunction(t=>document.getElementById('status').textContent===t,text);
+ groupPage.on('pageerror',e=>errors.push(String(e)));
+ await groupPage.goto(demo.url+'/group');await groupStatus('Group schedule up to date.');
+ await check('assistant group projection reveals only its assigned schedule',async()=>{
+  const v=await(await groupPage.request.get(demo.url+'/api/group')).json();
+  assert.deepEqual(Object.keys(v),['flowRevision','groups']);assert.equal(v.groups.length,1);
+  const av=await(await groupPage.request.get(demo.url+'/api/group-attendance')).json();assert.equal(av.rows.length,1);assert.equal(av.rows[0].athlete,'fixture-a');assert.equal(av.rows[0].canEdit,true);assert.equal(av.rows[0].attendance,'partial','assistant sees current head-journal attendance for assigned athlete');
+  assert.equal(v.groups[0].id,'fixture-throws');assert.equal(v.groups[0].athleteCount,1);
+  assert.equal(Object.hasOwn(v,'shared'),false);assert.equal(Object.hasOwn(v,'attendance'),false);
+  assert.equal(Object.hasOwn(v.groups[0],'athletes'),false);assert.equal(JSON.stringify(v).includes('fixture-a'),false);
+  assert.equal(await groupPage.getByRole('heading',{name:'Throws',exact:true}).count(),1);
+  assert.equal(await groupPage.getByRole('heading',{name:'Runners',exact:true}).count(),0);
+  assert.equal(await groupPage.getByRole('link').count(),1,'only the skip link is present');
+  assert.equal(await groupPage.getByRole('button',{name:/Start|Finish/}).count(),1);
+  for(const theme of ['light','dark']){
+   await groupPage.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});
+   for(const width of [320,390,768,1280]){
+    await groupPage.setViewportSize({width,height:844});
+    assert(await groupPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),theme+' '+width+' overflow');
+    assert.equal(await groupPage.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--coach-bg').trim()),theme==='dark'?'#101820':'#f5f7f6');
+    await groupPage.evaluate(()=>window.scrollTo(0,0));await groupPage.screenshot({path:'artifacts/connected-management-visual/team-group-'+theme+'-'+width+'.png'});
+   }
+   await groupPage.setViewportSize({width:390,height:844});
+   const ax=await new AxeBuilder({page:groupPage}).withRules(['button-name','label','color-contrast','aria-valid-attr-value']).analyze();
+   assert.deepEqual(ax.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),[],theme);
+  }
+  await groupPage.emulateMedia({colorScheme:'light',reducedMotion:'reduce'});await groupPage.setViewportSize({width:375,height:667});
+ });
+ await check('group assistant may progress only assigned phases; cross-group, shared and head changes are held',async()=>{
+  const before=await(await groupPage.request.get(demo.url+'/api/group')).json();
+  for(const request of [
+   {id:'fixture-ui-deny-runner',base:before.flowRevision,group:'fixture-runs',block:'fixture-r-track',action:'start'},
+   {id:'fixture-ui-deny-shared',base:before.flowRevision,group:'shared',block:'fixture-core',action:'start'},
+   {id:'fixture-ui-deny-substitute',base:before.flowRevision,group:'fixture-throws',block:'fixture-throws-weights',action:'substitute',replacement:{label:'Unauthorized',resource:null,reason:'Not assigned'}}
+  ]){
+   const denied=await groupPage.request.post(demo.url+'/api/group-phase',{headers:{Origin:demo.url,'Content-Type':'application/json'},data:request});assert.equal(denied.status(),409);
+  }
+  assert.equal((await(await groupPage.request.get(demo.url+'/api/group')).json()).flowRevision,before.flowRevision);
+  const phaseResponses=[];groupPage.on('response',res=>{if(res.url().endsWith('/api/group-phase'))phaseResponses.push(res.status());});
+  await groupPage.getByRole('button',{name:'Start Weights',exact:true}).tap();
+  await groupPage.waitForFunction(()=>['Group progress saved.','Group progress already saved.','Save not confirmed. Retry the exact group action.'].includes(document.getElementById('status').textContent),{timeout:5000});
+  const startStatus=await groupPage.locator('#status').innerText();
+  console.log('GROUP_ASSISTANT_START_DIAGNOSTIC '+JSON.stringify({status:startStatus,http:phaseResponses.at(-1)}));
+  assert.equal(startStatus,'Group progress saved.');
+  await groupPage.getByRole('button',{name:'Finish Weights',exact:true}).tap();await groupStatus('Group progress saved.');
+  await groupPage.route('**/api/group-phase',async route=>{if(route.request().method()==='POST'){await route.fetch();await route.abort('failed');}else await route.continue();},{times:1});
+  await groupPage.getByRole('button',{name:'Start Throws',exact:true}).tap();await groupStatus('Save not confirmed. Retry the exact group action.');
+  const once=await(await groupPage.request.get(demo.url+'/api/group')).json();assert.equal(once.flowRevision,before.flowRevision+3);assert.equal(once.groups[0].state,'active');
+  await groupPage.getByRole('button',{name:'Retry same action',exact:true}).tap();await groupStatus('Group progress already saved.');
+  const twice=await(await groupPage.request.get(demo.url+'/api/group')).json();assert.equal(twice.flowRevision,once.flowRevision);assert.equal(twice.groups[0].state,'active');
+  const headState=await(await head.request.get(demo.url+'/api/head')).json();
+  assert.equal(headState.groups.find(g=>g.id==='fixture-throws').progress.state,'active');
+  assert.equal(headState.groups.find(g=>g.id==='fixture-runs').progress.state,'waiting');
+  const deniedAgain=await groupPage.request.post(demo.url+'/api/group-phase',{headers:{Origin:demo.url,'Content-Type':'application/json'},data:{id:'fixture-ui-deny-runner-late',base:twice.flowRevision,group:'fixture-runs',block:'fixture-r-track',action:'start'}});assert.equal(deniedAgain.status(),409);
+  assert.deepEqual(errors,[]);
+ });
+ await check('assistant attendance is grant-scoped, shares the head journal and preserves exact retries and explicit conflict review',async()=>{
+  const flowBefore=(await(await groupPage.request.get(demo.url+'/api/group')).json()).flowRevision;
+  const attendanceBefore=await(await groupPage.request.get(demo.url+'/api/group-attendance')).json();
+  await groupPage.route('**/api/group-attendance',async route=>{if(route.request().method()==='POST'){await route.fetch();await route.abort('failed');}else await route.continue();},{times:1});
+  await groupPage.getByLabel('Attendance status').selectOption('present');
+  await groupPage.getByRole('button',{name:'Save attendance changes',exact:true}).tap();
+  await groupPage.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Save not confirmed. Retry the exact attendance save.');
+  const savedOnce=await(await groupPage.request.get(demo.url+'/api/group-attendance')).json();assert.equal(savedOnce.revision,attendanceBefore.revision+1);assert.equal(savedOnce.rows[0].attendance,'present');
+  await groupPage.getByRole('button',{name:'Retry attendance save',exact:true}).tap();await groupPage.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Attendance already saved.');
+  const afterRetry=await(await groupPage.request.get(demo.url+'/api/group-attendance')).json();assert.equal(afterRetry.revision,attendanceBefore.revision+1);
+  const headBefore=await(await head.request.get(demo.url+'/api/attendance')).json(),alex=headBefore.rows.find(r=>r.athlete==='fixture-a');
+  const race=await head.request.post(demo.url+'/api/attendance',{headers:{Origin:demo.url,'Content-Type':'application/json'},data:{id:'fixture-ui-head-attendance-race',stream:'attendance',streamBase:headBefore.revision,events:[{id:'fixture-ui-head-attendance-race-event',athlete:alex.athlete,previous:alex.attendanceHead,state:'partial'}]}});assert.equal(race.status(),200);
+  await groupPage.getByLabel('Attendance status').selectOption('absent');
+  await groupPage.getByRole('button',{name:'Save attendance changes',exact:true}).tap();
+  await groupPage.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Attendance save held. Original changes retained for comparison.');
+  await groupPage.getByRole('button',{name:'Load current attendance for comparison',exact:true}).tap();
+  await groupPage.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Compare current and requested attendance.');
+  assert.match(await groupPage.locator('#attendance-controls').innerText(),/Current: partial · Requested: absent/);
+  await groupPage.getByLabel('Use requested attendance for Alex').check();
+  await groupPage.getByRole('button',{name:'Stage selected changes for review'}).tap();
+  assert.equal(await groupPage.getByLabel('Attendance status').inputValue(),'absent');
+  await groupPage.getByRole('button',{name:'Save attendance changes',exact:true}).tap();
+  await groupPage.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Attendance saved.');
+  const finalHead=await(await head.request.get(demo.url+'/api/attendance')).json();
+  assert.equal(finalHead.rows.find(r=>r.athlete==='fixture-a').attendance,'absent');
+  assert.equal(finalHead.rows.find(r=>r.athlete==='fixture-b').attendance,'absent','unauthorized athlete attendance remains unchanged');
+  const finalGroup=await(await groupPage.request.get(demo.url+'/api/group-attendance')).json();assert.equal(finalGroup.revision,attendanceBefore.revision+3);assert.deepEqual(finalGroup.rows.map(r=>r.athlete),['fixture-a']);
+  const denied=await groupPage.request.post(demo.url+'/api/group-attendance',{headers:{Origin:demo.url,'Content-Type':'application/json'},data:{id:'fixture-ui-deny-other-athlete',stream:'attendance',streamBase:finalGroup.revision,events:[{id:'fixture-ui-deny-other-athlete-event',athlete:'fixture-b',previous:null,state:'present'}]}});assert.equal(denied.status(),409);
+  assert.equal((await(await groupPage.request.get(demo.url+'/api/group-attendance')).json()).revision,attendanceBefore.revision+3);
+  assert.equal((await(await groupPage.request.get(demo.url+'/api/group')).json()).flowRevision,flowBefore,'attendance does not advance team phase progress');
+ });
+ await gc.close();
  console.log(n+'/'+n+' team browser checks passed');
 }finally{await browser?.close();await demo?.close();rmSync(dir,{recursive:true,force:true});}

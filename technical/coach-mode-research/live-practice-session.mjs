@@ -12,8 +12,8 @@ function livePracticeSession(input,context,deps){
  if(!exact(input,["session","revision","accepted","request"])||!Number.isSafeInteger(input.revision)||input.revision<0||!Array.isArray(input.accepted)||input.accepted.length!==input.revision||input.accepted.length>2000)return hold();
  const s=input.session;
  if(!exact(s,["tenant","id","date","athletes","streams"])||![s.tenant,s.id].every(id)||!day(s.date)||!ids(s.athletes,100)||!s.athletes.length||!Array.isArray(s.streams)||!s.streams.length||s.streams.length>40)return hold();
- const scoped=Object.hasOwn(context??{},"stationStreams");
- if(!(scoped?exact(context,["tenant","actor","asOf","active","grants","stationStreams"]):exact(context,["tenant","actor","asOf","active","grants"]))||scoped&&(!ids(context.stationStreams,40)||!context.stationStreams.length)||context.tenant!==s.tenant||!id(context.actor)||!day(context.asOf)||context.asOf<s.date||context.active!==true||!Array.isArray(context.grants)||context.grants.length>1000)return hold();
+ const scoped=Object.hasOwn(context??{},"stationStreams"),groupScoped=Object.hasOwn(context??{},"groupAthletes"),groupOnly=Object.hasOwn(context??{},"groupOnly");
+ if(scoped&&groupScoped||groupOnly&&(!groupScoped||context.groupOnly!==true)||!(scoped?exact(context,["tenant","actor","asOf","active","grants","stationStreams"]):groupScoped?exact(context,groupOnly?["tenant","actor","asOf","active","grants","groupOnly","groupAthletes"]:["tenant","actor","asOf","active","grants","groupAthletes"]):exact(context,["tenant","actor","asOf","active","grants"]))||scoped&&(!ids(context.stationStreams,40)||!context.stationStreams.length)||groupScoped&&(!ids(context.groupAthletes,100)||!context.groupAthletes.length||context.groupAthletes.some(a=>!s.athletes.includes(a)))||context.tenant!==s.tenant||!id(context.actor)||!day(context.asOf)||context.asOf<s.date||context.active!==true||!Array.isArray(context.grants)||context.grants.length>1000)return hold();
  const athletes=new Set(s.athletes), grants=new Map();
  for(const g of context.grants){
   if(!exact(g,["athlete","actions","from","through"])||!id(g.athlete)||grants.has(g.athlete)||!Array.isArray(g.actions)||new Set(g.actions).size!==g.actions.length||g.actions.some(x=>!actions.includes(x))||!day(g.from)||!(g.through===null||day(g.through)&&g.through>=g.from))return hold();
@@ -22,7 +22,7 @@ function livePracticeSession(input,context,deps){
  const allowed=(a,act)=>grants.get(a)?.has(act)===true;
  // Head scope requires review of all athletes. Station scope is explicitly pinned to streams.
  // The draft contains private server journal/definition; never serialize it to clients.
- if(!scoped&&s.athletes.some(a=>!allowed(a,"practice-review")))return hold();
+ if(!scoped&&!groupScoped&&s.athletes.some(a=>!allowed(a,"practice-review"))||groupScoped&&context.groupAthletes.some(a=>!allowed(a,"practice-review")))return hold();
  const streams=new Map(), fieldSlots=new Map(), logical=new Set(), assignmentOwners=new Map(), queueClaims=new Set();
  let totalSlots=0;
  function identity(a,assignment,block,rep){
@@ -49,12 +49,12 @@ function livePracticeSession(input,context,deps){
  for(const st of streams.values())if(st.kind==="queue")for(const t of st.definition.slots){
   const f=fieldSlots.get(t.id);if(!f||queueClaims.has(t.id)||!["id","athlete","assignment","block","attempt"].every(k=>f[k]===t[k]))return hold();queueClaims.add(t.id);
  }
- const visible=new Set(scoped?context.stationStreams:streams.keys());
+ const visible=new Set(scoped?context.stationStreams:groupScoped?[]:streams.keys());
  if([...visible].some(k=>!streams.has(k)))return hold();
- const visibleAthletes=new Set([...visible].flatMap(k=>[...streams.get(k).members]));
+ const visibleAthletes=new Set(groupScoped?context.groupAthletes.filter(a=>allowed(a,"attendance")):[...visible].flatMap(k=>[...streams.get(k).members]));
  if(scoped&&[...visibleAthletes].some(a=>!allowed(a,"practice-review")))return hold();
  const attendance=new Map(),requestIds=new Map(),globalEvents=new Set(),history=[],streamRevisions=new Map();
- const canRecord=r=>r.stream==="attendance"?!scoped&&r.events.every(e=>allowed(e.athlete,"attendance")):visible.has(r.stream)&&[...streams.get(r.stream).members].every(a=>allowed(a,"practice-record"));
+ const canRecord=r=>r.stream==="attendance"?!scoped&&r.events.every(e=>(!groupScoped||visibleAthletes.has(e.athlete))&&allowed(e.athlete,"attendance")):!groupScoped&&visible.has(r.stream)&&[...streams.get(r.stream).members].every(a=>allowed(a,"practice-record"));
  function apply(r,actor,checkGrant){
   const local=Object.hasOwn(r??{},"streamBase");
   if(!(local?exact(r,["id","streamBase","stream","events"]):exact(r,["id","base","stream","events"]))||!id(r.id)||!(local?Number.isSafeInteger(r.streamBase)&&r.streamBase===(streamRevisions.get(r.stream)??0):Number.isSafeInteger(r.base)&&r.base===history.length)||!(r.stream==="attendance"||streams.has(r.stream))||!Array.isArray(r.events)||!r.events.length||r.events.length>100||requestIds.has(r.id))throw Error();
@@ -84,7 +84,7 @@ function livePracticeSession(input,context,deps){
   }else{if(input.revision>=2000)return hold();apply(r,context.actor,true);}
  }
  const projections=[...streams.values()].filter(st=>visible.has(st.id)).map(st=>({id:st.id,kind:st.kind,streamRevision:streamRevisions.get(st.id)??0,view:engine(st,st.log)}));
- const roster=(scoped?s.athletes.filter(a=>visibleAthletes.has(a)):s.athletes).map(athlete=>({athlete,attendance:attendance.get(athlete)?.state??null,attendanceHead:attendance.get(athlete)?.head??null}));
+ const roster=(scoped||groupScoped?s.athletes.filter(a=>visibleAthletes.has(a)):s.athletes).map(athlete=>({athlete,attendance:attendance.get(athlete)?.state??null,attendanceHead:attendance.get(athlete)?.head??null}));
  return {status:"REVIEWED_DRAFT_ONLY",authority:"none",revision:history.length,retry,draft:{session:s,accepted:history,roster,streams:projections},writeAuthorized:false,historyPublished:false};
  }catch{return hold();}
 }
@@ -120,6 +120,11 @@ function livePracticeSessionTests(deps){
  ["independent streams accept local revisions without global conflict",()=>{const x=f();apply(x,{id:"fixture-local-att",streamBase:0,stream:"attendance",events:[attendance]});const r=apply(x,{id:"fixture-local-field",streamBase:0,stream:"fixture-field",events:[mark]});return r.revision===2&&r.draft.streams[0].streamRevision===1}],
  ["same stream stale local revision held",()=>{const x=f();apply(x,{id:"fixture-local-att",streamBase:0,stream:"attendance",events:[attendance]});x.input.request={id:"fixture-local-correct",streamBase:0,stream:"attendance",events:[{...attendance,id:"fixture-correct",previous:attendance.id,state:"partial"}]};return run(x).status==="HOLD"}],
  ["station scope excludes unrelated streams and requires local command",()=>{const x=f();x.context.stationStreams=["fixture-field"];x.input.request={id:"fixture-local-field",streamBase:0,stream:"fixture-field",events:[mark]};const r=run(x);return r.status==="REVIEWED_DRAFT_ONLY"&&r.draft.streams.length===1&&r.draft.streams[0].id==="fixture-field"&&r.draft.streams[0].view.counts.completed===1}],
+ ["group-only principal cannot bypass server-derived scope",()=>{const x=f();x.context.groupOnly=true;return run(x).status==="HOLD"}],
+ ["group scope limits attendance roster and exposes no performance streams",()=>{const x=f();x.context.groupOnly=true;x.context.groupAthletes=[a[0]];x.context.grants[0].actions=["practice-review","attendance"];x.context.grants[1].actions=["practice-review"];x.input.request={id:"fixture-group-att",streamBase:0,stream:"attendance",events:[attendance]};const r=run(x);return r.status==="REVIEWED_DRAFT_ONLY"&&r.draft.roster.length===1&&r.draft.roster[0].athlete===a[0]&&r.draft.roster[0].attendance==="present"&&r.draft.streams.length===0}],
+ ["group scope hides assigned athlete without attendance grant",()=>{const x=f();x.context.groupAthletes=[a[0],a[1]];x.context.grants[0].actions=["practice-review","attendance"];x.context.grants[1].actions=["practice-review"];const r=run(x);return r.status==="REVIEWED_DRAFT_ONLY"&&r.draft.roster.length===1&&r.draft.roster[0].athlete===a[0]&&r.draft.streams.length===0}],
+ ["group scope rejects attendance for an unassigned athlete",()=>{const x=f();x.context.groupAthletes=[a[0]];x.context.grants[0].actions=["practice-review","attendance"];x.context.grants[1].actions=["practice-review","attendance"];x.input.request={id:"fixture-group-deny",streamBase:0,stream:"attendance",events:[{...attendance,id:"fixture-group-deny-event",athlete:a[1]}]};return run(x).status==="HOLD"}],
+ ["group scope cannot write performance streams",()=>{const x=f();x.context.groupAthletes=[a[0]];x.context.grants[0].actions=["practice-review","attendance","practice-record"];x.context.grants[1].actions=["practice-review"];x.input.request={id:"fixture-group-no-record",streamBase:0,stream:"fixture-field",events:[mark]};return run(x).status==="HOLD"}],
  ["station scope cannot record another stream",()=>{const x=f();x.context.stationStreams=["fixture-field"];x.input.request={id:"fixture-local-queue",streamBase:0,stream:"fixture-queue",events:[move]};return run(x).status==="HOLD"}],
  ["station scope cannot change attendance",()=>{const x=f();x.context.stationStreams=["fixture-field"];x.input.request={id:"fixture-local-att",streamBase:0,stream:"attendance",events:[attendance]};return run(x).status==="HOLD"}],
  ["station scope rejects global revision command",()=>{const x=f();x.context.stationStreams=["fixture-field"];x.input.request=req("field",0,"fixture-field",[mark]);return run(x).status==="HOLD"}],

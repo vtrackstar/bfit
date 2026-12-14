@@ -1,0 +1,10 @@
+import {livePracticeSessionTests} from './live-practice-session.mjs';
+import {practiceHeatPreview} from './practice-heat-preview.mjs';
+import {fieldAttemptPreview} from './field-attempt-preview.mjs';
+import {practiceQueuePreview} from './practice-queue-preview.mjs';
+const deps={practiceHeatPreview,fieldAttemptPreview,practiceQueuePreview};
+const results=livePracticeSessionTests(deps);
+for(const result of results)console.log((result.pass?'PASS ':'FAIL ')+result.name+(result.error?' — '+result.error:''));
+const failures=results.filter(result=>!result.pass);
+console.log('BFIT_LIVE_PRACTICE_SESSION_QUALIFICATION '+results.filter(result=>result.pass).length+'/'+results.length);
+if(failures.length)throw new Error(failures.length+' live-practice-session qualification checks failed');

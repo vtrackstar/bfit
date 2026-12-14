@@ -5,7 +5,7 @@ import {openAssignmentStore} from './semantic-assignment-store.mjs';
 import {openAttemptStore,appendOrdinaryAttemptInTransaction} from './semantic-attempt-store.mjs';
 import {reviewedSourceCandidates,reviewedSourceImportPreview} from './reviewed-source-import-preview.mjs';
 import {resolvePublishedAssignment} from './published-assignment-binding.mjs';
-import {authorizeReviewedRead,trainingReadView} from './connected-authority-fixture.mjs';
+import {authorizeReviewedRead,discoverReviewedContexts,discoverReviewedContextPage,trainingReadView} from './connected-authority-fixture.mjs';
 import {normalizeMeasuredResult} from './workout-ledger-preview.mjs';
 const json=JSON.stringify, hash=x=>createHash('sha256').update(json(x)).digest('hex');
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
@@ -219,6 +219,8 @@ function openPublishedWorkflow(path,deps){
  }
  function readReviewedAssignment(tenant,occurrence,principal,withActuals=false){return tx(()=>readReviewedAssignmentInTransaction(tenant,occurrence,principal,withActuals));}
  // Internal research-only adapter. No browser route or production session verification.
+ function reviewedWorkspaceContexts(sessionHandle,serverNow){return tx(()=>discoverReviewedContexts(db,sessionHandle,serverNow));}
+ function reviewedWorkspaceContextPage(sessionHandle,serverNow,page){return tx(()=>discoverReviewedContextPage(db,sessionHandle,serverNow,page));}
  function reviewedTrainingView(sessionHandle,request,serverNow){return tx(()=>{const access=authorizeReviewedRead(db,sessionHandle,request,serverNow);if(!['view-assignment','view-performance'].includes(access.action))hold();const snapshot=readReviewedAssignmentInTransaction(access.tenant,access.occurrence,access.subject,access.withActuals);return trainingReadView(snapshot,access.withActuals);});}
  // Separate export intent, no cached download URL, raw history or persistent export.
  function reviewedPerformanceExport(sessionHandle,request,serverNow){return tx(()=>{
@@ -317,6 +319,6 @@ function openPublishedWorkflow(path,deps){
  function reviewedAssignmentSource(tenant,occurrence,principal){return readReviewedAssignment(tenant,occurrence,principal);}
  function reviewedAssignmentSnapshot(tenant,occurrence,principal){return readReviewedAssignment(tenant,occurrence,principal,true);}
  function athleteCall(tenant,fn){if(!id(tenant)||accessTenant!==null)hold();accessTenant=tenant;try{return fn();}finally{accessTenant=null;}}
- return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,reviewedAssignmentSource,reviewedAssignmentSnapshot,reviewedTrainingView,reviewedPerformanceExport,reviewedSelfRecord,reviewedSelfState,reviewedSelfReceipt,reviewedSelfConflict,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,previewAssignmentOverrides,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
+ return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,reviewedAssignmentSource,reviewedAssignmentSnapshot,reviewedWorkspaceContexts,reviewedWorkspaceContextPage,reviewedTrainingView,reviewedPerformanceExport,reviewedSelfRecord,reviewedSelfState,reviewedSelfReceipt,reviewedSelfConflict,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,previewAssignmentOverrides,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
 }
 export {openPublishedWorkflow,validatePublication};

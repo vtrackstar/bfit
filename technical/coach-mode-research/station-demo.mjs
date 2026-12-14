@@ -28,13 +28,15 @@ const html=readFileSync(new URL('./station-demo.html',import.meta.url));
 const script=readFileSync(new URL('./station-demo-client.mjs',import.meta.url));
 const syncScript=readFileSync(new URL('./practice-sync-client.mjs',import.meta.url));
 const id=x=>typeof x==='string'&&/^fixture-ui-[a-z0-9-]{1,48}$/.test(x);
+const fixtureId=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
 const rev=x=>Number.isSafeInteger(x)&&x>=0;
 const deny=()=>{throw Error('held')};
 const solo={tenant,session,actor,field,queue,slots,definition,head,station,team:null};
 async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRunner=false}){
  const selected=teamMode?(multiRunner?multiRunnerFixture:teamDemoFixture):solo;
- const {tenant,session,actor,field,queue,slots,definition,head,station,team}=selected;
+ const {tenant,session,actor,field,queue,slots,definition,head,station,groupCoach:groupCoachLive,team}=selected;
+ const groupCoach=team?.contexts.find(c=>c.role==='group')??null;
  const runnerContext=selected.runner??singleRunnerContext;
  const backup={...station,actor:'fixture-backup-assistant'},runnerBackup={...runnerContext,actor:'fixture-backup-timer'};
  const headHtml=teamMode?readFileSync(new URL('./team-demo.html',import.meta.url)):null;
@@ -43,8 +45,10 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
  const runnerScript=teamMode?readFileSync(new URL('./runner-demo-client.mjs',import.meta.url)):null;
  const reviewHtml=teamMode?readFileSync(new URL('./team-review.html',import.meta.url)):null;
  const reviewScript=teamMode?readFileSync(new URL('./team-review-client.mjs',import.meta.url)):null;
+ const groupHtml=teamMode?readFileSync(new URL('./team-group-demo.html',import.meta.url)):null;
+ const groupScript=teamMode?readFileSync(new URL('./team-group-demo-client.mjs',import.meta.url)):null;
  const store=openLivePracticeStore(path,deps);
- try{if(!resume){store.seed(definition,teamMode?[head,station,runnerContext,backup,runnerBackup]:[head,station],team);if(teamMode)store.configureFieldStation(tenant,session,head.actor,field,actor,[field,queue]);if(teamMode)store.configureTimingStation(tenant,session,head.actor,'fixture-heat',runnerContext.actor);if(teamMode)store.setExportGrant(tenant,session,head.actor,{tenant,session,actor:head.actor,active:true,from:definition.date,through:null,athletes:definition.athletes,streams:definition.streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true,replacementBlocks:[...team.plan.groups.flatMap(g=>g.blocks.map(b=>b.id)),...team.plan.shared.map(b=>b.id)]});}store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
+ try{if(!resume){store.seed(definition,teamMode?[head,station,groupCoachLive,runnerContext,backup,runnerBackup]:[head,station],team);if(teamMode)store.configureFieldStation(tenant,session,head.actor,field,actor,[field,queue]);if(teamMode)store.configureTimingStation(tenant,session,head.actor,'fixture-heat',runnerContext.actor);if(teamMode)store.setExportGrant(tenant,session,head.actor,{tenant,session,actor:head.actor,active:true,from:definition.date,through:null,athletes:definition.athletes,streams:definition.streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true,replacementBlocks:[...team.plan.groups.flatMap(g=>g.blocks.map(b=>b.id)),...team.plan.shared.map(b=>b.id)]});}store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
  function respond(res,status,body,type='application/json; charset=utf-8'){
   res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});res.end(type.startsWith('application/json')?JSON.stringify(body):body);
  }
@@ -123,6 +127,8 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
     if(req.method==='GET'&&fieldPage)return respond(res,200,scopedHtml(html.toString('utf8').replace('<h1>Standing broad jump</h1>','<h1>Custom field station</h1>').replace('<main id="coach-main" tabindex="-1">','<nav aria-label="Coaching navigation"><a href="/">Head coach overview</a></nav><main id="coach-main" tabindex="-1">')),'text/html; charset=utf-8');
     if(req.method==='GET'&&fieldApi&&!fieldApi[3])return respond(res,200,fieldView(principal,f.id,q.id));
    }
+   if(teamMode&&req.method==='GET'&&route==='/group'&&!active&&groupCoach)return respond(res,200,scopedHtml(groupHtml),'text/html; charset=utf-8');
+   if(teamMode&&req.method==='GET'&&route==='/team-group-demo-client.mjs')return respond(res,200,groupScript,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&route==='/')return respond(res,200,teamMode?scopedHtml(headHtml):html,'text/html; charset=utf-8');
    if(teamMode&&req.method==='GET'&&['/station','/backup'].includes(route))return respond(res,200,scopedHtml(html.toString('utf8').replace('Standing broad jump','Shot put').replace('<main id="coach-main" tabindex="-1">','<nav aria-label="Coaching navigation"><a href="/">Head coach overview</a></nav><main id="coach-main" tabindex="-1">')),'text/html; charset=utf-8');
    if(teamMode&&req.method==='GET'&&route==='/templates')return respond(res,200,scopedHtml(readFileSync(new URL('./template-demo.html',import.meta.url))),'text/html; charset=utf-8');
@@ -147,6 +153,8 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(teamMode&&req.method==='GET'&&route==='/api/inbox')return respond(res,200,store.coachInbox(tenant,session,head.actor));
    if(teamMode&&req.method==='GET'&&route==='/api/attendance')return respond(res,200,store.practiceAttendance(tenant,session,head.actor));
    if(teamMode&&req.method==='GET'&&route==='/api/head')return respond(res,200,headView());
+   if(teamMode&&req.method==='GET'&&route==='/api/group'&&!active&&groupCoach)return respond(res,200,store.teamGroupOverview(tenant,session,groupCoach.actor));
+   if(teamMode&&req.method==='GET'&&route==='/api/group-attendance'&&!active&&groupCoach)return respond(res,200,store.groupPracticeAttendance(tenant,session,groupCoach.actor));
    if(req.method==='GET'&&route==='/coach-theme.css')return respond(res,200,readFileSync(new URL('./coach-theme.css',import.meta.url)),'text/css; charset=utf-8');
    if(req.method==='GET'&&route==='/field-outbox.mjs')return respond(res,200,readFileSync(new URL('./field-outbox.mjs',import.meta.url)),'text/javascript; charset=utf-8');
    if(teamMode&&req.method==='GET'&&route==='/capture-outbox.mjs')return respond(res,200,readFileSync(new URL('./capture-outbox.mjs',import.meta.url)),'text/javascript; charset=utf-8');
@@ -154,10 +162,10 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(req.method==='GET'&&route==='/station-demo-client.mjs')return respond(res,200,script,'text/javascript; charset=utf-8');
    if(req.method==='GET'&&route==='/api/state')return respond(res,200,get());
    if(teamMode&&req.method==='GET'&&route==='/api/backup')return respond(res,200,fieldView(backup.actor));
-   if(req.method!=='POST'||!(fieldApi?.[3]||timingApi?.[3]||route==='/api/action'||teamMode&&['/api/attendance','/api/phase','/api/review-edit','/api/review-seal','/api/report','/api/runner-action','/api/handoff','/api/backup-action','/api/timing-handoff','/api/runner-backup-action','/api/runner-inspect','/api/runner-backup-inspect','/api/template-save','/api/practice-group-save','/api/template-preview','/api/template-create','/api/report-preset-save','/api/report-preset-use','/api/capture-case','/api/backup-capture-case','/api/capture-decision','/api/coach-performance','/api/coach-performance-export','/api/analytics-preset-save','/api/analytics-preset-use','/api/analytics-preset-delete'].includes(route)))return respond(res,404,{error:'Not found'});
+   if(req.method!=='POST'||!(fieldApi?.[3]||timingApi?.[3]||route==='/api/action'||teamMode&&['/api/attendance','/api/phase','/api/review-edit','/api/review-seal','/api/report','/api/runner-action','/api/handoff','/api/backup-action','/api/timing-handoff','/api/runner-backup-action','/api/runner-inspect','/api/runner-backup-inspect','/api/template-save','/api/practice-group-save','/api/template-preview','/api/template-create','/api/report-preset-save','/api/report-preset-use','/api/capture-case','/api/backup-capture-case','/api/capture-decision','/api/coach-performance','/api/coach-performance-export','/api/analytics-preset-save','/api/analytics-preset-use','/api/analytics-preset-delete','/api/group-phase','/api/group-attendance'].includes(route)))return respond(res,404,{error:'Not found'});
    if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return respond(res,403,{error:'Same-origin JSON required'});
    const chunks=[];let size=0;
-   for await(const chunk of req){size+=chunk.length;if(size>(route==='/api/attendance'?32768:8192)){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
+   for await(const chunk of req){size+=chunk.length;if(size>(route==='/api/attendance'||route==='/api/group-attendance'?32768:8192)){respond(res,413,{error:'Too large'});return;}chunks.push(chunk);}
    const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));
    if(fieldApi?.[3]){const f=customFieldScope,receipt=action(x,f.principal,f.field,f.queue,f.slots);return respond(res,200,{receipt,view:fieldView(f.principal,f.field,f.queue)});}
    if(timingApi?.[3]){
@@ -177,6 +185,15 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
    if(route==='/api/coach-performance-export')return respond(res,200,store.exportCoachPerformance(tenant,head.actor,x));
    if(route==='/api/coach-performance')return respond(res,200,store.coachPerformance(tenant,head.actor,x));
    if(route==='/api/capture-decision')return respond(res,200,store.decideCaptureCase(tenant,session,head.actor,x));
+   if(route==='/api/group-attendance'&&teamMode&&!active&&groupCoach){
+    const result=store.submitGroupPracticeAttendance(tenant,session,groupCoach.actor,x);
+    return respond(res,200,result);
+   }
+   if(route==='/api/group-phase'&&teamMode&&!active&&groupCoach){
+    if(!exact(x,['id','base','group','block','action'])||!id(x.id)||!x.id.startsWith('fixture-ui-')||!rev(x.base)||!fixtureId(x.group)||!fixtureId(x.block)||!['start','finish'].includes(x.action))deny();
+    const receipt=store.submitPhase(tenant,session,groupCoach.actor,x);
+    return respond(res,200,{receipt:{retry:receipt.retry},view:store.teamGroupOverview(tenant,session,groupCoach.actor)});
+   }
    if(route==='/api/attendance'){const result=store.submitPracticeAttendance(tenant,session,head.actor,x);return respond(res,200,{...result,view:headView()});}
    if(route==='/api/phase'){
     if(!exact(x,x.action==='replacement-record'?['id','base','action','group','block','athlete','previous','state','value']:x.action==='replace-batch'?['id','base','action','changes','confirmDrained']:x.action==='substitute'?['id','base','group','block','action','replacement']:['id','base','group','block','action'])||!id(x.id)||!rev(x.base))deny();
