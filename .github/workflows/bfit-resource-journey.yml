@@ -1,0 +1,51 @@
+name: Resource and Athleticism journey qualification
+on:
+  push:
+    branches: [audit/cross-guide-journey-2026-12-14]
+    paths:
+      - guides/gamer-fit/**
+      - guides/run-strong/**
+      - guides/athleticism/**
+      - scripts/bfit-resource-journey-browser.mjs
+      - .github/workflows/bfit-resource-journey.yml
+concurrency:
+  group: resource-journey-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  resource:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify design snapshots
+        run: node scripts/sync-bfit-design.mjs --check
+      - name: Install pinned browser tools
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Targeted entry and safety checks
+        run: node scripts/bfit-resource-journey-browser.mjs
+      - name: Existing beginner entry regression
+        if: always()
+        run: node scripts/beginner-entry-flows.mjs
+      - name: Gamer Fit content and reading paths
+        if: always()
+        run: node scripts/gamer-fit-audit.mjs
+      - name: Original core workout and offline downloads
+        if: always()
+        run: node scripts/core-flows.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: resource-journey-evidence
+          path: artifacts/resource-journey/
+          if-no-files-found: warn
