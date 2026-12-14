@@ -9,6 +9,10 @@ on:
       - guides/weekend-warrior/index.html
       - guides/build-your-glutes/index.html
       - guides/build-your-mobility/index.html
+      - guides/build-your-conditioning/index.html
+      - guides/conditioning/preview.mjs
+      - scripts/bfit-focused-conditioning-browser.mjs
+      - scripts/conditioning-release-flow.mjs
       - scripts/mobility-browser-test.mjs
       - scripts/bfit-setup-journey-browser.mjs
       - .github/workflows/bfit-focused-guide-qualification.yml
@@ -38,6 +42,9 @@ jobs:
           npx --no-install playwright install --with-deps chromium
       - name: Verify focused execution journeys
         run: node scripts/bfit-focused-guide-browser.mjs
+      - name: Verify focused Conditioning execution
+        if: always()
+        run: node scripts/bfit-focused-conditioning-browser.mjs
       - name: Regression prior guide journeys
         if: always()
         run: node scripts/bfit-reference-journey-browser.mjs
@@ -55,6 +62,9 @@ jobs:
           trap 'kill "$SERVER" 2>/dev/null || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
           node scripts/mobility-browser-test.mjs
+      - name: Regression specialized Conditioning
+        if: always()
+        run: node scripts/conditioning-release-flow.mjs
       - name: Preserve visual and behavioral evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -64,4 +74,5 @@ jobs:
             artifacts/focused-guide/
             artifacts/reference-journey/
             artifacts/setup-journey/
+            artifacts/focused-conditioning/
           if-no-files-found: warn
