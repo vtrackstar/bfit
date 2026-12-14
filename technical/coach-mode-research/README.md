@@ -614,3 +614,6 @@ Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COA
 
 ### Dec 13 — scoped writer/export passed / individual outbox rehearsal
 49203911184 connected-contract and connected-postgres passed; prior browser still running at inspection. Add scoped canonical receipt-only recovery and minimal persistent individual athlete browser fixture. Actual loopback, independent profiles, offline draft, zero, stale conflict, process restart, lost committed response and revoked session. No automatic retry, no production session identity or PWA shell. New CI pending.
+
+### Dec 13 — exact outbox scope and generation changes
+49204343141 backend and practice jobs passed; browser pending at inspection. Require scope on each self-record, test exact receipt digest and absent/conflict/confirmed states, membership and account epoch change, old pending storage isolation, no automatic migration or replay. New CI pending; real session/phone/PWA and authorized recovery UI outstanding.

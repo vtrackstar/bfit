@@ -246,7 +246,13 @@ try{
    const liftCard=approvedSnapshot.schedule.find(c=>c.block==='fixture-lift'),leftActual=liftCard.actuals.find(a=>a.step===steps[0].key);
    const edit=(id,amount)=>({id:'fixture-sync-'+id,base:liftCard.revision,kind:'correction',events:[{id:'fixture-sync-event-'+id,step:leftActual.step,previous:leftActual.head,reason:'entry-error',result:actualRep(amount)}]});
    const first=edit('first',8),competing=edit('competing',9);
-   const send=(h,c,op=team,fault=false,q=writeRequest,block='fixture-lift')=>op.reviewedSelfRecord(h,q,block,c,now,fault);
+   const writeScope=team.reviewedSelfState(athleteHandle,writeRequest,'fixture-lift',now).scope;
+   assert.equal(peer.reviewedSelfState(secondHandle,writeRequest,'fixture-lift',now).scope,writeScope);
+   const send=(h,c,op=team,fault=false,q=writeRequest,block='fixture-lift',scope=writeScope)=>op.reviewedSelfRecord(h,q,block,c,now,fault,scope);
+   const receipt=(h,c,scope=writeScope)=>peer.reviewedSelfReceipt(h,writeRequest,'fixture-lift',c,now,scope);
+   assert.equal(receipt(secondHandle,first).status,'absent');
+   assert.throws(()=>team.reviewedSelfRecord(athleteHandle,writeRequest,'fixture-lift',first,now),/request held/);
+   assert.throws(()=>send(athleteHandle,first,team,false,writeRequest,'fixture-lift','wrong-scope'),/request held/);
    assert.throws(()=>send(coachHandle,first,team,false,{...request,action:'record-self'}),/request held/);
    assert.throws(()=>send(paidHandle,first),/request held/);
    assert.throws(()=>send(athleteHandle,first,team,false,{...writeRequest,subject:otherAthlete}),/request held/);
@@ -257,6 +263,9 @@ try{
    const accepted=send(athleteHandle,first);assert.equal(accepted.revision,liftCard.revision+1);assert.equal(accepted.retry,false);
    assert.throws(()=>send(secondHandle,competing,peer),/request held/);
    assert.deepEqual(send(secondHandle,first,peer),{revision:accepted.revision,retry:true});
+   const proof=receipt(secondHandle,first);assert.equal(proof.status,'confirmed');assert.equal(proof.scope,writeScope);assert.equal(proof.revision,accepted.revision);
+   assert.equal(receipt(secondHandle,competing).status,'conflict');
+   assert.throws(()=>receipt(secondHandle,{...first,events:competing.events}),/request held/);
    assert.throws(()=>send(secondHandle,{...first,events:competing.events},peer),/request held/);
    const current=peer.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete);
    const currentLift=current.schedule.find(c=>c.block==='fixture-lift');assert.equal(currentLift.revision,accepted.revision);assert.equal(currentLift.actuals.find(a=>a.step===leftActual.step).effectiveResult.amount,8);
@@ -265,6 +274,25 @@ try{
    assert.throws(()=>send(secondHandle,first,peer),/request held/);
    assert.equal(JSON.stringify(team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete)),JSON.stringify(current));
    console.log('PASS self-only canonical writer: independent session handles, same-transaction current access, rollback, stale conflict, exact receipt retry, changed payload and revoked retry held; no second writer');
+   assert.throws(()=>receipt(secondHandle,first),/request held/);
+   const pending={id:'fixture-scope-pending',base:accepted.revision,kind:'correction',events:[{id:'fixture-scope-pending-event',step:leftActual.step,previous:first.events[0].id,reason:'entry-error',result:actualRep(10)}]};
+   assert.equal(receipt(athleteHandle,pending).status,'absent');
+   // Revocation and regrant are test-admin actions; a new epoch must not
+   // silently resume a pending envelope from the old access generation.
+   accessDb.prepare("UPDATE research_access_member SET active=0,epoch=epoch+1 WHERE workspace=? AND actor=? AND role='athlete'").run(workspace,demo.athlete);
+   assert.throws(()=>receipt(athleteHandle,pending),/request held/);assert.throws(()=>send(athleteHandle,pending),/request held/);
+   accessDb.prepare("UPDATE research_access_member SET active=1,epoch=epoch+1 WHERE workspace=? AND actor=? AND role='athlete'").run(workspace,demo.athlete);
+   const newScope=team.reviewedSelfState(athleteHandle,writeRequest,'fixture-lift',now).scope;
+   assert.notEqual(newScope,writeScope);assert.throws(()=>receipt(athleteHandle,pending),/request held/);assert.throws(()=>send(athleteHandle,pending),/request held/);
+   assert.throws(()=>receipt(athleteHandle,first),/request held/);
+   assert.equal(JSON.stringify(team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete)),JSON.stringify(current));
+   accessDb.prepare('UPDATE research_access_account SET epoch=epoch+1 WHERE actor=?').run(demo.athlete);
+   assert.throws(()=>team.reviewedSelfState(athleteHandle,writeRequest,'fixture-lift',now),/request held/);
+   const renewed='fixture-athlete-renewed-session';accessDb.prepare('INSERT INTO research_access_session VALUES(?,?,2,1,2000)').run(renewed,demo.athlete);
+   const renewedScope=team.reviewedSelfState(renewed,writeRequest,'fixture-lift',now).scope;assert.notEqual(renewedScope,newScope);
+   assert.throws(()=>receipt(renewed,pending,newScope),/request held/);assert.throws(()=>send(renewed,pending,team,false,writeRequest,'fixture-lift',writeScope),/request held/);
+   assert.equal(JSON.stringify(team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete)),JSON.stringify(current));
+   console.log('PASS mandatory exact outbox scope, receipt digest and revision, membership revoke/regrant and account epoch change hold old envelopes without changing canonical history');
   }finally{peer.close();}
  }finally{accessDb.close();}
 }finally{demo?.close();rmSync(dir,{recursive:true,force:true});}

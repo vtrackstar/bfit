@@ -255,9 +255,9 @@ function openPublishedWorkflow(path,deps){
   if(saved){if(saved.actor!==access.actor||saved.digest!==digest||saved.revision!==command.base+1||saved.revision>current.attemptRevision)hold();return {status:'confirmed',scope,commandDigest:digest,revision:saved.revision};}
   return {status:current.attemptRevision===command.base?'absent':'conflict',scope,commandDigest:digest};
  });}
- function reviewedSelfRecord(sessionHandle,request,block,command,serverNow,fault=false,expectedScope=null){return tx(()=>{
+ function reviewedSelfRecord(sessionHandle,request,block,command,serverNow,fault=false,expectedScope){return tx(()=>{
   const {access,row,d,link,scope}=reviewedSelfContext(sessionHandle,request,block,serverNow);
-  if(expectedScope!==null&&scope!==expectedScope)hold();
+  if(scope!==expectedScope)hold();
   const scopedDeps={...deps,authorizeAttempt(conn,key,principal,pinned){
    const live=resolvePublishedAssignment(conn,access.tenant,row.id,principal,block);
    return principal===access.actor&&key===link.attempt&&live.manifest.scope.attempt===key&&json(pinned)===json({manifestInput:live.manifestRequest,acceptedManifest:live.manifest});

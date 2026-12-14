@@ -70,5 +70,17 @@ try{
  await c.setOffline(true);await save(pc,8);await status(pc,'Save not confirmed. Retry same action.');
  db.prepare('UPDATE research_access_session SET active=0 WHERE handle=?').run(handles.c);
  await c.setOffline(false);await pc.getByRole('button',{name:'Retry same action'}).tap();await status(pc,'Access or action held. Original action retained.');assert.equal(JSON.stringify(snapshot()),before);
- console.log('PASS revoked device pending action retained without mutation; BFIT_ATHLETE_OFFLINE_RECEIPT_BROWSER_PASS');
+ console.log('PASS revoked device pending action retained without mutation');
+ // Old pending envelopes are retained under their original scope. New
+ // membership generation opens a different queue without reading old content.
+ const oldScope=(await (await pb.request.get(url+'/b/state')).json()).scope,oldKey='bfit-fixture-athlete-outbox-v1:'+oldScope;
+ const oldPending=await pb.evaluate(k=>localStorage.getItem(k),oldKey);assert(oldPending);
+ db.prepare("UPDATE research_access_member SET epoch=epoch+1 WHERE workspace=? AND actor=? AND role='athlete'").run(workspace,athlete);
+ await pb.reload();await status(pb,'Ready.');
+ const changedScope=(await (await pb.request.get(url+'/b/state')).json()).scope;assert.notEqual(changedScope,oldScope);
+ assert.equal(await pb.locator('#pending').innerText(),'No pending workout action.');assert.equal(await pb.evaluate(k=>localStorage.getItem(k),oldKey),oldPending);
+ const rejected=await pb.request.post(url+'/b/record',{headers:{Origin:url,'Content-Type':'application/json'},data:JSON.parse(oldPending)});assert.equal(rejected.status(),409);
+ const refusedReceipt=await pb.request.post(url+'/b/receipt',{headers:{Origin:url,'Content-Type':'application/json'},data:JSON.parse(oldPending)});assert.equal(refusedReceipt.status(),409);
+ assert.equal(JSON.stringify(snapshot()),before);
+ console.log('PASS membership-generation change retains original queue without loading it into the new context; stale envelope rejected by writer and receipt; BFIT_ATHLETE_OFFLINE_RECEIPT_BROWSER_PASS');
 }finally{await close(c);await close(b);await close(a);if(server)await new Promise(r=>server.close(r));db?.close();demo?.close();rmSync(dir,{recursive:true,force:true});}
