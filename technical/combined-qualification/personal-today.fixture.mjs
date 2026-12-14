@@ -1,7 +1,8 @@
 // PRIVATE integration only; no production training admission. Mounts inside
 // the released app's actual Today and Progress screens, not a new app/route.
-import {createPersonalTransaction,metricTypes,movements,toCanonical,displayValue,targetsForSet,intensityFields,validTargets,dateOffset,sleepPerformance} from "../runtime/personal-shared-transaction.fixture.mjs";
+import {metricTypes,movements,toCanonical,displayValue,targetsForSet,intensityFields,validTargets,dateOffset,sleepPerformance} from "../runtime/personal-shared-transaction.fixture.mjs";
 import {inspectFixture,mutateFixture} from "../runtime/common-transaction.fixture.mjs";
+import {createLayoutAwarePersonalTransaction} from "../runtime/personal-page-authority.fixture.mjs";
 const id=()=> "fixture-"+crypto.randomUUID();
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 function add(parent,tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;parent.append(e);return e;}
@@ -27,7 +28,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
  const safetyPanel=add(panel,"section");safetyPanel.setAttribute("aria-label","Custom workout safety");
  const body=add(panel,"div");let state=null,selected=null,busy=false,pending=null,stopPending=null,timerCleanup=null;
  const alive=()=>panel.isConnected&&isCurrent();
- const tx=createPersonalTransaction({inspect:()=>inspectFixture(indexedDB),mutate:x=>mutateFixture(indexedDB,x)});
+ const tx=createLayoutAwarePersonalTransaction({inspect:()=>inspectFixture(indexedDB),mutate:x=>mutateFixture(indexedDB,x)});
  const writable=()=>alive()&&canRecord()&&tab==="Today"&&state?.safety?.ok===true&&!state.safety.blocked&&!stopPending;
  function items(){return state.sessions.filter(s=>state.definitions.some(d=>d.sessionId===s.id)).map(s=>({...s,...state.definitions.find(d=>d.sessionId===s.id)}));}
  function heads(s){return state.report.attemptHeads.filter(a=>a.session===s.id);}

@@ -52,6 +52,53 @@ export async function validatePageArchiveSnapshot(snapshot){
  return true;
 }
 function encodeRows(bundle,meta){return [[MANIFEST,bundle.manifest],[META,JSON.stringify(meta)],...bundle.pages.map(([k,v])=>[PREFIX+k,v])];}
+// Virtual legacy view only, never stored alongside the actual page rows.
+// Reuse the existing validated Personal policy and projectors.
+function logical(s,decoded){return {...s,rows:[...foreign(s.rows),[ROW,decoded.raw]]};}
+function detachedPersonal(s,decoded){
+ let view=logical(s,decoded);
+ const policy=createPersonalTransaction({
+  inspect:async()=>({status:"ready",snapshot:structuredClone(view)}),
+  mutate:async({expectedRevision,decide})=>{
+   if(expectedRevision!==view.revision)return {ok:false,error:"stale"};
+   const m=new Map(view.rows),storage={get length(){return m.size;},key:i=>[...m.keys()][i]??null,getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+   const result=decide(storage);if(!result.ok)return result;
+   view={...view,revision:view.revision+1,rows:[...m]};
+   return {...result,revision:view.revision,quarantined:false};
+  }
+ });
+ return {policy,candidate:()=>JSON.parse(new Map(view.rows).get(ROW))};
+}
+export function createLayoutAwarePersonalTransaction({inspect,mutate}){
+ const legacy=createPersonalTransaction({inspect,mutate}),pages=createPageAuthority({inspect,mutate});
+ async function projected(){
+  const q=await inspect();
+  if(q.status!=="ready"||!pageRows(q.snapshot.rows).length)return q;
+  return {status:"ready",snapshot:logical(q.snapshot,await decodeRows(q.snapshot.rows))};
+ }
+ // Safety records use the actual shared safety transaction, not a detached
+ // writer. If page corruption prevents readback, the stop remains recorded
+ // and the UI stays held. Return review requires a valid current projection.
+ const projectedPolicy=createPersonalTransaction({inspect:projected,mutate});
+ async function choose(name,args){
+  try{
+   const q=await inspect();
+   if(q.status!=="ready")return held("authority unavailable");
+   return pageRows(q.snapshot.rows).length?await pages[name](args):await legacy[name==="append"?"submit":name](args);
+  }catch{return held("authority unavailable");}
+ }
+ return Object.freeze({
+  read:()=>projectedPolicy.read(),
+  submit:args=>choose("append",args),
+  saveSleep:args=>choose("saveSleep",args),
+  reportConcern:args=>projectedPolicy.reportConcern(args),
+  async reviewReturn(args){
+   const q=await projectedPolicy.read();
+   if(q.status!=="ready"||q.revision!==args?.expectedRevision)return held("return review needs current records");
+   return projectedPolicy.reviewReturn(args);
+  }
+ });
+}
 export function createPageAuthority({inspect,mutate}){
  if(location.hostname!=="127.0.0.1"||location.protocol!=="http:"||!location.pathname.startsWith("/bfit/app/"))fail();
  async function observed(){
@@ -94,25 +141,11 @@ export function createPageAuthority({inspect,mutate}){
   async append({command,commands,expectedRevision}={}){
    try{
     const s=await observed();
-    if(s.revision!==expectedRevision)return held("source changed");
     const decoded=await decodeRows(s.rows),prior=JSON.parse(decoded.raw);
-    // Reuse the complete Personal transaction policy (safety, command
-    // semantics, receipts, capacity and reserve) against a detached view.
-    let view={...s,rows:[...foreign(s.rows),[ROW,decoded.raw]]};
-    const adapter=createPersonalTransaction({
-     inspect:async()=>({status:"ready",snapshot:structuredClone(view)}),
-     mutate:async({expectedRevision,decide})=>{
-      if(expectedRevision!==view.revision)return {ok:false,error:"stale"};
-      const m=new Map(view.rows),storage={get length(){return m.size;},key:i=>[...m.keys()][i]??null,getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
-      const result=decide(storage);
-      if(!result.ok)return result;
-      view={...view,revision:view.revision+1,rows:[...m]};
-      return {...result,revision:view.revision,quarantined:false};
-     }
-    });
-    const outcome=await adapter.submit({command,commands,expectedRevision});
+    const detached=detachedPersonal(s,decoded);
+    const outcome=await detached.policy.submit({command,commands,expectedRevision});
     if(outcome.status!=="saved")return outcome;
-    const candidate=JSON.parse(new Map(view.rows).get(ROW));
+    const candidate=detached.candidate();
     const added=candidate.commands.slice(prior.commands.length);
     if(!added.length||!same(candidate.commands.slice(0,prior.commands.length),prior.commands))fail();
     const bundle=await appendPages(decoded.bundle,added),rows=encodeRows(bundle,decoded.meta);
@@ -122,6 +155,20 @@ export function createPageAuthority({inspect,mutate}){
     // evaluation, including a safety stop committed after preparation.
     return await commit(s,rows);
    }catch{return held("paged append needs review");}
+  },
+  async saveSleep(args={}){
+   try{
+    const s=await observed(),decoded=await decodeRows(s.rows),prior=JSON.parse(decoded.raw);
+    const detached=detachedPersonal(s,decoded),outcome=await detached.policy.saveSleep(args);
+    if(outcome.status!=="saved")return outcome;
+    const candidate=detached.candidate();
+    if(!same(candidate.commands,prior.commands))fail();
+    if(same(candidate,prior))return outcome;
+    const meta={schema:1,...(candidate.sleep?{sleep:candidate.sleep}:{})},rows=encodeRows(decoded.bundle,meta);
+    const check=await decodeRows(rows);
+    if(!same(JSON.parse(check.raw),candidate))fail();
+    return await commit(s,rows);
+   }catch{return held("sleep save needs review");}
   },
   async convertBack({expectedRevision,confirmed}={}){
    try{
