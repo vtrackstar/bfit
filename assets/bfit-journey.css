@@ -1,0 +1,31 @@
+/* BFit journey standard — opt-in, no storage or training semantics.
+   Generated snapshots retain self-contained guide presentation. */
+@media screen {
+html[data-bfit-journey="v1"] main{padding-top:16px}
+html[data-bfit-journey="v1"] main>header{padding:0 0 8px}
+html[data-bfit-journey="v1"] main>header h1{font-size:clamp(2rem,7vw,3.4rem);line-height:1.1;letter-spacing:-.04em;margin:12px 0 6px}
+html[data-bfit-journey="v1"] .bfit-journey-intro{font-size:16px;line-height:1.45;margin:0}
+html[data-bfit-journey="v1"] .bfit-journey-card{background:var(--bfit-card);color:var(--bfit-text);border:1px solid var(--bfit-line);border-radius:var(--bfit-radius);padding:16px;margin:8px 0 12px;min-width:0}
+html[data-bfit-journey="v1"] .bfit-journey-card h2{font-size:1.3rem;line-height:1.25;margin:4px 0 8px;letter-spacing:normal}
+html[data-bfit-journey="v1"] .bfit-journey-meta{font-size:14px;line-height:1.4;color:var(--bfit-muted);margin:4px 0}
+html[data-bfit-journey="v1"] .bfit-journey-primary{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:48px;padding:12px;box-sizing:border-box;background:var(--bfit-action);color:var(--bfit-action-ink);border:1px solid var(--bfit-action);border-radius:var(--bfit-control-radius);font-size:16px;font-weight:750;line-height:1.3;white-space:normal;margin:12px 0 4px;text-decoration:none}
+html[data-bfit-journey="v1"] .bfit-journey-primary:disabled{opacity:.65;cursor:not-allowed}
+html[data-bfit-journey="v1"] .bfit-journey-links{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+html[data-bfit-journey="v1"] .bfit-journey-secondary,html[data-bfit-journey="v1"] .bfit-journey-safety{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:8px 12px;box-sizing:border-box;border:1px solid var(--bfit-line);border-radius:var(--bfit-control-radius);background:var(--bfit-card);color:var(--bfit-text);font:650 14px/1.4 var(--bfit-font);text-decoration:underline;text-underline-offset:3px;white-space:normal}
+html[data-bfit-journey="v1"] .bfit-journey-safety{border-color:#dfbd87;color:#ffe9bb;background:var(--bfit-bg)}
+html[data-bfit-journey="v1"] .bfit-journey-safety-copy{font-size:14px;line-height:1.45;margin:8px 0;color:var(--bfit-text)}
+html[data-bfit-journey="v1"] .bfit-journey-secondary:focus-visible,html[data-bfit-journey="v1"] .bfit-journey-primary:focus-visible,html[data-bfit-journey="v1"] .bfit-journey-safety:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+html[data-bfit-journey="v1"] .bfit-journey-skip{position:absolute;top:4px;left:8px;transform:translateY(-160%);z-index:1000;padding:12px;background:var(--bfit-card);color:var(--bfit-text);min-height:44px}
+html[data-bfit-journey="v1"] .bfit-journey-skip:focus{transform:none}
+html[data-bfit-journey="v1"] [data-bfit-journey-target]{scroll-margin-top:16px}
+html[data-bfit-journey="v1"] :is(.bfit-journey-card,.bfit-journey-links,.bfit-journey-exercise) :is(button,summary,label:has(input[type="checkbox"])){min-height:44px}
+html[data-bfit-journey="v1"] .bfit-journey-exercise label:has(input[type="checkbox"]){display:flex;align-items:center;gap:8px}
+html[data-bfit-journey="v1"] .bfit-journey-exercise :is(small,summary){font-size:max(14px,1em)}
+html[data-bfit-journey="v1"] .bfit-journey-exercise summary{display:list-item;align-content:center;cursor:pointer}
+html[data-bfit-journey="v1"] .bfit-journey-exercise h3{margin-top:4px}
+html[data-bfit-journey="v1"] .bfit-journey-exercise details{margin:8px 0;padding:8px 12px}
+html[data-bfit-journey="v1"] .bfit-journey-exercise fieldset{min-width:0}
+html[data-bfit-journey="v1"] .bfit-journey-exercise .cue{font-size:16px}
+html[data-bfit-journey="v1"] .bfit-journey-exercise [hidden],html[data-bfit-journey="v1"] [hidden]{display:none!important}
+}
+@media print{html[data-bfit-journey="v1"] :is(.bfit-journey-skip,.bfit-journey-links,.bfit-journey-primary){display:none!important}}
