@@ -8,22 +8,58 @@ const clone=x=>structuredClone(x);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const fields={assign:["session"],start:["sessionId"],log:["attempt"],correct:["attempt"],close:["sessionId","completion"]};
 const cap=120, byteCap=180000;
-const metricTypes=Object.freeze({reps:{kind:"strength",unit:"repetitions",max:86400},hold:{kind:"isometric",unit:"s",max:86400},distance:{kind:"other",unit:"m",max:1000000}});
+// Typed display units are part of the immutable template. The canonical
+// attempt contract keeps mass in kg and length/time in m/s.
+const metric=(key,unit,label,max,step="0.001")=>Object.freeze({key,unit,label,max,step});
+const reps=metric("reps","repetitions","Repetitions",86400,"1"),hold=metric("hold","s","Hold (seconds)",86400),dist=metric("distance","m","Distance (meters)",1000000),elapsed=metric("elapsed","s","Elapsed (seconds)",86400),kg=metric("load","kg","Load (kg)",20000),lb=metric("load","lb","Load (lb)",44092);
+const type=(kind,label,...metrics)=>Object.freeze({kind,label,metrics:Object.freeze(metrics)});
+export const metricTypes=Object.freeze({
+ reps:type("strength","Repetitions",reps),
+ "loaded-kg":type("strength","Reps + weight (kg)",reps,kg),
+ "loaded-lb":type("strength","Reps + weight (lb)",reps,lb),
+ hold:type("isometric","Hold (seconds)",hold),
+ distance:type("other","Distance (meters)",dist),
+ "timed-distance":type("endurance","Timed distance",dist,elapsed),
+ "sprint-flat":type("sprint","Flat sprint",dist,elapsed),
+ "sprint-hill":type("sprint","Hill sprint",dist,elapsed),
+ "sprint-sled-kg":type("sprint","Sled sprint (kg)",dist,elapsed,kg),
+ "sprint-sled-lb":type("sprint","Sled sprint (lb)",dist,elapsed,lb)
+});
 const label=x=>typeof x==="string"&&x===x.trim()&&x.length>0&&x.length<=80&&!/[\u0000-\u001f\u007f]/.test(x);
+const bases=["total","left","right"];
+export function movements(d){return d?.movements??[{movement:d.movement,metric:d.metric,basis:"total"}];}
 function validDefinition(d,s){
- return exact(d,["name","movement","metric"])&&label(d.name)&&label(d.movement)&&Object.hasOwn(metricTypes,d.metric)&&
-  s?.lines?.length===1&&s.lines[0].kind===metricTypes[d.metric].kind&&s.lines[0].basis==="total"&&s.lines[0].bouts<=20;
+ if(!label(d?.name)||!Array.isArray(s?.lines)||s.lines.length<1||s.lines.length>20)return false;
+ const legacy=exact(d,["name","movement","metric"]);
+ if(!legacy&&(!exact(d,["name","movements"])||!Array.isArray(d.movements)))return false;
+ const list=movements(d);
+ return list.length===s.lines.length&&list.every((m,i)=>{
+  const l=s.lines[i],t=metricTypes[m?.metric];
+  return exact(m,["movement","metric","basis"])&&label(m.movement)&&Object.hasOwn(metricTypes,m.metric)&&bases.includes(m.basis)&&
+   (m.basis==="total"||["strength","isometric"].includes(t.kind))&&l.order===i+1&&l.kind===t.kind&&l.basis===m.basis&&Number.isInteger(l.bouts)&&l.bouts>=1&&l.bouts<=20;
+ })&&s.lines.reduce((n,l)=>n+l.bouts,0)<=60&&new Set(s.lines.map(l=>l.protocol)).size===s.lines.length;
 }
+const canonicalUnit=m=>m.unit==="lb"?"kg":m.unit;
+export const toCanonical=(m,value)=>m.unit==="lb"?value*0.45359237:value;
+export const displayValue=(m,value)=>m.unit==="lb"?Number((value/0.45359237).toFixed(3)):value;
 function compatible(state,c){
  if(c.type==="assign"){
   const prior=state.receipts.filter(r=>r.command.type==="assign"&&r.command.session.plan===c.session.plan&&r.command.session.revision===c.session.revision);
-  return prior.every(r=>equal(r.command.definition??null,c.definition??null)&&(!c.definition||(r.command.session.lines[0].protocol===c.session.lines[0].protocol&&r.command.session.lines[0].bouts===c.session.lines[0].bouts)));
+  const shape=s=>s.lines.map(({id,...line})=>line);
+  return prior.every(r=>equal(r.command.definition??null,c.definition??null)&&(!c.definition||equal(shape(r.command.session),shape(c.session))));
  }
  if(c.type==="log"||c.type==="correct"){
-  const source=state.receipts.find(r=>r.command.type==="assign"&&r.command.session.id===c.attempt?.session)?.command;
+  const a=c.attempt,source=state.receipts.find(r=>r.command.type==="assign"&&r.command.session.id===a?.session)?.command;
   if(!source?.definition)return true;
-  const a=c.attempt,m=metricTypes[source.definition.metric],v=a.metrics?.[0];
-  return a.status==="skipped"?a.metrics?.length===0:a.metrics?.length===1&&v?.key===source.definition.metric&&v.unit===m.unit&&v.value<=m.max;
+  const index=source.session.lines.findIndex(l=>l.id===a.line),d=movements(source.definition)[index];
+  if(!d||a.basis!==d.basis||!Array.isArray(a.metrics))return false;
+  if(a.status==="skipped")return a.metrics.length===0;
+  const metrics=metricTypes[d.metric].metrics;
+  return a.metrics.length===metrics.length&&metrics.every((m,i)=>{
+   const v=a.metrics[i],n=displayValue(m,v?.value);
+   return v?.key===m.key&&v.unit===canonicalUnit(m)&&Number.isFinite(v.value)&&v.value>=0&&n<=m.max&&v.value<=toCanonical(m,m.max)+1e-9&&
+    (m.step==="1"?Number.isSafeInteger(n):Math.abs(n*1000-Math.round(n*1000))<1e-6)&&Math.abs(toCanonical(m,n)-v.value)<1e-9;
+  });
  }
  return true;
 }
