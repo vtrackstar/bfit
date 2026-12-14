@@ -1,0 +1,53 @@
+name: BFit exact deployed Personal mobile-first ecosystem review
+on:
+  push:
+    branches: [prep/role-aware-personal-app-2026-12-13]
+    paths:
+      - 'scripts/check-bfit-mobile-ecosystem-current.mjs'
+      - '.github/workflows/bfit-mobile-ecosystem-current.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mobile-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Pin unchanged site reference and exact deployed app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git worktree add --detach /tmp/bfit-site-review 05e37d57602b7785157022cfc17f90db5468e2e1
+          gh run download 49191334223 --repo vtrackstar/bfit --name bfit-private-personal-active-shell-review --dir /tmp/bfit-sealed
+          python3 - <<'PY'
+          import hashlib,zipfile,pathlib,json
+          p=pathlib.Path('/tmp/bfit-sealed')
+          f=p/'PRIVATE-ONLY-netlify-project.zip'
+          assert hashlib.sha256(f.read_bytes()).hexdigest()=='02734ae2dea8666cf01309bf9ff8b4ba9e80bbcf4c3bafd2aab247b3a06fab6b'
+          m=json.loads((p/'manifest.json').read_bytes())
+          assert m['personalActiveShellReview']['cohort']=='baeac942459af933332cef7263772ae8d3ef358ff04ab75cdfd1265a796529eb'
+          with zipfile.ZipFile(f) as z:
+              assert len(z.namelist())==277
+              assert all(not x.startswith('/') and '..' not in x.split('/') for x in z.namelist())
+              z.extractall('/tmp/bfit-current')
+          PY
+      - name: Mobile-first layout and entry diagnostics on exact assets
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+          node scripts/check-bfit-mobile-ecosystem-current.mjs /tmp/bfit-site-review /tmp/bfit-current
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: bfit-mobile-ecosystem-diagnostic
+          path: bfit-ecosystem-visual-report.json
+          retention-days: 7
