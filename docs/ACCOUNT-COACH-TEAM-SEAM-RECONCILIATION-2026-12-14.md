@@ -49,3 +49,9 @@ Do not connect account sync to this fixture or use it to upload/restore real wor
 ## Safety / release boundary
 
 No live authenticated account roundtrip, two-device sync, production role switch, approved production writer, or safe restore is currently claimed. No customer records were uploaded or modified. Guest/local records and deployed assets remain unchanged. Keep all related PRs draft; do not merge or deploy this branch as a completed account feature.
+
+## Preview build guard correction — December 14, 2026
+
+Cloudflare build-log inspection found the PR checks were invoking `technical/native-reliability/prepare-cloudflare-final-version.mjs`, which is not present in this clean integration branch, followed by an intentional `exit 1` preview deploy command. This was a preview-check configuration mismatch, not an app runtime failure.
+
+Updated only the `previews_base_config` for `bfit-app` and `bfit-host-rehearsal`: blank build command and a successful echo-only deploy command stating that PR preview deployment is disabled. Both Workers still have `previews_enabled=false`. Production settings, production branches, build tokens, deployed Worker code, routes and secrets were not changed. No preview or production deployment was performed. New PR checks must confirm the updated preview configuration before treating this as resolved.
