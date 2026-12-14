@@ -119,3 +119,11 @@ Select one canonical server-side identity/session boundary before wiring the sna
 ### Latest integration CI observation
 
 The latest PR #154 head at handoff was `224fc80823403e18cf8d79561c35a94ff2014013`. The dedicated gateway-contract and account transport mocked qualifications were in progress after the session-boundary documentation update; earlier exact head had passed 16 gateway checks and 20 mocked transport checks. The repository audit remains blocked by the app-guide source fingerprint guard, which reports app source drift; no guide evidence was refreshed or bypassed. The public Worker build remains deliberately blocked by existing deployment configuration; no deployment was attempted.
+
+## Account transport concurrency hardening — December 14, 2026
+
+The isolated bearer-token snapshot transport candidate now serializes concurrent refresh-token exchanges with a single-flight promise. This avoids two simultaneous API requests racing the same rotating refresh token. Auth, refresh, snapshot read/write and logout requests now use a 12-second abort timeout. The mocked qualification covers simultaneous near-expiry reads, verifies exactly one refresh exchange, checks cookie-free bearer transport, and retains revision-conflict/no-blind-retry assertions.
+
+Exact pull-request workflow [49414585649 / job 152098690418](https://github.com/vtrackstar/bfit/actions/runs/49414585649/job/152098690418) completed SUCCESS: 16/16 injected Coach/Team gateway checks and 25 mocked account transport checks. This remains transport-contract evidence only; no real session provider, live credentials, account record transfer or production customer data was used.
+
+The account/session incompatibility decision remains unchanged. The bearer transport must not be wired to the cookie-only customer runtime. The current PR #154 is the single integration review point; no public merge or deployment.
