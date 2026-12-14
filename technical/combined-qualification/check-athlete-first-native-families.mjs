@@ -35,7 +35,7 @@ async function admit(p){await go(p,"app/index.html#today");await p.getByRole("ch
 async function capture(p,id,selector){
  const target=p.locator(selector).first();await target.waitFor();
  for(const width of [320,390,768,1280]){
-  await p.setViewportSize({width,height:844});await target.scrollIntoViewIfNeeded();
+  await p.setViewportSize({width,height:844});await target.evaluate(e=>e.scrollIntoView({block:"start",behavior:"instant"}));
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),id+" overflow "+width);
   await p.screenshot({path:out+"/"+id+"-"+width+".png"});
  }
@@ -47,14 +47,14 @@ const cases=[
   await p.locator("#logForm").waitFor();await p.locator("[data-bfit-focused][data-bfit-active-view]").waitFor();await idle(p);
   const before=await row(p,key);const input=p.locator('#logForm input[id^="rep"]:visible');assert.equal(await input.count(),1);const actions=p.locator(".athlete-milestone-actions");assert(await actions.isVisible());
   const b=await input.boundingBox(),a=await actions.boundingBox();assert(b&&a&&a.y>=b.y+b.height,"actual reps before next");
-  await capture(p,"push-up","[data-bfit-focused]");await btn(p,"Show full workout").click();assert.equal(await actions.isVisible(),false);await idle(p);assert.equal(await row(p,key),before);
+  assert(await p.locator("[data-bfit-focused]").evaluate(e=>e.nextElementSibling?.matches("table")));await btn(p,"Preparation and rest").click();await btn(p,"Report pain or uncertainty").click();assert.equal(await p.evaluate(()=>document.activeElement.name),"logPainChoice");await capture(p,"push-up","[data-bfit-focused]");await btn(p,"Show full workout").click();assert(await p.locator("[data-bfit-focused]").evaluate(e=>e.parentElement.firstElementChild===e));assert.equal(await actions.isVisible(),false);await idle(p);assert.equal(await row(p,key),before);
  }],
  ["pull-up",async p=>{
   const key="bfit-first-pullup-v1";await go(p,"milestones/first-pull-up/index.html#setup");await p.locator('#setup [name="method"][value="machine"]').check();await p.locator("#setting").fill("70 lb assistance");await p.locator('#setup [name="mode"][value="solo"]').check();await p.locator('#setup [name="days"][value="2"]').check();await p.locator('#setup [name="pain"][value="no"]').check();await btn(p,"Continue to movement check").click();
   await p.locator("#checkReps").fill("3");await p.locator('#check [name="effort"][value="steady"]').check();await p.locator('#check [name="pain"][value="no"]').check();await btn(p,"Save my starting check").click();await waitRow(p,key);
   await p.locator("[data-bfit-focused][data-bfit-active-view]").waitFor();await idle(p);const before=await row(p,key);
   const input=p.locator('#workout input:is(#r1,#r2):visible');assert.equal(await input.count(),1);const actions=p.locator(".athlete-milestone-actions");const b=await input.boundingBox(),a=await actions.boundingBox();assert(b&&a&&a.y>=b.y+b.height);
-  await capture(p,"pull-up","[data-bfit-focused]");await btn(p,"Show full workout").click();await idle(p);assert.equal(await row(p,key),before);assert.equal(await actions.isVisible(),false);
+  assert(await p.locator("[data-bfit-focused]").evaluate(e=>e.nextElementSibling?.querySelector("#r2,#r1")));await btn(p,"Report pain or uncertainty").click();assert.equal(await p.evaluate(()=>document.activeElement.name),"pain");await capture(p,"pull-up","[data-bfit-focused]");await btn(p,"Show full workout").click();assert(await p.locator("[data-bfit-focused]").evaluate(e=>e.parentElement.firstElementChild===e));await idle(p);assert.equal(await row(p,key),before);assert.equal(await actions.isVisible(),false);
  }],
  ["pistol",async p=>{
   const key="bfit-first-pistol-squat-v1";await go(p,"milestones/first-pistol-squat/index.html#assessment");await p.getByLabel("Existing demanding leg training",{exact:true}).selectOption("none");
@@ -75,7 +75,7 @@ const cases=[
  ["mobility",async p=>{
   const key="bfit-mobility-draft-v1";await go(p,"guides/build-your-mobility/index.html");await routine(p);await btn(p,"See my workout").click();await routine(p);await p.locator("[data-bfit-card-focus]").waitFor();const panel=p.locator("[data-bfit-card-focus]");
   if(await panel.getAttribute("data-bfit-active-view")===null)await panel.getByRole("button",{name:"Start workout",exact:true}).click();await p.locator("[data-bfit-card-focus][data-bfit-active-view]").waitFor();
-  const before=await row(p,key);assert.equal(await p.locator("#cards article:visible").count(),1);await capture(p,"mobility","[data-bfit-card-focus]");await btn(p,"Show workout overview").click();await routine(p);assert.equal(await row(p,key),before);
+  const before=await row(p,key),current=p.locator("#cards article:visible");assert.equal(await current.count(),1);const detail=current.locator("details.athlete-movement-instructions");assert.equal(await detail.count(),1);assert.equal(await detail.evaluate(e=>e.open),false);const policy=await detail.locator("p").first().textContent();assert.match(policy,/Reporting pain pauses this routine/);assert(await current.getByLabel("How did this movement feel?").isVisible());assert(await current.getByRole("button",{name:"Save how this felt",exact:true}).isVisible());const formBox=await current.locator("form").boundingBox(),nextBox=await p.locator(".athlete-current-actions").boundingBox();assert(formBox&&nextBox&&nextBox.y>=formBox.y+formBox.height);await capture(p,"mobility","[data-bfit-card-focus]");await btn(p,"Show workout overview").click();await routine(p);assert.equal(await p.locator("details.athlete-movement-instructions").count(),0);assert((await p.locator("#cards article").first().textContent()).includes(policy));assert.equal(await row(p,key),before);
  }],
  ["conditioning",async p=>{
   const key="bfit.conditioning.public.v1";await go(p,"guides/build-your-conditioning/index.html");await routine(p);await p.locator("#setup-next").click();await routine(p);await p.locator('[data-step="1"]').waitFor();
@@ -86,7 +86,7 @@ const cases=[
  }],
  ["weekend",async p=>{
   const key="bfit-weekend-warrior-v1";await go(p,"guides/weekend-warrior/index.html");await routine(p);await p.locator("#card0 h2 button").click();await routine(p);await p.locator("[data-bfit-weekend-focus][data-bfit-active-view]").waitFor();
-  const before=await row(p,key);assert.equal(await p.locator("#cards > section:visible").count(),1);await capture(p,"weekend","[data-bfit-weekend-focus]");await btn(p,"Show workout overview").click();await routine(p);assert.equal(await row(p,key),before);
+  const before=await row(p,key);assert.equal(await p.locator("#cards > section:visible").count(),1);const detail=p.locator("#card0 .athlete-movement-instructions");assert.equal(await detail.count(),1);assert.equal(await detail.evaluate(e=>e.open),false);const prep=await detail.locator("p").allTextContents();assert.equal(prep.length,2);assert.match(prep[1],/Stop your workout if a movement hurts/);await capture(p,"weekend","[data-bfit-weekend-focus]");await btn(p,"Show workout overview").click();await routine(p);assert.equal(await detail.count(),0);const restored=await p.locator("#card0 .body > p").allTextContents();assert.deepEqual(restored.slice(0,2),prep);assert.equal(await row(p,key),before);
  }],
  ["50plus",async p=>{
   const key="bfit-50plus-v1";await go(p,"guides/50-plus/plan/index.html");await routine(p);await p.locator("#days").selectOption("2");await routine(p);await p.locator("#strengthStyle").selectOption("home");await routine(p);const panel=p.locator("[data-bfit-keep-moving-focus]");await panel.waitFor();
