@@ -1,0 +1,34 @@
+name: Keep Moving 50+ journey qualification
+on:
+  push:
+    branches: [audit/cross-guide-journey-2026-12-14]
+    paths:
+      - guides/50-plus/**
+      - scripts/50plus-flows.mjs
+      - .github/workflows/bfit-50plus-journey.yml
+concurrency:
+  group: keep-moving-journey-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  keep-moving:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify canonical snapshots
+        run: node scripts/sync-bfit-design.mjs --check
+      - name: Install pinned test tools
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify first-screen actions and existing Keep Moving behavior
+        run: node scripts/50plus-flows.mjs
