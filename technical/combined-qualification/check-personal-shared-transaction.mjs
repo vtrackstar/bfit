@@ -643,11 +643,33 @@ try{
   assert.deepEqual((await read()).snapshot,activityStarted,"rest countdown never writes");
   await p.reload();
   await section().getByRole("button",{name:/^Open Walk \(time\) session /}).click();
-  assert.equal(await section().getByLabel("Elapsed (seconds)",{exact:true}).inputValue(),"","reload discards uncommitted timer draft");
+  assert.equal(await section().getByLabel("Elapsed (seconds)",{exact:true}).inputValue(),"","reload does not populate actuals");
+  await section().getByText("Timer draft recovered. Paused; no time added during interruption.",{exact:true}).waitFor();
+  assert.equal(await section().getByLabel("Timer type",{exact:true}).inputValue(),"rest");
+  assert.equal(await section().getByRole("button",{name:"Use elapsed time",exact:true}).isDisabled(),true);
+  await section().getByRole("button",{name:"Reset timer",exact:true}).click();
+  await section().getByLabel("Timer type",{exact:true}).selectOption("interval");
+  await section().getByLabel("Work seconds",{exact:true}).fill("1");
+  await section().getByLabel("Rest seconds",{exact:true}).fill("1");
+  await section().getByLabel("Rounds",{exact:true}).fill("2");
+  await section().getByRole("button",{name:"Start timer",exact:true}).click();
+  await section().getByText("Round 1 of 2 · Rest",{exact:true}).waitFor();
+  await section().getByRole("button",{name:"Start next interval",exact:true}).waitFor();
+  await p.reload();
+  await section().getByRole("button",{name:/^Open Walk \(time\) session /}).click();
+  await section().getByText("Round 1 of 2 · Rest",{exact:true}).waitFor();
+  await section().getByRole("button",{name:"Start next interval",exact:true}).click();
+  await section().getByText("Round 2 of 2 · Work",{exact:true}).waitFor();
+  await section().getByRole("button",{name:"Start next interval",exact:true}).click();
+  await section().getByText("Timer complete. Review before recording any result.",{exact:true}).waitFor();
+  assert.equal(await section().getByRole("button",{name:"Use elapsed time",exact:true}).isDisabled(),true);
+  assert.deepEqual((await read()).snapshot,activityStarted,"intervals remain utility-only");
   await section().getByLabel("Elapsed (seconds)",{exact:true}).fill("900");
   await section().getByRole("button",{name:"Save set",exact:true}).click();
   await section().getByRole("button",{name:"Finish custom session",exact:true}).click();
   await section().getByText("Session completed",{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>sessionStorage.getItem("bfit-personal-loopback-timer-draft-v1")),null,"confirmed save clears draft");
+  console.log("BFIT_PERSONAL_INTERVAL_RECOVERY_PASS explicit work/rest transitions, paused tab-local recovery, no automatic actuals or training writes, confirmed save clears draft");
   const activityDone=(await read()).snapshot,activityCommands=JSON.parse(activityDone.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
   const walk=activityCommands.find(c=>c.type==="assign"&&c.definition?.name==="Walk (time)");
   assert.equal(walk.session.plan,"fixture-quick-walk-duration");
@@ -664,7 +686,7 @@ try{
   assert.equal(repeatedCommands.at(-1).session.lines[0].protocol,walk.session.lines[0].protocol);
   assert.notEqual(repeatedCommands.at(-1).session.id,walk.session.id);
   assert.deepEqual(repeated.rows.filter(([k])=>k!=="bfit-personal-integration-fixture-v1"),before.rows);
-  console.log("BFIT_PERSONAL_QUICK_ACTIVITY_TIMER_PASS duration-only activity, stable repeat identity, monotonic stopwatch, manual copy, rest countdown, no automatic writes, reload draft reset and explicit save");
+  console.log("BFIT_PERSONAL_QUICK_ACTIVITY_TIMER_PASS duration-only activity, stable repeat identity, monotonic stopwatch, manual copy, rest countdown, no automatic writes, reload actual fields blank and explicit save");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.
   await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));

@@ -36,6 +36,8 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   return {id:id(),tenant:"fixture-local-integration",subject:"fixture-local-person",plan:s.plan,revision:s.revision,session:s.id,line:l.id,bout,kind:l.kind,status,basis:l.basis,protocol:l.protocol,metrics,supersedes:null};
  }
  async function refresh(){const next=await tx.read();if(!alive())return false;if(next.status!=="ready"){status.textContent="Saved workouts need review. Nothing has been reset.";body.replaceChildren();state=null;drawSafety();return false;}state=next;return true;}
+ const timerKey="bfit-personal-loopback-timer-draft-v1";
+ function forgetTimer(){try{sessionStorage.removeItem(timerKey);}catch{}}
  function clearTimer(){timerCleanup?.();timerCleanup=null;}
  function lock(){clearTimer();for(const e of body.querySelectorAll("button,input,select"))e.disabled=true;}
  function drawSafety(){
@@ -72,7 +74,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
  async function reportStop(action){
   if(!alive()||tab!=="Today"||stopPending&&stopPending.id!==action.id)return;
   // Stop immediately, even if the workout save is still awaiting confirmation.
-  stopPending=action;lock();drawSafety();for(const b of safetyPanel.querySelectorAll("button"))b.disabled=true;
+  stopPending=action;lock();forgetTimer();drawSafety();for(const b of safetyPanel.querySelectorAll("button"))b.disabled=true;
   const result=await tx.reportConcern(action);
   if(!alive())return;
   if(result.status!=="saved"){status.textContent="Concern not confirmed. Stay paused and retry.";drawSafety();return;}
@@ -103,7 +105,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
    button(controls,"Review saved sessions",async()=>{if(busy)return;busy=true;lock();const ok=await refresh();busy=false;if(!ok)return;pending=null;selected=null;status.textContent="Reviewed saved sessions. No action was repeated.";draw();});
    return;
   }
-  pending=null;if(!await refresh())return;
+  pending=null;forgetTimer();if(!await refresh())return;
   onSaved?.();status.textContent="Custom workout saved.";draw();
  }
  function schedule(definition,lines,plan,revision,date){
@@ -132,61 +134,99 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
    schedule(definition,lines,identity,1,date.value);
   });
  }
- // Ephemeral utility scoped to the current active set. No training writes or
- // automatic credit. Page hiding pauses; a long monotonic tick gap is held.
- function mountTimer(parent,measurement){
+ // Disposable tab-local draft, not part of training authority or sync.
+ // Restore only for the exact physical slot and shared revision, always paused.
+ function mountTimer(parent,measurement,scope){
   clearTimer();
   const box=add(parent,"details");add(box,"summary","Timer");
   const mode=field(box,"Timer type","select",{});
-  for(const [v,label] of [["stopwatch","Stopwatch"],["countdown","Countdown"],["rest","Rest countdown"]]){const o=add(mode,"option",label);o.value=v;}
-  const target=field(box,"Countdown seconds","input",{type:"number",min:"1",max:"86400",step:"1",value:"60"});target.disabled=true;
+  for(const [v,label] of [["stopwatch","Stopwatch"],["countdown","Countdown"],["rest","Rest countdown"],["interval","Work / rest intervals"]]){const o=add(mode,"option",label);o.value=v;}
+  const target=field(box,"Countdown seconds","input",{type:"number",min:"1",max:"86400",step:"1",value:"60"});
+  const config=add(box,"div");
+  const work=field(config,"Work seconds","input",{type:"number",min:"1",max:"3600",step:"1",value:"30"});
+  const rest=field(config,"Rest seconds","input",{type:"number",min:"1",max:"3600",step:"1",value:"30"});
+  const rounds=field(config,"Rounds","input",{type:"number",min:"1",max:"100",step:"1",value:"5"});
+  const phaseText=add(box,"p");phaseText.setAttribute("aria-live","polite");
   const time=add(box,"output","00:00");time.setAttribute("aria-label","Timer display");
-  const note=add(box,"p","Timer is a utility only. Leaving or reloading this screen resets it.");
-  note.setAttribute("role","status");
-  let elapsed=0,started=null,last=null,interval=null,ended=false;
-  const limit=()=>mode.value==="stopwatch"?86400000:target.valueAsNumber*1000;
+  const note=add(box,"p","Timer is a utility only. A recovered timer is paused; review before resuming.");note.setAttribute("role","status");
+  let elapsed=0,started=null,last=null,interval=null,ended=false,phase="work",round=1,checkpointAt=0;
+  const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+  const isInterval=()=>mode.value==="interval";
+  const limit=()=>mode.value==="stopwatch"?86400000:isInterval()?(phase==="work"?work:rest).valueAsNumber*1000:target.valueAsNumber*1000;
   const format=ms=>{const seconds=Math.max(0,Math.floor(ms/1000));return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");};
   const total=()=>Math.min(limit(),elapsed+(started===null?0:Math.max(0,last-started)));
+  function persist(){
+   try{
+    if(!writable()||!box.isConnected)return;
+    sessionStorage.setItem(timerKey,JSON.stringify({v:1,scope,mode:mode.value,target:target.valueAsNumber,work:work.valueAsNumber,rest:rest.valueAsNumber,rounds:rounds.valueAsNumber,phase,round,elapsed:Math.floor(total()),ended}));
+   }catch{note.textContent="Timer draft recovery unavailable. Training records are unaffected.";}
+  }
+  function restore(){
+   try{
+    const raw=sessionStorage.getItem(timerKey);if(!raw)return;
+    const d=JSON.parse(raw);
+    if(d?.v!==1||JSON.stringify(d.scope)!==JSON.stringify(scope)||!["stopwatch","countdown","rest","interval"].includes(d.mode)||!integer(d.target,1,86400)||!integer(d.work,1,3600)||!integer(d.rest,1,3600)||!integer(d.rounds,1,100)||!integer(d.round,1,d.rounds)||!["work","rest"].includes(d.phase)||typeof d.ended!=="boolean"||!integer(d.elapsed,0,86400000)){forgetTimer();return;}
+    mode.value=d.mode;target.value=String(d.target);work.value=String(d.work);rest.value=String(d.rest);rounds.value=String(d.rounds);phase=d.phase;round=d.round;
+    if(d.elapsed>limit()||d.ended&&d.elapsed!==limit()||!d.ended&&d.elapsed===limit()||isInterval()&&phase==="rest"&&round===d.rounds||isInterval()&&d.ended&&(phase!=="work"||round!==d.rounds)){
+     forgetTimer();mode.value="stopwatch";target.value="60";work.value="30";rest.value="30";rounds.value="5";phase="work";round=1;return;
+    }
+    elapsed=d.elapsed;ended=d.ended;box.open=true;note.textContent="Timer draft recovered. Paused; no time added during interruption.";
+   }catch{forgetTimer();}
+  }
   const render=()=>{
-   time.textContent=format(mode.value==="stopwatch"?total():Math.ceil(Math.max(0,limit()-total())/1000)*1000);
-   toggle.textContent=started!==null?"Pause timer":elapsed>0?"Resume timer":"Start timer";
+   const valid=Number.isFinite(limit())&&limit()>0;
+   time.textContent=valid?format(mode.value==="stopwatch"?total():Math.ceil(Math.max(0,limit()-total())/1000)*1000):"--:--";
+   phaseText.textContent=isInterval()?"Round "+round+" of "+rounds.value+" · "+(phase==="work"?"Work":"Rest"):"";
+   config.hidden=!isInterval();
+   toggle.textContent=started!==null?"Pause timer":elapsed>0?"Resume timer":isInterval()&&(round>1||phase==="rest")?"Start next interval":"Start timer";
    toggle.disabled=ended;
-   mode.disabled=started!==null||elapsed>0||ended;target.disabled=mode.value==="stopwatch"||mode.disabled;
-   if(use)use.disabled=started!==null||elapsed<=0||mode.value==="rest";
+   const locked=started!==null||elapsed>0||ended||isInterval()&&(round>1||phase==="rest");
+   mode.disabled=locked;target.disabled=mode.value==="stopwatch"||isInterval()||locked;
+   for(const x of [work,rest,rounds])x.disabled=!isInterval()||locked;
+   if(use)use.disabled=started!==null||elapsed<=0||mode.value==="rest"||isInterval();
   };
   function pause(reason,at=performance.now()){
    if(started!==null){elapsed=Math.min(limit(),elapsed+Math.max(0,at-started));started=null;last=null;}
    if(interval!==null){clearInterval(interval);interval=null;}
-   if(elapsed>=limit()){ended=true;note.textContent="Timer complete. Review before recording any result.";}
-   else if(reason)note.textContent=reason;
-   render();
+   if(elapsed>=limit()){
+    if(isInterval()&&!(phase==="work"&&round===rounds.valueAsNumber)){
+     if(phase==="work")phase="rest";else{phase="work";round++;}
+     elapsed=0;note.textContent="Interval finished. Start the next phase when ready.";
+    }else{ended=true;note.textContent="Timer complete. Review before recording any result.";}
+   }else if(reason)note.textContent=reason;
+   render();persist();
   }
   function tick(){
    if(!alive()||!box.isConnected){dispose();return;}
    if(started===null)return;
    const now=performance.now();
-   if(now-last>2500){pause("Timer paused after an interruption. Review elapsed time.",last);return;}
+   if(!writable()||document.hidden||now-last>2500){pause("Timer paused after an interruption. Review elapsed time.",last);return;}
    last=now;
-   if(total()>=limit())pause(null,now);else render();
+   if(total()>=limit())pause(null,now);else{render();if(now-checkpointAt>=1000){checkpointAt=now;persist();}}
   }
   const toggle=button(box,"Start timer",()=>{
-   if(!writable()||busy)return;
+   if(!writable()||busy||document.hidden)return;
    if(started!==null){const now=performance.now();pause("Timer paused.",now-last>2500?last:now);return;}
-   if(ended||mode.value!=="stopwatch"&&!target.reportValidity())return;
-   started=last=performance.now();note.textContent="Timer running.";interval=setInterval(tick,100);render();
+   if(ended||(!isInterval()&&mode.value!=="stopwatch"&&!target.reportValidity())||(isInterval()&&![work,rest,rounds].every(x=>x.reportValidity())))return;
+   started=last=checkpointAt=performance.now();note.textContent="Timer running.";interval=setInterval(tick,100);render();persist();
   },true);
-  const reset=button(box,"Reset timer",()=>{pause();elapsed=0;ended=false;note.textContent="Timer reset. No result recorded.";render();});
+  button(box,"Reset timer",()=>{pause();elapsed=0;ended=false;phase="work";round=1;forgetTimer();note.textContent="Timer reset. No result recorded.";render();});
   const use=measurement?button(box,"Use elapsed time",()=>{
-   if(!writable()||started!==null||elapsed<=0||mode.value==="rest"||!measurement.isConnected)return;
+   if(!writable()||started!==null||elapsed<=0||mode.value==="rest"||isInterval()||!measurement.isConnected)return;
    measurement.value=String(Math.min(Number(measurement.max),Math.floor(elapsed/1000)));
    note.textContent="Elapsed time copied to the actual field. Review and save the set separately.";
   }):null;
-  mode.addEventListener("change",()=>{elapsed=0;ended=false;render();});
-  target.addEventListener("input",()=>{if(target.validity.valid)render();});
+  mode.addEventListener("change",()=>{elapsed=0;ended=false;phase="work";round=1;forgetTimer();render();});
+  for(const x of [target,work,rest,rounds])x.addEventListener("input",()=>{forgetTimer();render();});
   function hidden(){if(document.hidden&&started!==null)pause("Timer paused while screen was hidden.",last);}
-  document.addEventListener("visibilitychange",hidden);
-  function dispose(){if(interval!==null)clearInterval(interval);interval=null;started=null;document.removeEventListener("visibilitychange",hidden);}
-  timerCleanup=dispose;render();
+  function leaving(){if(started!==null)pause("Timer paused on exit.",last);}
+  document.addEventListener("visibilitychange",hidden);window.addEventListener("pagehide",leaving);
+  function dispose(){
+   if(started!==null&&box.isConnected)pause("Timer paused.",last);
+   if(interval!==null)clearInterval(interval);interval=null;started=null;
+   document.removeEventListener("visibilitychange",hidden);window.removeEventListener("pagehide",leaving);
+  }
+  timerCleanup=dispose;restore();render();
  }
  function programBuilder(templates,source=null){
   const original=source?.[0]?.block;
@@ -454,7 +494,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
    const attempt=attemptFor(s,line,next,"completed",m.metrics.map((v,i)=>({key:v.key,unit:v.unit==="lb"?"kg":v.unit,value:toCanonical(v,inputs[i].valueAsNumber)})));
    void submit("log",{attempt});
   });
-  mountTimer(body,inputs[m.metrics.findIndex(v=>v.key==="elapsed"||v.key==="hold")]??null);
+  mountTimer(body,inputs[m.metrics.findIndex(v=>v.key==="elapsed"||v.key==="hold")]??null,{revision:state.revision,session:s.id,line:line.id,bout:next});
   const adjust=add(body,"details");add(adjust,"summary","Adjust this set");
   button(adjust,"Skip this set",()=>void submit("log",{attempt:attemptFor(s,line,next,"skipped")}));
   if(!replacement){
@@ -490,7 +530,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
    }
    if(!all.some(s=>s.lifecycle==="closed"))add(body,"p","No completed custom sessions yet.");return;
   }
-  if(!writable()){add(body,"p","Review saved records and safety before continuing.");return;}
+  if(!writable()){forgetTimer();add(body,"p","Review saved records and safety before continuing.");return;}
   const s=all.find(x=>x.id===selected);if(s){active(s);return;}
   const controls=add(body,"div");controls.className="bfit-focused-actions";button(controls,"Create custom workout",()=>{body.replaceChildren();builder();},true);
   button(controls,"Quick activity",()=>{body.replaceChildren();quickActivity();});
