@@ -662,3 +662,6 @@ Add narrow template/session/actual preview against exact pinned consumer ledger 
 
 ### Dec 13 — Personal durable rehearsal
 49208938405 passed 20/20 including builder and Personal contract. Add disposable atomic SQLite wrapper using pinned consumer reducer for template, session, original measurement provenance and receipt; reopen/rollback/exact retry/foreign scope checks. New CI pending; no production storage or account changes.
+
+### Dec 13 — Personal active lifecycle
+49209427296 all 20 passed including atomic storage. Add explicit save/template, start, one next effort, receipt retry, reopen, finish, independent same-day template reuse on exact pinned consumer ledger. Browser rehearsal only; pending memory not durable across reload, no production auth/storage. New CI pending.

@@ -37,6 +37,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22.16.0'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 'efc95863e7b42e6ce8d95649d88b04745f32b262'
+          path: connected-reference
+          persist-credentials: false
       - name: Install pinned existing browser test dependencies
         run: |
           test ! -e package.json && test ! -e package-lock.json
@@ -45,7 +50,8 @@ jobs:
           npx --no-install playwright install --with-deps chromium
       - run: |
           node technical/coach-mode-research/athlete-outbox-browser-qualification.mjs
-          node technical/coach-mode-research/personal-builder-browser-qualification.mjs
+          test "$(git -C connected-reference rev-parse HEAD)" = "efc95863e7b42e6ce8d95649d88b04745f32b262"
+          node technical/coach-mode-research/personal-builder-browser-qualification.mjs connected-reference
           node technical/coach-mode-research/station-browser-qualification.mjs
           node technical/coach-mode-research/team-browser-qualification.mjs
           node technical/coach-mode-research/runner-browser-qualification.mjs
