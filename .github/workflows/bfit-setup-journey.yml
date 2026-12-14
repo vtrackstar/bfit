@@ -39,6 +39,10 @@ jobs:
         if: always()
         run: |
           node scripts/core-flows.mjs
+          python3 -m http.server 8080 --bind 127.0.0.1 >/tmp/bfit-setup-server.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
           node scripts/mobility-browser-test.mjs
           node scripts/conditioning-release-flow.mjs
       - name: Retain evidence
