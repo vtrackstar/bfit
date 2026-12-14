@@ -21,6 +21,35 @@ function enqueue(command){
 const actualFields=['reps','actual-load','elapsed','run-in','run-out'];
 const clearActual=()=>{for(const id of actualFields)$(id).value='';};
 const hasUnsavedInput=()=>actualFields.some(id=>!$(id).disabled&&$(id).value.trim()!=='');
+ // A clock is a local measurement aid only. No wall-clock reconstruction,
+ // no auto-completion, no guessing across reload or hidden-page intervals.
+ let clock=null,timerNote='';
+ const timerStep=()=>{const s=workStep();return active&&s&&(isRest(s)||s.dose?.kind==='hold')?s:null;};
+ const timerTarget=s=>isRest(s)&&Number.isSafeInteger(s.seconds)&&s.seconds>=0?s.seconds:null;
+ const elapsedSeconds=()=>clock?Math.max(0,Math.floor((clock.stopped??performance.now())-clock.started)/1000):0;
+ const clockValid=()=>clock&&state&&clock.scope===state.scope&&clock.step===timerStep()?.key&&clock.revision===state.revision;
+ function resetClock(note=''){clock=null;timerNote=note;}
+ function renderClock(){
+  const step=timerStep();
+  if(clock&&!clockValid())resetClock();
+  const blocked=busy||!!pending||!outbox||!step;
+  $('timer-panel').hidden=!step;
+  $('timer-start').disabled=blocked||!!clock;
+  $('timer-stop').disabled=blocked||!clock||clock.stopped!==null;
+  $('timer-use').disabled=blocked||!clock||clock.stopped===null||elapsedSeconds()>86400;
+  $('timer-reset').disabled=blocked||!clock;
+  const seconds=Math.floor(elapsedSeconds()),target=step?timerTarget(step):null;
+  $('timer-display').textContent=clock?String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'):'00:00';
+  $('timer-note').textContent=timerNote||(clock?(clock.stopped===null?(target!==null&&seconds>=target?'Target reached. Stop when ready.':'Timing…'):'Stopped. Use measured time or enter actual manually.'):'Start a local timer or enter actual seconds manually.');
+ }
+ function interruptClock(){if(clock){resetClock('Timer interrupted. Enter actual seconds manually or start a new timer.');render();}}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptClock();});
+ window.addEventListener('pagehide',interruptClock);
+ $('timer-start').onclick=()=>{if($('timer-start').disabled)return;clock={scope:state.scope,step:timerStep().key,revision:state.revision,started:performance.now(),stopped:null};timerNote='';render();};
+ $('timer-stop').onclick=()=>{if($('timer-stop').disabled||!clockValid())return;clock.stopped=performance.now();renderClock();};
+ $('timer-reset').onclick=()=>{if($('timer-reset').disabled)return;resetClock();render();};
+ $('timer-use').onclick=()=>{if($('timer-use').disabled||!clockValid())return;$('reps').value=String(Math.floor(elapsedSeconds()));resetClock();render();};
+ setInterval(()=>{if(clock&&clock.stopped===null)renderClock();},200);
 const namedSide=step=>['left','right'].includes(step?.side)&&step.measurementScope==='one-named-side'&&['per-side','per-leg','per-arm'].includes(step.dose?.sideBasis);
 const supportedStep=step=>!!step&&(isRest(step)||step.kind==='work'&&(
  step.dose?.kind==='sprint'&&active&&step.dose.sideBasis==='total'&&['timed-zone-only','prescribed-segment'].includes(step.dose.measurementScope)&&step.load===null||
@@ -32,10 +61,10 @@ function renderDay(){
  if(!active||!state?.day)return;
  const day=state.day,selected=day.sessions.find(s=>s.blocks.some(b=>b.block===day.selected));
  if(!selected)return;
- const current=selected.blocks.find(b=>b.block===day.selected),blocked=busy||!!pending||!outbox||hasUnsavedInput();
+ const current=selected.blocks.find(b=>b.block===day.selected),blocked=busy||!!pending||!outbox||hasUnsavedInput()||!!clock;
  const label=s=>({'fixture-am':'Morning','fixture-mid':'Midday','fixture-midday':'Midday','fixture-pm':'Afternoon'})[s]??s;
  $('session-title').textContent=label(selected.id)+' · '+current.exercise;
- const go=b=>{if(busy||pending||!outbox||hasUnsavedInput())return;const path=day.routes?.[b.block];if(typeof path==='string'&&/^\/[abc](?:\/(?:loaded|hold|distance|pm|speed|lift))?\/active$/.test(path))location.assign(path);};
+ const go=b=>{if(busy||pending||!outbox||hasUnsavedInput()||clock)return;const path=day.routes?.[b.block];if(typeof path==='string'&&/^\/[abc](?:\/(?:loaded|hold|distance|pm|speed|lift))?\/active$/.test(path))location.assign(path);};
  for(const session of day.sessions){
   const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=label(session.id)+' · '+session.blocks.filter(b=>b.status==='complete').length+'/'+session.blocks.length+' exercises complete';section.append(heading);
   for(const b of session.blocks){
@@ -46,7 +75,7 @@ function renderDay(){
  }
  const next=selected.blocks.find(b=>b.order>current.order&&b.status!=='complete');
  if(current.status==='complete'&&next&&next.status!=='not-opened'&&day.routes?.[next.block]){const b=$('next-exercise');b.hidden=false;b.disabled=blocked;b.textContent='Next exercise: '+next.exercise;b.onclick=()=>go(next);}
- if(blocked)$('switch-note').textContent=pending?'Resolve pending recording before switching.':hasUnsavedInput()?'Save or clear your current entry before switching.':'Workout navigation unavailable.';
+ if(blocked)$('switch-note').textContent=pending?'Resolve pending recording before switching.':hasUnsavedInput()?'Save or clear your current entry before switching.':clock?'Finish or reset the timer before switching.':'Workout navigation unavailable.';
 }
 function render(){
  const step=workStep(),kind=step?.dose?.kind,rest=isRest(step),sprint=kind==='sprint',fly=sprint&&step.dose.measurementScope==='timed-zone-only',supported=supportedStep(step);
@@ -60,20 +89,20 @@ function render(){
  $('fly-fields').hidden=!fly||!supported;
  $('elapsed').disabled=blocked||!sprint;$('run-in').disabled=blocked||!fly;$('run-out').disabled=blocked||!fly;
  $('start-step').hidden=!active||!step||state?.cursor.state!=='ready';
- $('start-step').disabled=blocked;
- $('skip-rest').hidden=!rest;$('skip-rest').disabled=blocked;
+ $('start-step').disabled=blocked||!!clock;
+ $('skip-rest').hidden=!rest;$('skip-rest').disabled=blocked||!!clock;
  $('save').textContent=rest?'Save recovery':'Save result';
  $('amount-label').textContent=rest?'Actual recovery (seconds)':sprint?(fly?'Measured timed zone (meters)':'Measured segment (meters)'):kind==='hold'?'Hold (seconds)':kind==='distance'?'Distance (meters)':'Repetitions';
  $('reps').step=kind==='distance'||sprint?'0.001':'1';
  $('load-fields').hidden=!supported||rest||step.load===null;
  if(supported&&!rest&&step.load)$('load-label').textContent='Actual load ('+step.load.unit+', '+step.load.basis+')';
  $('reps').disabled=busy||!!pending||!outbox||!supported;$('actual-load').disabled=$('reps').disabled;
- $('save').disabled=blocked;$('retry').disabled=busy||held||!pending;
+ $('save').disabled=blocked||!!clock;$('retry').disabled=busy||held||!pending;
  $('pending').textContent=pending?'One pending workout action retained on this device.':'No pending workout action.';
  $('review-conflict').hidden=!conflict||!pending;$('review-conflict').disabled=busy;
  $('conflict-panel').hidden=!review;$('keep-saved').disabled=busy;$('use-pending').disabled=busy||!review||same(review.savedResult,review.pendingResult);
  if(review){$('comparison').textContent='Saved: '+resultLabel(review.savedResult,review.side)+'. Pending: '+resultLabel(review.pendingResult,review.side)+'.';}
- renderDay();
+ renderClock();renderDay();
 }
 async function getState(){const r=await fetch(prefix+'/state',{cache:'no-store'});if(!r.ok)throw Error('held');return r.json();}
 async function post(path,x){const r=await fetch(prefix+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x),cache:'no-store'});if(!r.ok){const e=Error('held');e.held=r.status===409;throw e;}return r.json();}
@@ -97,7 +126,7 @@ async function send(){
  finally{busy=false;render();}
 }
 $('save').onclick=()=>{
- if(busy||!outbox||pending||!state)return;
+ if(busy||!outbox||pending||!state||clock)return;
  const step=workStep(),kind=step?.dose?.kind,rest=isRest(step),sprint=kind==='sprint';
  if(!supportedStep(step))return;
  const validDecimal=(v,max)=>Number.isFinite(v)&&v>=0&&v<=max&&Math.abs(v*1000-Math.round(v*1000))<1e-7;
@@ -125,7 +154,7 @@ $('start-step').onclick=()=>{
  enqueue({id,base:state.revision,kind:'work',events:[{id:id+'-start',step:step.key,action:'start',result:null}]});
 };
 $('skip-rest').onclick=()=>{
- if(!active||busy||pending||!outbox||!isRest(workStep()))return;
+ if(!active||busy||pending||!outbox||clock||!isRest(workStep()))return;
  const id=makeId();enqueue({id,base:state.revision,kind:'work',events:[{id:id+'-skip',step:workStep().key,action:'skip',result:null}]});
 };
 $('retry').onclick=send;
@@ -164,6 +193,6 @@ async function resolveConflict(usePending){
 }
 $('keep-saved').onclick=()=>resolveConflict(false);
 $('use-pending').onclick=()=>resolveConflict(true);
-try{state=await getState();outbox=await openAthleteOutbox(state.scope);pending=outbox.pending;status(pending?'Pending workout action retained. Retry same action.':'Ready.');}
+try{state=await getState();outbox=await openAthleteOutbox(state.scope);pending=outbox.pending;if(timerStep()&&state.cursor.state==='started')timerNote='Previous clock not available. Enter actual seconds manually or start a new timer.';status(pending?'Pending workout action retained. Retry same action.':'Ready.');}
 catch{status('Access or local storage unavailable.');}
 render();
