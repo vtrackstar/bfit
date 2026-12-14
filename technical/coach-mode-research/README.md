@@ -638,3 +638,6 @@ Add active named-side and sprint input to existing outbox UI, optional sprint me
 
 ### Dec 13 — local hold/recovery timer rehearsal
 Add explicit monotonic timer aid to active recovery/hold with stop/use/save separation and interruption warning, no inferred actuals or auto-advance. Test recovery with mock browser clock, save, reload. Earlier day browser cancelled; latest sport/browser pending at inspection. New CI pending; physical devices, production UI/auth held.
+
+### Dec 13 — focused browser evidence and hold timer range
+Reorder existing browser script to run athlete suite first (no additional jobs); two superseded browser runs cancelled before new evidence. Add hold target range, no auto-completion and idle interval shutdown. New CI pending; no production claims.

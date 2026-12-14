@@ -23,12 +23,13 @@ const clearActual=()=>{for(const id of actualFields)$(id).value='';};
 const hasUnsavedInput=()=>actualFields.some(id=>!$(id).disabled&&$(id).value.trim()!=='');
  // A clock is a local measurement aid only. No wall-clock reconstruction,
  // no auto-completion, no guessing across reload or hidden-page intervals.
- let clock=null,timerNote='';
+ let clock=null,timerNote='',clockTick=null;
  const timerStep=()=>{const s=workStep();return active&&s&&(isRest(s)||s.dose?.kind==='hold')?s:null;};
- const timerTarget=s=>isRest(s)&&Number.isSafeInteger(s.seconds)&&s.seconds>=0?s.seconds:null;
+ const timerTarget=s=>isRest(s)&&Number.isSafeInteger(s.seconds)&&s.seconds>=0?[s.seconds,s.seconds]:s?.dose?.kind==='hold'&&Array.isArray(s.dose.range)&&s.dose.range.length===2&&s.dose.range.every(v=>Number.isSafeInteger(v)&&v>=0)&&s.dose.range[0]<=s.dose.range[1]?s.dose.range:null;
  const elapsedSeconds=()=>clock?Math.max(0,Math.floor((clock.stopped??performance.now())-clock.started)/1000):0;
  const clockValid=()=>clock&&state&&clock.scope===state.scope&&clock.step===timerStep()?.key&&clock.revision===state.revision;
- function resetClock(note=''){clock=null;timerNote=note;}
+ function stopTick(){if(clockTick!==null){clearInterval(clockTick);clockTick=null;}}
+ function resetClock(note=''){stopTick();clock=null;timerNote=note;}
  function renderClock(){
   const step=timerStep();
   if(clock&&!clockValid())resetClock();
@@ -40,16 +41,16 @@ const hasUnsavedInput=()=>actualFields.some(id=>!$(id).disabled&&$(id).value.tri
   $('timer-reset').disabled=blocked||!clock;
   const seconds=Math.floor(elapsedSeconds()),target=step?timerTarget(step):null;
   $('timer-display').textContent=clock?String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'):'00:00';
-  $('timer-note').textContent=timerNote||(clock?(clock.stopped===null?(target!==null&&seconds>=target?'Target reached. Stop when ready.':'Timing…'):'Stopped. Use measured time or enter actual manually.'):'Start a local timer or enter actual seconds manually.');
+  $('timer-target').textContent=target?'Target: '+(target[0]===target[1]?target[0]:target[0]+'–'+target[1])+' seconds':'No prescribed duration';
+  $('timer-note').textContent=timerNote||(clock?(clock.stopped===null?(target!==null&&seconds>=target[0]?'Target reached. Stop when ready.':'Timing…'):'Stopped. Use measured time or enter actual manually.'):'Start a local timer or enter actual seconds manually.');
  }
  function interruptClock(){if(clock){resetClock('Timer interrupted. Enter actual seconds manually or start a new timer.');render();}}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptClock();});
  window.addEventListener('pagehide',interruptClock);
- $('timer-start').onclick=()=>{if($('timer-start').disabled)return;clock={scope:state.scope,step:timerStep().key,revision:state.revision,started:performance.now(),stopped:null};timerNote='';render();};
- $('timer-stop').onclick=()=>{if($('timer-stop').disabled||!clockValid())return;clock.stopped=performance.now();renderClock();};
+ $('timer-start').onclick=()=>{if($('timer-start').disabled)return;clock={scope:state.scope,step:timerStep().key,revision:state.revision,started:performance.now(),stopped:null};timerNote='';clockTick=setInterval(renderClock,200);render();};
+ $('timer-stop').onclick=()=>{if($('timer-stop').disabled||!clockValid())return;clock.stopped=performance.now();stopTick();renderClock();};
  $('timer-reset').onclick=()=>{if($('timer-reset').disabled)return;resetClock();render();};
  $('timer-use').onclick=()=>{if($('timer-use').disabled||!clockValid())return;$('reps').value=String(Math.floor(elapsedSeconds()));resetClock();render();};
- setInterval(()=>{if(clock&&clock.stopped===null)renderClock();},200);
 const namedSide=step=>['left','right'].includes(step?.side)&&step.measurementScope==='one-named-side'&&['per-side','per-leg','per-arm'].includes(step.dose?.sideBasis);
 const supportedStep=step=>!!step&&(isRest(step)||step.kind==='work'&&(
  step.dose?.kind==='sprint'&&active&&step.dose.sideBasis==='total'&&['timed-zone-only','prescribed-segment'].includes(step.dose.measurementScope)&&step.load===null||

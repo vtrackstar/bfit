@@ -44,6 +44,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npx --no-install playwright install --with-deps chromium
       - run: |
+          node technical/coach-mode-research/athlete-outbox-browser-qualification.mjs
           node technical/coach-mode-research/station-browser-qualification.mjs
           node technical/coach-mode-research/team-browser-qualification.mjs
           node technical/coach-mode-research/runner-browser-qualification.mjs
@@ -63,7 +64,6 @@ jobs:
           node technical/coach-mode-research/native-import-browser-qualification.mjs
           node technical/coach-mode-research/native-document-browser-qualification.mjs
           node technical/coach-mode-research/bulk-assignment-browser-qualification.mjs
-          node technical/coach-mode-research/athlete-outbox-browser-qualification.mjs
 
   connected-contract:
     runs-on: ubuntu-latest
