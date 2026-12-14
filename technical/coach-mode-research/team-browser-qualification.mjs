@@ -145,7 +145,7 @@ try{
   assert.equal(finalHead.rows.find(r=>r.athlete==='fixture-b').attendance,'absent','unauthorized athlete attendance remains unchanged');
   const finalGroup=await(await groupPage.request.get(demo.url+'/api/group-attendance')).json();assert.equal(finalGroup.revision,attendanceBefore.revision+3);assert.deepEqual(finalGroup.rows.map(r=>r.athlete),['fixture-a']);
   const denied=await groupPage.request.post(demo.url+'/api/group-attendance',{headers:{Origin:demo.url,'Content-Type':'application/json'},data:{id:'fixture-ui-deny-other-athlete',stream:'attendance',streamBase:finalGroup.revision,events:[{id:'fixture-ui-deny-other-athlete-event',athlete:'fixture-b',previous:null,state:'present'}]}});assert.equal(denied.status(),409);
-  assert.equal((await(await groupPage.request.get(demo.url+'/api/group-attendance')).json()).revision,3);
+  assert.equal((await(await groupPage.request.get(demo.url+'/api/group-attendance')).json()).revision,attendanceBefore.revision+3);
   assert.equal((await(await groupPage.request.get(demo.url+'/api/group')).json()).flowRevision,flowBefore,'attendance does not advance team phase progress');
  });
  await gc.close();
