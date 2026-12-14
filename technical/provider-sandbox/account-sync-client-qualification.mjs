@@ -5,6 +5,7 @@ const ORIGIN = "https://bfit-app.trainwithbfit.workers.dev";
 const CALLBACK = ORIGIN + "/bfit/account/callback";
 const USER = { id: "123e4567-e89b-42d3-a456-426614174000", email: "owner@example.test", is_anonymous: false };
 const TOKEN = "eyJhbGciOiJIUzI1NiJ9." + "a".repeat(48) + "." + "b".repeat(48);
+const REFRESHED_TOKEN = "eyJhbGciOiJIUzI1NiJ9." + "c".repeat(48) + "." + "d".repeat(48);
 class MemoryStorage {
   values = new Map();
   get length() { return this.values.size; }
@@ -16,6 +17,7 @@ class MemoryStorage {
 const storage = new MemoryStorage();
 const requests = [];
 let mode = "saved";
+let refreshCalls = 0;
 let snapshot = { status: "snapshot", revision: 0, digest: "a".repeat(64), records: {} };
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { "content-type": "application/json" }
@@ -25,7 +27,12 @@ const fetcher = async (url, init = {}) => {
   requests.push({ url: parsed, init });
   if (parsed.pathname === "/auth/v1/otp") return new Response(null, { status: 200 });
   if (parsed.pathname === "/auth/v1/token" && parsed.searchParams.get("grant_type") === "pkce") {
-    return json({ access_token: TOKEN, refresh_token: "refresh-token-test-only", token_type: "bearer", expires_in: 3600, user: USER });
+    return json({ access_token: TOKEN, refresh_token: "refresh-token-test-only", token_type: "bearer", expires_in: 60, user: USER });
+  }
+  if (parsed.pathname === "/auth/v1/token" && parsed.searchParams.get("grant_type") === "refresh_token") {
+    refreshCalls++;
+    await Promise.resolve();
+    return json({ access_token: REFRESHED_TOKEN, refresh_token: "rotated-refresh-token-test-only", token_type: "bearer", expires_in: 3600, user: USER });
   }
   if (parsed.pathname === "/bfit/api/account-sync" && init.method === "GET") return json(snapshot);
   if (parsed.pathname === "/bfit/api/account-sync" && init.method === "PUT") {
@@ -64,10 +71,15 @@ assert.equal(storage.length, 0, "PKCE verifier must be removed after callback");
 assert.equal(storage.values.has("access_token"), false);
 assert.equal(storage.values.has("refresh_token"), false);
 
-const firstRead = await client.readSnapshot();
-assert.equal(firstRead.revision, 0);
+const firstReads = await Promise.all([client.readSnapshot(), client.readSnapshot()]);
+assert.equal(firstReads[0].revision, 0);
+assert.equal(firstReads[1].revision, 0);
+assert.equal(refreshCalls, 1, "concurrent requests must share one rotating refresh-token exchange");
 const get = requests.find(r => r.url.pathname === "/bfit/api/account-sync" && r.init.method === "GET");
-assert.equal(get.init.headers.authorization, "Bearer " + TOKEN);
+assert.equal(get.init.headers.authorization, "Bearer " + REFRESHED_TOKEN);
+assert.equal(get.init.credentials, "omit");
+assert.equal(Object.hasOwn(get.init.headers, "cookie"), false);
+assert.ok(requests.filter(r => r.url.pathname === "/bfit/api/account-sync").every(r => r.init.credentials === "omit"));
 assert.ok(get.init.headers.apikey);
 const records = { "bfit-first-pushup-v1": JSON.stringify({ history: [{ id: "session-1" }] }) };
 const saved = await client.saveSnapshot(records, { consent: true, expectedRevision: 0 });
@@ -80,7 +92,9 @@ const conflict = await client.saveSnapshot(records, { consent: true, expectedRev
 assert.equal(conflict.status, "conflict", "revision conflicts must not be retried automatically");
 await assert.rejects(() => client.saveSnapshot(records, { consent: false, expectedRevision: 1 }), /Explicit consent/);
 await assert.rejects(() => client.saveSnapshot({ "unapproved-key": "{}" }, { consent: true, expectedRevision: 1 }), /Unsupported record/);
+const logoutRequestCount = requests.filter(r => r.url.pathname === "/auth/v1/logout").length;
 const logout = await client.signOut();
+assert.equal(requests.filter(r => r.url.pathname === "/auth/v1/logout").length, logoutRequestCount + 1);
 assert.equal(logout.status, "signed-out");
 assert.equal(client.state.signedIn, false);
-console.log(JSON.stringify({ checks: 20, scope: "mocked auth and HTTP contract only; no live account or data transfer", releaseAdmission: false }));
+console.log(JSON.stringify({ checks: 25, scope: "mocked auth and HTTP contract only; no live account or data transfer", releaseAdmission: false }));
