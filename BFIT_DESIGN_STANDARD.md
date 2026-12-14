@@ -2,6 +2,8 @@
 
 One recognizable platform, resource-specific accents. Baseline main `32afc5b53a167bf90d43300dbe3e504b72c9abb0`. Canonical source: assets/bfit-design.css; manifest identifies all 21 public pages. Embedded copies support self-contained offline guides. Regenerate snapshots with node scripts/sync-bfit-design.mjs; --check verifies exact copies. Never edit generated blocks by hand.
 
+**App and active workout presentation addendum (December 14, 2026):** [Athlete-first, task-first standard](docs/BFIT-APP-ATHLETE-FIRST-DESIGN-STANDARD.md). Use the existing brand tokens for all surfaces, but use focused execution layout for the app and actual workout portions of premade guides. Translate existing workflows in place; retain educational sections and the original program, safety, record and offline contracts. This addendum does not authorize deployment or supersede release/authority gates.
+
 ## Design roles
 Dark: navy #101820, cards #1b2832, sky-blue headings #b8ddf2, green action #a7e3aa with dark ink #14251a, text #f7f7f4, muted #c0cbd0. Coordinated light: #f5f7f6, white cards, deep blue heading token #234c64, forest primary action #184a35 with white text, body #20352a. Preserve safety notices, diagrams and training-state colors. Native light/dark surface retained; persistent whole-page user theme toggle needs a separate comprehensive nested contrast migration, not a misleading shell-only switch.
 
