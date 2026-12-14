@@ -159,11 +159,13 @@ export function installFocusedEntry(doc=document){
  ['/milestones/first-pistol-squat',attachPistolWorkout],
  ['/guides/build-your-conditioning',attachConditioningWorkout],
  ['/guides/build-your-glutes',attachGlutesWorkout],
- ['/guides/build-your-mobility',attachMobilityWorkout]
+ ['/guides/build-your-mobility',attachMobilityWorkout],
+ ['/guides/weekend-warrior',attachWeekendWorkout],
+ ['/guides/50-plus/plan',attachKeepMovingWorkout]
  ].find(([suffix])=>route.endsWith(suffix));
  if(!match||!doc.body)return null;
  let stopped=false,queued=false,controller=null,anchor=null;
- const selectors='[data-bfit-focused],[data-bfit-timed-focus],[data-bfit-card-focus],[data-bfit-pistol-focus],[data-bfit-conditioning-focus]';
+ const selectors='[data-bfit-focused],[data-bfit-timed-focus],[data-bfit-card-focus],[data-bfit-pistol-focus],[data-bfit-conditioning-focus],[data-bfit-weekend-focus],[data-bfit-keep-moving-focus]';
  const scan=()=>{queued=false;if(stopped)return;if(anchor?.isConnected)return;if(controller){controller.dispose();controller=null;anchor=null;}
   const result=match[1](doc);if(result){controller=result;anchor=doc.querySelector(selectors);}};
  const request=()=>{if(!queued&&!stopped){queued=true;queueMicrotask(scan);}};
@@ -203,4 +205,61 @@ export function attachConditioningWorkout(doc=document){
   return {dispose(){for(const [i,n] of order.entries()){anchors[i].after(n);anchors[i].remove();}for(const [i,n] of nodes.entries()){marks[i].after(n);marks[i].remove();}details.remove();}};
  }
  return {dispose(){for(const [i,n] of nodes.entries()){marks[i].after(n);marks[i].remove();}details.remove();}};
+}
+
+// Weekend Warrior already stores a free-text session log and a native circuit timer.
+// Select a single existing session without marking it done or creating set records.
+export function attachWeekendWorkout(doc=document){
+ const host=doc.querySelector('#cards'),start=doc.querySelector('#start'),week=doc.querySelector('#w');
+ if(!host||!start||!week||host.previousElementSibling?.matches('[data-bfit-weekend-focus]'))return null;
+ const panel=doc.createElement('section');panel.dataset.bfitWeekendFocus='true';panel.className='bfit-focused-panel';panel.setAttribute('aria-label','Focused workout');host.before(panel);
+ const heading=elem(panel,'h2','Workout overview'),status=elem(panel,'p','Choose your session.'),actions=elem(panel,'div','');actions.className='bfit-focused-actions';
+ let active=null,scope=week.value,disposed=false;
+ const cards=()=>[...host.children].filter(n=>n.matches('section[id^=card]')&&n.querySelector('h2 button')&&n.querySelector('.panel'));
+ function paint(){
+  const list=cards(),chosen=list.find(n=>n.id===active),blocked=start.disabled||week.value!==scope||!chosen||chosen.querySelector('.body')?.hidden;
+  if(active&&blocked){active=null;scope=week.value;}
+  for(const card of list)card.classList.toggle(marked,!!active&&card.id!==active);
+  actions.replaceChildren();heading.textContent=active?'Current session':'Workout overview';status.textContent=active?chosen.querySelector('h2 button').textContent:'Choose your next workout or open a session below.';
+  if(active)button(actions,'Show workout overview',()=>{active=null;paint();});
+  else {const go=button(actions,'Open next workout',()=>start.click());go.className='primary';go.disabled=start.disabled;}
+ }
+ function afterClick(e){
+  if(disposed||start.disabled)return;
+  const wasStart=e.target.closest('#start'),card=e.target.closest('#cards > section');
+  if(!wasStart&&!card?.querySelector('h2 button')?.contains(e.target))return;
+  const opened=cards().filter(n=>n.querySelector('h2 button').getAttribute('aria-expanded')==='true'&&!n.querySelector('.body')?.hidden);
+  // Only use native open state; do not programmatically close other cards or affect safety accounting.
+  const selected=card&&opened.includes(card)?card:wasStart?opened.at(-1):null;
+  active=selected?.id??null;scope=week.value;paint();if(active)panel.scrollIntoView({block:'start'});
+ }
+ doc.addEventListener('click',afterClick);
+ let last=cards();const obs=new MutationObserver(()=>{const next=cards();if(start.disabled||week.value!==scope||next.length!==last.length||next.some((n,i)=>n!==last[i])){active=null;scope=week.value;last=next;paint();}});
+ obs.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','disabled']});obs.observe(start,{attributes:true,attributeFilter:['disabled']});
+ paint();return {dispose(){disposed=true;obs.disconnect();doc.removeEventListener('click',afterClick);for(const n of cards())n.classList.remove(marked);panel.remove();}};
+}
+// Keep Moving is an existing weekly plan and weekly check-in, not a set recorder.
+// An explicit day selection gives a compact read-only activity view; preserve the full plan for downloads.
+export function attachKeepMovingWorkout(doc=document){
+ const host=doc.querySelector('#weekPlan'),summary=doc.querySelector('#planSummary'),exercise=doc.querySelector('#planExerciseDetails'),safety=doc.querySelector('#sharedSafetyNote');
+ if(!host||!summary||!exercise||!safety||host.previousElementSibling?.matches('[data-bfit-keep-moving-focus]'))return null;
+ const cards=()=>[...host.children].filter(n=>n.matches('article.day')&&n.querySelector('.day-name')&&/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/i.test(n.querySelector('.day-name').textContent.trim()));
+ const guard=()=>safety.hidden&&summary.querySelector('h3')?.textContent==='Your starting week'&&cards().length===host.children.length&&cards().length>0;
+ if(!guard())return null;
+ const panel=doc.createElement('section');panel.dataset.bfitKeepMovingFocus='true';panel.className='bfit-focused-panel';panel.setAttribute('aria-label','Focused workout');host.before(panel);
+ const heading=elem(panel,'h2','Choose your activity'),status=elem(panel,'p',''),actions=elem(panel,'div','');actions.className='bfit-focused-actions';
+ let selected=null;
+ function paint(){
+  const list=cards();for(const n of list)n.classList.remove(marked);actions.replaceChildren();panel.hidden=!guard();
+  if(!guard()){selected=null;return;}
+  if(selected&&!list.includes(selected))selected=null;
+  if(selected){heading.textContent=selected.querySelector('.day-name').textContent;status.textContent='Follow this activity at a comfortable pace. Use the existing weekly check-in to review progress.';for(const n of list)n.classList.toggle(marked,n!==selected);button(actions,'Show weekly plan',()=>{selected=null;paint();});}
+  else{heading.textContent='Choose your activity';status.textContent='Open one planned day. No activity is recorded by opening it.';for(const n of list)button(actions,n.querySelector('.day-name').textContent,()=>{if(!guard())return;selected=n;paint();panel.scrollIntoView({block:'start'});});}
+ }
+ const reset=()=>{selected=null;paint();};
+ // Native exports use innerText. Restore all days before original download or print handlers.
+ const exportReset=e=>{if(e.target.closest('#savePlan,#printPlan'))reset();};
+ doc.addEventListener('click',exportReset,true);doc.defaultView.addEventListener('beforeprint',reset);
+ const obs=new MutationObserver(reset);for(const n of [host,summary,safety])obs.observe(n,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+ paint();return {dispose(){obs.disconnect();doc.removeEventListener('click',exportReset,true);doc.defaultView.removeEventListener('beforeprint',reset);for(const n of cards())n.classList.remove(marked);panel.remove();}};
 }

@@ -162,6 +162,25 @@ try{
  await cond.locator('[data-timer=start]').click();await cond.locator('[data-timer=pause]').waitFor();await cond.clock.runFor(2100);await cond.locator('[data-timer=pause]').click();await cond.locator('[data-timer=start]').waitFor();await cd.waitFor();
  const ca=await condRead();assert.equal(ca.app.active.ticket.id,cb.app.active.ticket.id);assert.equal(ca.app.active.timer.state,'paused');assert(ca.app.active.timer.elapsedMs>0);assert.deepEqual(ca.app.history,cb.app.history);
  console.log('PASS Conditioning focus follows native timer rerender; pause preserves confirmed elapsed time and original ticket');await condCtx.close();
+ const wwCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ await wwCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const ww=await wwCtx.newPage();await ww.goto(origin+'/guides/weekend-warrior/index.html');
+ await ww.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});await ww.evaluate(async()=>{window.focusEntry=(await import('/technical/focused-workout-research/focused-workout.mjs')).installFocusedEntry();});
+ const wwRead=()=>ww.evaluate(()=>localStorage.getItem('bfit-weekend-warrior-v1')),wb=await wwRead();
+ await ww.getByRole('button',{name:'Open next workout',exact:true}).click();assert.equal(await ww.locator('#cards > section:visible').count(),1);assert.equal(await wwRead(),wb);
+ const wwNote=ww.locator('#cards > section:visible textarea');await wwNote.fill('Fictional actual session log');const ws=await wwRead();assert.notEqual(ws,wb);
+ await ww.getByRole('button',{name:'Show workout overview'}).click();assert.equal(await ww.locator('#cards > section:visible').count(),4);assert.equal(await wwRead(),ws);
+ await ww.locator('#card1 h2 button').click();assert.equal(await ww.locator('#cards > section:visible').count(),1);
+ await ww.locator('#card1 .body select').selectOption('HIIT');await ww.getByRole('button',{name:'Start circuit',exact:true}).click();await ww.getByRole('button',{name:'Pause',exact:true}).waitFor();await ww.getByRole('button',{name:'Pause',exact:true}).click();
+ assert(await ww.locator('#manual-safety').isVisible());assert(await ww.locator('#card1 textarea').isVisible());
+ console.log('PASS Weekend Warrior focused native session log and existing circuit start/pause');await wwCtx.close();
+ const kmCtx=await browser.newContext({viewport:{width:320,height:680},hasTouch:true,isMobile:true,timezoneId:'UTC',acceptDownloads:true});
+ await kmCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const km=await kmCtx.newPage();await km.goto(origin+'/guides/50-plus/plan/index.html');
+ await km.locator('#weekPlan article.day').first().waitFor();await km.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});await km.evaluate(async()=>{window.focusEntry=(await import('/technical/focused-workout-research/focused-workout.mjs')).installFocusedEntry();});
+ const kp=km.getByRole('region',{name:'Focused workout'});await kp.waitFor();const kb=await km.evaluate(()=>localStorage.getItem('bfit-50plus-v1')),dayCount=await km.locator('#weekPlan article.day').count();assert(dayCount>1);
+ await kp.getByRole('button').first().click();assert.equal(await km.locator('#weekPlan article.day:visible').count(),1);assert.equal(await km.evaluate(()=>localStorage.getItem('bfit-50plus-v1')),kb);
+ const [download]=await Promise.all([km.waitForEvent('download'),km.locator('#savePlan').click()]);assert.equal(download.suggestedFilename(),'BFit-50plus-week.txt');assert.equal(await km.locator('#weekPlan article.day:visible').count(),dayCount);
+ assert.equal(await km.evaluate(()=>localStorage.getItem('bfit-50plus-v1')),kb);console.log('PASS Keep Moving single-day view, no fake records, original whole-week download retained');await kmCtx.close();
+
 
 
 
