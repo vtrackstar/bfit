@@ -8,10 +8,11 @@ import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {chromium} from 'playwright';
 import {openIndividualDemo} from './individual-demo-fixture.mjs';
+import {openHistoryDemo} from './history-demo-fixture.mjs';
 import {typedPlanTable} from './typed-plan-interchange.mjs';
 import {installAccessFixture} from './connected-authority-fixture.mjs';
 const dir=mkdtempSync(join(tmpdir(),'bfit-athlete-outbox-')),path=join(dir,'db.sqlite');
-let demo,db,server,a,b,c;
+let demo,db,sport,sportDb,server,a,b,c;
 const close=async x=>{if(x)await x.close();};
 try{
  demo=openIndividualDemo(path);const {store,tenant,occurrence,coach,athlete}=demo;
@@ -35,7 +36,19 @@ try{
  db.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(workspace,athlete);
  db.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(workspace,occurrence);
  const request={workspace,mode:'athlete',subject:athlete,occurrence,action:'record-self'};
- const html='<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><main><h1>Workout recording</h1><p id="status" role="status">Loading…</p><p id="active-info" hidden></p><section id="day-nav" hidden aria-label="Workout navigation"><h2 id="session-title"></h2><button id="next-exercise" hidden>Next exercise</button><p id="switch-note" role="status"></p><details><summary>Today’s workouts</summary><div id="day-list"></div></details></section><button id="start-step" hidden>Start step</button><button id="skip-rest" hidden>Skip recovery</button><div id="measurement-fields"><label id="amount-label" for="reps">Repetitions</label><input id="reps" type="number" min="0"><div id="load-fields" hidden><label id="load-label" for="actual-load">Actual load</label><input id="actual-load" type="number" min="0" step="0.001"></div><button id="save" disabled>Save result</button></div><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
+ // Native team publication with actual manual/electronic variants and
+ // explicit left/right policy. Separate DB and gateway scope.
+ const sportPath=join(dir,'sport.sqlite');sport=openHistoryDemo(sportPath,{existing:false});
+ const sportSource=sport.canonical.reviewedAssignmentSource(sport.tenant,sport.session,sport.athlete),sportLift=sportSource.find(s=>s.publication.block==='fixture-lift'),sportLiftAttempt=sport.canonical.admit(sport.tenant,sportLift.assignment,sport.athlete,'fixture-lift').attempt;
+ const sportBlocks={speed:{block:'fixture-speed',attempt:sport.attempt},lift:{block:'fixture-lift',attempt:sportLiftAttempt}},sportWorkspace='fixture-sport-workspace';
+ sportDb=new DatabaseSync(sportPath);sportDb.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');installAccessFixture(sportDb);
+ sportDb.prepare('INSERT INTO research_access_account VALUES(?,1,1,0)').run(sport.athlete);
+ for(const h of Object.values(handles))sportDb.prepare('INSERT INTO research_access_session VALUES(?,?,1,1,2000)').run(h,sport.athlete);
+ sportDb.prepare("INSERT INTO research_access_workspace VALUES(?,?,'team',1)").run(sportWorkspace,sport.tenant);
+ sportDb.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(sportWorkspace,sport.athlete);
+ sportDb.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(sportWorkspace,sport.session);
+ const sportRequest={workspace:sportWorkspace,mode:'athlete',subject:sport.athlete,occurrence:sport.session,action:'record-self'};
+ const html='<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><main><h1>Workout recording</h1><p id="status" role="status">Loading…</p><p id="active-info" hidden></p><section id="day-nav" hidden aria-label="Workout navigation"><h2 id="session-title"></h2><button id="next-exercise" hidden>Next exercise</button><p id="switch-note" role="status"></p><details><summary>Today’s workouts</summary><div id="day-list"></div></details></section><button id="start-step" hidden>Start step</button><button id="skip-rest" hidden>Skip recovery</button><div id="measurement-fields"><p id="side-info" hidden></p><label id="amount-label" for="reps">Repetitions</label><input id="reps" type="number" min="0"><div id="load-fields" hidden><label id="load-label" for="actual-load">Actual load</label><input id="actual-load" type="number" min="0" step="0.001"></div><div id="sprint-fields" hidden><label for="elapsed">Elapsed time (seconds, optional)</label><input id="elapsed" type="number" min="0" step="0.001"><div id="fly-fields" hidden><label for="run-in">Measured run-in (meters, optional)</label><input id="run-in" type="number" min="0" step="0.001"><label for="run-out">Measured run-out (meters, optional)</label><input id="run-out" type="number" min="0" step="0.001"></div></div><button id="save" disabled>Save result</button></div><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
  const scripts=new Map(['athlete-outbox-fixture.mjs','athlete-outbox-client-fixture.mjs'].map(f=>['/'+f,readFileSync(new URL('./'+f,import.meta.url))]));
  const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
  server=createServer(async(req,res)=>{
@@ -43,18 +56,18 @@ try{
    const origin='http://127.0.0.1:'+server.address().port;
    if(req.headers.host!==origin.slice(7))return send(res,403,{error:'held'});
    if(req.method==='GET'&&scripts.has(req.url))return send(res,200,scripts.get(req.url),'text/javascript');
-   const match=/^\/([abc])(?:\/(loaded|hold|distance|pm))?(\/active)?(?:\/(state|receipt|record|conflict))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
-   const handle=handles[match[1]],targetBlock=match[2]?typedBlocks[match[2]].block:block,active=!!match[3],route=match[4];
+   const match=/^\/([abc])(?:\/(loaded|hold|distance|pm|speed|lift))?(\/active)?(?:\/(state|receipt|record|conflict))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
+   const handle=handles[match[1]],isSport=Object.hasOwn(sportBlocks,match[2]??''),targetBlock=isSport?sportBlocks[match[2]].block:match[2]?typedBlocks[match[2]].block:block,active=!!match[3],route=match[4],targetStore=isSport?sport.canonical:store,targetRequest=isSport?sportRequest:request;
    if(req.method==='GET'&&!route)return send(res,200,html,'text/html');
    if(req.method==='GET'&&route==='state'){
-    const state=store.reviewedSelfState(handle,request,targetBlock,now,active);
-    if(state.day)state.day.routes=Object.fromEntries([[block,'/'+match[1]+'/active'],...Object.entries(typedBlocks).map(([k,v])=>[v.block,'/'+match[1]+'/'+k+'/active'])]);
+    const state=targetStore.reviewedSelfState(handle,targetRequest,targetBlock,now,active);
+    if(state.day)state.day.routes=Object.fromEntries([...(isSport?[]:[[block,'/'+match[1]+'/active']]),...Object.entries(isSport?sportBlocks:typedBlocks).map(([k,v])=>[v.block,'/'+match[1]+'/'+k+'/active'])]);
     return send(res,200,state);
    }
    if(req.method!=='POST'||!['receipt','record','conflict'].includes(route)||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(res,403,{error:'held'});
    let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>262144)return send(res,413,{error:'held'});chunks.push(chunk);}
    const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!x||Object.keys(x).length!==2||typeof x.scope!=='string'||!/^[a-f0-9]{64}$/.test(x.scope)||!x.command)throw Error('held');
-   return send(res,200,route==='receipt'?store.reviewedSelfReceipt(handle,request,targetBlock,x.command,now,x.scope):route==='conflict'?store.reviewedSelfConflict(handle,request,targetBlock,x.command,now,x.scope):store.reviewedSelfRecord(handle,request,targetBlock,x.command,now,false,x.scope));
+   return send(res,200,route==='receipt'?targetStore.reviewedSelfReceipt(handle,targetRequest,targetBlock,x.command,now,x.scope):route==='conflict'?targetStore.reviewedSelfConflict(handle,targetRequest,targetBlock,x.command,now,x.scope):targetStore.reviewedSelfRecord(handle,targetRequest,targetBlock,x.command,now,false,x.scope));
   }catch{return send(res,409,{error:'held'});}
  });
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
@@ -169,4 +182,19 @@ try{
  assert.equal(await pa.locator('#session-title').innerText(),'Afternoon · Distance drill');assert.equal(JSON.stringify(typedSnapshot('distance')),pmBefore);
  assert.deepEqual(typedSnapshot('loaded'),finished);assert.equal(JSON.stringify(snapshot()),savedBefore);
  console.log('PASS authorized day overview separates sessions, next exercise stays within session, unsaved/offline switch blocked, explicit afternoon selection no write; BFIT_ATHLETE_DAY_SEQUENCE_BROWSER_PASS');
-}finally{await close(c);await close(b);await close(a);if(server)await new Promise(r=>server.close(r));db?.close();demo?.close();rmSync(dir,{recursive:true,force:true});}
+ const sportSnapshot=k=>sport.canonical.snapshot(sport.tenant,sportBlocks[k].attempt,sport.athlete);
+ await pa.goto(url+'/a/speed/active');await status(pa,'Ready.');await activeText('Set 1 of 1');
+ for(const label of ['Measured timed zone (meters)','Elapsed time (seconds, optional)','Measured run-in (meters, optional)','Measured run-out (meters, optional)'])assert.equal(await pa.getByLabel(label).inputValue(),'');
+ await pa.getByLabel('Measured timed zone (meters)').fill('20');await pa.getByLabel('Elapsed time (seconds, optional)').fill('2.235');
+ await pa.getByLabel('Measured run-in (meters, optional)').fill('28');
+ await a.setOffline(true);await pa.getByRole('button',{name:'Save result'}).tap();await status(pa,'Save not confirmed. Retry same action.');assert.equal(sportSnapshot('speed').revision,0);
+ await a.setOffline(false);await pa.getByRole('button',{name:'Retry same action'}).tap();await status(pa,'Saved. Receipt verified.');await activeText('Exercise complete.');
+ assert.deepEqual(sportSnapshot('speed').effective[0].effectiveResult,{kind:'sprint',segmentMetres:20,elapsedMilliseconds:2235,measurementScope:'timed-zone-only',runInMetres:28,runOutMetres:null});
+ await pa.getByRole('button',{name:'Next exercise: Split squat'}).tap();await status(pa,'Ready.');assert.match(await pa.locator('#side-info').innerText(),/Left side/);assert.equal(await pa.locator('#sprint-fields').isVisible(),false);
+ await save(pa,7);await status(pa,'Saved. Receipt verified.');await activeText('Recovery');await pa.getByRole('button',{name:'Skip recovery'}).tap();await status(pa,'Saved. Receipt verified.');assert.match(await pa.locator('#side-info').innerText(),/Right side/);
+ await a.setOffline(true);await save(pa,5);await status(pa,'Save not confirmed. Retry same action.');assert.equal(sportSnapshot('lift').effective.length,2);
+ await a.setOffline(false);await pa.getByRole('button',{name:'Retry same action'}).tap();await status(pa,'Saved. Receipt verified.');await activeText('Exercise complete.');
+ const sideActuals=sportSnapshot('lift').effective;assert.equal(sideActuals.length,3);assert.equal(sideActuals[0].effectiveResult.amount,7);assert.equal(sideActuals[0].effectiveResult.sideBasis,'per-leg');assert.equal(sideActuals[1].status,'skipped');assert.equal(sideActuals[2].effectiveResult.amount,5);assert.notEqual(sideActuals[0].step,sideActuals[2].step);
+ assert.deepEqual(typedSnapshot('loaded'),finished);assert.equal(JSON.stringify(snapshot()),savedBefore);
+ console.log('PASS real team manual fly measured timing/geometry, optional run-out remains unknown, next named left/right exercise and independent offline right-side receipt; BFIT_SPORT_ATHLETE_ACTIVE_BROWSER_PASS');
+}finally{await close(c);await close(b);await close(a);if(server)await new Promise(r=>server.close(r));sportDb?.close();sport?.close();db?.close();demo?.close();rmSync(dir,{recursive:true,force:true});}

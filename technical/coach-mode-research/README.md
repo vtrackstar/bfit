@@ -632,3 +632,6 @@ Extend existing scoped athlete outbox to explicit active cursor, start/resume, a
 
 ### Dec 13 — authorized day overview and next exercise
 49205680052 passed typed browser input. Add same-transaction current-day canonical session/exercise view and explicit next exercise within session, blocked when current input unsaved/pending, no automatic PM switching or write. New CI pending; prior active sequence browser passed. Product integration and physical-device qualification held.
+
+### Dec 13 — sport active measurement rehearsal
+Add active named-side and sprint input to existing outbox UI, optional sprint measurements not inferred. Actual separate team fixture tests manual fly and left/right sequence, same scoped receipts and explicit next exercise. Previous day browser pending at inspection. New CI pending; actual timing clocks and real auth/physical devices held.

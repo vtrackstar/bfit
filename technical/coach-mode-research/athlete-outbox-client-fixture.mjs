@@ -18,7 +18,14 @@ const makeId=()=> 'fixture-ui-'+crypto.randomUUID();
 function enqueue(command){
  try{persist({scope:state.scope,command});send();}catch{outbox=null;status('Storage unavailable. Recording stopped.');render();}
 }
-const hasUnsavedInput=()=>['reps','actual-load'].some(id=>!$(id).disabled&&$(id).value.trim()!=='');
+const actualFields=['reps','actual-load','elapsed','run-in','run-out'];
+const clearActual=()=>{for(const id of actualFields)$(id).value='';};
+const hasUnsavedInput=()=>actualFields.some(id=>!$(id).disabled&&$(id).value.trim()!=='');
+const namedSide=step=>['left','right'].includes(step?.side)&&step.measurementScope==='one-named-side'&&['per-side','per-leg','per-arm'].includes(step.dose?.sideBasis);
+const supportedStep=step=>!!step&&(isRest(step)||step.kind==='work'&&(
+ step.dose?.kind==='sprint'&&active&&step.dose.sideBasis==='total'&&['timed-zone-only','prescribed-segment'].includes(step.dose.measurementScope)&&step.load===null||
+ ['reps','hold','distance'].includes(step.dose?.kind)&&(step.dose.sideBasis==='total'||active&&namedSide(step)&&['reps','hold'].includes(step.dose.kind))&&(step.load===null||step.dose.kind==='reps'&&['kg','lb'].includes(step.load.unit)&&step.load.basis==='combined')
+));
 function renderDay(){
  $('day-nav').hidden=!active||!state?.day;
  const root=$('day-list');root.replaceChildren();$('next-exercise').hidden=true;$('switch-note').textContent='';
@@ -28,7 +35,7 @@ function renderDay(){
  const current=selected.blocks.find(b=>b.block===day.selected),blocked=busy||!!pending||!outbox||hasUnsavedInput();
  const label=s=>({'fixture-am':'Morning','fixture-mid':'Midday','fixture-midday':'Midday','fixture-pm':'Afternoon'})[s]??s;
  $('session-title').textContent=label(selected.id)+' · '+current.exercise;
- const go=b=>{if(busy||pending||!outbox||hasUnsavedInput())return;const path=day.routes?.[b.block];if(typeof path==='string'&&/^\/[abc](?:\/(?:loaded|hold|distance|pm))?\/active$/.test(path))location.assign(path);};
+ const go=b=>{if(busy||pending||!outbox||hasUnsavedInput())return;const path=day.routes?.[b.block];if(typeof path==='string'&&/^\/[abc](?:\/(?:loaded|hold|distance|pm|speed|lift))?\/active$/.test(path))location.assign(path);};
  for(const session of day.sessions){
   const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=label(session.id)+' · '+session.blocks.filter(b=>b.status==='complete').length+'/'+session.blocks.length+' exercises complete';section.append(heading);
   for(const b of session.blocks){
@@ -42,17 +49,22 @@ function renderDay(){
  if(blocked)$('switch-note').textContent=pending?'Resolve pending recording before switching.':hasUnsavedInput()?'Save or clear your current entry before switching.':'Workout navigation unavailable.';
 }
 function render(){
- const step=workStep(),kind=step?.dose?.kind,rest=isRest(step),supported=rest||['reps','hold','distance'].includes(kind)&&step.dose.sideBasis==='total'&&(step.load===null||kind==='reps'&&['kg','lb'].includes(step.load.unit)&&step.load.basis==='combined');
+ const step=workStep(),kind=step?.dose?.kind,rest=isRest(step),sprint=kind==='sprint',fly=sprint&&step.dose.measurementScope==='timed-zone-only',supported=supportedStep(step);
  const blocked=busy||!!pending||!outbox||!supported;
  $('active-info').hidden=!active;
  $('active-info').textContent=!active?'':!state?'Workout state unavailable.':state.cursor.state==='finished'?'Exercise complete.':!step?'Workout state unavailable.':(rest?'Recovery':'Set '+(state.steps.slice(0,state.cursor.index+1).filter(s=>s.kind==='work').length)+' of '+state.steps.filter(s=>s.kind==='work').length)+(state.cursor.state==='started'?' · In progress':'')+(rest&&step.seconds!==null&&step.seconds!==undefined?' · Target '+step.seconds+' seconds':'');
  $('measurement-fields').hidden=active&&!supported;
+ $('side-info').hidden=!supported||!namedSide(step);
+ $('side-info').textContent=namedSide(step)?(step.side==='left'?'Left':'Right')+' side · '+step.dose.sideBasis:'';
+ $('sprint-fields').hidden=!sprint||!supported;
+ $('fly-fields').hidden=!fly||!supported;
+ $('elapsed').disabled=blocked||!sprint;$('run-in').disabled=blocked||!fly;$('run-out').disabled=blocked||!fly;
  $('start-step').hidden=!active||!step||state?.cursor.state!=='ready';
  $('start-step').disabled=blocked;
  $('skip-rest').hidden=!rest;$('skip-rest').disabled=blocked;
  $('save').textContent=rest?'Save recovery':'Save result';
- $('amount-label').textContent=rest?'Actual recovery (seconds)':kind==='hold'?'Hold (seconds)':kind==='distance'?'Distance (meters)':'Repetitions';
- $('reps').step=kind==='distance'?'0.001':'1';
+ $('amount-label').textContent=rest?'Actual recovery (seconds)':sprint?(fly?'Measured timed zone (meters)':'Measured segment (meters)'):kind==='hold'?'Hold (seconds)':kind==='distance'?'Distance (meters)':'Repetitions';
+ $('reps').step=kind==='distance'||sprint?'0.001':'1';
  $('load-fields').hidden=!supported||rest||step.load===null;
  if(supported&&!rest&&step.load)$('load-label').textContent='Actual load ('+step.load.unit+', '+step.load.basis+')';
  $('reps').disabled=busy||!!pending||!outbox||!supported;$('actual-load').disabled=$('reps').disabled;
@@ -79,25 +91,31 @@ async function send(){
    receipt=await post('/receipt',x);
   }
   if(!match(receipt)||receipt.status!=='confirmed'||receipt.revision!==x.command.base+1)throw Error('unverified receipt');
-  persist(null);conflict=false;review=null;held=false;$('reps').value='';$('actual-load').value='';status('Saved. Receipt verified.');
+  persist(null);conflict=false;review=null;held=false;clearActual();status('Saved. Receipt verified.');
   try{const next=await getState();if(next.scope!==state.scope)throw Error('scope changed');state=next;}catch{state=null;}
  }catch(e){if(e.held){held=true;status('Access or action held. Original action retained.');}else status('Save not confirmed. Retry same action.');}
  finally{busy=false;render();}
 }
 $('save').onclick=()=>{
  if(busy||!outbox||pending||!state)return;
- const step=workStep(),kind=step?.dose?.kind,rest=isRest(step);
- if(!rest&&(!['reps','hold','distance'].includes(kind)||step.dose.sideBasis!=='total'))return;
+ const step=workStep(),kind=step?.dose?.kind,rest=isRest(step),sprint=kind==='sprint';
+ if(!supportedStep(step))return;
  const validDecimal=(v,max)=>Number.isFinite(v)&&v>=0&&v<=max&&Math.abs(v*1000-Math.round(v*1000))<1e-7;
  const amount=Number($('reps').value);
- if(!$('reps').value.trim()||!validDecimal(amount,kind==='distance'?100000:86400)||kind!=='distance'&&!Number.isSafeInteger(amount)){status(kind==='reps'?'Enter actual repetitions.':'Enter a valid actual measurement.');return;}
+ if(!$('reps').value.trim()||!validDecimal(amount,kind==='distance'||sprint?100000:86400)||kind!=='distance'&&!sprint&&!Number.isSafeInteger(amount)||sprint&&amount<=0){status(kind==='reps'?'Enter actual repetitions.':'Enter a valid actual measurement.');return;}
  let load=null;
  if(!rest&&step.load!==null){
   const value=Number($('actual-load').value);
   if(kind!=='reps'||step.load.basis!=='combined'||!['kg','lb'].includes(step.load.unit)||!$('actual-load').value.trim()||!validDecimal(value,20000)){status('Enter actual load.');return;}
   load={value,unit:step.load.unit,basis:step.load.basis};
  }
- const actual=active?null:state.actuals.find(a=>a.step===step.key&&a.status==='recorded'),id=makeId(),result=rest?{seconds:amount}:{kind,amount,sideBasis:step.dose.sideBasis,load};
+ let result=rest?{seconds:amount}:{kind,amount,sideBasis:step.dose.sideBasis,load};
+ if(sprint){
+  const nullable=id=>$(id).value.trim()===''?null:Number($(id).value),elapsed=nullable('elapsed'),fly=step.dose.measurementScope==='timed-zone-only',runIn=fly?nullable('run-in'):null,runOut=fly?nullable('run-out'):null;
+  if(elapsed!==null&&(!validDecimal(elapsed,86400)||elapsed<=0)||runIn!==null&&!validDecimal(runIn,100000)||runOut!==null&&!validDecimal(runOut,100000)){status('Enter valid measured sprint values.');return;}
+  result={kind:'sprint',segmentMetres:amount,elapsedMilliseconds:elapsed===null?null:Math.round(elapsed*1000),measurementScope:step.dose.measurementScope,runInMetres:runIn,runOutMetres:runOut};
+ }
+ const actual=active?null:state.actuals.find(a=>a.step===step.key&&a.status==='recorded'),id=makeId();
  const command=actual?{id,base:state.revision,kind:'correction',events:[{id:id+'-edit',step:step.key,previous:actual.head,reason:'entry-error',result}]}:{id,base:state.revision,kind:'work',events:[...(active&&state.cursor.state==='started'?[]:[{id:id+'-start',step:step.key,action:'start',result:null}]),{id:id+'-done',step:step.key,action:'complete',result}]};
  enqueue(command);
 };
@@ -111,7 +129,7 @@ $('skip-rest').onclick=()=>{
  const id=makeId();enqueue({id,base:state.revision,kind:'work',events:[{id:id+'-skip',step:workStep().key,action:'skip',result:null}]});
 };
 $('retry').onclick=send;
-for(const id of ['reps','actual-load'])$(id).addEventListener('input',renderDay);
+for(const id of actualFields)$(id).addEventListener('input',renderDay);
 async function readConflict(){
  const x=pending,r=await post('/conflict',x);
  if(r.scope!==x.scope||r.commandDigest!==await digest(x.command)||!Number.isSafeInteger(r.revision)||r.revision<=x.command.base||!r.savedResult||!r.pendingResult||!same(r.pendingResult,x.command.events.at(-1).result)||r.step!==x.command.events.at(-1).step||typeof r.head!=='string')throw Error('review mismatch');
@@ -136,7 +154,7 @@ async function resolveConflict(usePending){
    // never sent; atomically replace local pending only after current review.
    persist({scope:next.scope,command});review=null;conflict=false;held=false;
   }else{
-   persist(null);review=null;conflict=false;held=false;state=null;$('reps').value='';$('actual-load').value='';
+   persist(null);review=null;conflict=false;held=false;state=null;clearActual();
    status('Saved result kept. Pending draft cleared.');
    try{state=await getState();if(state.scope!==next.scope)state=null;}catch{state=null;}
   }
