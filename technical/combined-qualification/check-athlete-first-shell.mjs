@@ -4,7 +4,7 @@ import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {createServer} from "node:http";
 import {chromium} from "playwright";
-import {athleteFirstShell,athleteFirstIndex} from "./athlete-first-shell-candidate.mjs";
+import {athleteFirstShell,athleteFirstIndex,athleteFirstDashboard,athleteFirstNativeCSS} from "./athlete-first-shell-candidate.mjs";
 const root=process.argv[2];assert(root?.includes("bfit-private-integration-"));
 const inv=JSON.parse(readFileSync(join(root,"app/package-inventory.json")));
 const files=new Map(inv.entries.map(e=>[e.path,readFileSync(join(root,e.path))]));
@@ -15,10 +15,11 @@ for(const p of ["app/shell.mjs","app/index.html","app/training-dashboard.mjs","s
 console.log("BFIT_EXACT_NAVIGATION_SOURCE "+JSON.stringify(originalShell.split("\n").filter(l=>/markTab|data-tab|nav\b|tabs\.(?:filter|forEach|map)|hidden/.test(l)).map(l=>l.slice(0,1800))));
 
 const shell=athleteFirstShell(originalShell),index=athleteFirstIndex(originalIndex);
-files.set("app/shell.mjs",Buffer.from(shell));files.set("app/index.html",Buffer.from(index));
+const originalDashboard=files.get("app/training-dashboard.mjs"),originalFocusCSS=files.get("shared/focused-workout.css");
+files.set("app/shell.mjs",Buffer.from(shell));files.set("app/index.html",Buffer.from(index));files.set("app/training-dashboard.mjs",Buffer.from(athleteFirstDashboard(originalDashboard.toString())));files.set("shared/focused-workout.css",Buffer.from(athleteFirstNativeCSS(originalFocusCSS.toString())));
 const prefix="/bfit/app/",publicOrigin="https://bfit-app.trainwithbfit.workers.dev";let origin,baseline=false;
 const mime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":"application/octet-stream";
-const server=createServer((req,res)=>{const u=new URL(req.url,"http://127.0.0.1"),p=u.pathname.slice(prefix.length),b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?files.get(p):null;if(!b){res.writeHead(404);res.end();return;}const source=baseline&&p==="app/shell.mjs"?Buffer.from(originalShell):baseline&&p==="app/index.html"?Buffer.from(originalIndex):b;const out=/\.m?js$/.test(p)?Buffer.from(source.toString().replaceAll(publicOrigin,origin)):source;res.writeHead(200,{"Content-Type":mime(p),"Cache-Control":"no-store"});res.end(out);});
+const server=createServer((req,res)=>{const u=new URL(req.url,"http://127.0.0.1"),p=u.pathname.slice(prefix.length),b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?files.get(p):null;if(!b){res.writeHead(404);res.end();return;}const source=baseline&&p==="app/shell.mjs"?Buffer.from(originalShell):baseline&&p==="app/index.html"?Buffer.from(originalIndex):baseline&&p==="app/training-dashboard.mjs"?originalDashboard:baseline&&p==="shared/focused-workout.css"?originalFocusCSS:b;const out=/\.m?js$/.test(p)?Buffer.from(source.toString().replaceAll(publicOrigin,origin)):source;res.writeHead(200,{"Content-Type":mime(p),"Cache-Control":"no-store"});res.end(out);});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));origin="http://127.0.0.1:"+server.address().port;const base=origin+prefix;
 const browser=await chromium.launch(),out="artifacts/athlete-first-shell",rows=[];mkdirSync(out,{recursive:true});
 try{
@@ -42,6 +43,7 @@ try{
    baseline=true;await p.goto(base+"app/index.html#today");await p.reload();await p.waitForFunction(()=>!document.querySelector("#screen").hasAttribute("aria-busy")&&document.querySelector("#screen h1")?.textContent==="Today");
    const originalVisible=await nav.locator("button:visible,a:visible").allTextContents();row.originalVisible=originalVisible;const expected=originalVisible.map(x=>x.trim()).filter(x=>["Today","Train","Progress","More"].includes(x));assert(expected.includes("Train")&&expected.includes("More"));baseline=false;await p.reload();await checkTabs();await nav.getByText("Today",{exact:true}).click();await p.waitForFunction(()=>!document.querySelector("#screen").hasAttribute("aria-busy"));assert.equal(await nav.locator("[aria-current=page]").textContent(),"Today");await snap("today-record");
    const before=(await read()).snapshot;assert(before.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional shell navigation record")));
+   assert.equal(await screen.locator(".home-back").count(),0);const refresh=screen.locator(".athlete-dashboard-tools");await refresh.waitFor();assert.equal(await refresh.evaluate(e=>e.open),false);await refresh.locator("summary").click();await refresh.getByRole("button",{name:"Refresh saved training",exact:true}).click();await p.waitForFunction(()=>!document.querySelector("#screen").hasAttribute("aria-busy"));
    await nav.getByText("More",{exact:true}).click();await screen.getByText("Learn & resources",{exact:true}).waitFor();await checkTabs(expected);await snap("more");
    await screen.getByRole("button",{name:"Open learning resources",exact:true}).click();await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).waitFor();await checkTabs(expected);
    assert.equal(await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).getAttribute("href"),"https://vtrackstar.github.io/bfit/");
@@ -51,6 +53,8 @@ try{
    await p.goto(base+"app/index.html#learn");await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).waitFor();await checkTabs(expected);
    await p.goto(base+"app/index.html#personal");await checkTabs(expected);await p.goto(base+"app/index.html#home");await checkTabs(expected);
    assert.deepEqual((await read()).snapshot,before,"read-only navigation must preserve exact native snapshot");
+   // Exercise the actual existing native adapter, not the standalone guide HTML.
+   await p.goto(base+"guides/build-your-glutes/index.html#bfit-start-workout");await idle();const focus=p.locator("[data-bfit-card-focus]");await focus.waitFor();if(!(await focus.getAttribute("data-bfit-active-view"))){await focus.getByRole("button",{name:"Start workout",exact:true}).click();}await p.locator("[data-bfit-card-focus][data-bfit-active-view]").waitFor();const current=p.locator("#cards > article:visible");assert.equal(await current.count(),1);assert(await current.locator("fieldset input[type=number]:visible").count()>0);assert(await current.locator("h3").evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=22));await p.screenshot({path:out+"/"+width+"-native-active.png"});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));row.checks.push("native-active");const nativeBefore=(await read()).snapshot.rows.find(([k])=>k==="bfit-glutes-v1");await focus.getByRole("button",{name:"Show workout overview",exact:true}).click();await idle();assert.equal(await focus.getAttribute("data-bfit-active-view"),null);assert.deepEqual((await read()).snapshot.rows.find(([k])=>k==="bfit-glutes-v1"),nativeBefore,"presentation navigation cannot change native workout record");
    assert.deepEqual(row.errors,[]);row.status="pass";
   }catch(e){baseline=false;row.status="fail";row.error=e.message;row.nav=await nav.locator("button,a").evaluateAll(es=>es.map(e=>({label:e.textContent.trim(),hidden:e.hidden,visible:e.getClientRects().length>0,secondary:e.hasAttribute("data-athlete-secondary")}))).catch(()=>[]);await p.screenshot({path:out+"/"+width+"-failure.png"}).catch(()=>{});}
   finally{rows.push(row);console.log("BFIT_ATHLETE_FIRST_SHELL "+JSON.stringify(row));await c.close();}
