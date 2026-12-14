@@ -8,6 +8,13 @@ on:
       - technical/provider-sandbox/account-sync-client.mjs
       - technical/provider-sandbox/account-sync-client-qualification.mjs
       - .github/workflows/bfit-coach-team-account-gateway.yml
+  pull_request:
+    paths:
+      - technical/coach-mode-research/coach-team-account-gateway.mjs
+      - technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
+      - technical/provider-sandbox/account-sync-client.mjs
+      - technical/provider-sandbox/account-sync-client-qualification.mjs
+      - .github/workflows/bfit-coach-team-account-gateway.yml
 permissions:
   contents: read
 concurrency:
