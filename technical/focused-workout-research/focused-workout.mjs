@@ -102,13 +102,15 @@ export function attachRunningWorkout(doc=document){
 
 // One exercise at a time, using the native card and its original inputs/handlers.
 // No save is inferred from Next, and any native safety/identity change returns to overview.
-export function mountExerciseCards({host,readCards,identity,guard,eligible=()=>true,title='Workout',noun='Exercise'}){
+export function mountExerciseCards({host,readCards,identity,guard,eligible=()=>true,title='Workout',noun='Exercise',overviewNodes=[]}){
  if(!host?.isConnected||host.previousElementSibling?.matches('[data-bfit-card-focus]'))return null;
  let cards=readCards(),scope=identity(),active=false,index=0;
  if(!cards.length||!guard()||!cards.some(eligible))return null;
+ // Explicit, reviewed overview-only nodes. A containing workout or safety control is never eligible.
+ if(overviewNodes.some(n=>!n?.isConnected||n.contains(host)||host.contains(n)||n.matches('[role=alert],[data-stop-warning],#gluteSafety,#gluteSharedStatus')||n.querySelector('[role=alert],[data-stop-warning],#sessionOutcome,#gluteSafety,#gluteSharedStatus')))return null;
  const panel=document.createElement('section');panel.dataset.bfitCardFocus='true';panel.className='bfit-focused-panel';panel.setAttribute('aria-label','Focused workout');host.before(panel);
  elem(panel,'h2',title);const status=elem(panel,'p','');status.setAttribute('role','status');status.tabIndex=-1;const actions=elem(panel,'div','');actions.className='bfit-focused-actions';
- const clear=()=>{for(const card of cards)card.classList.remove(marked);};
+ const clear=()=>{for(const n of [...cards,...overviewNodes])n.classList.remove(marked);panel.removeAttribute('data-bfit-active-view');};
  const available=()=>cards.map((card,i)=>eligible(card)?i:-1).filter(i=>i>=0);
  function paint(move=false){
   clear();actions.replaceChildren();
@@ -117,6 +119,8 @@ export function mountExerciseCards({host,readCards,identity,guard,eligible=()=>t
   if(!active){status.textContent='Choose Start workout to focus on one '+noun.toLowerCase()+' at a time.';const start=button(actions,'Start workout',()=>{if(!guard())return;const ready=available();if(!ready.length)return;active=true;index=ready[0];paint(true);});start.className='primary';start.disabled=!available().length;if(move)focusPrompt(status,panel);return;}
   if(index>=cards.length){status.textContent='Review your workout. Use the existing finish or saved-practice controls.';button(actions,'Show workout overview',()=>{active=false;paint(true);});if(move)focusPrompt(status,panel);return;}
   const current=cards[index];status.textContent=noun+' '+(index+1)+' of '+cards.length+' · '+current.querySelector('h3').textContent;
+  panel.dataset.bfitActiveView='true';
+  for(const n of overviewNodes)n.classList.add(marked);
   for(const [i,card] of cards.entries())card.classList.toggle(marked,i!==index);
   if(index>0)button(actions,'Previous '+noun.toLowerCase(),()=>{index--;paint(true);});
   button(actions,index===cards.length-1?'Review workout':'Next '+noun.toLowerCase(),()=>{if(!guard())return;index++;paint(true);}).className='primary';
@@ -145,7 +149,12 @@ export function attachGlutesWorkout(doc=document){
  const readCards=()=>[...host.children].filter(n=>n.matches('article')&&n.querySelector('h3')&&n.querySelector('fieldset input[type=number]'));
  const identity=()=>[doc.querySelector('#week')?.value,doc.querySelector('#day')?.value,doc.querySelector('#route')?.value].join('|');
  const guard=()=>safety.hidden&&!outcome.disabled&&!finish.hidden&&finish.textContent.trim()==='Finish workout'&&!['pain','unsure','urgent'].includes(outcome.value)&&readCards().every(n=>!!n.querySelector('input:not(:disabled)'));
- return mountExerciseCards({host,readCards,identity,guard,title:'Build Your Glutes'});
+ // Compact active view: retain title/day, instructions, safety, symptoms, workout fields and finish.
+ // These exact native nodes contain discovery, commercial context, navigation and plan selection only.
+ const overviewNodes=[doc.querySelector('main > header > aside[aria-label="Original self-directed routine"]'),doc.querySelector('main > header > p'),doc.querySelector('main > nav[data-bfit-task-contents]'),doc.querySelector('#training-setup')];
+ // If generated HTML differs, keep the original full-page presentation instead of guessing.
+ const reviewed=overviewNodes.every(Boolean)&&doc.querySelectorAll('main > header > p').length===1&&overviewNodes[3].contains(doc.querySelector('#week'))&&overviewNodes[3].contains(doc.querySelector('#day'));
+ return mountExerciseCards({host,readCards,identity,guard,title:'Build Your Glutes',overviewNodes:reviewed?overviewNodes:[]});
 }
 export function attachMobilityWorkout(doc=document){
  const host=doc.querySelector('#workout #cards');if(!host)return null;

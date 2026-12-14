@@ -109,13 +109,14 @@ try{
  assert.equal(await gRead(),gBefore);await g.getByRole('button',{name:'Start workout',exact:true}).click();
  assert.equal(await g.locator('#cards article:visible').count(),1);assert(await g.locator('#sessionOutcome').isVisible());
  assert(await g.getByRole('region',{name:'Focused workout'}).getByRole('status').evaluate(n=>n===document.activeElement));
+ assert.equal(await g.locator('#training-setup').isVisible(),false);assert.equal(await g.locator('main > header > p').isVisible(),false);assert(await g.locator('#title').isVisible());assert(await g.locator('#gluteSafety').isVisible());assert(await g.locator('#basics > summary').isVisible());
  const title=await g.locator('#cards article:visible h3').innerText();
  await g.getByRole('button',{name:'Next exercise'}).click();assert.notEqual(await g.locator('#cards article:visible h3').innerText(),title);assert.equal(await gRead(),gBefore);
  assert(await g.getByRole('region',{name:'Focused workout'}).getByRole('status').evaluate(n=>n===document.activeElement));
  await g.getByRole('button',{name:'Previous exercise'}).click();assert.equal(await g.locator('#cards article:visible h3').innerText(),title);
  const first=g.locator('#cards article:visible');await first.getByRole('spinbutton',{name:title+': Weight',exact:true}).fill('10');await first.getByRole('spinbutton',{name:title+': Set 1 reps',exact:true}).fill('8');
- const saved=await gRead();assert.notEqual(saved,gBefore);await g.getByRole('button',{name:'Show workout overview'}).click();assert.equal(await gRead(),saved);assert.equal(await g.locator('#cards article:visible').count(),3);
- await g.getByRole('button',{name:'Start workout',exact:true}).click();await g.locator('#sessionOutcome').selectOption('pain');assert.equal(await g.locator('#cards article:visible').count(),3);assert.equal(await g.locator('#finish').isVisible(),false);assert.equal(await g.getByRole('region',{name:'Focused workout'}).isVisible(),false);
+ const saved=await gRead();assert.notEqual(saved,gBefore);await g.getByRole('button',{name:'Show workout overview'}).click();assert.equal(await gRead(),saved);assert.equal(await g.locator('#cards article:visible').count(),3);assert(await g.locator('#training-setup').isVisible());assert(await g.locator('main > header > p').isVisible());
+ await g.getByRole('button',{name:'Start workout',exact:true}).click();await g.locator('#sessionOutcome').selectOption('pain');assert.equal(await g.locator('#cards article:visible').count(),3);assert.equal(await g.locator('#finish').isVisible(),false);assert.equal(await g.getByRole('region',{name:'Focused workout'}).isVisible(),false);assert(await g.locator('#training-setup').isVisible());assert(await g.locator('#gluteSafety').isVisible());
  console.log('PASS glutes focused card navigation, original weight/rep entries, safety stop restores all cards');await cardCtx.close();
  const mobCtx=await browser.newContext({viewport:{width:320,height:680},hasTouch:true,isMobile:true,timezoneId:'UTC'});
  await mobCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const mob=await mobCtx.newPage();
