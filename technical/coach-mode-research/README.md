@@ -656,3 +656,6 @@ Add narrow template/session/actual preview against exact pinned consumer ledger 
 
 ### Dec 13 — Personal authoring test repair and builder preview
 49208483696 connected-contract parse failure from colliding test variable; block-scope the Personal test. Add separate loopback Personal builder with add/remove, typed metrics, date/order and explicit review; no persistence/start or authority. New browser and contract qualification pending.
+
+### Dec 13 — Personal builder label repair
+49208715964 Personal authoring contract passed; browser failed on Track selector label. Explicit label/for association and exact accessible-name regression added. Storage work held pending browser qualification.

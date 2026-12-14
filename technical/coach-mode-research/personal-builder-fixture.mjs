@@ -4,8 +4,8 @@ const id=()=> 'fixture-'+crypto.randomUUID();
 let templateId=id(),instance=id(),busy=false,review=null;
 const types=[['reps','Repetitions'],['loaded-reps','Repetitions and weight'],['hold','Hold duration'],['distance','Distance'],['timed-distance','Distance and time']];
 function control(tag,label,options){
- const wrap=document.createElement('label'),el=document.createElement(tag);
- wrap.append(document.createTextNode(label),el);
+ const wrap=document.createElement('div'),caption=document.createElement('label'),el=document.createElement(tag);
+ el.id=id();caption.htmlFor=el.id;caption.textContent=label;wrap.append(caption,el);
  if(options)for(const [value,text] of options){const option=document.createElement('option');option.value=value;option.textContent=text;el.append(option);}
  return [wrap,el];
 }

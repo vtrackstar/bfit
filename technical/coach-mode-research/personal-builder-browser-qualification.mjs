@@ -27,7 +27,11 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.getByLabel('Workout name').fill('Morning strength');await page.getByLabel('Date',{exact:true}).fill('2027-01-05');
  const first=page.getByRole('group',{name:'Exercise 1'});
- await first.getByLabel('Exercise name').fill('Goblet squat');await first.getByLabel('Track',{exact:true}).selectOption('loaded-reps');await first.getByLabel('Tracking slots').fill('2');
+ await first.getByLabel('Exercise name').fill('Goblet squat');
+ const track=first.getByRole('combobox',{name:'Track',exact:true});
+ assert.equal(await track.count(),1);
+ assert.equal(await track.evaluate(e=>e.labels.length===1&&e.labels[0].textContent==='Track'),true);
+ await track.selectOption('loaded-reps');await first.getByLabel('Tracking slots').fill('2');
  await page.getByRole('button',{name:'Add exercise'}).tap();
  const second=page.getByRole('group',{name:'Exercise 2'});await second.getByLabel('Exercise name').fill('Left hold');await second.getByLabel('Track',{exact:true}).selectOption('hold');await second.getByLabel('Side').selectOption('left');
  assert.equal(await second.getByLabel('Weight unit').isVisible(),false);
