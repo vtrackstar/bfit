@@ -21,6 +21,8 @@ export const metricTypes=Object.freeze({
  hold:type("isometric","Hold (seconds)",hold),
  distance:type("other","Distance (meters)",dist),
  "timed-distance":type("endurance","Timed distance",dist,elapsed),
+ duration:type("endurance","Duration (seconds)",elapsed),
+ "mobility-duration":type("mobility","Mobility duration",elapsed),
  "sprint-flat":type("sprint","Flat sprint",dist,elapsed),
  "sprint-hill":type("sprint","Hill sprint",dist,elapsed),
  "sprint-sled-kg":type("sprint","Sled sprint (kg)",dist,elapsed,kg),

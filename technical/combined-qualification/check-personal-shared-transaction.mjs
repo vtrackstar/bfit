@@ -616,6 +616,55 @@ try{
   assert.deepEqual(missedCommands.filter(c=>c.type==="log"&&c.attempt.session===missedAssign.session.id).map(c=>[c.attempt.status,c.attempt.metrics]),[["skipped",[]]]);
   assert.equal(missedCommands.at(-1).completion,"missed");
   console.log("BFIT_PERSONAL_SUBSTITUTION_PASS explicit original skip, distinct linked replacement and protocol, duplicate/original denial, reload, actual-only metrics, partial/missed completion and preserved original template");
+  // Quick activity uses the same ledger, with stable preset identity and
+  // a timer that cannot create observations or commit without explicit Save.
+  await section().getByRole("button",{name:"Back to custom workouts",exact:true}).click();
+  await section().getByRole("button",{name:"Quick activity",exact:true}).click();
+  await section().getByLabel("Activity",{exact:true}).selectOption("walk");
+  await section().getByRole("button",{name:"Prepare activity",exact:true}).click();
+  await section().getByRole("button",{name:"Start custom session",exact:true}).click();
+  await section().getByRole("heading",{name:"Walk (time) · Set 1 of 1",exact:true}).waitFor();
+  const activityStarted=(await read()).snapshot;
+  await section().getByText("Timer",{exact:true}).click();
+  await section().getByRole("button",{name:"Start timer",exact:true}).click();
+  await section().locator("output[aria-label='Timer display']").filter({hasText:"00:01"}).waitFor();
+  await section().getByRole("button",{name:"Pause timer",exact:true}).click();
+  assert.deepEqual((await read()).snapshot,activityStarted,"timer cannot write");
+  assert.equal(await section().getByLabel("Elapsed (seconds)",{exact:true}).inputValue(),"");
+  await section().getByRole("button",{name:"Use elapsed time",exact:true}).click();
+  assert(Number(await section().getByLabel("Elapsed (seconds)",{exact:true}).inputValue())>=1);
+  assert.deepEqual((await read()).snapshot,activityStarted,"copy is still a draft");
+  await section().getByRole("button",{name:"Reset timer",exact:true}).click();
+  await section().getByLabel("Timer type",{exact:true}).selectOption("rest");
+  await section().getByLabel("Countdown seconds",{exact:true}).fill("1");
+  await section().getByRole("button",{name:"Start timer",exact:true}).click();
+  await section().getByText("Timer complete. Review before recording any result.",{exact:true}).waitFor();
+  assert.equal(await section().getByRole("button",{name:"Use elapsed time",exact:true}).isDisabled(),true);
+  assert.deepEqual((await read()).snapshot,activityStarted,"rest countdown never writes");
+  await p.reload();
+  await section().getByRole("button",{name:/^Open Walk \(time\) session /}).click();
+  assert.equal(await section().getByLabel("Elapsed (seconds)",{exact:true}).inputValue(),"","reload discards uncommitted timer draft");
+  await section().getByLabel("Elapsed (seconds)",{exact:true}).fill("900");
+  await section().getByRole("button",{name:"Save set",exact:true}).click();
+  await section().getByRole("button",{name:"Finish custom session",exact:true}).click();
+  await section().getByText("Session completed",{exact:true}).waitFor();
+  const activityDone=(await read()).snapshot,activityCommands=JSON.parse(activityDone.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
+  const walk=activityCommands.find(c=>c.type==="assign"&&c.definition?.name==="Walk (time)");
+  assert.equal(walk.session.plan,"fixture-quick-walk-duration");
+  assert.deepEqual(activityCommands.filter(c=>c.type==="log"&&c.attempt.session===walk.session.id).map(c=>c.attempt.metrics),[[{key:"elapsed",unit:"s",value:900}]]);
+  await p.goto(base+"app/index.html#progress");
+  await section().getByText("Walk (time) · Set 1: 900 s",{exact:true}).waitFor();
+  assert.deepEqual((await read()).snapshot,activityDone);
+  await p.goto(base+"app/index.html#today");
+  await section().getByRole("button",{name:"Quick activity",exact:true}).click();
+  await section().getByRole("button",{name:"Prepare activity",exact:true}).click();
+  await section().getByRole("button",{name:"Start custom session",exact:true}).waitFor();
+  const repeated=(await read()).snapshot,repeatedCommands=JSON.parse(repeated.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
+  assert.equal(repeatedCommands.at(-1).session.plan,walk.session.plan);
+  assert.equal(repeatedCommands.at(-1).session.lines[0].protocol,walk.session.lines[0].protocol);
+  assert.notEqual(repeatedCommands.at(-1).session.id,walk.session.id);
+  assert.deepEqual(repeated.rows.filter(([k])=>k!=="bfit-personal-integration-fixture-v1"),before.rows);
+  console.log("BFIT_PERSONAL_QUICK_ACTIVITY_TIMER_PASS duration-only activity, stable repeat identity, monotonic stopwatch, manual copy, rest countdown, no automatic writes, reload draft reset and explicit save");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.
   await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));
