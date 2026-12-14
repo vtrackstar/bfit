@@ -3,7 +3,7 @@ import {createCoachTeamAccountGateway} from "./coach-team-account-gateway.mjs";
 
 const ORIGIN="https://bfit.example";
 const calls=[];
-let sessionActive=true, membershipActive=true, serviceActive=true, writeCount=0;
+let sessionActive=true, membershipActive=true, serviceActive=true, membershipEpoch=2, writeCount=0;
 const tx={marker:"one-transaction"};
 const gateway=createCoachTeamAccountGateway({
  origin:ORIGIN,
@@ -21,7 +21,7 @@ const gateway=createCoachTeamAccountGateway({
    allowed:true,tenant:"tenant-1",actor:request.accountSubject,
    workspace:request.workspace,occurrence:request.occurrence,
    subject:request.subject,action:request.action,mode:"team",
-   serviceActive, membershipEpoch:2,subjectEpoch:request.subject===null?null:4,
+   serviceActive, membershipEpoch,subjectEpoch:request.subject===null?null:4,
    serverScope:{groupOnly:true,athletes:["athlete-1"]}
   }:null;
  },
@@ -62,7 +62,7 @@ assert.equal(response.status,403,"revoked membership is denied on next request")
 membershipActive=true;serviceActive=false;
 response=await gateway(request(read));
 assert.equal(response.status,403,"inactive service lifecycle is denied");
-serviceActive=true;sessionActive=false;
+serviceActive=true;membershipEpoch=0;\nresponse=await gateway(request(read));\nassert.equal(response.status,403,"stale membership epoch is denied");\nmembershipEpoch=2;sessionActive=false;
 response=await gateway(request(read));
 assert.equal(response.status,403,"inactive trusted session is denied");
 sessionActive=true;
