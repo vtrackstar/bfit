@@ -20,6 +20,10 @@ derived=once(derived,'/^(bfit-nutrition-v1:|bfit-safety-v1:|bfit-fixture-receipt
 derived='import {validatePersonalFixtureRow} from "./personal-shared-transaction.fixture.mjs";\n'+derived;
 for(const name of ["workout-ledger.fixture.mjs","attempt-contract.mjs"])files.set("runtime/"+name,readFileSync(new URL("../advanced-tracking/"+name,import.meta.url)));
 files.set("runtime/personal-shared-transaction.fixture.mjs",readFileSync(new URL("./personal-shared-transaction.fixture.mjs",import.meta.url)));
+files.set("runtime/personal-page-format.fixture.mjs",readFileSync(new URL("./personal-page-format.fixture.mjs",import.meta.url)));
+// Inventory the exact sealed source, not the older tracked authority.
+const storageLimits=Object.fromEntries([...files].filter(([p])=>p===authorityPath||/combined-local-archive.*\.mjs$/.test(p)).map(([p,b])=>[p,b.toString().split("\n").filter(l=>/size\s*>|length\s*>|const limit=|createObjectStore\(|\.put\(next,KEY\)/.test(l)).map(l=>l.trim().slice(0,1000))]));
+console.log("BFIT_PERSONAL_SEALED_STORAGE_LIMITS "+JSON.stringify(storageLimits));
 files.set("app/personal-today.fixture.mjs",readFileSync(new URL("./personal-today.fixture.mjs",import.meta.url)));
 const safetyPath="shared/safety-ledger.js",originalSafety=files.get(safetyPath).toString();
 // Published source may contain a later allowlist than the tracked base.
@@ -940,6 +944,38 @@ try{
   assert.deepEqual((await read()).snapshot,removedSleep);
   console.log("BFIT_PERSONAL_MULTIYEAR_PROFILE "+JSON.stringify(multiYear));
   console.log("BFIT_PERSONAL_MULTIYEAR_BOUNDARY_PASS complete supported histories, exact receipt retention, larger workload rejection at reducer limit, no persistence");
+  // Page format prototype stays read-only/in-memory. Original valid Personal
+  // history must round trip exactly, including program groups and corrections.
+  const pageChecks=await p.evaluate(async commands=>{
+   const p=await import("/bfit/app/runtime/personal-page-format.fixture.mjs");
+   const t=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+   const first=await p.appendPages(p.emptyPages(),commands.slice(0,5));
+   const second=await p.appendPages(first,commands.slice(5));
+   const decoded=await p.readPages(second);
+   const original=t.validatePersonalFixtureRow(t.ROW,JSON.stringify({schema:1,commands:decoded}));
+   const denied=async fn=>{try{await fn();return false;}catch{return true;}};
+   const unchanged=same(first.pages,second.pages.slice(0,first.pages.length));
+   const missing=structuredClone(second);missing.pages.pop();
+   const reordered=structuredClone(second);reordered.pages.reverse();
+   const changed=structuredClone(second);changed.pages[0][1]=changed.pages[0][1].replace("fixture-","fixture-x");
+   const duplicate=structuredClone(second);duplicate.pages[1]=duplicate.pages[0];
+   const broken=structuredClone(second);const manifest=JSON.parse(broken.manifest);manifest.pages[0].first=1;broken.manifest=JSON.stringify(manifest);
+   const stale={...commands.at(-1),id:"fixture-page-stale"};
+   const duplicateId={...commands[0],expectedVersion:commands.length};
+   const bad=[await denied(()=>p.readPages(missing)),await denied(()=>p.readPages(reordered)),await denied(()=>p.readPages(changed)),await denied(()=>p.readPages(duplicate)),await denied(()=>p.readPages(broken)),await denied(()=>p.appendPages(second,[stale])),await denied(()=>p.appendPages(second,[duplicateId])),await denied(()=>p.appendPages(second,[{...stale,expectedVersion:commands.length,oversized:"x".repeat(132000)}]))];
+   // Format capacity only: large opaque synthetic commands are NOT semantically
+   // valid workouts. This proves exact transport beyond the old reducer cap.
+   const large=Array.from({length:16790},(_,i)=>({id:"fixture-page-bulk-"+i,epoch:1,expectedVersion:i,type:"format-test",payload:"x".repeat(400)}));
+   const bulk=await p.appendPages(p.emptyPages(),large),bulkRead=await p.readPages(bulk);
+   const info=JSON.parse(bulk.manifest);
+   return {original,exact:same(decoded,commands),unchanged,bad,bulkExact:same(bulkRead,large),pages:info.pages.length,count:info.count,largestPage:Math.max(...info.pages.map(x=>x.bytes)),bytes:info.pages.reduce((a,x)=>a+x.bytes,0)};
+  },repeatedCommands);
+  assert(pageChecks.original&&pageChecks.exact&&pageChecks.unchanged&&pageChecks.bulkExact);
+  assert(pageChecks.bad.every(Boolean));assert.equal(pageChecks.count,16790);assert(pageChecks.largestPage<=131072);
+  assert.deepEqual((await read()).snapshot,removedSleep);
+  console.log("BFIT_PERSONAL_PAGE_FORMAT_PROFILE "+JSON.stringify(pageChecks));
+  console.log("BFIT_PERSONAL_PAGE_FORMAT_PASS exact command roundtrip and original semantics, immutable page prefix, missing/reordered/corrupted/duplicate/stale/oversized denial, 16790 opaque format records; no persistent admission");
   console.log("BFIT_PERSONAL_CAPACITY_CHARACTERIZATION "+JSON.stringify(capacity));
   console.log("BFIT_PERSONAL_CAPACITY_BOUNDARY_PASS exact 120-command limit, 121 denied, fictional one-year sizes, no persisted load-test records; not production-scale qualification");
   // Existing safety ledger, shared across the native routes and custom sessions.
