@@ -240,6 +240,7 @@ function refreshJourney(){
  $('journey-movements').textContent=names.join(' · ');
  $('journey-start').textContent=held?'Training paused':advance?'Open next workout':r.done||r.interrupted||r.skipped?'Review workout':hasWork(r)?'Resume workout':'Start workout';
  $('journey-start').disabled=held;
+ if(journeyFocus!==null&&(held||r.done||r.skipped||r.interrupted))showJourneyExercise();
  $('journey-duration').textContent=held?'Review the safety notice below before returning.':'Two main lifts · Optional third lift · Allow 45 minutes for your first visit.';
 }
 $('journey-start').onclick=()=>{
@@ -248,7 +249,7 @@ $('journey-start').onclick=()=>{
  if((r.done||r.skipped||r.interrupted)&&v)go(v);
  if(blockedTraining()||record().interrupted||record().skipped||record().done){$('history').open=true;$('history').scrollIntoView({block:'start'});$('history').querySelector('summary').focus({preventScroll:true});return;}
  journeyVisit=id();journeyFocus=0;
- const current=record();const first=plans[state.day].findIndex((slot,i)=>!current.moves[current.selected[i]]?.reps?.every(x=>Number(x)>0));
+ const current=record();const first=plans[state.day].findIndex((slot,i)=>{const v=current.moves[current.selected[i]];return !v||v.weight===''||!v.reps?.every(x=>Number(x)>0);});
  if(first>=0)journeyFocus=first;
  showJourneyExercise(true);
 };
@@ -297,7 +298,7 @@ function render(){
  const update=()=>{card.querySelector('.tip').textContent=blocked?'':v.reps.some(Boolean)?target({...v,safetyOutcome:r.interrupted?'pain':r.outcome||'unknown'},min,max,'Next time',i===2,k):''};
  for(const [field,label] of [[weight,'Weight'],[unit,'Unit'],[one,'Set 1 reps'],[two,'Set 2 reps'],[check,'My reps felt controlled'],[sel,'Choose your exercise']])field.setAttribute('aria-label',ex[0]+': '+label);
  const edit=()=>{if(blockedTraining())return;if([weight,one,two].some(x=>!x.validity.valid)){[weight,one,two].find(x=>!x.validity.valid).reportValidity();return}Object.assign(v,{weight:weight.value,unit:unit.value,reps:[one.value,two.value],steady:check.checked,effort:effort.value});r.done=false;r.shortened=false;$('status').textContent='';update();status();review();save()};
- for(const input of [weight,one,two])input.oninput=edit;check.onchange=edit;effort.onchange=edit;unit.onchange=()=>{if(blockedTraining())return;state.unit=unit.value;edit();render();save()};update();const safetyLink=document.createElement('a');safetyLink.className='bfit-journey-safety';safetyLink.href='#gluteSafety';safetyLink.textContent='Stop / report a safety concern';card.append(safetyLink);$('cards').append(card);
+ for(const input of [weight,one,two])input.oninput=edit;check.onchange=edit;effort.onchange=edit;unit.onchange=()=>{if(blockedTraining())return;state.unit=unit.value;edit();render();save()};update();const safetyLink=document.createElement('a');safetyLink.className='bfit-journey-safety';safetyLink.href='#gluteSafety';safetyLink.textContent='Stop / report a safety concern';card.querySelector('.cue').after(safetyLink);$('cards').append(card);
  });
  for(const field of $('cards').querySelectorAll('input,select'))field.disabled=!!r.skipped||!!r.interrupted||blocked;
  $('note').readOnly=!!r.skipped;
