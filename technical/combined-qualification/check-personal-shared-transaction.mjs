@@ -23,6 +23,8 @@ for(const name of ["workout-ledger.fixture.mjs","attempt-contract.mjs"])files.se
 files.set("runtime/personal-shared-transaction.fixture.mjs",readFileSync(new URL("./personal-shared-transaction.fixture.mjs",import.meta.url)));
 files.set("runtime/personal-page-format.fixture.mjs",readFileSync(new URL("./personal-page-format.fixture.mjs",import.meta.url)));
 files.set("runtime/personal-page-authority.fixture.mjs",readFileSync(new URL("./personal-page-authority.fixture.mjs",import.meta.url)));
+const archivePath="app/combined-local-archive.mjs",originalArchive=files.get(archivePath).toString();
+const derivedArchive='import {validatePageArchiveSnapshot} from "../runtime/personal-page-authority.fixture.mjs";\n'+once(originalArchive,"const s=snapshot(await inspect());validate(s);","const s=snapshot(await inspect());validate(s);await validatePageArchiveSnapshot(s);");
 // Inventory the exact sealed source, not the older tracked authority.
 const storageLimits=Object.fromEntries([...files].filter(([p])=>p===authorityPath||/combined-local-archive.*\.mjs$/.test(p)).map(([p,b])=>[p,b.toString().split("\n").filter(l=>/size\s*>|length\s*>|const limit=|createObjectStore\(|\.put\(next,KEY\)/.test(l)).map(l=>l.trim().slice(0,1000))]));
 console.log("BFIT_PERSONAL_SEALED_STORAGE_LIMITS "+JSON.stringify(storageLimits));
@@ -51,6 +53,7 @@ const server=createServer((req,res)=>{
  const out=p===authorityPath?Buffer.from((rollback?original:derived).replaceAll(publicOrigin,origin)):
  p===safetyPath?Buffer.from(rollback?originalSafety:derivedSafety):
  p===shellPath?Buffer.from((rollback?shell:derivedShell).replaceAll(publicOrigin,origin)):
+ p===archivePath?Buffer.from((rollback?originalArchive:derivedArchive).replaceAll(publicOrigin,origin)):
  p==="app/index.html"?Buffer.from(rollback?originalIndex:derivedIndex):
  /\.m?js$/.test(p)?Buffer.from(b.toString().replaceAll(publicOrigin,origin)):b;
  res.writeHead(200,{"Content-Type":mime(p),"Cache-Control":"no-store"});res.end(out);
@@ -155,6 +158,72 @@ try{
   const old=await read(p);assert.notEqual(old.status,"ready");assert.notEqual(old.status,"missing");
   rollback=false;await p.reload();assert.deepEqual((await read(p)).snapshot,after);
   console.log("BFIT_PERSONAL_SHARED_TRANSACTION_PASS actual guest authority, native/nutrition preservation, AM/PM, zero/correction, contention, replay, archive and old reader hold; private loopback only");
+  // Separate browser context from the workout UI suite below. Reuse the
+  // actual native/nutrition history here, including a started PM session.
+  const paged=await p.evaluate(async()=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-page-authority.fixture.mjs");
+   const inspect=()=>a.inspectFixture(indexedDB),mutate=x=>a.mutateFixture(indexedDB,x);
+   const t=m.createPageAuthority({inspect,mutate}),s=(await inspect()).snapshot;
+   const result=await t.migrate({expectedRevision:s.revision,confirmed:true});
+   return {result,snapshot:(await inspect()).snapshot};
+  });
+  assert.equal(paged.result.status,"saved");
+  assert.deepEqual(paged.snapshot.rows.filter(([k])=>!k.startsWith("bfit-personal-pages-fixture-v1:")),before.rows);
+  await p.goto(base+"app/combined-local-archive.html");
+  await p.getByRole("button",{name:"Review local records",exact:true}).click();
+  await p.getByRole("status").filter({hasText:"Local records ready"}).waitFor();
+  await p.getByRole("checkbox").check();
+  const pageDownload=p.waitForEvent("download");
+  await p.getByRole("button",{name:"Download combined local records",exact:true}).click();
+  const pageStream=await (await pageDownload).createReadStream(),pageChunks=[];
+  for await(const chunk of pageStream)pageChunks.push(chunk);
+  const pageArchive=JSON.parse(Buffer.concat(pageChunks).toString("utf8"));
+  assert.deepEqual(pageArchive.payload.snapshot,paged.snapshot);
+  assert.equal(pageArchive.payload.restoreAuthorized,false);assert.equal(pageArchive.payload.accountExport,false);
+  rollback=true;await p.goto(base+"app/index.html#today");
+  const pageOld=await read(p);assert.notEqual(pageOld.status,"ready");assert.notEqual(pageOld.status,"missing");
+  rollback=false;await p.reload();assert.deepEqual((await read(p)).snapshot,paged.snapshot);
+  const pageRace=await p.evaluate(async pm=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-page-authority.fixture.mjs"),ar=await import("/bfit/app/app/combined-local-archive.mjs");
+   const inspect=()=>a.inspectFixture(indexedDB),mutate=x=>a.mutateFixture(indexedDB,x);
+   const before=(await inspect()).snapshot,adapter=m.createPageAuthority({inspect,mutate});
+   const archive=ar.createCombinedLocalArchive({inspect,validate:a.validateFixtureSnapshot});
+   const preview=await archive.review();
+   const beforePages=before.rows.filter(([k])=>k.startsWith(m.PREFIX));
+   const command={id:"fixture-page-race-log",epoch:1,expectedVersion:7,type:"log",attempt:{id:"fixture-page-race-attempt",tenant:"fixture-local-integration",subject:"fixture-local-person",plan:pm.plan,revision:pm.revision,session:pm.id,line:pm.lines[0].id,bout:1,kind:"strength",status:"completed",basis:"total",protocol:pm.lines[0].protocol,metrics:[{key:"reps",value:8,unit:"repetitions"}],supersedes:null}};
+   let stop=null;
+   const racing=m.createPageAuthority({inspect,mutate:async x=>{
+    // Commit an actual shared native safety stop after page preparation,
+    // immediately before its compare-and-swap transaction.
+    stop=await mutate({allowStaleSafety:true,decide:s=>({ok:BFitSafetyLedger.createStore(s).report("first-push-up","broad").ok})});
+    return mutate(x);
+   }});
+   const rejected=await racing.append({command,expectedRevision:before.revision});
+   const held=(await inspect()).snapshot;
+   const currentDenied=await adapter.append({command,expectedRevision:held.revision});
+   const staleArchive=await archive.confirm({explicit:true,revision:preview.revision,checksum:preview.checksum});
+   const intact=JSON.stringify(held.rows.filter(([k])=>k.startsWith(m.PREFIX)))===JSON.stringify(beforePages);
+   const nativeIntact=JSON.stringify(held.rows.filter(([k])=>!k.startsWith(m.PREFIX)&&!k.startsWith("bfit-safety-v1:")))===JSON.stringify(before.rows.filter(([k])=>!k.startsWith(m.PREFIX)&&!k.startsWith("bfit-safety-v1:")));
+   // Inject same-length syntactically valid corruption via test-only direct
+   // shared transaction. The structural validator alone may admit this;
+   // the page reader and archive review must both refuse it.
+   const [pageKey,pageRaw]=beforePages.find(([k])=>k.startsWith(m.PREFIX+"page-"));
+   const badRaw=pageRaw.replace("fixture-assign-am","fixture-assign-ax");
+   if(badRaw===pageRaw||badRaw.length!==pageRaw.length)throw Error("corruption fixture mismatch");
+   const corrupt=await mutate({expectedRevision:held.revision,decide:s=>{s.setItem(pageKey,badRaw);return {ok:true};}});
+   const corruptRead=await adapter.read(),corruptReview=await archive.review();
+   const backDenied=await adapter.convertBack({expectedRevision:corrupt.revision,confirmed:true});
+   const repaired=await mutate({expectedRevision:corrupt.revision,decide:s=>{s.setItem(pageKey,pageRaw);return {ok:true};}});
+   const repairedRead=await adapter.read(),back=await adapter.convertBack({expectedRevision:repaired.revision,confirmed:true});
+   const final=(await inspect()).snapshot;
+   return {stop:stop?.ok,rejected:rejected.status,currentDenied:currentDenied.status,staleArchive:staleArchive===null,intact,nativeIntact,corrupt:corrupt.ok,corruptRead:corruptRead.status,corruptReview:corruptReview===null,backDenied:backDenied.status,repairedRead:repairedRead.status,back:back.status,final};
+  },pm);
+  const {final:raceFinal,...raceAssertions}=pageRace;
+  assert.deepEqual(raceAssertions,{stop:true,rejected:"held",currentDenied:"held",staleArchive:true,intact:true,nativeIntact:true,corrupt:true,corruptRead:"held",corruptReview:true,backDenied:"held",repairedRead:"ready",back:"saved"});
+  assert.equal(new Map(raceFinal.rows).get(key),new Map(after.rows).get(key));
+  assert.deepEqual(raceFinal.rows.filter(([k])=>k!==key&&!k.startsWith("bfit-safety-v1:")),before.rows);
+  assert(raceFinal.rows.some(([k])=>k.startsWith("bfit-safety-v1:hold:")));
+  console.log("BFIT_PERSONAL_PAGED_ARCHIVE_RACE_PASS actual paginated archive UI, old reader hold, safety stop between preparation and commit, stale export denial, checksum-corruption archive and conversion hold, exact test repair/conversion, native and nutrition preservation");
  }finally{await ctx.close();}
  const ui=await browser.newContext({viewport:{width:320,height:700},serviceWorkers:"block"});
  try{

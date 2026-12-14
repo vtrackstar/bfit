@@ -43,6 +43,14 @@ async function decodeRows(rows){
  validatePersonalFixtureRow(ROW,raw);
  return {raw,bundle:{manifest,pages},meta};
 }
+// Export must not rely on the synchronous structural snapshot validator
+// alone. Validate hashes and full workout semantics for the exact snapshot
+// being reviewed and again for the snapshot being downloaded.
+export async function validatePageArchiveSnapshot(snapshot){
+ if(!snapshot||!Array.isArray(snapshot.rows)||snapshot.quarantined!==false)fail();
+ if(pageRows(snapshot.rows).length)await decodeRows(snapshot.rows);
+ return true;
+}
 function encodeRows(bundle,meta){return [[MANIFEST,bundle.manifest],[META,JSON.stringify(meta)],...bundle.pages.map(([k,v])=>[PREFIX+k,v])];}
 export function createPageAuthority({inspect,mutate}){
  if(location.hostname!=="127.0.0.1"||location.protocol!=="http:"||!location.pathname.startsWith("/bfit/app/"))fail();
