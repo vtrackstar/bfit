@@ -3,7 +3,7 @@
 // Ledger accepts session/line identity but not full prescription ranges/recovery.
 // Preserve all original typed fields separately and never admit this preview.
 import {createHash} from 'node:crypto';
-import {sourceModality} from './connected-measurement-map.mjs';
+import {sourceModality,destinationLines} from './connected-measurement-map.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const copy=x=>JSON.parse(JSON.stringify(x));
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
@@ -14,7 +14,7 @@ const held=reason=>({status:'held',reason,writeAuthorized:false,assignmentAuthor
 export function previewBinding(source,review,scope,ledger){
  try{
   if(!exact(scope,['tenant','subject'])||![scope.tenant,scope.subject].every(id)||!Array.isArray(source)||!source.length||source.length>100||!exact(review,['sourceDigest','plan','revision','mappings','confirmed'])||review.confirmed!==true||review.sourceDigest!==hash(source)||!id(review.plan)||!Number.isSafeInteger(review.revision)||review.revision<1||!Array.isArray(review.mappings)||review.mappings.length!==source.length)return held('current-explicit-review-required');
-  const blocks=new Set(),lines=new Set(),sessions=new Map(),orders=new Map(),envelope=[];
+  const blocks=new Set(),lines=new Set(),destinationIds=new Set(),sessions=new Map(),orders=new Map(),envelope=[];
   const origin=source[0];
   for(const s of source){
    const p=s.publication,m=s.prescription;
@@ -28,8 +28,9 @@ export function previewBinding(source,review,scope,ledger){
    if(orders.has(slot)&&orders.get(slot)!==key)return held('same-day-order-collision');orders.set(slot,key);
    let session=sessions.get(key);
    if(!session){if([...sessions.values()].some(x=>x.id===b.session))return held('destination-session-collision');session={id:b.session,plan:review.plan,revision:review.revision,date:p.date,order:b.sessionOrder,kind:'training',lines:[]};sessions.set(key,session);}
-   if(session.id!==b.session||session.order!==b.sessionOrder||session.lines.some(x=>x.order===m.order))return held('session-or-line-order-mismatch');
-   session.lines.push({id:b.line,order:m.order,kind:modality.kind,basis:'total',protocol:b.protocol,bouts:modality.bouts});
+   if(session.id!==b.session||session.order!==b.sessionOrder)return held('session-or-line-order-mismatch');
+   const projectedLines=destinationLines(modality,b,m.order);
+   for(const line of projectedLines){if(destinationIds.has(line.id)||session.lines.some(x=>x.order===line.order))return held('destination-line-collision');destinationIds.add(line.id);session.lines.push(line);}
    envelope.push({binding:copy(b),canonical:copy(s)});
   }
   const projected=[...sessions.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.order-b.order);for(const s of projected)s.lines.sort((a,b)=>a.order-b.order);

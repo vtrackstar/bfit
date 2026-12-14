@@ -7,6 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {openIndividualDemo} from './individual-demo-fixture.mjs';
 import {typedPlanTable} from './typed-plan-interchange.mjs';
+import {openHistoryDemo} from './history-demo-fixture.mjs';
 import {previewBinding,assignmentSourceDigest,bindingProtocol} from './connected-assignment-binding.mjs';
 import {previewBoundActuals} from './connected-actuals-preview.mjs';
 const candidate=resolve(process.argv[2]??'connected-reference');
@@ -148,4 +149,31 @@ try{
  for(const fn of [r=>({...r,load:null}),r=>({...r,load:{...r.load,unit:'kg'}}),r=>({...r,load:{...r.load,basis:'per-implement'}})])assert.equal(previewBoundActuals(corrupt(fn),mixedReview,scope,ledger).status,'held');
  assert.equal(JSON.stringify(mixed.reviewedAssignmentSnapshot(tenant,occurrence,athlete)),mixedBefore);
  console.log('PASS actual mixed canonical AM/MID/PM import, combined lb load normalized to kg with original retained, measured hold and distance preserved without inferred modality; mismatched load held');
+ // Existing canonical team assignment with explicit manual/electronic fly
+ // variants and unilateral split-squat. Reuse native fixture, not forged cards.
+ demo.close();demo=null;demo=openHistoryDemo(join(dir,'team-sport.sqlite'));
+ const team=demo.canonical,teamScope={tenant:demo.tenant,subject:demo.athlete},teamSource=team.reviewedAssignmentSource(demo.tenant,demo.session,demo.athlete);
+ const sessionId='fixture-team-destination-session',teamReview={sourceDigest:assignmentSourceDigest(teamSource),plan:'fixture-team-destination',revision:teamSource[0].publication.version,confirmed:true,mappings:teamSource.map((s,i)=>({block:s.publication.block,sourceSession:s.prescription.session,session:sessionId,sessionOrder:1,line:'fixture-team-line-'+i,protocol:bindingProtocol(s)}))};
+ const teamBinding=previewBinding(teamSource,teamReview,teamScope,ledger);assert.equal(teamBinding.status,'binding-preview-only',JSON.stringify(teamBinding));assert.equal(teamBinding.sessions.length,1);assert.deepEqual(teamBinding.sessions[0].lines.map(x=>x.basis),['total','left','right']);
+ const lift=teamSource.find(s=>s.publication.block==='fixture-lift'),admitted=team.admit(demo.tenant,lift.assignment,demo.athlete,lift.publication.block);
+ const steps=lift.steps;assert.deepEqual(steps.filter(s=>s.kind==='work').map(s=>s.side),['left','right']);
+ const actualRep=amount=>({kind:'reps',amount,sideBasis:'per-leg',load:null});
+ team.submit(demo.tenant,admitted.attempt,demo.athlete,{id:'fixture-side-bridge-command',base:0,kind:'work',events:[
+  {id:'fixture-side-left-start',step:steps[0].key,action:'start',result:null},
+  {id:'fixture-side-left-done',step:steps[0].key,action:'complete',result:actualRep(7)},
+  {id:'fixture-side-rest-skip',step:steps[1].key,action:'skip',result:null},
+  {id:'fixture-side-right-start',step:steps[2].key,action:'start',result:null},
+  {id:'fixture-side-right-done',step:steps[2].key,action:'complete',result:actualRep(5)}
+ ]});
+ const teamSnapshot=team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete),teamBefore=JSON.stringify(teamSnapshot),teamResult=previewBoundActuals(teamSnapshot,teamReview,teamScope,ledger);
+ assert.equal(teamResult.status,'bound-actuals-preview-only',JSON.stringify(teamResult));assert.equal(teamResult.records.length,3);
+ const fly=teamResult.records.find(x=>x.kind==='sprint'),left=teamResult.records.find(x=>x.basis==='left'),right=teamResult.records.find(x=>x.basis==='right');
+ assert.deepEqual(fly.metrics,[{key:'timed_zone',value:20,unit:'m'},{key:'elapsed',value:2.2,unit:'s'}]);assert.equal(left.metrics[0].value,7);assert.equal(right.metrics[0].value,5);assert.notEqual(left.line,right.line);assert.notEqual(left.protocol,right.protocol);assert.equal(left.bout,1);assert.equal(right.bout,1);
+ assert.equal(teamResult.unmeasured.length,1);assert.equal(observationHeads(teamResult.records,teamScope).length,3);
+ assert.deepEqual(previewBoundActuals(teamSnapshot,teamReview,teamScope,ledger),teamResult);
+ const wrongSide=structuredClone(teamSnapshot);wrongSide.source.find(s=>s.publication.block==='fixture-lift').steps.filter(x=>x.kind==='work')[1].side='left';
+ const wrongReview={...teamReview,sourceDigest:assignmentSourceDigest(wrongSide.source),mappings:teamReview.mappings.map(m=>({...m,protocol:bindingProtocol(wrongSide.source.find(s=>s.publication.block===m.block))}))};
+ assert.equal(previewBinding(wrongSide.source,wrongReview,teamScope,ledger).status,'held');
+ assert.equal(JSON.stringify(team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete)),teamBefore);
+ console.log('PASS actual team assignment fly timed-zone and elapsed seconds, explicit left/right separate observations and skipped recovery, no inferred run-in or duplicate side, source unchanged');
 }finally{demo?.close();rmSync(dir,{recursive:true,force:true});}

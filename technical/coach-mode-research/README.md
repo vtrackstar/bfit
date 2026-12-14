@@ -596,3 +596,6 @@ Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COA
 
 ### Dec 13 — correction chain qualified / mixed measurements
 49194691077 passed 19/19, including exact canonical self-correction history. Extend narrow shared map to explicit combined kg/lb rep load, total unloaded hold and distance via actual mixed AM/MID/PM canonical typed import; source result retained, kg normalization, no workload inference, invalid load semantics held. New CI pending; no real role authorization, durable integration or spend.
+
+### Dec 13 — mixed measurements qualified / team sprint and unilateral bridge
+49195523026 passed 19/19. Extend shared bridge to explicitly named paired sides with stable separate line/protocol identity and per-side bout index; exact fly/acceleration scope and measured elapsed, optional run-in, source run-out retained. Existing canonical team fixture tests actual 20m fly and left/right repetitions, skipped rest, duplicate side hold. No inferred distance or workload, no authority change. CI pending.

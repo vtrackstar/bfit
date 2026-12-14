@@ -2,7 +2,7 @@
 // together from canonical fixture storage, never from a client payload.
 import {createHash} from 'node:crypto';
 import {previewBinding} from './connected-assignment-binding.mjs';
-import {sourceModality,measuredMetrics} from './connected-measurement-map.mjs';
+import {sourceModality,measuredMetrics,destinationLines} from './connected-measurement-map.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const copy=x=>JSON.parse(JSON.stringify(x));
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,90}$/.test(x);
@@ -44,11 +44,12 @@ export function previewBoundActuals(snapshot,review,scope,ledger){
     if(actual.status!=='recorded'){if(chain.length)return held('nonmeasured-correction-held');unmeasured.push({source:origin,actual:copy(actual)});continue;}
     if(original.action!=='complete')return held('original-completion-required');
     if(step.kind==='rest'){if(chain.length)return held('recovery-correction-review-required');recovery.push({source:origin,planned:copy(step),actual:copy(actual)});continue;}
-    const index=work.findIndex(x=>x.key===actual.step);if(index<0)return held('unsupported-measured-result');
+    const basis=modality.basis==='total'?'total':step.side,projected=destinationLines(modality,b,s.prescription.order).find(l=>l.basis===basis);
+    const index=work.filter(x=>modality.basis==='total'||x.side===basis).findIndex(x=>x.key===actual.step);if(index<0||!projected)return held('unsupported-measured-result');
     let supersedes=null;
     for(const [i,e] of [original,...chain].entries()){
      const metrics=measuredMetrics(modality,step,e.result);if(!metrics)return held('unsupported-measured-result');
-     const record={id:'fixture-compat-'+hash([c.attempt,e.id]).slice(0,40),tenant:scope.tenant,subject:scope.subject,plan:review.plan,revision:review.revision,session:b.session,line:b.line,bout:index+1,kind:modality.kind,status:'completed',basis:'total',protocol:b.protocol,metrics,supersedes};
+     const record={id:'fixture-compat-'+hash([c.attempt,e.id]).slice(0,40),tenant:scope.tenant,subject:scope.subject,plan:review.plan,revision:review.revision,session:b.session,line:projected.id,bout:index+1,kind:modality.kind,status:'completed',basis:projected.basis,protocol:projected.protocol,metrics,supersedes};
      records.push(record);provenance.push({recordId:record.id,...origin,eventId:e.id,eventDigest:hash(e),sourceResult:copy(e.result),correction:i?copy(e):null});supersedes=record.id;
     }
    }
