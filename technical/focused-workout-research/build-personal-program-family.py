@@ -24,6 +24,7 @@ mob="guides/build-your-mobility/index.html";weekend="guides/weekend-warrior/inde
 # Put the selected-workout entry after the original setup form (not in it).
 patch(focus,"noun:'Movement',overviewNodes,viewRoute:true}","noun:'Movement',overviewNodes,viewRoute:true,programSetup:reviewed?setupSection:null}")
 # Generated action belongs to the controller lifecycle, and does not persist.
+patch(focus,"return {dispose(){observer.disconnect();route.dispose();clear();panel.remove();},state:()=>({active,index})};","return {dispose(){observer.disconnect();route.dispose();clear();entry?.remove();panel.remove();},state:()=>({active,index})};")
 
 # Only native-reviewed presentation nodes; restore on overview/back.
 # Explicit entry text clarifies that opening the chosen session is not logging it.
