@@ -377,7 +377,7 @@ def check_durable_install():
     def dormant(db):
         assert one(db,"SELECT NOT enabled AND NOT owner_pilot_enabled AND NOT restricted_trial_enabled AND restricted_trial_subject IS NULL AND restricted_trial_account IS NULL AND restricted_trial_approval_digest IS NULL AND restricted_trial_expires IS NULL AS result FROM bfit_account.customer_release_gate WHERE singleton")
         assert one(db,"SELECT count(*)=2 AS result FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE (n.nspname,c.relname) IN (('bfit_training_candidate','customer_journal'),('bfit_deletion_job','job')) AND c.relrowsecurity AND c.relforcerowsecurity")
-        assert one(db,"SELECT NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace CROSS JOIN (VALUES ('anon'),('authenticated'),('service_role'),('authenticator')) r(name) WHERE n.nspname='bfit_account' AND p.proname LIKE 'customer_%' AND has_function_privilege(r.name,p.oid,'EXECUTE')) AS result")
+        assert one(db,"SELECT NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace CROSS JOIN (VALUES ('anon'),('authenticated'),('service_role'),('authenticator')) r(name) WHERE n.nspname='bfit_account' AND p.proname LIKE 'customer_%%' AND has_function_privilege(r.name,p.oid,'EXECUTE')) AS result")
         for role in wrapper["OWNERS"]:
             assert not one(db,"SELECT pg_has_role('postgres',%s,'SET') OR has_schema_privilege(%s,'bfit_account','CREATE') AS result",(role,role))
         for role,schema in lifecycle["HOSTED_OWNERS"].items():
