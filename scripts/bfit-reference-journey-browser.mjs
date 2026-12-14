@@ -61,14 +61,14 @@ try{
    const cards=p.locator('#cards article'),visible=p.locator('#cards article:visible');
    assert.equal(await visible.count(),1);assert.equal(await raw(p,keyGlutes),before,'focus only must not write');
    await measure('active exercise name',visible.locator('h3'));assert.match(await visible.locator('h3').innerText(),/Hip-thrust/);
-   assert((await measure('active safety link',visible.locator('.bfit-journey-safety'))).h>=44);
+   const safetyRect=await measure('active safety link',visible.locator('.bfit-journey-safety'));assert(safetyRect.h>=44&&safetyRect.visible);
    if(width===390)await p.screenshot({path:out+'/glutes-active.png'});
    await visible.getByRole('spinbutton',{name:/Weight/}).fill('20');await visible.getByRole('spinbutton',{name:/Set 1 reps/}).fill('8');await visible.getByRole('spinbutton',{name:/Set 2 reps/}).fill('8');
    await p.locator('#journey-next').click();assert.match(await visible.locator('h3').innerText(),/split squat/i);
    await p.locator('#journey-previous').click();assert.equal(await visible.getByRole('spinbutton',{name:/Set 1 reps/}).inputValue(),'8');
    await p.locator('#journey-show-all').click();assert.equal(await visible.count(),3);
    await p.reload();assert.match(await start.innerText(),/Resume workout/);await start.click();assert.match(await visible.locator('h3').innerText(),/split squat/i);
-   assert.equal(await cards.first().getByRole('spinbutton',{name:/Set 1 reps/}).inputValue(),'8');
+   assert(await cards.first().isHidden());assert.equal(await cards.first().locator('input[aria-label$="Set 1 reps"]').inputValue(),'8');assert.equal((await state(p,keyGlutes)).records['1A'].moves.thrust.reps[0],'8');
    await visible.locator('.bfit-journey-safety').click();await p.locator('#sessionOutcome').selectOption('unsure');assert(await start.isDisabled());assert.equal((await state(p,keyGlutes)).records['1A'].interrupted,true);
    await p.reload();assert(await start.isDisabled());assert.equal((await state(p,keyGlutes)).records['1A'].moves.thrust.reps[0],'8');assert(await p.locator('#cards article').first().getByRole('spinbutton',{name:/Set 1 reps/}).isDisabled());
    assert(await p.locator('#gluteSharedStatus').isVisible());
