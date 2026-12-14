@@ -1,4 +1,4 @@
-// Head, station and group-role qualification covers shared attendance history and grant-scoped assistant writes; local fiction only.
+// Qualify same-action group retries and group-scoped attendance against the shared journal.
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync,mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
