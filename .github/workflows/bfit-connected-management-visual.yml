@@ -1,7 +1,7 @@
 name: Connected Coach and Team management visual qualification
 on:
   push:
-    branches: [design/connected-management-visual-2026-12-14]
+    branches: [design/connected-workout-visual-2026-12-14]
     paths:
       - technical/coach-mode-research/coach-theme.css
       - technical/coach-mode-research/team-browser-qualification.mjs
@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: connected-workout-visual-${{ github.ref }}
+  group: connected-management-visual-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   connected-management-visual:
@@ -29,10 +29,11 @@ jobs:
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install playwright install --with-deps chromium
-      - name: Run original individual and team management flows and visual matrix
-        run: |
-          node technical/coach-mode-research/team-browser-qualification.mjs
-          node technical/coach-mode-research/individual-browser-qualification.mjs
+      - name: Team management behavior and visual matrix
+        run: node technical/coach-mode-research/team-browser-qualification.mjs
+      - name: Individual coaching behavior and visual matrix
+        if: always()
+        run: node technical/coach-mode-research/individual-browser-qualification.mjs
       - name: Retain actual connected fixture screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
