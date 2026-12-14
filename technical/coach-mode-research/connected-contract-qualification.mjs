@@ -91,7 +91,12 @@ try{
   const begin=make('start','start',2,{sessionId:am.context.session.id});db2.execute(selfGrant,begin);
   const firstLog=make('log','log',3,{sessionId:am.context.session.id,actual});
   const before=db2.read(selfGrant);assert.throws(()=>db2.execute(selfGrant,firstLog,true),/fixture rollback/);assert.deepEqual(db2.read(selfGrant),before);
-  const receipt=db2.execute(selfGrant,firstLog);assert.equal(receipt.version,4);
+  const scopeKey=db2.read(selfGrant).scope;assert.equal(db2.receipt(selfGrant,firstLog,scopeKey).status,'absent');
+  assert.throws(()=>db2.execute(selfGrant,firstLog,false,'wrong-scope'),/request held/);
+  const receipt=db2.execute(selfGrant,firstLog,false,scopeKey);assert.equal(receipt.version,4);
+  assert.equal(db2.receipt(selfGrant,firstLog,scopeKey).status,'confirmed');
+  assert.equal(db2.receipt(selfGrant,{...firstLog,id:'fixture-persist-uncommitted'},scopeKey).status,'conflict');
+  assert.throws(()=>db2.receipt(selfGrant,firstLog,'wrong-scope'),/request held/);
   db1=openPersonalStorageFixture(path,ledger,checkAttempt);
   assert.deepEqual(db1.execute(selfGrant,firstLog),{...receipt,retry:true});
   assert.throws(()=>db1.execute(selfGrant,{...firstLog,id:'fixture-persist-stale'}),/request held/);

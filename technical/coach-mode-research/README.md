@@ -665,3 +665,6 @@ Add narrow template/session/actual preview against exact pinned consumer ledger 
 
 ### Dec 13 — Personal active lifecycle
 49209427296 all 20 passed including atomic storage. Add explicit save/template, start, one next effort, receipt retry, reopen, finish, independent same-day template reuse on exact pinned consumer ledger. Browser rehearsal only; pending memory not durable across reload, no production auth/storage. New CI pending.
+
+### Dec 14 — Personal durable pending action
+49210001535 passed 20/20 including complete Personal lifecycle. Add shared lock/storage primitive with separate Personal scope and receipt-first retry, offline/reload and duplicate-tab regression. One pending command only, not full offline PWA or real account storage. CI pending.

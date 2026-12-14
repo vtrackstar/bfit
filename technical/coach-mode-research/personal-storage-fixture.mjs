@@ -7,6 +7,7 @@ const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).len
 const id=v=>typeof v==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(v);
 const json=JSON.stringify,hash=x=>createHash('sha256').update(json(x)).digest('hex');
 const hold=()=>{throw Error('request held');};
+const queueScope=g=>hash(['fixture-personal-outbox-v1',g.tenant,g.subject,g.epoch]);
 export function openPersonalStorageFixture(path,ledger,checkAttempt){
  const db=new DatabaseSync(path);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS personal_fixture_state (scope TEXT PRIMARY KEY, body TEXT NOT NULL);');
@@ -19,9 +20,17 @@ export function openPersonalStorageFixture(path,ledger,checkAttempt){
   if(ledger.report(state.ledger,g).status!=='fixture-report')hold();
   return {scope,key,state};
  }
- function read(g){return tx(()=>{const {state}=context(g);return {templates:state.templates,sessions:state.sessions,provenance:state.provenance,report:ledger.report(state.ledger,g),version:state.ledger.version};});}
- function execute(g,c,failBeforeCommit=false){return tx(()=>{
+ function read(g){return tx(()=>{const {state}=context(g);return {scope:queueScope(g),epoch:g.epoch,templates:state.templates,sessions:state.sessions,provenance:state.provenance,report:ledger.report(state.ledger,g),version:state.ledger.version};});}
+ function receipt(g,c,expectedScope){return tx(()=>{
+  const {state}=context(g),scope=queueScope(g);
+  if(expectedScope!==scope||!c||!id(c.id)||c.epoch!==g.epoch||!Number.isSafeInteger(c.expectedVersion)||c.expectedVersion<0||json(c).length>262144)hold();
+  const digest=hash(c),prior=state.receipts.find(r=>r.id===c.id);
+  if(prior){if(prior.digest!==digest)hold();return {status:'confirmed',scope,...prior.receipt};}
+  return {status:c.expectedVersion===state.ledger.version?'absent':'conflict',scope,id:c.id,digest};
+ });}
+ function execute(g,c,failBeforeCommit=false,expectedScope=undefined){return tx(()=>{
   const {scope,key,state}=context(g);
+  if(expectedScope!==undefined&&expectedScope!==queueScope(g))hold();
   if(!c||!id(c.id)||!Number.isSafeInteger(c.expectedVersion)||c.expectedVersion<0||c.epoch!==g.epoch||json(c).length>262144)hold();
   const digest=hash(c),prior=state.receipts.find(r=>r.id===c.id);
   if(prior){if(prior.digest!==digest)hold();return {...prior.receipt,retry:true};}
@@ -56,5 +65,5 @@ export function openPersonalStorageFixture(path,ledger,checkAttempt){
   if(failBeforeCommit)throw Error('fixture rollback');
   return receipt;
  });}
- return {read,execute,close:()=>db.close()};
+ return {read,execute,receipt,close:()=>db.close()};
 }

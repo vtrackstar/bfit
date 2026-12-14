@@ -1,7 +1,8 @@
 // Isolated Personal builder/active rehearsal. Disposable server ledger only.
+import {openPersonalOutbox} from './athlete-outbox-fixture.mjs';
 const $=id=>document.getElementById(id),root=$('movements');
 const id=()=> 'fixture-'+crypto.randomUUID();
-let templateId=id(),instance=id(),busy=false,review=null,reviewInput=null,state=null,selected=null,pending=null,templateVersion=1;
+let templateId=id(),instance=id(),busy=false,review=null,reviewInput=null,state=null,selected=null,pending=null,templateVersion=1,outbox=null,held=false;
 const types=[['reps','Repetitions'],['loaded-reps','Repetitions and weight'],['hold','Hold duration'],['distance','Distance'],['timed-distance','Distance and time']];
 function control(tag,label,options){
  const wrap=document.createElement('div'),caption=document.createElement('label'),el=document.createElement(tag);
@@ -27,7 +28,7 @@ function addMovement(initial=null){
 $('add').onclick=()=>addMovement();
 $('builder').addEventListener('input',clearReview);
 $('builder').onsubmit=async e=>{
- e.preventDefault();if(busy||pending)return;clearReview();
+ e.preventDefault();if(busy||pending||!outbox)return;clearReview();
  if(!root.children.length){$('status').textContent='Add an exercise first.';return;}
  const movements=[...root.children].map(r=>{const get=k=>r.querySelector('[data-field="'+k+'"]').value;const tracking=get('tracking');return {id:r.dataset.id,name:get('name').trim(),tracking,basis:get('basis'),slots:Number(get('slots')),loadUnit:tracking==='loaded-reps'?get('loadUnit'):null};});
  const template={id:templateId,version:templateVersion,name:$('name').value.trim(),movements};
@@ -53,7 +54,7 @@ addMovement();
 
 const units={reps:'Repetitions',load:'Weight',hold:'Hold seconds',distance:'Distance (meters)',elapsed:'Elapsed seconds'};
 const digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),b=>b.toString(16).padStart(2,'0')).join('');
-async function refresh(){const r=await fetch('/state',{cache:'no-store'});if(!r.ok)throw Error('held');state=await r.json();}
+async function refresh(){const r=await fetch('/state',{cache:'no-store'});if(!r.ok)throw Error('held');const next=await r.json();if(state&&next.scope!==state.scope||!/^([a-f0-9]{64})$/.test(next.scope)||!Number.isSafeInteger(next.epoch))throw Error('scope unavailable');state=next;}
 function renderSaved(){
  const list=$('saved-list');list.replaceChildren();
  if(!state)return;
@@ -88,17 +89,33 @@ function renderActive(){
 }
 function lockUI(){for(const el of document.querySelectorAll('#builder input,#builder select,#builder button,#review input,#review button,#saved-list button,#template-list button,#active-workout input,#active-workout button')){if(!el.disabled){el.disabled=true;el.dataset.commandLock='true';}}}
 function unlockUI(){for(const el of document.querySelectorAll('[data-command-lock]')){el.disabled=false;delete el.dataset.commandLock;}}
-function submitCommand(type,extra){if(!state||busy||pending||type==='create'&&hasActualDraft())return;pending={id:id(),epoch:1,expectedVersion:state.version,type,...extra};sendPending();}
+function submitCommand(type,extra){if(!state||!outbox||busy||pending||type==='create'&&hasActualDraft())return;const command={id:id(),epoch:state.epoch,expectedVersion:state.version,type,...extra};try{outbox.write({scope:state.scope,command});pending=command;}catch{outbox=null;lockUI();$('status').textContent='Local storage unavailable. Recording stopped.';return;}sendPending();}
+async function post(path,envelope){
+ const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(envelope)});
+ if(!r.ok){const error=Error('held');error.held=r.status===409;throw error;}return r.json();
+}
 async function sendPending(){
- if(busy||!pending)return;busy=true;lockUI();$('retry-command').hidden=true;$('status').textContent='Checking save…';
- const command=pending;
+ if(busy||held||!pending||!outbox)return;busy=true;lockUI();$('retry-command').hidden=true;$('status').textContent='Checking save…';
+ const command=pending,envelope={scope:state.scope,command};
  try{
-  const r=await fetch('/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(command)});if(!r.ok)throw Error('held');
-  const receipt=await r.json();if(receipt.id!==command.id||receipt.digest!==await digest(command)||receipt.version!==command.expectedVersion+1)throw Error('unverified receipt');
+  const expected=await digest(command),matches=r=>r.scope===envelope.scope&&r.id===command.id&&r.digest===expected;
+  let receipt=await post('/receipt',envelope);if(!matches(receipt))throw Error('receipt mismatch');
+  if(receipt.status==='conflict'){held=true;$('status').textContent='Conflict held. Original action retained.';return;}
+  if(receipt.status==='absent'){await post('/command',envelope);receipt=await post('/receipt',envelope);}
+  if(!matches(receipt)||receipt.status!=='confirmed'||receipt.version!==command.expectedVersion+1)throw Error('unverified receipt');
   await refresh();if(state.version<receipt.version)throw Error('state unavailable');
+  // Clear only after verified receipt and same-scope refresh. On reopen use
+  // command's pinned session, not the most recent workout or day.
+  outbox.write(null);
   if(command.type==='create'){selected=receipt.session;clearReview();instance=id();}
+  else selected=command.sessionId;
   pending=null;busy=false;unlockUI();renderSaved();renderActive();$('status').textContent='Saved. Receipt verified.';
- }catch{busy=false;$('retry-command').hidden=false;$('status').textContent='Save not confirmed. Retry same action.';}
+ }catch(error){if(error.held){held=true;$('status').textContent='Access or action held. Original action retained.';}else{$('retry-command').hidden=false;$('status').textContent='Save not confirmed. Retry same action.';}}
+ finally{busy=false;}
 }
 $('retry-command').onclick=sendPending;
-try{await refresh();renderSaved();}catch{$('status').textContent='Saved workouts unavailable.';}
+try{
+ await refresh();outbox=await openPersonalOutbox(state.scope,state.epoch);pending=outbox.pending?.command??null;
+ if(pending){selected=pending.sessionId??null;renderSaved();renderActive();lockUI();$('retry-command').hidden=false;$('status').textContent='Pending workout action retained. Retry same action.';}
+ else renderSaved();
+}catch{state=null;outbox=null;lockUI();$('status').textContent='Saved workouts or local storage unavailable.';}
