@@ -25,9 +25,32 @@ function makeObservationIndex(){
   else{heads.delete(a.supersedes);session.delete(a.supersedes);}
   heads.set(a.id,a);session.set(a.id,a);
  }
- return {validate,append,forSession:id=>[...(bySession.get(id)?.values()??[])]};
+ return {validate,append,head:id=>heads.get(id),forSession:id=>[...(bySession.get(id)?.values()??[])]};
 }
-function makeLedger(attempt,{isolatedReplay=false,indexedObservations=false}={}){
+// Rebuildable indexes for an owned replay only. Slots include cancelled
+// sessions, and historical line IDs remain reserved after revision.
+function makeIdentityIndex(){
+ const receipts=new Map(),positions=new Map(),slots=new Map(),lines=new Set();
+ const slot=(date,order)=>JSON.stringify([date,order]);
+ function accept(previous,next,command){
+  receipts.set(command.id,next.receipts.at(-1));
+  if(command.type==="assign"||command.type==="revise"||command.type==="reschedule"){
+   const id=command.type==="reschedule"?command.sessionId:command.session.id;
+   const position=positions.get(id)??next.sessions.length-1;
+   const old=previous.sessions[position],current=next.sessions[position];
+   if(old)slots.delete(slot(old.date,old.order));
+   positions.set(id,position);slots.set(slot(current.date,current.order),id);
+   if(command.type!=="reschedule")for(const l of command.session.lines)lines.add(l.id);
+  }
+  if(command.type==="add-extra")lines.add(command.line.id);
+ }
+ return {accept,receipt:id=>receipts.get(id),position:id=>positions.get(id)??-1,collision:(date,order,except)=>{const id=slots.get(slot(date,order));return id!==undefined&&id!==except;},hasLine:id=>lines.has(id)};
+}
+function makeLedger(attempt,{isolatedReplay=false,indexedObservations=false,indexedIdentities=false}={}){
+ const identityIndex=isolatedReplay&&indexedIdentities?makeIdentityIndex():null;
+ const position=(state,id)=>identityIndex?identityIndex.position(id):state.sessions.findIndex(s=>s.id===id);
+ const sessionById=(state,id)=>state.sessions[position(state,id)];
+ const collision=(state,date,order,except)=>identityIndex?identityIndex.collision(date,order,except):state.sessions.some(s=>s.date===date&&s.order===order&&s.id!==except);
  const observationIndex=isolatedReplay&&indexedObservations?makeObservationIndex():null;
  const sessionHeads=(state,grant,sessionId)=>observationIndex?observationIndex.forSession(sessionId):attempt.observationHeads(state.attempts,{tenant:grant.tenant,subject:grant.subject}).filter(a=>a.session===sessionId);
  const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,90}$/.test(x);
@@ -53,12 +76,12 @@ function makeLedger(attempt,{isolatedReplay=false,indexedObservations=false}={})
    seen.add(l.id);orders.add(l.order);
   }
  }
- const history=(state,lineId)=>state.receipts.some(r=>(["assign","revise"].includes(r.command.type)&&r.command.session.lines.some(l=>l.id===lineId))||(r.command.type==="add-extra"&&r.command.line.id===lineId));
+ const history=(state,lineId)=>identityIndex?identityIndex.hasLine(lineId):state.receipts.some(r=>(["assign","revise"].includes(r.command.type)&&r.command.session.lines.some(l=>l.id===lineId))||(r.command.type==="add-extra"&&r.command.line.id===lineId));
  const resolveLine=(state,s,lineId)=>s?.lines.find(l=>l.id===lineId)??state.extraLines.find(l=>l.sessionId===s?.id&&l.line.id===lineId)?.line;
  function execute(state,grant,command){
   try{
    if(!stateOk(state,grant)||!command||!id(command.id)||command.epoch!==grant.epoch||!Number.isSafeInteger(command.expectedVersion)||command.expectedVersion<0)return deny("invalid fixture scope or command");
-   const receipt=state.receipts.find(r=>r.id===command.id);
+   const receipt=identityIndex?identityIndex.receipt(command.id):state.receipts.find(r=>r.id===command.id);
    if(receipt)return eq(receipt.command,command)?{status:"replayed",state:copy(state),receiptVersion:receipt.version,writeAuthorized:false,trainingAuthorized:false}:deny("idempotency key reused");
    if(command.expectedVersion!==state.version)return deny("stale ledger; reconcile before retry");
    if(state.receipts.length>=10000)return deny("fixture ledger capacity");
@@ -67,36 +90,38 @@ function makeLedger(attempt,{isolatedReplay=false,indexedObservations=false}={})
    // lifecycle/date/order fields. The public reducer still deep-copies.
    let next;
    if(isolatedReplay){
-    const target=command.sessionId??command.attempt?.session??command.session?.id;
-    next={...state,sessions:state.sessions.map(s=>s.id===target?{...s}:s),attempts:state.attempts.slice(),receipts:state.receipts.slice(),extraLines:state.extraLines.slice()};
+    const target=command.type==="log"||command.type==="correct"?command.attempt?.session:command.type==="assign"||command.type==="revise"?command.session?.id:command.sessionId;
+    const sessions=state.sessions.slice(),i=position(state,target);
+    if(i>=0)sessions[i]={...sessions[i]};
+    next={...state,sessions,attempts:state.attempts.slice(),receipts:state.receipts.slice(),extraLines:state.extraLines.slice()};
    }else next=copy(state);
    let appended=null;
    if(command.type==="assign"){
     const s=command.session;validateSession(s);
-    if(next.sessions.some(x=>x.id===s.id))return deny("occurrence identity already exists");
-    if(next.sessions.some(x=>x.date===s.date&&x.order===s.order))return deny("same-day order collision");
+    if(sessionById(next,s.id))return deny("occurrence identity already exists");
+    if(collision(next,s.date,s.order))return deny("same-day order collision");
     if(s.lines.some(l=>history(next,l.id)))return deny("line identity already reserved");
     // Stable IDs supplied by allocation layer, not date or display position.
     next.sessions.push({...copy(s),lifecycle:"scheduled",completion:null});
    }else if(command.type==="reschedule"){
     if(!exact(command,["id","epoch","expectedVersion","type","sessionId","date","order"]))return deny("invalid rescheduling command");
-    const s=next.sessions.find(x=>x.id===command.sessionId);
+    const s=sessionById(next,command.sessionId);
     if(!s||s.lifecycle!=="scheduled"||next.attempts.some(a=>a.session===s.id)||!date(command.date)||!Number.isSafeInteger(command.order)||command.order<1)return deny("only unstarted sessions can move");
     if(s.date===command.date&&s.order===command.order)return deny("unchanged schedule");
-    if(next.sessions.some(x=>x.id!==s.id&&x.date===command.date&&x.order===command.order))return deny("same-day order collision");
+    if(collision(next,command.date,command.order,s.id))return deny("same-day order collision");
     s.date=command.date;s.order=command.order;
    }else if(command.type==="revise"){
     const s=command.session;validateSession(s);
-    const i=next.sessions.findIndex(x=>x.id===s.id),old=next.sessions[i];
+    const i=position(next,s.id),old=next.sessions[i];
     if(!old||old.lifecycle!=="scheduled"||next.attempts.some(a=>a.session===s.id)||s.plan!==old.plan||s.revision<=old.revision)return deny("started or invalid occurrence revision");
-    if(next.sessions.some(x=>x.id!==s.id&&x.date===s.date&&x.order===s.order))return deny("same-day order collision");
+    if(collision(next,s.date,s.order,s.id))return deny("same-day order collision");
     // Retained line IDs cannot silently change protocol, kind or counting basis.
     for(const l of s.lines){const prev=old.lines.find(x=>x.id===l.id);if(prev&&(prev.kind!==l.kind||prev.basis!==l.basis||prev.protocol!==l.protocol))return deny("changed line identity requires new line");if(!prev&&history(next,l.id))return deny("retired or foreign line identity");}
     next.sessions[i]={...copy(s),lifecycle:"scheduled",completion:null};
    }else if(command.type==="add-extra"){
     const extraKeys=["id","epoch","expectedVersion","type","sessionId","line","reason","replacesLineId","replacesBout"];
     if(!exact(command,extraKeys)&&!exact(command,[...extraKeys,"definition"]))return deny("invalid extra command");
-    const s=next.sessions.find(x=>x.id===command.sessionId),l=command.line;
+    const s=sessionById(next,command.sessionId),l=command.line;
     if(!s||s.lifecycle!=="started"||!l||history(next,l.id)||!["extra-set","extra-exercise","substitution"].includes(command.reason))return deny("invalid extra occurrence");
     validateSession({id:s.id,plan:s.plan,revision:s.revision,date:s.date,order:s.order,kind:s.kind,lines:[l]});
     if(command.reason==="substitution"){
@@ -107,12 +132,12 @@ function makeLedger(attempt,{isolatedReplay=false,indexedObservations=false}={})
     }else if(command.replacesLineId!==null||command.replacesBout!==null)return deny("extra work cannot replace a planned bout");
     next.extraLines.push({sessionId:s.id,line:copy(l),reason:command.reason,replacesLineId:command.replacesLineId,replacesBout:command.replacesBout});
    }else if(command.type==="start"){
-    const s=next.sessions.find(x=>x.id===command.sessionId);
+    const s=sessionById(next,command.sessionId);
     if(!s||s.lifecycle!=="scheduled")return deny("session not scheduled");
     s.lifecycle="started";
    }else if(command.type==="log"){
     const a=command.attempt;attempt.checkAttempt(a,scopeOf(grant));
-    const s=next.sessions.find(x=>x.id===a.session),l=resolveLine(next,s,a.line);
+    const s=sessionById(next,a.session),l=resolveLine(next,s,a.line);
     if(!s||!l||s.lifecycle!=="started"||a.plan!==s.plan||a.revision!==s.revision||a.kind!==l.kind||a.protocol!==l.protocol||a.basis!==l.basis||a.bout>l.bouts||a.supersedes!==null)return deny("attempt outside active assignment");
     if(next.extraLines.some(x=>x.sessionId===s.id&&x.replacesLineId===a.line&&x.replacesBout===a.bout)&&a.status!=="skipped")return deny("substitution already linked; resolve original separately");
     const record=copy(a);
@@ -121,9 +146,8 @@ function makeLedger(attempt,{isolatedReplay=false,indexedObservations=false}={})
     if(!observationIndex)attempt.observationHeads(next.attempts,scopeOf(grant));
    }else if(command.type==="correct"){
     const a=command.attempt;attempt.checkAttempt(a,scopeOf(grant));
-    const s=next.sessions.find(x=>x.id===a.session),l=resolveLine(next,s,a.line);
-    const heads=observationIndex?sessionHeads(next,grant,a.session):attempt.observationHeads(next.attempts,scopeOf(grant));
-    const prev=heads.find(x=>x.id===a.supersedes);
+    const s=sessionById(next,a.session),l=resolveLine(next,s,a.line);
+    const prev=observationIndex?observationIndex.head(a.supersedes):attempt.observationHeads(next.attempts,scopeOf(grant)).find(x=>x.id===a.supersedes);
     if(!s||!l||!["started","closed"].includes(s.lifecycle)||!prev||a.basis!==prev.basis||a.basis!==l.basis||a.revision!==s.revision||a.plan!==s.plan||a.bout>l.bouts)return deny("correction does not match current head");
     if(next.extraLines.some(x=>x.sessionId===s.id&&x.replacesLineId===a.line&&x.replacesBout===a.bout)&&a.status!=="skipped")return deny("substitution already linked; resolve original separately");
     const record=copy(a);
@@ -132,7 +156,7 @@ function makeLedger(attempt,{isolatedReplay=false,indexedObservations=false}={})
     if(!observationIndex)attempt.observationHeads(next.attempts,scopeOf(grant));
     if(s.lifecycle==="closed"){s.lifecycle="started";s.completion=null;}
    }else if(command.type==="close"){
-    const s=next.sessions.find(x=>x.id===command.sessionId);
+    const s=sessionById(next,command.sessionId);
     if(!s||!["started","scheduled"].includes(s.lifecycle)||!["completed","partial","missed"].includes(command.completion))return deny("invalid completion");
     const heads=sessionHeads(next,grant,s.id);
     const prescribedHeads=heads.filter(a=>s.lines.some(l=>l.id===a.line));
@@ -142,12 +166,13 @@ function makeLedger(attempt,{isolatedReplay=false,indexedObservations=false}={})
     if(command.completion==="partial"&&(s.lifecycle!=="started"||!heads.some(a=>["completed","partial","invalid"].includes(a.status))))return deny("partial requires recorded participation");
     s.lifecycle="closed";s.completion=command.completion;
    }else if(command.type==="cancel"){
-    const s=next.sessions.find(x=>x.id===command.sessionId);
+    const s=sessionById(next,command.sessionId);
     if(!s||s.lifecycle!=="scheduled"||next.attempts.some(a=>a.session===s.id))return deny("cannot cancel recorded history");
     s.lifecycle="cancelled";
    }else return deny("unsupported command");
    next.version++;next.receipts.push({id:command.id,command:copy(command),version:next.version});
    if(appended)observationIndex.append(appended);
+   if(identityIndex)identityIndex.accept(state,next,command);
    return {status:"fixture-applied",state:next,receiptVersion:next.version,writeAuthorized:false,trainingAuthorized:false};
   }catch{return deny("invalid command or conflicting attempt history");}
  }
@@ -168,8 +193,8 @@ export const {init,execute,report}=makeLedger(attempt);
 // no persisted projection, no trusted cache, no change to normal execute.
 // Compatibility is evaluated by the caller against a detached snapshot
 // only when requested; the callback receives a deeply frozen private view.
-export function createIsolatedReplay(grant,compatible=()=>true,{indexedObservations=true}={}){
- const ownedGrant=JSON.parse(JSON.stringify(grant)),engine=makeLedger(attempt,{isolatedReplay:true,indexedObservations});
+export function createIsolatedReplay(grant,compatible=()=>true,{indexedObservations=true,indexedIdentities=indexedObservations}={}){
+ const ownedGrant=JSON.parse(JSON.stringify(grant)),engine=makeLedger(attempt,{isolatedReplay:true,indexedObservations,indexedIdentities});
  let state=engine.init(ownedGrant);
  function freeze(v){if(v&&typeof v==="object"&&!Object.isFrozen(v)){for(const x of Object.values(v))freeze(x);Object.freeze(v);}return v;}
  state=freeze(state);

@@ -819,7 +819,7 @@ try{
    const grant={tenant:"fixture-local-integration",subject:"fixture-local-person",actor:"fixture-local-person",scope:"fixture-self-log",active:true,epoch:1};
    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
    function reference(list){let s=l.init(grant);const start=performance.now();for(const c of list){const q=l.execute(s,grant,c);if(q.status!=="fixture-applied")throw Error("reference "+q.reason);s=q.state;}return {state:s,ms:performance.now()-start};}
-   function optimized(list,indexedObservations=true){const start=performance.now(),r=l.createIsolatedReplay(grant,()=>true,{indexedObservations});for(const c of list){if(r.apply(c).status!=="fixture-applied")throw Error("optimized replay");}return {state:r.snapshot(),ms:performance.now()-start,r};}
+   function optimized(list,indexedObservations=true,indexedIdentities=indexedObservations){const start=performance.now(),r=l.createIsolatedReplay(grant,()=>true,{indexedObservations,indexedIdentities});for(const c of list){if(r.apply(c).status!=="fixture-applied")throw Error("optimized replay");}return {state:r.snapshot(),ms:performance.now()-start,r};}
    const a=reference(commands),b=optimized(commands);
    const stateParity=same(a.state,b.state),reportParity=same(l.report(a.state,grant),b.r.report());
    // Exact replay, stale, duplicate or malformed actions must not modify the
@@ -840,8 +840,8 @@ try{
    }
    const profiles=[];
    for(const n of [120,600,1200]){
-    const list=long.slice(0,n),x=reference(list),prior=optimized(list,false),y=optimized(list);
-    profiles.push({commands:n,referenceMs:Number(x.ms.toFixed(2)),copyOnWriteMs:Number(prior.ms.toFixed(2)),optimizedMs:Number(y.ms.toFixed(2)),stateParity:same(x.state,y.state)&&same(prior.state,y.state),reportParity:same(l.report(x.state,grant),y.r.report())});
+    const list=long.slice(0,n),x=reference(list),prior=optimized(list,false),obs=optimized(list,true,false),y=optimized(list);
+    profiles.push({commands:n,referenceMs:Number(x.ms.toFixed(2)),copyOnWriteMs:Number(prior.ms.toFixed(2)),observationIndexMs:Number(obs.ms.toFixed(2)),optimizedMs:Number(y.ms.toFixed(2)),stateParity:same(x.state,y.state)&&same(prior.state,y.state)&&same(obs.state,y.state),reportParity:same(l.report(x.state,grant),y.r.report())});
    }
    // Exercise correction chains and failed appends against all three paths.
    // After every rejection the next valid action must still apply.
@@ -868,12 +868,30 @@ try{
    expected.push(compare(cmd("correct",{attempt:{...c2,supersedes:c2.id}}))==="review");
    expected.push(compare(cmd("close",{sessionId:baseAttempt.session,completion:"completed"}))==="review");
    expected.push(compare(cmd("close",{sessionId:baseAttempt.session,completion:"partial"}))==="fixture-applied");
+   // Exercise indexed identities across accepted and rejected schedule moves,
+   // cancellation, revision, retired line reuse and foreign correction heads.
+   const second=structuredClone(long[15].session);
+   expected.push(compare(cmd("assign",{session:second}))==="fixture-applied");
+   expected.push(compare(cmd("reschedule",{sessionId:second.id,date:"2026-01-01",order:1}))==="review");
+   expected.push(compare(cmd("reschedule",{sessionId:second.id,date:"2026-01-02",order:1}))==="fixture-applied");
+   const revised={...second,date:"2026-01-02",order:1,revision:2,lines:[{...second.lines[0],id:"fixture-index-new-line"}]};
+   expected.push(compare(cmd("revise",{session:revised}))==="fixture-applied");
+   const third={...second,id:"fixture-index-third",date:"2026-01-01",order:2};
+   expected.push(compare(cmd("assign",{session:third}))==="review");
+   third.lines=[{...second.lines[0],id:"fixture-index-third-line"}];
+   expected.push(compare(cmd("assign",{session:third}))==="fixture-applied");
+   expected.push(compare(cmd("cancel",{sessionId:third.id}))==="fixture-applied");
+   expected.push(compare(cmd("reschedule",{sessionId:second.id,date:third.date,order:third.order}))==="review");
+   expected.push(compare(cmd("start",{sessionId:second.id}))==="fixture-applied");
+   const foreign={...c2,id:"fixture-index-cross-session",session:second.id,line:revised.lines[0].id,revision:2,supersedes:c2.id};
+   expected.push(compare(cmd("correct",{attempt:foreign}))==="review");
    return {stateParity,reportParity,invalid,unchanged,profiles,indexChecks:checks,indexExpected:expected};
   },repeatedCommands);
   assert(replayParity.stateParity&&replayParity.reportParity&&replayParity.unchanged);
   assert(replayParity.invalid.every(Boolean));assert(replayParity.profiles.every(x=>x.stateParity&&x.reportParity));
   assert(replayParity.indexChecks.every(Boolean));assert(replayParity.indexExpected.every(Boolean));
   console.log("BFIT_PERSONAL_OBSERVATION_INDEX_PASS correction chain, branch/duplicate/foreign denial, skip and terminal parity, failed append isolation");
+  console.log("BFIT_PERSONAL_IDENTITY_INDEX_PASS session/date-order/receipt/retired-line lookups, reschedule/revision/cancel parity and rejected-action isolation");
   assert.deepEqual((await read()).snapshot,removedSleep);
   console.log("BFIT_PERSONAL_REPLAY_PROFILE "+JSON.stringify(replayParity.profiles));
   console.log("BFIT_PERSONAL_REPLAY_PARITY_PASS exact historical state/report parity, malformed/stale/replay parity, detached snapshots, 1200-command reducer-only profile");
