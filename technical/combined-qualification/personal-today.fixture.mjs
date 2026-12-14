@@ -1,6 +1,6 @@
 // PRIVATE integration only; no production training admission. Mounts inside
 // the released app's actual Today and Progress screens, not a new app/route.
-import {createPersonalTransaction,metricTypes,movements,toCanonical,displayValue,targetsForSet,intensityFields,validTargets} from "../runtime/personal-shared-transaction.fixture.mjs";
+import {createPersonalTransaction,metricTypes,movements,toCanonical,displayValue,targetsForSet,intensityFields,validTargets,dateOffset} from "../runtime/personal-shared-transaction.fixture.mjs";
 import {inspectFixture,mutateFixture} from "../runtime/common-transaction.fixture.mjs";
 const id=()=> "fixture-"+crypto.randomUUID();
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
@@ -29,7 +29,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
  const alive=()=>panel.isConnected&&isCurrent();
  const tx=createPersonalTransaction({inspect:()=>inspectFixture(indexedDB),mutate:x=>mutateFixture(indexedDB,x)});
  const writable=()=>alive()&&canRecord()&&tab==="Today"&&state?.safety?.ok===true&&!state.safety.blocked&&!stopPending;
- function items(){return state.sessions.filter(s=>state.definitions.some(d=>d.sessionId===s.id)).map(s=>({...s,definition:state.definitions.find(d=>d.sessionId===s.id).definition}));}
+ function items(){return state.sessions.filter(s=>state.definitions.some(d=>d.sessionId===s.id)).map(s=>({...s,...state.definitions.find(d=>d.sessionId===s.id)}));}
  function heads(s){return state.report.attemptHeads.filter(a=>a.session===s.id);}
  async function refresh(){const next=await tx.read();if(!alive())return false;if(next.status!=="ready"){status.textContent="Saved workouts need review. Nothing has been reset.";body.replaceChildren();state=null;drawSafety();return false;}state=next;return true;}
  function lock(){for(const e of body.querySelectorAll("button,input,select"))e.disabled=true;}
@@ -80,6 +80,11 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   pending={command:{id:id(),epoch:1,expectedVersion:state.ledgerVersion,type,...fields},expectedRevision:state.revision};
   await settle(onSaved);
  }
+ async function submitBlock(commands){
+  if(!writable()||busy||pending||!state)return;
+  busy=true;lock();pending={commands,expectedRevision:state.revision};
+  await settle(()=>{selected=null;});
+ }
  async function settle(onSaved){
   const result=await tx.submit(pending);
   if(!alive())return;
@@ -101,6 +106,53 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   const order=Math.max(0,...state.sessions.filter(s=>s.date===date).map(s=>s.order))+1;
   const session={id:id(),plan,revision,date,order,kind:"training",lines:lines.map((line,i)=>({...line,id:id(),order:i+1}))};
   void submit("assign",{session,definition},()=>{selected=session.id;});
+ }
+ function blockBuilder(templates){
+  const form=add(body,"form");add(form,"h3","Schedule a training block");
+  add(form,"p","Choose saved workout versions for a repeating week. Add two or more on one day if needed. Unlisted days stay free.");
+  const name=field(form,"Block name","input",{required:"",maxlength:"80"});
+  const phase=field(form,"Phase name","input",{required:"",maxlength:"80"});phase.value="Training";
+  const start=field(form,"First day of block","input",{type:"date",required:""});start.value=today();
+  const weeks=field(form,"Weeks to repeat","input",{type:"number",min:"1",max:"4",step:"1",required:""});weeks.value="2";
+  const rows=[],container=add(form,"div");
+  function addSlot(){
+   const row=add(container,"fieldset");add(row,"legend","Weekly session "+(rows.length+1));
+   const day=field(row,"Day of week","select",{});
+   for(let i=1;i<=7;i++){const o=add(day,"option","Day "+i);o.value=String(i);}
+   const workout=field(row,"Saved workout","select",{});
+   for(const t of templates){const o=add(workout,"option",t.definition.name+" (v"+t.revision+")");o.value=t.plan+"@"+t.revision;}
+   const entry={row,day,workout};rows.push(entry);
+   entry.remove=button(row,"Remove weekly session",()=>{if(rows.length===1)return;rows.splice(rows.indexOf(entry),1);row.remove();renumber();});
+   renumber();
+  }
+  function renumber(){rows.forEach((r,i)=>{r.row.querySelector("legend").textContent="Weekly session "+(i+1);r.remove.disabled=rows.length===1;});more.disabled=rows.length>=8;}
+  const more=button(form,"Add weekly session",()=>{if(rows.length<8)addSlot();});addSlot();
+  const preview=add(form,"div");preview.setAttribute("aria-live","polite");
+  let reviewed=null;
+  function invalidate(){reviewed=null;preview.replaceChildren();}
+  form.addEventListener("input",invalidate);form.addEventListener("change",invalidate);
+  more.addEventListener("click",invalidate);container.addEventListener("click",e=>{if(e.target instanceof HTMLButtonElement)invalidate();});
+  function build(){
+   if(!form.reportValidity()||!name.value.trim()||!phase.value.trim())return null;
+   const pattern=rows.map(r=>({day:Number(r.day.value),template:templates.find(t=>t.plan+"@"+t.revision===r.workout.value)})).sort((a,b)=>a.day-b.day);
+   if(pattern.some(p=>!p.template)||!dateOffset(start.value,7*weeks.valueAsNumber-1))return null;
+   const orders=new Map();for(const s of state.sessions)orders.set(s.date,Math.max(orders.get(s.date)??0,s.order));
+   const blockId=id(),commands=[];
+   for(let week=1;week<=weeks.valueAsNumber;week++)for(const [i,p] of pattern.entries()){
+    const t=p.template,date=dateOffset(start.value,(week-1)*7+p.day-1),order=(orders.get(date)??0)+1;orders.set(date,order);
+    const session={id:id(),plan:t.plan,revision:t.revision,date,order,kind:"training",lines:t.lines.map(l=>({...l,id:id()}))};
+    const block={id:blockId,name:name.value.trim(),phase:phase.value.trim(),start:start.value,weeks:weeks.valueAsNumber,week,day:p.day,slot:i+1};
+    commands.push({id:id(),epoch:1,expectedVersion:state.ledgerVersion+commands.length,type:"assign",session,definition:t.definition,block});
+   }
+   return commands;
+  }
+  button(form,"Review training block",()=>{
+   preview.replaceChildren();reviewed=build();if(!reviewed)return;
+   add(preview,"h4",reviewed.length+" sessions ready to schedule");
+   for(const c of reviewed)add(preview,"p",c.session.date+" · Session "+c.session.order+" · "+c.definition.name+" (v"+c.session.revision+")");
+   button(preview,"Confirm and schedule block",()=>{if(reviewed)void submitBlock(reviewed);},true);
+  },true);
+  button(form,"Cancel",()=>draw());name.focus();
  }
  function builder(source=null,mode="new"){
   const form=add(body,"form");
@@ -188,6 +240,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   add(body,"h3",s.definition.name);
   add(body,"p",s.date+" · Session "+s.order);
   add(body,"p","Workout version "+s.revision);
+  if(s.block)add(body,"p",s.block.name+" · "+s.block.phase+" · Week "+s.block.week+" of "+s.block.weeks);
   const controls=add(body,"div");controls.className="bfit-focused-actions";
   button(controls,"Back to custom workouts",()=>{selected=null;draw();});
   const overview=add(body,"details");add(overview,"summary","Workout overview");
@@ -248,6 +301,15 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   }
   const templates=[...new Map(all.map(s=>[s.plan+"@"+s.revision,s])).values()];
   if(templates.length){
+   button(controls,"Schedule training block",()=>{body.replaceChildren();blockBuilder(templates);});
+   const blocks=[...new Map(all.filter(s=>s.block).map(s=>[s.block.id,s.block])).values()];
+   if(blocks.length){
+    add(body,"h3","Training blocks");
+    for(const b of blocks){
+     const group=add(body,"section");add(group,"h4",b.name+" · "+b.phase);
+     add(group,"p",b.weeks+" weeks · "+all.filter(s=>s.block?.id===b.id).length+" scheduled sessions");
+    }
+   }
    add(body,"h3","Reuse a workout");
    for(const s of templates){
     const row=add(body,"section"),label=s.definition.name+" (v"+s.revision+")";

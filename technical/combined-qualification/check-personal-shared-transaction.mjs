@@ -402,6 +402,50 @@ try{
   assert.deepEqual((await read()).snapshot,copied);
   assert.deepEqual(copied.rows.filter(([k])=>k!=="bfit-personal-integration-fixture-v1"),before.rows);
   console.log("BFIT_PERSONAL_WORKOUT_VERSIONS_PASS prefilled draft, immutable historical commands, contiguous revisions, independent copy, new protocol cohort, old history and foreign records preserved");
+  // Build a two-week pattern with two sessions on the same day. No writes
+  // until the explicit confirmation; all children share one atomic revision.
+  await p.goto(base+"app/index.html#today");
+  await section().getByRole("button",{name:"Schedule training block",exact:true}).click();
+  await section().getByLabel("Block name",{exact:true}).fill("Fictional development");
+  await section().getByLabel("Phase name",{exact:true}).fill("Foundation");
+  await section().getByLabel("First day of block",{exact:true}).fill("2026-12-28");
+  await section().getByLabel("Weeks to repeat",{exact:true}).fill("2");
+  const weekly=i=>section().getByRole("group",{name:"Weekly session "+i,exact:true});
+  await weekly(1).getByLabel("Saved workout",{exact:true}).selectOption(v2.session.plan+"@2");
+  await section().getByRole("button",{name:"Add weekly session",exact:true}).click();
+  await weekly(2).getByLabel("Saved workout",{exact:true}).selectOption(mixedAssign.session.plan+"@1");
+  await section().getByRole("button",{name:"Add weekly session",exact:true}).click();
+  await weekly(3).getByLabel("Day of week",{exact:true}).selectOption("3");
+  await weekly(3).getByLabel("Saved workout",{exact:true}).selectOption(copy.session.plan+"@1");
+  await section().getByRole("button",{name:"Review training block",exact:true}).click();
+  await section().getByRole("heading",{name:"6 sessions ready to schedule",exact:true}).waitFor();
+  assert.deepEqual((await read()).snapshot,copied,"review is read only");
+  await section().getByRole("button",{name:"Confirm and schedule block",exact:true}).click();
+  await section().getByRole("heading",{name:"Fictional development · Foundation",exact:true}).waitFor();
+  const blocked=(await read()).snapshot,allCommands=JSON.parse(blocked.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
+  const batch=allCommands.slice(copiedCommands.length);
+  assert.equal(blocked.revision,copied.revision+1);assert.equal(batch.length,6);
+  assert.deepEqual(allCommands.slice(0,copiedCommands.length),copiedCommands);
+  assert.deepEqual(batch.map(c=>[c.session.date,c.session.order]),[["2026-12-28",1],["2026-12-28",2],["2026-12-30",1],["2027-01-04",1],["2027-01-04",2],["2027-01-06",1]]);
+  assert.equal(new Set(batch.map(c=>c.block.id)).size,1);
+  assert.equal(new Set(batch.map(c=>c.session.id)).size,6);
+  assert.deepEqual(batch[0].definition,v2.definition);assert.deepEqual(batch[3].definition,v2.definition);
+  assert.deepEqual(blocked.rows.filter(([k])=>k!=="bfit-personal-integration-fixture-v1"),before.rows);
+  const batchChecks=await p.evaluate(async({batch,revision,version})=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+   const t=m.createPersonalTransaction({inspect:()=>a.inspectFixture(indexedDB),mutate:x=>a.mutateFixture(indexedDB,x)});
+   const fresh=()=> "fixture-"+crypto.randomUUID(),newId=fresh();
+   const bad=batch.map((c,i)=>({...c,id:fresh(),expectedVersion:version+i,block:{...c.block,id:newId,start:"2027-01-11"},session:{...c.session,id:fresh(),date:m.dateOffset("2027-01-11",(c.block.week-1)*7+c.block.day-1),lines:c.session.lines.map(l=>({...l,id:fresh()}))}}));
+   // The first child is valid, the second collides on its date/order.
+   bad[1].session.order=bad[0].session.order;
+   return {replay:await t.submit({commands:batch,expectedRevision:revision-1}),partial:await t.submit({commands:batch.slice(0,-1),expectedRevision:revision}),collision:await t.submit({commands:bad,expectedRevision:revision}),single:await t.submit({command:batch[0],expectedRevision:revision})};
+  },{batch,revision:blocked.revision,version:allCommands.length});
+  assert.equal(batchChecks.replay.status,"replayed");
+  for(const key of ["partial","collision","single"])assert.equal(batchChecks[key].status,"held");
+  assert.deepEqual((await read()).snapshot,blocked);
+  await p.reload();await section().getByRole("heading",{name:"Fictional development · Foundation",exact:true}).waitFor();
+  assert.deepEqual((await read()).snapshot,blocked);
+  console.log("BFIT_PERSONAL_BLOCK_SCHEDULE_PASS named repeating two-week phase, two-a-day ordering, year boundary, pinned versions, review without write, atomic commit, exact replay, partial/collision rejection and reload");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.
   await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));

@@ -103,18 +103,61 @@ function compatible(state,c){
  }
  return true;
 }
+// Calendar arithmetic is date-only UTC, not elapsed local time (DST safe).
+export function dateOffset(start,days){
+ if(typeof start!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(start)||!Number.isInteger(days)||days<0||days>27)return null;
+ const d=new Date(start+"T00:00:00Z");
+ if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==start)return null;
+ d.setUTCDate(d.getUTCDate()+days);
+ const result=d.toISOString().slice(0,10);
+ return /^\d{4}-\d{2}-\d{2}$/.test(result)?result:null;
+}
+function validBlock(b,s){
+ return exact(b,["id","name","phase","start","weeks","week","day","slot"])&&typeof b.id==="string"&&/^fixture-[a-f0-9-]{36}$/.test(b.id)&&label(b.name)&&label(b.phase)&&
+ Number.isInteger(b.weeks)&&b.weeks>=1&&b.weeks<=4&&Number.isInteger(b.week)&&b.week>=1&&b.week<=b.weeks&&
+ Number.isInteger(b.day)&&b.day>=1&&b.day<=7&&Number.isInteger(b.slot)&&b.slot>=1&&b.slot<=8&&
+ dateOffset(b.start,(b.week-1)*7+b.day-1)===s.date;
+}
 function validCommand(c){
- return c&&Object.hasOwn(fields,c.type)&&(exact(c,["id","epoch","expectedVersion","type",...fields[c.type]])||c.type==="assign"&&exact(c,["id","epoch","expectedVersion","type","session","definition"])&&validDefinition(c.definition,c.session));
+ return c&&Object.hasOwn(fields,c.type)&&(exact(c,["id","epoch","expectedVersion","type",...fields[c.type]])||c.type==="assign"&&validDefinition(c.definition,c.session)&&(
+ exact(c,["id","epoch","expectedVersion","type","session","definition"])||
+ exact(c,["id","epoch","expectedVersion","type","session","definition","block"])&&validBlock(c.block,c.session)));
+}
+function validBatch(commands){
+ if(!Array.isArray(commands)||commands.length<1||commands.length>32||!commands.every(c=>validCommand(c)&&c.type==="assign"&&c.block))return false;
+ const first=commands[0],b=first.block;
+ if(new Set(commands.map(c=>c.id)).size!==commands.length||!commands.every((c,i)=>c.expectedVersion===first.expectedVersion+i&&["id","name","phase","start","weeks"].every(k=>c.block[k]===b[k])))return false;
+ const pattern=commands.filter(c=>c.block.week===1);
+ if(pattern.length<1||pattern.length>8||commands.length!==pattern.length*b.weeks)return false;
+ return pattern.every((c,i)=>c.block.slot===i+1&&(i===0||c.block.day>=pattern[i-1].block.day))&&commands.every((c,i)=>{
+  const p=pattern[i%pattern.length];
+  return c.block.week===Math.floor(i/pattern.length)+1&&c.block.slot===p.block.slot&&c.block.day===p.block.day&&c.session.plan===p.session.plan&&c.session.revision===p.session.revision&&equal(c.definition,p.definition)&&equal(c.session.lines.map(({id,...l})=>l),p.session.lines.map(({id,...l})=>l));
+ });
 }
 function replay(raw){
  const envelope=raw===null?{schema:1,commands:[]}:JSON.parse(raw);
  if(!exact(envelope,["schema","commands"])||envelope.schema!==1||!Array.isArray(envelope.commands)||envelope.commands.length>cap||raw!==null&&raw.length>byteCap)throw Error("Personal fixture needs review");
  let state=ledger.init(grant);
- for(const c of envelope.commands){
-  if(!validCommand(c)||!compatible(state,c))throw Error("Invalid fixture command");
-  const result=ledger.execute(state,grant,c);
-  if(result.status!=="fixture-applied")throw Error("Invalid fixture history");
-  state=result.state;
+ // A block is a complete contiguous group in the durable history. Refuse
+ // incomplete groups, reused block identities and any invalid child command.
+ const blocks=new Set();
+ for(let i=0;i<envelope.commands.length;){
+  const c=envelope.commands[i];
+  let group=[c];
+  if(c?.block){
+   const id=c.block.id;
+   let end=i+1;while(end<envelope.commands.length&&envelope.commands[end]?.block?.id===id)end++;
+   group=envelope.commands.slice(i,end);
+   if(blocks.has(id)||!validBatch(group))throw Error("Invalid fixture block");
+   blocks.add(id);
+  }
+  for(const command of group){
+   if(!validCommand(command)||!compatible(state,command))throw Error("Invalid fixture command");
+   const result=ledger.execute(state,grant,command);
+   if(result.status!=="fixture-applied")throw Error("Invalid fixture history");
+   state=result.state;
+  }
+  i+=group.length;
  }
  return {envelope,state};
 }
@@ -149,7 +192,7 @@ export function createPersonalTransaction({inspect,mutate}){
  }
  return Object.freeze({
   async read(){
-   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,safety:clone(q.safety),report:clone(q.report),sessions:clone(q.state.sessions),definitions:clone(q.state.receipts.filter(r=>r.command.type==="assign"&&r.command.definition).map(r=>({sessionId:r.command.session.id,definition:r.command.definition}))),trainingAuthorized:false};}
+   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,safety:clone(q.safety),report:clone(q.report),sessions:clone(q.state.sessions),definitions:clone(q.state.receipts.filter(r=>r.command.type==="assign"&&r.command.definition).map(r=>({sessionId:r.command.session.id,definition:r.command.definition,...(r.command.block?{block:r.command.block}:{})}))),trainingAuthorized:false};}
    catch{return held("authority unavailable");}
   },
   async reportConcern({id,answer}={}){
@@ -187,32 +230,41 @@ export function createPersonalTransaction({inspect,mutate}){
     return {status:"saved",revision:q.revision,safety:clone(q.safety),trainingAuthorized:false};
    }catch{return held("Return not confirmed");}
   },
-  async submit({command,expectedRevision}={}){
+  async submit({command,commands,expectedRevision}={}){
    try{
-    if(!validCommand(command)||!Number.isSafeInteger(expectedRevision)||expectedRevision<0)return held("invalid action");
-    const current=project(await inspect()),existing=current.state.receipts.find(r=>r.id===command.id);
-    if(existing)return equal(existing.command,command)?{status:"replayed",revision:current.revision,ledgerVersion:existing.version,trainingAuthorized:false}:held("command identity conflict");
+    const batch=commands!==undefined;
+    if(batch?command!==undefined||!validBatch(commands):!validCommand(command)||!!command.block)return held("invalid action");
+    if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0)return held("invalid revision");
+    const group=clone(batch?commands:[command]);
+    const current=project(await inspect()),existing=group.map(c=>current.state.receipts.find(r=>r.id===c.id));
+    if(existing.some(Boolean))return existing.every((r,i)=>r&&equal(r.command,group[i]))&&(!batch||current.state.receipts.filter(r=>r.command.block?.id===group[0].block.id).length===group.length)?{status:"replayed",revision:current.revision,ledgerVersion:existing.at(-1).version,trainingAuthorized:false}:held("command identity conflict");
+    if(batch&&current.state.receipts.some(r=>r.command.block?.id===group[0].block.id))return held("block identity conflict");
     if(current.revision!==expectedRevision)return held("shared revision changed");
     if(!current.safety.ok||current.safety.blocked)return held("safety review required");
     const result=await mutate({expectedRevision,decide:storage=>{
      const q=safety(storage).inspect(safetySource);
      if(!q.ok||q.blocked)return {ok:false,error:"Safety review required"};
      const raw=storage.getItem(ROW),{envelope,state}=replay(raw);
-     if(envelope.commands.length>=cap)return {ok:false,error:"Fixture capacity"};
-     if(!compatible(state,command))return {ok:false,error:"Template or measurement needs review"};
-     const next=ledger.execute(state,grant,command);
-     if(next.status!=="fixture-applied")return {ok:false,error:"Ledger action held"};
-     const serialized=JSON.stringify({schema:1,commands:[...envelope.commands,clone(command)]});
+     if(envelope.commands.length+group.length>cap)return {ok:false,error:"Fixture capacity"};
+     if(batch&&state.receipts.some(r=>r.command.block?.id===group[0].block.id))return {ok:false,error:"Block identity conflict"};
+     let candidate=state,receiptVersion;
+     for(const c of group){
+      if(!compatible(candidate,c))return {ok:false,error:"Template or measurement needs review"};
+      const next=ledger.execute(candidate,grant,c);
+      if(next.status!=="fixture-applied")return {ok:false,error:"Ledger action held"};
+      candidate=next.state;receiptVersion=next.receiptVersion;
+     }
+     const serialized=JSON.stringify({schema:1,commands:[...envelope.commands,...group]});
      if(serialized.length>byteCap)return {ok:false,error:"Fixture capacity"};
      // Same existing transaction and snapshot as native/nutrition. No second
      // writer, new DB, migration, or writes to any existing record.
      storage.setItem(ROW,serialized);
-     return {ok:true,ledgerVersion:next.receiptVersion};
+     return {ok:true,ledgerVersion:receiptVersion};
     }});
     if(!result.ok||result.quarantined)return held("shared transaction held");
-    const confirmed=project(await inspect()),receipt=confirmed.state.receipts.find(r=>r.id===command.id);
-    if(!receipt||!equal(receipt.command,command)||receipt.version!==result.ledgerVersion||confirmed.revision<result.revision)return held("readback needs review");
-    return {status:"saved",revision:confirmed.revision,ledgerVersion:receipt.version,trainingAuthorized:false};
+    const confirmed=project(await inspect()),receipts=group.map(c=>confirmed.state.receipts.find(r=>r.id===c.id));
+    if(!receipts.every((r,i)=>r&&equal(r.command,group[i]))||receipts.at(-1).version!==result.ledgerVersion||confirmed.revision<result.revision)return held("readback needs review");
+    return {status:"saved",revision:confirmed.revision,ledgerVersion:receipts.at(-1).version,trainingAuthorized:false};
    }catch{return held("unconfirmed action; review before retry");}
   }
  });
