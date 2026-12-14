@@ -8,6 +8,7 @@ on:
       - guides/conditioning/index.html
       - guides/mobility/index.html
       - scripts/bfit-hub-reference-journey-browser.mjs
+      - scripts/beginner-entry-flows.mjs
       - .github/workflows/bfit-hub-reference-journey.yml
 concurrency:
   group: hub-reference-${{ github.ref }}
