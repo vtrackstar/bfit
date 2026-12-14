@@ -403,8 +403,20 @@ function extraRound(first='push-ups'){return data.t==='20' ? '<p><b>20-minute op
 // Presentation-only state. Existing note, completion and timer remain authoritative.
 let focusedSession=null,focusedWeek=null,focusedStep=0,focusedAll=false,focusedList=null,focusedControls=null;
 const focusMain=el('bfit-journey-main');
+let focusPreparation=[];
+function restorePreparation(){for(const {marker,node} of focusPreparation){if(marker.parentNode)marker.replaceWith(node);}focusPreparation=[];for(const e of el('cards').querySelectorAll('[data-focus-preparation]'))e.remove();}
+function compactPreparation(body,list){
+ const i=focusedSession,mode=i===1?entry(1).mode:null;
+ const text=i===0?'Practice 3 easy reps each. Complete 2 rounds; rest as needed and about 1 minute between rounds. Both sides count as one set.':i===2?'Warm up 5 min. Try 8 light practice reps at each station. Work: 2 × 8–10; rest 90–120 sec.':mode==='HIIT'?'Warm up '+(data.t==='20'?'8':'3')+' min before starting. Move 40 sec, rest 20 sec; 9 min total. Cool down 2 min.':mode==='Strength'?'Complete 2 rounds. Rest as needed and about 1 minute between rounds. Both sides count as one set.':'Follow the activity steps at a comfortable pace; stop for pain or uncertainty.';
+ const prep=document.createElement('p');prep.className='bfit-focus-dose';prep.dataset.focusPreparation='';prep.textContent=text;
+ const original=document.createElement('details');original.dataset.focusPreparation='';const summary=document.createElement('summary');summary.textContent='Full workout instructions';original.append(summary);
+ const nodes=[...body.querySelectorAll(':scope > p, :scope > .choice > p')].filter(p=>Boolean(p.compareDocumentPosition(list)&Node.DOCUMENT_POSITION_FOLLOWING));
+ for(const node of nodes){const marker=document.createComment('original workout instruction');node.before(marker);focusPreparation.push({marker,node});original.append(node);}
+ const timer=body.querySelector('[aria-label="Circuit timer"]');(timer||list).before(prep);if(nodes.length)list.after(original);
+}
 function leaveFocusedSession(move=false){
  if(focusedSession===1&&startedAt!==null){elapsedMs+=Date.now()-startedAt;stopClock();paintClock();}
+ restorePreparation();
  focusedSession=null;focusedWeek=null;focusedList=null;focusedControls=null;focusedAll=false;focusedStep=0;
  delete focusMain.dataset.focusView;delete focusMain.dataset.focusSafety;
  for(const card of el('cards').children){delete card.dataset.focusCurrent;for(const list of card.querySelectorAll('[data-focus-list]'))delete list.dataset.focusList;}
@@ -444,12 +456,13 @@ function refreshFocusedSession(){
  focusMain.dataset.focusView='exercise';el('focus-context').textContent='Week '+data.w+' of 4 · '+names()[focusedSession].split(' · ')[0];
  for(const other of el('cards').children){if(other===card)other.dataset.focusCurrent='';else delete other.dataset.focusCurrent;}
  setCardOpen(card,true);
+ restorePreparation();
  const body=card.querySelector('.body'),list=body.querySelector('#stations')||body.querySelector('.choice > ol')||body.querySelector(':scope > ol');
  const old=body.querySelector('.bfit-focus-steps');if(old)old.remove();
  if(!list){focusedList=null;focusedControls=null;return;}
  focusedList=list;focusedControls=document.createElement('div');focusedControls.className='bfit-focus-steps';focusedControls.dataset.focusOnly='flex';
- focusedControls.innerHTML='<p class="bfit-focus-meta" data-step-label></p><button type="button" class="bfit-journey-secondary" data-step-prev>Previous movement</button><button type="button" class="bfit-journey-secondary" data-step-next>Next movement</button><button type="button" class="bfit-journey-secondary" data-step-all>Show all movements</button>';
- list.before(focusedControls);
+ focusedControls.innerHTML='<p class="bfit-focus-meta" data-step-label></p><button type="button" class="bfit-journey-secondary" data-step-prev>Previous movement</button><button type="button" class="bfit-journey-primary" data-step-next>Next movement</button><button type="button" class="bfit-journey-secondary" data-step-all>Show all movements</button>';
+ compactPreparation(body,list);list.after(focusedControls);
  focusedControls.querySelector('[data-step-prev]').onclick=()=>{focusedStep--;applyFocusedList();};
  focusedControls.querySelector('[data-step-next]').onclick=()=>{focusedStep++;applyFocusedList();};
  focusedControls.querySelector('[data-step-all]').onclick=()=>{focusedAll=!focusedAll;applyFocusedList();};
