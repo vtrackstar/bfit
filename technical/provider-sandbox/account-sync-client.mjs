@@ -1,4 +1,6 @@
-// BFit account transport candidate. Auth tokens remain in memory only.
+// DORMANT MIGRATION CANDIDATE — not the selected customer identity path.
+// Do not mount this client in the app or combine it with the server-owned
+// customer cookie/session runtime. Auth tokens remain in memory only.
 // Only a short-lived PKCE verifier/state is stored for the email-link callback.
 // No local IndexedDB reads/writes occur here; callers must use the app's
 // approved native authority and obtain separate, explicit transfer consent.
