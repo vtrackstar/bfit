@@ -1,4 +1,4 @@
-// Qualify separate station and group principals, group-only attendance, and exact journal retries.
+// Qualify least-privilege group-only live scope, attendance, and existing station isolation.
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync,mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
