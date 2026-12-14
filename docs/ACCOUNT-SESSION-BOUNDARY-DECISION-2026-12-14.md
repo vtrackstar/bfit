@@ -56,3 +56,9 @@ This decision is a design guard, not a release approval. Keep PR #154 draft; do 
 ## Release checklist
 
 The ordered release gates are maintained in [BFit Launch Readiness and Release Gates](BFIT-LAUNCH-READINESS-AND-RELEASE-GATES-2026-12-14.md). This decision controls identity architecture; the launch checklist controls the broader release sequence. Both must be satisfied before production admission.
+
+## Additional live-state readback — 2026-12-14
+
+Read-only Supabase inspection confirms the dormant customer-runtime release gate is closed: `enabled=false`, `owner_pilot_enabled=false`, `restricted_trial_enabled=false`. Its hosted credential, PKCE-flow and confirmation tables each contain zero rows. The separate snapshot table also contains zero rows. The customer runtime's database schema exists, but there are no active customer sessions or enabled owner/restricted pilot.
+
+This means the cookie runtime is not a live identity service today. The bearer snapshot endpoint is deployed and the Edge Function is active, but its browser entry/callback and local-record adapter are not connected and no authenticated roundtrip has been performed. Neither architecture is production-qualified. Do not infer that an installed schema means the service is enabled or that the deployed snapshot endpoint proves a working account UI.
