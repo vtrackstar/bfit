@@ -214,7 +214,7 @@ export function attachWeekendWorkout(doc=document){
  if(!host||!start||!week||host.previousElementSibling?.matches('[data-bfit-weekend-focus]'))return null;
  const panel=doc.createElement('section');panel.dataset.bfitWeekendFocus='true';panel.className='bfit-focused-panel';panel.setAttribute('aria-label','Focused workout');host.before(panel);
  const heading=elem(panel,'h2','Workout overview'),status=elem(panel,'p','Choose your session.'),actions=elem(panel,'div','');actions.className='bfit-focused-actions';
- let active=null,scope=week.value,disposed=false;
+ let active=null,scope=week.value,disposed=false,requested=null;
  const cards=()=>[...host.children].filter(n=>n.matches('section[id^=card]')&&n.querySelector('h2 button')&&n.querySelector('.panel'));
  function paint(){
   const list=cards(),chosen=list.find(n=>n.id===active),blocked=start.disabled||week.value!==scope||!chosen||chosen.querySelector('.body')?.hidden;
@@ -224,19 +224,20 @@ export function attachWeekendWorkout(doc=document){
   if(active)button(actions,'Show workout overview',()=>{active=null;paint();});
   else {const go=button(actions,'Open next workout',()=>start.click());go.className='primary';go.disabled=start.disabled;}
  }
+ function beforeClick(e){if(e.target.closest('#start'))requested=cards().find(n=>'Open '+n.querySelector('h2 button').textContent===start.textContent)?.id??null;}
  function afterClick(e){
   if(disposed||start.disabled)return;
   const wasStart=e.target.closest('#start'),card=e.target.closest('#cards > section');
   if(!wasStart&&!card?.querySelector('h2 button')?.contains(e.target))return;
   const opened=cards().filter(n=>n.querySelector('h2 button').getAttribute('aria-expanded')==='true'&&!n.querySelector('.body')?.hidden);
   // Only use native open state; do not programmatically close other cards or affect safety accounting.
-  const selected=card&&opened.includes(card)?card:wasStart?opened.at(-1):null;
+  const selected=card&&opened.includes(card)?card:wasStart?opened.find(n=>n.id===requested):null;requested=null;
   active=selected?.id??null;scope=week.value;paint();if(active)panel.scrollIntoView({block:'start'});
  }
- doc.addEventListener('click',afterClick);
+ doc.addEventListener('click',beforeClick,true);doc.addEventListener('click',afterClick);
  let last=cards();const obs=new MutationObserver(()=>{const next=cards();if(start.disabled||week.value!==scope||next.length!==last.length||next.some((n,i)=>n!==last[i])){active=null;scope=week.value;last=next;paint();}});
  obs.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','disabled']});obs.observe(start,{attributes:true,attributeFilter:['disabled']});
- paint();return {dispose(){disposed=true;obs.disconnect();doc.removeEventListener('click',afterClick);for(const n of cards())n.classList.remove(marked);panel.remove();}};
+ paint();return {dispose(){disposed=true;obs.disconnect();doc.removeEventListener('click',beforeClick,true);doc.removeEventListener('click',afterClick);for(const n of cards())n.classList.remove(marked);panel.remove();}};
 }
 // Keep Moving is an existing weekly plan and weekly check-in, not a set recorder.
 // An explicit day selection gives a compact read-only activity view; preserve the full plan for downloads.

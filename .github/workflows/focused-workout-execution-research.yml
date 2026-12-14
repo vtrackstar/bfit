@@ -64,3 +64,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install playwright install --with-deps chromium
       - run: node technical/focused-workout-research/check-exact-artifact-focused.mjs "$RUNNER_TEMP/reference/project"
+      - name: Build separate packaged focus candidate from verified parent
+        run: |
+          python3 technical/focused-workout-research/build-focused-package.py "$RUNNER_TEMP/reference/project" "$RUNNER_TEMP/focused/project"
+          node technical/focused-workout-research/check-packaged-focused.mjs "$RUNNER_TEMP/focused/project"
