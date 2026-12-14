@@ -31,7 +31,7 @@ The next implementation must attach both seams to the exact released app source:
 
 ## Unified-chat continuation — 2026-12-14
 
-The owner designated this integration branch as the single continuation point. PR #151's latest connected-workout/visual source at `09b3aae4dc467285f291f51612c3b55bd983987e` has now been selectively ported: Client/Athlete outbox and browser qualification, connected authority fixture, Coach/Team gateway and its latest qualification, Team/Coach practice/store surfaces, both role visual workflows, and the complete visual handoff. The focused source files and research HTML/CSS were ported without importing the 270-file research parent history.
+The owner designated this integration branch as the single continuation point. PR #151's latest connected-workout/visual source at `09b3aae4dc467285f291f51612c3b55bd983987e` has now been selectively ported (24 changed files): Client/Athlete outbox and browser qualification, connected authority fixture, Coach/Team gateway and its latest qualification, Team/Coach practice/store surfaces, both role visual workflows, and the complete visual handoff. The focused source files and research HTML/CSS were ported without importing the 270-file research parent history.
 
 ### Current exact-head CI evidence
 
