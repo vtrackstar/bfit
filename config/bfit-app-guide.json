@@ -3,14 +3,19 @@
   "release": {
     "status": "available",
     "url": "https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html",
-    "approvedRevision": "0f62c434fa14db2f8c774a48cedc05348bd8702a",
-    "ownerApproval": "Owner explicitly authorized upgrading the live app on December 11, 2026; public account registration and synchronization remain disabled.",
-    "hostVerification": "{\"providerVersion\":\"ed157dc0-5331-4b1c-8c82-020d650180c5\",\"seal\":\"c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619\",\"public\":\"https://github.com/vtrackstar/bfit/actions/runs/48920286068 — 174/174 exact live files, no mismatches; disabled account endpoints.\"}",
+    "approvedRevision": "422b448d59888e4f7f4db5693aa8d58ac008ecce",
+    "ownerApproval": "Owner authorized guest-only Personal publication after guest safety and integrity checks on December 13 ET. No connected or paid roles.",
+    "hostVerification": "{\"providerVersion\":\"d4ffb789-2e6a-4f14-9424-68bcdce9e32c\",\"seal\":\"dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054\",\"public\":\"https://github.com/vtrackstar/bfit/actions/runs/49210251042 — 177 files, disabled account endpoints.\"}",
     "installVerification": null,
     "sourceFingerprint": "cd001df0ffcf1e8c9900f4925ecba2a662be3b235a9055f4d9d0e472f880baa2",
-    "privacyVerification": "https://github.com/vtrackstar/bfit/actions/runs/48920863547 — no account API calls in observed hosted browser sessions; local storage and unencrypted archive verified.",
+    "privacyVerification": "https://github.com/vtrackstar/bfit/actions/runs/49210251042 — Local-only saves and export, disabled account routes. Exports are unencrypted.",
     "supportVerification": "Beta activation workflow requires reachable public Hub #connect and Instagram link; existing direct owner feedback route, no external message sent, no public posting of personal records.",
     "notes": [
+      {
+        "title": "December 13, 2026 · Personal workouts",
+        "description": "Select Enter Personal to explore nine free programs. Open a workout directly where available, log meals and habits, and review progress. Keep using the browser or home-screen icon where you saved your records. In More, check for a training download update before going offline. Accounts and cloud sync remain off.",
+        "evidence": "https://github.com/vtrackstar/bfit/actions/runs/49210251042"
+      },
       {
         "title": "December 11, 2026 · Training and nutrition update",
         "description": "Log meals and habits, save workouts offline, and download a copy of your local records. Updated guides and exercise illustrations are included. Accounts and cloud sync are not available yet.",
@@ -19,9 +24,9 @@
     ],
     "installScreenshots": [],
     "accessMode": "browser-offline-beta",
-    "browserVerification": "https://github.com/vtrackstar/bfit/actions/runs/48920863547 — Chromium, Firefox and WebKit actual hosted local save, offline workout, food, archive and reconnect passed."
+    "browserVerification": "https://github.com/vtrackstar/bfit/actions/runs/49210251042 — Guest upgrade, offline workouts and nutrition, export and rollback in Chromium, Firefox and WebKit."
   },
-  "reviewedCandidate": "0f62c434fa14db2f8c774a48cedc05348bd8702a",
+  "reviewedCandidate": "422b448d59888e4f7f4db5693aa8d58ac008ecce",
   "features": [
     {
       "id": "today",
@@ -30,20 +35,20 @@
       "available": "See what you can work on today and pick up where you left off.",
       "status": "available",
       "access": "free",
-      "help": "Start here when you return to training.",
+      "help": "In Personal, choose View today.",
       "verify": "Today screen and saved progress",
-      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — fresh-start setup, admitted shell and return navigation; beta entry workflow also checks Today."
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — fresh-start setup, admitted shell and return navigation; beta entry workflow also checks Today. Personal guest release verification: https://github.com/vtrackstar/bfit/actions/runs/49210251042"
     },
     {
       "id": "train",
       "title": "Train",
       "planned": "Follow a workout or work toward your first push-up, pull-up, pistol squat or 5K.",
-      "available": "Follow an available workout or work toward your first push-up, pull-up, pistol squat or 5K.",
+      "available": "Choose from nine free programs and open a workout directly where available.",
       "status": "available",
       "access": "free",
-      "help": "Pick one goal and read the instructions first.",
+      "help": "Choose Enter Personal, then Explore free programs or Explore training. Read the safety instructions before you start.",
       "verify": "Routine and milestone selection, safety and workout save",
-      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — all nine training families exercised on actual HTTPS."
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — all nine training families exercised on actual HTTPS. Personal guest release verification: https://github.com/vtrackstar/bfit/actions/runs/49210251042"
     },
     {
       "id": "progress",
@@ -54,7 +59,7 @@
       "access": "free",
       "help": "Open Progress to review what you’ve saved.",
       "verify": "Confirmed records, partial versus completed, reload",
-      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — native Push-Up and Pull-Up session summaries and reload persistence."
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48184316732 — native Push-Up and Pull-Up session summaries and reload persistence. Personal guest release verification: https://github.com/vtrackstar/bfit/actions/runs/49210251042"
     },
     {
       "id": "learn",
@@ -65,7 +70,7 @@
       "access": "free",
       "help": "Open Learn when you want to look something up.",
       "verify": "Reading and exercise references without starting workouts",
-      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48918126401 — content and educational download reconciliation."
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48918126401 — content and educational download reconciliation. Personal guest release verification: https://github.com/vtrackstar/bfit/actions/runs/49210251042"
     },
     {
       "id": "offline",
@@ -74,9 +79,9 @@
       "available": "Download workouts and selected guides while connected. Open them before you go offline.",
       "status": "available",
       "access": "free",
-      "help": "Open More to manage downloads.",
+      "help": "In More, manage training downloads while online. Check for an update and wait for verification before going offline.",
       "verify": "Download, offline opening and update on supported devices",
-      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48920863547 — training download and offline use; https://github.com/vtrackstar/bfit/actions/runs/48918126401 — educational download coexistence."
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48920863547 — training download and offline use; https://github.com/vtrackstar/bfit/actions/runs/48918126401 — educational download coexistence. Personal guest release verification: https://github.com/vtrackstar/bfit/actions/runs/49210251042"
     },
     {
       "id": "records",
@@ -87,7 +92,7 @@
       "access": "free",
       "help": "Open More to download a private copy. It cannot restore records.",
       "verify": "Local saving, download, privacy and recovery boundaries",
-      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48920863547 — combined archive and reload."
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48920863547 — combined archive and reload. Personal guest release verification: https://github.com/vtrackstar/bfit/actions/runs/49210251042"
     },
     {
       "id": "nutrition",
@@ -98,7 +103,7 @@
       "access": "free",
       "help": "Open nutrition from the app. Your records stay on this device.",
       "verify": "Live diary and local persistence; habit and food library in combined candidate",
-      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48920863547; https://github.com/vtrackstar/bfit/actions/runs/48918126401"
+      "evidence": "https://github.com/vtrackstar/bfit/actions/runs/48920863547; https://github.com/vtrackstar/bfit/actions/runs/48918126401 Personal guest release verification: https://github.com/vtrackstar/bfit/actions/runs/49210251042"
     }
   ]
 }

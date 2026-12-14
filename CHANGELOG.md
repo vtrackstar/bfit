@@ -1,5 +1,10 @@
 # BFit Training Hub — Change Log
 
+## 2026-12-13 — Personal guest update
+
+- Select Enter Personal to explore nine free programs. Open a workout directly where available, log meals and habits, and review progress. Keep using the browser or home-screen icon where you saved your records. In More, check for a training download update before going offline. Accounts and cloud sync remain off.
+- [Guest upgrade, rollback and release checks](https://github.com/vtrackstar/bfit/actions/runs/49210251042). Local records remain in the original browser. Client, Athlete, Coach and Team are unavailable.
+
 ## 2026-12-11 — Free BFit App beta upgrade
 
 - Live: updated training and reading content, nutrition diary and habits, offline downloads, and combined local-record archives. Accounts, cloud sync and restore remain unavailable.
