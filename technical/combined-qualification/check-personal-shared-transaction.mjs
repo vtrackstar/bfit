@@ -165,6 +165,10 @@ try{
   await section().getByLabel("Workout name",{exact:true}).fill("Fictional strength");
   await section().getByLabel("Exercise",{exact:true}).fill("Sample squat");
   await section().getByLabel("Sets / tracking slots",{exact:true}).fill("2");
+  await section().getByText("Optional targets",{exact:true}).click();
+  await section().getByLabel("Different targets for each set",{exact:true}).check();
+  await section().getByRole("group",{name:"Set 1 targets",exact:true}).getByLabel("Target Repetitions",{exact:true}).fill("0");
+  await section().getByRole("group",{name:"Set 2 targets",exact:true}).getByLabel("Target Repetitions",{exact:true}).fill("8");
   assert.deepEqual((await read()).snapshot,before,"draft does not write");
   await section().getByRole("button",{name:"Save custom workout",exact:true}).click();
   await section().getByRole("button",{name:"Start custom session",exact:true}).waitFor();
@@ -172,6 +176,8 @@ try{
   await section().getByRole("button",{name:"Start custom session",exact:true}).click();
   await section().getByRole("heading",{name:"Sample squat · Set 1 of 2",exact:true}).waitFor();
   const initial=(await read()).snapshot;assert.equal(initial.revision,scheduled.revision+1);
+  await section().getByText("Target: 0 repetitions",{exact:true}).waitFor();
+  assert.equal(await section().getByLabel("Repetitions",{exact:true}).inputValue(),"");
   await section().getByRole("button",{name:"Save set",exact:true}).click();
   assert.deepEqual((await read()).snapshot,initial,"blank is not measured zero");
   await section().getByLabel("Repetitions",{exact:true}).fill("0");
@@ -180,6 +186,8 @@ try{
   await p.reload();
   await section().getByRole("button",{name:"Open Fictional strength session 1",exact:true}).click();
   await section().getByRole("heading",{name:"Sample squat · Set 2 of 2",exact:true}).waitFor();
+  await section().getByText("Target: 8 repetitions",{exact:true}).waitFor();
+  assert.equal(await section().getByLabel("Repetitions",{exact:true}).inputValue(),"");
   await section().getByLabel("Repetitions",{exact:true}).fill("8");
   await section().getByRole("button",{name:"Save set",exact:true}).click();
   await section().getByRole("button",{name:"Finish custom session",exact:true}).click();
@@ -201,6 +209,18 @@ try{
   assert.equal(assignments.length,2);assert.equal(assignments[0].session.plan,assignments[1].session.plan);assert.notEqual(assignments[0].session.id,assignments[1].session.id);
   assert.equal(assignments[0].session.lines[0].protocol,assignments[1].session.lines[0].protocol);
   assert.deepEqual(assignments[0].definition,assignments[1].definition);
+  assert.deepEqual(assignments[0].definition.movements[0].setTargets,[{reps:0},{reps:8}]);
+  for(const setTargets of [[{reps:0}],[null,null],[{reps:0},{reps:2.5}],[{load:10},null],[{reps:0},{reps:9}]]){
+   const result=await p.evaluate(async({c,revision,version,setTargets})=>{
+    const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+    const fresh=()=> "fixture-"+crypto.randomUUID();
+    const definition=structuredClone(c.definition);definition.movements[0].setTargets=setTargets;
+    const session={...c.session,id:fresh(),order:3,lines:c.session.lines.map(l=>({...l,id:fresh()}))};
+    return m.createPersonalTransaction({inspect:()=>a.inspectFixture(indexedDB),mutate:x=>a.mutateFixture(indexedDB,x)}).submit({expectedRevision:revision,command:{id:fresh(),epoch:1,expectedVersion:version,type:"assign",session,definition}});
+   },{c:assignments[0],revision:final.revision,version:custom.commands.length,setTargets});
+   assert.equal(result.status,"held");assert.deepEqual((await read()).snapshot,final);
+  }
+  console.log("BFIT_PERSONAL_VARIABLE_TARGETS_PASS distinct per-set targets, explicit zero, blank actuals, reload, repeat and immutable revision denials");
   console.log("BFIT_PERSONAL_TODAY_UI_PASS actual Today, named reusable workout, direct start, zero, next slot, reload, explicit finish, same-day repeat, read-only Progress, 320px");
   // Mixed actuals: the same UI and same ledger, not a second workout runner.
   await p.goto(base+"app/index.html#today");

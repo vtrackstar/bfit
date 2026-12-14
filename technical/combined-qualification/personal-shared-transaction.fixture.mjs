@@ -39,6 +39,14 @@ function validTargets(targets,type){
   return !!m&&Number.isFinite(n)&&n>=0&&n<=m.max&&(m.step==="1"?Number.isSafeInteger(n):Math.abs(n*1000-Math.round(n*1000))<1e-6);
  });
 }
+// Variable prescriptions have exactly one entry per planned tracking slot.
+// null represents an unspecified slot; zero is a real prescribed value.
+function validSetTargets(list,type,bouts){
+ return Array.isArray(list)&&Number.isInteger(bouts)&&bouts>=1&&bouts<=20&&list.length===bouts&&list.some(v=>v!==null)&&list.every(v=>v===null||validTargets(v,type));
+}
+export function targetsForSet(m,bout){
+ return m.setTargets?m.setTargets[bout-1]??{}:m.targets??{};
+}
 function validDefinition(d,s){
  if(!label(d?.name)||!Array.isArray(s?.lines)||s.lines.length<1||s.lines.length>20)return false;
  const legacy=exact(d,["name","movement","metric"]);
@@ -46,7 +54,7 @@ function validDefinition(d,s){
  const list=movements(d);
  return list.length===s.lines.length&&list.every((m,i)=>{
   const l=s.lines[i],t=metricTypes[m?.metric];
-  return (exact(m,["movement","metric","basis"])||exact(m,["movement","metric","basis","targets"])&&validTargets(m.targets,t))&&label(m.movement)&&Object.hasOwn(metricTypes,m.metric)&&bases.includes(m.basis)&&
+  return (exact(m,["movement","metric","basis"])||exact(m,["movement","metric","basis","targets"])&&validTargets(m.targets,t)||exact(m,["movement","metric","basis","setTargets"])&&validSetTargets(m.setTargets,t,l.bouts))&&label(m.movement)&&Object.hasOwn(metricTypes,m.metric)&&bases.includes(m.basis)&&
    (m.basis==="total"||["strength","isometric"].includes(t.kind))&&l.order===i+1&&l.kind===t.kind&&l.basis===m.basis&&Number.isInteger(l.bouts)&&l.bouts>=1&&l.bouts<=20;
  })&&s.lines.reduce((n,l)=>n+l.bouts,0)<=60&&new Set(s.lines.map(l=>l.protocol)).size===s.lines.length;
 }
