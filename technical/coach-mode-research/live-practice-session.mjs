@@ -51,7 +51,7 @@ function livePracticeSession(input,context,deps){
  }
  const visible=new Set(scoped?context.stationStreams:groupScoped?[]:streams.keys());
  if([...visible].some(k=>!streams.has(k)))return hold();
- const visibleAthletes=new Set(groupScoped?context.groupAthletes:[...visible].flatMap(k=>[...streams.get(k).members]));
+ const visibleAthletes=new Set(groupScoped?context.groupAthletes.filter(a=>allowed(a,"attendance")):[...visible].flatMap(k=>[...streams.get(k).members]));
  if(scoped&&[...visibleAthletes].some(a=>!allowed(a,"practice-review")))return hold();
  const attendance=new Map(),requestIds=new Map(),globalEvents=new Set(),history=[],streamRevisions=new Map();
  const canRecord=r=>r.stream==="attendance"?!scoped&&r.events.every(e=>(!groupScoped||visibleAthletes.has(e.athlete))&&allowed(e.athlete,"attendance")):!groupScoped&&visible.has(r.stream)&&[...streams.get(r.stream).members].every(a=>allowed(a,"practice-record"));
