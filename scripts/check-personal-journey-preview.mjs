@@ -25,6 +25,16 @@ async function inspect(path,width,variant){
  try{
   await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')||r.request().url().startsWith('data:')?r.continue():r.abort());
   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
+  // Mobile navigation must be tested after explicit local device admission.
+  // The five transactional guides intentionally make their content inert
+  // until admission; never force a click or remove that protection.
+  const mobile=width<=390;
+  if(mobile){
+   await page.goto(origin+prefix+'app/index.html#today');
+   await page.getByRole('checkbox',{name:/starting fresh/i}).check();
+   await page.getByRole('button',{name:'Start saving workouts on this device',exact:true}).click();
+   await page.getByRole('heading',{name:'Choose what to work on',exact:true}).waitFor();
+  }
   await page.goto(origin+prefix+path,{waitUntil:'load'});
   const a=page.getByRole('link',{name:'Back to BFit app',exact:true});
   await a.waitFor({state:'visible'});
@@ -35,10 +45,12 @@ async function inspect(path,width,variant){
    if(width===390){await page.screenshot({path:out+'/'+path.replaceAll('/','-')+'.png'});}
    // Activate the actual link: ensure navigation stays on the original app route,
    // without a real user, registration or network submission.
-   if(width===390){
+   if(mobile){
     const destination=new URL(info.href,page.url());assert.equal(destination.origin,origin);
     await a.click();await page.waitForURL(u=>u.pathname===destination.pathname&&u.hash===destination.hash);
     assert.equal(new URL(page.url()).pathname,destination.pathname);
+    assert.deepEqual(errors,[]);
+    info.returnNavigation='explicit-device-admission-then-real-click';
    }
   }
   return info;
