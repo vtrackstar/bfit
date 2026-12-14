@@ -31,11 +31,22 @@ const bases=["total","left","right"];
 export function movements(d){return d?.movements??[{movement:d.movement,metric:d.metric,basis:"total"}];}
 // Optional prescriptions are display-unit values, never observation records.
 // An omitted target is different from an explicitly prescribed zero.
-function validTargets(targets,type){
+// Intensity is prescription metadata, not a measured effort or a weight.
+// Reference load is a user-supplied fixed value in the exercise display unit.
+export function intensityFields(type){
+ const load=type.kind==="strength"&&type.metrics.find(m=>m.key==="load");
+ return [metric("effortPct","%","Planned effort (%)",100,"1"),...(load?[
+  metric("loadPct","%","Reference load percentage (%)",100,"1"),
+  metric("referenceLoad",load.unit,"Reference load ("+load.unit+")",load.max,load.step)
+ ]:[])];
+}
+export function validTargets(targets,type){
  if(!targets||typeof targets!=="object"||Array.isArray(targets)||!type)return false;
- const keys=Object.keys(targets);
- return keys.length>0&&keys.length<=type.metrics.length&&keys.every(k=>{
-  const m=type.metrics.find(v=>v.key===k),n=targets[k];
+ const specs=[...type.metrics,...intensityFields(type)],keys=Object.keys(targets);
+ const pct=Object.hasOwn(targets,"loadPct"),reference=Object.hasOwn(targets,"referenceLoad");
+ if(pct!==reference||pct&&(Object.hasOwn(targets,"load")||!(targets.referenceLoad>0)))return false;
+ return keys.length>0&&keys.length<=specs.length&&keys.every(k=>{
+  const m=specs.find(v=>v.key===k),n=targets[k];
   return !!m&&Number.isFinite(n)&&n>=0&&n<=m.max&&(m.step==="1"?Number.isSafeInteger(n):Math.abs(n*1000-Math.round(n*1000))<1e-6);
  });
 }

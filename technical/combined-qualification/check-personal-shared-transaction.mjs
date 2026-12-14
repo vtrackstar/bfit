@@ -238,9 +238,16 @@ try{
   await left.getByLabel("Target Repetitions",{exact:true}).fill("8");
   await left.getByLabel("Target Load (lb)",{exact:true}).fill("105");
   await fillMovement(2,"Split squat","loaded-kg","right");
+  const right=exercise(2);
+  await right.getByText("Optional targets",{exact:true}).click();
+  await right.getByText("Intensity targets",{exact:true}).click();
+  await right.getByLabel("Target Reference load percentage (%)",{exact:true}).fill("75");
+  await right.getByLabel("Target Reference load (kg)",{exact:true}).fill("80");
   await fillMovement(3,"Isometric hold","hold");
   await exercise(3).getByText("Optional targets",{exact:true}).click();
   await exercise(3).getByLabel("Target Hold (seconds)",{exact:true}).fill("30");
+  await exercise(3).getByText("Intensity targets",{exact:true}).click();
+  await exercise(3).getByLabel("Target Planned effort (%)",{exact:true}).fill("70");
   await fillMovement(4,"Jump distance","distance");
   await fillMovement(5,"Flat 10m","sprint-flat");
   await fillMovement(6,"Hill 10m","sprint-hill");
@@ -266,8 +273,12 @@ try{
   await save();assert.deepEqual((await read()).snapshot,blankLoad,"multi-field blank is not zero");
   await field("Load (lb)",100);await save();
   await prompt("Split squat",2);await section().getByText("Right side",{exact:true}).waitFor();
+  await section().getByText("Target: 75% of 80 kg reference (about 60 kg)",{exact:true}).waitFor();
+  assert.equal(await section().getByLabel("Load (kg)",{exact:true}).inputValue(),"");
   await field("Repetitions",6);await field("Load (kg)",45);await save();
-  await prompt("Isometric hold",3);await field("Hold (seconds)",20.5);await save();
+  await prompt("Isometric hold",3);
+  await section().getByText("Target: 30 s · 70% planned effort",{exact:true}).waitFor();
+  await field("Hold (seconds)",20.5);await save();
   // A click starts the asynchronous transaction; wait for confirmed next-slot
   // rendering before testing persistence of a confirmed save across reload.
   await prompt("Jump distance",4);
@@ -292,8 +303,10 @@ try{
   const mixedLogs=records.filter(c=>c.type==="log"&&c.attempt.session===mixedAssign.session.id);
   assert.equal(mixedLogs.length,7);assert.equal(mixedAssign.session.lines.length,7);
   assert.deepEqual(mixedAssign.definition.movements[0].targets,{reps:8,load:105});
-  assert.deepEqual(mixedAssign.definition.movements[2].targets,{hold:30});
-  assert(!Object.hasOwn(mixedAssign.definition.movements[1],"targets"));
+  assert.deepEqual(mixedAssign.definition.movements[1].targets,{loadPct:75,referenceLoad:80});
+  assert.deepEqual(mixedAssign.definition.movements[2].targets,{hold:30,effortPct:70});
+  assert(!Object.hasOwn(mixedAssign.definition.movements[3],"targets"));
+  assert.deepEqual(mixedLogs[2].attempt.metrics,[{key:"hold",unit:"s",value:20.5}],"effort prescription must not become measured data");
   assert.equal(mixedLogs[0].attempt.metrics[0].value,5,"actual differs from target");
   assert.equal(new Set(mixedAssign.session.lines.map(l=>l.protocol)).size,7);
   assert.equal(mixedLogs[0].attempt.metrics[1].unit,"kg");assert(Math.abs(mixedLogs[0].attempt.metrics[1].value-45.359237)<1e-9);
@@ -322,6 +335,19 @@ try{
    },{c:mixedAssign,revision:mixed.revision,version:records.length,targets});
    assert.equal(result.status,"held");assert.deepEqual((await read()).snapshot,mixed);
   }
+  // Fresh plan identities avoid masking invalid intensity values behind
+  // the existing immutable-template guard.
+  for(const [index,targets] of [[0,{loadPct:80}],[0,{referenceLoad:100}],[0,{loadPct:80,referenceLoad:0}],[0,{loadPct:80,referenceLoad:100,load:80}],[0,{loadPct:101,referenceLoad:100}],[2,{effortPct:101}],[2,{effortPct:70.5}],[2,{loadPct:70,referenceLoad:100}]]){
+   const result=await p.evaluate(async({c,revision,version,index,targets})=>{
+    const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+    const fresh=()=> "fixture-"+crypto.randomUUID();
+    const definition=structuredClone(c.definition);definition.movements[index].targets=targets;
+    const session={...c.session,id:fresh(),plan:fresh(),order:4,lines:c.session.lines.map(l=>({...l,id:fresh(),protocol:fresh()}))};
+    return m.createPersonalTransaction({inspect:()=>a.inspectFixture(indexedDB),mutate:x=>a.mutateFixture(indexedDB,x)}).submit({expectedRevision:revision,command:{id:fresh(),epoch:1,expectedVersion:version,type:"assign",session,definition}});
+   },{c:mixedAssign,revision:mixed.revision,version:records.length,index,targets});
+   assert.equal(result.status,"held");assert.deepEqual((await read()).snapshot,mixed);
+  }
+  console.log("BFIT_PERSONAL_INTENSITY_PASS separate subjective effort, fixed reference load percentage, computed display only, blank actuals and fresh-plan invalid intensity denials");
   console.log("BFIT_PERSONAL_TARGETS_PASS optional typed targets, blank actuals, actual-versus-target separation, immutable template, invalid target denials");
   console.log("BFIT_PERSONAL_MIXED_UI_PASS seven movements, left/right, lb/kg canonical round-trip, blank guard, hold/distance, flat/hill/sled protocols, draft removal, resume, ordered history, template mutation rejection and 320px layout");
   // Existing safety ledger, shared across the native routes and custom sessions.

@@ -1,6 +1,6 @@
 // PRIVATE integration only; no production training admission. Mounts inside
 // the released app's actual Today and Progress screens, not a new app/route.
-import {createPersonalTransaction,metricTypes,movements,toCanonical,displayValue,targetsForSet} from "../runtime/personal-shared-transaction.fixture.mjs";
+import {createPersonalTransaction,metricTypes,movements,toCanonical,displayValue,targetsForSet,intensityFields,validTargets} from "../runtime/personal-shared-transaction.fixture.mjs";
 import {inspectFixture,mutateFixture} from "../runtime/common-transaction.fixture.mjs";
 const id=()=> "fixture-"+crypto.randomUUID();
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
@@ -8,7 +8,15 @@ function add(parent,tag,text){const e=document.createElement(tag);if(text!==unde
 function button(parent,text,fn,primary=false){const b=add(parent,"button",text);b.type="button";b.dataset.bfitFocusAction="true";if(primary)b.className="primary";b.addEventListener("click",fn);return b;}
 function targetText(d,bout=1){
  const targets=targetsForSet(d,bout);
- return metricTypes[d.metric].metrics.filter(m=>Object.hasOwn(targets,m.key)).map(m=>targets[m.key]+" "+m.unit).join(" · ");
+ const type=metricTypes[d.metric];
+ const values=type.metrics.filter(m=>Object.hasOwn(targets,m.key)).map(m=>targets[m.key]+" "+m.unit);
+ if(Object.hasOwn(targets,"effortPct"))values.push(targets.effortPct+"% planned effort");
+ if(Object.hasOwn(targets,"loadPct")){
+  const unit=type.metrics.find(m=>m.key==="load").unit;
+  const approx=Number((targets.referenceLoad*targets.loadPct/100).toFixed(3));
+  values.push(targets.loadPct+"% of "+targets.referenceLoad+" "+unit+" reference (about "+approx+" "+unit+")");
+ }
+ return values.join(" · ");
 }
 function field(parent,label,kind,attrs){const l=add(parent,"label",label),x=add(parent,kind);x.id="bfit-personal-field-"+crypto.randomUUID();l.htmlFor=x.id;for(const [k,v] of Object.entries(attrs))x.setAttribute(k,v);return x;}
 export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
@@ -113,7 +121,12 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
    const targetFields=add(targetDetails,"div");
    const row={group,movement,type,slots,basis,variable,targets:[],setTargets:[]};
    function targetInputs(parent){
-    return metricTypes[type.value].metrics.map(m=>({key:m.key,input:field(parent,"Target "+m.label,"input",{type:"number",min:"0",max:String(m.max),step:m.step,inputmode:m.step==="1"?"numeric":"decimal"})}));
+    const track=metricTypes[type.value];
+    const make=(where,m)=>({key:m.key,input:field(where,"Target "+m.label,"input",{type:"number",min:"0",max:String(m.max),step:m.step,inputmode:m.step==="1"?"numeric":"decimal"})});
+    const basic=track.metrics.map(m=>make(parent,m));
+    const extra=add(parent,"details");add(extra,"summary","Intensity targets");
+    add(extra,"p","Planned effort is subjective, not measured. For a reference-load percentage, enter both values and leave the direct weight target blank.");
+    return [...basic,...intensityFields(track).map(m=>make(extra,m))];
    }
    function updateTargets(){
     targetFields.replaceChildren();row.targets=[];row.setTargets=[];
@@ -146,6 +159,9 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
     }
     const targets=values(r.targets);return {...basic,...(Object.keys(targets).length?{targets}:{})};
    })};
+   if(def.movements.some(m=>m.targets&&!validTargets(m.targets,metricTypes[m.metric])||m.setTargets&&m.setTargets.some(v=>v!==null&&!validTargets(v,metricTypes[m.metric])))){
+    status.textContent="Review intensity targets: use a positive reference load with its percentage, or a direct load, not both.";return;
+   }
    const lines=def.movements.map((m,i)=>({kind:metricTypes[m.metric].kind,basis:m.basis,protocol:id(),bouts:rows[i].slots.valueAsNumber}));
    schedule(def,lines,id(),1,date.value);
   });
