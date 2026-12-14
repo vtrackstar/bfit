@@ -42,3 +42,16 @@ for(const p of Object.keys(pages)){
  if(matches[0][0]!==journeyBlock){if(process.argv.includes('--check'))throw Error('Stale journey snapshot: '+p);fs.writeFileSync(p,html.replace(matches[0][0],()=>journeyBlock));}
 }
 console.log('PASS scoped journey snapshots: '+journeyPages.length+' pages');
+
+const focusCss=fs.readFileSync('assets/bfit-focused-workout.css','utf8');
+const focusBlock='<style id="bfit-focused-workout-standard">\n'+focusCss+'</style>';
+const focusPages=Object.keys(pages).filter(p=>fs.readFileSync(p,'utf8').includes('data-bfit-focus-guide="v1"'));
+for(const p of Object.keys(pages)){
+ const html=fs.readFileSync(p,'utf8');
+ const matches=[...html.matchAll(/<style id="bfit-focused-workout-standard">[\s\S]*?<\/style>/g)];
+ const enabled=focusPages.includes(p);
+ if(!enabled&&!matches.length)continue;
+ if(!enabled||matches.length!==1)throw Error('Incorrect focused workout snapshot registration: '+p);
+ if(matches[0][0]!==focusBlock){if(process.argv.includes('--check'))throw Error('Stale focused workout snapshot: '+p);fs.writeFileSync(p,html.replace(matches[0][0],()=>focusBlock));}
+}
+console.log('PASS scoped focused workout snapshots: '+focusPages.length+' pages');
