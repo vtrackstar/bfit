@@ -37,6 +37,7 @@ function renderAttendance(){
   add(root,'h3','Review unsaved attendance');
   if(!attendanceConflict.latest){
    attendanceAction(root,'Load current attendance for comparison',inspectAttendanceConflict);
+   attendanceAction(root,'Discard held attendance changes',()=>{attendanceConflict=null;attendanceDraft.clear();attendanceStatus('Held attendance changes discarded.');renderAttendance();});
   }else{
    const latest=attendanceConflict.latest,chosen=new Set();
    for(const event of original.events){
