@@ -122,6 +122,8 @@ for(const width of [320,390,1366]){
  const storefront=integrated.locator('#more-training-plans a[href="https://bfittraining.tiiny.site/"]');
  assert.equal(await storefront.count(),1);assert.ok(await storefront.isVisible());
  assert.equal(await integrated.locator('#more-training-plans a[href="services/"]').count(),0);
+ const hubMenu=integrated.locator('nav[aria-label="Training Hub navigation"] details.hub-route-menu');
+ if(!(await hubMenu.evaluate(e=>e.open)))await hubMenu.locator(':scope > summary').click();
  const service=integrated.getByRole('link',{name:'Personalized Services',exact:true}).first();
  assert.equal(await service.getAttribute('href'),'services/');await service.click();
  await integrated.waitForURL('**/services/');
@@ -207,6 +209,7 @@ const {movements}=await import('../guides/build-your-mobility/engine.mjs');
 await integrated.goto(workout);
 await integrated.locator('#setup select[name=mode]').selectOption('targeted');
 await integrated.locator('#setup input[name=strength]').check();
+integrated.on('dialog',async d=>{if(d.type()==='confirm'&&d.message().startsWith('Update your routine?'))await d.accept();else await d.dismiss();});
 for(const m of movements){
  await integrated.locator('#setup select[name=area]').selectOption(m.area);
  await integrated.locator('#setup select[name=movement]').selectOption(m.key);
@@ -223,6 +226,8 @@ for(const m of movements){
  await lib.locator('#'+id).waitFor();
  assert.ok(await lib.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'library overflow '+id);
  await lib.close();
+ assert.equal(await integrated.locator('#main').getAttribute('data-focus-view'),'exercise');
+ await integrated.locator('#focus-back').click();
 }
 assert.deepEqual(integratedErrors,[]);
 await integrated.close();
