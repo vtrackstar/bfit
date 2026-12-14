@@ -605,3 +605,6 @@ Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COA
 
 ### Dec 13 — historical acceptance passed / I04 access rehearsal
 49200634245 passed 19/19. Add explicit fixture-only session/workspace/member/resource-grant access resolver in same local transaction as actual canonical training read, per-action scope and expiry/epoch revocation; minimal assignment vs performance views; no billing or historical consent grants. Tests real fictional coach/athlete views and denied cross-scope/role/paid/revoked requests. Not real auth/RLS or deployable; CI pending, no provider/spend.
+
+### Dec 13 — local access passed / PostgreSQL role and RLS rehearsal
+49202565740 passed 19/19. Add isolated PG17 service test with actual restricted login roles, forced RLS, policy owner/reader separation, no direct access, separate actions, foreign scope, identity spoof and committed revocation checks. Drop fixture on success; CI disposable service only. Not hosted or production account integration. New CI pending.

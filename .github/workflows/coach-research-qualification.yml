@@ -5,6 +5,7 @@ on:
       - research/coach-import-preview-2026-12-12
     paths:
       - 'technical/coach-mode-research/**.mjs'
+      - 'technical/coach-mode-research/connected-postgres-*'
       - '.github/workflows/coach-research-qualification.yml'
 permissions:
   contents: read
@@ -81,3 +82,25 @@ jobs:
       - run: |
           test "$(git -C connected-reference rev-parse HEAD)" = "efc95863e7b42e6ce8d95649d88b04745f32b262"
           node technical/coach-mode-research/connected-contract-qualification.mjs connected-reference
+
+  connected-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: coach_fixture
+          POSTGRES_PASSWORD: local-admin-only
+        options: >-
+          --health-cmd "pg_isready -U postgres -d coach_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: bash technical/coach-mode-research/connected-postgres-qualification.sh
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
