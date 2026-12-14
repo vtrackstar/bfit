@@ -21,6 +21,8 @@ derived='import {validatePersonalFixtureRow} from "./personal-shared-transaction
 for(const name of ["workout-ledger.fixture.mjs","attempt-contract.mjs"])files.set("runtime/"+name,readFileSync(new URL("../advanced-tracking/"+name,import.meta.url)));
 files.set("runtime/personal-shared-transaction.fixture.mjs",readFileSync(new URL("./personal-shared-transaction.fixture.mjs",import.meta.url)));
 files.set("app/personal-today.fixture.mjs",readFileSync(new URL("./personal-today.fixture.mjs",import.meta.url)));
+const safetyPath="shared/safety-ledger.js",originalSafety=files.get(safetyPath).toString();
+const derivedSafety=once(originalSafety,"'mobility-education']);","'mobility-education','personal-custom']);");
 const shellPath="app/shell.mjs",shell=files.get(shellPath).toString();
 const anchor='dashboard.mod.renderDashboard(screen,selected,dashboard.data,{navigate,refresh:()=>refresh(),isCurrent:()=>epoch===viewEpoch,status});return;';
 const derivedShell='import {mountPersonalFixture} from "./personal-today.fixture.mjs";\n'+once(shell,anchor,
@@ -35,6 +37,7 @@ const server=createServer((req,res)=>{
  const b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?files.get(p):null;
  if(!b){res.writeHead(404);res.end();return;}
  const out=p===authorityPath?Buffer.from((rollback?original:derived).replaceAll(publicOrigin,origin)):
+ p===safetyPath?Buffer.from(rollback?originalSafety:derivedSafety):
  p===shellPath?Buffer.from((rollback?shell:derivedShell).replaceAll(publicOrigin,origin)):
  p==="app/index.html"?Buffer.from(rollback?originalIndex:derivedIndex):
  /\.m?js$/.test(p)?Buffer.from(b.toString().replaceAll(publicOrigin,origin)):b;
@@ -263,6 +266,65 @@ try{
   },{c:mixedAssign,revision:mixed.revision,version:records.length});
   assert.equal(rejected.status,"held");assert.deepEqual((await read()).snapshot,mixed);
   console.log("BFIT_PERSONAL_MIXED_UI_PASS seven movements, left/right, lb/kg canonical round-trip, blank guard, hold/distance, flat/hill/sled protocols, draft removal, resume, ordered history, template mutation rejection and 320px layout");
+  // Existing safety ledger, shared across the native routes and custom sessions.
+  // Use a controlled fictional date to exercise the later-day return rule.
+  await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));
+  await p.goto(base+"app/index.html#today");
+  await section().getByRole("button",{name:"Open Fictional strength session 2",exact:true}).click();
+  await section().getByRole("button",{name:"Start custom session",exact:true}).click();
+  await section().getByRole("heading",{name:"Sample squat · Set 1 of 2",exact:true}).waitFor();
+  const safety=()=>section().getByRole("region",{name:"Custom workout safety",exact:true});
+  const beforeStop=(await read()).snapshot;
+  const other=await ui.newPage();await other.goto(base+"app/index.html#today");
+  await other.getByRole("button",{name:"Open Fictional strength session 2",exact:true}).click();
+  await other.getByRole("heading",{name:"Sample squat · Set 1 of 2",exact:true}).waitFor();
+  await safety().getByText("Pain or unsure about safety?",{exact:true}).click();
+  await safety().getByRole("button",{name:"Stop: unsure whether training is safe",exact:true}).click();
+  await safety().getByRole("alert").filter({hasText:"Training paused."}).waitFor();
+  await safety().getByText("Return review is not available on the same day.",{exact:true}).waitFor();
+  assert.equal(await section().getByRole("button",{name:"Save set",exact:true}).count(),0);
+  const stopped=(await read()).snapshot;
+  assert.equal(stopped.revision,beforeStop.revision+1);
+  assert.deepEqual(stopped.rows.filter(([k])=>!k.startsWith("bfit-safety-v1:")),beforeStop.rows.filter(([k])=>!k.startsWith("bfit-safety-v1:")));
+  const h=JSON.parse(stopped.rows.find(([k])=>k.startsWith("bfit-safety-v1:hold:"))[1]);
+  assert.equal(h.source,"personal-custom");assert.equal(h.scope,"broad");
+  await other.getByLabel("Repetitions",{exact:true}).fill("5");await other.getByRole("button",{name:"Save set",exact:true}).click();
+  await other.getByText("Save not confirmed. Check the exact action before continuing.",{exact:true}).waitFor();
+  assert.deepEqual((await read()).snapshot,stopped);await other.close();
+  const sameDay=await p.evaluate(async({id,revision})=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+   const t=m.createPersonalTransaction({inspect:()=>a.inspectFixture(indexedDB),mutate:x=>a.mutateFixture(indexedDB,x)});
+   const store=BFitSafetyLedger.createStore({length:0,key:()=>null,getItem:()=>null});
+   if(!store.inspect("personal-custom").ok)throw Error("missing source");
+   const s=await a.inspectFixture(indexedDB),map=new Map(s.snapshot.rows),keys=[...map.keys()];
+   const native=BFitSafetyLedger.createStore({length:keys.length,key:i=>keys[i]??null,getItem:k=>map.get(k)??null}).inspect("first-push-up");
+   return {native,denied:await t.reviewReturn({id,expectedRevision:revision,advice:true,safeNow:true}),replay:await t.reportConcern({id,answer:"unsure"})};
+  },{id:h.id,revision:stopped.revision});
+  assert.equal(sameDay.native.blocked,true);assert.equal(sameDay.denied.status,"held");assert.equal(sameDay.replay.status,"saved");
+  assert.deepEqual((await read()).snapshot,stopped);
+  await p.reload();await safety().getByRole("alert").filter({hasText:"Training paused."}).waitFor();
+  await p.clock.setFixedTime(new Date("2026-12-15T12:00:00Z"));await p.reload();
+  const advice=safety().getByLabel("I consulted a qualified healthcare professional and returning is consistent with their advice.",{exact:true});
+  const clear=safety().getByLabel("I have no concerning symptoms now.",{exact:true});
+  await advice.check();await safety().getByRole("button",{name:"Record return review",exact:true}).click();assert.deepEqual((await read()).snapshot,stopped);
+  await clear.check();await safety().getByRole("button",{name:"Record return review",exact:true}).click();
+  await section().getByText("Return review recorded. Other safety checks still apply.",{exact:true}).waitFor();
+  const returned=(await read()).snapshot;
+  assert.equal(returned.revision,stopped.revision+1);
+  assert(returned.rows.some(([k])=>k==="bfit-safety-v1:return:"+h.id));
+  assert.deepEqual(returned.rows.filter(([k])=>!k.startsWith("bfit-safety-v1:")),stopped.rows.filter(([k])=>!k.startsWith("bfit-safety-v1:")));
+  // A separate native broad hold is not cleared by a Personal return.
+  const nativeReport=await p.evaluate(async()=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+   return a.mutateFixture(indexedDB,{allowStaleSafety:true,decide:s=>({ok:BFitSafetyLedger.createStore(s).report("first-push-up","broad").ok})});
+  });
+  assert(nativeReport.ok);await p.reload();
+  await safety().getByRole("alert").filter({hasText:"Training paused."}).waitFor();
+  await safety().getByText("Review concerns reported in their original guide.",{exact:true}).waitFor();
+  assert.equal(await safety().getByRole("button",{name:"Record return review",exact:true}).count(),0);
+  assert.equal(await section().getByRole("button",{name:"Create custom workout",exact:true}).count(),0);
+  console.log("BFIT_PERSONAL_SAFETY_PASS shared native ledger, immediate stop, stale-tab save denial, no invented training credit, same-day return refusal, exact replay, explicit later-day review and foreign hold preserved");
+
 
  }finally{await ui.close();}
 }finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
