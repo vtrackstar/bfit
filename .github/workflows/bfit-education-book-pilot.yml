@@ -5,11 +5,12 @@ on:
     paths:
       - scripts/build-bfit-education-book.mjs
       - guides/mobility/index.html
+      - guides/run-strong/index.html
       - .github/workflows/bfit-education-book-pilot.yml
 permissions:
   contents: read
 jobs:
-  mobility-book:
+  education-books:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -61,10 +62,41 @@ jobs:
           PY
           mkdir -p pages
           pdftoppm -r 110 -png mobility-book.pdf pages/page
+      - name: Generate Run Strong from canonical guide
+        run: node scripts/build-bfit-education-book.mjs run-strong
+      - name: Verify Run Strong text, tables and safety
+        run: |
+          set -euo pipefail
+          cd artifacts/bfit-education-book/run-strong
+          pdfinfo run-strong-book.pdf | tee pdfinfo.txt
+          pdftotext -raw run-strong-book.pdf run-strong-book-raw.txt
+          grep -F 'Tagged:          yes' pdfinfo.txt
+          grep -F '432 x 648 pts' pdfinfo.txt
+          python - <<'PY'
+          import json, re, unicodedata
+          from pathlib import Path
+          def normalized(s):
+              return ''.join(c for c in unicodedata.normalize('NFKC', s) if c.isalnum())
+          manifest = json.loads(Path('manifest.json').read_text())
+          raw = re.sub(r'BFit Training\s*•\s*\d+\s*/\s*\d+', '', Path('run-strong-book-raw.txt').read_text())
+          text = normalized(raw)
+          assert len(manifest['chapters']) == 9 and manifest['tableCount'] == 11
+          for c in manifest['chapters']:
+              assert text.count(normalized(c['title'])) >= 2, 'Missing heading: ' + c['id']
+          # Repeated table headings and the static book safety notice may interrupt
+          # chapter-level contiguous text; verify every substantive block and cell.
+          missing = [x for x in manifest['textBlocks'] + manifest['tableCells'] if normalized(x) not in text]
+          assert not missing, 'Missing PDF text or cells: ' + repr(missing[:6])
+          assert normalized('Stop your workout for pain or uncertainty about symptoms') in text
+          assert normalized('A PDF cannot check your current training safety record') in text
+          print('BFIT_RUN_STRONG_BOOK_PASS',len(manifest['chapters']),'chapters',manifest['tableCount'],'tables',len(manifest['textBlocks']),'blocks',len(manifest['tableCells']),'cells')
+          PY
+          mkdir -p pages
+          pdftoppm -r 90 -png run-strong-book.pdf pages/page
       - name: Save private book and page-by-page review evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: bfit-mobility-book-pilot
+          name: bfit-education-books-pilot
           path: artifacts/bfit-education-book/
           if-no-files-found: warn
