@@ -200,7 +200,21 @@ function openPublishedWorkflow(path,deps){
    });
   });
  }
+ // Internal fixture-only source for reviewed assignment binding. Do not expose
+ // this as a browser API or trust a client-supplied principal in production.
+ function reviewedAssignmentSource(tenant,occurrence,principal){
+  if(![tenant,occurrence,principal].every(id))hold();
+  return tx(()=>{
+   const a=db.prepare('SELECT id FROM assignment WHERE tenant=? AND occurrence=? AND athlete=?').get(tenant,occurrence,principal);
+   if(!a)return [];
+   const row=db.prepare('SELECT blocks FROM assignment_publication WHERE assignment=?').get(a.id);if(!row)hold();
+   return JSON.parse(row.blocks).map(b=>{
+    const d=resolvePublishedAssignment(db,tenant,a.id,principal,b.publication.block);
+    return {publication:d.publication,assignment:d.assignment,athlete:d.athlete,state:d.state,digest:d.digest,variant:d.variant,protocol:d.protocol,prescription:d.manifest.prescription,steps:d.manifest.steps};
+   });
+  });
+ }
  function athleteCall(tenant,fn){if(!id(tenant)||accessTenant!==null)hold();accessTenant=tenant;try{return fn();}finally{accessTenant=null;}}
- return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,previewAssignmentOverrides,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
+ return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,reviewedAssignmentSource,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,previewAssignmentOverrides,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
 }
 export {openPublishedWorkflow,validatePublication};

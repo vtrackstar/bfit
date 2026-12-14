@@ -584,3 +584,6 @@ Run 49176553712 completed all 18 jobs, including import draft preservation, rost
 
 ### Dec 13 — connected integration entry
 Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COACH-CONNECTED-INTEGRATION.md](COACH-CONNECTED-INTEGRATION.md) for pinned reference and gate sequence. New connected-contract CI job tests exact consumer validator against real fictional coach-side records without writes or release authority. Pending qualification.
+
+### Dec 13 — I02 first canonical binding preview
+49177969319 passed all 19 jobs including I01 narrow contract. New read-only canonical assignment source and explicit digest-bound mapping preview validate independent same-day session/line identity with exact consumer ledger in disposable memory; preserve complete typed prescription/recovery source envelope, hold stale/duplicate/wrong-scope and unsupported modality. No assignment command emitted, no second writer, no runtime integration. I02 full typed authority remains held, CI pending. No production or spend.
