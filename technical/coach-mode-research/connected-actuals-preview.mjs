@@ -1,0 +1,44 @@
+// Read-only compatibility rehearsal. Both source and actuals must be read
+// together from canonical fixture storage, never from a client payload.
+import {createHash} from 'node:crypto';
+import {previewBinding} from './connected-assignment-binding.mjs';
+const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const copy=x=>JSON.parse(JSON.stringify(x));
+const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,90}$/.test(x);
+const held=reason=>({status:'held',reason,writeAuthorized:false,assignmentAuthorized:false});
+export function previewBoundActuals(snapshot,review,scope,ledger){
+ try{
+  const {source,schedule}=snapshot;
+  const bound=previewBinding(source,review,scope,ledger);
+  if(bound.status!=='binding-preview-only'||!Array.isArray(schedule)||schedule.length!==source.length)return held('reviewed-binding-required');
+  const records=[],provenance=[],recovery=[],unmeasured=[],seen=new Set(),eventIds=new Set(),attempts=new Set();
+  for(const {binding:b,canonical:s} of bound.prescriptionEnvelope){
+   const cards=schedule.filter(c=>c.block===s.publication.block);if(cards.length!==1)return held('missing-or-duplicate-source-card');
+   const c=cards[0],work=s.steps.filter(x=>x.kind==='work');
+   if(c.assignment!==s.assignment||c.session!==s.prescription.session||hash(c.steps)!==hash(s.steps)||!Array.isArray(c.actuals)||c.actuals.length>s.steps.length)return held('canonical-source-mismatch');
+   if(c.attempt===null){if(c.revision!==null||c.actuals.length)return held('invalid-unadmitted-source');continue;}
+   if(!id(c.attempt)||attempts.has(c.attempt)||!Number.isSafeInteger(c.revision)||c.revision<0)return held('invalid-attempt-identity');attempts.add(c.attempt);
+   for(const actual of c.actuals){
+    const step=s.steps.find(x=>x.key===actual.step),key=JSON.stringify([c.attempt,actual.step]);
+    if(!step||seen.has(key)||!id(actual.originalEvent)||!id(actual.head)||eventIds.has(actual.originalEvent))return held('invalid-or-duplicate-observation');
+    seen.add(key);eventIds.add(actual.originalEvent);
+    // A corrected head requires complete append-only history and consent;
+    // never translate a current value as a new root.
+    if(actual.correctionCount!==0||actual.head!==actual.originalEvent||hash(actual.originalResult)!==hash(actual.effectiveResult))return held('correction-chain-review-required');
+    const origin={assignment:c.assignment,block:c.block,attempt:c.attempt,attemptRevision:c.revision,step:actual.step,head:actual.head,originalEvent:actual.originalEvent,digest:hash(actual)};
+    if(actual.status!=='recorded'){unmeasured.push({source:origin,actual:copy(actual)});continue;}
+    if(step.kind==='rest'){recovery.push({source:origin,planned:copy(step),actual:copy(actual)});continue;}
+    const r=actual.effectiveResult,index=work.findIndex(x=>x.key===actual.step);
+    if(index<0||r?.kind!=='reps'||r.sideBasis!=='total'||r.load!==null||!Number.isSafeInteger(r.amount)||r.amount<0)return held('unsupported-measured-result');
+    const record={id:'fixture-compat-'+hash([c.attempt,actual.originalEvent]).slice(0,40),tenant:scope.tenant,subject:scope.subject,plan:review.plan,revision:review.revision,session:b.session,line:b.line,bout:index+1,kind:'strength',status:'completed',basis:'total',protocol:b.protocol,metrics:[{key:'reps',value:r.amount,unit:'repetitions'}],supersedes:null};
+    records.push(record);provenance.push({recordId:record.id,...origin});
+   }
+  }
+  // Rehearse assignment/start/log on a disposable copy of the exact consumer
+  // reducer, no durable writes, role grant, commands or receipts returned.
+  const grant={tenant:scope.tenant,subject:scope.subject,actor:scope.subject,scope:'fixture-self-log',active:true,epoch:1};let scratch=ledger.init(grant);
+  const apply=(type,fields)=>{const q=ledger.execute(scratch,grant,{id:'fixture-bridge-check-'+scratch.version,epoch:1,expectedVersion:scratch.version,type,...fields});if(q.status!=='fixture-applied')throw Error('consumer ledger held');scratch=q.state;};
+  for(const session of bound.sessions){apply('assign',{session});if(records.some(x=>x.session===session.id)){apply('start',{sessionId:session.id});for(const record of records.filter(x=>x.session===session.id))apply('log',{attempt:record});}}
+  return {status:'bound-actuals-preview-only',sourceDigest:bound.sourceDigest,records:copy(records),provenance,recovery,unmeasured,writeAuthorized:false,assignmentAuthorized:false};
+ }catch{return held('invalid-bound-actuals');}
+}

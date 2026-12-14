@@ -202,19 +202,24 @@ function openPublishedWorkflow(path,deps){
  }
  // Internal fixture-only source for reviewed assignment binding. Do not expose
  // this as a browser API or trust a client-supplied principal in production.
- function reviewedAssignmentSource(tenant,occurrence,principal){
+ function readReviewedAssignment(tenant,occurrence,principal,withActuals=false){
   if(![tenant,occurrence,principal].every(id))hold();
   return tx(()=>{
    const a=db.prepare('SELECT id FROM assignment WHERE tenant=? AND occurrence=? AND athlete=?').get(tenant,occurrence,principal);
-   if(!a)return [];
+   if(!a)return withActuals?{source:[],schedule:[]}:[];
    const row=db.prepare('SELECT blocks FROM assignment_publication WHERE assignment=?').get(a.id);if(!row)hold();
-   return JSON.parse(row.blocks).map(b=>{
+   const schedule=[];
+   const source=JSON.parse(row.blocks).map(b=>{
     const d=resolvePublishedAssignment(db,tenant,a.id,principal,b.publication.block);
+    if(withActuals){const linked=db.prepare('SELECT attempt FROM published_binding WHERE assignment=? AND block=?').get(a.id,b.publication.block);const snapshot=linked?deps.inspectCanonicalActuals(db,tenant,a.id,principal,b.publication.block,deps):null;schedule.push({assignment:d.assignment,block:d.publication.block,session:d.manifest.prescription.session,steps:d.manifest.steps,attempt:snapshot?.attempt??null,revision:snapshot?.attemptRevision??null,actuals:snapshot?.actuals??[]});}
     return {publication:d.publication,assignment:d.assignment,athlete:d.athlete,state:d.state,digest:d.digest,variant:d.variant,protocol:d.protocol,prescription:d.manifest.prescription,steps:d.manifest.steps};
    });
+   return withActuals?{source,schedule}:source;
   });
  }
+ function reviewedAssignmentSource(tenant,occurrence,principal){return readReviewedAssignment(tenant,occurrence,principal);}
+ function reviewedAssignmentSnapshot(tenant,occurrence,principal){return readReviewedAssignment(tenant,occurrence,principal,true);}
  function athleteCall(tenant,fn){if(!id(tenant)||accessTenant!==null)hold();accessTenant=tenant;try{return fn();}finally{accessTenant=null;}}
- return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,reviewedAssignmentSource,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,previewAssignmentOverrides,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
+ return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,reviewedAssignmentSource,reviewedAssignmentSnapshot,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,previewAssignmentOverrides,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
 }
 export {openPublishedWorkflow,validatePublication};

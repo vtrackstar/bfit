@@ -6,7 +6,8 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {openIndividualDemo} from './individual-demo-fixture.mjs';
-import {previewBinding,assignmentSourceDigest} from './connected-assignment-binding.mjs';
+import {previewBinding,assignmentSourceDigest,bindingProtocol} from './connected-assignment-binding.mjs';
+import {previewBoundActuals} from './connected-actuals-preview.mjs';
 const candidate=resolve(process.argv[2]??'connected-reference');
 const {checkAttempt,observationHeads}=await import(pathToFileURL(join(candidate,'technical/advanced-tracking/attempt-contract.mjs')));
 const ledger=await import(pathToFileURL(join(candidate,'technical/advanced-tracking/workout-ledger.fixture.mjs')));
@@ -40,7 +41,7 @@ try{
  assert.equal(source.length,2);assert(source.every(s=>s.assignment===assignment&&s.athlete===athlete));
  assert.deepEqual(store.reviewedAssignmentSource(tenant,occurrence,'fixture-other'),[]);
  assert.deepEqual(store.reviewedAssignmentSource('fixture-other',occurrence,athlete),[]);
- const bindingReview={sourceDigest:assignmentSourceDigest(source),plan:'fixture-destination-plan',revision:source[0].publication.version,confirmed:true,mappings:source.map((s,i)=>({block:s.publication.block,sourceSession:s.prescription.session,session:'fixture-destination-session-'+i,sessionOrder:i+1,line:'fixture-destination-line-'+i,protocol:'fixture-destination-protocol'}))};
+ const bindingReview={sourceDigest:assignmentSourceDigest(source),plan:'fixture-destination-plan',revision:source[0].publication.version,confirmed:true,mappings:source.map((s,i)=>({block:s.publication.block,sourceSession:s.prescription.session,session:'fixture-destination-session-'+i,sessionOrder:i+1,line:'fixture-destination-line-'+i,protocol:bindingProtocol(s)}))};
  const bound=previewBinding(source,bindingReview,scopePreview,ledger);
  assert.equal(bound.status,'binding-preview-only',JSON.stringify(bound));assert.equal(bound.sessions.length,2);assert(bound.sessions.every(s=>s.lines[0].bouts===2));assert.deepEqual(bound.prescriptionEnvelope.map(x=>x.canonical),source);assert(!bound.writeAuthorized&&!bound.assignmentAuthorized);
  assert.deepEqual(previewBinding(source,bindingReview,scopePreview,ledger),bound);
@@ -50,6 +51,9 @@ try{
  deny(source,{...bindingReview,mappings:bindingReview.mappings.map((m,i)=>i?{...m,sessionOrder:1}:m)});
  deny(source,{...bindingReview,mappings:bindingReview.mappings.map((m,i)=>i?{...m,line:bindingReview.mappings[0].line}:m)});
  deny(source,bindingReview,{tenant,subject:'fixture-other'});
+ deny(source,{...bindingReview,mappings:bindingReview.mappings.map((m,i)=>i?{...m,protocol:bindingReview.mappings[0].protocol}:m)});
+ assert.notEqual(bindingReview.mappings[0].protocol,bindingReview.mappings[1].protocol);
+ const empty=previewBoundActuals(store.reviewedAssignmentSnapshot(tenant,occurrence,athlete),bindingReview,scopePreview,ledger);assert.equal(empty.status,'bound-actuals-preview-only');assert.equal(empty.records.length,0);
  assert.equal(JSON.stringify(store.reviewedAssignmentSource(tenant,occurrence,athlete)),sourceBefore);
  console.log('PASS principal-scoped reviewed assignment binding preview preserves exact typed prescription and recovery, two independent sessions, stale/duplicate/scope holds; exact consumer ledger disposable validation only');
  for(const [i,row] of rows.entries()){
@@ -58,6 +62,18 @@ try{
  }
  const schedule=store.athleteSchedule(tenant,occurrence,athlete),before=JSON.stringify(schedule),scope={tenant,subject:athlete};
  assert.equal(schedule.length,2);
+ const snapshot=store.reviewedAssignmentSnapshot(tenant,occurrence,athlete),frozen=JSON.stringify(snapshot);
+ const linked=previewBoundActuals(snapshot,bindingReview,scope,ledger);
+ assert.equal(linked.status,'bound-actuals-preview-only',JSON.stringify(linked));assert.deepEqual(linked.records.map(x=>x.metrics[0].value),[0,7]);assert.equal(linked.provenance.length,2);assert.notEqual(linked.records[0].protocol,linked.records[1].protocol);assert(!linked.writeAuthorized&&!linked.assignmentAuthorized);
+ assert.deepEqual(previewBoundActuals(snapshot,bindingReview,scope,ledger),linked);
+ const heldActuals=(snap,review=bindingReview,sc=scope)=>assert.equal(previewBoundActuals(snap,review,sc,ledger).status,'held');
+ heldActuals(snapshot,{...bindingReview,sourceDigest:'stale'});heldActuals(snapshot,bindingReview,{tenant,subject:'fixture-other'});
+ heldActuals({...snapshot,schedule:[snapshot.schedule[0],snapshot.schedule[0]]});
+ heldActuals({...snapshot,schedule:snapshot.schedule.map((c,i)=>i?{...c,session:'fixture-other'}:c)});
+ heldActuals({...snapshot,schedule:snapshot.schedule.map((c,i)=>i?c:{...c,actuals:c.actuals.map(a=>({...a,correctionCount:1,head:'fixture-correction'}))})});
+ heldActuals({...snapshot,schedule:snapshot.schedule.map((c,i)=>i?c:{...c,actuals:[...c.actuals,...c.actuals]})});
+ assert.equal(JSON.stringify(store.reviewedAssignmentSnapshot(tenant,occurrence,athlete)),frozen);assert.deepEqual(store.reviewedAssignmentSnapshot(tenant,occurrence,'fixture-other'),{source:[],schedule:[]});
+ console.log('PASS bound actuals from atomic canonical snapshot; exact disposable assign/start/log, zero distinct from no observation, protocol identity pinned, stale/mismatched/duplicate/correction/wrong-scope held, source unchanged');
  const bind=(c,i)=>({tenant,subject:athlete,assignment:c.assignment,block:c.block,sourceSession:c.session,plan:'fixture-destination-plan',revision:1,session:'fixture-destination-session-'+i,line:'fixture-destination-line-'+i,protocol:'fixture-destination-protocol'});
  const actual=c=>c.actuals.find(a=>a.status==='recorded');
  const results=schedule.map((c,i)=>compareRecord(c,actual(c),bind(c,i),scope));
