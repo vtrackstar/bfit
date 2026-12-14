@@ -1105,6 +1105,7 @@ try{
    const refused=await multi.split({expectedRevision:before.revision,confirmed:false});
    const split=await multi.split({expectedRevision:before.revision,confirmed:true});
    const observed=await multi.inspect(),oldHeld=(await inspect()).status!=="ready";
+   if(!split.ok||observed.status!=="ready")throw Error("multi-key split/read: "+JSON.stringify({split,observed:observed.status,reason:observed.reason}));
    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
    const reconstructed=same(observed.snapshot.rows,before.rows);
    let stats=null;
@@ -1113,18 +1114,27 @@ try{
    const close={id:"fixture-multikey-close",epoch:1,expectedVersion:commands.length,type:"close",sessionId:s,completion:"missed"};
    const rejected=await adapter.append({command:close,expectedRevision:before.revision});
    const append=await adapter.append({command:close,expectedRevision:observed.snapshot.revision});
+   if(append.status!=="saved")throw Error("multi-key append: "+JSON.stringify(append));
    const after=(await multi.inspect()).snapshot,appendStats=stats;
    const readback=await adapter.read();
    const exact=same(JSON.parse(readback.raw).commands,[...commands,close]);
    const unchangedPages=before.rows.filter(([key])=>key.startsWith(m.PREFIX+"page-")).every(([key,value])=>new Map(after.rows).get(key)===value);
    const abort=await multi.mutate({expectedRevision:after.revision,decide:store=>{store.removeItem(m.PREFIX+"manifest");return {ok:true};}});
    const abortUnchanged=same((await multi.inspect()).snapshot,after);
+   const receipt={id:"11111111-1111-4111-8111-111111111111",action:"fictional native receipt parity"};
+   const receiptSaved=await multi.mutate({expectedRevision:after.revision,receipt,decide:()=>({ok:true})});
+   const receipted=(await multi.inspect()).snapshot;
+   const receiptKey="bfit-fixture-receipt:"+receipt.id;
+   const receiptExact=same(JSON.parse(new Map(receipted.rows).get(receiptKey)),{...receipt,revision:after.revision+1});
+   const receiptRetry=await multi.mutate({expectedRevision:receipted.revision,receipt,decide:()=>({ok:true})});
+   const receiptUnchanged=same((await multi.inspect()).snapshot,receipted);
    const staleJoin=await multi.join({expectedRevision:observed.snapshot.revision,confirmed:true});
-   const joined=await multi.join({expectedRevision:after.revision,confirmed:true}),joinedSnapshot=(await inspect()).snapshot;
-   const joinedExact=same(joinedSnapshot.rows,after.rows);
+   const joined=await multi.join({expectedRevision:receipted.revision,confirmed:true}),joinedSnapshot=(await inspect()).snapshot;
+   if(!joined.ok||!joinedSnapshot)throw Error("multi-key join: "+JSON.stringify(joined));
+   const joinedExact=same(joinedSnapshot.rows,receipted.rows);
    const back=await single.convertBack({expectedRevision:joinedSnapshot.revision,confirmed:true});
    const restored=(await inspect()).snapshot;
-   return {refused:refused.ok,split:split.ok,oldHeld,reconstructed,rejected:rejected.status,append:append.status,appendStats,exact,unchangedPages,abort:abort.ok,abortUnchanged,staleJoin:staleJoin.ok,joined:joined.ok,joinedExact,back:back.status,restoredExact:same(JSON.parse(new Map(restored.rows).get(t.ROW)).commands,[...commands,close]),foreign:same(restored.rows.filter(([key])=>key!==t.ROW),old.rows.filter(([key])=>key!==t.ROW)),originalSnapshotChars:JSON.stringify(before).length};
+   return {refused:refused.ok,split:split.ok,oldHeld,reconstructed,rejected:rejected.status,append:append.status,appendStats,exact,unchangedPages,abort:abort.ok,abortUnchanged,staleJoin:staleJoin.ok,joined:joined.ok,joinedExact,back:back.status,restoredExact:same(JSON.parse(new Map(restored.rows).get(t.ROW)).commands,[...commands,close]),foreign:same(restored.rows.filter(([key])=>key!==t.ROW&&key!==receiptKey),old.rows.filter(([key])=>key!==t.ROW)),receiptSaved:receiptSaved.ok,receiptStats:receiptSaved.stats,receiptExact,receiptRetry:receiptRetry.ok,receiptUnchanged,receiptPreserved:new Map(restored.rows).get(receiptKey)===new Map(receipted.rows).get(receiptKey),originalSnapshotChars:JSON.stringify(before).length};
   },physical);
   assert.equal(multiKey.refused,false);assert.equal(multiKey.split,true);assert(multiKey.oldHeld&&multiKey.reconstructed);
   assert.equal(multiKey.rejected,"held");assert.equal(multiKey.append,"saved");
@@ -1132,6 +1142,8 @@ try{
   assert(multiKey.appendStats.characters<multiKey.originalSnapshotChars);
   assert(multiKey.exact&&multiKey.unchangedPages&&multiKey.abortUnchanged);assert.equal(multiKey.abort,false);assert.equal(multiKey.staleJoin,false);
   assert(multiKey.joined&&multiKey.joinedExact);assert.equal(multiKey.back,"saved");assert(multiKey.restoredExact&&multiKey.foreign);
+  assert(multiKey.receiptSaved&&multiKey.receiptExact&&multiKey.receiptUnchanged&&multiKey.receiptPreserved);assert.equal(multiKey.receiptRetry,false);assert.equal(multiKey.receiptStats.rowPuts,1);
+  console.log("BFIT_PERSONAL_MULTIKEY_RECEIPT_PASS exact receipt body/revision, duplicate denial, single changed row, preservation across join");
   console.log("BFIT_PERSONAL_MULTIKEY_PROFILE "+JSON.stringify(multiKey));
   console.log("BFIT_PERSONAL_MULTIKEY_PASS same existing store, explicit split/join, old reader hold, semantic append with only manifest/new page/header writes, atomic abort, stale denial, exact history and foreign records");
   // Existing safety ledger, shared across the native routes and custom sessions.
