@@ -161,7 +161,14 @@ export function attachMobilityWorkout(doc=document){
  const readCards=()=>[...host.children].filter(n=>n.matches('article.panel')&&n.querySelector('h3'));
  // Do not conceal a paused movement or any native hold. Current movement keeps its own symptom selector.
  const guard=()=>readCards().length===host.children.length&&readCards().length>0&&readCards().every(n=>n.querySelector('form')||[...n.querySelectorAll('p')].some(p=>p.textContent.includes('Practice recorded today.')))&&!readCards().some(n=>[...n.querySelectorAll('p')].some(p=>p.textContent.includes('This movement is paused')));
- return mountExerciseCards({host,readCards,identity:()=>readCards().map(n=>n.querySelector('h3').textContent).join('|'),guard,eligible:n=>!!n.querySelector('form'),title:'Mobility routine',noun:'Movement'});
+ // Keep native safety section, setup status (including save/storage errors), active instructions and history.
+ // The setup form itself has no symptom reporting or save-status control; the status is its sibling.
+ const hero=doc.querySelector('main > section.hero'),intro=hero?[...hero.children].filter(n=>n.matches('p')):[],setup=doc.querySelector('form#setup'),setupSection=setup?.parentElement,setupStatus=setupSection?.querySelector(':scope > #status[role="status"]');
+ const setupHeading=setupSection?.querySelector(':scope > h2'),setupCopy=setupSection?.querySelector(':scope > p:not(#status)'),nav=doc.querySelector('main > nav[data-bfit-task-contents]'),links=hero?.querySelector(':scope > .bfit-nav-row');
+ // Only the known discovery paragraphs and original setup nodes. Do not hide the hero movement cue.
+ const reviewed=hero&&intro.length===3&&intro[0].textContent.startsWith('Choose a short routine')&&intro[1].textContent.startsWith('You can start here')&&intro[2].textContent.startsWith('Follow the written steps')&&setup?.querySelector('#setup-intro')&&setupStatus&&!setup.contains(setupStatus)&&setupHeading?.textContent==='Choose your starting point'&&setupCopy?.textContent.startsWith('If you already use Gamer Fit')&&nav&&links?.querySelector('#build-routine-link')&&links?.querySelector('#saved-routine-link')&&doc.querySelector('main > section.safety');
+ const overviewNodes=reviewed?[intro[0],intro[1],links,nav,setupHeading,setupCopy,setup]:[];
+ return mountExerciseCards({host,readCards,identity:()=>readCards().map(n=>n.querySelector('h3').textContent).join('|'),guard,eligible:n=>!!n.querySelector('form'),title:'Mobility routine',noun:'Movement',overviewNodes});
 }
 
 // Entry bridge for native route lifecycle. Presentation only; no separate persisted cursor.

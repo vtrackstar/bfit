@@ -124,10 +124,22 @@ try{
  const mobRead=()=>mob.evaluate(()=>JSON.parse(localStorage.getItem('bfit-mobility-draft-v1'))),mb=await mobRead();
  await mob.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});
  assert(await mob.evaluate(async()=>!!(await import('/technical/focused-workout-research/focused-workout.mjs')).attachMobilityWorkout()));
- assert.deepEqual(await mobRead(),mb);await mob.getByRole('button',{name:'Start workout',exact:true}).click();assert.equal(await mob.locator('#cards article:visible').count(),1);
+ assert.deepEqual(await mobRead(),mb);
+ assert(await mob.locator('#setup').isVisible());
+ await mob.getByRole('button',{name:'Start workout',exact:true}).click();assert.equal(await mob.locator('#cards article:visible').count(),1);
+ assert.equal(await mob.locator('#setup').isVisible(),false);
+ assert(await mob.locator('main > section.safety').isVisible());
+ assert(await mob.locator('#workout > p').first().isVisible());
+ assert(await mob.locator('main > section.hero > p').last().isVisible());
+ assert.equal(await mob.locator('#status').evaluate(n=>!!n.closest('.bfit-focus-hidden')),false);
+ assert.deepEqual(await mobRead(),mb);
+ await mob.getByRole('button',{name:'Show workout overview'}).click();
+ assert(await mob.locator('#setup').isVisible());assert(await mob.locator('main > nav[data-bfit-task-contents]').isVisible());
+ assert.deepEqual(await mobRead(),mb);
+ await mob.getByRole('button',{name:'Start workout',exact:true}).click();
  const movement=mob.locator('#cards article:visible');await movement.getByLabel('How did this movement feel?').selectOption('comfortable');await movement.getByRole('button',{name:'Save how this felt'}).click();
  const ma=await mobRead();assert.equal(ma.plan.reduce((n,x)=>n+x.history.length,0),mb.plan.reduce((n,x)=>n+x.history.length,0)+1);
- const next=mob.locator('#cards article:visible form');if(await next.count()===1){await next.getByLabel('How did this movement feel?').selectOption('pain');assert((await mobRead()).safetyHold);assert.equal(await mob.getByRole('region',{name:'Focused workout'}).isVisible(),false);}
+ const next=mob.locator('#cards article:visible form');if(await next.count()===1){await next.getByLabel('How did this movement feel?').selectOption('pain');assert((await mobRead()).safetyHold);assert.equal(await mob.getByRole('region',{name:'Focused workout'}).isVisible(),false);assert(await mob.locator('#setup').isVisible());assert(await mob.locator('main > section.safety').isVisible());assert.equal(await mob.locator('#status').evaluate(n=>!!n.closest('.bfit-focus-hidden')),false);}
  console.log('PASS mobility native routine setup and individual practice save through focused card view');await mobCtx.close();
  const pistolCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
  await pistolCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const pistol=await pistolCtx.newPage();
