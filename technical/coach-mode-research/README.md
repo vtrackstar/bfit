@@ -674,3 +674,6 @@ Add narrow template/session/actual preview against exact pinned consumer ledger 
 
 ### Dec 14 — advanced isometric intensity preview
 49255357584 passed 20/20 including Personal conflict and durable outbox. Add typed effort target/actual comparison for perceived percent and force/MVC reference, independent hold duration, no RPE coercion. Full intensity mapping held until consumer schema supports it; no live writer change. CI pending.
+
+### Dec 14 — released-app integration handoff
+Guest Personal app live. Use RELEASED-APP-INTEGRATION-HANDOFF.md and RELEASED-APP-INTEGRATION-MAP.json to preserve existing routes, origin, offline cohorts, runtime and account gates. No further standalone shell or storage prototype unless needed for exact adapter acceptance; intensity optional. Do not merge research wholesale or redeploy.

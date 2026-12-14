@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "reviewOnly": true,
+  "productionAdmission": false,
+  "observed": "2026-12-14",
+  "statusIndex": {
+    "ref": "7401dd66c6ee8e3e1602e261368ed144b111194f",
+    "path": "docs/BFIT-CURRENT-STATE.md"
+  },
+  "guest": {
+    "origin": "https://bfit-app.trainwithbfit.workers.dev",
+    "basePath": "/bfit/app/",
+    "entry": "app/index.html",
+    "source": "422b448d59888e4f7f4db5693aa8d58ac008ecce",
+    "releaseRun": 49210251042,
+    "releaseJob": 151388054634,
+    "version": "d4ffb789-2e6a-4f14-9424-68bcdce9e32c",
+    "inventory": "app/package-inventory.json",
+    "inventorySha256": "dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054",
+    "inventoryEntries": 176,
+    "readbackFiles": 177,
+    "cohort": "c05e0e6c1ce59576f7fd654fe233a5f9b1ce9a2f07899ec0c5687d290efcf43d",
+    "cohortEntries": 121,
+    "accountsEnabled": false,
+    "apiPrefix": "/bfit/api/",
+    "apiExpectedStatus": 503
+  },
+  "protectedAccount": {
+    "origin": "https://bfit-connected-qa.netlify.app",
+    "deploy": "6b1f55fc6af382eab15433dc",
+    "artifact": 16711436441,
+    "innerSha256": "5b6495c6e7403d3d1fbdef010694a0fc38bfa56a5be3c6f5f1d03b00f51edceb",
+    "runtimeArtifact": 16701028902,
+    "reviewArtifact": 16739784672,
+    "branch": "prep/account-durable-install-2026-12-14",
+    "observedHead": "3bf6a2222ce5e712351abd7024d47a743a8d1995",
+    "admission": "held"
+  },
+  "sharedReference": {
+    "commit": "efc95863e7b42e6ce8d95649d88b04745f32b262",
+    "sameBlobsOnGuestSource": {
+      "technical/advanced-tracking/attempt-contract.mjs": "0f7774eb91311b515f1e0203d4086aad82771068",
+      "technical/advanced-tracking/workout-ledger.fixture.mjs": "29633262a83ee65050a1d23c27a2e1790e9c2588",
+      "technical/backend/advanced-workout-runtime-manifest.json": "8da03489a92acadfdccba0e92f104719237e4f6d"
+    },
+    "note": "Research contract compatibility only; not proof fixtures are deployed writers."
+  },
+  "existingPaths": {
+    "shell": [
+      "app/index.html",
+      "app/shell.mjs",
+      "app/training-dashboard.mjs"
+    ],
+    "focused": [
+      "shared/focused-workout.css",
+      "shared/focused-workout-entry.mjs",
+      "shared/focused-workout.mjs"
+    ],
+    "nativePrograms": [
+      "milestones/first-5k/index.html",
+      "milestones/first-push-up/index.html",
+      "milestones/first-pull-up/index.html",
+      "milestones/first-pistol-squat/index.html",
+      "guides/build-your-glutes/index.html",
+      "guides/build-your-mobility/index.html",
+      "guides/build-your-conditioning/index.html",
+      "guides/weekend-warrior/index.html",
+      "guides/50-plus/plan/index.html"
+    ],
+    "account": "app/account.html",
+    "archive": "app/combined-local-archive.html",
+    "nutrition": "nutrition/full-session-preview.html",
+    "offline": [
+      "install-worker.js",
+      "install/download-info.json",
+      "install/download.mjs"
+    ]
+  },
+  "integrationOrder": [
+    "accounts-sync-exact-admission",
+    "personal-custom-workouts-on-existing-shell",
+    "client-athlete-authorized-assignment",
+    "coach-team-authorized-workspaces"
+  ],
+  "restrictions": [
+    "No change of public origin, service-worker scope, existing storage namespace or education routes.",
+    "No fixture IDs, grants, sqlite blobs, loopback HTTP endpoints or localStorage rehearsal outbox in released code.",
+    "No second writer, timer or standalone app. Adapt existing durable runtime.",
+    "Do not make research or intensity a new accounts release gate.",
+    "Never route guest users to protected QA or unlock unauthorized modes.",
+    "No production publish, activation, provider write or new spend."
+  ]
+}
