@@ -83,7 +83,7 @@ jobs:
           assert s.count(a)==1
           b=r'  const panel=p.locator(\"[data-bfit-card-focus]\");assert(await panel.getByText(\"PERSONAL · TRAINING\",{exact:true}).isVisible());assert.equal(await panel.getAttribute(\"data-bfit-active-view\"),\"true\");\n  const returnLink=p.getByRole(\"link\",{name:\"Personal home (opens separately)\",exact:true});assert(await returnLink.isVisible());assert.equal(await returnLink.getAttribute(\"target\"),\"_blank\");assert(new URL(await returnLink.getAttribute(\"href\"),p.url()).href===base+\"app/index.html#personal\");\n  const layout=await p.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert(layout.scroll<=layout.width+1);\n  console.log(\"BFIT_PERSONAL_ACTIVE_PANEL_PASS; common header and return context, no record changes\");\n  const beforeSet=await read();'
           s=s.replace(a,b)
-          a='            await p.getByRole("heading",{name:"Personal",exact:true}).waitFor();'
+          a='  await p.getByRole("heading",{name:"Personal",exact:true}).waitFor();'
           assert s.count(a)==1
           b=a+r'''
             const originalViewport=p.viewportSize();
