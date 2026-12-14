@@ -1,6 +1,6 @@
 // Pure synthetic ledger reducer; state, grant and command are trusted fixture inputs, not real authentication or persistence.
 import * as attempt from "./attempt-contract.mjs";
-function makeLedger(attempt){
+function makeLedger(attempt,{isolatedReplay=false}={}){
  const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,90}$/.test(x);
  const date=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
  const copy=x=>JSON.parse(JSON.stringify(x));
@@ -33,7 +33,14 @@ function makeLedger(attempt){
    if(receipt)return eq(receipt.command,command)?{status:"replayed",state:copy(state),receiptVersion:receipt.version,writeAuthorized:false,trainingAuthorized:false}:deny("idempotency key reused");
    if(command.expectedVersion!==state.version)return deny("stale ledger; reconcile before retry");
    if(state.receipts.length>=10000)return deny("fixture ledger capacity");
-   const next=copy(state);
+   // Replay owns its internal state. Existing rows are immutable here; the
+   // reducer changes only array membership or a single session's top-level
+   // lifecycle/date/order fields. The public reducer still deep-copies.
+   let next;
+   if(isolatedReplay){
+    const target=command.sessionId??command.attempt?.session??command.session?.id;
+    next={...state,sessions:state.sessions.map(s=>s.id===target?{...s}:s),attempts:state.attempts.slice(),receipts:state.receipts.slice(),extraLines:state.extraLines.slice()};
+   }else next=copy(state);
    if(command.type==="assign"){
     const s=command.session;validateSession(s);
     if(next.sessions.some(x=>x.id===s.id))return deny("occurrence identity already exists");
@@ -120,6 +127,27 @@ function makeLedger(attempt){
  return {init,execute,report};
 }
 export const {init,execute,report}=makeLedger(attempt);
+// Only sequential, owned historical replay; no externally supplied state,
+// no persisted projection, no trusted cache, no change to normal execute.
+// Compatibility is evaluated by the caller against a detached snapshot
+// only when requested; the callback receives a deeply frozen private view.
+export function createIsolatedReplay(grant,compatible=()=>true){
+ const ownedGrant=JSON.parse(JSON.stringify(grant)),engine=makeLedger(attempt,{isolatedReplay:true});
+ let state=engine.init(ownedGrant);
+ function freeze(v){if(v&&typeof v==="object"&&!Object.isFrozen(v)){for(const x of Object.values(v))freeze(x);Object.freeze(v);}return v;}
+ state=freeze(state);
+ return Object.freeze({
+  apply(command){
+   const c=freeze(JSON.parse(JSON.stringify(command)));
+   if(!compatible(state,c))return {status:"review",reason:"incompatible command",writeAuthorized:false,trainingAuthorized:false};
+   const result=engine.execute(state,ownedGrant,c);
+   if(result.status==="fixture-applied")state=freeze(result.state);
+   return {status:result.status,...(result.reason?{reason:result.reason}:{}),...(result.receiptVersion!==undefined?{receiptVersion:result.receiptVersion}:{}),writeAuthorized:false,trainingAuthorized:false};
+  },
+  snapshot(){return JSON.parse(JSON.stringify(state));},
+  report(){return engine.report(state,ownedGrant);}
+ });
+}
 function tests(c){
  const grant={tenant:"fixture-team",subject:"fixture-person",actor:"fixture-person",scope:"fixture-self-log",active:true,epoch:1};
  const line={id:"fixture-line",order:1,kind:"strength",basis:"total",protocol:"fixture-strength",bouts:2};

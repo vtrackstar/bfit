@@ -236,7 +236,7 @@ function preservesReserve(before,after,group){
 function replay(raw){
  const envelope=raw===null?{schema:1,commands:[]}:JSON.parse(raw);
  if(!(exact(envelope,["schema","commands"])||exact(envelope,["schema","commands","sleep"])&&validSleep(envelope.sleep))||envelope.schema!==1||!Array.isArray(envelope.commands)||envelope.commands.length>cap||raw!==null&&raw.length>byteCap)throw Error("Personal fixture needs review");
- let state=ledger.init(grant);
+ const engine=ledger.createIsolatedReplay(grant,compatible);
  // A block is a complete contiguous group in the durable history. Refuse
  // incomplete groups, reused block identities and any invalid child command.
  const blocks=new Set();
@@ -251,14 +251,13 @@ function replay(raw){
    blocks.add(id);
   }
   for(const command of group){
-   if(!validCommand(command)||!compatible(state,command))throw Error("Invalid fixture command");
-   const result=ledger.execute(state,grant,command);
+   if(!validCommand(command))throw Error("Invalid fixture command");
+   const result=engine.apply(command);
    if(result.status!=="fixture-applied")throw Error("Invalid fixture history");
-   state=result.state;
   }
   i+=group.length;
  }
- return {envelope,state};
+ return {envelope,state:engine.snapshot()};
 }
 // Called by the derived candidate's existing row validator. Never accepts an
 // arbitrary state snapshot, duplicate command, or state supplied by the UI.

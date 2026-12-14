@@ -7,6 +7,8 @@ on:
       - 'technical/combined-qualification/personal-shared-transaction.fixture.mjs'
       - 'technical/combined-qualification/personal-today.fixture.mjs'
       - 'technical/combined-qualification/check-personal-shared-transaction.mjs'
+      - 'technical/advanced-tracking/workout-ledger.fixture.mjs'
+      - 'technical/advanced-tracking/attempt-contract.mjs'
       - '.github/workflows/bfit-personal-custom-integration.yml'
 permissions:
   contents: read

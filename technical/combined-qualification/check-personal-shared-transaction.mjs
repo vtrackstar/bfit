@@ -812,6 +812,44 @@ try{
   assert.equal(reserved.legacy.fits,false);assert.equal(reserved.legacyDenied,"held");assert.equal(reserved.legacyClosed,"saved");assert.equal(reserved.legacyAfter.fits,true);
   console.log("BFIT_PERSONAL_ACTIVE_RESERVE_PASS exact remaining-slot and terminal reserve, unrelated assignment denial, full completion at cap and unchanged denied transaction");
   assert.deepEqual((await read()).snapshot,removedSleep);
+  // Compare the default reference reducer to the isolated replay engine
+  // over exact real fixture commands and a larger synthetic workload.
+  const replayParity=await p.evaluate(async commands=>{
+   const l=await import("/bfit/app/runtime/workout-ledger.fixture.mjs");
+   const grant={tenant:"fixture-local-integration",subject:"fixture-local-person",actor:"fixture-local-person",scope:"fixture-self-log",active:true,epoch:1};
+   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+   function reference(list){let s=l.init(grant);const start=performance.now();for(const c of list){const q=l.execute(s,grant,c);if(q.status!=="fixture-applied")throw Error("reference "+q.reason);s=q.state;}return {state:s,ms:performance.now()-start};}
+   function optimized(list){const start=performance.now(),r=l.createIsolatedReplay(grant);for(const c of list){if(r.apply(c).status!=="fixture-applied")throw Error("optimized replay");}return {state:r.snapshot(),ms:performance.now()-start,r};}
+   const a=reference(commands),b=optimized(commands);
+   const stateParity=same(a.state,b.state),reportParity=same(l.report(a.state,grant),b.r.report());
+   // Exact replay, stale, duplicate or malformed actions must not modify the
+   // validated snapshot. A caller cannot modify a detached returned state.
+   const last=commands.at(-1),malformed=[{...last,id:"fixture-invalid-replay",expectedVersion:a.state.version,type:"unknown"},{...last,id:"fixture-invalid-stale",expectedVersion:0},{...last,expectedVersion:last.expectedVersion+1},last];
+   const invalid=malformed.map(c=>{const x=l.execute(a.state,grant,c),y=b.r.apply(c);return x.status===y.status&&x.reason===y.reason;});
+   const detached=b.r.snapshot();detached.sessions.length=0;detached.receipts[0].command.id="fixture-mutated";
+   const unchanged=same(b.r.snapshot(),a.state);
+   // Use a long but bounded reducer-only history, not the 120-command
+   // persisted validator. Fixed short IDs, 12 sets per completed workout.
+   const long=[];
+   const add=(type,fields)=>long.push({id:"fixture-long-command-"+long.length,epoch:1,expectedVersion:long.length,type,...fields});
+   for(let i=1;i<=80;i++){
+    const s={id:"fixture-long-session-"+i,plan:"fixture-long-plan",revision:1,date:"2026-01-01",order:i,kind:"training",lines:[{id:"fixture-long-line-"+i,order:1,kind:"strength",basis:"total",protocol:"fixture-long-protocol",bouts:12}]};
+    add("assign",{session:s});add("start",{sessionId:s.id});
+    for(let bout=1;bout<=12;bout++)add("log",{attempt:{id:"fixture-long-attempt-"+i+"-"+bout,tenant:grant.tenant,subject:grant.subject,plan:s.plan,revision:1,session:s.id,line:s.lines[0].id,bout,kind:"strength",status:"completed",basis:"total",protocol:s.lines[0].protocol,metrics:[{key:"reps",unit:"repetitions",value:8},{key:"load",unit:"kg",value:40}],supersedes:null}});
+    add("close",{sessionId:s.id,completion:"completed"});
+   }
+   const profiles=[];
+   for(const n of [120,600,1200]){
+    const list=long.slice(0,n),x=reference(list),y=optimized(list);
+    profiles.push({commands:n,referenceMs:Number(x.ms.toFixed(2)),optimizedMs:Number(y.ms.toFixed(2)),stateParity:same(x.state,y.state),reportParity:same(l.report(x.state,grant),y.r.report())});
+   }
+   return {stateParity,reportParity,invalid,unchanged,profiles};
+  },repeatedCommands);
+  assert(replayParity.stateParity&&replayParity.reportParity&&replayParity.unchanged);
+  assert(replayParity.invalid.every(Boolean));assert(replayParity.profiles.every(x=>x.stateParity&&x.reportParity));
+  assert.deepEqual((await read()).snapshot,removedSleep);
+  console.log("BFIT_PERSONAL_REPLAY_PROFILE "+JSON.stringify(replayParity.profiles));
+  console.log("BFIT_PERSONAL_REPLAY_PARITY_PASS exact historical state/report parity, malformed/stale/replay parity, detached snapshots, 1200-command reducer-only profile");
   console.log("BFIT_PERSONAL_CAPACITY_CHARACTERIZATION "+JSON.stringify(capacity));
   console.log("BFIT_PERSONAL_CAPACITY_BOUNDARY_PASS exact 120-command limit, 121 denied, fictional one-year sizes, no persisted load-test records; not production-scale qualification");
   // Existing safety ledger, shared across the native routes and custom sessions.
