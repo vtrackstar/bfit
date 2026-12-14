@@ -1,4 +1,5 @@
 // BFit account transport candidate. Auth tokens remain in memory only.
+// Only a short-lived PKCE verifier/state is stored for the email-link callback.
 // No local IndexedDB reads/writes occur here; callers must use the app's
 // approved native authority and obtain separate, explicit transfer consent.
 const SUPABASE_URL = "https://plymigufepnnlzgybpuh.supabase.co";
@@ -57,7 +58,7 @@ export function createBfitAccountSyncClient({
   apiOrigin = "https://bfit-app.trainwithbfit.workers.dev",
   callbackUrl,
   fetcher = globalThis.fetch,
-  storage = globalThis.sessionStorage
+  storage = globalThis.localStorage
 } = {}) {
   if (typeof apiOrigin !== "string" || !apiOrigin.startsWith("https://") ||
       typeof callbackUrl !== "string" || typeof fetcher !== "function" || !storage) {
