@@ -15,6 +15,9 @@ export function athleteFirstShell(source){
  s=unique(s,more,more+`const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);action(resources,"Home",()=>navigate("Home"),true);`);
  // Keep old Learn route and offline resources. Add clearly identified canonical website link.
  s=unique(s,'const intro=card("Learn about your training","Read a guide or look up an exercise. Reading does not start a workout or change your saved records.");','const intro=card("Learn & resources","Read about your training. Reading does not start a workout or change your saved records.");external(intro,"Visit BFit Training Hub (website)","https://vtrackstar.github.io/bfit/");');
+ // Home is still reachable from More; remove the redundant Today/Progress
+ // header action only. The routes and history handler remain intact.
+ s=unique(s,'if(lean&&(selected==="Today"||selected==="Progress")){const back=el("button","Back to Home");back.type="button";back.className="home-back";back.onclick=()=>navigate("Home");screen.append(back);}','');
  // Static primary navigation is defined in the exact original index. The
  // original data-tab handler and markTab own routing and selected state.
  return s;
@@ -42,4 +45,28 @@ export function athleteFirstIndex(source){
  const old='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
  const next='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
  return unique(unique(source,old,next),"</head>",'<style id="bfit-athlete-first-shell">'+athleteShellCSS+'</style></head>');
+}
+
+ // Shared native runner styles, scoped to active existing controller states.
+ // Do not hide native instructions, statuses, safety or fields.
+ export function athleteFirstNativeCSS(source){
+  assert(source.includes(".bfit-app-session-panel[data-bfit-active-view]"));
+  assert(source.includes("[data-bfit-set-navigation]"));
+  return source+`
+@media screen{
+ .bfit-app-session-panel[data-bfit-active-view]{padding:12px;margin:8px 0;border-radius:var(--bfit-radius,12px);background:var(--bfit-card,#1b2832)}
+ .bfit-app-session-panel[data-bfit-active-view] :is(h2,p){margin:4px 0;line-height:1.35}
+ .bfit-app-session-panel[data-bfit-active-view] [role=status]{font-size:clamp(18px,4.6vw,22px);line-height:1.25}
+ .bfit-app-session-panel[data-bfit-active-view] .bfit-app-session-label{font-size:12px!important}
+ .bfit-app-session-panel[data-bfit-active-view] .bfit-focused-actions{gap:6px;margin-top:8px}
+ .bfit-app-session-panel[data-bfit-active-view] .bfit-focused-actions button:not(.primary){font-size:14px;flex:1 1 auto}
+ .bfit-app-session-panel[data-bfit-active-view] .bfit-focused-target{font-size:clamp(30px,8vw,42px)}
+ [data-bfit-card-focus][data-bfit-active-view]~#cards>article:not(.bfit-focus-hidden){min-width:0;margin:8px 0;border-radius:var(--bfit-radius,12px);overflow-wrap:break-word}
+ [data-bfit-card-focus][data-bfit-active-view]~#cards>article:not(.bfit-focus-hidden) h3{font-size:clamp(22px,6vw,28px);line-height:1.25}
+ [data-bfit-card-focus][data-bfit-active-view]~#cards>article:not(.bfit-focus-hidden) :is(fieldset,input,select){min-width:0;max-width:100%}
+ [data-bfit-set-navigation] .primary{flex:1 1 100%}
+ .bfit-timed-active .timer-panel{margin:8px 0;padding:12px}
+ .bfit-timed-active #clock{font-size:clamp(42px,12vw,60px);line-height:1.2}
+}
+`;
 }
