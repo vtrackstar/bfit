@@ -58,3 +58,9 @@ All GitHub checks completed at the final observed PR head:
 - FAIL: repository audit at the pre-existing app-guide source fingerprint guard; no app source was changed and no guard was bypassed.
 - FAIL: Cloudflare host rehearsal because the configured build command points to a missing preparation script on this clean main-based branch; Cloudflare bfit-app's configured `exit 1` deploy command deliberately blocks deployment. No production deployment occurred.
 - The previously attempted visual workflows are not part of the final head's required checks; their source-branch evidence remains in PR #151 and its handoff.
+
+### Sealed app-package inspection — artifact 16800640221
+
+The exact private PR #150 package artifact was downloaded and inspected. Its 176-file candidate contains the actual account page and Client/Athlete/Coach/Team-related app assets, but the account page explicitly keeps sign-in controls hidden/inert and says account service is not activated. Its connected-account UI still calls the legacy `/bfit/api/customer-auth/*` routes, not the new PKCE transport. The nutrition local adapter is a pure decision/validation adapter; it does not open IndexedDB itself. The shared IndexedDB module `runtime/common-transaction.fixture.mjs` explicitly declares `REHEARSAL=true` and `PUBLIC_WRITE_ADMITTED=false`, labels itself diagnostic, and blocks production cutover. The native workout runtime and routine transaction runtime import this fixture.
+
+This resolves the earlier source ambiguity: the private package does expose the current app candidate and its local transaction seam, but that seam is deliberately diagnostic and not an approved production record writer. Do not connect account sync to it or upload its records. The exact sealed package remains useful for future source work, but account sync must wait for a separately approved production authority/adapter and restore path.
