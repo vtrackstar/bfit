@@ -92,7 +92,8 @@ try {
     .contents li {padding:.09in 0;border-bottom:1px solid #d8e3db;}
     .reading-note {font-size:10pt;margin-top:.3in;}
     .intro {margin-bottom:.35in;}
-    .chapter {break-before:page;}
+    .chapter {margin-top:24pt;border-top:1pt solid #d8e3db;padding-top:16pt;}
+    h1,h2,h3 {break-inside:avoid;break-after:avoid;}
     aside.safety {border-left:3pt solid #9a4c18;background:#fff7ed;padding:10pt;margin:12pt 0;break-inside:avoid;}
     aside.safety h2 {font-size:14pt;}
     .topic {margin-top:10pt;}
@@ -100,7 +101,7 @@ try {
     .bfit-nav-row a {display:block;margin:4pt 0;}
   `);
   book.head.append(style);
-  return {html:'<!doctype html>'+book.documentElement.outerHTML,chapters:inventory.map(({sourceText,...c})=>({...c,characters:sourceText.length})),sourceLinks,allLinks:links.length,safetyCount:body.querySelectorAll('aside.safety').length,sourceCharacters:inventory.reduce((n,c)=>n+c.sourceText.length,0)};
+  return {html:'<!doctype html>'+book.documentElement.outerHTML,chapters:inventory.map(({sourceText,...c})=>({...c,characters:sourceText.length,pdfText:sourceText})),sourceLinks,allLinks:links.length,safetyCount:body.querySelectorAll('aside.safety').length,sourceCharacters:inventory.reduce((n,c)=>n+c.sourceText.length,0)};
  },{raw,base,edition});
  assert.equal(result.chapters.length,7);assert.ok(result.safetyCount>0);assert.ok(result.sourceLinks>=15);
  await fs.writeFile(path.join(out,'mobility-book.html'),result.html);
