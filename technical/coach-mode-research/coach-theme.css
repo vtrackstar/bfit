@@ -1,15 +1,15 @@
 /* Shared local Coach/Team research theme. Page-specific geometry remains local. */
 :root {
- --coach-bg:#f6f8fa; --coach-surface:#fff; --coach-text:#18232b;
- --coach-muted:#475569; --coach-line:#cbd5e1; --coach-control:#64748b;
- --coach-action:#14532d; --coach-link:#174d79; --coach-focus:#1d4ed8; --coach-error:#991b1b;
+ --coach-bg:#f5f7f6; --coach-surface:#ffffff; --coach-text:#20352a;
+ --coach-muted:#506357; --coach-line:#879b90; --coach-control:#687d70;
+ --coach-action:#184a35; --coach-link:#234c64; --coach-focus:#285b86; --coach-error:#991b1b;
  --coach-radius:12px; --coach-touch:48px;
  color-scheme:light dark;font:16px/1.5 system-ui,sans-serif;
 }
 @media(prefers-color-scheme:dark){:root{
- --coach-bg:#10171e; --coach-surface:#19232d; --coach-text:#f1f5f9;
- --coach-muted:#b9c8d8; --coach-line:#475569; --coach-control:#94a3b8;
- --coach-action:#166534; --coach-link:#9cccf6; --coach-focus:#93c5fd; --coach-error:#fca5a5;
+ --coach-bg:#101820; --coach-surface:#1b2832; --coach-text:#f7f7f4;
+ --coach-muted:#c0cbd0; --coach-line:#75938b; --coach-control:#94a9a1;
+ --coach-action:#166534; --coach-link:#b8ddf2; --coach-focus:#b8ddf2; --coach-error:#fca5a5;
 }}
 html{background:var(--coach-bg);color:var(--coach-text)}
 body{padding:clamp(.75rem,3vw,1rem);overflow-wrap:anywhere;line-height:1.5}
@@ -44,3 +44,18 @@ summary{cursor:pointer;padding:.65rem 0;min-height:44px;box-sizing:border-box;co
 .skip-link:focus{transform:none}
 [hidden]{display:none!important}
 @media(max-width:360px){.row{gap:.35rem}.row button{min-width:0}table{font-size:.875rem}td,th{padding:.25rem}}
+
+/* Use the canonical BFit palettes while preserving the management surface's
+   denser multi-athlete geometry. Existing dark action ink stays white on
+   the dark green button; it is distinct from the athlete task-lane action. */
+h1,h2{color:var(--coach-link)}
+section{box-sizing:border-box}
+button,select,input:not([type=checkbox]):not([type=radio]),textarea{border-radius:10px}
+#status{font-size:.875rem;line-height:1.4;overflow-wrap:anywhere}
+@media(max-width:600px){
+ body{padding:12px}
+ h1{font-size:1.5rem}
+ h2{font-size:1.18rem}
+ section{padding:12px}
+ nav a{min-height:44px}
+}
