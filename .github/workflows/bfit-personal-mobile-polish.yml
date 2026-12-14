@@ -1,0 +1,111 @@
+name: BFit Personal mobile-first polish qualification
+on:
+  push:
+    branches: [prep/role-aware-personal-app-2026-12-13]
+    paths:
+      - '.github/workflows/bfit-personal-mobile-polish.yml'
+      - 'technical/focused-workout-research/build-personal-mobile-polish.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  private-app-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.16.0'
+          package-manager-cache: false
+      - name: Build app-only successor from exact currently deployed reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49191334223 --repo vtrackstar/bfit --name bfit-private-personal-active-shell-review --dir "$RUNNER_TEMP/parent"
+          python3 technical/focused-workout-research/build-personal-mobile-polish.py "$RUNNER_TEMP/parent" "$RUNNER_TEMP/personal"
+          node --check "$RUNNER_TEMP/personal/project/assets/bfit/app/app/shell.mjs"
+          node --check "$RUNNER_TEMP/personal/project/assets/bfit/app/app/training-dashboard.mjs"
+          node --check "$RUNNER_TEMP/personal/project/assets/bfit/app/shared/focused-workout.mjs"
+      - name: Check all nine direct entry mappings and fail-closed states
+        run: |
+          node --input-type=module - "$RUNNER_TEMP/personal/project" <<'JS'
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          import {resolve} from 'node:path';
+          const root=resolve(process.argv[2],'assets/bfit/app/app');
+          const {registry}=await import(pathToFileURL(resolve(root,'training-read-model.mjs')));
+          const {personalTrainingEntry}=await import(pathToFileURL(resolve(root,'training-dashboard.mjs')));
+          assert.equal(registry.length,9);
+          for(const x of registry){
+            const ready={...x,status:'saved-training'};
+            assert(personalTrainingEntry(ready,'open-guide')?.path.startsWith('../'));
+            for(const status of ['starting-point','review-safety','safety-paused','review-records','review-next-step','not-saved'])assert.equal(personalTrainingEntry({...ready,status},'open-guide'),null);
+            assert.equal(personalTrainingEntry(ready,'review-first'),null);
+            assert.equal(personalTrainingEntry({...ready,path:'https://invalid.example'},'open-guide'),null);
+          }
+          console.log('BFIT_PERSONAL_NINE_ENTRY_CONTRACT_PASS; native safety and setup remain authoritative');
+          JS
+      - name: Qualify protected role entry and native focus navigation without provider writes
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("technical/focused-workout-research/check-packaged-focused.mjs")
+          s=p.read_text()
+          a='  await p.goto(base+"app/index.html#today");'
+          assert s.count(a)==1
+          s=s.replace(a,'''  await p.goto(base+"app/index.html");
+            await p.getByRole("heading",{name:"Welcome to BFit",exact:true}).waitFor();
+            for(const role of ["Personal","Client","Athlete","Coach","Team"])await p.getByRole("heading",{name:role,exact:true}).waitFor();
+            assert.equal(await p.getByText("Not available yet",{exact:true}).count(),4);
+            await p.getByRole("button",{name:"Enter Personal",exact:true}).click();
+            await p.getByRole("heading",{name:"Personal",exact:true}).waitFor();
+            await p.getByRole("button",{name:"View today",exact:true}).click();
+            await p.waitForURL("**#today");
+            console.log("BFIT_ROLE_ENTRY_PERSONAL_PASS; unqualified roles are non-actionable");
+          ''')
+          # Check the actual focused panel's website link and direct app-only start intent after the
+          # previously verified transactional entry, without opening an external network request.
+          a='  console.log(\\"BFIT_FOCUSED_PACKAGED_OFFLINE_PASS native transactional offline weight entry and read-only focus navigation\\");'
+          assert s.count(a)==1
+          b=r'  const education=p.getByRole(\"link\",{name:\"Learn more · Website (opens separately)\",exact:true});await education.waitFor();assert.equal(await education.getAttribute(\"href\"),\"https://vtrackstar.github.io/bfit/guides/build-your-glutes/\");assert.equal(await education.getAttribute(\"target\"),\"_blank\");\n  await p.goto(base+\"app/index.html#today\");await p.getByText(\"Change training selection\",{exact:true}).count();\n  const choice=p.locator(\"#training-guide-choice\"),role=p.locator(\"#training-guide-role\");await choice.waitFor({state:\"attached\"});await p.locator(\".training-management summary\").click();await choice.selectOption(\"build-glutes\");await role.selectOption(\"main\");await p.getByRole(\"button\",{name:\"Save training choice\",exact:true}).click();\n  const start=p.getByRole(\"link\",{name:\"Start or continue workout\",exact:true});await start.waitFor();await start.click();await p.waitForURL(\"**#bfit-active-workout\");assert.equal(await p.locator(\"#cards article:visible\").count(),1);assert.deepEqual(await read(),changed);\n  await p.getByRole(\"button\",{name:\"Show workout overview\"}).click();assert.deepEqual(await read(),changed);\n  console.log(\"BFIT_PERSONAL_DIRECT_FOCUS_PASS; native current exercise visible; no new record or timer on entry\");\n'
+          s=s.replace(a,b+a)
+          a='  const current=p.locator(\\"#cards article:visible\\");'
+          assert s.count(a)==1
+          b=r'  const current=p.locator(\"#cards article:visible\");\n  const beforeSet=await read();const fields=current.locator(\"fieldset input[type=number]\");assert(await fields.nth(1).isVisible());assert(!await fields.nth(2).isVisible());\n  await current.getByRole(\"button\",{name:\"Next set\",exact:true}).click();assert(!await fields.nth(1).isVisible());assert(await fields.nth(2).isVisible());assert.deepEqual(await read(),beforeSet);\n  await current.getByRole(\"button\",{name:\"Previous set\",exact:true}).click();assert(await fields.nth(1).isVisible());assert(!await fields.nth(2).isVisible());assert.deepEqual(await read(),beforeSet);\n  await current.getByRole(\"button\",{name:\"Show both sets\",exact:true}).click();assert(await fields.nth(1).isVisible());assert(await fields.nth(2).isVisible());assert.deepEqual(await read(),beforeSet);\n  console.log(\"BFIT_GLUTES_CURRENT_SET_VIEW_PASS; native controls retained; navigation does not save\");'
+          s=s.replace(a,b)
+          a='  const beforeSet=await read();'
+          assert s.count(a)==1
+          b=r'  const panel=p.locator(\"[data-bfit-card-focus]\");assert(await panel.getByText(\"PERSONAL · TRAINING\",{exact:true}).isVisible());assert.equal(await panel.getAttribute(\"data-bfit-active-view\"),\"true\");\n  const returnLink=p.getByRole(\"link\",{name:\"Personal home (opens separately)\",exact:true});assert(await returnLink.isVisible());assert.equal(await returnLink.getAttribute(\"target\"),\"_blank\");assert(new URL(await returnLink.getAttribute(\"href\"),p.url()).href===base+\"app/index.html#personal\");\n  const layout=await p.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert(layout.scroll<=layout.width+1);\n  console.log(\"BFIT_PERSONAL_ACTIVE_PANEL_PASS; common header and return context, no record changes\");\n  const beforeSet=await read();'
+          s=s.replace(a,b)
+          a='            await p.getByRole("heading",{name:"Personal",exact:true}).waitFor();'
+          assert s.count(a)==1
+          b=a+r'''
+            const originalViewport=p.viewportSize();
+            for(const [width,height] of [[320,568],[390,844],[430,932]]){
+              await p.setViewportSize({width,height});await p.evaluate(()=>scrollTo(0,0));
+              const first=p.locator(".home-feature .action").first();await first.waitFor();
+              const metrics=await first.evaluate(e=>{const r=e.getBoundingClientRect(),n=document.querySelector(".navigation").getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,radius:getComputedStyle(e).borderTopLeftRadius,navTop:n.top,navBottom:n.bottom,overflow:document.documentElement.scrollWidth-innerWidth};});
+              assert(metrics.top>=0&&metrics.bottom<=Math.min(height,metrics.navTop)+1,JSON.stringify(metrics));assert(metrics.height>=44&&metrics.radius==="10px"&&metrics.navBottom<=height+1&&metrics.overflow<=1,JSON.stringify(metrics));
+              assert(await p.getByRole("button",{name:"Switch mode",exact:true}).isVisible());
+              assert.equal(await p.locator("#screen h1").evaluate(e=>getComputedStyle(e).color),"rgb(184, 221, 242)");
+              console.log("BFIT_PERSONAL_PHONE_FIRST_ACTION_PASS",width,JSON.stringify(metrics));
+            }
+            await p.setViewportSize(originalViewport);
+          '''
+          s=s.replace(a,b)
+          p.with_name(".personal-app-review.mjs").write_text(s)
+          PY
+          node technical/focused-workout-research/.personal-app-review.mjs "$RUNNER_TEMP/personal/project"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-personal-mobile-polish-review
+          path: |
+            ${{ runner.temp }}/personal/PRIVATE-ONLY-netlify-project.zip
+            ${{ runner.temp }}/personal/manifest.json
+          retention-days: 7
