@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BFit · Assistant group view</title><link rel="stylesheet" href="/coach-theme.css">
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color-scheme:light dark}body{max-width:48rem;margin:0 auto;padding:1rem;color:var(--coach-text);background:var(--coach-bg)}h1{font-size:1.6rem;margin:.3rem 0}h2{font-size:1.2rem}section{border:1px solid var(--coach-line);border-radius:12px;padding:1rem;margin:1rem 0;background:var(--coach-card)}button{font:inherit;min-height:48px;padding:.6rem .85rem;border:1px solid var(--coach-line);border-radius:8px;cursor:pointer}button:disabled{opacity:.55;cursor:default}.primary{background:var(--coach-accent);color:white;font-weight:700;width:100%}.meta{font-size:.9rem;color:var(--coach-muted)}:focus-visible{outline:3px solid var(--coach-focus);outline-offset:3px}.skip-link{position:absolute;left:-10000px}.skip-link:focus{left:1rem;top:1rem;background:var(--coach-card);padding:.5rem;z-index:2}#status{min-height:1.5rem}#retry[hidden]{display:none}
+</style></head>
+<body><a class="skip-link" href="#group-main">Skip to main content</a>
+<header><small>BFit · fictional assistant coach demo</small><h1>Assigned group</h1><p class="meta">This view is limited to your assigned training group and its phase schedule. Athlete results, attendance, other groups, shared activities and practice approval remain outside this view.</p></header>
+<p id="status" role="status" aria-live="polite">Connecting…</p><div><button id="refresh" type="button">Refresh group schedule</button> <button id="retry" type="button" hidden>Retry same action</button></div>
+<main id="group-main" tabindex="-1"><section aria-labelledby="group-heading"><h2 id="group-heading">Assigned training group</h2><div id="group-view"><p>Loading assigned group…</p></div></section></main>
+<p class="meta">Fictional local rehearsal only. This page does not provide production sign-in or team-wide management access.</p>
+<script type="module" src="/team-group-demo-client.mjs"></script></body></html>
