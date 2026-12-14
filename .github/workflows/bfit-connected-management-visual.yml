@@ -5,6 +5,8 @@ on:
     paths:
       - technical/coach-mode-research/coach-theme.css
       - technical/coach-mode-research/team-browser-qualification.mjs
+      - technical/coach-mode-research/team-demo-fixture.mjs
+      - technical/coach-mode-research/team-store-qualification.mjs
       - technical/coach-mode-research/team-group-demo.html
       - technical/coach-mode-research/team-group-demo-client.mjs
       - technical/coach-mode-research/live-practice-store.mjs
@@ -33,6 +35,8 @@ jobs:
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install playwright install --with-deps chromium
+      - name: Team store authorization and attendance qualification
+        run: node technical/coach-mode-research/team-store-qualification.mjs
       - name: Team management behavior and visual matrix
         run: node technical/coach-mode-research/team-browser-qualification.mjs
       - name: Individual coaching behavior and visual matrix
