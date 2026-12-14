@@ -9,3 +9,7 @@
 .bfit-timed-active .timer-panel{scroll-margin-top:1rem;font-variant-numeric:tabular-nums}
 .bfit-timed-active [data-bfit-timed-focus]{margin-top:1rem}
 .bfit-timed-active [data-bfit-timed-focus] summary{min-height:44px;cursor:pointer;padding:.5rem 0}
+
+[data-bfit-card-focus]{scroll-margin-top:1rem}
+[data-bfit-card-focus] .bfit-focused-actions button{border-radius:var(--bfit-control-radius,10px)}
+[data-bfit-card-focus] .primary{background:var(--bfit-action,#a7e3aa);color:var(--bfit-action-ink,#14251a);font-weight:700}

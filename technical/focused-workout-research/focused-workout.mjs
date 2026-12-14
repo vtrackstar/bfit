@@ -93,3 +93,58 @@ export function attachRunningWorkout(doc=document){
  const observer=new MutationObserver(()=>{if(section.hidden)restore();});observer.observe(section,{attributes:true,attributeFilter:['hidden']});
  return {dispose(){restore();observer.disconnect();start.removeEventListener('click',focus);previewMark.remove();stepsMark.remove();panel.remove();back.remove();},state:()=>focused};
 }
+
+// One exercise at a time, using the native card and its original inputs/handlers.
+// No save is inferred from Next, and any native safety/identity change returns to overview.
+export function mountExerciseCards({host,readCards,identity,guard,eligible=()=>true,title='Workout',noun='Exercise'}){
+ if(!host?.isConnected||host.previousElementSibling?.matches('[data-bfit-card-focus]'))return null;
+ let cards=readCards(),scope=identity(),active=false,index=0;
+ if(!cards.length||!guard()||!cards.some(eligible))return null;
+ const panel=document.createElement('section');panel.dataset.bfitCardFocus='true';panel.className='bfit-focused-panel';panel.setAttribute('aria-label','Focused workout');host.before(panel);
+ elem(panel,'h2',title);const status=elem(panel,'p','');status.setAttribute('role','status');const actions=elem(panel,'div','');actions.className='bfit-focused-actions';
+ const clear=()=>{for(const card of cards)card.classList.remove(marked);};
+ const available=()=>cards.map((card,i)=>eligible(card)?i:-1).filter(i=>i>=0);
+ function paint(move=false){
+  clear();actions.replaceChildren();
+  if(!guard()||!cards.length){active=false;panel.hidden=true;return;}
+  panel.hidden=false;
+  if(!active){status.textContent='Choose Start workout to focus on one '+noun.toLowerCase()+' at a time.';const start=button(actions,'Start workout',()=>{if(!guard())return;const ready=available();if(!ready.length)return;active=true;index=ready[0];paint(true);});start.className='primary';start.disabled=!available().length;return;}
+  if(index>=cards.length){status.textContent='Review your workout. Use the existing finish or saved-practice controls.';button(actions,'Show workout overview',()=>{active=false;paint();});return;}
+  const current=cards[index];status.textContent=noun+' '+(index+1)+' of '+cards.length+' · '+current.querySelector('h3').textContent;
+  for(const [i,card] of cards.entries())card.classList.toggle(marked,i!==index);
+  if(index>0)button(actions,'Previous '+noun.toLowerCase(),()=>{index--;paint(true);});
+  button(actions,index===cards.length-1?'Review workout':'Next '+noun.toLowerCase(),()=>{if(!guard())return;index++;paint(true);}).className='primary';
+  button(actions,'Show workout overview',()=>{active=false;paint();});
+  if(move)panel.scrollIntoView({block:'start'});
+ }
+ function reconcile(){
+  const next=readCards(),id=identity(),reset=!guard()||id!==scope;if(reset){clear();active=false;index=0;scope=id;}
+  if(next.length!==cards.length||next.some((card,i)=>card!==cards[i])){
+   const previous=cards[index],wasActive=active,oldName=previous?.querySelector('h3')?.textContent;clear();cards=next;
+   if(wasActive){
+    // Stable movement order/name is checked before continuing after a native rerender.
+    if(!cards[index]||cards[index].querySelector('h3')?.textContent!==oldName){active=false;index=0;}
+    else if(!eligible(cards[index])){const nextIndex=available().find(i=>i>index);index=nextIndex??cards.length;}
+   }
+   paint();
+  }else if(reset)paint();
+ }
+ const observer=new MutationObserver(reconcile);observer.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
+ paint();
+ return {dispose(){observer.disconnect();clear();panel.remove();},state:()=>({active,index})};
+}
+export function attachGlutesWorkout(doc=document){
+ const host=doc.querySelector('#cards'),finish=doc.querySelector('#finish'),safety=doc.querySelector('#gluteSharedStatus'),outcome=doc.querySelector('#sessionOutcome');
+ if(!host||!finish||!safety||!outcome)return null;
+ const readCards=()=>[...host.children].filter(n=>n.matches('article')&&n.querySelector('h3')&&n.querySelector('fieldset input[type=number]'));
+ const identity=()=>[doc.querySelector('#week')?.value,doc.querySelector('#day')?.value,doc.querySelector('#route')?.value].join('|');
+ const guard=()=>safety.hidden&&!outcome.disabled&&!finish.hidden&&finish.textContent.trim()==='Finish workout'&&!['pain','unsure','urgent'].includes(outcome.value)&&readCards().every(n=>!!n.querySelector('input:not(:disabled)'));
+ return mountExerciseCards({host,readCards,identity,guard,title:'Build Your Glutes'});
+}
+export function attachMobilityWorkout(doc=document){
+ const host=doc.querySelector('#workout #cards');if(!host)return null;
+ const readCards=()=>[...host.children].filter(n=>n.matches('article.panel')&&n.querySelector('h3'));
+ // Do not conceal a paused movement or any native hold. Current movement keeps its own symptom selector.
+ const guard=()=>readCards().length===host.children.length&&readCards().length>0&&readCards().every(n=>n.querySelector('form')||[...n.querySelectorAll('p')].some(p=>p.textContent.includes('Practice recorded today.')))&&!readCards().some(n=>[...n.querySelectorAll('p')].some(p=>p.textContent.includes('This movement is paused')));
+ return mountExerciseCards({host,readCards,identity:()=>readCards().map(n=>n.querySelector('h3').textContent).join('|'),guard,eligible:n=>!!n.querySelector('form'),title:'Mobility routine',noun:'Movement'});
+}

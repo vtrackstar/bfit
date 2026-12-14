@@ -86,5 +86,32 @@ try{
  await run.locator('#start').click();await run.locator('#timerState').filter({hasText:'Timer running'}).waitFor();assert(await run.locator('#workout.bfit-timed-active').count());
  await run.locator('#finish').click();await run.locator('#logging').waitFor();assert.equal(await run.locator('#workout.bfit-timed-active').count(),0);assert.deepEqual((await runRead()).state.history,initial.state.history);
  console.log('PASS native 5K timer focus, plan disclosure, pause/resume and finish handoff without inferred completion');await runCtx.close();
+ const cardCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ await cardCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+ const g=await cardCtx.newPage();await g.goto(origin+'/guides/build-your-glutes/index.html');await g.locator('#cards article').first().waitFor();
+ const gRead=()=>g.evaluate(()=>localStorage.getItem('bfit-glutes-v1')),gBefore=await gRead();
+ await g.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});
+ assert(await g.evaluate(async()=>!!(await import('/technical/focused-workout-research/focused-workout.mjs')).attachGlutesWorkout()));
+ assert.equal(await gRead(),gBefore);await g.getByRole('button',{name:'Start workout',exact:true}).click();
+ assert.equal(await g.locator('#cards article:visible').count(),1);assert(await g.locator('#sessionOutcome').isVisible());
+ const title=await g.locator('#cards article:visible h3').innerText();
+ await g.getByRole('button',{name:'Next exercise'}).click();assert.notEqual(await g.locator('#cards article:visible h3').innerText(),title);assert.equal(await gRead(),gBefore);
+ await g.getByRole('button',{name:'Previous exercise'}).click();assert.equal(await g.locator('#cards article:visible h3').innerText(),title);
+ const first=g.locator('#cards article:visible');await first.getByRole('spinbutton',{name:title+': Weight',exact:true}).fill('10');await first.getByRole('spinbutton',{name:title+': Set 1 reps',exact:true}).fill('8');
+ const saved=await gRead();assert.notEqual(saved,gBefore);await g.getByRole('button',{name:'Show workout overview'}).click();assert.equal(await gRead(),saved);assert.equal(await g.locator('#cards article:visible').count(),3);
+ await g.getByRole('button',{name:'Start workout',exact:true}).click();await g.locator('#sessionOutcome').selectOption('pain');assert.equal(await g.locator('#cards article:visible').count(),3);assert.equal(await g.locator('#finish').isVisible(),false);assert.equal(await g.getByRole('region',{name:'Focused workout'}).isVisible(),false);
+ console.log('PASS glutes focused card navigation, original weight/rep entries, safety stop restores all cards');await cardCtx.close();
+ const mobCtx=await browser.newContext({viewport:{width:320,height:680},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ await mobCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const mob=await mobCtx.newPage();
+ await mob.goto(origin+'/guides/build-your-mobility/index.html');await mob.getByRole('button',{name:'See my workout'}).click();await mob.locator('#cards article form').first().waitFor();
+ const mobRead=()=>mob.evaluate(()=>JSON.parse(localStorage.getItem('bfit-mobility-draft-v1'))),mb=await mobRead();
+ await mob.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});
+ assert(await mob.evaluate(async()=>!!(await import('/technical/focused-workout-research/focused-workout.mjs')).attachMobilityWorkout()));
+ assert.deepEqual(await mobRead(),mb);await mob.getByRole('button',{name:'Start workout',exact:true}).click();assert.equal(await mob.locator('#cards article:visible').count(),1);
+ const movement=mob.locator('#cards article:visible');await movement.getByLabel('How did this movement feel?').selectOption('comfortable');await movement.getByRole('button',{name:'Save how this felt'}).click();
+ const ma=await mobRead();assert.equal(ma.plan.reduce((n,x)=>n+x.history.length,0),mb.plan.reduce((n,x)=>n+x.history.length,0)+1);
+ const next=mob.locator('#cards article:visible form');if(await next.count()===1){await next.getByLabel('How did this movement feel?').selectOption('pain');assert((await mobRead()).safetyHold);assert.equal(await mob.getByRole('region',{name:'Focused workout'}).isVisible(),false);}
+ console.log('PASS mobility native routine setup and individual practice save through focused card view');await mobCtx.close();
+
 
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
