@@ -35,7 +35,7 @@ const deny=()=>{throw Error('held')};
 const solo={tenant,session,actor,field,queue,slots,definition,head,station,team:null};
 async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRunner=false}){
  const selected=teamMode?(multiRunner?multiRunnerFixture:teamDemoFixture):solo;
- const {tenant,session,actor,field,queue,slots,definition,head,station,team}=selected;
+ const {tenant,session,actor,field,queue,slots,definition,head,station,groupCoach:groupCoachLive,team}=selected;
  const groupCoach=team?.contexts.find(c=>c.role==='group')??null;
  const runnerContext=selected.runner??singleRunnerContext;
  const backup={...station,actor:'fixture-backup-assistant'},runnerBackup={...runnerContext,actor:'fixture-backup-timer'};
@@ -48,7 +48,7 @@ async function startStationDemo({path,resume=false,port=0,teamMode=false,multiRu
  const groupHtml=teamMode?readFileSync(new URL('./team-group-demo.html',import.meta.url)):null;
  const groupScript=teamMode?readFileSync(new URL('./team-group-demo-client.mjs',import.meta.url)):null;
  const store=openLivePracticeStore(path,deps);
- try{if(!resume){store.seed(definition,teamMode?[head,station,runnerContext,backup,runnerBackup]:[head,station],team);if(teamMode)store.configureFieldStation(tenant,session,head.actor,field,actor,[field,queue]);if(teamMode)store.configureTimingStation(tenant,session,head.actor,'fixture-heat',runnerContext.actor);if(teamMode)store.setExportGrant(tenant,session,head.actor,{tenant,session,actor:head.actor,active:true,from:definition.date,through:null,athletes:definition.athletes,streams:definition.streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true,replacementBlocks:[...team.plan.groups.flatMap(g=>g.blocks.map(b=>b.id)),...team.plan.shared.map(b=>b.id)]});}store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
+ try{if(!resume){store.seed(definition,teamMode?[head,station,groupCoachLive,runnerContext,backup,runnerBackup]:[head,station],team);if(teamMode)store.configureFieldStation(tenant,session,head.actor,field,actor,[field,queue]);if(teamMode)store.configureTimingStation(tenant,session,head.actor,'fixture-heat',runnerContext.actor);if(teamMode)store.setExportGrant(tenant,session,head.actor,{tenant,session,actor:head.actor,active:true,from:definition.date,through:null,athletes:definition.athletes,streams:definition.streams.filter(s=>s.kind!=='queue').map(s=>s.id),attendance:true,replacementBlocks:[...team.plan.groups.flatMap(g=>g.blocks.map(b=>b.id)),...team.plan.shared.map(b=>b.id)]});}store.stationSnapshot(tenant,session,actor);}catch(e){store.close();throw e;}
  function respond(res,status,body,type='application/json; charset=utf-8'){
   res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});res.end(type.startsWith('application/json')?JSON.stringify(body):body);
  }
