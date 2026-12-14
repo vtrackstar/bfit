@@ -22,13 +22,13 @@ html="guides/build-your-glutes/index.html";focus="shared/focused-workout.mjs";cs
 # Keep the original program overview, first-workout setup, and all native inputs.
 # In the app package only, replace the marketing introduction with a short
 # description and an explicit link to the full public educational guide.
-patch(html,'<aside aria-label="Original self-directed routine" class="box">','<aside aria-label="Original self-directed routine" class="box" data-bfit-program-commercial>')
+patch(html,'<aside class="box" aria-label="Original self-directed routine">','<aside class="box" aria-label="Original self-directed routine" data-bfit-program-commercial>')
 # Exact reviewed original lead, no training rule changes.
 key=base+html;original_html=files[key].decode()
 import re
 lead=re.compile(r'<p>I built this eight-week plan for women who want to grow their glutes,.*?</p>',re.S)
 assert len(lead.findall(original_html))==1
-files[key]=lead.sub('<p>8 weeks · Two leg days per week, with at least one rest day between them. Choose a week and workout below. <a href="https://vtrackstar.github.io/bfit/guides/build-your-glutes/" target="_blank" rel="noopener noreferrer">Read the full guide · Website</a></p>',original_html,count=1).encode()
+files[key]=lead.sub('<p>8 weeks · Two leg days per week, with at least one rest day between them. Choose a week and workout below. First visit? Read the first-workout instructions before choosing a weight. <a href="https://vtrackstar.github.io/bfit/guides/build-your-glutes/" target="_blank" rel="noopener noreferrer">Read the full guide · Website</a></p>',original_html,count=1).encode()
 # The compact overview uses the original native week/day picker and
 # first-workout instructions. No hidden mandatory safety gates.
 patch(focus,"{host,readCards,identity,guard,setView:true,title:'Build Your Glutes',overviewNodes:reviewed?overviewNodes:[],viewRoute:reviewed}",'''{host,readCards,identity,guard,setView:true,title:'Build Your Glutes',overviewNodes:reviewed?overviewNodes:[],viewRoute:reviewed,programSetup:reviewed?doc.querySelector('#training-setup'):null}''')
@@ -36,7 +36,7 @@ patch(focus,"setView=false,title='Workout',noun='Exercise',overviewNodes=[],view
 patch(focus,"const available=()=>cards.map((card,i)=>eligible(card)?i:-1).filter(i=>i>=0);",'''const available=()=>cards.map((card,i)=>eligible(card)?i:-1).filter(i=>i>=0);
  const entry=programSetup?button(programSetup,'Start selected workout',()=>{if(!guard())return;const ready=available();if(!ready.length)return;active=true;index=ready[0];setIndex=0;route.enter();paint(true);}):null;
  if(entry){entry.className='primary bfit-program-start';entry.dataset.bfitProgramStart='true';}''')
-patch(focus,"  clear();actions.replaceChildren();\n  if(!guard()||!cards.length)","  clear();actions.replaceChildren();if(entry){entry.disabled=!guard()||!available().length;entry.hidden=active;}\n  if(!guard()||!cards.length)")
+patch(focus,"  clear();actions.replaceChildren();\n  if(!guard()||!cards.length)","  clear();actions.replaceChildren();if(entry){entry.disabled=!guard()||!available().length;entry.hidden=active&&index<cards.length;}\n  if(!guard()||!cards.length)")
 # Intent hash only requests the view, not native completion. If a guard fails
 # retain and scroll to setup / existing safety rather than top of guide.
 
@@ -46,7 +46,7 @@ files[base+css]+=b"""
 /* Program selection and active workout are distinct presentation states. */
 main:has(> #training-setup):has(> #cards):has(> #gluteSafety) > header > [data-bfit-program-commercial]{display:none}
 main:has(> #training-setup):has(> #cards):has(> #gluteSafety) > .bfit-starting-path{display:none}
-main:has(> #training-setup):has(> #cards):has(> #gluteSafety) .bfit-program-start{display:block;width:100%;min-height:48px;margin-top:1rem}
+main:has(> #training-setup):has(> #cards):has(> #gluteSafety) .bfit-program-start:not([hidden]){display:block;width:100%;min-height:48px;margin-top:1rem}
 main:has(> [data-bfit-card-focus][data-bfit-active-view]):has(> #gluteSafety) > header,
 main:has(> [data-bfit-card-focus][data-bfit-active-view]):has(> #gluteSafety) > .bfit-common-menu{display:none}
 main:has(> [data-bfit-card-focus][data-bfit-active-view]):has(> #gluteSafety) > [data-bfit-card-focus]{scroll-margin-top:1rem}
