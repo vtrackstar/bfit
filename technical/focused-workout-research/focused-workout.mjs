@@ -236,13 +236,24 @@ export function attachConditioningWorkout(doc=document){
  // Only known dose paragraphs; do not collapse movement setup or stop instructions.
  const nodes=[planned,description,totals],marks=nodes.map(n=>{const mark=doc.createComment('native plan');n.before(mark);return mark;});
  const details=doc.createElement('details');details.dataset.bfitConditioningFocus='true';elem(details,'summary','Workout plan and prescribed effort');heading.after(details);details.append(...nodes);
+ // The native ticket already exists. Collapse reviewed discovery and redundant resume copy only.
+ const hero=doc.querySelector('main > .hero.companion-hero'),intro=hero?.querySelector('div > p:not(.eyebrow)'),heroActions=hero?.querySelector('div > .actions'),next=doc.querySelector('#next-action'),nextTitle=next?.querySelector('#next-title'),nextLink=next?.querySelector('#next-link'),nextCopy=next?.querySelector('#next-copy');
+ const reviewed=hero?.querySelector('h1')?.textContent==='Your First Conditioning Workout'&&intro?.textContent.startsWith('Choose an activity you already know')&&heroActions?.querySelector('#hero-next')&&nextTitle&&nextLink&&nextCopy;
+ let compact=!!reviewed;
+ const resumeOnly=()=>nextTitle?.textContent==='Your unfinished workout'&&nextCopy?.textContent==='Your workout is saved. Return to finish or record what you actually did.'&&nextLink?.textContent==='Resume workout'&&nextLink?.getAttribute('href')==='#workout';
+ const paint=()=>{if(reviewed){intro.classList.toggle(marked,compact);heroActions.classList.toggle(marked,compact&&resumeOnly());next.classList.toggle(marked,compact&&resumeOnly());}};
+ const toggle=reviewed?button(card,'Show workout overview',()=>{compact=!compact;paint();toggle.textContent=compact?'Show workout overview':'Focus workout';}):null;
+ if(toggle)details.after(toggle);
+ const nextObserver=new MutationObserver(paint);if(reviewed)nextObserver.observe(next,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['href','hidden']});
+ paint();
+ const clearCompact=()=>{nextObserver.disconnect();if(reviewed)for(const n of [intro,heroActions,next])n.classList.remove(marked);toggle?.remove();};
  // Keep native phase, clock and actions together ahead of explanatory paragraphs, without changing any handlers.
  const phase=clock.previousElementSibling,cue=phase?.previousElementSibling,actions=clock.nextElementSibling;
  if(cue?.matches('p.status')&&phase?.matches('p.small')&&actions?.matches('.actions')){
   const order=[cue,phase,clock,actions],anchors=order.map(n=>{const a=doc.createComment('native timer');n.before(a);return a;});heading.after(...order);
-  return {dispose(){for(const [i,n] of order.entries()){anchors[i].after(n);anchors[i].remove();}for(const [i,n] of nodes.entries()){marks[i].after(n);marks[i].remove();}details.remove();}};
+  return {dispose(){clearCompact();for(const [i,n] of order.entries()){anchors[i].after(n);anchors[i].remove();}for(const [i,n] of nodes.entries()){marks[i].after(n);marks[i].remove();}details.remove();}};
  }
- return {dispose(){for(const [i,n] of nodes.entries()){marks[i].after(n);marks[i].remove();}details.remove();}};
+ return {dispose(){clearCompact();for(const [i,n] of nodes.entries()){marks[i].after(n);marks[i].remove();}details.remove();}};
 }
 
 // Weekend Warrior already stores a free-text session log and a native circuit timer.
@@ -251,15 +262,19 @@ export function attachWeekendWorkout(doc=document){
  const host=doc.querySelector('#cards'),start=doc.querySelector('#start'),week=doc.querySelector('#w');
  if(!host||!start||!week||host.previousElementSibling?.matches('[data-bfit-weekend-focus]'))return null;
  const panel=doc.createElement('section');panel.dataset.bfitWeekendFocus='true';panel.className='bfit-focused-panel';panel.setAttribute('aria-label','Focused workout');host.before(panel);
- const heading=elem(panel,'h2','Workout overview'),status=elem(panel,'p','Choose your session.'),actions=elem(panel,'div','');actions.className='bfit-focused-actions';
+ const heading=elem(panel,'h2','Workout overview'),status=elem(panel,'p','Choose your session.'),actions=elem(panel,'div','');actions.className='bfit-focused-actions';status.tabIndex=-1;status.setAttribute('role','status');
+ const intro=doc.querySelector('main > header > p'),commercial=doc.querySelector('main > header > aside[aria-label="Original self-directed routine"]'),nav=doc.querySelector('main > nav[data-bfit-task-contents]'),setup=doc.querySelector('#training-setup');
+ const reviewed=doc.querySelector('main > header > h1')?.textContent==='Weekend Warrior'&&intro?.textContent.startsWith('I built this four-week plan')&&commercial&&nav&&setup?.querySelector('summary')?.textContent==='Choose your days and time'&&doc.querySelector('#manual-safety');
+ const overviewNodes=reviewed?[intro,commercial,nav,setup]:[];
  let active=null,scope=week.value,disposed=false,requested=null;
  const cards=()=>[...host.children].filter(n=>n.matches('section[id^=card]')&&n.querySelector('h2 button')&&n.querySelector('.panel'));
  function paint(){
   const list=cards(),chosen=list.find(n=>n.id===active),blocked=start.disabled||week.value!==scope||!chosen||chosen.querySelector('.body')?.hidden;
   if(active&&blocked){active=null;scope=week.value;}
+  for(const n of overviewNodes)n.classList.toggle(marked,!!active);panel.toggleAttribute('data-bfit-active-view',!!active);
   for(const card of list)card.classList.toggle(marked,!!active&&card.id!==active);
   actions.replaceChildren();heading.textContent=active?'Current session':'Workout overview';status.textContent=active?chosen.querySelector('h2 button').textContent:'Choose your next workout or open a session below.';
-  if(active)button(actions,'Show workout overview',()=>{active=null;paint();});
+  if(active)button(actions,'Show workout overview',()=>{active=null;paint();focusPrompt(status,panel);});
   else {const go=button(actions,'Open next workout',()=>start.click());go.className='primary';go.disabled=start.disabled;}
  }
  function beforeClick(e){if(e.target.closest('#start'))requested=cards().find(n=>'Open '+n.querySelector('h2 button').textContent===start.textContent)?.id??null;}
@@ -270,12 +285,12 @@ export function attachWeekendWorkout(doc=document){
   const opened=cards().filter(n=>n.querySelector('h2 button').getAttribute('aria-expanded')==='true'&&!n.querySelector('.body')?.hidden);
   // Only use native open state; do not programmatically close other cards or affect safety accounting.
   const selected=card&&opened.includes(card)?card:wasStart?opened.find(n=>n.id===requested):null;requested=null;
-  active=selected?.id??null;scope=week.value;paint();if(active)panel.scrollIntoView({block:'start'});
+  active=selected?.id??null;scope=week.value;paint();if(active)focusPrompt(status,panel);
  }
  doc.addEventListener('click',beforeClick,true);doc.addEventListener('click',afterClick);
  let last=cards();const obs=new MutationObserver(()=>{const next=cards();if(start.disabled||week.value!==scope||next.length!==last.length||next.some((n,i)=>n!==last[i])){active=null;scope=week.value;last=next;paint();}});
  obs.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','disabled']});obs.observe(start,{attributes:true,attributeFilter:['disabled']});
- paint();return {dispose(){disposed=true;obs.disconnect();doc.removeEventListener('click',beforeClick,true);doc.removeEventListener('click',afterClick);for(const n of cards())n.classList.remove(marked);panel.remove();}};
+ paint();return {dispose(){disposed=true;obs.disconnect();doc.removeEventListener('click',beforeClick,true);doc.removeEventListener('click',afterClick);for(const n of [...cards(),...overviewNodes])n.classList.remove(marked);panel.remove();}};
 }
 // Keep Moving is an existing weekly plan and weekly check-in, not a set recorder.
 // An explicit day selection gives a compact read-only activity view; preserve the full plan for downloads.
