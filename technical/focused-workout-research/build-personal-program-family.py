@@ -30,6 +30,32 @@ patch(focus,"return {dispose(){observer.disconnect();route.dispose();clear();pan
 # Explicit entry text clarifies that opening the chosen session is not logging it.
 patch(focus,"'Choose your next workout or open a session below.'","'Choose your next workout or select a session below.'")
 # Use actual native session buttons, not a new timer/record engine.
+# The installed transactional routine performs native onclick asynchronously.
+# Retain only the explicit requested card ID while the native transaction is
+# pending; enter the presentation only after the native open state and
+# confirmed, non-inert page are observed. No native callback or writer change.
+patch(focus,"let active=null,scope=week.value,disposed=false,requested=null;","let active=null,scope=week.value,disposed=false,requested=null,pending=null;")
+patch(focus,"chosen.querySelector('.body')?.hidden;","chosen.querySelector('.panel')?.hidden;")
+patch(focus," function beforeClick(e){if(e.target.closest('#start'))requested=cards().find(n=>'Open '+n.querySelector('h2 button').textContent===start.textContent)?.id??null;}",''' const main=host.closest('main');
+ const ready=()=>!main?.inert&&!start.disabled&&doc.querySelector('#bfit-routine-transaction-status')?.textContent==='Records checked and saved on this device.';
+ function beforeClick(e){
+  if(!ready())return;
+  const card=e.target.closest('#cards > section'),toggle=card?.querySelector('h2 button');
+  if(e.target.closest('#start'))requested=cards().find(n=>'Open '+n.querySelector('h2 button').textContent===start.textContent)?.id??null;
+  else if(toggle?.contains(e.target))requested=toggle.getAttribute('aria-expanded')==='true'?null:card.id;
+  else return;
+  pending={id:requested,week:week.value};requested=null;
+ }
+ function acknowledge(){
+  if(!pending||!ready())return;
+  const req=pending;pending=null;
+  const selected=cards().find(n=>n.id===req.id&&n.querySelector('h2 button').getAttribute('aria-expanded')==='true'&&!n.querySelector('.panel').hidden);
+  active=req.week===week.value&&selected?selected.id:null;scope=week.value;paint();if(active)focusPrompt(status,panel);
+ }''')
+patch(focus,"  const wasStart=e.target.closest('#start'),card=e.target.closest('#cards > section');\n  if(!wasStart&&!card?.querySelector('h2 button')?.contains(e.target))return;\n  const opened=cards().filter(n=>n.querySelector('h2 button').getAttribute('aria-expanded')==='true'&&!n.querySelector('.body')?.hidden);\n  // Only use native open state; do not programmatically close other cards or affect safety accounting.\n  const selected=card&&opened.includes(card)?card:wasStart?opened.find(n=>n.id===requested):null;requested=null;\n  active=selected?.id??null;scope=week.value;paint();if(active)focusPrompt(status,panel);","  acknowledge();")
+patch(focus,"let last=cards();const obs=new MutationObserver(()=>{const next=cards();if(start.disabled||week.value!==scope||next.length!==last.length||next.some((n,i)=>n!==last[i])){active=null;scope=week.value;last=next;paint();}});","let last=cards();const obs=new MutationObserver(()=>{const next=cards();if(start.disabled||week.value!==scope||next.length!==last.length||next.some((n,i)=>n!==last[i])){active=null;scope=week.value;last=next;paint();}if(pending&&start.disabled){pending=null;}acknowledge();});")
+patch(focus,"obs.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','disabled']});obs.observe(start,{attributes:true,attributeFilter:['disabled']});","obs.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','disabled','aria-expanded']});obs.observe(start,{attributes:true,attributeFilter:['disabled']});if(main)obs.observe(main,{attributes:true,attributeFilter:['inert']});")
+
 # App-only compact introductions. Preserve rules, exact tested prefixes and
 # required cues. The canonical long-form website pages are untouched.
 patch(mob,"You can start here without reading the Mobility Guide first. If you're curious about why these exercises work, the guide is available whenever you need it.","You can start here without reading the Mobility Guide first. Read the full guide for more detail.")
