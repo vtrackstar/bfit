@@ -5,7 +5,7 @@ const unique=(source,anchor,replacement)=>{assert.equal(source.split(anchor).len
 export function athleteFirstShell(source){
  const routes='const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];';
  // Preserve all original routes and old hashes. Only the primary navigation changes.
- let s=unique(source,routes,routes+'\nconst athletePrimary=["Today","Train","Progress","More"];');
+ let s=unique(source,routes,routes);
  // The original renderer owns all navigation actions. Decoration filters the
  // actual navigation, not the route registry or safety/record state.
  const anchor='if(selected==="Learn"){';
@@ -15,37 +15,22 @@ export function athleteFirstShell(source){
  s=unique(s,more,more+`const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);action(resources,"Home",()=>navigate("Home"),true);`);
  // Keep old Learn route and offline resources. Add clearly identified canonical website link.
  s=unique(s,'const intro=card("Learn about your training","Read a guide or look up an exercise. Reading does not start a workout or change your saved records.");','const intro=card("Learn & resources","Read about your training. Reading does not start a workout or change your saved records.");external(intro,"Visit BFit Training Hub (website)","https://vtrackstar.github.io/bfit/");');
- // Real shell may create the navigation during refresh; observe DOM changes
- // without replacing listeners or creating an independent router.
- s+=`
-function applyAthletePrimary(){
- if(!lean)return;
- const nav=document.querySelector('nav[aria-label="App navigation"]');
- if(!nav)return;
- const controls=[...nav.querySelectorAll('button,a')];
- for(const control of controls){
-  const label=control.textContent.trim();
-  if(tabs.includes(label)){
-   const hide=!athletePrimary.includes(label);
-   if(control.hasAttribute("data-athlete-secondary")!==hide)control.toggleAttribute("data-athlete-secondary",hide);
-  }
- }
- nav.dataset.athletePrimary="";
-}
-const athleteNavObserver=new MutationObserver(applyAthletePrimary);
-athleteNavObserver.observe(document.body,{childList:true,subtree:true});
-applyAthletePrimary();
-`;
+ // Static primary navigation is defined in the exact original index. The
+ // original data-tab handler and markTab own routing and selected state.
  return s;
 }
 export const athleteShellCSS=`
 @media screen{
  nav[data-athlete-primary] [data-athlete-secondary]{display:none!important}
- nav[data-athlete-primary]{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px;max-width:100%;box-sizing:border-box}
+ nav[data-athlete-primary]{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px;width:100%;max-width:760px;margin-inline:auto;box-sizing:border-box}
  nav[data-athlete-primary] :is(a,button){min-width:0;min-height:48px;white-space:normal;font-size:14px}
  #screen :is(button,a.button){min-height:44px}
- #screen .home-back{min-height:44px}
+ html[data-bfit-launch="local-first"] header{padding:10px 16px}\n html[data-bfit-launch="local-first"] header p{margin:2px 0;font-size:14px}\n #screen>h1{margin:8px 0 12px;font-size:clamp(26px,5vw,30px)}\n #screen .home-back{min-height:44px}
  #screen{min-width:0;overflow-wrap:break-word}
 }
 `;
-export function athleteFirstIndex(source){return unique(source,"</head>",'<style id="bfit-athlete-first-shell">'+athleteShellCSS+'</style></head>');}
+export function athleteFirstIndex(source){
+ const old='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
+ const next='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
+ return unique(unique(source,old,next),"</head>",'<style id="bfit-athlete-first-shell">'+athleteShellCSS+'</style></head>');
+}
