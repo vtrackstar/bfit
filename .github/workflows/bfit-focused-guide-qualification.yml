@@ -1,0 +1,52 @@
+name: Focused guide execution qualification
+on:
+  push:
+    branches: [design/focused-guide-execution-2026-12-14]
+    paths:
+      - assets/bfit-focused-workout.css
+      - scripts/bfit-focused-guide-browser.mjs
+      - scripts/sync-bfit-design.mjs
+      - guides/weekend-warrior/index.html
+      - guides/build-your-glutes/index.html
+      - .github/workflows/bfit-focused-guide-qualification.yml
+permissions:
+  contents: read
+concurrency:
+  group: focused-guide-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify canonical embedded design snapshots
+        run: node scripts/sync-bfit-design.mjs --check
+      - name: Install pinned browser tools
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify focused execution journeys
+        run: node scripts/bfit-focused-guide-browser.mjs
+      - name: Regression prior guide journeys
+        if: always()
+        run: node scripts/bfit-reference-journey-browser.mjs
+      - name: Regression original core flows
+        if: always()
+        run: node scripts/core-flows.mjs
+      - name: Preserve visual and behavioral evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: focused-guide-evidence
+          path: |
+            artifacts/focused-guide/
+            artifacts/reference-journey/
+          if-no-files-found: warn
