@@ -1,0 +1,21 @@
+name: BFit preinstall ledger capture validation
+on:
+  push:
+    branches: [prep/account-durable-install-2026-12-14]
+    paths:
+      - '.github/workflows/bfit-preinstall-ledger-review.yml'
+      - 'technical/provider-sandbox/capture-preinstall-deletion-baseline.py'
+permissions:
+  contents: read
+jobs:
+  local-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check parser and fail-closed validation using fictional data only
+        run: |
+          python3 -m py_compile technical/provider-sandbox/capture-preinstall-deletion-baseline.py
+          python3 technical/provider-sandbox/capture-preinstall-deletion-baseline.py --self-test
