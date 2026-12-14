@@ -202,7 +202,7 @@ function syncMilestoneFocus(){
  for(const node of main.children)if(node.matches('nav,#view,#message,#storage,footer,#milestone-focus-bar'))node.dataset.focusKeep='';
  $('milestone-overview').onclick=()=>{stopTimer();go('start');};
  const card=form.closest('.card'),title=card.querySelector('h1,h2');
- const stop=document.createElement('button');stop.type='button';stop.className='focus-pain-link';stop.textContent='Stop / report pain or uncertainty';stop.onclick=()=>{const field=form.querySelector('[name=pain]');if(field){field.focus({preventScroll:true});field.scrollIntoView({block:'center'});}};title.after(stop);
+ const stop=document.createElement('button');stop.type='button';stop.className='focus-pain-link';stop.textContent='Report pain or uncertainty';stop.onclick=()=>{const field=form.querySelector('[name=pain]');if(field){field.focus({preventScroll:true});field.scrollIntoView({block:'center'});}};title.after(stop);
  // Move only supplemental sibling cards into an optional disclosure. The
  // entire actual workout form (including required fields) stays accessible.
  const view=$('view'),optional=[...view.querySelectorAll(':scope>.card')].slice(1);
