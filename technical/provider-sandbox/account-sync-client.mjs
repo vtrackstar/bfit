@@ -27,7 +27,7 @@ const validAccessToken = value =>
 const validUser = user =>
   user && typeof user.id === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id) &&
-  user.is_anonymous !== true;
+  user.is_anonymous === false;
 
 function validateRecords(records) {
   if (!records || typeof records !== "object" || Array.isArray(records)) throw Error("Invalid records");
