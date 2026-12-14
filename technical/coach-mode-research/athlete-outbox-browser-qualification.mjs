@@ -63,6 +63,33 @@ try{
  db.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(teamWorkspace,athlete);
  grant(teamWorkspace,'view-performance');
  assert.deepEqual(discover(coachHandle),[teamContext,coachContext]);
+ const pageFor=(h,limit,after=null)=>store.reviewedWorkspaceContextPage(h,now,{limit,after});
+ assert.deepEqual(pageFor(coachHandle,1),{contexts:[teamContext],next:teamContext});
+ assert.deepEqual(pageFor(coachHandle,1,teamContext),{contexts:[coachContext],next:null});
+ const extraContexts=[];
+ for(let i=0;i<125;i++){
+  const o='fixture-page-'+String(i).padStart(3,'0');
+  db.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(teamWorkspace,o);
+  db.prepare('INSERT INTO research_access_grant VALUES(?,?,?,?,?,1,1,1,2000)').run(teamWorkspace,coach,athlete,o,'view-performance');
+  extraContexts.push({...teamContext,occurrence:o});
+ }
+ assert.throws(()=>discover(coachHandle),'legacy unpaged limit still held');
+ const all=[];let after=null;
+ for(let i=0;i<6;i++){
+  const page=pageFor(coachHandle,25,after);assert(page.contexts.length<=25);all.push(...page.contexts);after=page.next;if(after===null)break;
+ }
+ assert.equal(after,null);assert.deepEqual(all,[teamContext,...extraContexts,coachContext]);
+ assert.equal(new Set(all.map(x=>JSON.stringify(x))).size,127);
+ assert.throws(()=>pageFor(coachHandle,51));assert.throws(()=>pageFor(coachHandle,0));assert.throws(()=>pageFor(coachHandle,1,{...teamContext,actor:coach}));
+ assert.deepEqual(pageFor(handles.a,50),{contexts:[selfContext],next:null});
+ // A cursor never conveys a grant. Revoke an entry after the first page;
+ // the next page is a fresh authorized read rather than a cached roster.
+ db.prepare('UPDATE research_access_grant SET active=0 WHERE workspace=? AND occurrence=?').run(teamWorkspace,extraContexts[0].occurrence);
+ assert.deepEqual(pageFor(coachHandle,1,teamContext),{contexts:[extraContexts[1]],next:extraContexts[1]});
+ assert.throws(()=>store.reviewedTrainingView(coachHandle,extraContexts[0],now));
+ db.prepare("DELETE FROM research_access_grant WHERE workspace=? AND occurrence LIKE 'fixture-page-%'").run(teamWorkspace);
+ db.prepare("DELETE FROM research_access_occurrence WHERE workspace=? AND occurrence LIKE 'fixture-page-%'").run(teamWorkspace);
+ console.log('BFIT_REVIEWED_WORKSPACE_PAGINATION_PASS');
  db.prepare("UPDATE research_access_member SET epoch=2 WHERE workspace=? AND actor=? AND role='athlete'").run(teamWorkspace,athlete);
  assert.deepEqual(discover(coachHandle),[coachContext],'stale subject epoch hides team context');
  assert.throws(()=>store.reviewedTrainingView(coachHandle,teamContext,now));
