@@ -141,3 +141,29 @@ select,.progress select{min-height:48px}
 
 /* Current step labels must remain readable on the dark selected tab. */
 .page-nav a[aria-current="page"] small{color:#fff;opacity:1}
+
+/* Opt-in journey presentation: preserve native choices, instructions and all four page links. */
+@media screen {
+html[data-bfit-journey="v1"] body[data-page]{font-size:16px;line-height:1.6}
+html[data-bfit-journey="v1"] .hero.hero--inner{padding:8px 0 12px}
+html[data-bfit-journey="v1"] .hero .eyebrow,html[data-bfit-journey="v1"] .move-card .chip{font-size:14px}
+html[data-bfit-journey="v1"] .move-card p,html[data-bfit-journey="v1"] .choice span,html[data-bfit-journey="v1"] .hint{font-size:16px}
+html[data-bfit-journey="v1"] .move-card h3{font-size:20px}
+html[data-bfit-journey="v1"] .choice,html[data-bfit-journey="v1"] .section summary{min-height:44px}
+html[data-bfit-journey="v1"] .page-nav{margin:12px 0 20px}
+html[data-bfit-journey="v1"] .page-nav a{min-height:48px}
+html[data-bfit-journey="v1"] .page-nav small{font-size:14px}
+html[data-bfit-journey="v1"] #first-workout,html[data-bfit-journey="v1"] #schedule-settings{scroll-margin-top:100px}
+html[data-bfit-journey="v1"] #first-workout .move-card a{display:inline-flex;min-height:44px;align-items:center}
+@media(max-width:760px){
+html[data-bfit-journey="v1"] .top{position:static}
+html[data-bfit-journey="v1"] .top-in{padding:8px 16px;gap:8px}
+html[data-bfit-journey="v1"] .top-links{gap:4px 10px;font-size:14px}
+html[data-bfit-journey="v1"] .wrap{padding-inline:16px}
+html[data-bfit-journey="v1"] .hero h1{font-size:clamp(1.85rem,7vw,2.75rem);margin:8px 0 12px}
+html[data-bfit-journey="v1"] .section{padding:28px 0}
+html[data-bfit-journey="v1"] .panel,html[data-bfit-journey="v1"] .activity{padding:16px}
+html[data-bfit-journey="v1"] .page-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html[data-bfit-journey="v1"] .quick-path{display:grid;gap:8px}
+html[data-bfit-journey="v1"] #first-workout,html[data-bfit-journey="v1"] #schedule-settings{scroll-margin-top:12px}
+}}
