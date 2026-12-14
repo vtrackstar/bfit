@@ -243,9 +243,29 @@ function openPublishedWorkflow(path,deps){
   const scope=hash(['fixture-athlete-outbox-v1',access.tenant,request.workspace,request.mode,access.actor,access.subject,access.occurrence,access.accountEpoch,access.membershipEpoch,row.id,block,d.digest,d.variant,d.protocol,d.manifest]);
   return {access,row,d,link,current,scope};
  }
- function reviewedSelfState(sessionHandle,request,block,serverNow){return tx(()=>{
-  const {scope,current,d}=reviewedSelfContext(sessionHandle,request,block,serverNow);
-  return {scope,revision:current.attemptRevision,cursor:current.cursor,steps:d.manifest.steps,actuals:current.actuals.map(a=>({step:a.step,status:a.status,head:a.head,result:a.effectiveResult}))};
+ // Read-only day projection, using the same authorized transaction as
+ // the active exercise. Do not implicitly admit or start another block.
+ function reviewedSelfDay(access,row,selected,current){
+  const source=readReviewedAssignmentInTransaction(access.tenant,access.occurrence,access.subject,false);
+  const sessions=new Map();
+  for(const s of source){
+   const p=s.prescription,block=s.publication.block;
+   if(s.assignment!==row.id||!id(p.session)||!Number.isSafeInteger(p.order)||p.order<1)hold();
+   const key=p.session;
+   if(!sessions.has(key))sessions.set(key,{id:key,date:p.date,blocks:[]});
+   const session=sessions.get(key);if(session.date!==p.date||session.blocks.some(b=>b.order===p.order))hold();
+   const link=db.prepare('SELECT attempt FROM published_binding WHERE assignment=? AND block=?').get(row.id,block);
+   let q=null;
+   if(link){q=block===selected?current:deps.inspectCanonicalActuals(db,access.tenant,row.id,access.subject,block,deps);if(q.attempt!==link.attempt)hold();}
+   session.blocks.push({block,order:p.order,exercise:p.exercise??'Sprint',status:!q?'not-opened':q.cursor.state==='finished'?'complete':q.attemptRevision>0?'in-progress':'ready'});
+  }
+  const result=[...sessions.values()].map(s=>({...s,blocks:s.blocks.sort((a,b)=>a.order-b.order)}));
+  if(!result.some(s=>s.blocks.some(b=>b.block===selected)))hold();
+  return {selected,sessions:result};
+ }
+ function reviewedSelfState(sessionHandle,request,block,serverNow,includeDay=false){return tx(()=>{
+  const {scope,current,d,access,row}=reviewedSelfContext(sessionHandle,request,block,serverNow);
+  return {scope,revision:current.attemptRevision,cursor:current.cursor,steps:d.manifest.steps,actuals:current.actuals.map(a=>({step:a.step,status:a.status,head:a.head,result:a.effectiveResult})),...(includeDay===true?{day:reviewedSelfDay(access,row,block,current)}:{})};
  });}
  // Read-only receipt check. An absent receipt is not permission to rebase;
  // verify the current revision before allowing an exact explicit retry.

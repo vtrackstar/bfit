@@ -26,6 +26,7 @@ try{
  const review=store.previewIndividualImport(tenant,occurrence,coach,csv,choices),pin=store.registerIndividualImport(tenant,occurrence,coach,{id:'fixture-outbox-import',csv,choices,approval:{challenge:review.challenge,confirm:true}});
  const assignment=store.submitAssignment(tenant,occurrence,coach,{publicationDigest:pin.digest,request:demo.assignmentRequest()}).result.accepted[0].assignment,block=rows[0].id;
  const admitted=store.admit(tenant,assignment,athlete,block),attempt=admitted.attempt,typedBlocks=Object.fromEntries(extra.map((p,i)=>[['loaded','hold','distance'][i],{block:p.id,attempt:store.admit(tenant,assignment,athlete,p.id).attempt}]));
+ const pm=rows.find(r=>r.id==='fixture-row-two');typedBlocks.pm={block:pm.id,attempt:store.admit(tenant,assignment,athlete,pm.id).attempt};
  db=new DatabaseSync(path);db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');installAccessFixture(db);
  const now=1000,workspace='fixture-outbox-workspace',handles={a:'fixture-outbox-a',b:'fixture-outbox-b',c:'fixture-outbox-c'};
  db.prepare('INSERT INTO research_access_account VALUES(?,1,1,0)').run(athlete);
@@ -34,7 +35,7 @@ try{
  db.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(workspace,athlete);
  db.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(workspace,occurrence);
  const request={workspace,mode:'athlete',subject:athlete,occurrence,action:'record-self'};
- const html='<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><main><h1>Workout recording</h1><p id="status" role="status">Loading…</p><p id="active-info" hidden></p><button id="start-step" hidden>Start step</button><button id="skip-rest" hidden>Skip recovery</button><div id="measurement-fields"><label id="amount-label" for="reps">Repetitions</label><input id="reps" type="number" min="0"><div id="load-fields" hidden><label id="load-label" for="actual-load">Actual load</label><input id="actual-load" type="number" min="0" step="0.001"></div><button id="save" disabled>Save result</button></div><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
+ const html='<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><main><h1>Workout recording</h1><p id="status" role="status">Loading…</p><p id="active-info" hidden></p><section id="day-nav" hidden aria-label="Workout navigation"><h2 id="session-title"></h2><button id="next-exercise" hidden>Next exercise</button><p id="switch-note" role="status"></p><details><summary>Today’s workouts</summary><div id="day-list"></div></details></section><button id="start-step" hidden>Start step</button><button id="skip-rest" hidden>Skip recovery</button><div id="measurement-fields"><label id="amount-label" for="reps">Repetitions</label><input id="reps" type="number" min="0"><div id="load-fields" hidden><label id="load-label" for="actual-load">Actual load</label><input id="actual-load" type="number" min="0" step="0.001"></div><button id="save" disabled>Save result</button></div><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
  const scripts=new Map(['athlete-outbox-fixture.mjs','athlete-outbox-client-fixture.mjs'].map(f=>['/'+f,readFileSync(new URL('./'+f,import.meta.url))]));
  const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
  server=createServer(async(req,res)=>{
@@ -42,10 +43,14 @@ try{
    const origin='http://127.0.0.1:'+server.address().port;
    if(req.headers.host!==origin.slice(7))return send(res,403,{error:'held'});
    if(req.method==='GET'&&scripts.has(req.url))return send(res,200,scripts.get(req.url),'text/javascript');
-   const match=/^\/([abc])(?:\/(loaded|hold|distance))?(?:\/active)?(?:\/(state|receipt|record|conflict))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
-   const handle=handles[match[1]],targetBlock=match[2]?typedBlocks[match[2]].block:block,route=match[3];
+   const match=/^\/([abc])(?:\/(loaded|hold|distance|pm))?(\/active)?(?:\/(state|receipt|record|conflict))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
+   const handle=handles[match[1]],targetBlock=match[2]?typedBlocks[match[2]].block:block,active=!!match[3],route=match[4];
    if(req.method==='GET'&&!route)return send(res,200,html,'text/html');
-   if(req.method==='GET'&&route==='state')return send(res,200,store.reviewedSelfState(handle,request,targetBlock,now));
+   if(req.method==='GET'&&route==='state'){
+    const state=store.reviewedSelfState(handle,request,targetBlock,now,active);
+    if(state.day)state.day.routes=Object.fromEntries([[block,'/'+match[1]+'/active'],...Object.entries(typedBlocks).map(([k,v])=>[v.block,'/'+match[1]+'/'+k+'/active'])]);
+    return send(res,200,state);
+   }
    if(req.method!=='POST'||!['receipt','record','conflict'].includes(route)||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(res,403,{error:'held'});
    let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>262144)return send(res,413,{error:'held'});chunks.push(chunk);}
    const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!x||Object.keys(x).length!==2||typeof x.scope!=='string'||!/^[a-f0-9]{64}$/.test(x.scope)||!x.command)throw Error('held');
@@ -144,10 +149,24 @@ try{
  await pa.getByRole('button',{name:'Start step'}).tap();await status(pa,'Saved. Receipt verified.');await activeText('Set 2 of 2 · In progress');
  await pa.route('**/a/loaded/active/record',async route=>{await route.fetch();await route.abort('failed');},{times:1});
  await pa.getByLabel('Actual load (lb, combined)').fill('50');await save(pa,5);await status(pa,'Save not confirmed. Retry same action.');assert.equal(typedSnapshot('loaded').cursor.state,'finished');
- await pa.getByRole('button',{name:'Retry same action'}).tap();await status(pa,'Saved. Receipt verified.');await activeText('Workout complete.');
+ await pa.getByRole('button',{name:'Retry same action'}).tap();await status(pa,'Saved. Receipt verified.');await activeText('Exercise complete.');
  const finished=typedSnapshot('loaded');assert.equal(finished.effective.length,3);assert.deepEqual(finished.effective[2].effectiveResult,{kind:'reps',amount:5,sideBasis:'total',load:{value:50,unit:'lb',basis:'combined'}});
- await pa.reload();await status(pa,'Ready.');await activeText('Workout complete.');assert.equal(await pa.getByRole('button',{name:'Save result'}).isVisible(),false);assert.deepEqual(typedSnapshot('loaded'),finished);
- await pa.goto(url+'/a/hold/active');await status(pa,'Ready.');await activeText('Recovery');
+ await pa.reload();await status(pa,'Ready.');await activeText('Exercise complete.');assert.equal(await pa.getByRole('button',{name:'Save result'}).isVisible(),false);assert.deepEqual(typedSnapshot('loaded'),finished);
+ await pa.getByRole('button',{name:'Next exercise: Static hold'}).tap();await status(pa,'Ready.');await activeText('Recovery');
  await pa.getByRole('button',{name:'Skip recovery'}).tap();await status(pa,'Saved. Receipt verified.');await activeText('Set 2 of 2');assert.equal(typedSnapshot('hold').effective[1].status,'skipped');assert.equal(typedSnapshot('hold').effective[1].effectiveResult,null);
  console.log('PASS canonical active cursor, explicit start/resume, measured offline recovery, second loaded set, lost-response completion, skipped recovery distinct from measured zero; BFIT_ATHLETE_ACTIVE_SEQUENCE_BROWSER_PASS');
+ await pa.getByText('Today’s workouts',{exact:true}).tap();
+ assert.equal(await pa.locator('#session-title').innerText(),'Morning · Static hold');
+ assert.match(await pa.locator('#day-list').innerText(),/Morning · 1\/3 exercises complete/);
+ assert.match(await pa.locator('#day-list').innerText(),/Afternoon · 0\/2 exercises complete/);
+ const afternoon=pa.getByRole('button',{name:'Open Distance drill · In progress'});
+ await pa.getByLabel('Hold (seconds)').fill('29');assert(await afternoon.isDisabled());
+ await a.setOffline(true);await pa.getByRole('button',{name:'Save result'}).tap();await status(pa,'Save not confirmed. Retry same action.');assert(await afternoon.isDisabled());assert.match(await pa.locator('#switch-note').innerText(),/Resolve pending/);
+ await a.setOffline(false);await pa.getByRole('button',{name:'Retry same action'}).tap();await status(pa,'Saved. Receipt verified.');await activeText('Exercise complete.');
+ assert.equal(await pa.locator('#next-exercise').isVisible(),false);assert.match(await pa.locator('#day-list').innerText(),/Morning · 2\/3 exercises complete/);
+ const pmBefore=JSON.stringify(typedSnapshot('distance'));
+ await afternoon.tap();await status(pa,'Ready.');await activeText('Recovery');
+ assert.equal(await pa.locator('#session-title').innerText(),'Afternoon · Distance drill');assert.equal(JSON.stringify(typedSnapshot('distance')),pmBefore);
+ assert.deepEqual(typedSnapshot('loaded'),finished);assert.equal(JSON.stringify(snapshot()),savedBefore);
+ console.log('PASS authorized day overview separates sessions, next exercise stays within session, unsaved/offline switch blocked, explicit afternoon selection no write; BFIT_ATHLETE_DAY_SEQUENCE_BROWSER_PASS');
 }finally{await close(c);await close(b);await close(a);if(server)await new Promise(r=>server.close(r));db?.close();demo?.close();rmSync(dir,{recursive:true,force:true});}

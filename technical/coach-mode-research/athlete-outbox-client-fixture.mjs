@@ -18,11 +18,34 @@ const makeId=()=> 'fixture-ui-'+crypto.randomUUID();
 function enqueue(command){
  try{persist({scope:state.scope,command});send();}catch{outbox=null;status('Storage unavailable. Recording stopped.');render();}
 }
+const hasUnsavedInput=()=>['reps','actual-load'].some(id=>!$(id).disabled&&$(id).value.trim()!=='');
+function renderDay(){
+ $('day-nav').hidden=!active||!state?.day;
+ const root=$('day-list');root.replaceChildren();$('next-exercise').hidden=true;$('switch-note').textContent='';
+ if(!active||!state?.day)return;
+ const day=state.day,selected=day.sessions.find(s=>s.blocks.some(b=>b.block===day.selected));
+ if(!selected)return;
+ const current=selected.blocks.find(b=>b.block===day.selected),blocked=busy||!!pending||!outbox||hasUnsavedInput();
+ const label=s=>({'fixture-am':'Morning','fixture-mid':'Midday','fixture-midday':'Midday','fixture-pm':'Afternoon'})[s]??s;
+ $('session-title').textContent=label(selected.id)+' · '+current.exercise;
+ const go=b=>{if(busy||pending||!outbox||hasUnsavedInput())return;const path=day.routes?.[b.block];if(typeof path==='string'&&/^\/[abc](?:\/(?:loaded|hold|distance|pm))?\/active$/.test(path))location.assign(path);};
+ for(const session of day.sessions){
+  const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=label(session.id)+' · '+session.blocks.filter(b=>b.status==='complete').length+'/'+session.blocks.length+' exercises complete';section.append(heading);
+  for(const b of session.blocks){
+   const button=document.createElement('button');button.type='button';button.textContent=(b.block===day.selected?'Current: ':'Open ')+b.exercise+' · '+({'ready':'Ready','in-progress':'In progress','complete':'Complete','not-opened':'Not opened'}[b.status]??'Unavailable');
+   button.disabled=blocked||b.block===day.selected||b.status==='not-opened'||!day.routes?.[b.block];button.onclick=()=>go(b);section.append(button);
+  }
+  root.append(section);
+ }
+ const next=selected.blocks.find(b=>b.order>current.order&&b.status!=='complete');
+ if(current.status==='complete'&&next&&next.status!=='not-opened'&&day.routes?.[next.block]){const b=$('next-exercise');b.hidden=false;b.disabled=blocked;b.textContent='Next exercise: '+next.exercise;b.onclick=()=>go(next);}
+ if(blocked)$('switch-note').textContent=pending?'Resolve pending recording before switching.':hasUnsavedInput()?'Save or clear your current entry before switching.':'Workout navigation unavailable.';
+}
 function render(){
  const step=workStep(),kind=step?.dose?.kind,rest=isRest(step),supported=rest||['reps','hold','distance'].includes(kind)&&step.dose.sideBasis==='total'&&(step.load===null||kind==='reps'&&['kg','lb'].includes(step.load.unit)&&step.load.basis==='combined');
  const blocked=busy||!!pending||!outbox||!supported;
  $('active-info').hidden=!active;
- $('active-info').textContent=!active?'':!state?'Workout state unavailable.':state.cursor.state==='finished'?'Workout complete.':!step?'Workout state unavailable.':(rest?'Recovery':'Set '+(state.steps.slice(0,state.cursor.index+1).filter(s=>s.kind==='work').length)+' of '+state.steps.filter(s=>s.kind==='work').length)+(state.cursor.state==='started'?' · In progress':'')+(rest&&step.seconds!==null&&step.seconds!==undefined?' · Target '+step.seconds+' seconds':'');
+ $('active-info').textContent=!active?'':!state?'Workout state unavailable.':state.cursor.state==='finished'?'Exercise complete.':!step?'Workout state unavailable.':(rest?'Recovery':'Set '+(state.steps.slice(0,state.cursor.index+1).filter(s=>s.kind==='work').length)+' of '+state.steps.filter(s=>s.kind==='work').length)+(state.cursor.state==='started'?' · In progress':'')+(rest&&step.seconds!==null&&step.seconds!==undefined?' · Target '+step.seconds+' seconds':'');
  $('measurement-fields').hidden=active&&!supported;
  $('start-step').hidden=!active||!step||state?.cursor.state!=='ready';
  $('start-step').disabled=blocked;
@@ -38,6 +61,7 @@ function render(){
  $('review-conflict').hidden=!conflict||!pending;$('review-conflict').disabled=busy;
  $('conflict-panel').hidden=!review;$('keep-saved').disabled=busy;$('use-pending').disabled=busy||!review||same(review.savedResult,review.pendingResult);
  if(review){$('comparison').textContent='Saved: '+resultLabel(review.savedResult,review.side)+'. Pending: '+resultLabel(review.pendingResult,review.side)+'.';}
+ renderDay();
 }
 async function getState(){const r=await fetch(prefix+'/state',{cache:'no-store'});if(!r.ok)throw Error('held');return r.json();}
 async function post(path,x){const r=await fetch(prefix+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x),cache:'no-store'});if(!r.ok){const e=Error('held');e.held=r.status===409;throw e;}return r.json();}
@@ -87,6 +111,7 @@ $('skip-rest').onclick=()=>{
  const id=makeId();enqueue({id,base:state.revision,kind:'work',events:[{id:id+'-skip',step:workStep().key,action:'skip',result:null}]});
 };
 $('retry').onclick=send;
+for(const id of ['reps','actual-load'])$(id).addEventListener('input',renderDay);
 async function readConflict(){
  const x=pending,r=await post('/conflict',x);
  if(r.scope!==x.scope||r.commandDigest!==await digest(x.command)||!Number.isSafeInteger(r.revision)||r.revision<=x.command.base||!r.savedResult||!r.pendingResult||!same(r.pendingResult,x.command.events.at(-1).result)||r.step!==x.command.events.at(-1).step||typeof r.head!=='string')throw Error('review mismatch');

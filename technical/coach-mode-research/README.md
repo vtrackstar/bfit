@@ -629,3 +629,6 @@ Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COA
 
 ### Dec 13 — canonical active sequence fixture
 Extend existing scoped athlete outbox to explicit active cursor, start/resume, actual or skipped recovery, second work set and completion. Same canonical writer/receipt and no target autofill; active sequence browser test pending. Previous 49205680052 browser pending at inspection. Full product integration still held.
+
+### Dec 13 — authorized day overview and next exercise
+49205680052 passed typed browser input. Add same-transaction current-day canonical session/exercise view and explicit next exercise within session, blocked when current input unsaved/pending, no automatic PM switching or write. New CI pending; prior active sequence browser passed. Product integration and physical-device qualification held.
