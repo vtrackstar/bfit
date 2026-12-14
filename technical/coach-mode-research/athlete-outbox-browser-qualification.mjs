@@ -8,16 +8,24 @@ import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {chromium} from 'playwright';
 import {openIndividualDemo} from './individual-demo-fixture.mjs';
+import {typedPlanTable} from './typed-plan-interchange.mjs';
 import {installAccessFixture} from './connected-authority-fixture.mjs';
 const dir=mkdtempSync(join(tmpdir(),'bfit-athlete-outbox-')),path=join(dir,'db.sqlite');
 let demo,db,server,a,b,c;
 const close=async x=>{if(x)await x.close();};
 try{
  demo=openIndividualDemo(path);const {store,tenant,occurrence,coach,athlete}=demo;
- const rows=demo.scan(demo.sample),choices=rows.map(r=>({row:r.id,setCount:2,betweenSetsSeconds:60,sidePolicy:null,protocol:{id:'fixture-count-protocol',version:1,method:'manual',metric:'reps',unit:'count'}}));
- const review=store.previewIndividualImport(tenant,occurrence,coach,demo.sample,choices),pin=store.registerIndividualImport(tenant,occurrence,coach,{id:'fixture-outbox-import',csv:demo.sample,choices,approval:{challenge:review.challenge,confirm:true}});
+ const original=typedPlanTable('import',demo.sample).state,template=original.rows[0].prescription;
+ const extra=[
+  {id:'fixture-ui-loaded-block',session:'fixture-am',order:2,exercise:'Goblet squat',kind:'sets-reps',dose:[5,8],load:{range:[40,50],unit:'lb',basis:'combined'}},
+  {id:'fixture-ui-hold-block',session:'fixture-am',order:3,exercise:'Static hold',kind:'sets-hold',dose:[20,30],load:null},
+  {id:'fixture-ui-distance-block',session:'fixture-pm',order:2,exercise:'Distance drill',kind:'sets-distance',dose:[10,15],load:null}
+ ];
+ const csv=typedPlanTable('export',{...original,rows:[...original.rows,...extra.map(({id,...p})=>({id,state:'active',prescription:{...template,...p}}))]}).csv;
+ const rows=demo.scan(csv),units={reps:'count',hold:'s',distance:'m'},choices=rows.map(r=>({row:r.id,setCount:2,betweenSetsSeconds:60,sidePolicy:null,protocol:{id:'fixture-'+r.kind+'-protocol',version:1,method:'manual',metric:r.kind.slice(5),unit:units[r.kind.slice(5)]}}));
+ const review=store.previewIndividualImport(tenant,occurrence,coach,csv,choices),pin=store.registerIndividualImport(tenant,occurrence,coach,{id:'fixture-outbox-import',csv,choices,approval:{challenge:review.challenge,confirm:true}});
  const assignment=store.submitAssignment(tenant,occurrence,coach,{publicationDigest:pin.digest,request:demo.assignmentRequest()}).result.accepted[0].assignment,block=rows[0].id;
- const admitted=store.admit(tenant,assignment,athlete,block),attempt=admitted.attempt;
+ const admitted=store.admit(tenant,assignment,athlete,block),attempt=admitted.attempt,typedBlocks=Object.fromEntries(extra.map((p,i)=>[['loaded','hold','distance'][i],{block:p.id,attempt:store.admit(tenant,assignment,athlete,p.id).attempt}]));
  db=new DatabaseSync(path);db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');installAccessFixture(db);
  const now=1000,workspace='fixture-outbox-workspace',handles={a:'fixture-outbox-a',b:'fixture-outbox-b',c:'fixture-outbox-c'};
  db.prepare('INSERT INTO research_access_account VALUES(?,1,1,0)').run(athlete);
@@ -26,7 +34,7 @@ try{
  db.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(workspace,athlete);
  db.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(workspace,occurrence);
  const request={workspace,mode:'athlete',subject:athlete,occurrence,action:'record-self'};
- const html='<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><main><h1>Workout recording</h1><p id="status" role="status">Loading…</p><label for="reps">Repetitions</label><input id="reps" type="number" min="0"><button id="save" disabled>Save result</button><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
+ const html='<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><main><h1>Workout recording</h1><p id="status" role="status">Loading…</p><label id="amount-label" for="reps">Repetitions</label><input id="reps" type="number" min="0"><div id="load-fields" hidden><label id="load-label" for="actual-load">Actual load</label><input id="actual-load" type="number" min="0" step="0.001"></div><button id="save" disabled>Save result</button><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
  const scripts=new Map(['athlete-outbox-fixture.mjs','athlete-outbox-client-fixture.mjs'].map(f=>['/'+f,readFileSync(new URL('./'+f,import.meta.url))]));
  const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
  server=createServer(async(req,res)=>{
@@ -34,14 +42,14 @@ try{
    const origin='http://127.0.0.1:'+server.address().port;
    if(req.headers.host!==origin.slice(7))return send(res,403,{error:'held'});
    if(req.method==='GET'&&scripts.has(req.url))return send(res,200,scripts.get(req.url),'text/javascript');
-   const match=/^\/([abc])(?:\/(state|receipt|record|conflict))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
-   const handle=handles[match[1]],route=match[2];
+   const match=/^\/([abc])(?:\/(loaded|hold|distance))?(?:\/(state|receipt|record|conflict))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
+   const handle=handles[match[1]],targetBlock=match[2]?typedBlocks[match[2]].block:block,route=match[3];
    if(req.method==='GET'&&!route)return send(res,200,html,'text/html');
-   if(req.method==='GET'&&route==='state')return send(res,200,store.reviewedSelfState(handle,request,block,now));
+   if(req.method==='GET'&&route==='state')return send(res,200,store.reviewedSelfState(handle,request,targetBlock,now));
    if(req.method!=='POST'||!['receipt','record','conflict'].includes(route)||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(res,403,{error:'held'});
    let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>262144)return send(res,413,{error:'held'});chunks.push(chunk);}
    const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!x||Object.keys(x).length!==2||typeof x.scope!=='string'||!/^[a-f0-9]{64}$/.test(x.scope)||!x.command)throw Error('held');
-   return send(res,200,route==='receipt'?store.reviewedSelfReceipt(handle,request,block,x.command,now,x.scope):route==='conflict'?store.reviewedSelfConflict(handle,request,block,x.command,now,x.scope):store.reviewedSelfRecord(handle,request,block,x.command,now,false,x.scope));
+   return send(res,200,route==='receipt'?store.reviewedSelfReceipt(handle,request,targetBlock,x.command,now,x.scope):route==='conflict'?store.reviewedSelfConflict(handle,request,targetBlock,x.command,now,x.scope):store.reviewedSelfRecord(handle,request,targetBlock,x.command,now,false,x.scope));
   }catch{return send(res,409,{error:'held'});}
  });
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
@@ -101,4 +109,24 @@ try{
  await pa.getByRole('button',{name:'Review conflict'}).tap();await status(pa,'Review both results. Nothing changed.');
  await pa.getByRole('button',{name:'Keep saved result'}).tap();await status(pa,'Saved result kept. Pending draft cleared.');assert.equal(JSON.stringify(snapshot()),savedBefore);assert.equal(await pa.locator('#pending').innerText(),'No pending workout action.');
  console.log('PASS explicitly keep saved result without canonical mutation; BFIT_ATHLETE_CONFLICT_REVIEW_BROWSER_PASS');
+ const typedSnapshot=k=>store.snapshot(tenant,typedBlocks[k].attempt,athlete);
+ await pa.goto(url+'/a/loaded');await status(pa,'Ready.');
+ await pb.goto(url+'/b/loaded');await status(pb,'Ready.');
+ assert.equal(await pa.getByLabel('Actual load (lb, combined)').inputValue(),'');
+ await save(pa,6);await status(pa,'Enter actual load.');assert.equal(typedSnapshot('loaded').revision,0);
+ await pa.getByLabel('Actual load (lb, combined)').fill('45');await a.setOffline(true);await save(pa,6);await status(pa,'Save not confirmed. Retry same action.');
+ await pb.getByLabel('Actual load (lb, combined)').fill('47.5');await save(pb,7);await status(pb,'Saved. Receipt verified.');
+ await a.setOffline(false);await pa.getByRole('button',{name:'Retry same action'}).tap();await status(pa,'Conflict held. Original action retained.');
+ await pa.getByRole('button',{name:'Review conflict'}).tap();await status(pa,'Review both results. Nothing changed.');
+ assert.equal(await pa.locator('#comparison').innerText(),'Saved: 7 reps · 47.5 lb (combined). Pending: 6 reps · 45 lb (combined).');
+ await pa.getByRole('button',{name:'Use pending as correction'}).tap();await status(pa,'Saved. Receipt verified.');
+ assert.deepEqual(typedSnapshot('loaded').effective[0].effectiveResult,{kind:'reps',amount:6,sideBasis:'total',load:{value:45,unit:'lb',basis:'combined'}});assert.equal(typedSnapshot('loaded').revision,2);
+ console.log('PASS loaded athlete browser input requires actual load, explicit offline conflict preserves lb/combined basis');
+ for(const [key,label,value,expected] of [['hold','Hold (seconds)','27',{kind:'hold',amount:27,sideBasis:'total',load:null}],['distance','Distance (meters)','12.5',{kind:'distance',amount:12.5,sideBasis:'total',load:null}]]){
+  await pa.goto(url+'/a/'+key);await status(pa,'Ready.');assert.equal(await pa.getByLabel(label).inputValue(),'');assert.equal(await pa.locator('#load-fields').isVisible(),false);
+  await a.setOffline(true);await pa.getByLabel(label).fill(value);await pa.getByRole('button',{name:'Save result'}).tap();await status(pa,'Save not confirmed. Retry same action.');assert.equal(typedSnapshot(key).revision,0);
+  await a.setOffline(false);await pa.getByRole('button',{name:'Retry same action'}).tap();await status(pa,'Saved. Receipt verified.');assert.deepEqual(typedSnapshot(key).effective[0].effectiveResult,expected);assert.equal(typedSnapshot(key).revision,1);
+ }
+ assert.equal(JSON.stringify(snapshot()),savedBefore);
+ console.log('PASS timed hold and fractional distance browser offline saves stay independent; BFIT_TYPED_ATHLETE_OUTBOX_BROWSER_PASS');
 }finally{await close(c);await close(b);await close(a);if(server)await new Promise(r=>server.close(r));db?.close();demo?.close();rmSync(dir,{recursive:true,force:true});}

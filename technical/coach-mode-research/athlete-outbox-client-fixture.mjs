@@ -10,8 +10,17 @@ function resultLabel(r,side){
  return amount+(side?' · '+side:'')+(r.load?' · '+r.load.value+' '+r.load.unit+' ('+r.load.basis+')':'');
 }
 const digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),b=>b.toString(16).padStart(2,'0')).join('');
+// Qualification surface edits the first explicitly bound work step only.
+// Never infer an actual amount or load from the prescription.
+const workStep=()=>state?.steps.find(s=>s.kind==='work');
 function render(){
- $('save').disabled=busy||!outbox||!!pending||!state;$('retry').disabled=busy||held||!pending;
+ const step=workStep(),kind=step?.dose?.kind,supported=['reps','hold','distance'].includes(kind)&&step.dose.sideBasis==='total'&&(step.load===null||kind==='reps'&&['kg','lb'].includes(step.load.unit)&&step.load.basis==='combined');
+ $('amount-label').textContent=kind==='hold'?'Hold (seconds)':kind==='distance'?'Distance (meters)':'Repetitions';
+ $('reps').step=kind==='distance'?'0.001':'1';
+ $('load-fields').hidden=!supported||step.load===null;
+ if(supported&&step.load)$('load-label').textContent='Actual load ('+step.load.unit+', '+step.load.basis+')';
+ $('reps').disabled=busy||!!pending||!outbox||!supported;$('actual-load').disabled=$('reps').disabled;
+ $('save').disabled=busy||!outbox||!!pending||!supported;$('retry').disabled=busy||held||!pending;
  $('pending').textContent=pending?'One pending workout action retained on this device.':'No pending workout action.';
  $('review-conflict').hidden=!conflict||!pending;$('review-conflict').disabled=busy;
  $('conflict-panel').hidden=!review;$('keep-saved').disabled=busy;$('use-pending').disabled=busy||!review||same(review.savedResult,review.pendingResult);
@@ -33,15 +42,25 @@ async function send(){
    receipt=await post('/receipt',x);
   }
   if(!match(receipt)||receipt.status!=='confirmed'||receipt.revision!==x.command.base+1)throw Error('unverified receipt');
-  persist(null);conflict=false;review=null;held=false;status('Saved. Receipt verified.');
+  persist(null);conflict=false;review=null;held=false;$('reps').value='';$('actual-load').value='';status('Saved. Receipt verified.');
   try{const next=await getState();if(next.scope!==state.scope)throw Error('scope changed');state=next;}catch{state=null;}
  }catch(e){if(e.held){held=true;status('Access or action held. Original action retained.');}else status('Save not confirmed. Retry same action.');}
  finally{busy=false;render();}
 }
 $('save').onclick=()=>{
  if(busy||!outbox||pending||!state)return;
- const amount=Number($('reps').value);if(!$('reps').value.trim()||!Number.isSafeInteger(amount)||amount<0||amount>999){status('Enter actual repetitions.');return;}
- const step=state.steps.find(s=>s.kind==='work'),actual=state.actuals.find(a=>a.step===step.key&&a.status==='recorded'),id='fixture-ui-'+crypto.randomUUID(),result={kind:'reps',amount,sideBasis:'total',load:null};
+ const step=workStep(),kind=step?.dose?.kind;
+ if(!['reps','hold','distance'].includes(kind)||step.dose.sideBasis!=='total')return;
+ const validDecimal=(v,max)=>Number.isFinite(v)&&v>=0&&v<=max&&Math.abs(v*1000-Math.round(v*1000))<1e-7;
+ const amount=Number($('reps').value);
+ if(!$('reps').value.trim()||!validDecimal(amount,kind==='distance'?100000:86400)||kind!=='distance'&&!Number.isSafeInteger(amount)){status(kind==='reps'?'Enter actual repetitions.':'Enter a valid actual measurement.');return;}
+ let load=null;
+ if(step.load!==null){
+  const value=Number($('actual-load').value);
+  if(kind!=='reps'||step.load.basis!=='combined'||!['kg','lb'].includes(step.load.unit)||!$('actual-load').value.trim()||!validDecimal(value,20000)){status('Enter actual load.');return;}
+  load={value,unit:step.load.unit,basis:step.load.basis};
+ }
+ const actual=state.actuals.find(a=>a.step===step.key&&a.status==='recorded'),id='fixture-ui-'+crypto.randomUUID(),result={kind,amount,sideBasis:step.dose.sideBasis,load};
  const command=actual?{id,base:state.revision,kind:'correction',events:[{id:id+'-edit',step:step.key,previous:actual.head,reason:'entry-error',result}]}:{id,base:state.revision,kind:'work',events:[{id:id+'-start',step:step.key,action:'start',result:null},{id:id+'-done',step:step.key,action:'complete',result}]};
  try{persist({scope:state.scope,command});send();}catch{outbox=null;status('Storage unavailable. Recording stopped.');render();}
 };
@@ -70,7 +89,7 @@ async function resolveConflict(usePending){
    // never sent; atomically replace local pending only after current review.
    persist({scope:next.scope,command});review=null;conflict=false;held=false;
   }else{
-   persist(null);review=null;conflict=false;held=false;state=null;
+   persist(null);review=null;conflict=false;held=false;state=null;$('reps').value='';$('actual-load').value='';
    status('Saved result kept. Pending draft cleared.');
    try{state=await getState();if(state.scope!==next.scope)state=null;}catch{state=null;}
   }

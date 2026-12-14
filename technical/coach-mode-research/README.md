@@ -623,3 +623,6 @@ Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COA
 
 ### Dec 13 — conflict review qualified / typed comparison
 49205094233 passed 20/20. Share existing canonical result validator with same-scope conflict review; preserve full typed measurement and named side; tests canonical loaded/hold/distance corrections and named-side/sprint read-only comparisons, incompatible units/scope held. Existing browser unloaded-rep journey retained. New CI pending; broader UI, real auth and physical phones held.
+
+### Dec 13 — typed backend comparison passed / typed browser recording
+49205523114 connected-contract passed; broader jobs pending at inspection. Extend existing isolated outbox input to explicit combined load, hold seconds and fractional distance; same canonical writer, independent block scopes and two-profile loaded conflict, no automatic targets. New CI pending; full session navigation, named-side/sprint entry and live app integration held.
