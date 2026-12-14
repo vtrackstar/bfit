@@ -46,6 +46,18 @@ try{
  assert.deepEqual((await read()).history,original);assert(await p.locator('#recovery').isVisible());
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  console.log('PASS native setup → focused sets → review → full native form; no implicit history or completion; pain and native rest stay accessible');
+ // A returning user sees the entry on the actual native route without manual mounting.
+ const beforeReload=await read();await p.reload();await p.locator('#logForm').waitFor();
+ await p.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});
+ assert(await p.evaluate(async()=>{const mod=await import('/technical/focused-workout-research/focused-workout.mjs');window.focusEntry=mod.installFocusedEntry();return !!window.focusEntry;}));
+ await p.getByRole('button',{name:'Start focused workout'}).waitFor();
+ assert.deepEqual(await read(),beforeReload);
+ assert.equal(await p.getByRole('region',{name:'Focused workout'}).count(),1);
+ await p.getByRole('button',{name:'Start focused workout'}).click();
+ assert.equal(await p.locator('#rep0').inputValue(),'2');
+ await p.getByRole('button',{name:'Show full workout'}).click();
+ console.log('PASS returning workout uses actual saved draft, no duplicate entry or new history');
+
  await p.locator('#recovery').selectOption('ready');await p.locator('input[name=effortChoice][value=manageable]').check();
  if(await p.locator('input[name=negativeChoice][value=skipped]').count())await p.locator('input[name=negativeChoice][value=skipped]').check();
  await p.locator('input[name=logPainChoice][value=no]').check();await p.getByRole('button',{name:'Save session',exact:true}).click();

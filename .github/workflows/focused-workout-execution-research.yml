@@ -24,3 +24,43 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install playwright install --with-deps chromium
       - run: node technical/focused-workout-research/focused-workout-browser.mjs
+
+  exact-artifact-rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.16.0'
+      - name: Verify and extract exact protected reference artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49176917211 --repo vtrackstar/bfit --name bfit-private-netlify-raw-transport-review --dir "$RUNNER_TEMP/reference"
+          python - <<'PY'
+          import os, pathlib, hashlib, zipfile, json
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"reference"
+          archive=root/"PRIVATE-ONLY-netlify-project.zip"
+          digest=lambda b:hashlib.sha256(b).hexdigest()
+          manifest=json.loads((root/"manifest.json").read_text())
+          assert manifest["deploy"] is False and manifest["releaseAdmission"] is False
+          assert digest(archive.read_bytes())==manifest["projectArchiveSHA256"]=="5eb2f4f4ba4ddf97e1402a9c89063b5952bb0f4deecefeae44d6ddab64f4dd31"
+          with zipfile.ZipFile(archive) as z:
+              names=z.namelist()
+              assert len(names)==len(set(names)) and all(not n.startswith("/") and ".." not in n.split("/") and "\\" not in n for n in names)
+              files={n:z.read(n) for n in names}
+              actual=[{"path":p,"bytes":len(b),"sha256":digest(b)} for p,b in sorted(files.items())]
+              assert actual==manifest["projectFiles"]
+              z.extractall(root/"project")
+          PY
+      - run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - run: node technical/focused-workout-research/check-exact-artifact-focused.mjs "$RUNNER_TEMP/reference/project"

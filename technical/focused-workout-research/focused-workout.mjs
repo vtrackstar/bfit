@@ -148,3 +148,23 @@ export function attachMobilityWorkout(doc=document){
  const guard=()=>readCards().length===host.children.length&&readCards().length>0&&readCards().every(n=>n.querySelector('form')||[...n.querySelectorAll('p')].some(p=>p.textContent.includes('Practice recorded today.')))&&!readCards().some(n=>[...n.querySelectorAll('p')].some(p=>p.textContent.includes('This movement is paused')));
  return mountExerciseCards({host,readCards,identity:()=>readCards().map(n=>n.querySelector('h3').textContent).join('|'),guard,eligible:n=>!!n.querySelector('form'),title:'Mobility routine',noun:'Movement'});
 }
+
+// Entry bridge for native route lifecycle. Presentation only; no separate persisted cursor.
+export function installFocusedEntry(doc=document){
+ const route=doc.location.pathname.replace(/\/index\.html$/,'/').replace(/\/$/,'');
+ const match=[
+ ['/milestones/first-push-up',attachPushupWorkout],
+ ['/milestones/first-pull-up',attachPullupWorkout],
+ ['/milestones/first-5k',attachRunningWorkout],
+ ['/guides/build-your-glutes',attachGlutesWorkout],
+ ['/guides/build-your-mobility',attachMobilityWorkout]
+ ].find(([suffix])=>route.endsWith(suffix));
+ if(!match||!doc.body)return null;
+ let stopped=false,queued=false,controller=null,anchor=null;
+ const selectors='[data-bfit-focused],[data-bfit-timed-focus],[data-bfit-card-focus]';
+ const scan=()=>{queued=false;if(stopped)return;if(anchor?.isConnected)return;if(controller){controller.dispose();controller=null;anchor=null;}
+  const result=match[1](doc);if(result){controller=result;anchor=doc.querySelector(selectors);}};
+ const request=()=>{if(!queued&&!stopped){queued=true;queueMicrotask(scan);}};
+ const observer=new MutationObserver(request);observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','disabled']});scan();
+ return {dispose(){stopped=true;observer.disconnect();controller?.dispose();}};
+}
