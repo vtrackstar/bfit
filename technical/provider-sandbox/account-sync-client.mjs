@@ -54,7 +54,7 @@ function validateRecords(records) {
 }
 
 export function createBfitAccountSyncClient({
-  apiOrigin = globalThis.location?.origin,
+  apiOrigin = "https://bfit-app.trainwithbfit.workers.dev",
   callbackUrl,
   fetcher = globalThis.fetch,
   storage = globalThis.sessionStorage
