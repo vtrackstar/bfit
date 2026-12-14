@@ -1,0 +1,68 @@
+name: BFit app-specific Personal home review
+on:
+  push:
+    branches: [prep/role-aware-personal-app-2026-12-13]
+    paths:
+      - '.github/workflows/bfit-personal-app-home-review.yml'
+      - 'technical/focused-workout-research/build-personal-home-package.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  private-app-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.16.0'
+          package-manager-cache: false
+      - name: Build app-only successor from exact currently deployed reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49187557320 --repo vtrackstar/bfit --name bfit-private-integrated-interface-launch-review --dir "$RUNNER_TEMP/parent"
+          python3 technical/focused-workout-research/build-personal-home-package.py "$RUNNER_TEMP/parent" "$RUNNER_TEMP/personal"
+          node --check "$RUNNER_TEMP/personal/project/assets/bfit/app/app/shell.mjs"
+          node --check "$RUNNER_TEMP/personal/project/assets/bfit/app/app/training-dashboard.mjs"
+          node --check "$RUNNER_TEMP/personal/project/assets/bfit/app/shared/focused-workout.mjs"
+      - name: Qualify protected role entry and native focus navigation without provider writes
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("technical/focused-workout-research/check-packaged-focused.mjs")
+          s=p.read_text()
+          a='  await p.goto(base+"app/index.html#today");'
+          assert s.count(a)==1
+          s=s.replace(a,'''  await p.goto(base+"app/index.html");
+            await p.getByRole("heading",{name:"Welcome to BFit",exact:true}).waitFor();
+            for(const role of ["Personal","Client","Athlete","Coach","Team"])await p.getByRole("heading",{name:role,exact:true}).waitFor();
+            assert.equal(await p.getByText("Not available yet",{exact:true}).count(),4);
+            await p.getByRole("button",{name:"Enter Personal",exact:true}).click();
+            await p.getByRole("heading",{name:"Personal",exact:true}).waitFor();
+            await p.getByRole("button",{name:"View today",exact:true}).click();
+            await p.waitForURL("**#today");
+            console.log("BFIT_ROLE_ENTRY_PERSONAL_PASS; unqualified roles are non-actionable");
+          ''')
+          # Check the actual focused panel's website link and direct app-only start intent after the
+          # previously verified transactional entry, without opening an external network request.
+          a='  console.log(\\"BFIT_FOCUSED_PACKAGED_OFFLINE_PASS native transactional offline weight entry and read-only focus navigation\\");'
+          assert s.count(a)==1
+          b=r'  const education=p.getByRole(\"link\",{name:\"Learn more · Website (opens separately)\",exact:true});await education.waitFor();assert.equal(await education.getAttribute(\"href\"),\"https://vtrackstar.github.io/bfit/guides/build-your-glutes/\");assert.equal(await education.getAttribute(\"target\"),\"_blank\");\n  await p.goto(base+\"app/index.html#today\");await p.getByText(\"Change training selection\",{exact:true}).count();\n  const choice=p.locator(\"#training-guide-choice\"),role=p.locator(\"#training-guide-role\");await choice.waitFor({state:\"attached\"});await p.locator(\".training-management summary\").click();await choice.selectOption(\"build-glutes\");await role.selectOption(\"main\");await p.getByRole(\"button\",{name:\"Save training choice\",exact:true}).click();\n  const start=p.getByRole(\"link\",{name:\"Start or continue workout\",exact:true});await start.waitFor();await start.click();await p.waitForURL(\"**#bfit-active-workout\");assert.equal(await p.locator(\"#cards article:visible\").count(),1);assert.deepEqual(await read(),changed);\n  await p.getByRole(\"button\",{name:\"Show workout overview\"}).click();assert.deepEqual(await read(),changed);\n  console.log(\"BFIT_PERSONAL_DIRECT_FOCUS_PASS; native current exercise visible; no new record or timer on entry\");\n'
+          s=s.replace(a,b+a)
+          p.with_name(".personal-app-review.mjs").write_text(s)
+          PY
+          node technical/focused-workout-research/.personal-app-review.mjs "$RUNNER_TEMP/personal/project"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-personal-app-home-review
+          path: |
+            ${{ runner.temp }}/personal/PRIVATE-ONLY-netlify-project.zip
+            ${{ runner.temp }}/personal/manifest.json
+          retention-days: 7
