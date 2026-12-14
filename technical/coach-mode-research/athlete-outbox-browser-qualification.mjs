@@ -1,0 +1,74 @@
+// Isolated real HTTP + persistent browser profiles + canonical writer.
+// Synthetic route-to-session bindings are NOT production authentication.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import {chromium} from 'playwright';
+import {openIndividualDemo} from './individual-demo-fixture.mjs';
+import {installAccessFixture} from './connected-authority-fixture.mjs';
+const dir=mkdtempSync(join(tmpdir(),'bfit-athlete-outbox-')),path=join(dir,'db.sqlite');
+let demo,db,server,a,b,c;
+const close=async x=>{if(x)await x.close();};
+try{
+ demo=openIndividualDemo(path);const {store,tenant,occurrence,coach,athlete}=demo;
+ const rows=demo.scan(demo.sample),choices=rows.map(r=>({row:r.id,setCount:2,betweenSetsSeconds:60,sidePolicy:null,protocol:{id:'fixture-count-protocol',version:1,method:'manual',metric:'reps',unit:'count'}}));
+ const review=store.previewIndividualImport(tenant,occurrence,coach,demo.sample,choices),pin=store.registerIndividualImport(tenant,occurrence,coach,{id:'fixture-outbox-import',csv:demo.sample,choices,approval:{challenge:review.challenge,confirm:true}});
+ const assignment=store.submitAssignment(tenant,occurrence,coach,{publicationDigest:pin.digest,request:demo.assignmentRequest()}).result.accepted[0].assignment,block=rows[0].id;
+ const admitted=store.admit(tenant,assignment,athlete,block),attempt=admitted.attempt;
+ db=new DatabaseSync(path);db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');installAccessFixture(db);
+ const now=1000,workspace='fixture-outbox-workspace',handles={a:'fixture-outbox-a',b:'fixture-outbox-b',c:'fixture-outbox-c'};
+ db.prepare('INSERT INTO research_access_account VALUES(?,1,1,0)').run(athlete);
+ for(const h of Object.values(handles))db.prepare('INSERT INTO research_access_session VALUES(?,?,1,1,2000)').run(h,athlete);
+ db.prepare("INSERT INTO research_access_workspace VALUES(?,?,'individual',1)").run(workspace,tenant);
+ db.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(workspace,athlete);
+ db.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(workspace,occurrence);
+ const request={workspace,mode:'athlete',subject:athlete,occurrence,action:'record-self'};
+ const html='<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><main><h1>Workout recording</h1><p id="status" role="status">Loading…</p><label for="reps">Repetitions</label><input id="reps" type="number" min="0"><button id="save" disabled>Save result</button><button id="retry" disabled>Retry same action</button><p id="pending"></p></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
+ const scripts=new Map(['athlete-outbox-fixture.mjs','athlete-outbox-client-fixture.mjs'].map(f=>['/'+f,readFileSync(new URL('./'+f,import.meta.url))]));
+ const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
+ server=createServer(async(req,res)=>{
+  try{
+   const origin='http://127.0.0.1:'+server.address().port;
+   if(req.headers.host!==origin.slice(7))return send(res,403,{error:'held'});
+   if(req.method==='GET'&&scripts.has(req.url))return send(res,200,scripts.get(req.url),'text/javascript');
+   const match=/^\/([abc])(?:\/(state|receipt|record))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
+   const handle=handles[match[1]],route=match[2];
+   if(req.method==='GET'&&!route)return send(res,200,html,'text/html');
+   if(req.method==='GET'&&route==='state')return send(res,200,store.reviewedSelfState(handle,request,block,now));
+   if(req.method!=='POST'||!['receipt','record'].includes(route)||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(res,403,{error:'held'});
+   let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>262144)return send(res,413,{error:'held'});chunks.push(chunk);}
+   const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!x||Object.keys(x).length!==2||typeof x.scope!=='string'||!/^[a-f0-9]{64}$/.test(x.scope)||!x.command)throw Error('held');
+   return send(res,200,route==='receipt'?store.reviewedSelfReceipt(handle,request,block,x.command,now,x.scope):store.reviewedSelfRecord(handle,request,block,x.command,now,false,x.scope));
+  }catch{return send(res,409,{error:'held'});}
+ });
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+ const url='http://127.0.0.1:'+server.address().port;
+ const launch=profile=>chromium.launchPersistentContext(join(dir,profile),{viewport:{width:375,height:667},isMobile:true,hasTouch:true});
+ const page=async(ctx,route)=>{const p=ctx.pages()[0]??await ctx.newPage();await p.goto(url+'/'+route);return p;};
+ const status=(p,t)=>p.waitForFunction(t=>document.getElementById('status').textContent===t,t);
+ const save=async(p,v)=>{await p.getByLabel('Repetitions').fill(String(v));await p.getByRole('button',{name:'Save result'}).tap();};
+ const snapshot=()=>store.snapshot(tenant,attempt,athlete);
+ a=await launch('profile-a');b=await launch('profile-b');let pa=await page(a,'a'),pb=await page(b,'b');
+ await status(pa,'Ready.');await status(pb,'Ready.');
+ const otherTab=await a.newPage();await otherTab.goto(url+'/a');await status(otherTab,'Access or local storage unavailable.');await otherTab.close();
+ await a.setOffline(true);await save(pa,0);await status(pa,'Save not confirmed. Retry same action.');assert.equal(snapshot().revision,0);
+ await b.setOffline(true);await save(pb,9);await status(pb,'Save not confirmed. Retry same action.');assert.equal(snapshot().revision,0);
+ await a.setOffline(false);await pa.getByRole('button',{name:'Retry same action'}).tap();await status(pa,'Saved. Receipt verified.');assert.equal(snapshot().revision,1);assert.equal(snapshot().effective[0].effectiveResult.amount,0);
+ await b.setOffline(false);await pb.getByRole('button',{name:'Retry same action'}).tap();await status(pb,'Conflict held. Original action retained.');assert.equal(snapshot().revision,1);
+ await b.close();b=null;b=await launch('profile-b');pb=await page(b,'b');await status(pb,'Pending workout action retained. Retry same action.');await pb.getByRole('button',{name:'Retry same action'}).tap();await status(pb,'Conflict held. Original action retained.');
+ console.log('PASS independent athlete profiles offline zero, conflicting stale draft retained across restart, single tab ownership');
+ await pa.route('**/a/record',async route=>{await route.fetch();await route.abort('failed');},{times:1});
+ await save(pa,7);await status(pa,'Save not confirmed. Retry same action.');assert.equal(snapshot().revision,2);assert.equal(snapshot().effective[0].effectiveResult.amount,7);
+ const before=JSON.stringify(snapshot());await a.close();a=null;a=await launch('profile-a');pa=await page(a,'a');await status(pa,'Pending workout action retained. Retry same action.');
+ let writes=0;await pa.route('**/a/record',route=>{writes++;return route.abort('failed');});
+ await pa.getByRole('button',{name:'Retry same action'}).tap();await status(pa,'Saved. Receipt verified.');assert.equal(writes,0);assert.equal(JSON.stringify(snapshot()),before);assert.equal(await pa.locator('#pending').innerText(),'No pending workout action.');
+ console.log('PASS committed lost response recovered after browser restart by receipt-only check, no duplicate write');
+ c=await launch('profile-c');const pc=await page(c,'c');await status(pc,'Ready.');
+ await c.setOffline(true);await save(pc,8);await status(pc,'Save not confirmed. Retry same action.');
+ db.prepare('UPDATE research_access_session SET active=0 WHERE handle=?').run(handles.c);
+ await c.setOffline(false);await pc.getByRole('button',{name:'Retry same action'}).tap();await status(pc,'Access or action held. Original action retained.');assert.equal(JSON.stringify(snapshot()),before);
+ console.log('PASS revoked device pending action retained without mutation; BFIT_ATHLETE_OFFLINE_RECEIPT_BROWSER_PASS');
+}finally{await close(c);await close(b);await close(a);if(server)await new Promise(r=>server.close(r));db?.close();demo?.close();rmSync(dir,{recursive:true,force:true});}

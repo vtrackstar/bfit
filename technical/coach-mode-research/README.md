@@ -611,3 +611,6 @@ Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COA
 
 ### Dec 13 — PostgreSQL RLS passed / export and canonical write-boundary rehearsal
 49203374372 passed 20/20 including actual PG17.12. Separate export grant with current performance scope in local canonical read and PG model; ordinary self-only record adapter reuses existing canonical writer and receipt in same access transaction. Two independent local handles and sessions test stale correction, rollback, exact retry and revoked retry, no second writer or production endpoint. New CI pending, physical/transport/auth/storage integration held.
+
+### Dec 13 — scoped writer/export passed / individual outbox rehearsal
+49203911184 connected-contract and connected-postgres passed; prior browser still running at inspection. Add scoped canonical receipt-only recovery and minimal persistent individual athlete browser fixture. Actual loopback, independent profiles, offline draft, zero, stale conflict, process restart, lost committed response and revoked session. No automatic retry, no production session identity or PWA shell. New CI pending.

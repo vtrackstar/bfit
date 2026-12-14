@@ -229,7 +229,7 @@ function openPublishedWorkflow(path,deps){
  // Research-only ordinary self-write, using the exact canonical attempt
  // validator/receipt implementation in this same transaction. Never grant
  // write permission from a coach role or accept a caller-supplied attempt ID.
- function reviewedSelfRecord(sessionHandle,request,block,command,serverNow,fault=false){return tx(()=>{
+ function reviewedSelfContext(sessionHandle,request,block,serverNow){
   const access=authorizeReviewedRead(db,sessionHandle,request,serverNow);
   if(access.action!=='record-self'||access.actor!==access.subject||!id(block))hold();
   const row=db.prepare('SELECT id FROM assignment WHERE tenant=? AND occurrence=? AND athlete=?').get(access.tenant,access.occurrence,access.subject);
@@ -237,6 +237,27 @@ function openPublishedWorkflow(path,deps){
   const d=resolvePublishedAssignment(db,access.tenant,row.id,access.subject,block);
   const link=db.prepare('SELECT attempt FROM published_binding WHERE assignment=? AND block=?').get(row.id,block);
   if(!link||link.attempt!==d.manifest.scope.attempt)hold();
+  const current=deps.inspectCanonicalActuals(db,access.tenant,row.id,access.subject,block,deps);
+  if(current.attempt!==link.attempt)hold();
+  const scope=hash(['fixture-athlete-outbox-v1',access.tenant,request.workspace,request.mode,access.actor,access.subject,access.occurrence,access.accountEpoch,access.membershipEpoch,row.id,block,d.digest,d.variant,d.protocol,d.manifest]);
+  return {access,row,d,link,current,scope};
+ }
+ function reviewedSelfState(sessionHandle,request,block,serverNow){return tx(()=>{
+  const {scope,current,d}=reviewedSelfContext(sessionHandle,request,block,serverNow);
+  return {scope,revision:current.attemptRevision,cursor:current.cursor,steps:d.manifest.steps,actuals:current.actuals.map(a=>({step:a.step,status:a.status,head:a.head,result:a.effectiveResult}))};
+ });}
+ // Read-only receipt check. An absent receipt is not permission to rebase;
+ // verify the current revision before allowing an exact explicit retry.
+ function reviewedSelfReceipt(sessionHandle,request,block,command,serverNow,expectedScope){return tx(()=>{
+  const {scope,link,current,access}=reviewedSelfContext(sessionHandle,request,block,serverNow);
+  if(scope!==expectedScope||!exact(command,['id','base','kind','events'])||!id(command.id)||!Number.isSafeInteger(command.base)||command.base<0||!['work','correction'].includes(command.kind)||!Array.isArray(command.events)||!command.events.length||command.events.length>100||Buffer.byteLength(json(command))>262144)hold();
+  const digest=hash(command),saved=db.prepare('SELECT actor,digest,revision FROM receipts WHERE attempt=? AND id=?').get(link.attempt,command.id);
+  if(saved){if(saved.actor!==access.actor||saved.digest!==digest||saved.revision!==command.base+1||saved.revision>current.attemptRevision)hold();return {status:'confirmed',scope,commandDigest:digest,revision:saved.revision};}
+  return {status:current.attemptRevision===command.base?'absent':'conflict',scope,commandDigest:digest};
+ });}
+ function reviewedSelfRecord(sessionHandle,request,block,command,serverNow,fault=false,expectedScope=null){return tx(()=>{
+  const {access,row,d,link,scope}=reviewedSelfContext(sessionHandle,request,block,serverNow);
+  if(expectedScope!==null&&scope!==expectedScope)hold();
   const scopedDeps={...deps,authorizeAttempt(conn,key,principal,pinned){
    const live=resolvePublishedAssignment(conn,access.tenant,row.id,principal,block);
    return principal===access.actor&&key===link.attempt&&live.manifest.scope.attempt===key&&json(pinned)===json({manifestInput:live.manifestRequest,acceptedManifest:live.manifest});
@@ -246,6 +267,6 @@ function openPublishedWorkflow(path,deps){
  function reviewedAssignmentSource(tenant,occurrence,principal){return readReviewedAssignment(tenant,occurrence,principal);}
  function reviewedAssignmentSnapshot(tenant,occurrence,principal){return readReviewedAssignment(tenant,occurrence,principal,true);}
  function athleteCall(tenant,fn){if(!id(tenant)||accessTenant!==null)hold();accessTenant=tenant;try{return fn();}finally{accessTenant=null;}}
- return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,reviewedAssignmentSource,reviewedAssignmentSnapshot,reviewedTrainingView,reviewedPerformanceExport,reviewedSelfRecord,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,previewAssignmentOverrides,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
+ return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,reviewedAssignmentSource,reviewedAssignmentSnapshot,reviewedTrainingView,reviewedPerformanceExport,reviewedSelfRecord,reviewedSelfState,reviewedSelfReceipt,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,previewAssignmentOverrides,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
 }
 export {openPublishedWorkflow,validatePublication};

@@ -36,7 +36,7 @@ export function authorizeReviewedRead(db,sessionHandle,request,now){
   const grant=action=>db.prepare('SELECT 1 FROM research_access_grant WHERE workspace=? AND actor=? AND subject=? AND occurrence=? AND action=? AND actor_epoch=? AND subject_epoch=? AND active=1 AND expires>?').get(request.workspace,a.actor,request.subject,request.occurrence,action,m.epoch,target[0].epoch,now);
   if(!grant(request.action)||request.action==='export-performance'&&!grant('view-performance'))hold();
  }
- return {tenant:w.tenant,actor:a.actor,subject:request.subject,occurrence:request.occurrence,action:request.action,withActuals:['view-performance','export-performance'].includes(request.action)};
+ return {tenant:w.tenant,actor:a.actor,subject:request.subject,occurrence:request.occurrence,action:request.action,accountEpoch:a.epoch,membershipEpoch:m.epoch,withActuals:['view-performance','export-performance'].includes(request.action)};
 }
 // Minimize return to the requested training view. Raw append logs, approval
 // receipts, and export/billing details never leave this read adapter.
