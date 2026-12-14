@@ -35,16 +35,20 @@ jobs:
       - name: Team store authorization and attendance qualification
         run: node technical/coach-mode-research/team-store-qualification.mjs
       - name: Live practice session scope qualification
+        if: always()
         run: node technical/coach-mode-research/live-practice-session-qualification.mjs
       - name: Install pinned browser tools
+        id: install-browser
+        if: always()
         run: |
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install playwright install --with-deps chromium
       - name: Team management behavior and visual matrix
+        if: ${{ always() && steps.install-browser.conclusion == 'success' }}
         run: node technical/coach-mode-research/team-browser-qualification.mjs
       - name: Individual coaching behavior and visual matrix
-        if: always()
+        if: ${{ always() && steps.install-browser.conclusion == 'success' }}
         run: node technical/coach-mode-research/individual-browser-qualification.mjs
       - name: Retain actual connected fixture screenshots
         if: always()
