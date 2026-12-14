@@ -91,10 +91,17 @@ function compatible(state,c){
  if(c.type==="reschedule"||c.type==="cancel"){
   return state.receipts.some(r=>r.command.type==="assign"&&r.command.session.id===c.sessionId&&r.command.definition);
  }
+ if(c.type==="add-extra"){
+  const source=state.receipts.find(r=>r.command.type==="assign"&&r.command.session.id===c.sessionId)?.command;
+  return !!source?.definition&&c.reason==="substitution"&&c.line.bouts===1&&
+   !state.receipts.some(r=>(r.command.type==="assign"&&r.command.session.lines.some(l=>l.protocol===c.line.protocol))||(r.command.type==="add-extra"&&r.command.line.protocol===c.line.protocol));
+ }
  if(c.type==="log"||c.type==="correct"){
   const a=c.attempt,source=state.receipts.find(r=>r.command.type==="assign"&&r.command.session.id===a?.session)?.command;
   if(!source?.definition)return true;
-  const index=source.session.lines.findIndex(l=>l.id===a.line),d=movements(source.definition)[index];
+  const index=source.session.lines.findIndex(l=>l.id===a.line);
+  const extra=state.receipts.find(r=>r.command.type==="add-extra"&&r.command.sessionId===a.session&&r.command.line.id===a.line)?.command;
+  const d=index>=0?movements(source.definition)[index]:extra?.definition;
   if(!d||a.basis!==d.basis||!Array.isArray(a.metrics))return false;
   if(a.status==="skipped")return a.metrics.length===0;
   const metrics=metricTypes[d.metric].metrics;
@@ -127,6 +134,12 @@ function validBlock(b,s){
  dateOffset(b.start,(b.week-1)*7+b.day-1)===s.date;
 }
 function validCommand(c){
+ if(c?.type==="add-extra"){
+  const d=c.definition,l=c.line,t=metricTypes[d?.metric];
+  return exact(c,["id","epoch","expectedVersion","type","sessionId","line","reason","replacesLineId","replacesBout","definition"])&&
+   exact(d,["movement","metric","basis"])&&label(d.movement)&&Object.hasOwn(metricTypes,d.metric)&&bases.includes(d.basis)&&
+   (d.basis==="total"||["strength","isometric"].includes(t.kind))&&l?.kind===t.kind&&l.basis===d.basis&&l.bouts===1&&c.reason==="substitution";
+ }
  return c&&Object.hasOwn(fields,c.type)&&(exact(c,["id","epoch","expectedVersion","type",...fields[c.type]])||c.type==="assign"&&validDefinition(c.definition,c.session)&&(
  exact(c,["id","epoch","expectedVersion","type","session","definition"])||
  exact(c,["id","epoch","expectedVersion","type","session","definition","block"])&&validBlock(c.block,c.session)));
@@ -212,7 +225,7 @@ export function createPersonalTransaction({inspect,mutate}){
  }
  return Object.freeze({
   async read(){
-   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,safety:clone(q.safety),report:clone(q.report),sessions:clone(q.state.sessions),definitions:clone(q.state.receipts.filter(r=>r.command.type==="assign"&&r.command.definition).map(r=>({sessionId:r.command.session.id,definition:r.command.definition,originalDate:r.command.session.date,originalOrder:r.command.session.order,...(r.command.block?{block:r.command.block}:{})}))),trainingAuthorized:false};}
+   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,safety:clone(q.safety),report:clone(q.report),sessions:clone(q.state.sessions),extras:clone(q.state.receipts.filter(r=>r.command.type==="add-extra"&&r.command.definition).map(r=>r.command)),definitions:clone(q.state.receipts.filter(r=>r.command.type==="assign"&&r.command.definition).map(r=>({sessionId:r.command.session.id,definition:r.command.definition,originalDate:r.command.session.date,originalOrder:r.command.session.order,...(r.command.block?{block:r.command.block}:{})}))),trainingAuthorized:false};}
    catch{return held("authority unavailable");}
   },
   async reportConcern({id,answer}={}){

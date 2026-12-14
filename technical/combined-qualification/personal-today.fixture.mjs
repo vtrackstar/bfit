@@ -31,6 +31,10 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
  const writable=()=>alive()&&canRecord()&&tab==="Today"&&state?.safety?.ok===true&&!state.safety.blocked&&!stopPending;
  function items(){return state.sessions.filter(s=>state.definitions.some(d=>d.sessionId===s.id)).map(s=>({...s,...state.definitions.find(d=>d.sessionId===s.id)}));}
  function heads(s){return state.report.attemptHeads.filter(a=>a.session===s.id);}
+ function replacements(s){return state.extras.filter(x=>x.sessionId===s.id);}
+ function attemptFor(s,l,bout,status,metrics=[]){
+  return {id:id(),tenant:"fixture-local-integration",subject:"fixture-local-person",plan:s.plan,revision:s.revision,session:s.id,line:l.id,bout,kind:l.kind,status,basis:l.basis,protocol:l.protocol,metrics,supersedes:null};
+ }
  async function refresh(){const next=await tx.read();if(!alive())return false;if(next.status!=="ready"){status.textContent="Saved workouts need review. Nothing has been reset.";body.replaceChildren();state=null;drawSafety();return false;}state=next;return true;}
  function lock(){for(const e of body.querySelectorAll("button,input,select"))e.disabled=true;}
  function drawSafety(){
@@ -308,7 +312,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   name.focus();
  }
  function active(s){
-  const definitions=movements(s.definition),observations=heads(s);
+  const definitions=movements(s.definition),observations=heads(s),extras=replacements(s);
   add(body,"h3",s.definition.name);
   add(body,"p",s.date+" · Session "+s.order);
   add(body,"p","Workout version "+s.revision);
@@ -340,26 +344,55 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   }
   if(s.lifecycle==="cancelled"){add(body,"p","Session cancelled. No training credit recorded.");return;}
   if(s.lifecycle==="closed"){add(body,"p","Session "+s.completion);return;}
-  let next,line,index;
-  for(const [i,l] of s.lines.entries()){
-   const n=Array.from({length:l.bouts},(_,j)=>j+1).find(n=>!observations.some(a=>a.line===l.id&&a.bout===n));
-   if(n!==undefined){next=n;line=l;index=i;break;}
+  let next,line,index,replacement=null,linked=null;
+  // Each planned slot stays identifiable. If replaced, resolve the original
+  // explicitly as skipped, then record the distinct replacement before advancing.
+  outer:for(const [i,l] of s.lines.entries())for(let n=1;n<=l.bouts;n++){
+   const extra=extras.find(x=>x.replacesLineId===l.id&&x.replacesBout===n);
+   if(!observations.some(a=>a.line===l.id&&a.bout===n)){next=n;line=l;index=i;linked=extra;break outer;}
+   if(extra&&!observations.some(a=>a.line===extra.line.id&&a.bout===1)){next=1;line=extra.line;index=i;replacement=extra;break outer;}
   }
-  if(next===undefined){add(body,"p","All tracking slots recorded.");const completion=observations.every(a=>a.status==="completed")?"completed":"partial";button(controls,"Finish custom session",()=>void submit("close",{sessionId:s.id,completion}),true);return;}
-  const d=definitions[index],m=metricTypes[d.metric];
+  const participated=observations.some(a=>["completed","partial","invalid"].includes(a.status));
+  if(next===undefined){
+   add(body,"p","All tracking slots recorded.");
+   const completion=observations.every(a=>a.status==="completed")?"completed":participated?"partial":"missed";
+   button(controls,"Finish custom session",()=>void submit("close",{sessionId:s.id,completion}),true);return;
+  }
+  const d=replacement?.definition??definitions[index],m=metricTypes[d.metric];
   const form=add(body,"form");form.className="bfit-focused-panel";form.dataset.bfitActiveView="true";
   const prompt=add(form,"h3",d.movement+" · Set "+next+" of "+line.bouts);prompt.tabIndex=-1;
   if(d.basis!=="total")add(form,"p",d.basis==="left"?"Left side":"Right side");
   if(s.lines.length>1)add(form,"p","Exercise "+(index+1)+" of "+s.lines.length);
+  if(replacement)add(form,"p","Temporary replacement for "+definitions[index].movement+" · Set "+replacement.replacesBout);
   if(targetText(d,next))add(form,"p","Target: "+targetText(d,next));
+  if(linked){
+   add(form,"p","Replacement selected: "+linked.definition.movement+". The original set will not count as performed.");
+   button(form,"Skip original and continue",()=>void submit("log",{attempt:attemptFor(s,line,next,"skipped")}),true);
+   return;
+  }
   const inputs=m.metrics.map(v=>field(form,v.label,"input",{type:"number",min:"0",max:String(v.max),step:v.step,required:"",inputmode:v.step==="1"?"numeric":"decimal"}));
   const actions=add(form,"div");actions.className="bfit-focused-actions";
   button(actions,"Save set",()=>form.requestSubmit(),true);
   form.addEventListener("submit",e=>{e.preventDefault();if(!form.reportValidity()||inputs.some(x=>x.value===""))return;
-   const attempt={id:id(),tenant:"fixture-local-integration",subject:"fixture-local-person",plan:s.plan,revision:s.revision,session:s.id,line:line.id,bout:next,kind:line.kind,status:"completed",basis:line.basis,protocol:line.protocol,metrics:m.metrics.map((v,i)=>({key:v.key,unit:v.unit==="lb"?"kg":v.unit,value:toCanonical(v,inputs[i].valueAsNumber)})),supersedes:null};
+   const attempt=attemptFor(s,line,next,"completed",m.metrics.map((v,i)=>({key:v.key,unit:v.unit==="lb"?"kg":v.unit,value:toCanonical(v,inputs[i].valueAsNumber)})));
    void submit("log",{attempt});
   });
-  if(observations.length)button(actions,"Finish partial session",()=>void submit("close",{sessionId:s.id,completion:"partial"}));
+  const adjust=add(body,"details");add(adjust,"summary","Adjust this set");
+  button(adjust,"Skip this set",()=>void submit("log",{attempt:attemptFor(s,line,next,"skipped")}));
+  if(!replacement){
+   add(adjust,"p","Use a temporary substitute only when safe. This does not change your saved workout. Pain or uncertainty requires the safety stop above.");
+   const movement=field(adjust,"Replacement exercise","input",{maxlength:"80",required:""});
+   const type=field(adjust,"Replacement tracking","select",{});
+   for(const [key,t] of Object.entries(metricTypes)){const o=add(type,"option",t.label);o.value=key;}
+   button(adjust,"Use temporary replacement",()=>{
+    if(!movement.value.trim()||!movement.reportValidity()||!Object.hasOwn(metricTypes,type.value))return;
+    const t=metricTypes[type.value],basis=["strength","isometric"].includes(t.kind)?line.basis:"total";
+    const extraLine={id:id(),order:s.lines.length+extras.length+1,kind:t.kind,basis,protocol:id(),bouts:1};
+    void submit("add-extra",{sessionId:s.id,line:extraLine,reason:"substitution",replacesLineId:line.id,replacesBout:next,definition:{movement:movement.value.trim(),metric:type.value,basis}});
+   });
+  }
+  if(participated)button(actions,"Finish partial session",()=>void submit("close",{sessionId:s.id,completion:"partial"}));
+  else button(actions,"Finish without recorded training",()=>void submit("close",{sessionId:s.id,completion:"missed"}));
   prompt.focus({preventScroll:true});
  }
  function draw(){
@@ -371,9 +404,10 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
     const row=add(body,"section");add(row,"h4",s.definition.name);add(row,"p",s.date+" · Session "+s.order+" · "+s.completion);
     add(row,"p","Workout version "+s.revision);
     for(const a of heads(s).sort((x,y)=>s.lines.findIndex(l=>l.id===x.line)-s.lines.findIndex(l=>l.id===y.line)||x.bout-y.bout)){
-     const d=movements(s.definition)[s.lines.findIndex(l=>l.id===a.line)];if(!d)continue;
+     const extra=replacements(s).find(x=>x.line.id===a.line);
+     const d=extra?.definition??movements(s.definition)[s.lines.findIndex(l=>l.id===a.line)];if(!d)continue;
      const text=metricTypes[d.metric].metrics.map(m=>{const v=a.metrics.find(x=>x.key===m.key);return v?displayValue(m,v.value)+" "+m.unit:null;}).filter(v=>v!==null).join(" · ");
-     add(row,"p",d.movement+(d.basis==="total"?"":" · "+d.basis)+" · Set "+a.bout+": "+(text||a.status));
+     add(row,"p",d.movement+(d.basis==="total"?"":" · "+d.basis)+" · Set "+a.bout+": "+(text||a.status)+(extra?" · temporary replacement":""));
     }
    }
    if(!all.some(s=>s.lifecycle==="closed"))add(body,"p","No completed custom sessions yet.");return;

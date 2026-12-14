@@ -57,7 +57,8 @@ function makeLedger(attempt){
     for(const l of s.lines){const prev=old.lines.find(x=>x.id===l.id);if(prev&&(prev.kind!==l.kind||prev.basis!==l.basis||prev.protocol!==l.protocol))return deny("changed line identity requires new line");if(!prev&&history(next,l.id))return deny("retired or foreign line identity");}
     next.sessions[i]={...copy(s),lifecycle:"scheduled",completion:null};
    }else if(command.type==="add-extra"){
-    if(!exact(command,["id","epoch","expectedVersion","type","sessionId","line","reason","replacesLineId","replacesBout"]))return deny("invalid extra command");
+    const extraKeys=["id","epoch","expectedVersion","type","sessionId","line","reason","replacesLineId","replacesBout"];
+    if(!exact(command,extraKeys)&&!exact(command,[...extraKeys,"definition"]))return deny("invalid extra command");
     const s=next.sessions.find(x=>x.id===command.sessionId),l=command.line;
     if(!s||s.lifecycle!=="started"||!l||history(next,l.id)||!["extra-set","extra-exercise","substitution"].includes(command.reason))return deny("invalid extra occurrence");
     validateSession({id:s.id,plan:s.plan,revision:s.revision,date:s.date,order:s.order,kind:s.kind,lines:[l]});

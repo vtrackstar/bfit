@@ -546,6 +546,48 @@ try{
   await section().getByText("1 cancelled",{exact:true}).waitFor();
   assert.deepEqual((await read()).snapshot,cancelled);
   console.log("BFIT_PERSONAL_PROGRAM_REUSE_AND_MOVE_PASS independent copy, original phase pattern and pinned versions, unstarted rescheduling, preserved occurrence and original date, explicit cancellation, old history unchanged, replay and closed/cancelled denial");
+  // New independent session for explicit skip and temporary replacement.
+  await section().getByRole("button",{name:"Create custom workout",exact:true}).click();
+  await section().getByLabel("Workout name",{exact:true}).fill("Fictional weather adjustment");
+  await section().getByLabel("Exercise",{exact:true}).fill("Outdoor sprint");
+  await section().getByLabel("Track",{exact:true}).selectOption("sprint-flat");
+  await section().getByLabel("Sets / tracking slots",{exact:true}).fill("2");
+  await section().getByRole("button",{name:"Save custom workout",exact:true}).click();
+  await section().getByRole("button",{name:"Start custom session",exact:true}).click();
+  await section().getByRole("heading",{name:"Outdoor sprint · Set 1 of 2",exact:true}).waitFor();
+  await section().getByText("Adjust this set",{exact:true}).click();
+  await section().getByLabel("Replacement exercise",{exact:true}).fill("Indoor bike");
+  await section().getByLabel("Replacement tracking",{exact:true}).selectOption("timed-distance");
+  await section().getByRole("button",{name:"Use temporary replacement",exact:true}).click();
+  await section().getByRole("button",{name:"Skip original and continue",exact:true}).waitFor();
+  const linkedSnapshot=(await read()).snapshot;
+  await p.reload();
+  await section().getByRole("button",{name:/^Open Fictional weather adjustment session /}).click();
+  await section().getByRole("button",{name:"Skip original and continue",exact:true}).click();
+  await section().getByRole("heading",{name:"Indoor bike · Set 1 of 1",exact:true}).waitFor();
+  await section().getByLabel("Distance (meters)",{exact:true}).fill("500");
+  await section().getByLabel("Elapsed (seconds)",{exact:true}).fill("60");
+  await section().getByRole("button",{name:"Save set",exact:true}).click();
+  await section().getByRole("heading",{name:"Outdoor sprint · Set 2 of 2",exact:true}).waitFor();
+  await section().getByText("Adjust this set",{exact:true}).click();
+  await section().getByRole("button",{name:"Skip this set",exact:true}).click();
+  await section().getByRole("button",{name:"Finish custom session",exact:true}).click();
+  await section().getByText("Session partial",{exact:true}).waitFor();
+  const substituted=(await read()).snapshot,subCommands=JSON.parse(substituted.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
+  const original=subCommands.find(c=>c.type==="assign"&&c.definition?.name==="Fictional weather adjustment");
+  const link=subCommands.find(c=>c.type==="add-extra"&&c.sessionId===original.session.id);
+  const attempts=subCommands.filter(c=>c.type==="log"&&c.attempt.session===original.session.id).map(c=>c.attempt);
+  assert.deepEqual(attempts.map(a=>a.status),["skipped","completed","skipped"]);
+  assert.deepEqual(attempts[0].metrics,[]);assert.deepEqual(attempts[2].metrics,[]);
+  assert.equal(link.replacesLineId,original.session.lines[0].id);assert.equal(link.replacesBout,1);
+  assert.equal(attempts[1].line,link.line.id);assert.notEqual(link.line.protocol,original.session.lines[0].protocol);
+  assert.deepEqual(original.definition.movements,[{movement:"Outdoor sprint",metric:"sprint-flat",basis:"total"}]);
+  assert.deepEqual(substituted.rows.filter(([k])=>k!=="bfit-personal-integration-fixture-v1"),before.rows);
+  await p.goto(base+"app/index.html#progress");
+  await section().getByText("Indoor bike · Set 1: 500 m · 60 s · temporary replacement",{exact:true}).waitFor();
+  await section().getByText("Outdoor sprint · Set 1: skipped",{exact:true}).waitFor();
+  assert.deepEqual((await read()).snapshot,substituted);
+  console.log("BFIT_PERSONAL_SUBSTITUTION_PASS explicit original skip, distinct linked replacement and protocol, reload, actual-only metrics, partial completion and preserved original template");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.
   await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));
