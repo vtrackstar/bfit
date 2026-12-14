@@ -169,9 +169,46 @@ function validBatch(commands){
   return c.block.week===Math.floor(i/pattern.length)+1&&c.block.slot===p.block.slot&&c.block.day===p.block.day&&c.session.plan===p.session.plan&&c.session.revision===p.session.revision&&equal(c.definition,p.definition)&&equal(c.session.lines.map(({id,...l})=>l),p.session.lines.map(({id,...l})=>l));
  });
 }
+// Optional daily self-reported sleep is an editable observation, not a
+// training command or readiness score. Date means the day waking up.
+const validSleepDate=d=>typeof d==="string"&&dateOffset(d,0)===d;
+const validSleepMinutes=n=>Number.isInteger(n)&&n>=0&&n<=1440;
+const sleepCap=366;
+function validSleep(rows){
+ return Array.isArray(rows)&&rows.length<=sleepCap&&rows.every((r,i)=>exact(r,["date","minutes"])&&validSleepDate(r.date)&&validSleepMinutes(r.minutes)&&(i===0||rows[i-1].date<r.date));
+}
+// Compare only the same immutable protocol, counting basis, set and metric.
+// Aggregate repeated same-day observations into one daily mean; never treat
+// missing or skipped observations as zero or claim causality.
+export function sleepPerformance({sleep,sessions,attempts,start,end}){
+ if(!validSleep(sleep)||!validSleepDate(start)||!validSleepDate(end)||start>end)return [];
+ const days=new Map(sessions.filter(s=>s.lifecycle==="closed"&&s.completion!=="missed"&&s.date>=start&&s.date<=end).map(s=>[s.id,s.date]));
+ const hours=new Map(sleep.map(r=>[r.date,r.minutes/60])),groups=new Map();
+ for(const a of attempts){
+  const date=days.get(a.session);
+  if(a.status!=="completed"||!hours.has(date))continue;
+  for(const m of a.metrics){
+   if(!Number.isFinite(m.value))continue;
+   const key=JSON.stringify([a.plan,a.revision,a.protocol,a.basis,a.bout,m.key,m.unit]);
+   if(!groups.has(key))groups.set(key,{plan:a.plan,revision:a.revision,protocol:a.protocol,basis:a.basis,bout:a.bout,metric:m.key,unit:m.unit,days:new Map()});
+   const g=groups.get(key),values=g.days.get(date)??[];values.push(m.value);g.days.set(date,values);
+  }
+ }
+ return [...groups.values()].map(({days,...g})=>{
+  const pairs=[...days].sort(([a],[b])=>a.localeCompare(b)).map(([date,values])=>({date,hours:hours.get(date),value:values.reduce((a,b)=>a+b,0)/values.length}));
+  let correlation=null;
+  if(pairs.length>=7){
+   const n=pairs.length,mx=pairs.reduce((a,p)=>a+p.hours,0)/n,my=pairs.reduce((a,p)=>a+p.value,0)/n;
+   let xx=0,yy=0,xy=0;
+   for(const p of pairs){const x=p.hours-mx,y=p.value-my;xx+=x*x;yy+=y*y;xy+=x*y;}
+   if(xx>0&&yy>0)correlation=Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy)));
+  }
+  return {...g,pairs,correlation};
+ });
+}
 function replay(raw){
  const envelope=raw===null?{schema:1,commands:[]}:JSON.parse(raw);
- if(!exact(envelope,["schema","commands"])||envelope.schema!==1||!Array.isArray(envelope.commands)||envelope.commands.length>cap||raw!==null&&raw.length>byteCap)throw Error("Personal fixture needs review");
+ if(!(exact(envelope,["schema","commands"])||exact(envelope,["schema","commands","sleep"])&&validSleep(envelope.sleep))||envelope.schema!==1||!Array.isArray(envelope.commands)||envelope.commands.length>cap||raw!==null&&raw.length>byteCap)throw Error("Personal fixture needs review");
  let state=ledger.init(grant);
  // A block is a complete contiguous group in the durable history. Refuse
  // incomplete groups, reused block identities and any invalid child command.
@@ -222,13 +259,37 @@ export function createPersonalTransaction({inspect,mutate}){
  function project(s){
   if(s?.status!=="ready"||s.snapshot?.quarantined!==false)throw Error("Existing authority unavailable");
   const raw=s.snapshot.rows.find(([k])=>k===ROW)?.[1]??null;
-  const {state}=replay(raw);
-  return {revision:s.snapshot.revision,state,report:ledger.report(state,grant),safety:readSafety(s.snapshot.rows)};
+  const {state,envelope}=replay(raw);
+  return {revision:s.snapshot.revision,state,sleep:envelope.sleep??[],report:ledger.report(state,grant),safety:readSafety(s.snapshot.rows)};
  }
  return Object.freeze({
   async read(){
-   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,safety:clone(q.safety),report:clone(q.report),sessions:clone(q.state.sessions),extras:clone(q.state.receipts.filter(r=>r.command.type==="add-extra"&&r.command.definition).map(r=>r.command)),definitions:clone(q.state.receipts.filter(r=>r.command.type==="assign"&&r.command.definition).map(r=>({sessionId:r.command.session.id,definition:r.command.definition,originalDate:r.command.session.date,originalOrder:r.command.session.order,...(r.command.block?{block:r.command.block}:{})}))),trainingAuthorized:false};}
+   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,sleep:clone(q.sleep),safety:clone(q.safety),report:clone(q.report),sessions:clone(q.state.sessions),extras:clone(q.state.receipts.filter(r=>r.command.type==="add-extra"&&r.command.definition).map(r=>r.command)),definitions:clone(q.state.receipts.filter(r=>r.command.type==="assign"&&r.command.definition).map(r=>({sessionId:r.command.session.id,definition:r.command.definition,originalDate:r.command.session.date,originalOrder:r.command.session.order,...(r.command.block?{block:r.command.block}:{})}))),trainingAuthorized:false};}
    catch{return held("authority unavailable");}
+  },
+  async saveSleep({date,minutes,expectedRevision}={}){
+   try{
+    if(!validSleepDate(date)||minutes!==null&&!validSleepMinutes(minutes)||!Number.isSafeInteger(expectedRevision)||expectedRevision<0)return held("invalid sleep observation");
+    const current=project(await inspect());
+    if(current.revision!==expectedRevision)return held("shared revision changed");
+    const previous=current.sleep.find(r=>r.date===date)?.minutes??null;
+    if(previous===minutes)return {status:"saved",revision:current.revision,trainingAuthorized:false};
+    const result=await mutate({expectedRevision,decide:storage=>{
+     const {envelope}=replay(storage.getItem(ROW));
+     const rows=(envelope.sleep??[]).filter(r=>r.date!==date);
+     if(minutes!==null)rows.push({date,minutes});
+     rows.sort((a,b)=>a.date.localeCompare(b.date));
+     if(!validSleep(rows))return {ok:false,error:"Sleep record capacity"};
+     const next={schema:1,commands:envelope.commands,...(rows.length?{sleep:rows}:{})};
+     const raw=JSON.stringify(next);
+     if(raw.length>byteCap)return {ok:false,error:"Fixture capacity"};
+     storage.setItem(ROW,raw);return {ok:true};
+    }});
+    if(!result.ok||result.quarantined)return held("sleep save held");
+    const confirmed=project(await inspect());
+    if((confirmed.sleep.find(r=>r.date===date)?.minutes??null)!==minutes||confirmed.revision<result.revision)return held("sleep readback needs review");
+    return {status:"saved",revision:confirmed.revision,trainingAuthorized:false};
+   }catch{return held("sleep save unconfirmed; review before retry");}
   },
   async reportConcern({id,answer}={}){
    if(!reportIdOK(id)||!["pain","unsure"].includes(answer))return held("invalid concern");
@@ -289,7 +350,7 @@ export function createPersonalTransaction({inspect,mutate}){
       if(next.status!=="fixture-applied")return {ok:false,error:"Ledger action held"};
       candidate=next.state;receiptVersion=next.receiptVersion;
      }
-     const serialized=JSON.stringify({schema:1,commands:[...envelope.commands,...group]});
+     const serialized=JSON.stringify({schema:1,commands:[...envelope.commands,...group],...(envelope.sleep?{sleep:envelope.sleep}:{})});
      if(serialized.length>byteCap)return {ok:false,error:"Fixture capacity"};
      // Same existing transaction and snapshot as native/nutrition. No second
      // writer, new DB, migration, or writes to any existing record.

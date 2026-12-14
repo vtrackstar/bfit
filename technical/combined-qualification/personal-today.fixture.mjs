@@ -1,6 +1,6 @@
 // PRIVATE integration only; no production training admission. Mounts inside
 // the released app's actual Today and Progress screens, not a new app/route.
-import {createPersonalTransaction,metricTypes,movements,toCanonical,displayValue,targetsForSet,intensityFields,validTargets,dateOffset} from "../runtime/personal-shared-transaction.fixture.mjs";
+import {createPersonalTransaction,metricTypes,movements,toCanonical,displayValue,targetsForSet,intensityFields,validTargets,dateOffset,sleepPerformance} from "../runtime/personal-shared-transaction.fixture.mjs";
 import {inspectFixture,mutateFixture} from "../runtime/common-transaction.fixture.mjs";
 const id=()=> "fixture-"+crypto.randomUUID();
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
@@ -113,6 +113,61 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   const order=Math.max(0,...state.sessions.filter(s=>s.date===date).map(s=>s.order))+1;
   const session={id:id(),plan,revision,date,order,kind:"training",lines:lines.map((line,i)=>({...line,id:id(),order:i+1}))};
   void submit("assign",{session,definition},()=>{selected=session.id;});
+ }
+ function sleepEditor(){
+  const form=add(body,"form");add(form,"h3","Optional sleep log");
+  add(form,"p","Record how long you slept before waking on this date. No readiness score or training recommendation is generated.");
+  const date=field(form,"Date you woke up","input",{type:"date",required:"",max:today()});date.value=today();
+  const hours=field(form,"Sleep hours","input",{type:"number",min:"0",max:"24",step:"1"});
+  const minutes=field(form,"Additional minutes","input",{type:"number",min:"0",max:"59",step:"1"});
+  function prefill(){
+   const previous=state.sleep.find(r=>r.date===date.value);
+   hours.value=previous?String(Math.floor(previous.minutes/60)):"";
+   minutes.value=previous?String(previous.minutes%60):"";
+  }
+  date.addEventListener("change",prefill);prefill();
+  async function save(value){
+   if(!alive()||busy||!state||!date.reportValidity()||date.value>today())return;
+   busy=true;lock();
+   const outcome=await tx.saveSleep({date:date.value,minutes:value,expectedRevision:state.revision});
+   busy=false;if(!alive())return;
+   if(await refresh()){status.textContent=outcome.status==="saved"?"Sleep log saved.":"Sleep save not confirmed. Review saved values before retry.";draw();}
+  }
+  button(form,"Save sleep duration",()=>form.requestSubmit(),true);
+  const confirmation=field(form,"Remove the saved sleep entry for this date","input",{type:"checkbox"});
+  button(form,"Remove sleep entry",()=>{if(confirmation.checked)void save(null);});
+  button(form,"Cancel",()=>draw());
+  form.addEventListener("submit",e=>{
+   e.preventDefault();
+   if(!form.reportValidity()||hours.value===""&&minutes.value==="")return;
+   const n=(hours.value===""?0:hours.valueAsNumber)*60+(minutes.value===""?0:minutes.valueAsNumber);
+   if(!Number.isInteger(n)||n<0||n>1440){status.textContent="Enter no more than 24 hours.";return;}
+   void save(n);
+  });
+ }
+ function progressSummary(all){
+  const summary=add(body,"section");add(summary,"h3","Personal progress");
+  const end=today(),d=new Date(end+"T00:00:00Z");d.setUTCDate(d.getUTCDate()-27);const start=d.toISOString().slice(0,10);
+  const sessions=all.filter(s=>s.date>=start&&s.date<=end&&s.lifecycle!=="cancelled");
+  const recorded=sessions.filter(s=>s.lifecycle==="closed"&&["completed","partial"].includes(s.completion));
+  const dates=new Set(recorded.map(s=>s.date));
+  add(summary,"p","Last 28 days · "+dates.size+" training days · "+recorded.length+" sessions recorded");
+  const sleep=state.sleep.filter(r=>r.date>=start&&r.date<=end);
+  const details=add(summary,"details");add(details,"summary","Sleep and performance");
+  if(!sleep.length){add(details,"p","No sleep entries in the last 28 days. Logging is optional.");return;}
+  add(details,"p","Sleep logged on "+sleep.length+" days · average "+(sleep.reduce((a,r)=>a+r.minutes,0)/sleep.length/60).toFixed(1)+" hours");
+  const list=add(details,"details");add(list,"summary","Saved sleep entries");
+  for(const r of sleep.slice().reverse())add(list,"p",r.date+" · "+Math.floor(r.minutes/60)+" h "+r.minutes%60+" min");
+  const groups=sleepPerformance({sleep:state.sleep,sessions:all,attempts:state.report.attemptHeads,start,end});
+  const eligible=groups.filter(g=>g.correlation!==null);
+  if(!eligible.length){add(details,"p","Not enough comparable paired days yet. At least 7 days with variation in both sleep and the same exercise measurement are needed.");return;}
+  add(details,"p","Descriptive associations only; not causal, predictive or a readiness score. Other training and life factors may explain changes.");
+  for(const g of eligible.slice(0,20)){
+   const source=all.find(s=>s.plan===g.plan&&s.revision===g.revision&&s.lines.some(l=>l.protocol===g.protocol));
+   if(!source)continue;
+   const movement=movements(source.definition)[source.lines.findIndex(l=>l.protocol===g.protocol)];
+   add(details,"p",movement.movement+" · "+g.basis+" · Set "+g.bout+" · "+g.metric+" · "+g.pairs.length+" paired days · r = "+g.correlation.toFixed(2));
+  }
  }
  function quickActivity(){
   const form=add(body,"form");add(form,"h3","Quick activity");
@@ -517,6 +572,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   if(!alive()||!state)return;clearTimer();body.replaceChildren();drawSafety();
   const all=items();
   if(tab==="Progress"){
+   progressSummary(all);
    add(body,"h3","Custom workout history");
    for(const s of all.filter(s=>s.lifecycle==="closed").sort((a,b)=>b.date.localeCompare(a.date)||b.order-a.order)){
     const row=add(body,"section");add(row,"h4",s.definition.name);add(row,"p",s.date+" · Session "+s.order+" · "+s.completion);
@@ -534,6 +590,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   const s=all.find(x=>x.id===selected);if(s){active(s);return;}
   const controls=add(body,"div");controls.className="bfit-focused-actions";button(controls,"Create custom workout",()=>{body.replaceChildren();builder();},true);
   button(controls,"Quick activity",()=>{body.replaceChildren();quickActivity();});
+  button(controls,"Log sleep (optional)",()=>{body.replaceChildren();sleepEditor();});
   add(body,"h3","Your custom sessions");
   for(const s of all.sort((a,b)=>a.date.localeCompare(b.date)||a.order-b.order)){
    const row=add(body,"section");add(row,"p",s.definition.name+" · "+s.date+" · Session "+s.order+" · "+s.lifecycle);

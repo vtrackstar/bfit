@@ -687,6 +687,60 @@ try{
   assert.notEqual(repeatedCommands.at(-1).session.id,walk.session.id);
   assert.deepEqual(repeated.rows.filter(([k])=>k!=="bfit-personal-integration-fixture-v1"),before.rows);
   console.log("BFIT_PERSONAL_QUICK_ACTIVITY_TIMER_PASS duration-only activity, stable repeat identity, monotonic stopwatch, manual copy, rest countdown, no automatic writes, reload actual fields blank and explicit save");
+  // Sleep is optional context, not training credit. Exercise actuals, native
+  // rows and receipt history must survive edits/deletion.
+  await section().getByRole("button",{name:"Back to custom workouts",exact:true}).click();
+  await section().getByRole("button",{name:"Log sleep (optional)",exact:true}).click();
+  const sleepDate=await section().getByLabel("Date you woke up",{exact:true}).inputValue();
+  assert.equal(await section().getByLabel("Sleep hours",{exact:true}).inputValue(),"");
+  await section().getByLabel("Sleep hours",{exact:true}).fill("7");
+  await section().getByLabel("Additional minutes",{exact:true}).fill("30");
+  await section().getByRole("button",{name:"Save sleep duration",exact:true}).click();
+  await section().getByText("Sleep log saved.",{exact:true}).waitFor();
+  const slept=(await read()).snapshot,sleepEnvelope=JSON.parse(slept.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]);
+  assert.deepEqual(sleepEnvelope.sleep,[{date:sleepDate,minutes:450}]);
+  assert.deepEqual(sleepEnvelope.commands,repeatedCommands);
+  assert.deepEqual(slept.rows.filter(([k])=>k!=="bfit-personal-integration-fixture-v1"),before.rows);
+  await p.goto(base+"app/index.html#progress");
+  await section().getByText("Sleep and performance",{exact:true}).click();
+  await section().getByText("Sleep logged on 1 days · average 7.5 hours",{exact:true}).waitFor();
+  await section().getByText("Not enough comparable paired days yet.",{exact:false}).waitFor();
+  assert.deepEqual((await read()).snapshot,slept);
+  const sleepChecks=await p.evaluate(async({date,revision})=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+   const t=m.createPersonalTransaction({inspect:()=>a.inspectFixture(indexedDB),mutate:x=>a.mutateFixture(indexedDB,x)});
+   const invalid=await t.saveSleep({date,minutes:1441,expectedRevision:revision});
+   const stale=await t.saveSleep({date,minutes:480,expectedRevision:revision-1});
+   const sleep=Array.from({length:9},(_,i)=>({date:"2027-01-"+String(i+1).padStart(2,"0"),minutes:360+i*30}));
+   const sessions=sleep.map((r,i)=>({id:"s"+i,date:r.date,lifecycle:"closed",completion:"completed"}));
+   const attempts=sleep.map((r,i)=>({session:"s"+i,status:i===8?"skipped":"completed",plan:"p",revision:1,protocol:i===7?"different":"same",basis:"total",bout:1,metrics:[{key:"reps",unit:"repetitions",value:i}]}));
+   attempts.push({...attempts[0],metrics:[{key:"reps",unit:"repetitions",value:0}]});
+   const result=m.sleepPerformance({sleep,sessions,attempts,start:"2027-01-01",end:"2027-01-09"});
+   const constant=m.sleepPerformance({sleep:sleep.map(r=>({...r,minutes:420})),sessions,attempts,start:"2027-01-01",end:"2027-01-09"});
+   return {invalid,stale,result,constant};
+  },{date:sleepDate,revision:slept.revision});
+  assert.equal(sleepChecks.invalid.status,"held");assert.equal(sleepChecks.stale.status,"held");
+  assert.equal(sleepChecks.result.find(g=>g.protocol==="same").pairs.length,7);
+  assert.equal(sleepChecks.result.find(g=>g.protocol==="same").correlation,1);
+  assert.equal(sleepChecks.result.find(g=>g.protocol==="different").correlation,null);
+  assert(sleepChecks.constant.every(g=>g.correlation===null));
+  assert.deepEqual((await read()).snapshot,slept);
+  await p.goto(base+"app/index.html#today");
+  await section().getByRole("button",{name:"Log sleep (optional)",exact:true}).click();
+  assert.equal(await section().getByLabel("Sleep hours",{exact:true}).inputValue(),"7");
+  await section().getByLabel("Sleep hours",{exact:true}).fill("0");
+  await section().getByLabel("Additional minutes",{exact:true}).fill("0");
+  await section().getByRole("button",{name:"Save sleep duration",exact:true}).click();
+  await section().getByText("Sleep log saved.",{exact:true}).waitFor();
+  const zeroSleep=(await read()).snapshot;
+  assert.deepEqual(JSON.parse(zeroSleep.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).sleep,[{date:sleepDate,minutes:0}]);
+  await section().getByRole("button",{name:"Log sleep (optional)",exact:true}).click();
+  await section().getByLabel("Remove the saved sleep entry for this date",{exact:true}).check();
+  await section().getByRole("button",{name:"Remove sleep entry",exact:true}).click();
+  await section().getByText("Sleep log saved.",{exact:true}).waitFor();
+  const removedSleep=(await read()).snapshot;
+  assert.deepEqual(removedSleep.rows,repeated.rows,"delete restores the same workout/native rows");
+  console.log("BFIT_PERSONAL_SLEEP_TRENDS_PASS optional date-bound sleep, zero vs blank, edit/delete, stale/invalid denial, read-only progress, same-protocol daily paired correlation, seven-day threshold and constant-value suppression");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.
   await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));
