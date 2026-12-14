@@ -27,7 +27,9 @@ const dependencies={
  reviewNativeSource:async({subject:s,snapshot})=>{
   if(s!==subject||snapshot.rows.some(([k])=>!keys.includes(k)&&k!=="bfit-fixture-cutover-baseline-v1"&&!k.startsWith("bfit-fixture-receipt:")))return {status:"review-required"};
   const rows=snapshot.rows.filter(([k])=>keys.includes(k));
-  return {status:"source-subset-reviewed",nextRaw:JSON.stringify(rows),nextDigest:await hash(JSON.stringify(rows)),recordCount:rows.length,retainedLocal:{baseline:1,receipts:1},uploadAuthorized:false,restoreAuthorized:false,releaseAdmission:false};
+  const nextRaw=JSON.stringify(rows);
+  const sourceRaw=JSON.stringify({schema:1,revision:snapshot.revision,quarantined:false,rows:snapshot.rows});
+  return {status:"source-subset-reviewed",subject:s,sourceRevision:snapshot.revision,sourceDigest:await hash(sourceRaw),nextRaw,nextDigest:await hash(nextRaw),recordCount:rows.length,retainedLocal:{baseline:1,receipts:1},uploadAuthorized:false,restoreAuthorized:false,releaseAdmission:false};
  },
  validateNutrition:async(key,raw)=>{
   const value=JSON.parse(raw);
