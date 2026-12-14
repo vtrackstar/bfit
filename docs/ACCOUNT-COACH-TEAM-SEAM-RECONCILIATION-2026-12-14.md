@@ -14,13 +14,7 @@
 
 ## Canonical architecture decision
 
-Read [Account Session Boundary Decision](ACCOUNT-SESSION-BOUNDARY-DECISION-2026-12-14.md) before changing authentication. It is the controlling design decision.
-
-There are two incompatible candidates today:
-1. Browser Supabase bearer/PKCE snapshot transport.
-2. Existing server-owned customer cookie/session runtime.
-
-The cookie runtime rejects bearer authorization. Do not combine them or let the server fall back between them. Select one canonical trusted identity boundary, then make account sync and Coach/Team consume that same verified session. Sync records, email, purchase tier, UI state or local role selection never establish Coach/Team authority.
+[Account Session Boundary Decision](ACCOUNT-SESSION-BOUNDARY-DECISION-2026-12-14.md) selects **Path B: server-owned cookie/session** as the one canonical customer identity boundary. The bearer/PKCE snapshot client remains an isolated migration candidate and must not be mounted as a second identity path. The cookie runtime rejects bearer authorization; no hybrid fallback is allowed. Account sync and Coach/Team must consume the same verified server session. Sync records, email, purchase tier, UI state or local role selection never establish Coach/Team authority.
 
 ## Current qualification and limits
 
