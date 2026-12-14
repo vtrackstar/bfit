@@ -211,7 +211,7 @@ function openPublishedWorkflow(path,deps){
    const schedule=[];
    const source=JSON.parse(row.blocks).map(b=>{
     const d=resolvePublishedAssignment(db,tenant,a.id,principal,b.publication.block);
-    if(withActuals){const linked=db.prepare('SELECT attempt FROM published_binding WHERE assignment=? AND block=?').get(a.id,b.publication.block);const snapshot=linked?deps.inspectCanonicalActuals(db,tenant,a.id,principal,b.publication.block,deps):null;schedule.push({assignment:d.assignment,block:d.publication.block,session:d.manifest.prescription.session,steps:d.manifest.steps,attempt:snapshot?.attempt??null,revision:snapshot?.attemptRevision??null,actuals:snapshot?.actuals??[]});}
+    if(withActuals){const linked=db.prepare('SELECT attempt FROM published_binding WHERE assignment=? AND block=?').get(a.id,b.publication.block);const snapshot=linked?deps.inspectCanonicalActuals(db,tenant,a.id,principal,b.publication.block,deps,true):null;schedule.push({assignment:d.assignment,block:d.publication.block,session:d.manifest.prescription.session,steps:d.manifest.steps,attempt:snapshot?.attempt??null,revision:snapshot?.attemptRevision??null,actuals:snapshot?.actuals??[],originalEvents:snapshot?.originalEvents??[],corrections:snapshot?.corrections??[]});}
     return {publication:d.publication,assignment:d.assignment,athlete:d.athlete,state:d.state,digest:d.digest,variant:d.variant,protocol:d.protocol,prescription:d.manifest.prescription,steps:d.manifest.steps};
    });
    return withActuals?{source,schedule}:source;

@@ -99,4 +99,22 @@ try{
  ])assert.equal(result.status,'held',label);
  assert.equal(JSON.stringify(store.athleteSchedule(tenant,occurrence,athlete)),before);
  console.log('PASS nine unsafe or unsupported translations held; canonical coaching schedule unchanged; destination was validator only');
+ // Actual accepted self-corrections through the canonical store, not fabricated heads.
+ const first=snapshot.schedule[0],root=first.actuals.find(a=>a.status==='recorded');
+ const correction=(n,previous,amount)=>({id:'fixture-bound-correction-'+n,step:root.step,previous,reason:'entry-error',result:{kind:'reps',amount,sideBasis:'total',load:null}});
+ const e1=correction(1,root.originalEvent,4),e2=correction(2,e1.id,0);
+ store.submit(tenant,first.attempt,athlete,{id:'fixture-bound-correction-request-1',base:first.revision,kind:'correction',events:[e1]});
+ const middle=store.reviewedAssignmentSnapshot(tenant,occurrence,athlete),mid=previewBoundActuals(middle,bindingReview,scope,ledger);
+ assert.equal(mid.status,'bound-actuals-preview-only',JSON.stringify(mid));assert.equal(mid.records.length,3);
+ store.submit(tenant,first.attempt,athlete,{id:'fixture-bound-correction-request-2',base:middle.schedule[0].revision,kind:'correction',events:[e2]});
+ const corrected=store.reviewedAssignmentSnapshot(tenant,occurrence,athlete),correctedBefore=JSON.stringify(corrected),result=previewBoundActuals(corrected,bindingReview,scope,ledger);
+ assert.equal(result.status,'bound-actuals-preview-only',JSON.stringify(result));assert.equal(result.records.length,4);
+ const chain=result.records.filter(x=>x.session===linked.records[0].session);
+ assert.deepEqual(chain.map(x=>x.metrics[0].value),[0,4,0]);assert.equal(chain[0].id,linked.records[0].id);assert.equal(chain[1].supersedes,chain[0].id);assert.equal(chain[2].supersedes,chain[1].id);
+ assert.equal(observationHeads(result.records,scope).length,2);assert.equal(observationHeads(result.records,scope).find(x=>x.session===chain[0].session).id,chain[2].id);
+ assert.deepEqual(previewBoundActuals(corrected,bindingReview,scope,ledger),result);
+ const mutateHistory=fn=>({...corrected,schedule:corrected.schedule.map((c,i)=>i?c:{...c,corrections:fn(c.corrections)})});
+ heldActuals(mutateHistory(c=>c.slice(1)));heldActuals(mutateHistory(c=>[...c].reverse()));heldActuals(mutateHistory(c=>c.map((x,i)=>i?x:{...x,actor:'fixture-other'})));heldActuals(mutateHistory(c=>c.map((x,i)=>i?{...x,previous:root.originalEvent}:x)));
+ assert.equal(JSON.stringify(store.reviewedAssignmentSnapshot(tenant,occurrence,athlete)),correctedBefore);
+ console.log('PASS canonical self-correction chain 0 → 4 → 0 preserves original and superseding IDs; two effective observations, exact disposable consumer correct commands, missing/reordered/wrong-actor/forked histories held');
 }finally{demo?.close();rmSync(dir,{recursive:true,force:true});}

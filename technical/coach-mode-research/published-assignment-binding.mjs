@@ -21,7 +21,7 @@ function inspectPublishedBinding(conn,tenant,assignment,principal,block){
  return {state:'admitted',publication:d.publication,protocol:d.protocol,variant:d.variant,attempt:b.attempt,attemptRevision:row.revision,workSteps:d.manifest.steps.filter(s=>s.kind==='work').length};
 }
 // Internal replay of the canonical attempt under the caller's existing transaction.
-function inspectCanonicalActuals(conn,tenant,assignment,principal,block,deps){
+function inspectCanonicalActuals(conn,tenant,assignment,principal,block,deps,includeHistory=false){
  const b=inspectPublishedBinding(conn,tenant,assignment,principal,block);
  if(b.state!=="admitted")hold();
  const d=resolvePublishedAssignment(conn,tenant,assignment,principal,block);
@@ -36,6 +36,6 @@ function inspectCanonicalActuals(conn,tenant,assignment,principal,block,deps){
  if(q.status!=="REVIEW_REQUIRED")hold();
  const r=deps.actualCorrectionPreview(input,{challenge:q.challenge,confirm:true},deps);
  if(r.status!=="REVIEWED_DRAFT_ONLY"||!r.draft||json(r.draft.originalEvents)!==json(work)||json(r.draft.corrections)!==json(corrections))hold();
- return {...b,steps:d.manifest.steps,actuals:r.draft.effective,cursor:r.draft.cursor};
+ return {...b,steps:d.manifest.steps,actuals:r.draft.effective,cursor:r.draft.cursor,...(includeHistory?{originalEvents:r.draft.originalEvents,corrections:r.draft.corrections}:{})};
 }
 export {resolvePublishedAssignment,inspectPublishedBinding,inspectCanonicalActuals};
