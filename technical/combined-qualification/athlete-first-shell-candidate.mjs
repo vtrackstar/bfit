@@ -75,7 +75,7 @@ export function athleteFirstIndex(source){
  // input events, dose, guards, set validation and finish stay authoritative.
  export function athleteFirstNativeRunner(source){
   let s=unique(source,"let cards=readCards(),scope=identity(),active=false,index=0,setIndex=0;","let cards=readCards(),scope=identity(),active=false,index=0,setIndex=0;");
-  const head=" const clear=()=>{for(const n of [...cards,...overviewNodes])";
+  const head=" const clear=()=>{for(const n of [...cards,...overviewNodes])n.classList.remove(marked);for(const card of cards)";
   s=unique(s,head,` const lowerActions=elem(host.parentElement,'div','');lowerActions.className='bfit-focused-actions athlete-current-actions';lowerActions.hidden=true;host.after(lowerActions);
  const instructionMoves=[];
  function restoreInstructions(){for(const {marker,node} of instructionMoves)if(marker.parentNode)marker.replaceWith(node);instructionMoves.length=0;for(const card of cards)for(const n of card.querySelectorAll('[data-athlete-instructions]'))n.remove();}
@@ -89,7 +89,7 @@ export function athleteFirstIndex(source){
   for(const node of [cue,demo]){const marker=document.createComment('original movement guidance');node.before(marker);instructionMoves.push({marker,node});info.append(node);}
   field.before(dose,info);
  }
- const clear=()=>{restoreInstructions();lowerActions.hidden=true;lowerActions.replaceChildren();for(const n of [...cards,...overviewNodes])`);
+ const clear=()=>{restoreInstructions();lowerActions.hidden=true;lowerActions.replaceChildren();for(const n of [...cards,...overviewNodes])n.classList.remove(marked);for(const card of cards)`);
   s=unique(s,"  const current=cards[index];status.textContent=noun+' '+(index+1)+' of '+cards.length+' · '+current.querySelector('h3').textContent;","  const current=cards[index];status.textContent=noun+' '+(index+1)+' of '+cards.length+(setView?'':' · '+current.querySelector('h3').textContent);");
   s=unique(s,"  if(setView){\n   const field=current.querySelector('fieldset')","  if(setView){\n   compactStrength(current);\n   const field=current.querySelector('fieldset')");
   s=unique(s,"  if(index>0)button(actions,'Previous '+noun.toLowerCase(),()=>{index--;setIndex=0;paint(true);});\n  button(actions,index===cards.length-1?", "  const movementActions=setView?lowerActions:actions;if(setView)lowerActions.hidden=false;\n  if(index>0)button(movementActions,'Previous '+noun.toLowerCase(),()=>{index--;setIndex=0;paint(true);});\n  button(movementActions,index===cards.length-1?");
