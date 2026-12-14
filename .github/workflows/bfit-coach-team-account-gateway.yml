@@ -27,3 +27,5 @@ jobs:
         run: node technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
 
 # Qualification remains branch-only; no host route or production admission is enabled.
+
+# Rerun on the corrected epoch assertion.
