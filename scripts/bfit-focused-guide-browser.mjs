@@ -26,20 +26,24 @@ try{
  for(const width of [320,390,768,1280]){
  await run('weekend-warrior',width,async(p,snap)=>{
   const start=p.locator('#start'),main=p.locator('main');
-  const before=await raw(p,ww);await start.click();assert.equal(await main.getAttribute('data-focus-view'),'exercise');
+  const before=await raw(p,ww);const originalPrep=await p.locator('#card0 .body > p').allTextContents();await start.click();assert.equal(await main.getAttribute('data-focus-view'),'exercise');
   assert.equal(await raw(p,ww),before,'start must not persist');
   assert.equal(await p.locator('#cards > section:visible').count(),1);
   assert.equal(await p.locator('#card0 [data-focus-list] > li:visible').count(),1);
   assert.match(await p.locator('#card0 [data-focus-step]').innerText(),/Push-up/);
   assert(await p.locator('#focus-back').isVisible());
   assert(await p.locator('#card0 .bfit-journey-safety').isVisible());
+  await p.evaluate(()=>window.scrollTo(0,0));
+  assert(await p.locator('#card0 [data-focus-step]').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.top<innerHeight-40;}),'current movement must begin in first viewport');
+  const prep=p.locator('#card0 details[data-focus-preparation]');assert.equal(await prep.evaluate(e=>e.open),false);
+  assert.deepEqual(await prep.locator('p').allTextContents(),originalPrep,'Original preparation text must be retained');
   await snap('first-movement');
   await p.locator('#card0 [data-step-next]').click();assert.match(await p.locator('#card0 [data-focus-step]').innerText(),/Split squat/);
   assert.equal(await raw(p,ww),before,'navigation must not log activity');
   await p.locator('#card0 [data-step-all]').click();assert.equal(await p.locator('#card0 [data-focus-list] > li:visible').count(),2);
   await p.locator('#card0 [data-step-all]').click();
   await p.locator('#card0 textarea').fill('Synthetic partial 6 reps');
-  await p.locator('#focus-back').click();assert.equal(await main.getAttribute('data-focus-view'),null);assert(await start.isVisible());
+  await p.locator('#focus-back').click();assert.equal(await main.getAttribute('data-focus-view'),null);assert(await start.isVisible());assert.deepEqual(await p.locator('#card0 .body > p').allTextContents(),originalPrep,'Overview must restore original preparation nodes');
   await p.reload();await start.click();assert.equal(await p.locator('#card0 textarea').inputValue(),'Synthetic partial 6 reps');
   await p.locator('#card0 input[type=checkbox]').check();
   assert.equal((await state(p,ww)).logs['1-0'].done,true);assert(await start.isVisible());
@@ -47,8 +51,12 @@ try{
   await p.locator('#card1 .body select').selectOption('HIIT');
   assert.equal(await p.locator('#stations > li:visible').count(),1);
   assert.match(await p.locator('#phase').innerText(),/Station 1/);
-  await p.locator('#timerButton').click();assert.match(await p.locator('#timerButton').innerText(),/Pause/);
-  await snap('circuit-timer');
+  await p.evaluate(()=>window.scrollTo(0,0));
+  if(width>=390)assert(await p.locator('#timerButton').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'timer primary action must fit first viewport');
+  await p.clock.install();await p.locator('#timerButton').click();assert.match(await p.locator('#timerButton').innerText(),/Pause/);
+  await p.evaluate(()=>window.scrollTo(0,0));await snap('circuit-timer');
+  await p.clock.fastForward(41000);assert.equal(await p.locator('#phase').innerText(),'Rest');
+  await p.clock.fastForward(21000);assert.match(await p.locator('#phase').innerText(),/Station 2/);assert.match(await p.locator('#stations > li[data-focus-step]').innerText(),/Side steps/);
   await wait(1100);await p.locator('#focus-back').click();
   assert.match(await p.locator('#timerButton').innerText(),/Resume/);
   await start.click();assert.match(await p.locator('#timerButton').innerText(),/Resume/);
