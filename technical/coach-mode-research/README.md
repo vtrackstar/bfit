@@ -641,3 +641,6 @@ Add explicit monotonic timer aid to active recovery/hold with stop/use/save sepa
 
 ### Dec 13 — focused browser evidence and hold timer range
 Reorder existing browser script to run athlete suite first (no additional jobs); two superseded browser runs cancelled before new evidence. Add hold target range, no auto-completion and idle interval shutdown. New CI pending; no production claims.
+
+### Dec 13 — daily overview browser repair
+49207101068: 19 nonbrowser jobs passed; browser failed at Today’s workouts lookup after passing active sequence. Declare UTF-8, assert exact accessible summary text and visibility, and signal settled save after refresh. New regression pending; no production changes.

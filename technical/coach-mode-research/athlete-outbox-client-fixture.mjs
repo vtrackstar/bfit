@@ -121,8 +121,9 @@ async function send(){
    receipt=await post('/receipt',x);
   }
   if(!match(receipt)||receipt.status!=='confirmed'||receipt.revision!==x.command.base+1)throw Error('unverified receipt');
-  persist(null);conflict=false;review=null;held=false;clearActual();status('Saved. Receipt verified.');
-  try{const next=await getState();if(next.scope!==state.scope)throw Error('scope changed');state=next;}catch{state=null;}
+  persist(null);conflict=false;review=null;held=false;clearActual();
+  try{const next=await getState();if(next.scope!==x.scope)throw Error('scope changed');state=next;}catch{state=null;}
+  status('Saved. Receipt verified.');
  }catch(e){if(e.held){held=true;status('Access or action held. Original action retained.');}else status('Save not confirmed. Retry same action.');}
  finally{busy=false;render();}
 }
@@ -185,8 +186,8 @@ async function resolveConflict(usePending){
    persist({scope:next.scope,command});review=null;conflict=false;held=false;
   }else{
    persist(null);review=null;conflict=false;held=false;state=null;clearActual();
-   status('Saved result kept. Pending draft cleared.');
    try{state=await getState();if(state.scope!==next.scope)state=null;}catch{state=null;}
+   status('Saved result kept. Pending draft cleared.');
   }
  }catch{status('Unable to resolve. Pending action retained.');}
  finally{busy=false;render();}
