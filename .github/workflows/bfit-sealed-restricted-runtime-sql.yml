@@ -10,6 +10,10 @@ on:
       - 'technical/provider-sandbox/customer-auth-routes-candidate.mjs'
       - 'technical/provider-sandbox/customer-proxy-receiver.mjs'
       - 'technical/provider-sandbox/customer-hosted-state-store.mjs'
+      - 'technical/provider-sandbox/customer-restricted-connected-entry.ts'
+      - 'technical/provider-sandbox/customer-deno-service.lock'
+      - 'technical/provider-sandbox/package-restricted-connected-runtime.py'
+      - 'technical/backend/advanced-workout-runtime-manifest.json'
       - 'technical/provider-sandbox/build-customer-dormant-core-extension.py'
       - 'technical/provider-sandbox/build-restricted-trial-gate-review.py'
       - 'technical/provider-sandbox/build-hosted-core-trial-extension-review.py'
@@ -23,7 +27,7 @@ permissions:
 jobs:
   sealed-runtime-sql:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     services:
       postgres:
         image: postgres:17
@@ -60,6 +64,37 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 49160973506 --repo vtrackstar/bfit --name bfit-private-connected-offline-sealed-review --dir "$RUNNER_TEMP/sealed-connected-review"
+      - name: Assemble exact current-revision restricted Edge Function package
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,zipfile
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])
+          source=root/"sealed-connected-review"/"qualified-runtime.zip"
+          deps=root/"restricted-dependencies"
+          deps.mkdir()
+          digest=lambda b:hashlib.sha256(b).hexdigest()
+          with zipfile.ZipFile(source) as z:
+              names=sorted(n for n in z.namelist() if n.startswith("server-review/") and not n.endswith("/"))
+              assert names and all(".." not in Path(n).parts for n in names)
+              files=[]
+              for name in names:
+                  path=name.removeprefix("server-review/")
+                  body=z.read(name)
+                  target=deps/path
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  target.write_bytes(body)
+                  files.append({"path":path,"bytes":len(body),"sha256":digest(body)})
+          manifest={"commit":os.environ["GITHUB_SHA"],"fixtureOnly":True,"releaseAdmission":False,"files":files}
+          raw=(json.dumps(manifest,sort_keys=True,indent=2)+"\\n").encode()
+          (deps/"manifest.json").write_bytes(raw)
+          with zipfile.ZipFile(deps/"PRIVATE-ONLY-server-review-dependencies.zip","w",compression=zipfile.ZIP_DEFLATED) as z:
+              for item in files:
+                  z.write(deps/item["path"],item["path"])
+              z.writestr("manifest.json",raw)
+          print("BFIT_PRIVATE_SERVER_REVIEW_DEPENDENCIES_SEALED",json.dumps({"files":len(files),"commit":os.environ["GITHUB_SHA"]}))
+          PY
+          python technical/provider-sandbox/package-restricted-connected-runtime.py "$RUNNER_TEMP/restricted-dependencies" "$RUNNER_TEMP/restricted-runtime"
       - name: Install locked Chromium test dependencies
         run: |
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
@@ -67,3 +102,10 @@ jobs:
           npx --no-install playwright install --with-deps chromium
       - name: Rehearse exact runtime against rollback-only database
         run: python -m technical.backend.check_dormant_customer_core_extension
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-private-restricted-runtime-source
+          path: |
+            ${{ runner.temp }}/restricted-runtime/PRIVATE-ONLY-restricted-runtime-source.zip
+            ${{ runner.temp }}/restricted-runtime/manifest.json
+          retention-days: 7
