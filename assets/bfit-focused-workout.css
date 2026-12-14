@@ -36,6 +36,15 @@ html[data-bfit-focus-guide="v1"] main[data-focus-view="exercise"] > [data-focus-
 html[data-bfit-focus-guide="v1"] main[data-focus-view="review"] > #cards{display:none!important}
 html[data-bfit-focus-guide="v1"] main[data-focus-view="exercise"]:not([data-focus-safety]) > [data-focus-safety-panel]{display:none!important}
 html[data-bfit-focus-guide="v1"] main[data-focus-view="review"] > [data-focus-safety-panel]{display:block!important}
+html[data-bfit-focus-guide="v1"] main[data-focus-view] .bfit-focus-overview-only{display:none!important}
+html[data-bfit-focus-guide="v1"] main[data-focus-view] #cards .bfit-focus-dose{line-height:1.35}
+html[data-bfit-focus-guide="v1"] main[data-focus-view] #cards [data-focus-preparation] summary{font-size:14px}
+html[data-bfit-focus-guide="v1"] main[data-focus-view] #cards [aria-label="Circuit timer"]{background:var(--bfit-bg);border-color:var(--bfit-line);margin:8px 0;padding:12px}
+html[data-bfit-focus-guide="v1"] main[data-focus-view] #cards .bfit-focus-steps .bfit-journey-primary{flex:1 0 100%;margin:0}
+html[data-bfit-focus-guide="v1"] main[data-focus-view] #cards .bfit-focus-steps [data-step-label]{flex:1 0 100%;margin:0}
+html[data-bfit-focus-guide="v1"] main[data-focus-view] #cards .bfit-focus-instructions{margin:6px 0 0;padding:4px 10px}
+html[data-bfit-focus-guide="v1"] main[data-focus-view] #cards .bfit-focus-instructions summary{font-size:14px;min-height:44px}
+html[data-bfit-focus-guide="v1"] main[data-focus-view] #cards .check{margin:4px 0;min-height:44px;padding:4px 0}
 html[data-bfit-focus-guide="v1"] main[data-focus-view] :focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
 }
 @media print {html[data-bfit-focus-guide="v1"] [data-focus-only]{display:none!important}}
