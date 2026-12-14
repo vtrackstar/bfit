@@ -1,0 +1,5 @@
+artifact=16709322709
+project=262c60542ee0e6fd1c4126b769f9e1ff19bc626064d9c4f325b8f9e37155b496
+scope=protected-qa-only-no-provider-activation
+predecessor=6b1f476e4efaaeac41732ef0
+Owner requested mobile-first audit, corrections, and continuation to finish the protected QA work before reaching computer; this uses the same previously authorized private deployment workflow and temporary credential. No public release, spending, or provider activation. Stop on archive or access mismatch.
