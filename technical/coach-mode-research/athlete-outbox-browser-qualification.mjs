@@ -2,7 +2,7 @@
 // Synthetic route-to-session bindings are NOT production authentication.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {readFileSync,mkdtempSync,rmSync,mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
@@ -244,21 +244,21 @@ try{
  console.log('PASS local monotonic measurement aid, explicit stop/use/save, no timer-generated record, interrupted clock cannot invent actual; BFIT_ATHLETE_TIMER_BROWSER_PASS');
  // Existing independent profile, no mocked clock. Audit actual rendered
  // controls in both shared BFit palettes and three viewport widths.
- const visualBefore=JSON.stringify(typedSnapshot('distance'));
+ const visualBefore=JSON.stringify(typedSnapshot('distance'));const visualOut='artifacts/connected-workout-visual';mkdirSync(visualOut,{recursive:true});
  await pb.goto(url+'/b/distance/active');await status(pb,'Ready.');
  assert.equal(await pb.locator('#prescribed-target').innerText(),'Target: 10–15 m');
  assert.equal(await pb.getByLabel('Distance (meters)').inputValue(),'');
  for(const theme of ['light','dark']){
   await pb.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});
   await pb.waitForFunction(t=>document.documentElement.dataset.bfitSurface===t,theme);
-  for(const width of [320,375,800]){
+  for(const width of [320,390,768,1280]){
    await pb.setViewportSize({width,height:800});
    const layout=await pb.evaluate(()=>{
     const root=document.documentElement,controls=[...document.querySelectorAll('button,input,summary')].filter(e=>e.getClientRects().length&&!e.disabled);
     return {overflow:root.scrollWidth>root.clientWidth,short:controls.filter(e=>e.getBoundingClientRect().height<44).map(e=>e.id||e.textContent),background:getComputedStyle(document.body).backgroundColor};
    });
    assert.equal(layout.overflow,false,JSON.stringify({theme,width,layout}));assert.deepEqual(layout.short,[],JSON.stringify({theme,width,layout}));
-   assert.equal(layout.background,theme==='dark'?'rgb(16, 24, 32)':'rgb(245, 247, 246)');
+   assert.equal(layout.background,theme==='dark'?'rgb(16, 24, 32)':'rgb(245, 247, 246)');assert(await pb.locator('#session-title').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=22));await pb.evaluate(()=>window.scrollTo(0,0));await pb.screenshot({path:visualOut+'/athlete-'+theme+'-'+width+'.png'});
   }
   await pb.setViewportSize({width:375,height:800});
   const report=await new AxeBuilder({page:pb}).withRules(['button-name','label','color-contrast','aria-valid-attr-value']).analyze();
@@ -266,7 +266,7 @@ try{
   await pb.getByLabel('Distance (meters)').focus();assert.equal(await pb.getByLabel('Distance (meters)').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
  }
  assert.equal(JSON.stringify(typedSnapshot('distance')),visualBefore);
- console.log('PASS shared BFit design tokens, light/dark, 320/375/800 widths, 44px controls, scoped axe and keyboard focus; BFIT_ATHLETE_VISUAL_BROWSER_PASS');
+ console.log('PASS shared BFit design tokens, light/dark, 320/390/768/1280 widths, 44px controls, scoped axe and keyboard focus; BFIT_ATHLETE_VISUAL_BROWSER_PASS');
  // Same athlete/client principal, explicit independent membership; do not
  // grant authority from the display role or paid status. Client route only
  // exposes its scoped active block in this rehearsal.
@@ -278,6 +278,7 @@ try{
  assert.equal(await pb.locator('#prescribed-target').innerText(),'Target: 10–15 m');assert.equal(await pb.getByLabel('Distance (meters)').inputValue(),'');
  const clientState=await (await pb.request.get(url+'/b/client/active/state')).json(),athleteState=await (await pb.request.get(url+'/b/distance/active/state')).json();
  assert.equal(clientState.mode,'client');assert.equal(athleteState.mode,'athlete');assert.notEqual(clientState.scope,athleteState.scope);assert.equal(clientState.revision,athleteState.revision);
+ for(const theme of ['light','dark']){await pb.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});await pb.waitForFunction(t=>document.documentElement.dataset.bfitSurface===t,theme);for(const width of [320,390,768,1280]){await pb.setViewportSize({width,height:844});assert(await pb.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));await pb.evaluate(()=>window.scrollTo(0,0));await pb.screenshot({path:visualOut+'/client-'+theme+'-'+width+'.png'});}const report=await new AxeBuilder({page:pb}).withRules(['button-name','label','color-contrast','aria-valid-attr-value']).analyze();assert.deepEqual(report.violations.map(v=>v.id),[],theme);}await pb.setViewportSize({width:390,height:844});assert.equal(JSON.stringify(typedSnapshot('distance')),visualBefore);
  await b.setOffline(true);await pb.getByLabel('Distance (meters)').fill('14.25');await pb.getByRole('button',{name:'Save result'}).tap();await status(pb,'Save not confirmed. Retry same action.');
  const clientKey='bfit-fixture-athlete-outbox-v1:'+clientState.scope,clientPending=await pb.evaluate(k=>localStorage.getItem(k),clientKey);assert(clientPending);
  await b.setOffline(false);
