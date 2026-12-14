@@ -23,6 +23,13 @@ for(const name of ["workout-ledger.fixture.mjs","attempt-contract.mjs"])files.se
 files.set("runtime/personal-shared-transaction.fixture.mjs",readFileSync(new URL("./personal-shared-transaction.fixture.mjs",import.meta.url)));
 files.set("runtime/personal-page-format.fixture.mjs",readFileSync(new URL("./personal-page-format.fixture.mjs",import.meta.url)));
 files.set("runtime/personal-page-authority.fixture.mjs",readFileSync(new URL("./personal-page-authority.fixture.mjs",import.meta.url)));
+files.set("runtime/personal-multikey-authority.fixture.mjs",readFileSync(new URL("./personal-multikey-authority.fixture.mjs",import.meta.url)));
+// Read physical names from the exact sealed authority, not guessed names.
+const physical={};
+for(const [key,name] of [["dbName","DB"],["storeName","STORE"],["snapshotKey","KEY"]]){
+ const matches=[...original.matchAll(new RegExp("\\b"+name+"\\s*=\\s*[\"']([^\"']+)[\"']","g"))];
+ assert.equal(matches.length,1,"physical authority "+name);physical[key]=matches[0][1];
+}
 const archivePath="app/combined-local-archive.mjs",originalArchive=files.get(archivePath).toString();
 const derivedArchive='import {validatePageArchiveSnapshot} from "../runtime/personal-page-authority.fixture.mjs";\n'+once(originalArchive,"const s=snapshot(await inspect());validate(s);","const s=snapshot(await inspect());validate(s);await validatePageArchiveSnapshot(s);");
 // Inventory the exact sealed source, not the older tracked authority.
@@ -1085,6 +1092,48 @@ try{
   });
   assert.deepEqual(pageTx,{unconfirmed:"held",unchanged:true,migrated:"saved",decodeExact:true,legacyHeld:true,stale:"held",aborted:true,abortUnchanged:true,append:"saved",retry:"replayed",invalid:"held",unchangedDenied:true,exactAppend:true,immutablePrefix:true,back:"saved",restoredExact:true,foreignPreserved:true,noPages:true});
   console.log("BFIT_PERSONAL_PAGE_AUTHORITY_PASS actual strict IndexedDB CAS, explicit bounded conversion, legacy reader hold, invalid manifest transaction abort, semantic append and replay, preserved pages/native records, exact conversion back");
+  // Physical layout proof in the same existing IndexedDB/store. The old
+  // reader is held during the experiment; no production UI uses this path.
+  const multiKey=await p.evaluate(async physical=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-page-authority.fixture.mjs"),t=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs"),k=await import("/bfit/app/runtime/personal-multikey-authority.fixture.mjs");
+   const inspect=()=>a.inspectFixture(indexedDB),mutate=x=>a.mutateFixture(indexedDB,x);
+   const single=m.createPageAuthority({inspect,mutate}),old=(await inspect()).snapshot;
+   const original=JSON.parse(new Map(old.rows).get(t.ROW)),commands=original.commands;
+   const paged=await single.migrate({expectedRevision:old.revision,confirmed:true}),before=(await inspect()).snapshot;
+   if(paged.status!=="saved")throw Error("page preparation");
+   const multi=k.createMultiKeyAuthority({indexedDB,...physical,validate:a.validateFixtureSnapshot});
+   const refused=await multi.split({expectedRevision:before.revision,confirmed:false});
+   const split=await multi.split({expectedRevision:before.revision,confirmed:true});
+   const observed=await multi.inspect(),oldHeld=(await inspect()).status!=="ready";
+   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+   const reconstructed=same(observed.snapshot.rows,before.rows);
+   let stats=null;
+   const adapter=m.createPageAuthority({inspect:()=>multi.inspect(),mutate:async x=>{const result=await multi.mutate(x);stats=result.stats;return result;}});
+   const s=commands.at(-1).sessionId;
+   const close={id:"fixture-multikey-close",epoch:1,expectedVersion:commands.length,type:"close",sessionId:s,completion:"missed"};
+   const rejected=await adapter.append({command:close,expectedRevision:before.revision});
+   const append=await adapter.append({command:close,expectedRevision:observed.snapshot.revision});
+   const after=(await multi.inspect()).snapshot,appendStats=stats;
+   const readback=await adapter.read();
+   const exact=same(JSON.parse(readback.raw).commands,[...commands,close]);
+   const unchangedPages=before.rows.filter(([key])=>key.startsWith(m.PREFIX+"page-")).every(([key,value])=>new Map(after.rows).get(key)===value);
+   const abort=await multi.mutate({expectedRevision:after.revision,decide:store=>{store.removeItem(m.PREFIX+"manifest");return {ok:true};}});
+   const abortUnchanged=same((await multi.inspect()).snapshot,after);
+   const staleJoin=await multi.join({expectedRevision:observed.snapshot.revision,confirmed:true});
+   const joined=await multi.join({expectedRevision:after.revision,confirmed:true}),joinedSnapshot=(await inspect()).snapshot;
+   const joinedExact=same(joinedSnapshot.rows,after.rows);
+   const back=await single.convertBack({expectedRevision:joinedSnapshot.revision,confirmed:true});
+   const restored=(await inspect()).snapshot;
+   return {refused:refused.ok,split:split.ok,oldHeld,reconstructed,rejected:rejected.status,append:append.status,appendStats,exact,unchangedPages,abort:abort.ok,abortUnchanged,staleJoin:staleJoin.ok,joined:joined.ok,joinedExact,back:back.status,restoredExact:same(JSON.parse(new Map(restored.rows).get(t.ROW)).commands,[...commands,close]),foreign:same(restored.rows.filter(([key])=>key!==t.ROW),old.rows.filter(([key])=>key!==t.ROW)),originalSnapshotChars:JSON.stringify(before).length};
+  },physical);
+  assert.equal(multiKey.refused,false);assert.equal(multiKey.split,true);assert(multiKey.oldHeld&&multiKey.reconstructed);
+  assert.equal(multiKey.rejected,"held");assert.equal(multiKey.append,"saved");
+  assert.equal(multiKey.appendStats.rowPuts,2,"manifest and new page only");assert.equal(multiKey.appendStats.rowDeletes,0);assert.equal(multiKey.appendStats.headerPuts,1);
+  assert(multiKey.appendStats.characters<multiKey.originalSnapshotChars);
+  assert(multiKey.exact&&multiKey.unchangedPages&&multiKey.abortUnchanged);assert.equal(multiKey.abort,false);assert.equal(multiKey.staleJoin,false);
+  assert(multiKey.joined&&multiKey.joinedExact);assert.equal(multiKey.back,"saved");assert(multiKey.restoredExact&&multiKey.foreign);
+  console.log("BFIT_PERSONAL_MULTIKEY_PROFILE "+JSON.stringify(multiKey));
+  console.log("BFIT_PERSONAL_MULTIKEY_PASS same existing store, explicit split/join, old reader hold, semantic append with only manifest/new page/header writes, atomic abort, stale denial, exact history and foreign records");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.
   await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));
