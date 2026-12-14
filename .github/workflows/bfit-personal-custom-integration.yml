@@ -5,6 +5,7 @@ on:
     paths:
       - 'technical/combined-qualification/capture-personal-integration-baseline.py'
       - 'technical/combined-qualification/personal-shared-transaction.fixture.mjs'
+      - 'technical/combined-qualification/personal-today.fixture.mjs'
       - 'technical/combined-qualification/check-personal-shared-transaction.mjs'
       - '.github/workflows/bfit-personal-custom-integration.yml'
 permissions:
