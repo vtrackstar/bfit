@@ -189,9 +189,25 @@ def check_trial(db):
             with db.transaction(force_rollback=True):
                 db.execute("INSERT INTO bfit_training_candidate.head(account_id,revision,digest) VALUES (%s,1,%s)",(aid,h))
                 assert verify()=="resurrection-hold"
+            # The live issuance fence must reject normal attempts to revive
+            # a retired credential. A logical restore can load preexisting
+            # rows before post-data triggers are recreated, so independently
+            # rehearse that historical image inside this disposable savepoint.
+            from psycopg.errors import InsufficientPrivilege
+            try:
+                with db.transaction(force_rollback=True):
+                    db.execute("UPDATE bfit_customer_state.credential SET state='ready',nonce=%s,ciphertext=%s WHERE ref=%s",(b"0"*12,b"1"*17,cred_a))
+                raise AssertionError("retired credential reactivation accepted")
+            except InsufficientPrivilege as e:
+                assert e.diag.message_primary=="credential retired"
             with db.transaction(force_rollback=True):
+                assert one(db,"SELECT current_database()='bfit_synthetic' AND current_user='bfit_fixture' AS result")
+                db.execute("ALTER TABLE bfit_customer_state.credential DISABLE TRIGGER credential_issuance_fence")
                 db.execute("UPDATE bfit_customer_state.credential SET state='ready',nonce=%s,ciphertext=%s WHERE ref=%s",(b"0"*12,b"1"*17,cred_a))
+                db.execute("ALTER TABLE bfit_customer_state.credential ENABLE TRIGGER credential_issuance_fence")
+                assert one(db,"SELECT tgenabled='O' AS result FROM pg_trigger WHERE tgrelid='bfit_customer_state.credential'::regclass AND tgname='credential_issuance_fence'")
                 assert verify()=="credential-hold"
+            assert one(db,"SELECT tgenabled='O' AS result FROM pg_trigger WHERE tgrelid='bfit_customer_state.credential'::regclass AND tgname='credential_issuance_fence'")
             assert verify()=="fictional-ledger-reviewed"
             assert one(db,"SELECT state='ready' AS result FROM bfit_customer_state.credential WHERE ref=%s",(cred_b,))
             print("BFIT_CURRENT_TRIAL_SIGNED_LEDGER_PASS; exact six-table schema, current signed job and fence, trusted generation and freshness, omissions, stale ledger, revived training and credential denied; fictional only")
