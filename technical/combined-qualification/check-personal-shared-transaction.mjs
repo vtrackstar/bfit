@@ -239,6 +239,12 @@ try{
   await prompt("Split squat",2);await section().getByText("Right side",{exact:true}).waitFor();
   await field("Repetitions",6);await field("Load (kg)",45);await save();
   await prompt("Isometric hold",3);await field("Hold (seconds)",20.5);await save();
+  // A click starts the asynchronous transaction; wait for confirmed next-slot
+  // rendering before testing persistence of a confirmed save across reload.
+  await prompt("Jump distance",4);
+  const confirmedHold=(await read()).snapshot;
+  const holdRows=JSON.parse(confirmedHold.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
+  assert(holdRows.some(c=>c.type==="log"&&c.attempt.kind==="isometric"&&c.attempt.metrics.some(m=>m.key==="hold"&&m.value===20.5)),"confirmed hold must exist before reload");
   await p.reload();
   await section().getByRole("button",{name:"Open Fictional mixed session 3",exact:true}).click();
   await prompt("Jump distance",4);await field("Distance (meters)",2.75);await save();
