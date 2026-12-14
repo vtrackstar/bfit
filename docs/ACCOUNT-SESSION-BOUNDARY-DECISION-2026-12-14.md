@@ -52,3 +52,7 @@ The current Coach/Team gateway is a fail-closed injected contract. It needs the 
 - No production deployment until all above pass.
 
 This decision is a design guard, not a release approval. Keep PR #154 draft; do not merge or deploy either auth path as a completed account feature.
+
+## Release checklist
+
+The ordered release gates are maintained in [BFit Launch Readiness and Release Gates](BFIT-LAUNCH-READINESS-AND-RELEASE-GATES-2026-12-14.md). This decision controls identity architecture; the launch checklist controls the broader release sequence. Both must be satisfied before production admission.
