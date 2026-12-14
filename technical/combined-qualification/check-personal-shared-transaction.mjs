@@ -22,7 +22,13 @@ for(const name of ["workout-ledger.fixture.mjs","attempt-contract.mjs"])files.se
 files.set("runtime/personal-shared-transaction.fixture.mjs",readFileSync(new URL("./personal-shared-transaction.fixture.mjs",import.meta.url)));
 files.set("app/personal-today.fixture.mjs",readFileSync(new URL("./personal-today.fixture.mjs",import.meta.url)));
 const safetyPath="shared/safety-ledger.js",originalSafety=files.get(safetyPath).toString();
-const derivedSafety=once(originalSafety,"'mobility-education']);","'mobility-education','personal-custom']);");
+// Published source may contain a later allowlist than the tracked base.
+// Extend only the unique literal source array; refuse a changed structure.
+const sourceLists=[...originalSafety.matchAll(/const\s+SOURCES\s*=\s*Object\.freeze\(\[([^\]]*)\]\)/g)];
+assert.equal(sourceLists.length,1,originalSafety.split("\n").filter(l=>l.includes("SOURCES")).slice(0,4).join("\n"));
+const sourceList=sourceLists[0][1];
+assert.match(sourceList,/['"]first-push-up['"]/);assert(!sourceList.includes("personal-custom"));
+const derivedSafety=once(originalSafety,sourceLists[0][0],sourceLists[0][0].replace(/\]\)$/,",'personal-custom'])"));
 const shellPath="app/shell.mjs",shell=files.get(shellPath).toString();
 const anchor='dashboard.mod.renderDashboard(screen,selected,dashboard.data,{navigate,refresh:()=>refresh(),isCurrent:()=>epoch===viewEpoch,status});return;';
 const derivedShell='import {mountPersonalFixture} from "./personal-today.fixture.mjs";\n'+once(shell,anchor,
