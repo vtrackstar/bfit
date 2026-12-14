@@ -85,12 +85,17 @@ export function attachRunningWorkout(doc=document){
  const panel=doc.createElement('details');panel.dataset.bfitTimedFocus='true';elem(panel,'summary','Workout plan and all steps');
  const previewMark=doc.createComment('original preview position'),stepsMark=doc.createComment('original steps position');
  preview.before(previewMark);steps.before(stepsMark);controls.after(panel);
- const back=button(section,'Show workout overview',()=>restore());back.hidden=true;
+ // Hide only the reviewed discovery copy and guide-section links; retain title, Hub exit,
+ // native status/backup/safety notices, timer warning, device options and workout instructions.
+ const header=doc.querySelector('main > header'),intro=header?[...header.children].filter(n=>n.matches('p')):[],entry=header?.querySelector('a.cta[href="#startHere"]'),jump=doc.querySelector('main > nav.jump[aria-label="Guide sections"]');
+ const reviewed=header?.querySelector('h1')?.textContent==='Your First 5K'&&intro.length===3&&intro[0].textContent.startsWith('Build toward five kilometers')&&intro[1].textContent.startsWith('Five kilometers is about 3.1 miles')&&intro[2].textContent.startsWith('I designed this program')&&entry&&jump;
+ const overviewNodes=reviewed?[...intro,entry,jump]:[];
+ const back=button(section,'Show workout overview',()=>restore(true));panel.after(back);back.hidden=true;
  let focused=false;
- function restore(){if(!focused)return;previewMark.after(preview);stepsMark.after(steps);panel.hidden=true;panel.open=false;back.hidden=true;section.classList.remove('bfit-timed-active');focused=false;}
+ function restore(explicit=false){if(!focused)return;for(const n of overviewNodes)n.classList.remove(marked);previewMark.after(preview);stepsMark.after(steps);panel.hidden=true;panel.open=false;back.hidden=true;section.classList.remove('bfit-timed-active');focused=false;if(explicit&&!section.hidden){const title=section.querySelector('#workoutTitle');if(title){title.tabIndex=-1;focusPrompt(title,section);}}}
  function focus(){
   if(focused||section.hidden||!start.disabled||pause.disabled||state.textContent!=='Timer running')return;
-  focused=true;panel.hidden=false;panel.append(preview,steps);panel.open=false;back.hidden=false;section.classList.add('bfit-timed-active');
+  focused=true;for(const n of overviewNodes)n.classList.add(marked);panel.hidden=false;panel.append(preview,steps);panel.open=false;back.hidden=false;section.classList.add('bfit-timed-active');
   timer.scrollIntoView({block:'start'});
  }
  panel.hidden=true;
