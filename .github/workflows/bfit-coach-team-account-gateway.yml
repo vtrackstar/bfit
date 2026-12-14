@@ -1,10 +1,19 @@
 name: Coach and Team trusted account authority gateway qualification
 on:
   push:
-    branches: [integration/coach-team-account-authority-2026-12-14]
+    branches: [integration/coach-team-account-authority-2026-12-14, integration/bfit-connected-account-coach-team-seams-2026-12-14]
     paths:
       - technical/coach-mode-research/coach-team-account-gateway.mjs
       - technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
+      - technical/provider-sandbox/account-sync-client.mjs
+      - technical/provider-sandbox/account-sync-client-qualification.mjs
+      - .github/workflows/bfit-coach-team-account-gateway.yml
+  pull_request:
+    paths:
+      - technical/coach-mode-research/coach-team-account-gateway.mjs
+      - technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
+      - technical/provider-sandbox/account-sync-client.mjs
+      - technical/provider-sandbox/account-sync-client-qualification.mjs
       - .github/workflows/bfit-coach-team-account-gateway.yml
 permissions:
   contents: read
@@ -24,7 +33,9 @@ jobs:
           node-version: '22.16.0'
           package-manager-cache: false
       - name: Qualify trusted session, membership and canonical transaction boundary
-        run: node technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
+        run: |
+          node technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
+          node technical/provider-sandbox/account-sync-client-qualification.mjs
 
 # Qualification remains branch-only; no host route or production admission is enabled.
 
