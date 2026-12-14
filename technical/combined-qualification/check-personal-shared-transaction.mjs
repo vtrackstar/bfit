@@ -761,8 +761,8 @@ try{
    const validate=n=>{const raw=envelope(n),start=performance.now();let accepted=false;try{accepted=m.validatePersonalFixtureRow(m.ROW,raw)===true;}catch{}return {commands:n,bytes:new TextEncoder().encode(raw).length,accepted,ms:Number((performance.now()-start).toFixed(2))};};
    // Isolated in-memory adapter exercises the actual transaction admission
    // policy without persisting stress data or modifying the real IndexedDB.
-   function adapter(n){
-    let revision=0,rows=new Map([[m.ROW,envelope(n)]]);
+   function adapter(n,raw=envelope(n)){
+    let revision=0,rows=new Map([[m.ROW,raw]]);
     const inspect=async()=>({status:"ready",snapshot:{revision,quarantined:false,rows:[...rows]}});
     const mutate=async({expectedRevision,decide})=>{
      if(expectedRevision!==revision)return {ok:false,error:"stale"};
@@ -786,14 +786,18 @@ try{
    const full=await edge.tx.read();
    // Existing legacy near-limit started session can be read, but may only
    // explicitly close with already recorded participation if overcommitted.
-   const legacy=adapter(118),legacyState=await legacy.tx.read();
+   const legacyCommands=[...commands.slice(0,106),{...commands[120],expectedVersion:106},{...commands[106],expectedVersion:107}];
+   const legacy=adapter(0,JSON.stringify({schema:1,commands:legacyCommands})),legacyState=await legacy.tx.read();
+   const legacyDenied=await legacy.submit({...commands[107],expectedVersion:108});
+   const legacyClosed=await legacy.submit({id:"fixture-cap-legacy-close",epoch:1,expectedVersion:108,type:"close",sessionId:commands[106].sessionId,completion:"missed"});
+   const legacyAfter=await legacy.tx.read();
    // No reserve remains for optional correction/new assignment at 120.
    const fullDenied=await edge.submit({...commands[120],expectedVersion:120});
    const admission=adapter(107);
    const second={...commands[120],expectedVersion:107};
    const admissionBefore=await admission.inspect(),blocked=await admission.submit(second),admissionAfter=await admission.inspect();
    return {boundary:[validate(15),validate(60),validate(120),validate(121)],yearThreeWeekly:new TextEncoder().encode(envelope(156*15)).length,yearDaily:new TextEncoder().encode(envelope(365*15)).length,commandsPerSession:15,
-    reserve:{started:started.status,capacity:q.capacity,denied:denied.status,unchanged:JSON.stringify(beforeDenied)===JSON.stringify(afterDenied),logged,full:full.capacity,fullDenied:fullDenied.status,legacy:legacyState.capacity,blocked:blocked.status,blockedUnchanged:JSON.stringify(admissionBefore)===JSON.stringify(admissionAfter)}};
+    reserve:{started:started.status,capacity:q.capacity,denied:denied.status,unchanged:JSON.stringify(beforeDenied)===JSON.stringify(afterDenied),logged,full:full.capacity,fullDenied:fullDenied.status,legacy:legacyState.capacity,legacyDenied:legacyDenied.status,legacyClosed:legacyClosed.status,legacyAfter:legacyAfter.capacity,blocked:blocked.status,blockedUnchanged:JSON.stringify(admissionBefore)===JSON.stringify(admissionAfter)}};
   
   });
   assert(capacity.boundary.slice(0,3).every(r=>r.accepted));
@@ -805,6 +809,7 @@ try{
   assert.equal(reserved.logged.length,13);assert(reserved.logged.every(x=>x==="saved"));
   assert.equal(reserved.full.remaining,0);assert.equal(reserved.full.reserved,0);
   assert.equal(reserved.fullDenied,"held");assert.equal(reserved.blocked,"held");assert(reserved.blockedUnchanged);
+  assert.equal(reserved.legacy.fits,false);assert.equal(reserved.legacyDenied,"held");assert.equal(reserved.legacyClosed,"saved");assert.equal(reserved.legacyAfter.fits,true);
   console.log("BFIT_PERSONAL_ACTIVE_RESERVE_PASS exact remaining-slot and terminal reserve, unrelated assignment denial, full completion at cap and unchanged denied transaction");
   assert.deepEqual((await read()).snapshot,removedSleep);
   console.log("BFIT_PERSONAL_CAPACITY_CHARACTERIZATION "+JSON.stringify(capacity));
