@@ -43,9 +43,10 @@ export async function readPages(bundle){
 }
 // Produces a detached candidate; caller must validate semantics and use one
 // atomic authoritative transaction to install all pages plus manifest.
-// A failed preparation does not mutate the input. Existing page bytes never
-// change; small append batches may create short pages (not a final layout).
-export async function appendPages(bundle,commands){
+// A failed preparation does not mutate the input. Default immutable append
+// remains available; the packed mode may replace only the final open page.
+// Earlier page bytes and the exact historical command prefix never change.
+export async function appendPages(bundle,commands,{packTail=false}={}){
  const previous=await readPages(bundle),m=decode(bundle.manifest);
  if(!Array.isArray(commands)||commands.length<1||previous.length+commands.length>maxCommands)fail();
  const ids=new Set(previous.map(c=>c.id));
@@ -57,6 +58,14 @@ export async function appendPages(bundle,commands){
  const rows=bundle.pages.map(pair=>pair.slice());
  let first=previous.length,chunk=[];
  const serialize=arr=>JSON.stringify({schema:1,first,commands:arr});
+ if(packTail&&m.pages.length){
+  const tail=m.pages.at(-1),old=previous.slice(tail.first);
+  // A page closes permanently when the next command cannot fit. A failed
+  // append leaves the original tail untouched, including its checksum.
+  if(tail.count<maxPageCommands&&bytes(JSON.stringify({schema:1,first:tail.first,commands:[...old,added[0]]}))<=maxPageBytes){
+   first=tail.first;chunk=old;m.pages.pop();rows.pop();
+  }
+ }
  async function flush(){
   if(!chunk.length)return;
   if(m.pages.length>=maxPages)fail();

@@ -1084,10 +1084,28 @@ try{
    const large=Array.from({length:16790},(_,i)=>({id:"fixture-page-bulk-"+i,epoch:1,expectedVersion:i,type:"format-test",payload:"x".repeat(400)}));
    const bulk=await p.appendPages(p.emptyPages(),large),bulkRead=await p.readPages(bulk);
    const info=JSON.parse(bulk.manifest);
-   return {original,exact:same(decoded,commands),unchanged,bad,bulkExact:same(bulkRead,large),pages:info.pages.length,count:info.count,largestPage:Math.max(...info.pages.map(x=>x.bytes)),bytes:info.pages.reduce((a,x)=>a+x.bytes,0)};
+   // Model repeated one-command saves, not a single bulk import.
+   const small=large.slice(0,260);
+   let packed=p.emptyPages(),sealed=true,unchangedInput=true;
+   for(const c of small){
+    const before=JSON.stringify(packed),prefix=packed.pages.slice(0,-1);
+    const next=await p.appendPages(packed,[c],{packTail:true});
+    unchangedInput&&=before===JSON.stringify(packed);
+    sealed&&=same(prefix,next.pages.slice(0,prefix.length));packed=next;
+   }
+   const packedManifest=JSON.parse(packed.manifest),packedExact=same(await p.readPages(packed),small);
+   const oversized={...small.at(-1),id:"fixture-packed-oversize",expectedVersion:260,payload:"é".repeat(70000)};
+   const previous=JSON.stringify(packed);
+   const oversizeHeld=await denied(()=>p.appendPages(packed,[oversized],{packTail:true}));
+   const byteCommands=Array.from({length:3},(_,i)=>({id:"fixture-page-byte-"+i,epoch:1,expectedVersion:i,type:"format-test",payload:"é".repeat(40000)}));
+   let byteBundle=p.emptyPages();for(const c of byteCommands)byteBundle=await p.appendPages(byteBundle,[c],{packTail:true});
+   const byteSplit=byteBundle.pages.length===3&&same(await p.readPages(byteBundle),byteCommands);
+   return {original,exact:same(decoded,commands),unchanged,bad,bulkExact:same(bulkRead,large),pages:info.pages.length,count:info.count,largestPage:Math.max(...info.pages.map(x=>x.bytes)),bytes:info.pages.reduce((a,x)=>a+x.bytes,0),packed:{commands:small.length,pages:packed.pages.length,counts:packedManifest.pages.map(x=>x.count),packedExact,sealed,unchangedInput,oversizeHeld,oversizeUnchanged:previous===JSON.stringify(packed),byteSplit}};
   },repeatedCommands);
   assert(pageChecks.original&&pageChecks.exact&&pageChecks.unchanged&&pageChecks.bulkExact);
   assert(pageChecks.bad.every(Boolean));assert.equal(pageChecks.count,16790);assert(pageChecks.largestPage<=131072);
+  assert.deepEqual(pageChecks.packed,{commands:260,pages:3,counts:[128,128,4],packedExact:true,sealed:true,unchangedInput:true,oversizeHeld:true,oversizeUnchanged:true,byteSplit:true});
+  console.log("BFIT_PERSONAL_PACKED_TAIL_PASS "+JSON.stringify(pageChecks.packed));
   assert.deepEqual((await read()).snapshot,removedSleep);
   console.log("BFIT_PERSONAL_PAGE_FORMAT_PROFILE "+JSON.stringify(pageChecks));
   console.log("BFIT_PERSONAL_PAGE_FORMAT_PASS exact command roundtrip and original semantics, immutable page prefix, missing/reordered/corrupted/duplicate/stale/oversized denial, 16790 opaque format records; no persistent admission");
@@ -1122,13 +1140,13 @@ try{
    const unchangedDenied=same((await inspect()).snapshot,after);
    const latest=await adapter.read();
    const exactAppend=same(JSON.parse(latest.raw).commands,[...commands,start]);
-   const immutablePrefix=paged.rows.filter(([k])=>k.startsWith(m.PREFIX+"page-")).every(([k,v])=>new Map(after.rows).get(k)===v);
+   const immutablePrefix=paged.rows.filter(([k])=>k.startsWith(m.PREFIX+"page-")).slice(0,-1).every(([k,v])=>new Map(after.rows).get(k)===v);
    const back=await adapter.convertBack({expectedRevision:after.revision,confirmed:true});
    const restored=(await inspect()).snapshot;
    return {unconfirmed:unconfirmed.status,unchanged,migrated:migrated.status,decodeExact:same(JSON.parse(decoded.raw),JSON.parse(raw)),legacyHeld,stale:stale.status,aborted,abortUnchanged,append:append.status,retry:retry.status,invalid:invalid.status,unchangedDenied,exactAppend,immutablePrefix,back:back.status,restoredExact:same(JSON.parse(new Map(restored.rows).get(t.ROW)).commands,[...commands,start]),foreignPreserved:same(other(restored.rows),other(before.rows)),noPages:!restored.rows.some(([k])=>k.startsWith(m.PREFIX))};
   });
   assert.deepEqual(pageTx,{unconfirmed:"held",unchanged:true,migrated:"saved",decodeExact:true,legacyHeld:true,stale:"held",aborted:true,abortUnchanged:true,append:"saved",retry:"replayed",invalid:"held",unchangedDenied:true,exactAppend:true,immutablePrefix:true,back:"saved",restoredExact:true,foreignPreserved:true,noPages:true});
-  console.log("BFIT_PERSONAL_PAGE_AUTHORITY_PASS actual strict IndexedDB CAS, explicit bounded conversion, legacy reader hold, invalid manifest transaction abort, semantic append and replay, preserved pages/native records, exact conversion back");
+  console.log("BFIT_PERSONAL_PAGE_AUTHORITY_PASS actual strict IndexedDB CAS, explicit bounded conversion, legacy reader hold, invalid manifest transaction abort, semantic append and replay, preserved sealed pages/native records, exact conversion back");
   // Physical layout proof in the same existing IndexedDB/store. The old
   // reader is held during the experiment; no production UI uses this path.
   const multiKey=await p.evaluate(async physical=>{
@@ -1169,7 +1187,7 @@ try{
    const after=(await multi.inspect()).snapshot,appendStats=stats;
    const readback=await adapter.read();
    const exact=same(JSON.parse(readback.raw).commands,[...commands,close]);
-   const unchangedPages=before.rows.filter(([key])=>key.startsWith(m.PREFIX+"page-")).every(([key,value])=>new Map(after.rows).get(key)===value);
+   const unchangedPages=before.rows.filter(([key])=>key.startsWith(m.PREFIX+"page-")).slice(0,-1).every(([key,value])=>new Map(after.rows).get(key)===value);
    const abort=await multi.mutate({expectedRevision:after.revision,decide:store=>{store.removeItem(m.PREFIX+"manifest");return {ok:true};}});
    const abortUnchanged=same((await multi.inspect()).snapshot,after);
    const receipt={id:"11111111-1111-4111-8111-111111111111",action:"fictional native receipt parity"};
@@ -1189,7 +1207,7 @@ try{
   },physical);
   assert.equal(multiKey.refused,false);assert.equal(multiKey.split,true);assert(multiKey.oldHeld&&multiKey.reconstructed);
   assert.equal(multiKey.rejected,"held");assert.equal(multiKey.append,"saved");
-  assert.equal(multiKey.appendStats.rowPuts,2,"manifest and new page only");assert.equal(multiKey.appendStats.rowDeletes,0);assert.equal(multiKey.appendStats.headerPuts,1);
+  assert.equal(multiKey.appendStats.rowPuts,2,"manifest and one tail page only");assert.equal(multiKey.appendStats.rowDeletes,0);assert.equal(multiKey.appendStats.headerPuts,1);
   assert(multiKey.appendStats.characters<multiKey.originalSnapshotChars);
   assert(multiKey.exact&&multiKey.unchangedPages&&multiKey.abortUnchanged);assert.equal(multiKey.abort,false);assert.equal(multiKey.staleJoin,false);
   assert(multiKey.joined&&multiKey.joinedExact);assert.equal(multiKey.back,"saved");assert(multiKey.restoredExact&&multiKey.foreign);
@@ -1198,7 +1216,7 @@ try{
   console.log("BFIT_PERSONAL_MULTIKEY_FOREIGN_KEY_PASS unrelated physical key retained across conversion, mutation and join");
   console.log("BFIT_PERSONAL_MULTIKEY_RECEIPT_PASS exact receipt body/revision, duplicate denial, single changed row, preservation across join");
   console.log("BFIT_PERSONAL_MULTIKEY_PROFILE "+JSON.stringify(multiKey));
-  console.log("BFIT_PERSONAL_MULTIKEY_PASS same existing store, explicit split/join, old reader hold, semantic append with only manifest/new page/header writes, atomic abort, stale denial, exact history and foreign records");
+  console.log("BFIT_PERSONAL_MULTIKEY_PASS same existing store, explicit split/join, old reader hold, semantic append with only manifest/tail page/header writes, atomic abort, stale denial, exact history and foreign records");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.
   await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));

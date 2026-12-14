@@ -148,7 +148,7 @@ export function createPageAuthority({inspect,mutate}){
     const candidate=detached.candidate();
     const added=candidate.commands.slice(prior.commands.length);
     if(!added.length||!same(candidate.commands.slice(0,prior.commands.length),prior.commands))fail();
-    const bundle=await appendPages(decoded.bundle,added),rows=encodeRows(bundle,decoded.meta);
+    const bundle=await appendPages(decoded.bundle,added,{packTail:true}),rows=encodeRows(bundle,decoded.meta);
     const check=await decodeRows(rows);
     if(!same(JSON.parse(check.raw),candidate))fail();
     // The CAS protects the safety/other records observed during policy
