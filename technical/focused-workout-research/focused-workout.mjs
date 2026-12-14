@@ -114,6 +114,18 @@ export function attachRunningWorkout(doc=document){
 
 // One exercise at a time, using the native card and its original inputs/handlers.
 // No save is inferred from Next, and any native safety/identity change returns to overview.
+// Explicit view-only URL for native pages that do not own a hash router.
+// Never restore an active cursor from a URL, write records, or invoke native start.
+function makeActiveViewRoute({panel,enabled,fallback='',onExit}){
+ const doc=panel.ownerDocument,win=doc.defaultView,fragment='#bfit-active-workout';
+ const routed=enabled&&win&&typeof win.history?.pushState==='function'&&!doc.getElementById('bfit-active-workout');
+ let priorHash=doc.location.hash===fragment?fallback:doc.location.hash,entered=false;
+ const exit=()=>{entered=false;if(routed&&doc.location.hash===fragment)win.history.replaceState(win.history.state,'',doc.location.pathname+doc.location.search+priorHash);};
+ const enter=()=>{if(!routed||entered)return;priorHash=doc.location.hash===fragment?fallback:doc.location.hash;win.history.pushState(win.history.state,'',fragment);entered=true;};
+ const onRoute=()=>{if(entered&&doc.location.hash!==fragment){entered=false;onExit();}else if(!entered&&doc.location.hash===fragment)exit();};
+ if(routed){panel.id='bfit-active-workout';exit();win.addEventListener('popstate',onRoute);win.addEventListener('hashchange',onRoute);}
+ return {enter,exit,dispose(){if(routed){win.removeEventListener('popstate',onRoute);win.removeEventListener('hashchange',onRoute);exit();}}};
+}
 export function mountExerciseCards({host,readCards,identity,guard,eligible=()=>true,title='Workout',noun='Exercise',overviewNodes=[],viewRoute=false}){
  if(!host?.isConnected||host.previousElementSibling?.matches('[data-bfit-card-focus]'))return null;
  let cards=readCards(),scope=identity(),active=false,index=0;
@@ -124,22 +136,13 @@ export function mountExerciseCards({host,readCards,identity,guard,eligible=()=>t
  elem(panel,'h2',title);const status=elem(panel,'p','');status.setAttribute('role','status');status.tabIndex=-1;const actions=elem(panel,'div','');actions.className='bfit-focused-actions';
  const clear=()=>{for(const n of [...cards,...overviewNodes])n.classList.remove(marked);panel.removeAttribute('data-bfit-active-view');};
  const available=()=>cards.map((card,i)=>eligible(card)?i:-1).filter(i=>i>=0);
- // Same-document view navigation only. No persisted cursor, timer, session
- // identity, or automatic workout admission. A reload must re-enter explicitly.
- const doc=host.ownerDocument,win=doc.defaultView,fragment='#bfit-active-workout';
- const routed=viewRoute&&win&&typeof win.history?.pushState==='function'&&!doc.getElementById('bfit-active-workout');
- let priorHash=doc.location.hash===fragment?'#title':doc.location.hash;
- const replaceOverview=()=>{if(routed&&doc.location.hash===fragment)win.history.replaceState(win.history.state,'',doc.location.pathname+doc.location.search+priorHash);};
- if(routed){panel.id='bfit-active-workout';replaceOverview();}
- const enterRoute=()=>{if(routed&&doc.location.hash!==fragment){priorHash=doc.location.hash;win.history.pushState(win.history.state,'',fragment);}};
- const onRoute=()=>{if(!routed)return;if(active&&doc.location.hash!==fragment){active=false;paint();}else if(!active&&doc.location.hash===fragment)replaceOverview();};
- if(routed){win.addEventListener('popstate',onRoute);win.addEventListener('hashchange',onRoute);}
+ const route=makeActiveViewRoute({panel,enabled:viewRoute,fallback:host.closest('#workout')?'#workout':'#title',onExit:()=>{active=false;paint();}});
  function paint(move=false){
   clear();actions.replaceChildren();
-  if(!guard()||!cards.length){active=false;replaceOverview();panel.hidden=true;return;}
+  if(!guard()||!cards.length){active=false;route.exit();panel.hidden=true;return;}
   panel.hidden=false;
-  if(!active){replaceOverview();status.textContent='Choose Start workout to focus on one '+noun.toLowerCase()+' at a time.';const start=button(actions,'Start workout',()=>{if(!guard())return;const ready=available();if(!ready.length)return;active=true;index=ready[0];enterRoute();paint(true);});start.className='primary';start.disabled=!available().length;if(move)focusPrompt(status,panel);return;}
-  if(index>=cards.length){replaceOverview();status.textContent='Review your workout. Use the existing finish or saved-practice controls.';button(actions,'Show workout overview',()=>{active=false;paint(true);});if(move)focusPrompt(status,panel);return;}
+  if(!active){route.exit();status.textContent='Choose Start workout to focus on one '+noun.toLowerCase()+' at a time.';const start=button(actions,'Start workout',()=>{if(!guard())return;const ready=available();if(!ready.length)return;active=true;index=ready[0];route.enter();paint(true);});start.className='primary';start.disabled=!available().length;if(move)focusPrompt(status,panel);return;}
+  if(index>=cards.length){route.exit();status.textContent='Review your workout. Use the existing finish or saved-practice controls.';button(actions,'Show workout overview',()=>{active=false;paint(true);});if(move)focusPrompt(status,panel);return;}
   const current=cards[index];status.textContent=noun+' '+(index+1)+' of '+cards.length+' · '+current.querySelector('h3').textContent;
   panel.dataset.bfitActiveView='true';
   for(const n of overviewNodes)n.classList.add(marked);
@@ -163,7 +166,7 @@ export function mountExerciseCards({host,readCards,identity,guard,eligible=()=>t
  }
  const observer=new MutationObserver(reconcile);observer.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
  paint();
- return {dispose(){observer.disconnect();if(routed){win.removeEventListener('popstate',onRoute);win.removeEventListener('hashchange',onRoute);replaceOverview();}clear();panel.remove();},state:()=>({active,index})};
+ return {dispose(){observer.disconnect();route.dispose();clear();panel.remove();},state:()=>({active,index})};
 }
 export function attachGlutesWorkout(doc=document){
  const host=doc.querySelector('#cards'),finish=doc.querySelector('#finish'),safety=doc.querySelector('#gluteSharedStatus'),outcome=doc.querySelector('#sessionOutcome');
@@ -190,7 +193,7 @@ export function attachMobilityWorkout(doc=document){
  // Only the known discovery paragraphs and original setup nodes. Do not hide the hero movement cue.
  const reviewed=hero&&intro.length===3&&intro[0].textContent.startsWith('Choose a short routine')&&intro[1].textContent.startsWith('You can start here')&&intro[2].textContent.startsWith('Follow the written steps')&&setup?.querySelector('#setup-intro')&&setupStatus&&!setup.contains(setupStatus)&&setupHeading?.textContent==='Choose your starting point'&&setupCopy?.textContent.startsWith('If you already use Gamer Fit')&&nav&&links?.querySelector('#build-routine-link')&&links?.querySelector('#saved-routine-link')&&doc.querySelector('main > section.safety');
  const overviewNodes=reviewed?[intro[0],intro[1],links,nav,setupHeading,setupCopy,setup]:[];
- return mountExerciseCards({host,readCards,identity:()=>readCards().map(n=>n.querySelector('h3').textContent).join('|'),guard,eligible:n=>!!n.querySelector('form'),title:'Mobility routine',noun:'Movement',overviewNodes});
+ return mountExerciseCards({host,readCards,identity:()=>readCards().map(n=>n.querySelector('h3').textContent).join('|'),guard,eligible:n=>!!n.querySelector('form'),title:'Mobility routine',noun:'Movement',overviewNodes,viewRoute:true});
 }
 
 // Entry bridge for native route lifecycle. Presentation only; no separate persisted cursor.
@@ -282,10 +285,12 @@ export function attachWeekendWorkout(doc=document){
  const reviewed=doc.querySelector('main > header > h1')?.textContent==='Weekend Warrior'&&intro?.textContent.startsWith('I built this four-week plan')&&commercial&&nav&&setup?.querySelector('summary')?.textContent==='Choose your days and time'&&doc.querySelector('#manual-safety');
  const overviewNodes=reviewed?[intro,commercial,nav,setup]:[];
  let active=null,scope=week.value,disposed=false,requested=null;
+ const route=makeActiveViewRoute({panel,enabled:!!reviewed,onExit:()=>{active=null;paint();}});
  const cards=()=>[...host.children].filter(n=>n.matches('section[id^=card]')&&n.querySelector('h2 button')&&n.querySelector('.panel'));
  function paint(){
   const list=cards(),chosen=list.find(n=>n.id===active),blocked=start.disabled||week.value!==scope||!chosen||chosen.querySelector('.body')?.hidden;
   if(active&&blocked){active=null;scope=week.value;}
+  if(active)route.enter();else route.exit();
   for(const n of overviewNodes)n.classList.toggle(marked,!!active);panel.toggleAttribute('data-bfit-active-view',!!active);
   for(const card of list)card.classList.toggle(marked,!!active&&card.id!==active);
   actions.replaceChildren();heading.textContent=active?'Current session':'Workout overview';status.textContent=active?chosen.querySelector('h2 button').textContent:'Choose your next workout or open a session below.';
@@ -311,7 +316,7 @@ export function attachWeekendWorkout(doc=document){
  doc.addEventListener('click',beforeClick,true);doc.addEventListener('click',afterClick);
  let last=cards();const obs=new MutationObserver(()=>{const next=cards();if(start.disabled||week.value!==scope||next.length!==last.length||next.some((n,i)=>n!==last[i])){active=null;scope=week.value;last=next;paint();}});
  obs.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','disabled']});obs.observe(start,{attributes:true,attributeFilter:['disabled']});
- paint();return {dispose(){disposed=true;obs.disconnect();doc.removeEventListener('click',beforeClick,true);doc.removeEventListener('click',afterClick);for(const n of [...cards(),...overviewNodes])n.classList.remove(marked);panel.remove();}};
+ paint();return {dispose(){disposed=true;route.dispose();obs.disconnect();doc.removeEventListener('click',beforeClick,true);doc.removeEventListener('click',afterClick);for(const n of [...cards(),...overviewNodes])n.classList.remove(marked);panel.remove();}};
 }
 // Keep Moving is an existing weekly plan and weekly check-in, not a set recorder.
 // An explicit day selection gives a compact read-only activity view; preserve the full plan for downloads.

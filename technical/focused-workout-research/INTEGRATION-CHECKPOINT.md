@@ -36,3 +36,5 @@ Visual run 49186237352 revealed Glutes generated Start workout height 46px. CSS 
 
 ## Dedicated navigation first slice
 49186367854 both jobs passed; artifact 16705988826 captures native mobile viewports (one-day retention), exact offline cohort d0f94703d79ddbde7cb10aed77dfd7a6d4ddfe55cc4238645d6f861b4450744b. New Glutes same-document active fragment and browser Back/reload/safety tests pending. Fragment represents presentation only, never actual training session identity. Broader unified route, coach assignment/receipt integration, human visual inspection and physical-device gates remain held. No deployment.
+
+Batch compatible navigation: Glutes, Mobility and Weekend use shared active-view fragment helper; existing milestone routes and timer authority unchanged. Glutes prototype run 49186592057 passed both jobs; latest combined tests pending. No universal route or real Coach Mode integration claimed; post-launch release freeze still applies.
