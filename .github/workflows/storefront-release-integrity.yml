@@ -4,22 +4,52 @@ on:
     paths:
       - 'storefront/**'
       - 'scripts/verify-storefront-release.mjs'
+      - 'scripts/package-verified-storefront-delivery.mjs'
       - '.github/workflows/storefront-release-integrity.yml'
   push:
-    branches: [main]
+    branches: [main, storefront/release-control-2026-12-07]
     paths:
       - 'storefront/**'
       - 'scripts/verify-storefront-release.mjs'
+      - 'scripts/package-verified-storefront-delivery.mjs'
       - '.github/workflows/storefront-release-integrity.yml'
 permissions:
   contents: read
 jobs:
   storefront-registry:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
+          package-manager-cache: false
       - run: node scripts/verify-storefront-release.mjs
+      - name: Prove delivery gate or package exact committed candidate
+        id: delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          if node -e "process.exit(require('./storefront/release.json').status==='blocked'?0:1)"; then
+            if node scripts/package-verified-storefront-delivery.mjs > gate.log 2>&1; then
+              echo 'ERROR: blocked registry produced a delivery'; exit 1
+            fi
+            cat gate.log
+            grep -F 'DELIVERY BLOCKED: no committed current storefront candidate' gate.log
+            test ! -e artifacts/storefront-delivery
+            echo 'BFIT_STOREFRONT_DELIVERY_DENIAL_PASS'
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+          else
+            node scripts/package-verified-storefront-delivery.mjs
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Retain exact committed delivery
+        if: steps.delivery.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-storefront-delivery
+          path: artifacts/storefront-delivery/
+          if-no-files-found: error
