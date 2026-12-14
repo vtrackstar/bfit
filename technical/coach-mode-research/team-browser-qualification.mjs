@@ -97,7 +97,11 @@ try{
    const denied=await groupPage.request.post(demo.url+'/api/group-phase',{headers:{Origin:demo.url,'Content-Type':'application/json'},data:request});assert.equal(denied.status(),409);
   }
   assert.equal((await(await groupPage.request.get(demo.url+'/api/group')).json()).flowRevision,before.flowRevision);
-  await groupPage.getByRole('button',{name:'Start Weights',exact:true}).tap();await groupStatus('Group progress saved.');
+  const phaseResponses=[];groupPage.on('response',res=>{if(res.url().endsWith('/api/group-phase'))phaseResponses.push(res.status());});
+  await groupPage.getByRole('button',{name:'Start Weights',exact:true}).tap();
+  await groupPage.waitForFunction(()=>document.getElementById('status').textContent!=='Saving group progress…',{timeout:5000});
+  console.log('GROUP_ASSISTANT_START_DIAGNOSTIC '+JSON.stringify({status:await groupPage.locator('#status').innerText(),http:phaseResponses.at(-1)}));
+  assert.equal(await groupPage.locator('#status').innerText(),'Group progress saved.');
   await groupPage.getByRole('button',{name:'Finish Weights',exact:true}).tap();await groupStatus('Group progress saved.');
   await groupPage.route('**/api/group-phase',async route=>{if(route.request().method()==='POST'){await route.fetch();await route.abort('failed');}else await route.continue();},{times:1});
   await groupPage.getByRole('button',{name:'Start Throws',exact:true}).tap();await groupStatus('Save not confirmed. Retry the exact group action.');
