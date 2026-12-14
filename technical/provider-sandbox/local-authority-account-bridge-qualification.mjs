@@ -54,4 +54,4 @@ for(const bad of [
   {capture:captured,account:"not-a-uuid"}
 ]){assert.throws(()=>createMixedInitialReviewRequest(bad));checks++;}
 console.log(JSON.stringify({checks,status:"PASS",scope:"read-only local authority capture; no network, upload, restore or account admission"}));
-assert.equal(checks,38);
+assert.equal(checks,43);
