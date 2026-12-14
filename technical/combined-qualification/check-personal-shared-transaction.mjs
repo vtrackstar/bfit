@@ -819,7 +819,7 @@ try{
    const grant={tenant:"fixture-local-integration",subject:"fixture-local-person",actor:"fixture-local-person",scope:"fixture-self-log",active:true,epoch:1};
    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
    function reference(list){let s=l.init(grant);const start=performance.now();for(const c of list){const q=l.execute(s,grant,c);if(q.status!=="fixture-applied")throw Error("reference "+q.reason);s=q.state;}return {state:s,ms:performance.now()-start};}
-   function optimized(list){const start=performance.now(),r=l.createIsolatedReplay(grant);for(const c of list){if(r.apply(c).status!=="fixture-applied")throw Error("optimized replay");}return {state:r.snapshot(),ms:performance.now()-start,r};}
+   function optimized(list,indexedObservations=true){const start=performance.now(),r=l.createIsolatedReplay(grant,()=>true,{indexedObservations});for(const c of list){if(r.apply(c).status!=="fixture-applied")throw Error("optimized replay");}return {state:r.snapshot(),ms:performance.now()-start,r};}
    const a=reference(commands),b=optimized(commands);
    const stateParity=same(a.state,b.state),reportParity=same(l.report(a.state,grant),b.r.report());
    // Exact replay, stale, duplicate or malformed actions must not modify the
@@ -840,13 +840,40 @@ try{
    }
    const profiles=[];
    for(const n of [120,600,1200]){
-    const list=long.slice(0,n),x=reference(list),y=optimized(list);
-    profiles.push({commands:n,referenceMs:Number(x.ms.toFixed(2)),optimizedMs:Number(y.ms.toFixed(2)),stateParity:same(x.state,y.state),reportParity:same(l.report(x.state,grant),y.r.report())});
+    const list=long.slice(0,n),x=reference(list),prior=optimized(list,false),y=optimized(list);
+    profiles.push({commands:n,referenceMs:Number(x.ms.toFixed(2)),copyOnWriteMs:Number(prior.ms.toFixed(2)),optimizedMs:Number(y.ms.toFixed(2)),stateParity:same(x.state,y.state)&&same(prior.state,y.state),reportParity:same(l.report(x.state,grant),y.r.report())});
    }
-   return {stateParity,reportParity,invalid,unchanged,profiles};
+   // Exercise correction chains and failed appends against all three paths.
+   // After every rejection the next valid action must still apply.
+   const initial=long.slice(0,15),r=l.createIsolatedReplay(grant),old=l.createIsolatedReplay(grant,()=>true,{indexedObservations:false});
+   let ref=reference(initial).state;for(const c of initial){r.apply(c);old.apply(c);}
+   const baseAttempt=initial[2].attempt;
+   let serial=0;
+   const cmd=(type,fields)=>({id:"fixture-index-test-"+(++serial),epoch:1,expectedVersion:ref.version,type,...fields});
+   const checks=[];
+   function compare(c){
+    const x=l.execute(ref,grant,c),y=r.apply(c),z=old.apply(c);
+    if(x.status==="fixture-applied")ref=x.state;
+    checks.push(x.status===y.status&&x.status===z.status&&x.reason===y.reason&&x.reason===z.reason&&same(ref,r.snapshot())&&same(ref,old.snapshot())&&same(l.report(ref,grant),r.report()));
+    return x.status;
+   }
+   const c1={...baseAttempt,id:"fixture-index-correction-1",supersedes:baseAttempt.id,metrics:[{key:"reps",unit:"repetitions",value:9}]};
+   const expected=[];
+   expected.push(compare(cmd("correct",{attempt:c1}))==="fixture-applied");
+   expected.push(compare(cmd("correct",{attempt:{...c1,id:"fixture-index-branch"}}))==="review");
+   expected.push(compare(cmd("log",{attempt:{...baseAttempt,id:"fixture-index-duplicate-root"}}))==="review");
+   expected.push(compare(cmd("correct",{attempt:{...c1,id:"fixture-index-foreign",supersedes:c1.id,protocol:"fixture-foreign-protocol"}}))==="review");
+   const c2={...c1,id:"fixture-index-correction-2",supersedes:c1.id,status:"skipped",metrics:[]};
+   expected.push(compare(cmd("correct",{attempt:c2}))==="fixture-applied");
+   expected.push(compare(cmd("correct",{attempt:{...c2,supersedes:c2.id}}))==="review");
+   expected.push(compare(cmd("close",{sessionId:baseAttempt.session,completion:"completed"}))==="review");
+   expected.push(compare(cmd("close",{sessionId:baseAttempt.session,completion:"partial"}))==="fixture-applied");
+   return {stateParity,reportParity,invalid,unchanged,profiles,indexChecks:checks,indexExpected:expected};
   },repeatedCommands);
   assert(replayParity.stateParity&&replayParity.reportParity&&replayParity.unchanged);
   assert(replayParity.invalid.every(Boolean));assert(replayParity.profiles.every(x=>x.stateParity&&x.reportParity));
+  assert(replayParity.indexChecks.every(Boolean));assert(replayParity.indexExpected.every(Boolean));
+  console.log("BFIT_PERSONAL_OBSERVATION_INDEX_PASS correction chain, branch/duplicate/foreign denial, skip and terminal parity, failed append isolation");
   assert.deepEqual((await read()).snapshot,removedSleep);
   console.log("BFIT_PERSONAL_REPLAY_PROFILE "+JSON.stringify(replayParity.profiles));
   console.log("BFIT_PERSONAL_REPLAY_PARITY_PASS exact historical state/report parity, malformed/stale/replay parity, detached snapshots, 1200-command reducer-only profile");

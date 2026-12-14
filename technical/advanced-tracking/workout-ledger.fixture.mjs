@@ -1,6 +1,35 @@
 // Pure synthetic ledger reducer; state, grant and command are trusted fixture inputs, not real authentication or persistence.
 import * as attempt from "./attempt-contract.mjs";
-function makeLedger(attempt,{isolatedReplay=false}={}){
+// Private, append-only observation index. The caller owns every accepted
+// command in sequence. No index is loaded from storage or supplied by UI.
+// Each new record is validated against the complete accepted ID/head set;
+// an append points backwards to a current head, so cycles cannot arise.
+function makeObservationIndex(){
+ const ids=new Set(),roots=new Set(),heads=new Map(),bySession=new Map();
+ const key=a=>JSON.stringify([a.tenant,a.subject,a.plan,a.session,a.line,a.bout]);
+ function validate(a,scope){
+  attempt.checkAttempt(a,scope);
+  if(ids.size>=10000||ids.has(a.id))throw Error("duplicate or excess observation");
+  if(a.supersedes===null){
+   if(roots.has(key(a)))throw Error("duplicate physical bout");
+  }else{
+   const old=heads.get(a.supersedes);
+   if(!old||key(old)!==key(a)||a.revision!==old.revision||a.kind!==old.kind||a.protocol!==old.protocol)throw Error("correction conflict");
+  }
+ }
+ function append(a){
+  ids.add(a.id);
+  if(!bySession.has(a.session))bySession.set(a.session,new Map());
+  const session=bySession.get(a.session);
+  if(a.supersedes===null)roots.add(key(a));
+  else{heads.delete(a.supersedes);session.delete(a.supersedes);}
+  heads.set(a.id,a);session.set(a.id,a);
+ }
+ return {validate,append,forSession:id=>[...(bySession.get(id)?.values()??[])]};
+}
+function makeLedger(attempt,{isolatedReplay=false,indexedObservations=false}={}){
+ const observationIndex=isolatedReplay&&indexedObservations?makeObservationIndex():null;
+ const sessionHeads=(state,grant,sessionId)=>observationIndex?observationIndex.forSession(sessionId):attempt.observationHeads(state.attempts,{tenant:grant.tenant,subject:grant.subject}).filter(a=>a.session===sessionId);
  const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,90}$/.test(x);
  const date=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
  const copy=x=>JSON.parse(JSON.stringify(x));
@@ -41,6 +70,7 @@ function makeLedger(attempt,{isolatedReplay=false}={}){
     const target=command.sessionId??command.attempt?.session??command.session?.id;
     next={...state,sessions:state.sessions.map(s=>s.id===target?{...s}:s),attempts:state.attempts.slice(),receipts:state.receipts.slice(),extraLines:state.extraLines.slice()};
    }else next=copy(state);
+   let appended=null;
    if(command.type==="assign"){
     const s=command.session;validateSession(s);
     if(next.sessions.some(x=>x.id===s.id))return deny("occurrence identity already exists");
@@ -73,7 +103,7 @@ function makeLedger(attempt,{isolatedReplay=false}={}){
      const original=s.lines.find(x=>x.id===command.replacesLineId);
      if(!original||!Number.isSafeInteger(command.replacesBout)||command.replacesBout<1||command.replacesBout>original.bouts||l.bouts!==1)return deny("substitution needs one explicit planned bout");
      if(next.extraLines.some(x=>x.sessionId===s.id&&x.replacesLineId===original.id&&x.replacesBout===command.replacesBout))return deny("duplicate substitution link");
-     if(attempt.observationHeads(next.attempts,scopeOf(grant)).some(a=>a.session===s.id&&a.line===original.id&&a.bout===command.replacesBout&&a.status!=="skipped"))return deny("original bout already performed");
+     if(sessionHeads(next,grant,s.id).some(a=>a.line===original.id&&a.bout===command.replacesBout&&a.status!=="skipped"))return deny("original bout already performed");
     }else if(command.replacesLineId!==null||command.replacesBout!==null)return deny("extra work cannot replace a planned bout");
     next.extraLines.push({sessionId:s.id,line:copy(l),reason:command.reason,replacesLineId:command.replacesLineId,replacesBout:command.replacesBout});
    }else if(command.type==="start"){
@@ -85,20 +115,26 @@ function makeLedger(attempt,{isolatedReplay=false}={}){
     const s=next.sessions.find(x=>x.id===a.session),l=resolveLine(next,s,a.line);
     if(!s||!l||s.lifecycle!=="started"||a.plan!==s.plan||a.revision!==s.revision||a.kind!==l.kind||a.protocol!==l.protocol||a.basis!==l.basis||a.bout>l.bouts||a.supersedes!==null)return deny("attempt outside active assignment");
     if(next.extraLines.some(x=>x.sessionId===s.id&&x.replacesLineId===a.line&&x.replacesBout===a.bout)&&a.status!=="skipped")return deny("substitution already linked; resolve original separately");
-    next.attempts.push(copy(a));attempt.observationHeads(next.attempts,scopeOf(grant));
+    const record=copy(a);
+    if(observationIndex){observationIndex.validate(record,scopeOf(grant));appended=record;}
+    next.attempts.push(record);
+    if(!observationIndex)attempt.observationHeads(next.attempts,scopeOf(grant));
    }else if(command.type==="correct"){
     const a=command.attempt;attempt.checkAttempt(a,scopeOf(grant));
     const s=next.sessions.find(x=>x.id===a.session),l=resolveLine(next,s,a.line);
-    const heads=attempt.observationHeads(next.attempts,scopeOf(grant));
+    const heads=observationIndex?sessionHeads(next,grant,a.session):attempt.observationHeads(next.attempts,scopeOf(grant));
     const prev=heads.find(x=>x.id===a.supersedes);
     if(!s||!l||!["started","closed"].includes(s.lifecycle)||!prev||a.basis!==prev.basis||a.basis!==l.basis||a.revision!==s.revision||a.plan!==s.plan||a.bout>l.bouts)return deny("correction does not match current head");
     if(next.extraLines.some(x=>x.sessionId===s.id&&x.replacesLineId===a.line&&x.replacesBout===a.bout)&&a.status!=="skipped")return deny("substitution already linked; resolve original separately");
-    next.attempts.push(copy(a));attempt.observationHeads(next.attempts,scopeOf(grant));
+    const record=copy(a);
+    if(observationIndex){observationIndex.validate(record,scopeOf(grant));appended=record;}
+    next.attempts.push(record);
+    if(!observationIndex)attempt.observationHeads(next.attempts,scopeOf(grant));
     if(s.lifecycle==="closed"){s.lifecycle="started";s.completion=null;}
    }else if(command.type==="close"){
     const s=next.sessions.find(x=>x.id===command.sessionId);
     if(!s||!["started","scheduled"].includes(s.lifecycle)||!["completed","partial","missed"].includes(command.completion))return deny("invalid completion");
-    const heads=attempt.observationHeads(next.attempts,scopeOf(grant)).filter(a=>a.session===s.id);
+    const heads=sessionHeads(next,grant,s.id);
     const prescribedHeads=heads.filter(a=>s.lines.some(l=>l.id===a.line));
     const planned=s.lines.reduce((n,l)=>n+l.bouts,0);
     if(command.completion==="completed"&&(s.lifecycle!=="started"||prescribedHeads.length!==planned||prescribedHeads.some(a=>a.status!=="completed"&&!(s.kind==="competition"&&a.status==="invalid"&&["jump","throw","sprint","skill"].includes(a.kind)))))return deny("incomplete attempt coverage");
@@ -111,6 +147,7 @@ function makeLedger(attempt,{isolatedReplay=false}={}){
     s.lifecycle="cancelled";
    }else return deny("unsupported command");
    next.version++;next.receipts.push({id:command.id,command:copy(command),version:next.version});
+   if(appended)observationIndex.append(appended);
    return {status:"fixture-applied",state:next,receiptVersion:next.version,writeAuthorized:false,trainingAuthorized:false};
   }catch{return deny("invalid command or conflicting attempt history");}
  }
@@ -131,8 +168,8 @@ export const {init,execute,report}=makeLedger(attempt);
 // no persisted projection, no trusted cache, no change to normal execute.
 // Compatibility is evaluated by the caller against a detached snapshot
 // only when requested; the callback receives a deeply frozen private view.
-export function createIsolatedReplay(grant,compatible=()=>true){
- const ownedGrant=JSON.parse(JSON.stringify(grant)),engine=makeLedger(attempt,{isolatedReplay:true});
+export function createIsolatedReplay(grant,compatible=()=>true,{indexedObservations=true}={}){
+ const ownedGrant=JSON.parse(JSON.stringify(grant)),engine=makeLedger(attempt,{isolatedReplay:true,indexedObservations});
  let state=engine.init(ownedGrant);
  function freeze(v){if(v&&typeof v==="object"&&!Object.isFrozen(v)){for(const x of Object.values(v))freeze(x);Object.freeze(v);}return v;}
  state=freeze(state);
