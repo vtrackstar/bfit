@@ -32,27 +32,40 @@ for(const [key,name] of [["dbName","DB"],["storeName","STORE"],["snapshotKey","K
 }
 // Private opt-in routed variant of the exact sealed module. Only its
 // physical run() read/write seam changes; original native policies remain.
-const routedAuthority=once(derived,'const os=t.objectStore(STORE),r=os.get(KEY);\n  r.onsuccess=()=>{try{value=fn(r.result,os);}catch(e){error=e;t.abort();}};',`const os=t.objectStore(STORE),r=os.get(KEY);
-  r.onsuccess=()=>{
-   try{
-    if(r.result?.kind!=="fixture-multikey-authority"){value=fn(r.result,os);return;}
-    const header=r.result,keys=os.getAllKeys(),values=os.getAll();
-    let k,v;
+// The sealed release inherits the admission/conflict sidecar transaction
+// from build-private-active-authority-admission.mjs, NOT the old fixture.
+// Reuse the entire original callback body, including all admission guards,
+// bootstrap behavior and original sidecar arguments.
+const seamStart="let n=0;const done=()=>{if(++n!==3)return;try{",seamEnd="}catch(e){error=e;t.abort();}};\n  r.onsuccess=a.onsuccess=c.onsuccess=done;";
+const seamIndex=derived.indexOf(seamStart),seamFinish=derived.indexOf(seamEnd,seamIndex);
+assert(seamIndex>=0&&seamFinish>seamIndex,"sealed admission seam differs: "+derived.slice(derived.indexOf("async function run("),derived.indexOf("async function run(")+3200));
+const originalSeam=derived.slice(seamIndex,seamFinish+seamEnd.length),body=derived.slice(seamIndex+seamStart.length,seamFinish);
+assert.equal(body.split("value=fn(r.result,os,a.result,c.result);").length,2,"exact native invocation required: "+body);
+assert(body.includes("verifyAdmission(r.result,a.result,c.result)"),"admission check required");
+const routedBody=body.replaceAll("r.result","current").replace("value=fn(current,os,a.result,c.result);","value=fn(current,target,a.result,c.result);");
+const routedAuthority=once(derived,originalSeam,`let n=0;const done=()=>{if(++n!==3)return;try{
+    const invoke=(current,target)=>{${routedBody}};
+    if(r.result?.kind!=="fixture-multikey-authority"){invoke(r.result,os);return;}
+    const keys=os.getAllKeys(),values=os.getAll();let k,v;
     function ready(){
      if(k===undefined||v===undefined)return;
      try{
-      const physical=new Map(k.map((key,i)=>[key,v[i]]));
-      const layout=readMultiKeySnapshot(physical,KEY,valid);
-      const target={
-       put(next,key){if(key!==KEY)fail("Unsupported routed write");valid(next);writeMultiKeyDiff(os,KEY,layout,next);},
-       add(){fail("Existing routed authority");}
-      };
-      value=fn(layout,target);
+      if(k.length!==v.length)fail("Physical layout mismatch");
+      const layout=readMultiKeySnapshot(new Map(k.map((key,i)=>[key,v[i]])),KEY,valid);
+      // Same transaction, same native admission/conflict checks. Sidecar
+      // writes retain their original store methods; only snapshot put is
+      // translated to differential row writes.
+      const target=new Proxy(os,{get(store,property){
+       if(property==="put")return (next,key)=>{if(key!==KEY)return store.put(next,key);valid(next);writeMultiKeyDiff(store,KEY,layout,next);};
+       if(property==="add")return (next,key)=>{if(key===KEY)fail("Existing routed authority");return store.add(next,key);};
+       const value=Reflect.get(store,property,store);return typeof value==="function"?value.bind(store):value;
+      }});
+      invoke(layout,target);
      }catch(e){error=e;t.abort();}
     }
     keys.onsuccess=()=>{k=keys.result;ready();};values.onsuccess=()=>{v=values.result;ready();};
-   }catch(e){error=e;t.abort();}
-  };`);
+   }catch(e){error=e;t.abort();}};
+   r.onsuccess=a.onsuccess=c.onsuccess=done;`);
 const routedSource='import {readMultiKeySnapshot,writeMultiKeyDiff} from "./personal-multikey-authority.fixture.mjs";\n'+routedAuthority;
 const archivePath="app/combined-local-archive.mjs",originalArchive=files.get(archivePath).toString();
 const derivedArchive='import {validatePageArchiveSnapshot} from "../runtime/personal-page-authority.fixture.mjs";\n'+once(originalArchive,"const s=snapshot(await inspect());validate(s);","const s=snapshot(await inspect());validate(s);await validatePageArchiveSnapshot(s);");
