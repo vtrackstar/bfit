@@ -37,8 +37,7 @@ export function createCoachTeamAccountGateway({
   now = () => Math.floor(Date.now() / 1000),
   maxBodyBytes = 128 * 1024
 } = {}) {
-  if (typeof origin !== "string" || !origin.startsWith("https://") ||
-      typeof withTransaction !== "function" ||
+  let parsedOrigin;\n  try { parsedOrigin = new URL(origin); } catch {}\n  if (typeof origin !== "string" || !parsedOrigin || parsedOrigin.origin !== origin ||\n      parsedOrigin.protocol !== "https:" || parsedOrigin.username || parsedOrigin.password ||\n      typeof withTransaction !== "function" ||
       typeof resolveTrustedSession !== "function" ||
       typeof authorizeWorkspaceAction !== "function" ||
       typeof readCanonicalProjection !== "function" ||
@@ -60,9 +59,7 @@ export function createCoachTeamAccountGateway({
 
       const declared = Number(request.headers.get("content-length"));
       if (Number.isFinite(declared) && declared > maxBodyBytes) return held();
-      const raw = await request.text();
-      if (new TextEncoder().encode(raw).length > maxBodyBytes) return held();
-      const body = JSON.parse(raw);
+      const reader = request.body.getReader();\n      const chunks = [];\n      let byteCount = 0;\n      try {\n        for (;;) {\n          const part = await reader.read();\n          if (part.done) break;\n          byteCount += part.value.byteLength;\n          if (byteCount > maxBodyBytes) { await reader.cancel(); return held(); }\n          chunks.push(part.value);\n        }\n      } finally {\n        try { reader.releaseLock(); } catch {}\n      }\n      const bytes = new Uint8Array(byteCount);\n      let offset = 0;\n      for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }\n      const raw = new TextDecoder("utf-8", {fatal:true}).decode(bytes);\n      const body = JSON.parse(raw);
       if (!body || typeof body !== "object" || Array.isArray(body)) return held();
       const operation = body.operation;
       const action = ACTIONS[operation];
