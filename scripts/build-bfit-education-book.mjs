@@ -4,11 +4,16 @@ import crypto from 'node:crypto';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 
-// Narrow, source-preserving pilot. Do not generalize to interactive guides
-// until their content inventory, assets and separate training paths qualify.
-const source = 'guides/mobility/index.html';
-const base = 'https://vtrackstar.github.io/bfit/guides/mobility/';
-const out = 'artifacts/bfit-education-book';
+// Source-specific admission profiles; do not treat unknown interactive pages as books.
+const profiles = {
+ mobility: {title:'Mobility', accent:'#a9d4b3', ids:['learn','methods','explore','ninety','overhead-squat','training','references'],heading:':scope > h2',subtitle:'.hero h1',intro:':scope > .hero > p, :scope > p[data-guide-overview]',companion:'../build-your-mobility/',companionLabel:'Your First Mobility Routine',note:'This is a reading edition. To build and record a routine, use the interactive guide.',tables:0,minimumLinks:15},
+ 'run-strong': {title:'Run Strong',accent:'#91d9d4',ids:['start','effort','zones','terms','build','week','progress','coaching','sources'],heading:':scope > .section-head h2',subtitle:'.hero-sub',intro:':scope > .hero .hero-copy p:not(.eyebrow)',companion:'../../milestones/first-5k/',companionLabel:'Your First 5K',note:'This is a reading edition, not a runnable workout, safety check or training log. Follow the readiness and safety guidance; use the website for current interactive tools.',tables:11,minimumLinks:30}
+};
+const key = process.argv[2] || 'mobility';
+const profile = profiles[key];assert.ok(profile,'Unknown education book profile');
+const source = 'guides/'+key+'/index.html';
+const base = 'https://vtrackstar.github.io/bfit/guides/'+key+'/';
+const out = key==='mobility'?'artifacts/bfit-education-book':'artifacts/bfit-education-book/'+key;
 const raw = await fs.readFile(source, 'utf8');
 const digest = crypto.createHash('sha256').update(raw).digest('hex');
 const edition = 'Source edition ' + digest.slice(0,12);
@@ -18,31 +23,31 @@ try {
  const context = await browser.newContext({offline:true,serviceWorkers:'block',viewport:{width:768,height:1100}});
  const page = await context.newPage();
  await page.route('**/*',route=>route.abort());
- const result = await page.evaluate(({raw,base,edition})=>{
+ const result = await page.evaluate(({raw,base,edition,profile,key})=>{
   const doc = new DOMParser().parseFromString(raw,'text/html');
   const main = doc.querySelector('main');
   const chapters = [...main.querySelectorAll(':scope > section.chapter')];
-  const expected = ['learn','methods','explore','ninety','overhead-squat','training','references'];
+  const expected = profile.ids;
   if(JSON.stringify(chapters.map(c=>c.id))!==JSON.stringify(expected)) throw Error('Chapter inventory changed; review source before export');
   const norm = s=>s.replace(/\s+/g,' ').trim();
   const text = el=>norm(el.textContent);
-  const inventory = chapters.map(c=>({id:c.id,title:c.querySelector(':scope > h2').textContent,sourceText:text(c),detailCount:c.querySelectorAll('details').length}));
-  const book = document.implementation.createHTMLDocument('Mobility | BFit Training');
+  const inventory = chapters.map(c=>({id:c.id,title:c.querySelector(profile.heading).textContent,sourceText:text(c),detailCount:c.querySelectorAll('details').length}));
+  const book = document.implementation.createHTMLDocument(profile.title+' | BFit Training');
   book.documentElement.lang='en';
   const node=(tag,txt,cls)=>{const el=book.createElement(tag);if(txt)el.textContent=txt;if(cls)el.className=cls;return el;};
   const cover=node('header',null,'cover');cover.id='top';
-  cover.append(node('p','BFIT TRAINING','brand'),node('h1','Mobility'),node('p',main.querySelector('.hero h1').textContent,'subtitle'),node('p','Educational guide • '+edition,'edition'),node('p','Coach Bryan | BFit Training','author'));
+  cover.append(node('p','BFIT TRAINING','brand'),node('h1',profile.title),node('p',main.querySelector(profile.subtitle).textContent,'subtitle'),node('p','Educational guide • '+edition,'edition'),node('p','Coach Bryan | BFit Training','author'));
   book.body.append(cover);
   const contents=node('nav',null,'contents');contents.setAttribute('aria-label','Contents');contents.append(node('h2','Contents'));
   const list=node('ol');
   for(const c of inventory){const li=node('li');const a=node('a',c.title);a.href='#'+c.id;li.append(a);list.append(li);}
   contents.append(list);
-  contents.append(node('p','This is a reading edition. To build and record a routine, use the interactive guide.','reading-note'));
-  const interactive=node('a','Your First Mobility Routine');interactive.href=new URL('../build-your-mobility/',base).href;contents.append(interactive);
+  contents.append(node('p',profile.note,'reading-note'));
+  const interactive=node('a',profile.companionLabel);interactive.href=new URL(profile.companion,base).href;contents.append(interactive);
   book.body.append(contents);
   const body=node('main');body.id='main';
   const intro=node('section',null,'intro');intro.append(node('h2','Start here'));
-  for(const p of main.querySelectorAll(':scope > .hero > p, :scope > p[data-guide-overview]'))intro.append(book.importNode(p,true));
+  for(const p of main.querySelectorAll(profile.intro))intro.append(book.importNode(p,true));
   body.append(intro);
   for(const [i,sourceChapter] of chapters.entries()){
     const c=book.importNode(sourceChapter,true);
@@ -52,12 +57,20 @@ try {
       const summary=el.querySelector(':scope > summary');
       if(!summary)throw Error('Missing details summary');
       const heading=node('h3');while(summary.firstChild)heading.append(summary.firstChild);
-      wrapper.append(heading);if(el.id)wrapper.id=el.id;
+      wrapper.append(heading);if(el.id)wrapper.id=el.id; if(key==='run-strong')wrapper.className='topic '+el.className;
       summary.remove();while(el.firstChild)wrapper.append(el.firstChild);el.replaceWith(wrapper);
     }
     if(text(c)!==inventory[i].sourceText)throw Error('Content drift in '+c.id);
+    if(key==='run-strong'){
+      for(const button of c.querySelectorAll('button')){
+        if(button.id!=='print-review')throw Error('Unexpected web control '+button.id);
+        const link=node('a',button.textContent);link.href=base+'#review';link.setAttribute('aria-label','Print / save checklist on the website');button.replaceWith(link);
+      }
+      // Preserve the source's static safety prose; do not simulate the mounted live safety ledger in a book.
+      const host=c.querySelector('#manual-safety');if(host){host.textContent='Reading edition: review the safety guidance in this book. A PDF cannot check your current training safety record.';host.classList.add('reading-note');}
+    }
     // Fail closed on new rich assets rather than silently losing visual meaning.
-    if(c.querySelector('img,svg,video,iframe,canvas,table,form,input,button,script'))throw Error('New asset/interactive element needs export review in '+c.id);
+    if(c.querySelector('img,svg,video,iframe,canvas,form,input,button,script'))throw Error('New asset/interactive element needs export review in '+c.id);
     body.append(c);
   }
   book.body.append(body);
@@ -70,7 +83,10 @@ try {
     a.href=target.href;a.removeAttribute('target');
   }
   const sourceLinks=[...chapters.flatMap(c=>[...c.querySelectorAll('a[href]')])].length;
-  if(body.querySelectorAll('.chapter a[href]').length!==sourceLinks)throw Error('Source chapter links lost');
+  const expectedExtra=key==='run-strong'?1:0;
+  if(body.querySelectorAll('.chapter a[href]').length!==sourceLinks+expectedExtra)throw Error('Source chapter links lost');
+  const tableCount=body.querySelectorAll('table').length;
+  if(tableCount!==profile.tables)throw Error('Table inventory changed; review before export');
   const style=node('style',`
     @page { size: 6in 9in; margin: 0.65in 0.58in 0.65in; }
     * { box-sizing:border-box; }
@@ -83,7 +99,7 @@ try {
     ul,ol {padding-left:1.35em;margin:0 0 .75em;}
     li {margin:.25em 0;orphans:2;widows:2;}
     a {color:#234c64;text-decoration:underline;overflow-wrap:anywhere;}
-    .cover {border-top:9pt solid #a9d4b3;min-height:7.2in;padding:0.45in .1in .2in;break-after:page;}
+    .cover {border-top:9pt solid ${profile.accent};min-height:7.2in;padding:0.45in .1in .2in;break-after:page;}
     .brand {font-weight:bold;letter-spacing:.12em;color:#184a35;margin:0 0 1.1in;}
     .subtitle {font-size:18pt;line-height:1.3;margin:.25in 0 .55in;}
     .edition {font-size:10pt;color:#506357;}
@@ -93,24 +109,47 @@ try {
     .reading-note {font-size:10pt;margin-top:.3in;}
     .intro {margin-bottom:.35in;}
     .chapter {margin-top:24pt;border-top:1pt solid #d8e3db;padding-top:16pt;}
-    h1,h2,h3 {break-inside:avoid;break-after:avoid;}
+    h1,h2,h3,h4 {break-inside:avoid;break-after:avoid;}
     aside.safety {border-left:3pt solid #9a4c18;background:#fff7ed;padding:10pt;margin:12pt 0;break-inside:avoid;}
     aside.safety h2 {font-size:14pt;}
     .topic {margin-top:10pt;}
     .bfit-nav-row {display:block;margin:8pt 0;}
     .bfit-nav-row a {display:block;margin:4pt 0;}
+    ${key==='run-strong'?`
+      h4 {font: bold 11.5pt/1.3 Arial,sans-serif;color:#184a35;margin:10pt 0 3pt;}
+      .section-head {break-inside:avoid;break-after:avoid;}
+      .section-head .number {font: bold 10pt Arial,sans-serif;color:#506357;}
+      .lead,.caption,.eyebrow,.placement {color:#506357;}
+      .lead {font-size:11pt;} .eyebrow {font: bold 9pt Arial,sans-serif;display:block;}
+      .note,.run-progress-note,.review,.workout,.example,.zone-card {border-left:2pt solid #91d9d4;padding:8pt 10pt;margin:10pt 0;}
+      .workout,.review {border:1pt solid #d8e3db;border-left:3pt solid #184a35;}
+      .table-scroll {overflow:visible;margin:9pt 0;}
+      table {border-collapse:collapse;width:100%;table-layout:fixed;font:10pt/1.35 Arial,sans-serif;margin:0 0 10pt;}
+      th,td {border:0.6pt solid #bccdc4;padding:5pt;vertical-align:top;text-align:left;overflow-wrap:anywhere;}
+      th {background:#e9f1ed;color:#184a35;} thead {display:table-header-group;} tr {break-inside:avoid;}
+      .zone-scale,.zone-timeline {display:flex;gap:2pt;margin:8pt 0;break-inside:avoid;}
+      .zone-scale > *, .zone-timeline > * {flex:1;min-width:0;padding:5pt 2pt;font: bold 9pt/1.25 Arial,sans-serif;text-align:center;border:1pt solid #879b90;color:#20352a;}
+      .zone-1 {background:#cee2ec;} .zone-2 {background:#cce5ce;} .zone-3 {background:#eee3b6;} .zone-4 {background:#f2d6bd;} .zone-5 {background:#efd0ce;}
+      .zone-card {background:white;} .zone-number,.zone-tag {font-weight:bold;}
+      .term-title {display:block;} .term-desc {display:block;font-size:10pt;color:#506357;}
+      .term-links a,.bfit-nav-chip,.review-actions a {display:inline-block;margin:3pt;}
+      .decisions > div,.concept-grid > div,.session-flow > div {margin:6pt 0;}
+      .review-line {overflow-wrap:anywhere;} .monogram {font:bold 14pt Arial,sans-serif;color:#184a35;}
+      .plus {font-weight:normal;}
+      footer {font-size:10pt;}
+    `:''}
   `);
   book.head.append(style);
-  return {html:'<!doctype html>'+book.documentElement.outerHTML,chapters:inventory.map(({sourceText,...c})=>({...c,characters:sourceText.length,pdfText:sourceText})),sourceLinks,allLinks:links.length,safetyCount:body.querySelectorAll('aside.safety').length,sourceCharacters:inventory.reduce((n,c)=>n+c.sourceText.length,0)};
- },{raw,base,edition});
- assert.equal(result.chapters.length,7);assert.ok(result.safetyCount>0);assert.ok(result.sourceLinks>=15);
- await fs.writeFile(path.join(out,'mobility-book.html'),result.html);
+  return {html:'<!doctype html>'+book.documentElement.outerHTML,chapters:inventory.map(({sourceText,...c})=>({...c,characters:sourceText.length,pdfText:sourceText})),sourceLinks,allLinks:links.length,tableCount,tableCells:[...body.querySelectorAll('th,td')].map(el=>text(el)),textBlocks:[...body.querySelectorAll('.chapter p,.chapter li,.chapter h2,.chapter h3,.chapter h4')].map(el=>text(el)).filter(Boolean),safetyCount:key==='mobility'?body.querySelectorAll('aside.safety').length:body.querySelectorAll('#manual-safety').length,sourceCharacters:inventory.reduce((n,c)=>n+c.sourceText.length,0)};
+ },{raw,base,edition,profile,key});
+ assert.equal(result.chapters.length,profile.ids.length);assert.ok(result.safetyCount>0);assert.ok(result.sourceLinks>=profile.minimumLinks);
+ await fs.writeFile(path.join(out,key+'-book.html'),result.html);
  await page.setContent(result.html,{waitUntil:'load'});
  const geometry=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth+1,broken:[...document.querySelectorAll('a[href^="#"]')].filter(a=>!document.getElementById(a.getAttribute('href').slice(1))).length}));
  assert.equal(geometry.overflow,false);assert.equal(geometry.broken,0);
- await page.pdf({path:path.join(out,'mobility-book.pdf'),preferCSSPageSize:true,printBackground:true,tagged:true,outline:true,displayHeaderFooter:true,headerTemplate:'<span></span>',footerTemplate:'<div style="font:9px Arial;color:#506357;width:100%;text-align:center">BFit Training &nbsp; • &nbsp; <span class="pageNumber"></span> / <span class="totalPages"></span></div>'});
+ await page.pdf({path:path.join(out,key+'-book.pdf'),preferCSSPageSize:true,printBackground:true,tagged:true,outline:true,displayHeaderFooter:true,headerTemplate:'<span></span>',footerTemplate:'<div style="font:9px Arial;color:#506357;width:100%;text-align:center">BFit Training &nbsp; • &nbsp; <span class="pageNumber"></span> / <span class="totalPages"></span></div>'});
  const {html,...metadata}=result;
- await fs.writeFile(path.join(out,'manifest.json'),JSON.stringify({source,sourceSha256:digest,edition,geometry,...metadata},null,2));
- console.log('BFIT_EDUCATION_BOOK_SOURCE_PASS',JSON.stringify({chapters:metadata.chapters.length,sourceLinks:metadata.sourceLinks,safetyCount:metadata.safetyCount,sourceCharacters:metadata.sourceCharacters,digest}));
+ await fs.writeFile(path.join(out,'manifest.json'),JSON.stringify({key,source,sourceSha256:digest,edition,geometry,...metadata},null,2));
+ console.log('BFIT_EDUCATION_BOOK_SOURCE_PASS',JSON.stringify({key,chapters:metadata.chapters.length,sourceLinks:metadata.sourceLinks,safetyCount:metadata.safetyCount,sourceCharacters:metadata.sourceCharacters,digest}));
  await context.close();
 }finally{await browser.close();}
