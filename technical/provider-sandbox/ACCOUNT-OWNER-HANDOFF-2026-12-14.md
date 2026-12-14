@@ -2,6 +2,8 @@
 The upgraded Personal guest app is already public. Keep its origin, records, release and public account routes unchanged. This handoff supersedes the earlier piecemeal Windows setup instructions, not the Q00–Q07 release register. No hosted mutation is authorized by this file.
 
 ## Current checkpoint — after the owner-attended session
+- December 14 14:53 ET owner screenshot directly confirms PREINSTALL_EMPTY_LEDGER_LOCAL_PASS and two PowerShell SHA-256 comparisons of the owner-selected downloaded baseline.gpg against the pinned ciphertext digest returned True. Downloaded ledger integrity PASS; do not repeat. Independent recovery of remote account, separate passphrases and trust anchor, and actual isolated reconciliation remain unconfirmed. No screenshot, local username/path, or secret retained in GitHub.
+
 - Owner-reported replacement AES256 database archive fresh-home recovery and private remote downloaded-copy hash comparison passed. Preserve both original and successor; do not rerun the seven-table recovery or rewrap.
 - Owner-reported local encrypted initial deletion baseline capture passed: generation 1, exact canonical record digest and encrypted file digest recorded in the canonical index. This is the preinstall empty baseline only.
 - Remaining owner evidence: confirm the **downloaded encrypted ledger** matches its recorded ciphertext digest; confirm independently recoverable remote account, both separately held passphrases and generation/digest anchor. Do not send passphrases or raw ledger.
