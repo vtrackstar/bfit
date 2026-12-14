@@ -1149,6 +1149,39 @@ try{
   },repeatedCommands);
   assert.deepEqual(projectionCache,{detached:true,stop:true,fresh:true,corrupt:true});
   console.log("BFIT_PERSONAL_PROJECTION_CACHE_PASS detached outputs, fresh shared revision and safety, invalid changed history held");
+  const incrementalReplay=await p.evaluate(async commands=>{
+   const m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+   const raw=(commands,sleep)=>JSON.stringify({schema:1,commands,...(sleep?{sleep}:{})});
+   const reader=m.createPersonalReplayReader(),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+   const first=reader.read(raw(commands.slice(0,1))),cold=reader.stats();
+   first.state.sessions[0].date="2099-01-01";first.envelope.commands[0].id="fixture-caller-mutation";
+   const whole=reader.read(raw(commands)),warm=reader.stats();
+   const reference=m.createPersonalReplayReader().read(raw(commands));
+   const sleep=[{date:"2026-12-14",minutes:450}],slept=reader.read(raw(commands,sleep)),sleepStats=reader.stats();
+   const bad={...commands.at(-1),id:"fixture-invalid-increment",expectedVersion:commands.length+1};
+   let denied=false;try{reader.read(raw([...commands,bad]));}catch{denied=true;}
+   const cleared=reader.stats().retainedCommands===0;
+   const recovered=reader.read(raw(commands)),recoverStats=reader.stats();
+   const truncated=reader.read(raw(commands.slice(0,1))),truncStats=reader.stats();
+   const changed=structuredClone(commands.slice(0,1));changed[0].session.date="2026-12-30";
+   const changedRead=reader.read(raw(changed)),changedStats=reader.stats();
+   // Complete group boundaries must still be enforced across cached prefix.
+   const blockStart=commands.findIndex(c=>c.block);
+   let partialBlock=true,blockCleared=true,blockRecovery=true;
+   if(blockStart>=0){
+    const groupReader=m.createPersonalReplayReader();
+    groupReader.read(raw(commands.slice(0,blockStart)));
+    try{groupReader.read(raw(commands.slice(0,blockStart+1)));partialBlock=false;}catch{}
+    blockCleared=groupReader.stats().retainedCommands===0;
+    blockRecovery=same(groupReader.read(raw(commands)).state,reference.state);
+   }
+   return {cold,warm,sleepStats,recoverStats,truncStats,changedStats,exact:same(whole,reference),sleepExact:same(slept.state,reference.state)&&same(slept.envelope.sleep,sleep),denied,cleared,recovered:same(recovered,reference),truncated:same(truncated,m.createPersonalReplayReader().read(raw(commands.slice(0,1)))),divergent:same(changedRead,m.createPersonalReplayReader().read(raw(changed))),blockStart,partialBlock,blockCleared,blockRecovery,count:commands.length};
+  },repeatedCommands);
+  assert(incrementalReplay.exact&&incrementalReplay.sleepExact&&incrementalReplay.denied&&incrementalReplay.cleared&&incrementalReplay.recovered&&incrementalReplay.truncated&&incrementalReplay.divergent);
+  assert.equal(incrementalReplay.cold.appliedCommands,1);assert.equal(incrementalReplay.warm.appliedCommands,incrementalReplay.count);assert.equal(incrementalReplay.warm.reusedCommands,1);
+  assert.equal(incrementalReplay.sleepStats.appliedCommands,incrementalReplay.count);assert.equal(incrementalReplay.sleepStats.reusedCommands,incrementalReplay.count+1);
+  assert(incrementalReplay.blockStart>=0&&incrementalReplay.partialBlock&&incrementalReplay.blockCleared&&incrementalReplay.blockRecovery);
+  console.log("BFIT_PERSONAL_INCREMENTAL_REPLAY_PASS "+JSON.stringify(incrementalReplay));
   assert.deepEqual((await read()).snapshot,removedSleep);
   console.log("BFIT_PERSONAL_PAGE_FORMAT_PROFILE "+JSON.stringify(pageChecks));
   console.log("BFIT_PERSONAL_PAGE_FORMAT_PASS exact command roundtrip and original semantics, immutable page prefix, missing/reordered/corrupted/duplicate/stale/oversized denial, 16790 opaque format records; no persistent admission");

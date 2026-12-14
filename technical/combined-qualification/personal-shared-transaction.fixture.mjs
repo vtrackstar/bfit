@@ -233,20 +233,21 @@ function preservesReserve(before,after,group){
  const a=deficit(before),b=deficit(after);
  return b.every((n,i)=>n<=a[i])&&after.active<before.active;
 }
-function replay(raw){
+function parseEnvelope(raw){
  const envelope=raw===null?{schema:1,commands:[]}:JSON.parse(raw);
  if(!(exact(envelope,["schema","commands"])||exact(envelope,["schema","commands","sleep"])&&validSleep(envelope.sleep))||envelope.schema!==1||!Array.isArray(envelope.commands)||envelope.commands.length>cap||raw!==null&&raw.length>byteCap)throw Error("Personal fixture needs review");
- const engine=ledger.createIsolatedReplay(grant,compatible);
+ return envelope;
+}
+function applyHistory(engine,blocks,commands,start){
  // A block is a complete contiguous group in the durable history. Refuse
  // incomplete groups, reused block identities and any invalid child command.
- const blocks=new Set();
- for(let i=0;i<envelope.commands.length;){
-  const c=envelope.commands[i];
+ for(let i=start;i<commands.length;){
+  const c=commands[i];
   let group=[c];
   if(c?.block){
    const id=c.block.id;
-   let end=i+1;while(end<envelope.commands.length&&envelope.commands[end]?.block?.id===id)end++;
-   group=envelope.commands.slice(i,end);
+   let end=i+1;while(end<commands.length&&commands[end]?.block?.id===id)end++;
+   group=commands.slice(i,end);
    if(blocks.has(id)||!validBatch(group))throw Error("Invalid fixture block");
    blocks.add(id);
   }
@@ -257,7 +258,37 @@ function replay(raw){
   }
   i+=group.length;
  }
+}
+function replay(raw){
+ const envelope=parseEnvelope(raw),engine=ledger.createIsolatedReplay(grant,compatible);
+ applyHistory(engine,new Set(),envelope.commands,0);
  return {envelope,state:engine.snapshot()};
+}
+// Private in-memory projection only. Every read parses and validates the
+// current envelope. An exact validated command prefix may reuse its owned
+// reducer/indexes; all new commands must pass full group/semantic validation.
+// A failed or divergent extension discards the entire engine, never leaves
+// a partially applied cache. Durable mutation/row validation stays cold.
+export function createPersonalReplayReader(){
+ guard();
+ let engine=null,blocks=null,prefix=[],stats={rebuilds:0,reusedCommands:0,appliedCommands:0,failures:0};
+ function clear(){engine=null;blocks=null;prefix=[];}
+ return Object.freeze({
+  read(raw){
+   try{
+    const envelope=parseEnvelope(raw),serialized=envelope.commands.map(c=>JSON.stringify(c));
+    const extendsPrior=engine!==null&&serialized.length>=prefix.length&&prefix.every((c,i)=>c===serialized[i]);
+    if(!extendsPrior){clear();engine=ledger.createIsolatedReplay(grant,compatible);blocks=new Set();stats.rebuilds++;}
+    const start=prefix.length;
+    applyHistory(engine,blocks,envelope.commands,start);
+    const state=engine.snapshot();
+    stats.reusedCommands+=start;stats.appliedCommands+=serialized.length-start;prefix=serialized;
+    return {envelope,state};
+   }catch(e){clear();stats.failures++;throw e;}
+  },
+  stats:()=>({...stats,retainedCommands:prefix.length}),
+  clear
+ });
 }
 // Called by the derived candidate's existing row validator. Never accepts an
 // arbitrary state snapshot, duplicate command, or state supplied by the UI.
@@ -283,6 +314,7 @@ export function createPersonalTransaction({inspect,mutate}){
  guard();
  if(typeof inspect!=="function"||typeof mutate!=="function")throw Error("Existing authority required");
  let previousRaw,previousReplay;
+ const projectionReader=createPersonalReplayReader();
  function project(s){
   if(s?.status!=="ready"||s.snapshot?.quarantined!==false||s.snapshot.rows.some(([k])=>k.startsWith("bfit-personal-pages-fixture-v1:")))throw Error("Existing authority unavailable");
   const raw=s.snapshot.rows.find(([k])=>k===ROW)?.[1]??null;
@@ -291,7 +323,7 @@ export function createPersonalTransaction({inspect,mutate}){
   // All public outputs are cloned; mutation decisions still replay from
   // the transaction's own raw row, never from this memory cache.
   if(previousReplay===undefined||raw!==previousRaw){
-   const {state,envelope}=replay(raw);
+   const {state,envelope}=projectionReader.read(raw);
    previousReplay={state,envelope,capacity:capacityOf(state,raw?.length??JSON.stringify(envelope).length),report:ledger.report(state,grant)};
    previousRaw=raw;
   }
