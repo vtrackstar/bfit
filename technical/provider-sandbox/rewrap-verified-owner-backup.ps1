@@ -55,10 +55,10 @@ try {
     if ((Get-FileHash -LiteralPath $final -Algorithm SHA256).Hash -ne $newHash) { throw 'HOLD: final ciphertext digest mismatch.' }
     $ok = $true
 } finally {
-    foreach ($home in @($sealHome,$verifyHome)) {
-        if (Test-Path -LiteralPath $home -PathType Container) {
+    foreach ($tempGpgHome in @($sealHome,$verifyHome)) {
+        if (Test-Path -LiteralPath $tempGpgHome -PathType Container) {
             try {
-                & $gpgconf --homedir $home --kill all | Out-Null
+                & $gpgconf --homedir $tempGpgHome --kill all | Out-Null
                 if ($LASTEXITCODE -ne 0) { $cleanupFailed = $true }
             } catch { $cleanupFailed = $true }
         }
