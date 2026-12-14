@@ -3,7 +3,7 @@ import json,pathlib,hashlib,shutil
 root=pathlib.Path("combined-nutrition-current-candidate");out=pathlib.Path("local-beta-host")
 meta=json.loads((root/"review.json").read_text());assert meta["localBetaAdmission"] and not meta["releaseAdmission"] and not meta["nutritionCloudSync"]
 raw=(root/"candidate"/"app/package-inventory.json").read_bytes();assert hashlib.sha256(raw).hexdigest()==meta["candidateSeal"]
-entries=json.loads(raw)["entries"];assert len(entries)==173
+entries=json.loads(raw)["entries"];assert len(entries)==176
 assets=out/"assets"/"bfit"/"app"
 shutil.copytree(root/"candidate",assets)
 for e in entries:

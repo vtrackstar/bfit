@@ -1,9 +1,9 @@
-name: BFit owner-directed local beta release
+name: BFit Personal guest-only release
 on:
   push:
-    branches: [integration/advanced-workout-controlled-2026-12-10]
+    branches: [release/personal-guest-2026-12-13]
     paths:
-      - 'technical/combined-qualification/promote-local-beta.mjs'
+      - 'technical/combined-qualification/promote-personal.mjs'
       - 'technical/combined-qualification/prepare-local-beta-host.py'
       - '.github/workflows/bfit-local-beta-release.yml'
 permissions:
@@ -31,11 +31,19 @@ jobs:
           test "$(gh api repos/vtrackstar/bfit/actions/runs/48918126401 --jq '.conclusion')" = success
           test "$(gh api repos/vtrackstar/bfit/actions/runs/48918126401 --jq '.head_sha')" = ef578ef495fe09d6997db6d2ffc437b1f4dbb1ac
           gh run download 48918126401 --repo vtrackstar/bfit -n bfit-joined-current-app -D combined-nutrition-current-candidate
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/49198120098 --jq '.conclusion')" = success
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/49198120098 --jq '.head_sha')" = c0fe4ccb515a46f3ddee8a4eb5e6c560c134b3ac
+          gh api repos/vtrackstar/bfit/actions/artifacts/16711436441/zip > personal.zip
+          echo '3c8604f7fc90d9f20cf6d092723a25632abe16440f3145d4b090ba30b0ac9b0f  personal.zip' | sha256sum -c -
+          unzip -q personal.zip
+          unzip -q PRIVATE-ONLY-netlify-project.zip -d qa
           python3 technical/combined-qualification/fetch-release2-guest-source.py
       - name: Reconstruct bounded source catalog and promote local beta copy
         run: |
           node technical/nutrition/usda-live-test-review.mjs --fixture
           node technical/combined-qualification/promote-local-beta.mjs
+          node technical/combined-qualification/promote-personal.mjs
+          echo 'dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054  combined-nutrition-current-candidate/candidate/app/package-inventory.json' | sha256sum -c -
           rm technical/nutrition/.usda-device-test-only.json
           node technical/native-reliability/check-local-package-seal.mjs combined-nutrition-current-candidate/candidate
       - name: Install pinned browser tools
@@ -59,6 +67,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
         run: |
+          echo 'dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054  local-beta-host/assets/bfit/app/app/package-inventory.json' | sha256sum -c -
+          curl -fsS https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/package-inventory.json | sha256sum | grep -q '^c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619 '
           test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
           npx --yes wrangler@4.171.1 deploy --config local-beta-host/wrangler.jsonc
       - name: Verify live bytes, security headers and disabled account APIs
@@ -70,6 +80,12 @@ jobs:
           raw=(root/"app/package-inventory.json").read_bytes()
           entries=json.loads(raw)["entries"]+[{"path":"app/package-inventory.json","sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}]
           def read(e):
+              for attempt in range(5):
+                  try:return verify(e)
+                  except Exception:
+                      if attempt==4:raise
+                      time.sleep(3*(attempt+1))
+          def verify(e):
               with urllib.request.urlopen(urllib.request.Request(base+e["path"],headers={"User-Agent":"BFit-combined-source-reconciliation/1.0","Cache-Control":"no-cache"}),timeout=20) as r:
                   assert r.status==200 and r.geturl()==base+e["path"]
                   b=r.read();assert len(b)==e["bytes"] and hashlib.sha256(b).hexdigest()==e["sha256"],e["path"]

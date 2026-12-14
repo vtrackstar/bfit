@@ -14,8 +14,8 @@ export async function startInstalledConsentServer(){
  const guestFiles=new Map();
  if(root==="combined-nutrition-current-candidate"){
   const guestRoot="combined-guest-release2-source",manifest=readFileSync(guestRoot+"/app/package-inventory.json");
-  assert.equal(hash(manifest),"b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564");
-  const entries=JSON.parse(manifest).entries;assert.equal(entries.length,95);
+  assert.equal(hash(manifest),"c5d1194d4646b99fb7f651a41279e7bb481eacd30ca6d59e38d2c0dd4cfb2619");
+  const entries=JSON.parse(manifest).entries;assert.equal(entries.length,173);
   for(const e of entries){const b=readFileSync(guestRoot+"/"+e.path);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);assert(!guestFiles.has(e.path));guestFiles.set(e.path,b);}
   guestFiles.set("app/package-inventory.json",manifest);
  }
