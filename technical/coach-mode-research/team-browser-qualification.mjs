@@ -1,4 +1,4 @@
-// Head, station and group-role qualification now includes grant-scoped attendance; fictional local session only, no production authentication or realtime claim.
+// Head, station and group-role qualification covers shared attendance history and grant-scoped assistant writes; local fiction only.
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync,mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
