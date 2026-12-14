@@ -82,8 +82,9 @@ const badReviewer=createMixedInitialLinkServerReviewer({...dependencies,reviewNa
 pass((await badReviewer(input)).status==="review-required","native semantic review failure held");
 const badNutrition=createMixedInitialLinkServerReviewer({...dependencies,validateNutrition:async()=>null});
 pass((await badNutrition(input)).status==="review-required","nutrition validation failure held");
-const badShape=createMixedInitialLinkServerReviewer({...dependencies,nativeKeys:keys.slice(1)});
-pass((await badShape(input)).status==="review-required","incomplete native family validator configuration rejected");
+assert.throws(()=>createMixedInitialLinkServerReviewer({...dependencies,nativeKeys:keys.slice(1)}));
+checks++;
+
 
 console.log(JSON.stringify({checks,status:"PASS",scope:"server-side initial-link semantic review only; no database write, upload, restore or release admission"}));
 assert.equal(checks,31);
