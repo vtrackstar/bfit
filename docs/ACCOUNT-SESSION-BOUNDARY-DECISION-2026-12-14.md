@@ -1,6 +1,8 @@
 # BFit account session boundary decision — 2026-12-14
 
-## Decision status: HOLD — do not connect the two auth paths
+## Decision status: SELECTED — Path B (server-owned cookie/session)
+
+The canonical customer identity boundary for the next implementation is the existing server-owned cookie/session runtime. The browser Supabase bearer/PKCE snapshot client is not the customer identity authority and must not be mounted alongside it. Keep the existing snapshot endpoint dormant during migration; do not delete its schema or data.
 
 The current code contains two distinct account designs. They must not be treated as compatible merely because both use Supabase.
 
@@ -27,14 +29,13 @@ A request from Path A cannot be passed directly into Path B: the cookie transpor
 
 The active Cloudflare Worker currently implements only `/bfit/api/account-sync` as an API route. Other `/bfit/api/*` paths return 503. The account-auth and customer-service runtime candidate is not attached to that Worker. The Supabase snapshot function is active at version 4, but no authenticated roundtrip has been qualified and no snapshot rows exist.
 
-## Required single-boundary choice before implementation
+## Selected boundary and implementation contract
 
-Choose and qualify exactly one of these designs:
+Use only the server-owned cookie/session runtime. Attach its reviewed customer runtime to the Worker and expose narrowly scoped account and Coach/Team operations that derive the account from the verified server session. Never accept caller-supplied subject/account IDs, browser bearer tokens, role claims, or workspace membership as authority. Map all account data to the server-derived customer account. The browser receives only a host-only, secure session cookie.
 
-1. **Retain the existing server-owned cookie/session boundary.** Attach the approved customer runtime to the Worker, then expose a narrowly scoped account-sync adapter that derives the Supabase user/account from that trusted session. Do not accept caller-supplied subject/account IDs or bearer tokens. Ensure the snapshot row ownership maps to the same server-derived account, not a second browser identity.
-2. **Adopt Supabase Auth bearer sessions as the canonical boundary.** Replace—not supplement—the cookie candidate with a reviewed server-side bearer verifier/session resolver, and have the Coach/Team gateway consume that exact trusted session. This requires explicit review of token storage/refresh, revocation, logout, account ownership, tenant membership, and migration of the existing customer runtime contract.
+The standalone Supabase bearer/PKCE snapshot transport is a migration candidate only. Do not mount it in the app, accept it as an alternate identity, or write snapshots through it while Path B is canonical. Preserve its endpoint/schema in dormant state until a separately reviewed migration proves safe data ownership and cutover.
 
-No implementation may create a hybrid where a browser supplies a bearer token plus a cookie and the server chooses whichever succeeds. No role or workspace authority may be inferred from sync records, email, paid tier, client UI, or a local mode switch.
+No hybrid fallback is permitted. No role or workspace authority may be inferred from sync records, email, paid tier, client UI, or a local mode switch.
 
 ## Coach/Team adapter dependency
 
@@ -51,7 +52,7 @@ The current Coach/Team gateway is a fail-closed injected contract. It needs the 
 - Guest mode and offline local records pass unchanged regression.
 - No production deployment until all above pass.
 
-This decision is a design guard, not a release approval. Keep PR #154 draft; do not merge or deploy either auth path as a completed account feature.
+This is an architecture decision, not release approval. Keep customer routes and the owner/restricted pilot gate disabled until the production app storage adapter, callback, session lifecycle, and live end-to-end qualifications are complete.
 
 ## Release checklist
 
@@ -63,9 +64,9 @@ Read-only Supabase inspection confirms the dormant customer-runtime release gate
 
 This means the cookie runtime is not a live identity service today. The bearer snapshot endpoint is deployed and the Edge Function is active, but its browser entry/callback and local-record adapter are not connected and no authenticated roundtrip has been performed. Neither architecture is production-qualified. Do not infer that an installed schema means the service is enabled or that the deployed snapshot endpoint proves a working account UI.
 
-## Recommended implementation direction
+## Rationale and implementation sequence
 
-**Prefer Path B's server-owned cookie/session boundary as the canonical customer identity, subject to the existing release gate and host review.** This is a recommendation for the next implementation—not permission to enable it.
+Path B is selected because it already has server-derived account mapping and richer customer lifecycle controls.
 
 Reasons:
 - The customer runtime already derives an account ID from verified provider claims and the existing account mapping; the snapshot function keys data directly by Auth user ID.
@@ -73,7 +74,7 @@ Reasons:
 - The existing customer service already uses explicit confirmation, receipt/replay and account lifecycle controls. The simple bearer snapshot endpoint does not yet share those controls or the canonical local record writer.
 - The Coach/Team gateway can consume the same server-derived session object without accepting a browser-selected actor or role.
 
-Required implementation sequence if this recommendation is approved by the release owner:
+Required implementation sequence:
 1. Keep the customer release gate closed while wiring and qualifying the existing runtime into the deployed Worker; do not enable an owner pilot or restricted trial merely to make the route respond.
 2. Add account-sync read/write as a narrowly scoped operation under the same resolved account session, with explicit consent, current revision, immutable receipts and the real app's approved storage adapter. Do not map a second Auth-user identity or use the bearer snapshot function as a parallel writer.
 3. Supply the Coach/Team gateway with that same trusted session resolver plus a separately approved current workspace membership/action reader; call canonical workout/attendance operations in the same transaction.
