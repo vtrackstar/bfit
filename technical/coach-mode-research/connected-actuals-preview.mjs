@@ -17,10 +17,10 @@ export function previewBoundActuals(snapshot,review,scope,ledger){
    const cards=schedule.filter(c=>c.block===s.publication.block);if(cards.length!==1)return held('missing-or-duplicate-source-card');
    const c=cards[0],work=s.steps.filter(x=>x.kind==='work'),modality=sourceModality(s);if(!modality)return held('unsupported-prescription');
    if(c.assignment!==s.assignment||c.session!==s.prescription.session||hash(c.steps)!==hash(s.steps)||!Array.isArray(c.actuals)||c.actuals.length>s.steps.length)return held('canonical-source-mismatch');
-   if(!Array.isArray(c.originalEvents)||!Array.isArray(c.corrections)||c.originalEvents.length>20000||c.corrections.length>100)return held('complete-history-required');
-   if(c.attempt===null){if(c.revision!==null||c.actuals.length||c.originalEvents.length||c.corrections.length)return held('invalid-unadmitted-source');continue;}
+   if(!Array.isArray(c.practiceApprovals)||c.practiceApprovals.length>100||!Array.isArray(c.originalEvents)||!Array.isArray(c.corrections)||c.originalEvents.length>20000||c.corrections.length>100)return held('complete-history-required');
+   if(c.attempt===null){if(c.revision!==null||c.actuals.length||c.originalEvents.length||c.corrections.length||c.practiceApprovals.length)return held('invalid-unadmitted-source');continue;}
    if(!id(c.attempt)||attempts.has(c.attempt)||!Number.isSafeInteger(c.revision)||c.revision<0)return held('invalid-attempt-identity');attempts.add(c.attempt);
-   const events=new Map(),correctionsByStep=new Map(),usedCorrections=new Set();
+   const events=new Map(),correctionsByStep=new Map(),usedCorrections=new Set(),usedApprovals=new Set();
    for(const e of c.originalEvents){if(!id(e.id)||events.has(e.id))return held('duplicate-original-event');events.set(e.id,e);}
    for(const e of c.corrections){
     // Only self-authored corrections in this slice; coach proposals require
@@ -50,10 +50,19 @@ export function previewBoundActuals(snapshot,review,scope,ledger){
     for(const [i,e] of [original,...chain].entries()){
      const metrics=measuredMetrics(modality,step,e.result);if(!metrics)return held('unsupported-measured-result');
      const record={id:'fixture-compat-'+hash([c.attempt,e.id]).slice(0,40),tenant:scope.tenant,subject:scope.subject,plan:review.plan,revision:review.revision,session:b.session,line:projected.id,bout:index+1,kind:modality.kind,status:'completed',basis:projected.basis,protocol:projected.protocol,metrics,supersedes};
-     records.push(record);provenance.push({recordId:record.id,...origin,eventId:e.id,eventDigest:hash(e),sourceResult:copy(e.result),correction:i?copy(e):null});supersedes=record.id;
+     const approvals=c.practiceApprovals.filter(p=>p.eventId===e.id),reserved=e.id.startsWith('fixture-admission-');
+     if(reserved?approvals.length!==1:approvals.length!==0)return held('practice-approval-required');
+     const approval=approvals[0];
+     if(approval){
+      const d=approval.decision,r=approval.receipt;
+      if(approval.attempt!==c.attempt||approval.step!==actual.step||approval.athlete!==scope.subject||!id(approval.coach)||!id(approval.offer)||!Number.isSafeInteger(approval.consentGeneration)||approval.consentGeneration<1||approval.eventDigest!==hash(e)||d?.confirm!==true||d.choice!=='use-coach'||d.offer!==approval.offer||d.confirmCompleted!==!i||r?.choice!=='use-coach'||r.offer!==approval.offer||r.attempt!==c.attempt||r.step!==actual.step||r.canonicalWrite!==true||!Number.isSafeInteger(r.acceptedRevision)||r.acceptedRevision>c.revision||r.acceptedRevision<1||!r.source||usedApprovals.has(e.id))return held('practice-approval-mismatch');
+      usedApprovals.add(e.id);
+     }
+     records.push(record);provenance.push({recordId:record.id,...origin,eventId:e.id,eventDigest:hash(e),sourceResult:copy(e.result),correction:i?copy(e):null,practiceApproval:approval?copy(approval):null});supersedes=record.id;
     }
    }
    if(usedCorrections.size!==c.corrections.length)return held('unbound-correction-event');
+   if(usedApprovals.size!==c.practiceApprovals.length)return held('unbound-practice-approval');
   }
   // Rehearse assignment/start/log on a disposable copy of the exact consumer
   // reducer, no durable writes, role grant, commands or receipts returned.

@@ -176,4 +176,23 @@ try{
  assert.equal(previewBinding(wrongSide.source,wrongReview,teamScope,ledger).status,'held');
  assert.equal(JSON.stringify(team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete)),teamBefore);
  console.log('PASS actual team assignment fly timed-zone and elapsed seconds, explicit left/right separate observations and skipped recovery, no inferred run-in or duplicate side, source unchanged');
+ // Existing sealed team-practice capture must be explicitly accepted by the
+ // athlete. Source event proof comes from same canonical DB transaction.
+ const live=demo.live,offer={id:'fixture-bridge-coach-offer',selection:demo.selection()},decision={offer:offer.id,choice:'use-coach',confirm:true,confirmCompleted:false};
+ assert.throws(()=>live.historyOffer(demo.tenant,demo.session,demo.coach,demo.athlete,offer));
+ live.setHistoryConsent(demo.tenant,demo.session,demo.athlete,true);
+ assert.equal(live.historyOffer(demo.tenant,demo.session,demo.coach,demo.athlete,offer).result.state,'conflicting-actual');
+ assert.throws(()=>live.athleteDecide(demo.tenant,demo.session,demo.coach,decision));
+ assert.throws(()=>live.athleteDecide(demo.tenant,demo.session,demo.athlete,decision,'rollback-after-actual'));
+ assert.deepEqual(team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete),teamSnapshot);
+ const receipt=live.athleteDecide(demo.tenant,demo.session,demo.athlete,decision);
+ assert(receipt.canonicalWrite);assert(live.athleteDecide(demo.tenant,demo.session,demo.athlete,decision).retry);
+ const approvedSnapshot=team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete),approvedBefore=JSON.stringify(approvedSnapshot);
+ const approved=previewBoundActuals(approvedSnapshot,teamReview,teamScope,ledger);assert.equal(approved.status,'bound-actuals-preview-only',JSON.stringify(approved));
+ const sprintChain=approved.records.filter(r=>r.kind==='sprint');assert.equal(sprintChain.length,2);assert.equal(sprintChain[0].id,fly.id);assert.equal(sprintChain[1].supersedes,fly.id);assert.equal(sprintChain[1].metrics.find(m=>m.key==='elapsed').value,2.3);
+ const evidence=approved.provenance.find(p=>p.recordId===sprintChain[1].id).practiceApproval;assert.equal(evidence.coach,demo.coach);assert.equal(evidence.athlete,demo.athlete);assert.equal(evidence.offer,offer.id);assert.deepEqual(evidence.receipt,(({retry,...r})=>r)(receipt));assert.equal(observationHeads(approved.records,teamScope).length,3);
+ const changedProof=fn=>({...approvedSnapshot,schedule:approvedSnapshot.schedule.map(c=>c.attempt===demo.attempt?{...c,practiceApprovals:fn(c.practiceApprovals)}:c)});
+ for(const fn of [()=>[],p=>p.map(x=>({...x,athlete:'fixture-other'})),p=>p.map(x=>({...x,eventDigest:'wrong'})),p=>[...p,...p]])assert.equal(previewBoundActuals(changedProof(fn),teamReview,teamScope,ledger).status,'held');
+ assert.equal(JSON.stringify(team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete)),approvedBefore);
+ console.log('PASS athlete-approved coach timing correction preserves exact receipt and source provenance; rollback, retry, missing/foreign/tampered/duplicate approval held, no new observation root');
 }finally{demo?.close();rmSync(dir,{recursive:true,force:true});}

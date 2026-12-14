@@ -599,3 +599,6 @@ Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COA
 
 ### Dec 13 — mixed measurements qualified / team sprint and unilateral bridge
 49195523026 passed 19/19. Extend shared bridge to explicitly named paired sides with stable separate line/protocol identity and per-side bout index; exact fly/acceleration scope and measured elapsed, optional run-in, source run-out retained. Existing canonical team fixture tests actual 20m fly and left/right repetitions, skipped rest, duplicate side hold. No inferred distance or workload, no authority change. CI pending.
+
+### Dec 13 — team sprint/side qualified / coach-approved history slice
+49197917310 passed all 19 jobs. Extend canonical internal snapshot to exact accepted practice-offer/decision and attempt receipt evidence for reserved practice admission events. Bridge retains historical proof and original coach source, tests actual sealed timing correction with athlete approval, rollback/retry and missing/tampered proof holds. No current access grant inferred from past consent, no production write. CI pending.
