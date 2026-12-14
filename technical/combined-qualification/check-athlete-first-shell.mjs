@@ -22,13 +22,19 @@ try{
   await c.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
   const p=await c.newPage();p.setDefaultTimeout(10000);const row={width,errors:[],checks:[]};p.on("pageerror",e=>row.errors.push(e.message));
   const nav=p.locator('nav[aria-label="App navigation"]'),screen=p.locator("#screen");
-  const checkTabs=async()=>{await nav.locator("[data-athlete-secondary]").first().waitFor({state:"attached"});assert.deepEqual(await nav.locator("button:visible,a:visible").allTextContents().then(xs=>xs.map(x=>x.trim())),["Today","Train","Progress","More"]);};
+  const checkTabs=async(expected=["Today","Train","Progress","More"])=>{await nav.locator("[data-athlete-secondary]").first().waitFor({state:"attached"});await p.waitForFunction(expected=>JSON.stringify([...document.querySelectorAll('nav[aria-label="App navigation"] :is(button,a)')].filter(e=>e.getClientRects().length).map(e=>e.textContent.trim()))===JSON.stringify(expected),expected);};
   const snap=async name=>{await p.screenshot({path:out+"/"+width+"-"+name+".png"});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"overflow "+name);row.checks.push(name);};
-  const read=()=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");try{return await m.inspectShellFixture(indexedDB);}catch{return null;}});
+  const read=()=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return await m.inspectFixture(indexedDB);});
   try{
-   await p.goto(base+"app/index.html#today");await checkTabs();await snap("today");
-   // Navigation can read the authority but may not create a workout or replace records.
-   const before=await read();
+   await p.goto(base+"app/index.html#today");await p.getByRole("checkbox",{name:/starting fresh/i}).waitFor();await checkTabs(["Train","More"]);assert.equal((await read()).status,"missing");await snap("fresh");
+   // Existing explicit admission flow only; never bypass the record guard.
+   await p.getByRole("checkbox",{name:/starting fresh/i}).check();await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();await checkTabs();await snap("today");
+   // Reuse the real native Glutes controller and writer to establish a nonempty record.
+   await p.goto(base+"guides/build-your-glutes/index.html");const idle=()=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();await idle();
+   await p.locator("#week").selectOption("4");await idle();await p.locator("#day").selectOption("B");await idle();await p.locator("#note").fill("Fictional shell navigation record");await p.locator("#note").blur();await idle();
+   await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");const s=await a.inspectFixture(indexedDB);return s.snapshot?.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional shell navigation record"));});
+   await p.goto(base+"app/index.html#today");await checkTabs();
+   const before=(await read()).snapshot;assert(before.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional shell navigation record")));
    await nav.getByText("More",{exact:true}).click();await screen.getByText("Learn & resources",{exact:true}).waitFor();await checkTabs();await snap("more");
    await screen.getByRole("button",{name:"Open learning resources",exact:true}).click();await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).waitFor();await checkTabs();
    assert.equal(await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).getAttribute("href"),"https://vtrackstar.github.io/bfit/");
@@ -37,7 +43,7 @@ try{
    await nav.getByText("Progress",{exact:true}).click();await checkTabs();await snap("progress");
    await p.goto(base+"app/index.html#learn");await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).waitFor();await checkTabs();
    await p.goto(base+"app/index.html#personal");await checkTabs();await p.goto(base+"app/index.html#home");await checkTabs();
-   assert.deepEqual(await read(),before,"read-only navigation must preserve authority projection");
+   assert.deepEqual((await read()).snapshot,before,"read-only navigation must preserve exact native snapshot");
    assert.deepEqual(row.errors,[]);row.status="pass";
   }catch(e){row.status="fail";row.error=e.message;await p.screenshot({path:out+"/"+width+"-failure.png"}).catch(()=>{});}
   finally{rows.push(row);console.log("BFIT_ATHLETE_FIRST_SHELL "+JSON.stringify(row));await c.close();}
