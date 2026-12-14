@@ -679,12 +679,13 @@ function enterAthleticFocus(){
  for(const card of cards){const pair=card.dataset.focusPair,block=card.dataset.focusBlock,last=groups.at(-1);if(pair&&last&&last[0].dataset.focusPair===pair&&last[0].dataset.focusBlock===block)last.push(card);else groups.push([card]);}
  if(!groups.length)return;
  const preparation=[main.querySelector(':scope > .workout-header'),main.querySelector(':scope > .workout-overview')].filter(Boolean);
- const review=[...main.querySelectorAll(':scope > [data-athletic-review]')],safety=$('#manual-safety');
+ const review=[...main.querySelectorAll(':scope > [data-athletic-review]')],safety=$('#manual-safety'),safetyLink=preparation[0]?.querySelector('a[href="#manual-safety"]');
  const bar=document.createElement('div');bar.className='bfit-focus-bar';bar.dataset.focusOnly='flex';bar.innerHTML='<button type="button" class="bfit-focus-back">Overview</button><p id="focus-athletic-context"></p>';
  const nav=document.createElement('div');nav.className='bfit-focus-steps';nav.id='focus-athletic-nav';nav.dataset.focusOnly='flex';nav.innerHTML='<button type="button" class="btn primary bfit-journey-primary" id="focus-athletic-next">Begin workout</button><button type="button" class="btn" id="focus-athletic-prev">Previous</button><button type="button" class="btn" id="focus-athletic-safety">Stop / report a safety concern</button>';
  const preparationNote=document.createElement('p');preparationNote.dataset.focusOnly='';preparationNote.className='bfit-focus-dose';preparationNote.textContent='Use the original exercise order, preparation and full recovery. Stop for pain or unusual symptoms. Only check exercises you actually complete.';
  main.prepend(bar,preparationNote);main.append(nav);
  let index=-1,safetyOpen=false;
+ function updateContext(){const checked=cards.filter(c=>c.querySelector('[data-action="done"]')?.checked).length;bar.querySelector('p').textContent=index<0?'Prepare · Week '+state.week:index===groups.length?'Review · '+checked+' of '+cards.length+' checked':'Group '+(index+1)+' of '+groups.length+' · '+checked+' of '+cards.length+' checked';}
  function paint(move=false){
   if(!athleticSafety.canTrain()){render();return;}
   for(const node of main.children)delete node.dataset.focusKeep;
@@ -694,18 +695,18 @@ function enterAthleticFocus(){
   const selected=index<0?preparation:reviewing?review:groups[index];
   for(const node of selected)node.dataset.focusKeep='';
   if(safetyOpen&&safety)safety.dataset.focusKeep='';
-  const checked=cards.filter(c=>c.querySelector('[data-action="done"]')?.checked).length;
-  bar.querySelector('p').textContent=index<0?'Prepare · Week '+state.week:reviewing?'Review · '+checked+' of '+cards.length+' checked':'Group '+(index+1)+' of '+groups.length+' · '+checked+' of '+cards.length+' checked';
+  updateContext();
   nav.querySelector('#focus-athletic-prev').disabled=index<0;
   nav.querySelector('#focus-athletic-next').textContent=index<0?'Begin workout':reviewing?'Back to overview':index===groups.length-1?'Review results and notes':'Next';
   if(move){const dest=selected[0]||bar;dest.tabIndex=-1;dest.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
  }
- function leave(){delete main.dataset.focusView;for(const node of main.children)delete node.dataset.focusKeep;bar.remove();nav.remove();preparationNote.remove();const start=$('#journey-open-session');start?.focus({preventScroll:true});start?.scrollIntoView({block:'center'});}
+ function leave(){delete main.dataset.focusView;if(safetyLink)safetyLink.onclick=null;for(const card of cards)card.removeEventListener('change',updateContext);for(const node of main.children)delete node.dataset.focusKeep;bar.remove();nav.remove();preparationNote.remove();const start=$('#journey-open-session');start?.focus({preventScroll:true});start?.scrollIntoView({block:'center'});}
  bar.querySelector('button').onclick=leave;
  nav.querySelector('#focus-athletic-prev').onclick=()=>{if(index>=0){index--;paint(true);}};
  nav.querySelector('#focus-athletic-next').onclick=()=>{if(index===groups.length)leave();else{index++;paint(true);}};
  nav.querySelector('#focus-athletic-safety').onclick=()=>{safetyOpen=true;paint();safety?.setAttribute('tabindex','-1');safety?.focus({preventScroll:true});safety?.scrollIntoView({block:'start'});};
- preparation[0]?.querySelector('a[href="#manual-safety"]')?.addEventListener('click',event=>{if(main.dataset.focusView){event.preventDefault();nav.querySelector('#focus-athletic-safety').click();}});
+ if(safetyLink)safetyLink.onclick=event=>{if(main.dataset.focusView){event.preventDefault();nav.querySelector('#focus-athletic-safety').click();}};
+ for(const card of cards)card.addEventListener('change',updateContext);
  paint(true);
 }
 function workoutText(){if(!athleticSafety.canTrain())return 'Training paused for safety. Review previous actual records and follow healthcare advice.';let arr=dayRows().map(adjusted).filter(Boolean);return `${DATA.programs[state.program].name} · ${state.days}-day schedule · Week ${state.week} · ${state.day}\n\n`+arr.map((r,i)=>`${i+1}. ${r.exercise} — ${doseText(r._dose)}${recoveryLabel(r)?' | '+recoveryLabel(r):''}${r.effort?' | '+r.effort:''}\n${stripProduction(r.cue)}`.replace(/[ \t]+\n/g,'\n').trim()).join('\n\n')+'\n\n'+BFitManualSafety.COPY+'\n\nBFit Athleticism Guide';}
