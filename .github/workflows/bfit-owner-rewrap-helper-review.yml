@@ -1,0 +1,34 @@
+name: BFit owner recovery helper static review
+on:
+  push:
+    branches: [prep/account-durable-install-2026-12-14]
+    paths:
+      - '.github/workflows/bfit-owner-rewrap-helper-review.yml'
+      - 'technical/provider-sandbox/rewrap-verified-owner-backup.ps1'
+permissions:
+  contents: read
+jobs:
+  syntax-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Parse PowerShell and assert explicit owner confirmation guard
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tokens = $null
+          $errors = $null
+          $file = Join-Path $PWD 'technical/provider-sandbox/rewrap-verified-owner-backup.ps1'
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile($file,[ref]$tokens,[ref]$errors)
+          if ($errors.Count -ne 0) { throw 'PowerShell syntax review failed' }
+          if ($ast.ParamBlock.Parameters.Count -ne 2) { throw 'Unexpected parameter surface' }
+          $refused = $false
+          try { & $file -Source 'fictional-unused.gpg' } catch {
+            if ($_.Exception.Message -notlike 'HOLD: confirm the local workspace*') { throw }
+            $refused = $true
+          }
+          if (-not $refused) { throw 'Missing explicit encryption confirmation hold' }
+          Write-Host 'BFIT_OWNER_REWRAP_STATIC_REVIEW_PASS; syntax and default denial only; no real archive or credential used'
