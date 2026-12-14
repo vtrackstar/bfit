@@ -68,6 +68,7 @@ try{
   await idle();await p.locator("#week").selectOption("4");await idle();
   await p.locator("#day").selectOption("B");await idle();
   await p.locator("#reviewNote").waitFor();await p.locator("#note").fill("Fictional native before custom");await p.locator("#note").blur();await idle();
+  await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");const s=await a.inspectFixture(indexedDB);return s.snapshot?.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional native before custom"));});
   await p.goto(base+"nutrition/full-session-preview.html");
   const diary=p.frameLocator("#diary-frame");
   await diary.locator("#mode").selectOption("search");await diary.locator("#query").fill("banana");
@@ -98,7 +99,7 @@ try{
   const pair=await Promise.all([run(p,log,prev.revision),run(q,start,prev.revision)]);
   assert.equal(pair.filter(x=>x.status==="saved").length,1);assert.equal(pair.filter(x=>x.status==="held").length,1);
   const lost=pair[0].status==="held"?log:start;
-  await apply({...lost,expectedVersion:4});
+  await apply({...lost,id:lost.id+"-reviewed",expectedVersion:4});
   await q.close();
   const state=await project(p);assert.equal(state.ledgerVersion,5);
   assert.equal(state.report.days[0].scheduledSessions,2);
