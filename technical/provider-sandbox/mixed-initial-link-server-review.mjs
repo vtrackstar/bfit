@@ -115,13 +115,18 @@ export function createMixedInitialLinkServerReviewer({
           !uint(nativeReview.retainedLocal.receipts)) return hold();
 
       const nativeRows = JSON.parse(nativeReview.nextRaw);
+      const sourceNativeRows = source.rows.filter(([key]) => allowedNative.has(key)).sort(order);
+      const baselineCount = source.rows.filter(([key]) => key === "bfit-fixture-cutover-baseline-v1").length;
+      const receiptCount = source.rows.filter(([key]) => key.startsWith("bfit-fixture-receipt:")).length;
       if (!Array.isArray(nativeRows) || nativeRows.length !== nativeReview.recordCount ||
           nativeRows.some(row => !Array.isArray(row) || row.length !== 2 ||
             !allowedNative.has(row[0]) || typeof row[1] !== "string") ||
           new Set(nativeRows.map(row => row[0])).size !== nativeRows.length ||
           JSON.stringify([...nativeRows].sort(order)) !== nativeReview.nextRaw ||
-          nativeRows.length + nativeReview.retainedLocal.baseline +
-            nativeReview.retainedLocal.receipts + 1 !== source.rows.length) return hold();
+          JSON.stringify(nativeRows) !== JSON.stringify(sourceNativeRows) ||
+          baselineCount !== 1 || nativeReview.retainedLocal.baseline !== baselineCount ||
+          nativeReview.retainedLocal.receipts !== receiptCount ||
+          nativeRows.length + baselineCount + receiptCount + 1 !== source.rows.length) return hold();
 
       const original = await validateNutrition(sourceFoodKey, sourceFoodRaw);
       if (!original || original.owner !== owner ||
