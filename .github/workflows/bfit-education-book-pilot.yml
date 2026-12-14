@@ -1,0 +1,59 @@
+name: BFit education book pilot
+on:
+  push:
+    branches: [design/app-athlete-first-2026-12-14]
+    paths:
+      - scripts/build-bfit-education-book.mjs
+      - guides/mobility/index.html
+      - .github/workflows/bfit-education-book-pilot.yml
+permissions:
+  contents: read
+jobs:
+  mobility-book:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install existing pinned browser tools
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Generate book from canonical guide
+        run: node scripts/build-bfit-education-book.mjs
+      - name: Render and verify PDF text, page dimensions and safety
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y poppler-utils
+          cd artifacts/bfit-education-book
+          pdfinfo mobility-book.pdf | tee pdfinfo.txt
+          pdftotext -layout mobility-book.pdf mobility-book.txt
+          grep -F 'Tagged:          yes' pdfinfo.txt
+          grep -F '432 x 648 pts' pdfinfo.txt
+          python - <<'PY'
+          import json, re
+          from pathlib import Path
+          text = re.sub(r'\s+', ' ', Path('mobility-book.txt').read_text())
+          manifest = json.loads(Path('manifest.json').read_text())
+          assert all(text.count(c['title']) >= 2 for c in manifest['chapters']), 'Missing contents/chapter text'
+          assert 'Stop a movement that causes pain, pinching, numbness, tingling or unusual instability.' in text
+          assert 'Research and coaching approach' in text
+          assert 'Your First Mobility Routine' in text
+          assert 'BFit Training' in text
+          print('BFIT_EDUCATION_BOOK_PDF_PASS', len(manifest['chapters']), 'chapters')
+          PY
+          mkdir -p pages
+          pdftoppm -r 110 -png mobility-book.pdf pages/page
+      - name: Save private book and page-by-page review evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-mobility-book-pilot
+          path: artifacts/bfit-education-book/
+          if-no-files-found: warn
