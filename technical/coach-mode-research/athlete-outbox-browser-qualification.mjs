@@ -26,7 +26,7 @@ try{
  db.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(workspace,athlete);
  db.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(workspace,occurrence);
  const request={workspace,mode:'athlete',subject:athlete,occurrence,action:'record-self'};
- const html='<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><main><h1>Workout recording</h1><p id="status" role="status">Loading…</p><label for="reps">Repetitions</label><input id="reps" type="number" min="0"><button id="save" disabled>Save result</button><button id="retry" disabled>Retry same action</button><p id="pending"></p></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
+ const html='<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><main><h1>Workout recording</h1><p id="status" role="status">Loading…</p><label for="reps">Repetitions</label><input id="reps" type="number" min="0"><button id="save" disabled>Save result</button><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
  const scripts=new Map(['athlete-outbox-fixture.mjs','athlete-outbox-client-fixture.mjs'].map(f=>['/'+f,readFileSync(new URL('./'+f,import.meta.url))]));
  const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
  server=createServer(async(req,res)=>{
@@ -34,14 +34,14 @@ try{
    const origin='http://127.0.0.1:'+server.address().port;
    if(req.headers.host!==origin.slice(7))return send(res,403,{error:'held'});
    if(req.method==='GET'&&scripts.has(req.url))return send(res,200,scripts.get(req.url),'text/javascript');
-   const match=/^\/([abc])(?:\/(state|receipt|record))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
+   const match=/^\/([abc])(?:\/(state|receipt|record|conflict))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
    const handle=handles[match[1]],route=match[2];
    if(req.method==='GET'&&!route)return send(res,200,html,'text/html');
    if(req.method==='GET'&&route==='state')return send(res,200,store.reviewedSelfState(handle,request,block,now));
-   if(req.method!=='POST'||!['receipt','record'].includes(route)||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(res,403,{error:'held'});
+   if(req.method!=='POST'||!['receipt','record','conflict'].includes(route)||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(res,403,{error:'held'});
    let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>262144)return send(res,413,{error:'held'});chunks.push(chunk);}
    const x=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!x||Object.keys(x).length!==2||typeof x.scope!=='string'||!/^[a-f0-9]{64}$/.test(x.scope)||!x.command)throw Error('held');
-   return send(res,200,route==='receipt'?store.reviewedSelfReceipt(handle,request,block,x.command,now,x.scope):store.reviewedSelfRecord(handle,request,block,x.command,now,false,x.scope));
+   return send(res,200,route==='receipt'?store.reviewedSelfReceipt(handle,request,block,x.command,now,x.scope):route==='conflict'?store.reviewedSelfConflict(handle,request,block,x.command,now,x.scope):store.reviewedSelfRecord(handle,request,block,x.command,now,false,x.scope));
   }catch{return send(res,409,{error:'held'});}
  });
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
@@ -83,4 +83,22 @@ try{
  const refusedReceipt=await pb.request.post(url+'/b/receipt',{headers:{Origin:url,'Content-Type':'application/json'},data:JSON.parse(oldPending)});assert.equal(refusedReceipt.status(),409);
  assert.equal(JSON.stringify(snapshot()),before);
  console.log('PASS membership-generation change retains original queue without loading it into the new context; stale envelope rejected by writer and receipt; BFIT_ATHLETE_OFFLINE_RECEIPT_BROWSER_PASS');
+ // New access generation; two isolated profiles make same-step conflicts.
+ await pa.unroute('**/a/record');await pa.reload();await status(pa,'Ready.');
+ await a.setOffline(true);await save(pa,11);await status(pa,'Save not confirmed. Retry same action.');
+ await save(pb,12);await status(pb,'Saved. Receipt verified.');const winningRevision=snapshot().revision;
+ await a.setOffline(false);await pa.getByRole('button',{name:'Retry same action'}).tap();await status(pa,'Conflict held. Original action retained.');
+ await pa.getByRole('button',{name:'Review conflict'}).tap();await status(pa,'Review both results. Nothing changed.');assert.equal(await pa.locator('#comparison').innerText(),'Saved: 12 reps. Pending: 11 reps.');assert.equal(snapshot().revision,winningRevision);
+ // Intervening save invalidates the comparison; original draft still retained.
+ await save(pb,13);await status(pb,'Saved. Receipt verified.');
+ await pa.getByRole('button',{name:'Use pending as correction'}).tap();await status(pa,'Saved result changed. Review again.');assert.equal(snapshot().effective[0].effectiveResult.amount,13);assert.match(await pa.locator('#pending').innerText(),/One pending/);
+ await pa.getByRole('button',{name:'Review conflict'}).tap();await status(pa,'Review both results. Nothing changed.');
+ await pa.getByRole('button',{name:'Use pending as correction'}).tap();await status(pa,'Saved. Receipt verified.');assert.equal(snapshot().effective[0].effectiveResult.amount,11);assert.equal(snapshot().revision,winningRevision+2);assert.equal(snapshot().effective.length,1);
+ console.log('PASS explicit same-step conflict correction, intervening head change requires fresh review, one effective observation');
+ await pb.reload();await status(pb,'Ready.');await a.setOffline(true);await save(pa,14);await status(pa,'Save not confirmed. Retry same action.');
+ await save(pb,15);await status(pb,'Saved. Receipt verified.');const savedBefore=JSON.stringify(snapshot());
+ await a.setOffline(false);await pa.getByRole('button',{name:'Retry same action'}).tap();await status(pa,'Conflict held. Original action retained.');
+ await pa.getByRole('button',{name:'Review conflict'}).tap();await status(pa,'Review both results. Nothing changed.');
+ await pa.getByRole('button',{name:'Keep saved result'}).tap();await status(pa,'Saved result kept. Pending draft cleared.');assert.equal(JSON.stringify(snapshot()),savedBefore);assert.equal(await pa.locator('#pending').innerText(),'No pending workout action.');
+ console.log('PASS explicitly keep saved result without canonical mutation; BFIT_ATHLETE_CONFLICT_REVIEW_BROWSER_PASS');
 }finally{await close(c);await close(b);await close(a);if(server)await new Promise(r=>server.close(r));db?.close();demo?.close();rmSync(dir,{recursive:true,force:true});}

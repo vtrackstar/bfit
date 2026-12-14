@@ -1,12 +1,15 @@
 // Minimal loopback qualification surface, NOT the production athlete UI.
 import {openAthleteOutbox} from './athlete-outbox-fixture.mjs';
 const $=id=>document.getElementById(id),prefix=location.pathname;
-let state=null,outbox=null,pending=null,busy=false,held=false;
+let state=null,outbox=null,pending=null,busy=false,held=false,conflict=false,review=null;
 const status=t=>{$('status').textContent=t;};
 const digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),b=>b.toString(16).padStart(2,'0')).join('');
 function render(){
  $('save').disabled=busy||!outbox||!!pending||!state;$('retry').disabled=busy||held||!pending;
  $('pending').textContent=pending?'One pending workout action retained on this device.':'No pending workout action.';
+ $('review-conflict').hidden=!conflict||!pending;$('review-conflict').disabled=busy;
+ $('conflict-panel').hidden=!review;$('keep-saved').disabled=busy;$('use-pending').disabled=busy||!review||review.saved===review.pending;
+ if(review){$('comparison').textContent='Saved: '+review.saved+' reps. Pending: '+review.pending+' reps.';}
 }
 async function getState(){const r=await fetch(prefix+'/state',{cache:'no-store'});if(!r.ok)throw Error('held');return r.json();}
 async function post(path,x){const r=await fetch(prefix+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x),cache:'no-store'});if(!r.ok){const e=Error('held');e.held=r.status===409;throw e;}return r.json();}
@@ -18,13 +21,13 @@ async function send(){
   let receipt=await post('/receipt',x);
   const match=r=>r.scope===x.scope&&r.commandDigest===expected;
   if(!match(receipt))throw Error('receipt mismatch');
-  if(receipt.status==='conflict'){held=true;status('Conflict held. Original action retained.');return;}
+  if(receipt.status==='conflict'){held=true;conflict=true;status('Conflict held. Original action retained.');return;}
   if(receipt.status==='absent'){
    await post('/record',x);
    receipt=await post('/receipt',x);
   }
   if(!match(receipt)||receipt.status!=='confirmed'||receipt.revision!==x.command.base+1)throw Error('unverified receipt');
-  persist(null);status('Saved. Receipt verified.');
+  persist(null);conflict=false;review=null;held=false;status('Saved. Receipt verified.');
   try{const next=await getState();if(next.scope!==state.scope)throw Error('scope changed');state=next;}catch{state=null;}
  }catch(e){if(e.held){held=true;status('Access or action held. Original action retained.');}else status('Save not confirmed. Retry same action.');}
  finally{busy=false;render();}
@@ -37,6 +40,40 @@ $('save').onclick=()=>{
  try{persist({scope:state.scope,command});send();}catch{outbox=null;status('Storage unavailable. Recording stopped.');render();}
 };
 $('retry').onclick=send;
+async function readConflict(){
+ const x=pending,r=await post('/conflict',x);
+ if(r.scope!==x.scope||r.commandDigest!==await digest(x.command)||!Number.isSafeInteger(r.revision)||r.revision<=x.command.base||!Number.isSafeInteger(r.saved)||!Number.isSafeInteger(r.pending)||r.pending!==x.command.events.at(-1).result.amount||r.step!==x.command.events.at(-1).step||typeof r.head!=='string')throw Error('review mismatch');
+ return r;
+}
+$('review-conflict').onclick=async()=>{
+ if(busy||!conflict||!pending)return;busy=true;review=null;render();
+ try{review=await readConflict();status('Review both results. Nothing changed.');}
+ catch{status('Unable to review. Original action retained.');}
+ finally{busy=false;render();}
+};
+async function resolveConflict(usePending){
+ if(busy||!review||!pending)return;
+ busy=true;render();
+ try{
+  const next=await readConflict();
+  if(JSON.stringify(next)!==JSON.stringify(review)){review=null;status('Saved result changed. Review again.');return;}
+  if(usePending){
+   if(next.saved===next.pending)throw Error('no change');
+   const id='fixture-ui-'+crypto.randomUUID(),command={id,base:next.revision,kind:'correction',events:[{id:id+'-edit',step:next.step,previous:next.head,reason:'entry-error',result:{kind:'reps',amount:next.pending,sideBasis:'total',load:null}}]};
+   // Explicit user choice, new command, new base/head. Original stale command
+   // never sent; atomically replace local pending only after current review.
+   persist({scope:next.scope,command});review=null;conflict=false;held=false;
+  }else{
+   persist(null);review=null;conflict=false;held=false;state=null;
+   status('Saved result kept. Pending draft cleared.');
+   try{state=await getState();if(state.scope!==next.scope)state=null;}catch{state=null;}
+  }
+ }catch{status('Unable to resolve. Pending action retained.');}
+ finally{busy=false;render();}
+ if(usePending&&!held&&pending&&!review)await send();
+}
+$('keep-saved').onclick=()=>resolveConflict(false);
+$('use-pending').onclick=()=>resolveConflict(true);
 try{state=await getState();outbox=await openAthleteOutbox(state.scope);pending=outbox.pending;status(pending?'Pending workout action retained. Retry same action.':'Ready.');}
 catch{status('Access or local storage unavailable.');}
 render();

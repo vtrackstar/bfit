@@ -617,3 +617,6 @@ Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COA
 
 ### Dec 13 — exact outbox scope and generation changes
 49204343141 backend and practice jobs passed; browser pending at inspection. Require scope on each self-record, test exact receipt digest and absent/conflict/confirmed states, membership and account epoch change, old pending storage isolation, no automatic migration or replay. New CI pending; real session/phone/PWA and authorized recovery UI outstanding.
+
+### Dec 13 — persistent athlete outbox qualified / explicit conflict review
+49204535755 passed 20/20 including persistent Chromium browser recovery and access-generation boundary. Add same-scope read-only narrow unloaded total-rep conflict comparison and explicit keep-saved or new correction UI with fresh head review, no silent rebase. New browser tests pending; other modalities, inaccessible old-scope drafts, real auth/PWA/phones and production integration held.
