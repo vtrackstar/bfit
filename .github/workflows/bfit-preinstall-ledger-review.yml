@@ -33,6 +33,14 @@ jobs:
           recorded=dict(gateRevision=7,**dict.fromkeys(m.capture.ZERO,0))
           local=dict(loopback=True,pgMajor=17,readOnly=True,gateRows=1,preinstall=True,**recorded)
           assert m.reconcile(local,recorded)
+          expected=Path("fictional-isolated-cluster").resolve()
+          scope=dict(database="postgres",port=55432,listenAddresses="127.0.0.1",clusterDirectory=str(expected))
+          assert m.reconcile(m.verify_cluster(dict(local,**scope),expected),recorded)
+          for change in ({"port":5433},{"database":"other"},{"listenAddresses":"*"},{"clusterDirectory":str(expected.parent/"different-cluster")}):
+              try: m.verify_cluster(dict(local,**dict(scope,**change)),expected)
+              except ValueError: pass
+              else: raise AssertionError("wrong cluster admitted")
+          print("BFIT_ISOLATED_CLUSTER_BINDING_PASS; fictional scope checks only")
           for change in ({"loopback":False},{"readOnly":False},{"preinstall":False},{"gateRevision":6},{"nonretiredCredentials":1},{"deletionFences":1},{"enabledConsent":True},{"erasureReceipts":1},{"openGates":1}):
               try: m.reconcile(dict(local,**change),recorded)
               except ValueError: pass
