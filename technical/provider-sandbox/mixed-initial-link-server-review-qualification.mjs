@@ -10,7 +10,7 @@ const foodKey="bfit-nutrition-v1:"+owner;
 const targetKey="bfit-nutrition-v1:"+subject;
 const keys=["bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-pistol-squat-v1","bfit-first-5k-dev-v1","bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"];
 const nativeRows=[[keys[0],"{\"history\":[]}"],[keys[1],"{\"history\":[]}"]];
-const food={schema:1,owner,nutrition:{schema:2,owner,diary:{revision:0,entries:[]}},habits:{}};
+const food={schema:1,owner,revision:1,nutrition:{schema:2,owner,diary:{revision:0,entries:[]}},habits:{}};
 const foodRaw=JSON.stringify(food);
 const baseline=["bfit-fixture-cutover-baseline-v1",JSON.stringify({version:1,sha256:"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"})];
 const receiptId="55555555-5555-4555-8555-555555555555";
@@ -33,7 +33,13 @@ const dependencies={
  },
  validateNutrition:async(key,raw)=>{
   const value=JSON.parse(raw);
-  if(!key.startsWith("bfit-nutrition-v1:")||JSON.stringify(value)!==raw)return null;
+  if(!key.startsWith("bfit-nutrition-v1:")||JSON.stringify(value)!==raw||
+     Object.keys(value).sort().join(",")!=="habits,nutrition,owner,revision,schema"||
+     value.schema!==1||value.owner!==key.slice("bfit-nutrition-v1:".length)||
+     !Number.isSafeInteger(value.revision)||value.revision<0||
+     !value.nutrition||value.nutrition.schema!==2||value.nutrition.owner!==value.owner||
+     !value.nutrition.diary||!Array.isArray(value.nutrition.diary.entries)||
+     !value.habits||typeof value.habits!=="object"||Array.isArray(value.habits))return null;
   return value;
  },
  readDestination:async()=>{destinationReads++;return structuredClone(destination);}
