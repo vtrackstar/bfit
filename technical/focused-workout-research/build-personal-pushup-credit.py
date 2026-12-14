@@ -24,6 +24,10 @@ focus="shared/focused-workout.mjs"
 # Do not assign actuals, bypass validation, or change the saved prescription.
 patch(focus,"return mountFocusedWorkout({form,steps,reviewNodes,overviewNodes,title:'Focused push-up workout',cue:'Chest and hips move together. Keep breathing.',guard:",'''const credited=rows.length>1&&form.closest('main')?.textContent.includes('Your starting check counts as set 1 today.')&&steps[0].input.value!==''&&steps[0].input.validity.valid;
  return mountFocusedWorkout({form,steps,reviewNodes,overviewNodes,title:'Focused push-up workout',cue:'Chest and hips move together. Keep breathing.',startIndex:credited?1:0,guard:''')
+# Native strength controllers capture clicks and permit explicitly marked diagnostic
+# actions. Mark only our generated, type=button, view-only panel actions on
+# those two native forms; retain original submit, validation and safety gates.
+patch(focus,"b.dataset.bfitFocusAction='true';b.textContent=label;", "b.dataset.bfitFocusAction='true';if(parent.closest('[data-bfit-focused]')?.closest('form#logForm,form#workout[data-draft=workout]'))b.dataset.diagnostic='true';b.textContent=label;")
 worker=base+"install-worker.js";idx=base+"app/package-inventory.json";info=base+"install/download-info.json"
 head,body=original[worker].split(b"\n",1);old=json.loads(head[len(b"const COHORT="):-1]);assert old["id"]=="80b15205b8bcae7bd5f3219692ea2372ac8c16aa3d58e5b0414dea2ac1ebe674"
 def record(p):
