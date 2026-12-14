@@ -74,6 +74,7 @@ export function createBfitAccountSyncClient({
   let expiresAt = 0;
   let user = null;
   let busy = false;
+  let refreshPromise = null;
 
   const authHeaders = () => ({
     apikey: PUBLISHABLE_KEY,
@@ -94,23 +95,29 @@ export function createBfitAccountSyncClient({
   async function refreshIfNeeded() {
     if (!accessToken || !validAccessToken(accessToken)) throw Error("Sign in required");
     if (expiresAt > Date.now() + 60000) return;
-    if (!refreshToken) { clearSession(); throw Error("Session expired"); }
-    const response = await fetcher(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
-      method: "POST",
-      headers: { apikey: PUBLISHABLE_KEY, "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-      cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer"
-    });
-    if (!response.ok) { clearSession(); throw Error("Session expired"); }
-    const data = await readJson(response);
-    if (!validAccessToken(data.access_token) || typeof data.refresh_token !== "string" ||
-        !validUser(data.user) || data.token_type?.toLowerCase() !== "bearer") {
-      clearSession(); throw Error("Invalid session response");
-    }
-    accessToken = data.access_token;
-    refreshToken = data.refresh_token;
-    expiresAt = Date.now() + Math.max(60, Number(data.expires_in) || 3600) * 1000;
-    user = data.user;
+    if (refreshPromise) return refreshPromise;
+    refreshPromise = (async () => {
+      if (!refreshToken) { clearSession(); throw Error("Session expired"); }
+      const response = await fetcher(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        headers: { apikey: PUBLISHABLE_KEY, "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+        cache: "no-store", credentials: "omit", redirect: "error",
+        referrerPolicy: "no-referrer", signal: AbortSignal.timeout(12000)
+      });
+      if (!response.ok) { clearSession(); throw Error("Session expired"); }
+      const data = await readJson(response);
+      if (!validAccessToken(data.access_token) || typeof data.refresh_token !== "string" ||
+          !validUser(data.user) || data.token_type?.toLowerCase() !== "bearer") {
+        clearSession(); throw Error("Invalid session response");
+      }
+      accessToken = data.access_token;
+      refreshToken = data.refresh_token;
+      expiresAt = Date.now() + Math.max(60, Number(data.expires_in) || 3600) * 1000;
+      user = data.user;
+    })();
+    try { await refreshPromise; }
+    finally { refreshPromise = null; }
   }
 
   return Object.freeze({
@@ -143,7 +150,7 @@ export function createBfitAccountSyncClient({
             email, create_user: createAccount === true,
             code_challenge: challenge, code_challenge_method: "s256"
           }),
-          cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer"
+          cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(12000)
         });
         if (!response.ok) {
           storage.removeItem(PENDING_PREFIX + state);
@@ -185,7 +192,7 @@ export function createBfitAccountSyncClient({
           method: "POST",
           headers: { apikey: PUBLISHABLE_KEY, "content-type": "application/json", accept: "application/json" },
           body: JSON.stringify({ auth_code: code, code_verifier: pending.verifier }),
-          cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer"
+          cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(12000)
         });
         storage.removeItem(PENDING_PREFIX + state);
         if (!response.ok) return { status: "sign-in-failed" };
@@ -210,7 +217,7 @@ export function createBfitAccountSyncClient({
       await refreshIfNeeded();
       const response = await fetcher(api.origin + SYNC_PATH, {
         method: "GET", headers: authHeaders(), cache: "no-store",
-        credentials: "omit", redirect: "error", referrerPolicy: "no-referrer"
+        credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(12000)
       });
       if (response.status === 401) clearSession();
       if (!response.ok) throw Error(response.status === 409 ? "Snapshot conflict" : "Snapshot read failed");
@@ -232,7 +239,7 @@ export function createBfitAccountSyncClient({
         method: "PUT",
         headers: { ...authHeaders(), "content-type": "application/json" },
         body: JSON.stringify({ consent: true, expectedRevision, records }),
-        cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer"
+        cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(12000)
       });
       if (response.status === 401) clearSession();
       if (response.status === 409) return { status: "conflict" };
@@ -252,7 +259,7 @@ export function createBfitAccountSyncClient({
         await refreshIfNeeded();
         const response = await fetcher(SUPABASE_URL + "/auth/v1/logout?scope=local", {
           method: "POST", headers: authHeaders(), cache: "no-store",
-          credentials: "omit", redirect: "error", referrerPolicy: "no-referrer"
+          credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(12000)
         });
         confirmed = response.status === 204 || response.status === 200;
         if (response.body) await response.body.cancel();
