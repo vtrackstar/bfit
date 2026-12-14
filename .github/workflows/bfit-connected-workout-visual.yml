@@ -5,6 +5,7 @@ on:
     paths:
       - technical/coach-mode-research/athlete-workout-fixture.css
       - technical/coach-mode-research/athlete-outbox-browser-qualification.mjs
+      - technical/coach-mode-research/athlete-outbox-client-fixture.mjs
       - technical/coach-mode-research/connected-authority-fixture.mjs
       - technical/coach-mode-research/published-workflow-store.mjs
       - .github/workflows/bfit-connected-workout-visual.yml
