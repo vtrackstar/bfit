@@ -32,7 +32,7 @@ try{
  const panel=p.getByRole('region',{name:'Focused workout'}),reps=p.locator('#logForm input[id^=rep]');
  const n=await reps.count();assert(n>=2);
  assert.equal(await reps.filter({visible:true}).count(),1);
- assert(await p.locator('#logPain').isVisible());assert(await p.getByRole('button',{name:'Start 2-minute rest',exact:true}).isVisible());
+ assert(await p.locator('input[name=logPainChoice][value=no]').isVisible());assert.equal(await p.locator('input[name=effortChoice]:visible').count(),0);assert.equal(await p.getByRole('button',{name:'Save session',exact:true}).isVisible(),false);assert(await p.getByRole('button',{name:'Start 2-minute rest',exact:true}).isVisible());
  const original=(await read()).history;
  for(let i=0;i<n;i++){
   const input=p.locator('#rep'+i);assert(await input.isVisible());
@@ -46,12 +46,25 @@ try{
  assert.deepEqual((await read()).history,original);assert(await p.locator('#recovery').isVisible());
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  console.log('PASS native setup → focused sets → review → full native form; no implicit history or completion; pain and native rest stay accessible');
- await p.locator('#recovery').selectOption('ready');await p.locator('#effort').selectOption('manageable');
- if(await p.locator('select#negative').count())await p.locator('select#negative').selectOption('skipped');
- await p.locator('#logPain').selectOption('no');await p.getByRole('button',{name:'Save session',exact:true}).click();
+ await p.locator('#recovery').selectOption('ready');await p.locator('input[name=effortChoice][value=manageable]').check();
+ if(await p.locator('input[name=negativeChoice][value=skipped]').count())await p.locator('input[name=negativeChoice][value=skipped]').check();
+ await p.locator('input[name=logPainChoice][value=no]').check();await p.getByRole('button',{name:'Save session',exact:true}).click();
  await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).history.length>0,key);
  assert.equal((await read()).history.length,original.length+1);
  assert.deepEqual((await read()).history.at(-1).reps,Array(n).fill(2));
  console.log('PASS explicit native save records exactly one original workout with entered results');
  await ctx.close();
+ const pullCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ await pullCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+ const pull=await pullCtx.newPage();await pull.goto(origin+'/milestones/first-pull-up/index.html');
+ await pull.getByRole('link',{name:'Find my starting point',exact:true}).click();
+ const radio=(form,name,value)=>pull.locator(form+' input[name="'+name+'"][value="'+value+'"]').check();
+ await radio('#setup','method','machine');await pull.locator('#setting').fill('70 lb assistance');await radio('#setup','mode','solo');await radio('#setup','days','2');await radio('#setup','pain','no');await pull.getByRole('button',{name:'Continue to movement check',exact:true}).click();
+ await pull.locator('#checkReps').fill('3');await radio('#check','effort','steady');await radio('#check','pain','no');await pull.getByRole('button',{name:'Save my starting check',exact:true}).click();await pull.locator('form#workout').waitFor();
+ const pullKey='bfit-first-pullup-v1',pullRead=()=>pull.evaluate(k=>JSON.parse(localStorage.getItem(k)),pullKey),prior=await pullRead();
+ await pull.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});
+ assert(await pull.evaluate(async()=>!!(await import('/technical/focused-workout-research/focused-workout.mjs')).attachPullupWorkout()));
+ assert.deepEqual(await pullRead(),prior);await pull.getByRole('button',{name:'Start focused workout'}).click();assert.match(await pull.getByRole('region',{name:'Focused workout'}).innerText(),/Set 2 of 2/);assert.equal(await pull.locator('#r1').isVisible(),false);assert(await pull.locator('#r2').isVisible());assert(await pull.locator('#workout input[name=pain][value=no]').isVisible());assert(await pull.getByRole('button',{name:'Start 2-minute rest',exact:true}).isVisible());
+ await pull.locator('#r2').fill('3');await pull.getByRole('button',{name:'Review session'}).click();assert.equal(await pull.locator('#r1').inputValue(),'3');assert.deepEqual((await pullRead()).history,prior.history);
+ if(await pull.locator('#workout input[name=lowerings][value="0"]').count())await radio('#workout','lowerings','0');await radio('#workout','effort','steady');await radio('#workout','recovery','ready');await radio('#workout','pain','no');await radio('#workout','changed','no');await pull.getByRole('button',{name:'Save session',exact:true}).click();await pull.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).history.length>0,pullKey);assert.equal((await pullRead()).history.length,prior.history.length+1);console.log('PASS native pull-up starting credit retained; focused remaining set and native save');await pullCtx.close();
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

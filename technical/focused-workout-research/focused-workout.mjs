@@ -2,8 +2,9 @@
 const marked='bfit-focus-hidden';
 function button(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);parent.append(b);return b;}
 function elem(parent,tag,label){const e=document.createElement(tag);e.textContent=label;parent.append(e);return e;}
-export function mountFocusedWorkout({form,steps,reviewNodes=[],title='Workout',cue='',guard=()=>true}){
+export function mountFocusedWorkout({form,steps,reviewNodes=[],title='Workout',cue='',guard=()=>true,startIndex=0}){
  if(!(form instanceof HTMLFormElement)||!form.isConnected||!Array.isArray(steps)||!steps.length||steps.length>100||form.querySelector('[data-bfit-focused]'))return null;
+ if(!Number.isInteger(startIndex)||startIndex<0||startIndex>=steps.length)return null;
  const nodes=steps.map(s=>s.container);
  if(new Set(nodes).size!==nodes.length||steps.some(s=>!form.contains(s.container)||!s.container.contains(s.input)||typeof s.title!=='string'||typeof s.target!=='string'||!(s.input instanceof HTMLInputElement)||s.input.type!=='number'||s.input.disabled)||reviewNodes.some(n=>!form.contains(n)||nodes.some(x=>n.contains(x)||x.contains(n))))return null;
  // The adapter must explicitly name only ordinary review controls. Never hide safety controls.
@@ -18,22 +19,25 @@ export function mountFocusedWorkout({form,steps,reviewNodes=[],title='Workout',c
  function clear(){for(const n of touched)n.classList.remove(marked);}
  function paint(focus=false){
   clear();actions.replaceChildren();target.hidden=false;reminder.hidden=false;
-  if(current<0){status.textContent='Ready when you are. Review your workout below.';target.hidden=true;reminder.hidden=true;button(actions,'Start focused workout',()=>{if(guard()){current=0;paint(true);}}).className='primary';return;}
+  if(current<0){status.textContent='Ready when you are. Review your workout below.';target.hidden=true;reminder.hidden=true;button(actions,'Start focused workout',()=>{if(guard()){current=startIndex;paint(true);}}).className='primary';return;}
   if(current===steps.length){status.textContent='Review your entries, answer the remaining questions and use the original Save session button.';target.hidden=true;reminder.hidden=true;button(actions,'Back to last set',()=>{current--;paint(true);});button(actions,'Show full workout',()=>{current=-1;paint();});return;}
   const step=steps[current];status.textContent='Set '+(current+1)+' of '+steps.length+' · '+step.title;target.textContent=step.target;
   for(const [i,n] of nodes.entries())hide(n,i!==current);
   for(const n of reviewNodes)hide(n,true);
-  if(current>0)button(actions,'Previous set',()=>{current--;paint(true);});
+  if(current>startIndex)button(actions,'Previous set',()=>{current--;paint(true);});
   button(actions,current+1===steps.length?'Review session':'Next set',()=>{
    if(!guard()||!step.input.reportValidity())return;
    // Navigation is not completion and does not dispatch a save or mark a result.
    current++;paint(true);
   }).className='primary';
   button(actions,'Show full workout',()=>{current=-1;paint();});
-  if(focus)step.input.focus({preventScroll:true});
+  if(focus)step.input.focus();
  }
  paint();
- return {dispose(){clear();panel.remove();},state:()=>current};
+ const preventPrematureSubmit=e=>{if(current>=0&&current<steps.length){e.preventDefault();e.stopImmediatePropagation();}};
+ const preventEnter=e=>{if(e.key==='Enter'&&e.target instanceof HTMLInputElement&&e.target.type==='number'&&current>=0&&current<steps.length)e.preventDefault();};
+ form.addEventListener('submit',preventPrematureSubmit,true);form.addEventListener('keydown',preventEnter,true);
+ return {dispose(){clear();form.removeEventListener('submit',preventPrematureSubmit,true);form.removeEventListener('keydown',preventEnter,true);panel.remove();},state:()=>current};
 }
 // Narrow source-specific adapter. Declines milestones with separate floor-work fields.
 export function attachPushupWorkout(doc=document){
@@ -45,8 +49,25 @@ export function attachPushupWorkout(doc=document){
  const reviewNodes=[];
  for(const id of ['recovery','effort','sessionNote']){
   const input=form.querySelector('#'+id),label=form.querySelector('label[for="'+id+'"]');
-  if(input&&label){reviewNodes.push(input,label);}
+  if(input&&label){reviewNodes.push(input,label);const group=input.nextElementSibling;if(group?.matches('fieldset.tap-options')&&group.querySelector('input[name="'+id+'Choice"]'))reviewNodes.push(group);}
  }
+ const save=[...form.querySelectorAll('button')].find(b=>b.textContent.trim()==='Save session');if(save)reviewNodes.push(save);
  // Existing lowering, substitution, pain and timer UI stay visible in this initial slice.
  return mountFocusedWorkout({form,steps,reviewNodes,title:'Focused push-up workout',cue:'Chest and hips move together. Keep breathing.',guard:()=>form.isConnected&&!['yes','unsure'].includes(form.querySelector('#logPain')?.value)});
+}
+
+export function attachPullupWorkout(doc=document){
+ const form=doc.querySelector('form#workout[data-draft="workout"]');
+ if(!form||form.querySelector('[data-bfit-focused]'))return null;
+ const r1=form.querySelector('#r1'),r2=form.querySelector('#r2'),card=form.closest('section.card'),metric=card?.querySelector('.metric')?.textContent.trim();
+ if(!r1||!r2||!metric)return null;
+ const pair=/^(\d+)\s*\/\s*(\d+) reps$/.exec(metric),remaining=/^Set 2 only: (\d+) reps$/.exec(metric);
+ const credited=!!card&&[...card.querySelectorAll('p.status')].some(p=>p.textContent.includes('Your starting-check reps count as set one today.'));
+ if(!pair&&!remaining||remaining&&!r1.readOnly||credited&&(!pair||r1.value===''))return null;
+ // Explicit native wording is the only basis for skipping credited assessment work.
+ const steps=[{container:r1.parentElement,input:r1,title:'Pull-up',target:(pair?.[1]??'0')+' reps'},{container:r2.parentElement,input:r2,title:'Pull-up',target:(pair?.[2]??remaining?.[1])+' reps'}];
+ const reviewNodes=[...form.querySelectorAll('fieldset')].filter(n=>n.querySelector('input[name=effort],input[name=recovery],input[name=changed],input[name=bridge]'));
+ for(const id of ['note','changeNote']){const input=form.querySelector('#'+id),label=form.querySelector('label[for="'+id+'"]');if(input&&label)reviewNodes.push(input,label);}
+ const save=[...form.querySelectorAll('button')].find(b=>b.textContent.trim()==='Save session');if(save)reviewNodes.push(save);
+ return mountFocusedWorkout({form,steps,reviewNodes,title:'Focused pull-up workout',cue:'Keep each repetition controlled. Rest longer if needed.',startIndex:credited||remaining?1:0,guard:()=>form.isConnected&&!form.querySelector('input[name=pain][value=yes]:checked,input[name=pain][value=unsure]:checked')});
 }
