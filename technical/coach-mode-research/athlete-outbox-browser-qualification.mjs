@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {chromium} from 'playwright';
+import AxeBuilder from '@axe-core/playwright';
 import {openIndividualDemo} from './individual-demo-fixture.mjs';
 import {openHistoryDemo} from './history-demo-fixture.mjs';
 import {typedPlanTable} from './typed-plan-interchange.mjs';
@@ -48,14 +49,16 @@ try{
  sportDb.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(sportWorkspace,sport.athlete);
  sportDb.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(sportWorkspace,sport.session);
  const sportRequest={workspace:sportWorkspace,mode:'athlete',subject:sport.athlete,occurrence:sport.session,action:'record-self'};
- const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><main><h1>Workout recording</h1><p id="status" role="status">Loading…</p><p id="active-info" hidden></p><section id="day-nav" hidden aria-label="Workout navigation"><h2 id="session-title"></h2><button id="next-exercise" hidden>Next exercise</button><p id="switch-note" role="status"></p><details><summary>Today’s workouts</summary><div id="day-list"></div></details></section><button id="start-step" hidden>Start step</button><button id="skip-rest" hidden>Skip recovery</button><div id="measurement-fields"><section id="timer-panel" hidden aria-label="Measurement timer"><p id="timer-display" role="timer">00:00</p><p id="timer-target"></p><p id="timer-note"></p><button id="timer-start">Start timer</button><button id="timer-stop" disabled>Stop timer</button><button id="timer-use" disabled>Use measured time</button><button id="timer-reset" disabled>Reset timer</button></section><p id="side-info" hidden></p><label id="amount-label" for="reps">Repetitions</label><input id="reps" type="number" min="0"><div id="load-fields" hidden><label id="load-label" for="actual-load">Actual load</label><input id="actual-load" type="number" min="0" step="0.001"></div><div id="sprint-fields" hidden><label for="elapsed">Elapsed time (seconds, optional)</label><input id="elapsed" type="number" min="0" step="0.001"><div id="fly-fields" hidden><label for="run-in">Measured run-in (meters, optional)</label><input id="run-in" type="number" min="0" step="0.001"><label for="run-out">Measured run-out (meters, optional)</label><input id="run-out" type="number" min="0" step="0.001"></div></div><button id="save" disabled>Save result</button></div><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
+ const html='<!doctype html><html lang="en" data-bfit-resource="coaching" data-bfit-surface="light"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><link rel="stylesheet" href="/bfit-design.css"><link rel="stylesheet" href="/athlete-workout-fixture.css"><main><header><p class="eyebrow">BFit · Athlete</p><h1>Workout recording</h1></header><p id="status" role="status">Loading…</p><p id="active-info" hidden></p><section id="day-nav" hidden aria-label="Workout navigation"><h2 id="session-title"></h2><button id="next-exercise" hidden>Next exercise</button><p id="switch-note" role="status"></p><details><summary>Today’s workouts</summary><div id="day-list"></div></details></section><button id="start-step" hidden>Start step</button><button id="skip-rest" hidden>Skip recovery</button><div id="measurement-fields"><p id="prescribed-target" hidden></p><section id="timer-panel" hidden aria-label="Measurement timer"><p id="timer-display" role="timer">00:00</p><p id="timer-target"></p><p id="timer-note"></p><button id="timer-start">Start timer</button><button id="timer-stop" disabled>Stop timer</button><button id="timer-use" disabled>Use measured time</button><button id="timer-reset" disabled>Reset timer</button></section><p id="side-info" hidden></p><label id="amount-label" for="reps">Repetitions</label><input id="reps" type="number" min="0"><div id="load-fields" hidden><label id="load-label" for="actual-load">Actual load</label><input id="actual-load" type="number" min="0" step="0.001"></div><div id="sprint-fields" hidden><label for="elapsed">Elapsed time (seconds, optional)</label><input id="elapsed" type="number" min="0" step="0.001"><div id="fly-fields" hidden><label for="run-in">Measured run-in (meters, optional)</label><input id="run-in" type="number" min="0" step="0.001"><label for="run-out">Measured run-out (meters, optional)</label><input id="run-out" type="number" min="0" step="0.001"></div></div><button id="save" class="primary" disabled>Save result</button></div><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
  const scripts=new Map(['athlete-outbox-fixture.mjs','athlete-outbox-client-fixture.mjs'].map(f=>['/'+f,readFileSync(new URL('./'+f,import.meta.url))]));
- const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
+ const styles=new Map([['/bfit-design.css',readFileSync(new URL('../../assets/bfit-design.css',import.meta.url))],['/athlete-workout-fixture.css',readFileSync(new URL('./athlete-workout-fixture.css',import.meta.url))]]);
+ const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
  server=createServer(async(req,res)=>{
   try{
    const origin='http://127.0.0.1:'+server.address().port;
    if(req.headers.host!==origin.slice(7))return send(res,403,{error:'held'});
    if(req.method==='GET'&&scripts.has(req.url))return send(res,200,scripts.get(req.url),'text/javascript');
+   if(req.method==='GET'&&styles.has(req.url))return send(res,200,styles.get(req.url),'text/css');
    const match=/^\/([abc])(?:\/(loaded|hold|distance|pm|speed|lift))?(\/active)?(?:\/(state|receipt|record|conflict))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
    const handle=handles[match[1]],isSport=Object.hasOwn(sportBlocks,match[2]??''),targetBlock=isSport?sportBlocks[match[2]].block:match[2]?typedBlocks[match[2]].block:block,active=!!match[3],route=match[4],targetStore=isSport?sport.canonical:store,targetRequest=isSport?sportRequest:request;
    if(req.method==='GET'&&!route)return send(res,200,html,'text/html');
@@ -233,4 +236,29 @@ try{
  assert.match(await pa.locator('#timer-note').innerText(),/Previous clock not available/);
  assert.equal(await pa.getByLabel('Actual recovery (seconds)').inputValue(),'');assert.equal(await pa.getByRole('button',{name:'Use measured time'}).isDisabled(),true);assert.equal(JSON.stringify(typedSnapshot('pm')),interrupted);
  console.log('PASS local monotonic measurement aid, explicit stop/use/save, no timer-generated record, interrupted clock cannot invent actual; BFIT_ATHLETE_TIMER_BROWSER_PASS');
+ // Existing independent profile, no mocked clock. Audit actual rendered
+ // controls in both shared BFit palettes and three viewport widths.
+ const visualBefore=JSON.stringify(typedSnapshot('distance'));
+ await pb.goto(url+'/b/distance/active');await status(pb,'Ready.');
+ assert.equal(await pb.locator('#prescribed-target').innerText(),'Target: 10–15 m');
+ assert.equal(await pb.getByLabel('Distance (meters)').inputValue(),'');
+ for(const theme of ['light','dark']){
+  await pb.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});
+  await pb.waitForFunction(t=>document.documentElement.dataset.bfitSurface===t,theme);
+  for(const width of [320,375,800]){
+   await pb.setViewportSize({width,height:800});
+   const layout=await pb.evaluate(()=>{
+    const root=document.documentElement,controls=[...document.querySelectorAll('button,input,summary')].filter(e=>e.getClientRects().length&&!e.disabled);
+    return {overflow:root.scrollWidth>root.clientWidth,short:controls.filter(e=>e.getBoundingClientRect().height<44).map(e=>e.id||e.textContent),background:getComputedStyle(document.body).backgroundColor};
+   });
+   assert.equal(layout.overflow,false,JSON.stringify({theme,width,layout}));assert.deepEqual(layout.short,[],JSON.stringify({theme,width,layout}));
+   assert.equal(layout.background,theme==='dark'?'rgb(16, 24, 32)':'rgb(245, 247, 246)');
+  }
+  await pb.setViewportSize({width:375,height:800});
+  const report=await new AxeBuilder({page:pb}).withRules(['button-name','label','color-contrast','aria-valid-attr-value']).analyze();
+  assert.deepEqual(report.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],theme);
+  await pb.getByLabel('Distance (meters)').focus();assert.equal(await pb.getByLabel('Distance (meters)').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
+ }
+ assert.equal(JSON.stringify(typedSnapshot('distance')),visualBefore);
+ console.log('PASS shared BFit design tokens, light/dark, 320/375/800 widths, 44px controls, scoped axe and keyboard focus; BFIT_ATHLETE_VISUAL_BROWSER_PASS');
 }finally{await close(c);await close(b);await close(a);if(server)await new Promise(r=>server.close(r));sportDb?.close();sport?.close();db?.close();demo?.close();rmSync(dir,{recursive:true,force:true});}

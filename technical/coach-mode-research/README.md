@@ -644,3 +644,6 @@ Reorder existing browser script to run athlete suite first (no additional jobs);
 
 ### Dec 13 — daily overview browser repair
 49207101068: 19 nonbrowser jobs passed; browser failed at Today’s workouts lookup after passing active sequence. Declare UTF-8, assert exact accessible summary text and visibility, and signal settled save after refresh. New regression pending; no production changes.
+
+### Dec 13 — all 20 passed / shared BFit visual styling
+49207351742 passed all 20 jobs, including day sequence, sprint/side and timer. Reuse existing BFit design tokens for isolated active athlete UI; scoped axe, mobile width, focus, light/dark and 48px control checks pending. No production UI changes.

@@ -1,5 +1,9 @@
 // Minimal loopback qualification surface, NOT the production athlete UI.
 import {openAthleteOutbox} from './athlete-outbox-fixture.mjs';
+// Match the existing BFit design-token surface; no network theme dependency.
+const systemTheme=matchMedia('(prefers-color-scheme: dark)');
+const applyTheme=()=>{document.documentElement.dataset.bfitSurface=systemTheme.matches?'dark':'light';};
+applyTheme();systemTheme.addEventListener('change',applyTheme);
 const $=id=>document.getElementById(id),prefix=location.pathname,active=prefix.endsWith('/active');
 let state=null,outbox=null,pending=null,busy=false,held=false,conflict=false,review=null;
 const status=t=>{$('status').textContent=t;};
@@ -69,7 +73,7 @@ function renderDay(){
  for(const session of day.sessions){
   const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=label(session.id)+' · '+session.blocks.filter(b=>b.status==='complete').length+'/'+session.blocks.length+' exercises complete';section.append(heading);
   for(const b of session.blocks){
-   const button=document.createElement('button');button.type='button';button.textContent=(b.block===day.selected?'Current: ':'Open ')+b.exercise+' · '+({'ready':'Ready','in-progress':'In progress','complete':'Complete','not-opened':'Not opened'}[b.status]??'Unavailable');
+   const button=document.createElement('button');button.type='button';if(b.block===day.selected)button.setAttribute('aria-current','true');button.textContent=(b.block===day.selected?'Current: ':'Open ')+b.exercise+' · '+({'ready':'Ready','in-progress':'In progress','complete':'Complete','not-opened':'Not opened'}[b.status]??'Unavailable');
    button.disabled=blocked||b.block===day.selected||b.status==='not-opened'||!day.routes?.[b.block];button.onclick=()=>go(b);section.append(button);
   }
   root.append(section);
@@ -84,6 +88,11 @@ function render(){
  $('active-info').hidden=!active;
  $('active-info').textContent=!active?'':!state?'Workout state unavailable.':state.cursor.state==='finished'?'Exercise complete.':!step?'Workout state unavailable.':(rest?'Recovery':'Set '+(state.steps.slice(0,state.cursor.index+1).filter(s=>s.kind==='work').length)+' of '+state.steps.filter(s=>s.kind==='work').length)+(state.cursor.state==='started'?' · In progress':'')+(rest&&step.seconds!==null&&step.seconds!==undefined?' · Target '+step.seconds+' seconds':'');
  $('measurement-fields').hidden=active&&!supported;
+ const range=step?.dose?.range,loadRange=step?.load?.range;
+ const fmt=r=>Array.isArray(r)&&r.length===2?r[0]===r[1]?String(r[0]):r[0]+'–'+r[1]:'';
+ const target=rest?'':sprint?'Target: '+step.dose.segmentMetres+' m '+(fly?'timed zone':'segment'):(fmt(range)?'Target: '+fmt(range)+' '+({reps:'reps',hold:'seconds',distance:'m'}[kind]??'')+(fmt(loadRange)?' · '+fmt(loadRange)+' '+step.load.unit:''):'');
+ $('prescribed-target').hidden=!active||!supported||!target;
+ $('prescribed-target').textContent=target;
  $('side-info').hidden=!supported||!namedSide(step);
  $('side-info').textContent=namedSide(step)?(step.side==='left'?'Left':'Right')+' side · '+step.dose.sideBasis:'';
  $('sprint-fields').hidden=!sprint||!supported;
