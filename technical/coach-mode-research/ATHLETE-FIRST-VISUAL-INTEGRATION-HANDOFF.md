@@ -102,7 +102,7 @@ Combined Coach/Team + gateway qualification result: [workflow 49411237418 / job 
 
 ## Unified integration continuation — December 14, 2026
 
-Owner designated PR #154 as the single continuation/review point for all active work. The latest account/Coach/Team integration head now also includes the explicit session-boundary decision in `technical/app-integration/ACCOUNT-SESSION-BOUNDARY-DECISION-2026-12-14.md`.
+Owner designated PR #154 as the single continuation/review point for all active work. The latest account/Coach/Team integration head now also includes the explicit session-boundary decision in `docs/ACCOUNT-SESSION-BOUNDARY-DECISION-2026-12-14.md`.
 
 ### Newly verified account incompatibility and live state
 
