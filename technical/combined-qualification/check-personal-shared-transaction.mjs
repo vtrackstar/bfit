@@ -759,11 +759,53 @@ try{
    }
    const envelope=n=>JSON.stringify({schema:1,commands:commands.slice(0,n)});
    const validate=n=>{const raw=envelope(n),start=performance.now();let accepted=false;try{accepted=m.validatePersonalFixtureRow(m.ROW,raw)===true;}catch{}return {commands:n,bytes:new TextEncoder().encode(raw).length,accepted,ms:Number((performance.now()-start).toFixed(2))};};
-   return {boundary:[validate(15),validate(60),validate(120),validate(121)],yearThreeWeekly: new TextEncoder().encode(envelope(156*15)).length,yearDaily:new TextEncoder().encode(envelope(365*15)).length,commandsPerSession:15};
+   // Isolated in-memory adapter exercises the actual transaction admission
+   // policy without persisting stress data or modifying the real IndexedDB.
+   function adapter(n){
+    let revision=0,rows=new Map([[m.ROW,envelope(n)]]);
+    const inspect=async()=>({status:"ready",snapshot:{revision,quarantined:false,rows:[...rows]}});
+    const mutate=async({expectedRevision,decide})=>{
+     if(expectedRevision!==revision)return {ok:false,error:"stale"};
+     const next=new Map(rows),storage={get length(){return next.size;},key:i=>[...next.keys()][i]??null,getItem:k=>next.get(k)??null,setItem:(k,v)=>next.set(k,v),removeItem:k=>next.delete(k)};
+     const result=decide(storage);
+     if(!result.ok)return result;
+     m.validatePersonalFixtureRow(m.ROW,next.get(m.ROW));
+     rows=next;revision++;
+     return {...result,revision,quarantined:false};
+    };
+    const tx=m.createPersonalTransaction({inspect,mutate});
+    return {tx,inspect,submit:async c=>{const q=await tx.read();return tx.submit({command:c,expectedRevision:q.revision});}};
+   }
+   // Seven closed 12-set sessions (105 commands). Eighth assigned at 106,
+   // start at 107 reserves 12 logs and one terminal command, exactly 120.
+   const edge=adapter(106),started=await edge.submit(commands[106]),q=await edge.tx.read();
+   const deniedAssign={...commands[120],expectedVersion:107};
+   const beforeDenied=await edge.inspect(),denied=await edge.submit(deniedAssign),afterDenied=await edge.inspect();
+   const logged=[];
+   for(let i=107;i<120;i++)logged.push((await edge.submit(commands[i])).status);
+   const full=await edge.tx.read();
+   // Existing legacy near-limit started session can be read, but may only
+   // explicitly close with already recorded participation if overcommitted.
+   const legacy=adapter(118),legacyState=await legacy.tx.read();
+   // No reserve remains for optional correction/new assignment at 120.
+   const fullDenied=await edge.submit({...commands[120],expectedVersion:120});
+   const admission=adapter(107);
+   const second={...commands[120],expectedVersion:107};
+   const admissionBefore=await admission.inspect(),blocked=await admission.submit(second),admissionAfter=await admission.inspect();
+   return {boundary:[validate(15),validate(60),validate(120),validate(121)],yearThreeWeekly:new TextEncoder().encode(envelope(156*15)).length,yearDaily:new TextEncoder().encode(envelope(365*15)).length,commandsPerSession:15,
+    reserve:{started:started.status,capacity:q.capacity,denied:denied.status,unchanged:JSON.stringify(beforeDenied)===JSON.stringify(afterDenied),logged,full:full.capacity,fullDenied:fullDenied.status,legacy:legacyState.capacity,blocked:blocked.status,blockedUnchanged:JSON.stringify(admissionBefore)===JSON.stringify(admissionAfter)}};
+  
   });
   assert(capacity.boundary.slice(0,3).every(r=>r.accepted));
   assert.equal(capacity.boundary[3].accepted,false);
   assert(capacity.yearThreeWeekly>180000);assert(capacity.yearDaily>capacity.yearThreeWeekly);
+  const reserved=capacity.reserve;
+  assert.equal(reserved.started,"saved");assert.equal(reserved.capacity.remaining,13);assert.equal(reserved.capacity.reserved,13);
+  assert.equal(reserved.denied,"held");assert(reserved.unchanged);
+  assert.equal(reserved.logged.length,13);assert(reserved.logged.every(x=>x==="saved"));
+  assert.equal(reserved.full.remaining,0);assert.equal(reserved.full.reserved,0);
+  assert.equal(reserved.fullDenied,"held");assert.equal(reserved.blocked,"held");assert(reserved.blockedUnchanged);
+  console.log("BFIT_PERSONAL_ACTIVE_RESERVE_PASS exact remaining-slot and terminal reserve, unrelated assignment denial, full completion at cap and unchanged denied transaction");
   assert.deepEqual((await read()).snapshot,removedSleep);
   console.log("BFIT_PERSONAL_CAPACITY_CHARACTERIZATION "+JSON.stringify(capacity));
   console.log("BFIT_PERSONAL_CAPACITY_BOUNDARY_PASS exact 120-command limit, 121 denied, fictional one-year sizes, no persisted load-test records; not production-scale qualification");

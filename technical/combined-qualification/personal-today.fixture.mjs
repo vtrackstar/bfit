@@ -98,7 +98,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   busy=false;
   if(stopPending)return;
   if(!["saved","replayed"].includes(result.status)){
-   status.textContent="Save not confirmed. Check the exact action before continuing.";
+   status.textContent=result.reason==="workout capacity reserved"?"Not enough available workout space. Existing records are preserved; review saved sessions before continuing.":"Save not confirmed. Check the exact action before continuing.";
    body.replaceChildren();
    const controls=add(body,"div");controls.className="bfit-focused-actions";
    button(controls,"Check same save",()=>{if(!writable()||busy)return;busy=true;lock();void settle(onSaved);},true);
@@ -501,7 +501,11 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
    }else if(targetText(d))add(overview,"p","Target per set: "+targetText(d));
   }
   if(s.lifecycle==="scheduled"){
-   button(controls,"Start custom session",()=>void submit("start",{sessionId:s.id}),true);
+   const n=s.lines.reduce((sum,l)=>sum+l.bouts,0),c=state.capacity;
+   const canStart=c.fits&&c.remaining>=c.reserved+n+2&&c.remainingChars>=c.reservedChars+(n+2)*c.perCommandChars;
+   const startButton=button(controls,"Start custom session",()=>void submit("start",{sessionId:s.id}),true);
+   startButton.disabled=!canStart;
+   if(!canStart)add(body,"p","Not enough reserved recording space to start this workout. Existing records are preserved.").setAttribute("role","status");
    const changes=add(body,"details");add(changes,"summary","Change scheduled session");
    add(changes,"p","Moving or cancelling this session keeps its original prescription and program slot. Other sessions are not changed.");
    const move=field(changes,"New session date","input",{type:"date",min:today(),required:""});move.value=s.date<today()?today():s.date;
@@ -516,6 +520,12 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   }
   if(s.lifecycle==="cancelled"){add(body,"p","Session cancelled. No training credit recorded.");return;}
   if(s.lifecycle==="closed"){add(body,"p","Session "+s.completion);return;}
+  if(!state.capacity.fits){
+   add(body,"p","This earlier session exceeds the available recording reserve. Do not continue recording. Review saved work; you may explicitly finish only with the participation already recorded.").setAttribute("role","alert");
+   const participated=observations.some(a=>["completed","partial","invalid"].includes(a.status));
+   button(controls,participated?"Finish partial session":"Finish without recorded training",()=>void submit("close",{sessionId:s.id,completion:participated?"partial":"missed"}));
+   return;
+  }
   let next,line,index,replacement=null,linked=null;
   // Each planned slot stays identifiable. If replaced, resolve the original
   // explicitly as skipped, then record the distinct replacement before advancing.
@@ -591,6 +601,8 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   const controls=add(body,"div");controls.className="bfit-focused-actions";button(controls,"Create custom workout",()=>{body.replaceChildren();builder();},true);
   button(controls,"Quick activity",()=>{body.replaceChildren();quickActivity();});
   button(controls,"Log sleep (optional)",()=>{body.replaceChildren();sleepEditor();});
+  if(!state.capacity.fits||state.capacity.remaining-state.capacity.reserved<=15||state.capacity.remainingChars-state.capacity.reservedChars<=15*state.capacity.perCommandChars)
+   add(body,"p","Recording space is limited in this private test. Active sessions have reserved space; review saved records before adding more training.").setAttribute("role","status");
   add(body,"h3","Your custom sessions");
   for(const s of all.sort((a,b)=>a.date.localeCompare(b.date)||a.order-b.order)){
    const row=add(body,"section");add(row,"p",s.definition.name+" · "+s.date+" · Session "+s.order+" · "+s.lifecycle);

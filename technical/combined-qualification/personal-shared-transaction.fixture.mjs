@@ -206,6 +206,33 @@ export function sleepPerformance({sleep,sessions,attempts,start,end}){
   return {...g,pairs,correlation};
  });
 }
+// Conservative per-command serialized-character allowance for the bounded
+// fixture ID and metric contract. Reserve every outstanding slot and one
+// terminal command per active session; optional extra actions need headroom.
+// This does not reserve actual disk quota or native/shared snapshot bytes.
+const reserveChars=2048;
+function capacityOf(state,chars){
+ const active=state.sessions.filter(s=>s.lifecycle==="started");
+ const seen=new Set(state.attempts.map(a=>JSON.stringify([a.session,a.line,a.bout])));
+ let outstanding=0;
+ for(const s of active){
+  const lines=[...s.lines,...state.extraLines.filter(e=>e.sessionId===s.id).map(e=>e.line)];
+  for(const l of lines)for(let b=1;b<=l.bouts;b++)if(!seen.has(JSON.stringify([s.id,l.id,b])))outstanding++;
+ }
+ const reserved=outstanding+active.length;
+ return {remaining:cap-state.version,remainingChars:byteCap-chars,reserved,reservedChars:reserved*reserveChars,active:active.length,perCommandChars:reserveChars,
+  fits:state.version+reserved<=cap&&chars+reserved*reserveChars<=byteCap};
+}
+function preservesReserve(before,after,group){
+ if(after.fits)return true;
+ // Old already-overcommitted records remain readable. Do not admit more
+ // work. Permit only a terminal action that reduces both deficits or leaves
+ // one unchanged; no invented result and no automatic history deletion.
+ if(before.fits||group.length!==1||group[0].type!=="close")return false;
+ const deficit=x=>[Math.max(0,x.reserved-x.remaining),Math.max(0,x.reservedChars-x.remainingChars)];
+ const a=deficit(before),b=deficit(after);
+ return b.every((n,i)=>n<=a[i])&&after.active<before.active;
+}
 function replay(raw){
  const envelope=raw===null?{schema:1,commands:[]}:JSON.parse(raw);
  if(!(exact(envelope,["schema","commands"])||exact(envelope,["schema","commands","sleep"])&&validSleep(envelope.sleep))||envelope.schema!==1||!Array.isArray(envelope.commands)||envelope.commands.length>cap||raw!==null&&raw.length>byteCap)throw Error("Personal fixture needs review");
@@ -260,11 +287,11 @@ export function createPersonalTransaction({inspect,mutate}){
   if(s?.status!=="ready"||s.snapshot?.quarantined!==false)throw Error("Existing authority unavailable");
   const raw=s.snapshot.rows.find(([k])=>k===ROW)?.[1]??null;
   const {state,envelope}=replay(raw);
-  return {revision:s.snapshot.revision,state,sleep:envelope.sleep??[],report:ledger.report(state,grant),safety:readSafety(s.snapshot.rows)};
+  return {revision:s.snapshot.revision,state,sleep:envelope.sleep??[],capacity:capacityOf(state,raw?.length??JSON.stringify(envelope).length),report:ledger.report(state,grant),safety:readSafety(s.snapshot.rows)};
  }
  return Object.freeze({
   async read(){
-   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,sleep:clone(q.sleep),safety:clone(q.safety),report:clone(q.report),sessions:clone(q.state.sessions),extras:clone(q.state.receipts.filter(r=>r.command.type==="add-extra"&&r.command.definition).map(r=>r.command)),definitions:clone(q.state.receipts.filter(r=>r.command.type==="assign"&&r.command.definition).map(r=>({sessionId:r.command.session.id,definition:r.command.definition,originalDate:r.command.session.date,originalOrder:r.command.session.order,...(r.command.block?{block:r.command.block}:{})}))),trainingAuthorized:false};}
+   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,capacity:clone(q.capacity),sleep:clone(q.sleep),safety:clone(q.safety),report:clone(q.report),sessions:clone(q.state.sessions),extras:clone(q.state.receipts.filter(r=>r.command.type==="add-extra"&&r.command.definition).map(r=>r.command)),definitions:clone(q.state.receipts.filter(r=>r.command.type==="assign"&&r.command.definition).map(r=>({sessionId:r.command.session.id,definition:r.command.definition,originalDate:r.command.session.date,originalOrder:r.command.session.order,...(r.command.block?{block:r.command.block}:{})}))),trainingAuthorized:false};}
    catch{return held("authority unavailable");}
   },
   async saveSleep({date,minutes,expectedRevision}={}){
@@ -275,7 +302,7 @@ export function createPersonalTransaction({inspect,mutate}){
     const previous=current.sleep.find(r=>r.date===date)?.minutes??null;
     if(previous===minutes)return {status:"saved",revision:current.revision,trainingAuthorized:false};
     const result=await mutate({expectedRevision,decide:storage=>{
-     const {envelope}=replay(storage.getItem(ROW));
+     const previousRaw=storage.getItem(ROW),{envelope,state}=replay(previousRaw);
      const rows=(envelope.sleep??[]).filter(r=>r.date!==date);
      if(minutes!==null)rows.push({date,minutes});
      rows.sort((a,b)=>a.date.localeCompare(b.date));
@@ -283,6 +310,8 @@ export function createPersonalTransaction({inspect,mutate}){
      const next={schema:1,commands:envelope.commands,...(rows.length?{sleep:rows}:{})};
      const raw=JSON.stringify(next);
      if(raw.length>byteCap)return {ok:false,error:"Fixture capacity"};
+     const before=capacityOf(state,previousRaw?.length??JSON.stringify(envelope).length),after=capacityOf(state,raw.length);
+     if(!after.fits&&raw.length>(previousRaw?.length??0))return {ok:false,error:"Active workout capacity reserved"};
      storage.setItem(ROW,raw);return {ok:true};
     }});
     if(!result.ok||result.quarantined)return held("sleep save held");
@@ -352,12 +381,14 @@ export function createPersonalTransaction({inspect,mutate}){
      }
      const serialized=JSON.stringify({schema:1,commands:[...envelope.commands,...group],...(envelope.sleep?{sleep:envelope.sleep}:{})});
      if(serialized.length>byteCap)return {ok:false,error:"Fixture capacity"};
+     const before=capacityOf(state,raw?.length??JSON.stringify(envelope).length),after=capacityOf(candidate,serialized.length);
+     if(!preservesReserve(before,after,group))return {ok:false,error:"Active workout capacity reserved"};
      // Same existing transaction and snapshot as native/nutrition. No second
      // writer, new DB, migration, or writes to any existing record.
      storage.setItem(ROW,serialized);
      return {ok:true,ledgerVersion:receiptVersion};
     }});
-    if(!result.ok||result.quarantined)return held("shared transaction held");
+    if(!result.ok||result.quarantined)return held(result.error==="Active workout capacity reserved"||result.error==="Fixture capacity"?"workout capacity reserved":"shared transaction held");
     const confirmed=project(await inspect()),receipts=group.map(c=>confirmed.state.receipts.find(r=>r.id===c.id));
     if(!receipts.every((r,i)=>r&&equal(r.command,group[i]))||receipts.at(-1).version!==result.ledgerVersion||confirmed.revision<result.revision)return held("readback needs review");
     return {status:"saved",revision:confirmed.revision,ledgerVersion:receipts.at(-1).version,trainingAuthorized:false};
