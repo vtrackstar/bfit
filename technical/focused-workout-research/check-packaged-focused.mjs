@@ -15,5 +15,26 @@ script=exact(script,'authenticated>=118','authenticated>=121');
 const before='  await ready();await p.locator("#week").selectOption("4");await ready();await p.locator("#day").selectOption("B");await ready();';
 const addition=before+"\n  const preFocus=await read();\n  await p.getByRole(\"button\",{name:\"Start workout\",exact:true}).waitFor();\n  await p.getByRole(\"button\",{name:\"Start workout\",exact:true}).click();\n  assert.equal(await p.locator(\"#cards article:visible\").count(),1);\n  assert(await p.locator(\"#sessionOutcome\").isVisible());\n  assert.equal(await p.locator(\"#training-setup\").isVisible(),false);\n  assert(await p.locator(\"#gluteSafety\").isVisible());\n  await p.getByRole(\"button\",{name:\"Next exercise\"}).click();\n  assert.deepEqual(await read(),preFocus);\n  await p.getByRole(\"button\",{name:\"Previous exercise\"}).click();\n  assert.deepEqual(await read(),preFocus);\n  const current=p.locator(\"#cards article:visible\");\n  await current.locator(\"input[type=number]\").first().fill(\"10\");await ready();\n  const changed=await read();\n  assert.notDeepEqual(changed,preFocus);\n  assert.deepEqual(changed.rows.find(([k])=>k===row[0]),row);\n  await p.getByRole(\"button\",{name:\"Show workout overview\"}).click();\n  assert(await p.locator(\"#training-setup\").isVisible());\n  assert.deepEqual(await read(),changed);\n  console.log(\"BFIT_FOCUSED_PACKAGED_OFFLINE_PASS native transactional offline weight entry and read-only focus navigation\");\n";
 
-script=exact(script,' let test=readFileSync(source,"utf8");',' let test=readFileSync(source,"utf8");\n test=exact(test,'+JSON.stringify(before)+','+JSON.stringify(addition)+');');
+// Exercise the actual installed app's visible navigation, not a direct guide URL.
+// Keep the original test's fictional food, offline record, archive and account boundaries.
+const direct='  await p.goto(base+"guides/build-your-glutes/index.html");';
+const appJourney=`  await p.goto(base+"app/index.html#today");
+  const train=p.getByRole("link",{name:"Train",exact:true}).or(p.getByRole("button",{name:"Train",exact:true})).filter({visible:true});
+  const destination=p.locator('a[href*="guides/build-your-glutes/"]').filter({visible:true});
+  if(!await destination.count()){
+   await train.first().waitFor();
+   await train.first().click();
+  }
+  // The existing app owns program selection. Prefer an already-visible native
+  // guide link; otherwise expose its existing selection/launch action.
+  if(!await destination.count()){
+   const choice=p.getByRole("button",{name:/glutes/i}).filter({visible:true});
+   if(await choice.count())await choice.first().click();
+  }
+  await destination.first().waitFor();
+  await destination.first().click();
+  await p.waitForURL("**/guides/build-your-glutes/**");
+  console.log("BFIT_APP_TO_NATIVE_WORKOUT_NAVIGATION_PASS; offline installed app link, no direct guide navigation");
+`;
+script=exact(script,' let test=readFileSync(source,"utf8");',' let test=readFileSync(source,"utf8");\n test=exact(test,'+JSON.stringify(direct)+','+JSON.stringify(appJourney)+');\n test=exact(test,'+JSON.stringify(before)+','+JSON.stringify(addition)+');');
 try{writeFileSync(temporary,script,{flag:'wx'});await import(pathToFileURL(temporary).href);}finally{try{unlinkSync(temporary);}catch(e){if(e.code!=='ENOENT')throw e;}}

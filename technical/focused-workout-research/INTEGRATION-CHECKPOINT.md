@@ -25,3 +25,6 @@ All 18 observed states had zero horizontal overflow. 5K ready vs running and Wee
 
 ## Later measured refinement
 Run 49185575569 both jobs passed. Keep Moving 1816→1516 words, 38→29 controls, 14970→12392 CSS px height; all 18 states zero overflow. Next Conditioning disabled setup / Weekend timer viewport and matched-state measurements committed separately, pending CI. No promotion approval implied.
+
+## Final native polish qualification
+49185754047 passed both jobs. Conditioning 953→708 words / 43→34 controls; matched-open Weekend 698→548 words / 51→37 controls. All 20 measured states had zero overflow. Exact local derivative cohort cc5a7a573758ca1605086fb5189384eeb06a003eadc7f5b1716ee1380c83ce8e, 121 files, 2,376,356 bytes. Separate app-to-guide navigation journey added, pending. Current main still freezes broad UX until initial launch; no new route or Coach Mode runtime integration asserted.
