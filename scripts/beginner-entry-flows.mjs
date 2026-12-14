@@ -114,6 +114,7 @@ try{
  });
  await check('Coaching comparison opens without hiding the training example',async p=>{
   await p.goto(host+'/',{waitUntil:'domcontentloaded'});
+  const browse=p.locator('.hub-route-menu');if(await browse.count()&&!(await browse.evaluate(e=>e.open)))await browse.locator('summary').click();
   await p.getByRole('link',{name:'Personalized Services',exact:true}).click();
   assert.equal(new URL(p.url()).pathname,'/services/');
   await p.locator('#individual-coaching').getByRole('link',{name:'Learn how I coach',exact:true}).click();
