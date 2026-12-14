@@ -895,6 +895,51 @@ try{
   assert.deepEqual((await read()).snapshot,removedSleep);
   console.log("BFIT_PERSONAL_REPLAY_PROFILE "+JSON.stringify(replayParity.profiles));
   console.log("BFIT_PERSONAL_REPLAY_PARITY_PASS exact historical state/report parity, malformed/stale/replay parity, detached snapshots, 1200-command reducer-only profile");
+  // Larger fictional workload, without changing private persisted caps or
+  // bypassing the reducer's 10,000-receipt boundary. Each profile includes
+  // realistic distinct dates, AM/PM order, immutable protocols and actuals.
+  const multiYear=await p.evaluate(async()=>{
+   const l=await import("/bfit/app/runtime/workout-ledger.fixture.mjs");
+   const grant={tenant:"fixture-local-integration",subject:"fixture-local-person",actor:"fixture-local-person",scope:"fixture-self-log",active:true,epoch:1};
+   const profiles=[];
+   for(const scenario of [
+    {name:"three-per-week",sessions:156,bouts:12,perDay:1,years:1},
+    {name:"daily",sessions:365,bouts:15,perDay:1,years:1},
+    {name:"three-per-week",sessions:468,bouts:12,perDay:1,years:3},
+    {name:"two-per-day",sessions:730,bouts:20,perDay:2,years:1},
+    {name:"three-per-week",sessions:780,bouts:12,perDay:1,years:5}
+   ]){
+    const commands=[];
+    const add=(type,fields)=>commands.push({id:"fixture-scale-command-"+commands.length,epoch:1,expectedVersion:commands.length,type,...fields});
+    for(let i=0;i<scenario.sessions;i++){
+     const day=scenario.name==="three-per-week"?Math.floor(i/3)*7+[0,2,4][i%3]:Math.floor(i/scenario.perDay);
+     const date=new Date(Date.UTC(2026,0,1+day)).toISOString().slice(0,10);
+     const s={id:"fixture-scale-session-"+i,plan:"fixture-scale-plan",revision:1,date,order:i%scenario.perDay+1,kind:"training",lines:[{id:"fixture-scale-line-"+i,order:1,kind:"strength",basis:"total",protocol:"fixture-scale-protocol",bouts:scenario.bouts}]};
+     add("assign",{session:s});add("start",{sessionId:s.id});
+     for(let bout=1;bout<=scenario.bouts;bout++)add("log",{attempt:{id:"fixture-scale-attempt-"+i+"-"+bout,tenant:grant.tenant,subject:grant.subject,plan:s.plan,revision:1,session:s.id,line:s.lines[0].id,bout,kind:"strength",status:"completed",basis:"total",protocol:s.lines[0].protocol,metrics:[{key:"reps",unit:"repetitions",value:8},{key:"load",unit:"kg",value:40+i%8}],supersedes:null}});
+     add("close",{sessionId:s.id,completion:"completed"});
+    }
+    const engine=l.createIsolatedReplay(grant),t0=performance.now();let accepted=0,rejection=null;
+    for(const command of commands){
+     const result=engine.apply(command);
+     if(result.status!=="fixture-applied"){rejection=result.reason;break;}
+     accepted++;
+    }
+    const replayMs=performance.now()-t0,t1=performance.now(),state=engine.snapshot(),report=engine.report(),projectionMs=performance.now()-t1;
+    const completed=report.sessions.filter(s=>s.completion==="completed").length;
+    const completeExpected=Math.floor(accepted/(scenario.bouts+3));
+    if(state.version!==accepted||state.receipts.length!==accepted||completed!==completeExpected||report.attemptHeads.length!==state.attempts.length||state.attempts.length!==completed*scenario.bouts+Math.max(0,accepted%(scenario.bouts+3)-2))throw Error("large workload integrity");
+    if(JSON.stringify(state.receipts.map(r=>r.command))!==JSON.stringify(commands.slice(0,accepted)))throw Error("large workload receipt mismatch");
+    const fullBytes=new TextEncoder().encode(JSON.stringify({schema:1,commands})).length;
+    profiles.push({...scenario,requested:commands.length,accepted,completed,rejection,replayMs:Number(replayMs.toFixed(2)),projectionMs:Number(projectionMs.toFixed(2)),fullBytes});
+   }
+   return profiles;
+  });
+  assert(multiYear.slice(0,3).every(x=>x.accepted===x.requested&&x.rejection===null));
+  assert(multiYear.slice(3).every(x=>x.accepted===10000&&x.rejection!==null));
+  assert.deepEqual((await read()).snapshot,removedSleep);
+  console.log("BFIT_PERSONAL_MULTIYEAR_PROFILE "+JSON.stringify(multiYear));
+  console.log("BFIT_PERSONAL_MULTIYEAR_BOUNDARY_PASS complete supported histories, exact receipt retention, larger workload rejection at reducer limit, no persistence");
   console.log("BFIT_PERSONAL_CAPACITY_CHARACTERIZATION "+JSON.stringify(capacity));
   console.log("BFIT_PERSONAL_CAPACITY_BOUNDARY_PASS exact 120-command limit, 121 denied, fictional one-year sizes, no persisted load-test records; not production-scale qualification");
   // Existing safety ledger, shared across the native routes and custom sessions.
