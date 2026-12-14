@@ -99,3 +99,23 @@ Account transport compatibility finding — exact PR #152 review, December 14: t
 
 
 Combined Coach/Team + gateway qualification result: [workflow 49411237418 / job 152086789909](https://github.com/vtrackstar/bfit/actions/runs/49411237418/job/152086789909) completed SUCCESS on exact code/workflow commit `ba8b8606450633b5e384aabbe8e3fa490efc7def`. Direct logs show Team store 16/16, live-practice authorization 34/34, injected trusted-account gateway 16/16, Team browser 23/23 and Individual coaching browser 5/5. This is the current combined private development qualification. The gateway's 16 checks explicitly report injected-host contract scope with no real session provider, membership database or canonical store attached. It is not production account admission.
+
+## Unified integration continuation — December 14, 2026
+
+Owner designated PR #154 as the single continuation/review point for all active work. The latest account/Coach/Team integration head now also includes the explicit session-boundary decision in `technical/app-integration/ACCOUNT-SESSION-BOUNDARY-DECISION-2026-12-14.md`.
+
+### Newly verified account incompatibility and live state
+
+- The snapshot transport client uses Supabase PKCE in the browser, holds access/refresh tokens in memory, and sends `Authorization: Bearer` to `/bfit/api/account-sync`.
+- The existing customer-runtime candidate uses same-origin cookie requests and its HTTP adapter accepts only `__Host-bfit-customer`; it explicitly rejects `authorization`. It resolves the cookie via the existing server-owned session vault and derives account identity from verified claims.
+- The active deployed Worker source was read directly: it forwards only `/bfit/api/account-sync` to the Supabase Edge Function; every other `/bfit/api/*` route returns 503. The customer-auth/customer-service candidate is not attached to the deployed Worker.
+- Supabase `bfit-account-sync` is ACTIVE at version 4, with JWT verification enabled. The live snapshot table currently contains zero rows and zero stored record bytes.
+- Therefore neither path is a live customer account system today. Do not attach the bearer client directly to the cookie runtime, create a hybrid cookie-plus-bearer fallback, or infer Coach/Team membership from synced records.
+
+### Required next step
+
+Select one canonical server-side identity/session boundary before wiring the snapshot store and Coach/Team gateway. The architecture decision lists two viable alternatives and the required revocation, account ownership, record adapter, restore, membership and roundtrip gates. Until the decision is implemented and qualified, leave both account paths staged, preserve guest/offline mode, and do not deploy.
+
+### Latest integration CI observation
+
+The latest PR #154 head at handoff was `224fc80823403e18cf8d79561c35a94ff2014013`. The dedicated gateway-contract and account transport mocked qualifications were in progress after the session-boundary documentation update; earlier exact head had passed 16 gateway checks and 20 mocked transport checks. The repository audit remains blocked by the app-guide source fingerprint guard, which reports app source drift; no guide evidence was refreshed or bypassed. The public Worker build remains deliberately blocked by existing deployment configuration; no deployment was attempted.
