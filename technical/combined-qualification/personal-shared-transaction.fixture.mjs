@@ -105,7 +105,7 @@ function compatible(state,c){
 }
 // Calendar arithmetic is date-only UTC, not elapsed local time (DST safe).
 export function dateOffset(start,days){
- if(typeof start!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(start)||!Number.isInteger(days)||days<0||days>27)return null;
+ if(typeof start!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(start)||!Number.isInteger(days)||days<0||days>83)return null;
  const d=new Date(start+"T00:00:00Z");
  if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==start)return null;
  d.setUTCDate(d.getUTCDate()+days);
@@ -113,8 +113,13 @@ export function dateOffset(start,days){
  return /^\d{4}-\d{2}-\d{2}$/.test(result)?result:null;
 }
 function validBlock(b,s){
- return exact(b,["id","name","phase","start","weeks","week","day","slot"])&&typeof b.id==="string"&&/^fixture-[a-f0-9-]{36}$/.test(b.id)&&label(b.name)&&label(b.phase)&&
- Number.isInteger(b.weeks)&&b.weeks>=1&&b.weeks<=4&&Number.isInteger(b.week)&&b.week>=1&&b.week<=b.weeks&&
+ const custom=b?.mode==="custom";
+ const keys=["id","name","phase","start","weeks","week","day","slot"];
+ if(!exact(b,custom?[...keys,"mode","phases","counts"]:keys))return false;
+ if(custom&&(!Array.isArray(b.phases)||!Array.isArray(b.counts)||b.phases.length!==b.weeks||b.counts.length!==b.weeks||
+ !b.phases.every(label)||!b.counts.every(n=>Number.isInteger(n)&&n>=0&&n<=8)||b.counts.reduce((a,n)=>a+n,0)<1||b.counts.reduce((a,n)=>a+n,0)>32||b.phase!==b.phases[b.week-1]))return false;
+ return typeof b.id==="string"&&/^fixture-[a-f0-9-]{36}$/.test(b.id)&&label(b.name)&&label(b.phase)&&
+ Number.isInteger(b.weeks)&&b.weeks>=1&&b.weeks<=(custom?12:4)&&Number.isInteger(b.week)&&b.week>=1&&b.week<=b.weeks&&
  Number.isInteger(b.day)&&b.day>=1&&b.day<=7&&Number.isInteger(b.slot)&&b.slot>=1&&b.slot<=8&&
  dateOffset(b.start,(b.week-1)*7+b.day-1)===s.date;
 }
@@ -126,7 +131,19 @@ function validCommand(c){
 function validBatch(commands){
  if(!Array.isArray(commands)||commands.length<1||commands.length>32||!commands.every(c=>validCommand(c)&&c.type==="assign"&&c.block))return false;
  const first=commands[0],b=first.block;
- if(new Set(commands.map(c=>c.id)).size!==commands.length||!commands.every((c,i)=>c.expectedVersion===first.expectedVersion+i&&["id","name","phase","start","weeks"].every(k=>c.block[k]===b[k])))return false;
+ if(new Set(commands.map(c=>c.id)).size!==commands.length||!commands.every((c,i)=>c.expectedVersion===first.expectedVersion+i&&["id","name","start","weeks","mode"].every(k=>c.block[k]===b[k])))return false;
+ if(b.mode==="custom"){
+  if(!commands.every(c=>equal(c.block.phases,b.phases)&&equal(c.block.counts,b.counts)))return false;
+  if(commands.length!==b.counts.reduce((a,n)=>a+n,0))return false;
+  let cursor=0;
+  for(let w=1;w<=b.weeks;w++){
+   const rows=commands.slice(cursor,cursor+b.counts[w-1]);
+   if(!rows.every((c,i)=>c.block.week===w&&c.block.slot===i+1&&(i===0||c.block.day>=rows[i-1].block.day)))return false;
+   cursor+=rows.length;
+  }
+  return cursor===commands.length;
+ }
+ if(!commands.every(c=>c.block.phase===b.phase))return false;
  const pattern=commands.filter(c=>c.block.week===1);
  if(pattern.length<1||pattern.length>8||commands.length!==pattern.length*b.weeks)return false;
  return pattern.every((c,i)=>c.block.slot===i+1&&(i===0||c.block.day>=pattern[i-1].block.day))&&commands.every((c,i)=>{

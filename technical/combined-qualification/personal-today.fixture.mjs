@@ -107,6 +107,75 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   const session={id:id(),plan,revision,date,order,kind:"training",lines:lines.map((line,i)=>({...line,id:id(),order:i+1}))};
   void submit("assign",{session,definition},()=>{selected=session.id;});
  }
+ function programBuilder(templates){
+  const form=add(body,"form");add(form,"h3","Build a training program");
+  add(form,"p","Name each week’s phase and choose the workouts to schedule. Weeks without sessions are intentionally unscheduled.");
+  const name=field(form,"Program name","input",{required:"",maxlength:"80"});
+  const start=field(form,"First day of program","input",{type:"date",required:""});start.value=today();
+  const weeks=field(form,"Program weeks","input",{type:"number",min:"1",max:"12",step:"1",required:""});weeks.value="3";
+  const phaseBox=add(form,"div"),phaseValues=new Map(),phaseInputs=[];
+  const container=add(form,"div"),rows=[];
+  let reviewed=null;
+  const preview=add(form,"div");preview.setAttribute("aria-live","polite");
+  function invalidate(){reviewed=null;preview.replaceChildren();}
+  function updateWeeks(){
+   for(const [i,x] of phaseInputs.entries())phaseValues.set(i,x.value);
+   phaseInputs.length=0;phaseBox.replaceChildren();
+   const n=weeks.valueAsNumber;
+   if(!Number.isInteger(n)||n<1||n>12)return;
+   for(let i=0;i<n;i++){
+    const x=field(phaseBox,"Week "+(i+1)+" phase","input",{required:"",maxlength:"80"});
+    x.value=phaseValues.get(i)??"Training";phaseInputs.push(x);
+   }
+   for(const r of rows)r.week.max=String(n);
+   invalidate();
+  }
+  function addSlot(){
+   const row=add(container,"fieldset");add(row,"legend","Program session "+(rows.length+1));
+   const week=field(row,"Program week","input",{type:"number",min:"1",max:weeks.value,step:"1",required:""});week.value="1";
+   const day=field(row,"Day of week","select",{});
+   for(let i=1;i<=7;i++){const o=add(day,"option","Day "+i);o.value=String(i);}
+   const workout=field(row,"Saved workout","select",{});
+   for(const t of templates){const o=add(workout,"option",t.definition.name+" (v"+t.revision+")");o.value=t.plan+"@"+t.revision;}
+   const entry={row,week,day,workout};rows.push(entry);
+   entry.remove=button(row,"Remove program session",()=>{if(rows.length===1)return;rows.splice(rows.indexOf(entry),1);row.remove();renumber();invalidate();});
+   renumber();invalidate();
+  }
+  function renumber(){rows.forEach((r,i)=>{r.row.querySelector("legend").textContent="Program session "+(i+1);r.remove.disabled=rows.length===1;});more.disabled=rows.length>=32;}
+  const more=button(form,"Add program session",()=>{if(rows.length<32)addSlot();});
+  updateWeeks();addSlot();
+  weeks.addEventListener("change",updateWeeks);form.addEventListener("input",invalidate);form.addEventListener("change",invalidate);
+  function build(){
+   if(!form.reportValidity()||!name.value.trim()||phaseInputs.length!==weeks.valueAsNumber||phaseInputs.some(x=>!x.value.trim())||!dateOffset(start.value,7*weeks.valueAsNumber-1))return null;
+   const pattern=rows.map(r=>({week:r.week.valueAsNumber,day:Number(r.day.value),template:templates.find(t=>t.plan+"@"+t.revision===r.workout.value)})).sort((a,b)=>a.week-b.week||a.day-b.day);
+   if(pattern.some(p=>!p.template))return null;
+   const phases=phaseInputs.map(x=>x.value.trim()),counts=phases.map((_,i)=>pattern.filter(p=>p.week===i+1).length);
+   if(counts.some(n=>n>8)){status.textContent="Limit this private test to eight sessions per week.";return null;}
+   const orders=new Map();for(const s of state.sessions)orders.set(s.date,Math.max(orders.get(s.date)??0,s.order));
+   const blockId=id(),commands=[],slots=new Map();
+   for(const p of pattern){
+    const t=p.template,date=dateOffset(start.value,(p.week-1)*7+p.day-1),order=(orders.get(date)??0)+1;orders.set(date,order);
+    const slot=(slots.get(p.week)??0)+1;slots.set(p.week,slot);
+    const session={id:id(),plan:t.plan,revision:t.revision,date,order,kind:"training",lines:t.lines.map(l=>({...l,id:id()}))};
+    const block={id:blockId,name:name.value.trim(),phase:phases[p.week-1],start:start.value,weeks:weeks.valueAsNumber,week:p.week,day:p.day,slot,mode:"custom",phases,counts};
+    commands.push({id:id(),epoch:1,expectedVersion:state.ledgerVersion+commands.length,type:"assign",session,definition:t.definition,block});
+   }
+   return commands;
+  }
+  button(form,"Review training program",()=>{
+   preview.replaceChildren();reviewed=build();if(!reviewed)return;
+   add(preview,"h4",reviewed.length+" program sessions ready to schedule");
+   const b=reviewed[0].block;
+   for(let week=1;week<=b.weeks;week++){
+    add(preview,"h5","Week "+week+" · "+b.phases[week-1]);
+    const sessions=reviewed.filter(c=>c.block.week===week);
+    if(!sessions.length)add(preview,"p","No scheduled sessions");
+    for(const c of sessions)add(preview,"p",c.session.date+" · Session "+c.session.order+" · "+c.definition.name+" (v"+c.session.revision+")");
+   }
+   button(preview,"Confirm and schedule program",()=>{if(reviewed)void submitBlock(reviewed);},true);
+  },true);
+  button(form,"Cancel",()=>draw());name.focus();
+ }
  function blockBuilder(templates){
   const form=add(body,"form");add(form,"h3","Schedule a training block");
   add(form,"p","Choose saved workout versions for a repeating week. Add two or more on one day if needed. Unlisted days stay free.");
@@ -302,12 +371,17 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   const templates=[...new Map(all.map(s=>[s.plan+"@"+s.revision,s])).values()];
   if(templates.length){
    button(controls,"Schedule training block",()=>{body.replaceChildren();blockBuilder(templates);});
+   button(controls,"Build training program",()=>{body.replaceChildren();programBuilder(templates);});
    const blocks=[...new Map(all.filter(s=>s.block).map(s=>[s.block.id,s.block])).values()];
    if(blocks.length){
     add(body,"h3","Training blocks");
     for(const b of blocks){
-     const group=add(body,"section");add(group,"h4",b.name+" · "+b.phase);
+     const group=add(body,"section");add(group,"h4",b.mode==="custom"?b.name:b.name+" · "+b.phase);
      add(group,"p",b.weeks+" weeks · "+all.filter(s=>s.block?.id===b.id).length+" scheduled sessions");
+     if(b.mode==="custom"){
+      const overview=add(group,"details");add(overview,"summary","Program weeks and phases");
+      for(let i=0;i<b.weeks;i++)add(overview,"p","Week "+(i+1)+" · "+b.phases[i]+" · "+b.counts[i]+" sessions");
+     }
     }
    }
    add(body,"h3","Reuse a workout");

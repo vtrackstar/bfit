@@ -446,6 +446,51 @@ try{
   await p.reload();await section().getByRole("heading",{name:"Fictional development · Foundation",exact:true}).waitFor();
   assert.deepEqual((await read()).snapshot,blocked);
   console.log("BFIT_PERSONAL_BLOCK_SCHEDULE_PASS named repeating two-week phase, two-a-day ordering, year boundary, pinned versions, review without write, atomic commit, exact replay, partial/collision rejection and reload");
+  // Custom macrocycle with an intentionally empty middle week and different
+  // versions of the same workout in the first and third week.
+  await section().getByRole("button",{name:"Build training program",exact:true}).click();
+  await section().getByLabel("Program name",{exact:true}).fill("Fictional periodized program");
+  await section().getByLabel("First day of program",{exact:true}).fill("2027-02-01");
+  await section().getByLabel("Week 1 phase",{exact:true}).fill("Accumulation");
+  await section().getByLabel("Week 2 phase",{exact:true}).fill("Recovery");
+  await section().getByLabel("Week 3 phase",{exact:true}).fill("Intensification");
+  const programRow=i=>section().getByRole("group",{name:"Program session "+i,exact:true});
+  await programRow(1).getByLabel("Saved workout",{exact:true}).selectOption(v2.session.plan+"@1");
+  await section().getByRole("button",{name:"Add program session",exact:true}).click();
+  await programRow(2).getByLabel("Program week",{exact:true}).fill("3");
+  await programRow(2).getByLabel("Saved workout",{exact:true}).selectOption(v2.session.plan+"@2");
+  await section().getByRole("button",{name:"Add program session",exact:true}).click();
+  await programRow(3).getByLabel("Program week",{exact:true}).fill("3");
+  await programRow(3).getByLabel("Saved workout",{exact:true}).selectOption(mixedAssign.session.plan+"@1");
+  await section().getByRole("button",{name:"Review training program",exact:true}).click();
+  await section().getByRole("heading",{name:"3 program sessions ready to schedule",exact:true}).waitFor();
+  await section().getByText("No scheduled sessions",{exact:true}).waitFor();
+  assert.deepEqual((await read()).snapshot,blocked);
+  await section().getByRole("button",{name:"Confirm and schedule program",exact:true}).click();
+  await section().getByRole("heading",{name:"Fictional periodized program",exact:true}).waitFor();
+  const periodized=(await read()).snapshot,periodizedCommands=JSON.parse(periodized.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
+  const programBatch=periodizedCommands.slice(allCommands.length);
+  assert.equal(periodized.revision,blocked.revision+1);
+  assert.deepEqual(periodizedCommands.slice(0,allCommands.length),allCommands);
+  assert.deepEqual(programBatch.map(c=>[c.block.week,c.block.phase,c.session.date,c.session.order,c.session.revision]),[[1,"Accumulation","2027-02-01",1,1],[3,"Intensification","2027-02-15",1,2],[3,"Intensification","2027-02-15",2,1]]);
+  assert.deepEqual(programBatch[0].block.counts,[1,0,2]);
+  assert.deepEqual(programBatch[0].block.phases,["Accumulation","Recovery","Intensification"]);
+  assert.deepEqual(periodized.rows.filter(([k])=>k!=="bfit-personal-integration-fixture-v1"),before.rows);
+  const programChecks=await p.evaluate(async({batch,revision,version})=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+   const t=m.createPersonalTransaction({inspect:()=>a.inspectFixture(indexedDB),mutate:x=>a.mutateFixture(indexedDB,x)});
+   const fresh=()=> "fixture-"+crypto.randomUUID(),newId=fresh();
+   const bad=batch.map((c,i)=>({...c,id:fresh(),expectedVersion:version+i,block:{...c.block,id:newId,start:"2027-03-01"},session:{...c.session,id:fresh(),date:m.dateOffset("2027-03-01",(c.block.week-1)*7+c.block.day-1),lines:c.session.lines.map(l=>({...l,id:fresh()}))}}));
+   bad[1].block.phases=["Accumulation","Changed","Intensification"];
+   return {replay:await t.submit({commands:batch,expectedRevision:revision-1}),partial:await t.submit({commands:batch.slice(0,-1),expectedRevision:revision}),changed:await t.submit({commands:bad,expectedRevision:revision})};
+  },{batch:programBatch,revision:periodized.revision,version:periodizedCommands.length});
+  assert.equal(programChecks.replay.status,"replayed");assert.equal(programChecks.partial.status,"held");assert.equal(programChecks.changed.status,"held");
+  assert.deepEqual((await read()).snapshot,periodized);
+  await p.reload();await section().getByRole("heading",{name:"Fictional periodized program",exact:true}).waitFor();
+  await section().getByText("Program weeks and phases",{exact:true}).click();
+  await section().getByText("Week 2 · Recovery · 0 sessions",{exact:true}).waitFor();
+  assert.deepEqual((await read()).snapshot,periodized);
+  console.log("BFIT_PERSONAL_PERIODIZED_PROGRAM_PASS nonrepeating weeks, named phases, explicit empty recovery week, pinned changing revisions, two-a-day, atomic save and replay, incomplete/changed manifest denial, reload");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.
   await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));
