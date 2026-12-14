@@ -33,3 +33,6 @@ Run 49185575569 both jobs passed. Keep Moving 1816→1516 words, 38→29 control
 49185971001 both jobs passed, including actual offline installed app link, native transactional weight and food isolation, archive/reopen, and account cache boundary. Coach reference 49177969319 connected-contract passed narrow unloaded-rep representability only (explicit identity, measured zero, independent sessions, duplicates/wrong scope held); see technical/coach-mode-research/COACH-CONNECTED-INTEGRATION.md on coach research branch for I02–I07 held gates. New viewport/sizing/screenshot evidence is pending CI. No release authority or production integration.
 
 Visual run 49186237352 revealed Glutes generated Start workout height 46px. CSS correction limited to generated buttons; new CI pending. Do not treat the preceding visual run as qualified.
+
+## Dedicated navigation first slice
+49186367854 both jobs passed; artifact 16705988826 captures native mobile viewports (one-day retention), exact offline cohort d0f94703d79ddbde7cb10aed77dfd7a6d4ddfe55cc4238645d6f861b4450744b. New Glutes same-document active fragment and browser Back/reload/safety tests pending. Fragment represents presentation only, never actual training session identity. Broader unified route, coach assignment/receipt integration, human visual inspection and physical-device gates remain held. No deployment.

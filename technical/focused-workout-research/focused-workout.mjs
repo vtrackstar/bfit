@@ -114,7 +114,7 @@ export function attachRunningWorkout(doc=document){
 
 // One exercise at a time, using the native card and its original inputs/handlers.
 // No save is inferred from Next, and any native safety/identity change returns to overview.
-export function mountExerciseCards({host,readCards,identity,guard,eligible=()=>true,title='Workout',noun='Exercise',overviewNodes=[]}){
+export function mountExerciseCards({host,readCards,identity,guard,eligible=()=>true,title='Workout',noun='Exercise',overviewNodes=[],viewRoute=false}){
  if(!host?.isConnected||host.previousElementSibling?.matches('[data-bfit-card-focus]'))return null;
  let cards=readCards(),scope=identity(),active=false,index=0;
  if(!cards.length||!guard()||!cards.some(eligible))return null;
@@ -124,12 +124,22 @@ export function mountExerciseCards({host,readCards,identity,guard,eligible=()=>t
  elem(panel,'h2',title);const status=elem(panel,'p','');status.setAttribute('role','status');status.tabIndex=-1;const actions=elem(panel,'div','');actions.className='bfit-focused-actions';
  const clear=()=>{for(const n of [...cards,...overviewNodes])n.classList.remove(marked);panel.removeAttribute('data-bfit-active-view');};
  const available=()=>cards.map((card,i)=>eligible(card)?i:-1).filter(i=>i>=0);
+ // Same-document view navigation only. No persisted cursor, timer, session
+ // identity, or automatic workout admission. A reload must re-enter explicitly.
+ const doc=host.ownerDocument,win=doc.defaultView,fragment='#bfit-active-workout';
+ const routed=viewRoute&&win&&typeof win.history?.pushState==='function'&&!doc.getElementById('bfit-active-workout');
+ let priorHash=doc.location.hash===fragment?'#title':doc.location.hash;
+ const replaceOverview=()=>{if(routed&&doc.location.hash===fragment)win.history.replaceState(win.history.state,'',doc.location.pathname+doc.location.search+priorHash);};
+ if(routed){panel.id='bfit-active-workout';replaceOverview();}
+ const enterRoute=()=>{if(routed&&doc.location.hash!==fragment){priorHash=doc.location.hash;win.history.pushState(win.history.state,'',fragment);}};
+ const onRoute=()=>{if(!routed)return;if(active&&doc.location.hash!==fragment){active=false;paint();}else if(!active&&doc.location.hash===fragment)replaceOverview();};
+ if(routed){win.addEventListener('popstate',onRoute);win.addEventListener('hashchange',onRoute);}
  function paint(move=false){
   clear();actions.replaceChildren();
-  if(!guard()||!cards.length){active=false;panel.hidden=true;return;}
+  if(!guard()||!cards.length){active=false;replaceOverview();panel.hidden=true;return;}
   panel.hidden=false;
-  if(!active){status.textContent='Choose Start workout to focus on one '+noun.toLowerCase()+' at a time.';const start=button(actions,'Start workout',()=>{if(!guard())return;const ready=available();if(!ready.length)return;active=true;index=ready[0];paint(true);});start.className='primary';start.disabled=!available().length;if(move)focusPrompt(status,panel);return;}
-  if(index>=cards.length){status.textContent='Review your workout. Use the existing finish or saved-practice controls.';button(actions,'Show workout overview',()=>{active=false;paint(true);});if(move)focusPrompt(status,panel);return;}
+  if(!active){replaceOverview();status.textContent='Choose Start workout to focus on one '+noun.toLowerCase()+' at a time.';const start=button(actions,'Start workout',()=>{if(!guard())return;const ready=available();if(!ready.length)return;active=true;index=ready[0];enterRoute();paint(true);});start.className='primary';start.disabled=!available().length;if(move)focusPrompt(status,panel);return;}
+  if(index>=cards.length){replaceOverview();status.textContent='Review your workout. Use the existing finish or saved-practice controls.';button(actions,'Show workout overview',()=>{active=false;paint(true);});if(move)focusPrompt(status,panel);return;}
   const current=cards[index];status.textContent=noun+' '+(index+1)+' of '+cards.length+' · '+current.querySelector('h3').textContent;
   panel.dataset.bfitActiveView='true';
   for(const n of overviewNodes)n.classList.add(marked);
@@ -153,7 +163,7 @@ export function mountExerciseCards({host,readCards,identity,guard,eligible=()=>t
  }
  const observer=new MutationObserver(reconcile);observer.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
  paint();
- return {dispose(){observer.disconnect();clear();panel.remove();},state:()=>({active,index})};
+ return {dispose(){observer.disconnect();if(routed){win.removeEventListener('popstate',onRoute);win.removeEventListener('hashchange',onRoute);replaceOverview();}clear();panel.remove();},state:()=>({active,index})};
 }
 export function attachGlutesWorkout(doc=document){
  const host=doc.querySelector('#cards'),finish=doc.querySelector('#finish'),safety=doc.querySelector('#gluteSharedStatus'),outcome=doc.querySelector('#sessionOutcome');
@@ -166,7 +176,7 @@ export function attachGlutesWorkout(doc=document){
  const overviewNodes=[doc.querySelector('main > header > aside[aria-label="Original self-directed routine"]'),doc.querySelector('main > header > p'),doc.querySelector('main > nav[data-bfit-task-contents]'),doc.querySelector('#training-setup')];
  // If generated HTML differs, keep the original full-page presentation instead of guessing.
  const reviewed=overviewNodes.every(Boolean)&&doc.querySelectorAll('main > header > p').length===1&&overviewNodes[3].contains(doc.querySelector('#week'))&&overviewNodes[3].contains(doc.querySelector('#day'));
- return mountExerciseCards({host,readCards,identity,guard,title:'Build Your Glutes',overviewNodes:reviewed?overviewNodes:[]});
+ return mountExerciseCards({host,readCards,identity,guard,title:'Build Your Glutes',overviewNodes:reviewed?overviewNodes:[],viewRoute:reviewed});
 }
 export function attachMobilityWorkout(doc=document){
  const host=doc.querySelector('#workout #cards');if(!host)return null;
