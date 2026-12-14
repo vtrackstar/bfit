@@ -1,4 +1,4 @@
-// Two browser contexts, one fictional local durable session. No production authentication or realtime claim.
+// Three browser contexts, one fictional local durable session. Head, station and group roles are rehearsed separately; no production authentication or realtime claim.
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync,mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
