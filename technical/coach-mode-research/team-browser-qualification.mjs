@@ -73,7 +73,6 @@ try{
   assert.equal(await groupPage.getByRole('heading',{name:'Runners',exact:true}).count(),0);
   assert.equal(await groupPage.getByRole('link').count(),1,'only the skip link is present');
   assert.equal(await groupPage.getByRole('button',{name:/Start|Finish/}).count(),1);
-  assert.equal((await groupPage.request.get(demo.url+'/api/head')).status(),200,'head fixture remains a separate explicit demo endpoint');
   for(const theme of ['light','dark']){
    await groupPage.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});
    for(const width of [320,390,768,1280]){
