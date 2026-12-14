@@ -10,7 +10,7 @@ const guides=[
  ['first-push-up','Find my starting point','#view','Continue to movement check'],
  ['first-pull-up','Find my starting point','#setup','Continue'],
  ['first-pistol-squat','Start My Training','#screen','Preview my routine'],
- ['first-5k','Get started or resume training','#startHere','Build my running plan']
+ ['first-5k','Get started or resume training','#intake','Build my running plan']
 ];
 let browser;const rows=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
