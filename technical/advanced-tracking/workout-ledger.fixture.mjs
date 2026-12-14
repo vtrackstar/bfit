@@ -41,6 +41,13 @@ function makeLedger(attempt){
     if(s.lines.some(l=>history(next,l.id)))return deny("line identity already reserved");
     // Stable IDs supplied by allocation layer, not date or display position.
     next.sessions.push({...copy(s),lifecycle:"scheduled",completion:null});
+   }else if(command.type==="reschedule"){
+    if(!exact(command,["id","epoch","expectedVersion","type","sessionId","date","order"]))return deny("invalid rescheduling command");
+    const s=next.sessions.find(x=>x.id===command.sessionId);
+    if(!s||s.lifecycle!=="scheduled"||next.attempts.some(a=>a.session===s.id)||!date(command.date)||!Number.isSafeInteger(command.order)||command.order<1)return deny("only unstarted sessions can move");
+    if(s.date===command.date&&s.order===command.order)return deny("unchanged schedule");
+    if(next.sessions.some(x=>x.id!==s.id&&x.date===command.date&&x.order===command.order))return deny("same-day order collision");
+    s.date=command.date;s.order=command.order;
    }else if(command.type==="revise"){
     const s=command.session;validateSession(s);
     const i=next.sessions.findIndex(x=>x.id===s.id),old=next.sessions[i];

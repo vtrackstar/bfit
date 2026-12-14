@@ -107,13 +107,15 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   const session={id:id(),plan,revision,date,order,kind:"training",lines:lines.map((line,i)=>({...line,id:id(),order:i+1}))};
   void submit("assign",{session,definition},()=>{selected=session.id;});
  }
- function programBuilder(templates){
+ function programBuilder(templates,source=null){
+  const original=source?.[0]?.block;
   const form=add(body,"form");add(form,"h3","Build a training program");
   add(form,"p","Name each week’s phase and choose the workouts to schedule. Weeks without sessions are intentionally unscheduled.");
   const name=field(form,"Program name","input",{required:"",maxlength:"80"});
   const start=field(form,"First day of program","input",{type:"date",required:""});start.value=today();
-  const weeks=field(form,"Program weeks","input",{type:"number",min:"1",max:"12",step:"1",required:""});weeks.value="3";
-  const phaseBox=add(form,"div"),phaseValues=new Map(),phaseInputs=[];
+  const weeks=field(form,"Program weeks","input",{type:"number",min:"1",max:"12",step:"1",required:""});weeks.value=String(original?.weeks??3);
+  if(original){name.value=original.name;add(form,"p","Copy of the original program pattern. Individual date changes, cancellations and completed results are not copied.");}
+  const phaseBox=add(form,"div"),phaseValues=new Map((original?.phases??Array(original?.weeks??0).fill(original?.phase)).map((p,i)=>[i,p])),phaseInputs=[];
   const container=add(form,"div"),rows=[];
   let reviewed=null;
   const preview=add(form,"div");preview.setAttribute("aria-live","polite");
@@ -130,20 +132,21 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
    for(const r of rows)r.week.max=String(n);
    invalidate();
   }
-  function addSlot(){
+  function addSlot(initial=null){
    const row=add(container,"fieldset");add(row,"legend","Program session "+(rows.length+1));
    const week=field(row,"Program week","input",{type:"number",min:"1",max:weeks.value,step:"1",required:""});week.value="1";
    const day=field(row,"Day of week","select",{});
    for(let i=1;i<=7;i++){const o=add(day,"option","Day "+i);o.value=String(i);}
    const workout=field(row,"Saved workout","select",{});
    for(const t of templates){const o=add(workout,"option",t.definition.name+" (v"+t.revision+")");o.value=t.plan+"@"+t.revision;}
+   if(initial){week.value=String(initial.block.week);day.value=String(initial.block.day);workout.value=initial.plan+"@"+initial.revision;}
    const entry={row,week,day,workout};rows.push(entry);
    entry.remove=button(row,"Remove program session",()=>{if(rows.length===1)return;rows.splice(rows.indexOf(entry),1);row.remove();renumber();invalidate();});
    renumber();invalidate();
   }
   function renumber(){rows.forEach((r,i)=>{r.row.querySelector("legend").textContent="Program session "+(i+1);r.remove.disabled=rows.length===1;});more.disabled=rows.length>=32;}
   const more=button(form,"Add program session",()=>{if(rows.length<32)addSlot();});
-  updateWeeks();addSlot();
+  updateWeeks();if(source)source.slice().sort((a,b)=>a.block.week-b.block.week||a.block.slot-b.block.slot).forEach(addSlot);else addSlot();
   weeks.addEventListener("change",updateWeeks);form.addEventListener("input",invalidate);form.addEventListener("change",invalidate);
   function build(){
    if(!form.reportValidity()||!name.value.trim()||phaseInputs.length!==weeks.valueAsNumber||phaseInputs.some(x=>!x.value.trim())||!dateOffset(start.value,7*weeks.valueAsNumber-1))return null;
@@ -309,7 +312,8 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   add(body,"h3",s.definition.name);
   add(body,"p",s.date+" · Session "+s.order);
   add(body,"p","Workout version "+s.revision);
-  if(s.block)add(body,"p",s.block.name+" · "+s.block.phase+" · Week "+s.block.week+" of "+s.block.weeks);
+  if(s.block)add(body,"p",s.block.name+" · "+s.block.phase+" · Planned week "+s.block.week+" of "+s.block.weeks);
+  if(s.date!==s.originalDate||s.order!==s.originalOrder)add(body,"p","Originally scheduled: "+s.originalDate+" · Session "+s.originalOrder);
   const controls=add(body,"div");controls.className="bfit-focused-actions";
   button(controls,"Back to custom workouts",()=>{selected=null;draw();});
   const overview=add(body,"details");add(overview,"summary","Workout overview");
@@ -320,7 +324,21 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
     for(let bout=1;bout<=l.bouts;bout++)if(targetText(d,bout))add(overview,"p","Set "+bout+" target: "+targetText(d,bout));
    }else if(targetText(d))add(overview,"p","Target per set: "+targetText(d));
   }
-  if(s.lifecycle==="scheduled"){button(controls,"Start custom session",()=>void submit("start",{sessionId:s.id}),true);return;}
+  if(s.lifecycle==="scheduled"){
+   button(controls,"Start custom session",()=>void submit("start",{sessionId:s.id}),true);
+   const changes=add(body,"details");add(changes,"summary","Change scheduled session");
+   add(changes,"p","Moving or cancelling this session keeps its original prescription and program slot. Other sessions are not changed.");
+   const move=field(changes,"New session date","input",{type:"date",min:today(),required:""});move.value=s.date<today()?today():s.date;
+   button(changes,"Move session",()=>{
+    if(!move.reportValidity()||move.value===s.date||move.value<today())return;
+    const order=Math.max(0,...state.sessions.filter(x=>x.date===move.value).map(x=>x.order))+1;
+    void submit("reschedule",{sessionId:s.id,date:move.value,order});
+   });
+   const confirmation=field(changes,"Cancel this unstarted session; keep its record","input",{type:"checkbox"});
+   button(changes,"Confirm cancellation",()=>{if(confirmation.checked)void submit("cancel",{sessionId:s.id});});
+   return;
+  }
+  if(s.lifecycle==="cancelled"){add(body,"p","Session cancelled. No training credit recorded.");return;}
   if(s.lifecycle==="closed"){add(body,"p","Session "+s.completion);return;}
   let next,line,index;
   for(const [i,l] of s.lines.entries()){
@@ -377,7 +395,11 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
     add(body,"h3","Training blocks");
     for(const b of blocks){
      const group=add(body,"section");add(group,"h4",b.mode==="custom"?b.name:b.name+" · "+b.phase);
-     add(group,"p",b.weeks+" weeks · "+all.filter(s=>s.block?.id===b.id).length+" scheduled sessions");
+     const members=all.filter(s=>s.block?.id===b.id);
+     add(group,"p",b.weeks+" weeks · "+members.length+" original sessions");
+     const cancelled=members.filter(s=>s.lifecycle==="cancelled").length;
+     if(cancelled)add(group,"p",cancelled+" cancelled");
+     button(group,"Copy program "+b.name,()=>{body.replaceChildren();programBuilder(templates,members);});
      if(b.mode==="custom"){
       const overview=add(group,"details");add(overview,"summary","Program weeks and phases");
       for(let i=0;i<b.weeks;i++)add(overview,"p","Week "+(i+1)+" · "+b.phases[i]+" · "+b.counts[i]+" sessions");

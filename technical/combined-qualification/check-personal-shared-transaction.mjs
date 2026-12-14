@@ -491,6 +491,61 @@ try{
   await section().getByText("Week 2 · Recovery · 0 sessions",{exact:true}).waitFor();
   assert.deepEqual((await read()).snapshot,periodized);
   console.log("BFIT_PERSONAL_PERIODIZED_PROGRAM_PASS nonrepeating weeks, named phases, explicit empty recovery week, pinned changing revisions, two-a-day, atomic save and replay, incomplete/changed manifest denial, reload");
+  // Reuse the original program without copying results or occurrence identity.
+  await section().getByRole("button",{name:"Copy program Fictional periodized program",exact:true}).click();
+  assert.equal(await section().getByLabel("Program name",{exact:true}).inputValue(),"Fictional periodized program");
+  assert.equal(await section().getByLabel("Week 2 phase",{exact:true}).inputValue(),"Recovery");
+  assert.equal(await programRow(2).getByLabel("Program week",{exact:true}).inputValue(),"3");
+  assert.equal(await programRow(2).getByLabel("Saved workout",{exact:true}).inputValue(),v2.session.plan+"@2");
+  await section().getByLabel("Program name",{exact:true}).fill("Fictional repeat cycle");
+  await section().getByLabel("First day of program",{exact:true}).fill("2027-04-05");
+  await section().getByRole("button",{name:"Review training program",exact:true}).click();
+  await section().getByRole("heading",{name:"3 program sessions ready to schedule",exact:true}).waitFor();
+  assert.deepEqual((await read()).snapshot,periodized);
+  await section().getByRole("button",{name:"Confirm and schedule program",exact:true}).click();
+  await section().getByRole("heading",{name:"Fictional repeat cycle",exact:true}).waitFor();
+  const duplicated=(await read()).snapshot,dupCommands=JSON.parse(duplicated.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands,dup=dupCommands.slice(periodizedCommands.length);
+  assert.equal(duplicated.revision,periodized.revision+1);assert.equal(dup.length,3);
+  assert.notEqual(dup[0].block.id,programBatch[0].block.id);
+  assert.deepEqual(dup.map(c=>[c.session.date,c.session.order]),[["2027-04-05",1],["2027-04-19",1],["2027-04-19",2]]);
+  assert.deepEqual(dup.map(c=>c.definition),programBatch.map(c=>c.definition));
+  assert(dup.every((c,i)=>c.session.id!==programBatch[i].session.id&&c.session.lines.every((l,j)=>l.id!==programBatch[i].session.lines[j].id)));
+  assert.deepEqual(dupCommands.slice(0,periodizedCommands.length),periodizedCommands);
+  // Reschedule one unstarted occurrence without creating a workout version.
+  const scheduledRow=section().locator("section").filter({has:section().getByText("Fictional strength · 2027-04-05 · Session 1 · scheduled",{exact:true})}).filter({has:section().getByRole("button",{name:"Open Fictional strength session 1",exact:true})});
+  await scheduledRow.last().getByRole("button",{name:"Open Fictional strength session 1",exact:true}).click();
+  await section().getByText("Change scheduled session",{exact:true}).click();
+  await section().getByLabel("New session date",{exact:true}).fill("2027-04-19");
+  await section().getByRole("button",{name:"Move session",exact:true}).click();
+  await section().getByText("2027-04-19 · Session 3",{exact:true}).waitFor();
+  await section().getByText("Originally scheduled: 2027-04-05 · Session 1",{exact:true}).waitFor();
+  const moved=(await read()).snapshot,movedCommands=JSON.parse(moved.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
+  assert.deepEqual(movedCommands.slice(0,-1),dupCommands);
+  assert.equal(movedCommands.at(-1).sessionId,dup[0].session.id);
+  assert.equal(movedCommands.at(-1).type,"reschedule");
+  await section().getByText("Change scheduled session",{exact:true}).click();
+  await section().getByRole("button",{name:"Confirm cancellation",exact:true}).click();
+  assert.deepEqual((await read()).snapshot,moved,"unchecked cancellation does not write");
+  await section().getByLabel("Cancel this unstarted session; keep its record",{exact:true}).check();
+  await section().getByRole("button",{name:"Confirm cancellation",exact:true}).click();
+  await section().getByText("Session cancelled. No training credit recorded.",{exact:true}).waitFor();
+  assert.equal(await section().getByRole("button",{name:"Start custom session",exact:true}).count(),0);
+  const cancelled=(await read()).snapshot,cancelCommands=JSON.parse(cancelled.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
+  assert.deepEqual(cancelCommands.slice(0,-1),movedCommands);assert.equal(cancelCommands.at(-1).type,"cancel");
+  const changeChecks=await p.evaluate(async({original,cancelledId,movedCommand,revision,version})=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+   const t=m.createPersonalTransaction({inspect:()=>a.inspectFixture(indexedDB),mutate:x=>a.mutateFixture(indexedDB,x)});
+   const command=(type,fields)=>({id:"fixture-"+crypto.randomUUID(),epoch:1,expectedVersion:version,type,...fields});
+   return {moveReplay:await t.submit({command:movedCommand,expectedRevision:revision-2}),closed:await t.submit({command:command("reschedule",{sessionId:original,date:"2027-05-03",order:1}),expectedRevision:revision}),cancelled:await t.submit({command:command("reschedule",{sessionId:cancelledId,date:"2027-05-03",order:1}),expectedRevision:revision}),start:await t.submit({command:command("start",{sessionId:cancelledId}),expectedRevision:revision})};
+  },{original:assignments[0].session.id,cancelledId:dup[0].session.id,movedCommand:movedCommands.at(-1),revision:cancelled.revision,version:cancelCommands.length});
+  assert.equal(changeChecks.moveReplay.status,"replayed");
+  for(const key of ["closed","cancelled","start"])assert.equal(changeChecks[key].status,"held");
+  assert.deepEqual((await read()).snapshot,cancelled);
+  assert.deepEqual(cancelled.rows.filter(([k])=>k!=="bfit-personal-integration-fixture-v1"),before.rows);
+  await p.reload();await section().getByRole("heading",{name:"Fictional repeat cycle",exact:true}).waitFor();
+  await section().getByText("1 cancelled",{exact:true}).waitFor();
+  assert.deepEqual((await read()).snapshot,cancelled);
+  console.log("BFIT_PERSONAL_PROGRAM_REUSE_AND_MOVE_PASS independent copy, original phase pattern and pinned versions, unstarted rescheduling, preserved occurrence and original date, explicit cancellation, old history unchanged, replay and closed/cancelled denial");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.
   await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));

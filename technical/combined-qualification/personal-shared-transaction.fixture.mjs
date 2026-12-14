@@ -7,7 +7,7 @@ const grant=Object.freeze({tenant:"fixture-local-integration",subject:"fixture-l
 const exact=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const clone=x=>structuredClone(x);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const fields={assign:["session"],start:["sessionId"],log:["attempt"],correct:["attempt"],close:["sessionId","completion"]};
+const fields={assign:["session"],start:["sessionId"],log:["attempt"],correct:["attempt"],close:["sessionId","completion"],reschedule:["sessionId","date","order"],cancel:["sessionId"]};
 const cap=120, byteCap=180000;
 // Typed display units are part of the immutable template. The canonical
 // attempt contract keeps mass in kg and length/time in m/s.
@@ -87,6 +87,9 @@ function compatible(state,c){
   }
   const shape=s=>s.lines.map(({id,...line})=>line);
   return prior.every(r=>equal(r.command.definition??null,c.definition??null)&&(!c.definition||equal(shape(r.command.session),shape(c.session))));
+ }
+ if(c.type==="reschedule"||c.type==="cancel"){
+  return state.receipts.some(r=>r.command.type==="assign"&&r.command.session.id===c.sessionId&&r.command.definition);
  }
  if(c.type==="log"||c.type==="correct"){
   const a=c.attempt,source=state.receipts.find(r=>r.command.type==="assign"&&r.command.session.id===a?.session)?.command;
@@ -209,7 +212,7 @@ export function createPersonalTransaction({inspect,mutate}){
  }
  return Object.freeze({
   async read(){
-   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,safety:clone(q.safety),report:clone(q.report),sessions:clone(q.state.sessions),definitions:clone(q.state.receipts.filter(r=>r.command.type==="assign"&&r.command.definition).map(r=>({sessionId:r.command.session.id,definition:r.command.definition,...(r.command.block?{block:r.command.block}:{})}))),trainingAuthorized:false};}
+   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,safety:clone(q.safety),report:clone(q.report),sessions:clone(q.state.sessions),definitions:clone(q.state.receipts.filter(r=>r.command.type==="assign"&&r.command.definition).map(r=>({sessionId:r.command.session.id,definition:r.command.definition,originalDate:r.command.session.date,originalOrder:r.command.session.order,...(r.command.block?{block:r.command.block}:{})}))),trainingAuthorized:false};}
    catch{return held("authority unavailable");}
   },
   async reportConcern({id,answer}={}){
