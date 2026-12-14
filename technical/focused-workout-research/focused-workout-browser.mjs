@@ -1,7 +1,7 @@
 // Real pinned public guide in a local isolated browser; no connected app, hosted accounts or user data.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {readFileSync,statSync} from 'node:fs';
+import {readFileSync,statSync,mkdirSync,writeFileSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 const root=resolve('.'),types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
@@ -10,17 +10,21 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port;
 // Compare rendered overview vs focused states at identical session data where possible.
 // These are automated layout observations, not human comprehension or task-time claims.
-const observations=[];
+const observations=[];const visualDir=process.env.BFIT_VISUAL_DIR;if(visualDir)mkdirSync(visualDir,{recursive:true});
 async function measure(page,family,state){
  const metrics=await page.evaluate(()=>{
   const main=document.querySelector('main')??document.body;
   const visible=n=>n.getClientRects().length>0&&getComputedStyle(n).visibility==='visible'&&!!(n.offsetWidth||n.offsetHeight);
-  const text=main.innerText.trim();
-  return {width:innerWidth,words:text?text.split(/\s+/u).length:0,
+  const text=main.innerText.trim(),controls=[...main.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,summary')].filter(visible);
+  const inViewport=n=>{const r=n.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;};
+  const focusedActions=[...main.querySelectorAll('button[data-bfit-focus-action]')].filter(visible).map(n=>({label:n.textContent.trim(),width:Math.round(n.getBoundingClientRect().width),height:Math.round(n.getBoundingClientRect().height),inViewport:inViewport(n)}));
+  return {viewportControls:controls.filter(inViewport).length,scrollY:Math.round(scrollY),viewportHeight:innerHeight,focusedActions,width:innerWidth,words:text?text.split(/\s+/u).length:0,
    controls:[...main.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,summary')].filter(visible).length,
    pageHeight:document.documentElement.scrollHeight,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth)};
  });
  observations.push({family,state,...metrics});
+ assert(metrics.focusedActions.every(a=>a.label&&a.height>=47&&a.width>=47),family+' '+state+' new controls too small or unnamed: '+JSON.stringify(metrics.focusedActions));
+ if(visualDir)await page.screenshot({path:resolve(visualDir,family+'-'+state+'.png'),animations:'disabled'});
 }
 let browser;
 try{
@@ -225,5 +229,5 @@ try{
 
 
 
- assert.equal(observations.length,20);console.log('BFIT_FOCUSED_LAYOUT_OBSERVATIONS '+JSON.stringify(observations));
+ assert.equal(observations.length,20);if(visualDir)writeFileSync(resolve(visualDir,'observations.json'),JSON.stringify(observations,null,2));console.log('BFIT_FOCUSED_LAYOUT_OBSERVATIONS '+JSON.stringify(observations));
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

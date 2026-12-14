@@ -24,3 +24,8 @@
 .bfit-focused-actions button{border-radius:var(--bfit-control-radius,10px);font:inherit}
 .bfit-focused-actions button.primary{background:var(--bfit-action,#a7e3aa);color:var(--bfit-action-ink,#14251a);font-weight:700}
 .bfit-focused-panel :focus-visible,.bfit-focused-panel [tabindex="-1"]:focus-visible{outline:3px solid var(--bfit-focus,#75938b);outline-offset:3px}
+
+/* Every new action, including the timer overview buttons outside the panel,
+   uses the same touch geometry. Native controls and safety colors are untouched. */
+button[data-bfit-focus-action]{box-sizing:border-box;min-height:48px;min-width:48px;max-width:100%;border-radius:var(--bfit-control-radius,10px);font:inherit;white-space:normal;overflow-wrap:anywhere}
+button[data-bfit-focus-action]:focus-visible{outline:3px solid var(--bfit-focus,#75938b);outline-offset:3px}

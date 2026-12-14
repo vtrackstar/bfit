@@ -28,3 +28,6 @@ Run 49185575569 both jobs passed. Keep Moving 1816→1516 words, 38→29 control
 
 ## Final native polish qualification
 49185754047 passed both jobs. Conditioning 953→708 words / 43→34 controls; matched-open Weekend 698→548 words / 51→37 controls. All 20 measured states had zero overflow. Exact local derivative cohort cc5a7a573758ca1605086fb5189384eeb06a003eadc7f5b1716ee1380c83ce8e, 121 files, 2,376,356 bytes. Separate app-to-guide navigation journey added, pending. Current main still freezes broad UX until initial launch; no new route or Coach Mode runtime integration asserted.
+
+## Installed app navigation and visual evidence
+49185971001 both jobs passed, including actual offline installed app link, native transactional weight and food isolation, archive/reopen, and account cache boundary. Coach reference 49177969319 connected-contract passed narrow unloaded-rep representability only (explicit identity, measured zero, independent sessions, duplicates/wrong scope held); see technical/coach-mode-research/COACH-CONNECTED-INTEGRATION.md on coach research branch for I02–I07 held gates. New viewport/sizing/screenshot evidence is pending CI. No release authority or production integration.

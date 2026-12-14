@@ -1,6 +1,6 @@
 // Presentation only. Original native form, validation, safety, timers and save callbacks remain in place.
 const marked='bfit-focus-hidden';
-function button(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);parent.append(b);return b;}
+function button(parent,label,fn){const b=document.createElement('button');b.type='button';b.dataset.bfitFocusAction='true';b.textContent=label;b.addEventListener('click',fn);parent.append(b);return b;}
 function elem(parent,tag,label){const e=document.createElement(tag);e.textContent=label;parent.append(e);return e;}
 // Focus the current workout prompt rather than a numeric field: entering a workout should not summon a phone keyboard.
 function focusPrompt(status,panel){status.focus({preventScroll:true});panel.scrollIntoView({block:'start'});}

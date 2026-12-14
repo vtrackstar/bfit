@@ -24,6 +24,16 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install playwright install --with-deps chromium
       - run: node technical/focused-workout-research/focused-workout-browser.mjs
+        env:
+          BFIT_VISUAL_DIR: ${{ runner.temp }}/focused-visual
+      - name: Retain fictional native viewport review evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: focused-native-viewport-review
+          path: ${{ runner.temp }}/focused-visual
+          if-no-files-found: warn
+          retention-days: 1
 
   exact-artifact-rehearsal:
     runs-on: ubuntu-24.04
