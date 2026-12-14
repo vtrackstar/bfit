@@ -43,6 +43,42 @@ try{
  db.prepare("INSERT INTO research_access_workspace VALUES(?,?,'individual',1)").run(clientWorkspace,tenant);
  db.prepare("INSERT INTO research_access_occurrence VALUES(?,?,1)").run(clientWorkspace,occurrence);
  db.prepare("UPDATE research_access_account SET paid=1 WHERE actor=?").run(athlete);
+ // Discover only contexts supported by current membership and exact read grants.
+ const selfContext={workspace,mode:'athlete',subject:athlete,occurrence,action:'view-assignment'};
+ const coachHandle='fixture-discovery-coach-session',coachContext={workspace,mode:'coach',subject:athlete,occurrence,action:'view-assignment'};
+ const teamWorkspace='fixture-discovery-team',teamContext={workspace:teamWorkspace,mode:'team',subject:athlete,occurrence,action:'view-performance'};
+ const discover=h=>store.reviewedWorkspaceContexts(h,now);
+ assert.deepEqual(discover(handles.a),[selfContext],'paid-only client workspace absent');
+ db.prepare('INSERT INTO research_access_account VALUES(?,1,1,0)').run(coach);
+ db.prepare('INSERT INTO research_access_session VALUES(?,?,1,1,2000)').run(coachHandle,coach);
+ db.prepare("INSERT INTO research_access_member VALUES(?,?,'coach',1,1)").run(workspace,coach);
+ assert.deepEqual(discover(coachHandle),[],'role without grant is insufficient');
+ const grant=(w,action,expires=2000)=>db.prepare('INSERT INTO research_access_grant VALUES(?,?,?,?,?,1,1,1,?)').run(w,coach,athlete,occurrence,action,expires);
+ grant(workspace,'view-assignment');grant(workspace,'view-performance',now);grant(workspace,'export-performance');
+ assert.deepEqual(discover(coachHandle),[coachContext],'expired and export-only actions not discoverable');
+ assert(store.reviewedTrainingView(coachHandle,coachContext,now).cards.length>0);
+ db.prepare("INSERT INTO research_access_workspace VALUES(?,?,'team',1)").run(teamWorkspace,tenant);
+ db.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(teamWorkspace,occurrence);
+ db.prepare("INSERT INTO research_access_member VALUES(?,?,'coach',1,1)").run(teamWorkspace,coach);
+ db.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(teamWorkspace,athlete);
+ grant(teamWorkspace,'view-performance');
+ assert.deepEqual(discover(coachHandle),[teamContext,coachContext]);
+ db.prepare("UPDATE research_access_member SET epoch=2 WHERE workspace=? AND actor=? AND role='athlete'").run(teamWorkspace,athlete);
+ assert.deepEqual(discover(coachHandle),[coachContext],'stale subject epoch hides team context');
+ assert.throws(()=>store.reviewedTrainingView(coachHandle,teamContext,now));
+ db.prepare('UPDATE research_access_grant SET active=0 WHERE workspace=? AND action=?').run(workspace,'view-assignment');
+ assert.deepEqual(discover(coachHandle),[],'revoked grant disappears');
+ assert.throws(()=>store.reviewedTrainingView(coachHandle,coachContext,now));
+ db.prepare('UPDATE research_access_account SET epoch=2 WHERE actor=?').run(coach);
+ assert.throws(()=>discover(coachHandle),'stale session cannot discover');
+ assert.throws(()=>discover('fixture-unknown-session'));
+ // Remove temporary second workspace before exercising original athlete flows.
+ db.prepare('DELETE FROM research_access_grant WHERE workspace=?').run(teamWorkspace);
+ db.prepare('DELETE FROM research_access_member WHERE workspace=?').run(teamWorkspace);
+ db.prepare('DELETE FROM research_access_occurrence WHERE workspace=?').run(teamWorkspace);
+ db.prepare('DELETE FROM research_access_workspace WHERE id=?').run(teamWorkspace);
+ assert.deepEqual(discover(handles.a),[selfContext]);
+ console.log('BFIT_REVIEWED_WORKSPACE_DISCOVERY_PASS');
  // Native team publication with actual manual/electronic variants and
  // explicit left/right policy. Separate DB and gateway scope.
  const sportPath=join(dir,'sport.sqlite');sport=openHistoryDemo(sportPath,{existing:false});
