@@ -50,3 +50,11 @@ Use PR #154 as the one combined review point for the account transport, current 
 ### Production gates remain unchanged
 
 No live account login, app-local IndexedDB bridge, remote restore, two-device sync, production workspace membership provider, canonical Coach/Team writer, or live browser role switch has been connected. No public deployment, role grant, customer data transfer, or main merge is authorized by this integration candidate. Guest/local records remain unchanged.
+
+### Final integrated PR head status — `76e447f9e4fb21d8396703f9e62149b5ac22ce4c`
+
+All GitHub checks completed at the final observed PR head:
+- PASS: gateway-contract, backend, Python/SQL, coaching, First 5K browser and purpose journeys.
+- FAIL: repository audit at the pre-existing app-guide source fingerprint guard; no app source was changed and no guard was bypassed.
+- FAIL: Cloudflare host rehearsal because the configured build command points to a missing preparation script on this clean main-based branch; Cloudflare bfit-app's configured `exit 1` deploy command deliberately blocks deployment. No production deployment occurred.
+- The previously attempted visual workflows are not part of the final head's required checks; their source-branch evidence remains in PR #151 and its handoff.
