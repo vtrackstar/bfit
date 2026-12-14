@@ -29,3 +29,16 @@ for(const p of Object.keys(pages)){
  if(matches[0][0]!==contentsBlock){if(process.argv.includes('--check'))throw Error('Stale contents snapshot: '+p);fs.writeFileSync(p,html.replace(pattern,()=>contentsBlock));}
 }
 console.log('PASS shared chapter contents snapshots');
+
+const journey=fs.readFileSync('assets/bfit-journey.css','utf8');
+const journeyBlock='<style id="bfit-journey-standard">\n'+journey+'</style>';
+const journeyPages=Object.keys(pages).filter(p=>fs.readFileSync(p,'utf8').includes('data-bfit-journey="v1"'));
+for(const p of Object.keys(pages)){
+ const html=fs.readFileSync(p,'utf8');
+ const matches=[...html.matchAll(/<style id="bfit-journey-standard">[\s\S]*?<\/style>/g)];
+ const enabled=journeyPages.includes(p);
+ if(!enabled&&!matches.length)continue;
+ if(!enabled||matches.length!==1)throw Error('Incorrect journey snapshot registration: '+p);
+ if(matches[0][0]!==journeyBlock){if(process.argv.includes('--check'))throw Error('Stale journey snapshot: '+p);fs.writeFileSync(p,html.replace(matches[0][0],()=>journeyBlock));}
+}
+console.log('PASS scoped journey snapshots: '+journeyPages.length+' pages');
