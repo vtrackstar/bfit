@@ -128,6 +128,18 @@ try{
    if(req.headers.host!==origin.slice(7))return send(res,403,{error:'held'});
    if(req.method==='GET'&&scripts.has(req.url))return send(res,200,scripts.get(req.url),'text/javascript');
    if(req.method==='GET'&&styles.has(req.url))return send(res,200,styles.get(req.url),'text/css');
+   // Private gateway for the existing session-bound workspace read methods.
+   // The fixture route-to-handle map is NOT production authentication.
+   const navigation=/^\/(a|b|c|coach)\/workspace\/(page|view)$/.exec(req.url);
+   if(navigation){
+    if(req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json'||req.headers.authorization)return send(res,403,{error:'held'});
+    const chunks=[];let size=0;
+    for await(const chunk of req){size+=chunk.length;if(size>4096)return send(res,413,{error:'held'});chunks.push(chunk);}
+    const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const handle=navigation[1]==='coach'?coachHandle:handles[navigation[1]];
+    const result=navigation[2]==='page'?store.reviewedWorkspaceContextPage(handle,now,body):store.reviewedTrainingView(handle,body,now);
+    return send(res,200,result);
+   }
    const match=/^\/([abc])(?:\/(loaded|hold|distance|pm|speed|lift|client))?(\/active)?(?:\/(state|receipt|record|conflict))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
    const handle=handles[match[1]],isSport=Object.hasOwn(sportBlocks,match[2]??''),isClient=match[2]==='client',targetBlock=isSport?sportBlocks[match[2]].block:isClient?typedBlocks.distance.block:match[2]?typedBlocks[match[2]].block:block,active=!!match[3],route=match[4],targetStore=isSport?sport.canonical:store,targetRequest=isSport?sportRequest:isClient?clientRequest:request;
    if(req.method==='GET'&&!route)return send(res,200,html,'text/html');
@@ -151,6 +163,28 @@ try{
  const snapshot=()=>store.snapshot(tenant,attempt,athlete);
  a=await launch('profile-a');b=await launch('profile-b');let pa=await page(a,'a'),pb=await page(b,'b');
  await status(pa,'Ready.');await status(pb,'Ready.');
+ // Use the same existing browser profiles and canonical reader; selecting a
+ // workspace is a read, never a login, attempt admission or save.
+ const navBefore=JSON.stringify(snapshot());
+ const nav=async(p,who,op,data,origin=url)=>p.request.post(url+'/'+who+'/workspace/'+op,{headers:{Origin:origin,'Content-Type':'application/json'},data});
+ const list=await nav(pa,'a','page',{limit:10,after:null});assert.equal(list.status(),200);assert.match(list.headers()['cache-control'],/no-store/);assert.deepEqual(await list.json(),{contexts:[selfContext],next:null});
+ const view=await nav(pa,'a','view',selfContext);assert.equal(view.status(),200);const payload=await view.json();assert.deepEqual(Object.keys(payload),['cards']);assert(payload.cards.length>0);
+ assert.equal((await nav(pa,'a','view',coachContext)).status(),409,'athlete cannot select Coach context');
+ assert.equal((await nav(pa,'a','view',{...selfContext,subject:coach})).status(),409,'foreign subject held');
+ assert.equal((await nav(pa,'a','view',{...selfContext,action:'record-self'})).status(),409,'navigation cannot write');
+ assert.equal((await nav(pa,'a','page',{limit:1,after:null,handle:coachHandle})).status(),409,'caller identity rejected');
+ assert.equal((await nav(pa,'a','page',{limit:1,after:null},'https://example.invalid')).status(),403,'foreign origin denied');
+ db.prepare('UPDATE research_access_account SET epoch=1 WHERE actor=?').run(coach);
+ db.prepare("UPDATE research_access_grant SET active=1 WHERE workspace=? AND action='view-assignment'").run(workspace);
+ const coachList=await nav(pb,'coach','page',{limit:10,after:null});assert.equal(coachList.status(),200);assert.deepEqual(await coachList.json(),{contexts:[coachContext],next:null});
+ const coachView=await nav(pb,'coach','view',coachContext);assert.equal(coachView.status(),200);assert.deepEqual(await coachView.json(),payload);
+ db.prepare("UPDATE research_access_grant SET active=0 WHERE workspace=? AND action='view-assignment'").run(workspace);
+ assert.equal((await nav(pb,'coach','view',coachContext)).status(),409,'a prior listing does not retain revoked access');
+ const fresh=await nav(pb,'coach','page',{limit:10,after:null});assert.equal(fresh.status(),200);assert.deepEqual(await fresh.json(),{contexts:[],next:null});
+ db.prepare('UPDATE research_access_account SET epoch=2 WHERE actor=?').run(coach);
+ assert.equal((await nav(pb,'coach','page',{limit:10,after:null})).status(),409);
+ assert.equal(JSON.stringify(snapshot()),navBefore,'workspace selection has no workout mutation');
+ console.log('BFIT_REVIEWED_WORKSPACE_GATEWAY_PASS');
  const otherTab=await a.newPage();await otherTab.goto(url+'/a');await status(otherTab,'Access or local storage unavailable.');await otherTab.close();
  await a.setOffline(true);await save(pa,0);await status(pa,'Save not confirmed. Retry same action.');assert.equal(snapshot().revision,0);
  await b.setOffline(true);await save(pb,9);await status(pb,'Save not confirmed. Retry same action.');assert.equal(snapshot().revision,0);
