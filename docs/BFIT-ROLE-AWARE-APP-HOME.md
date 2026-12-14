@@ -23,3 +23,18 @@ The protected Netlify candidate includes native focused presentation, not the co
 5. I06–I07 release qualification and exact approved candidate; no extra spending authorized.
 
 Owner still needs to decide when full role-aware home enters release scope; this note captures the vision without changing the currently deployed candidate.
+
+## Owner-approved surface separation — December 13
+Personal mode contains all free BFit guides. Preserve the original educational view on the website/Training Hub; the app-specific presentation is task-first training rather than an embedded guide or sheet. The same program, prescription, progression, timer, safety and recording authority must power both; use surface-specific presentation adapters, not duplicated training engines. An explicit app route/context selects the app view (including browser use of the app); do not rely on user-agent or installed-PWA detection to decide access. Website can offer a clear optional Open in BFit handoff to the corresponding program; do not silently start a workout or copy personal records between storage origins. Within the app, Learn more opens the optional educational material, including appropriate saved/offline content when available. Keep reference-only guides available in the Personal library without inventing a workout or completion record.
+
+### Personal mode program adaptation
+- Strength skill milestones: Your First Push-Up, Pull-Up, Pistol Squat — current progression/set, prescribed vs actual, rest, required safety and finish through native authority.
+- Your First 5K and Your First Conditioning Workout — current timed phase, walk/run/activity instructions, pause/stop and native outcome; no fake reps or second timer.
+- Build Your Glutes — one exercise/set view, relevant prescribed and actual values, optional day overview, existing finish/validation.
+- Build Your Mobility — one movement at a time, side/hold/rep guidance and symptom-aware practice recording.
+- Weekend Warrior — today's selected session, movement/circuit/timer/rest appropriate to native plan.
+- Keep Moving / 50+ — readable movement guidance, explicit standing/support/safety requirements and native recording only where supported; read-only preview is not completion.
+- Inventory remaining free guides and resources (including Gamer Fit, general educational material and mobility reference) before promotion; route actual trainable sessions to adapters, reference-only content to library. Do not claim the nine tested families exhaust the free catalog.
+
+### Acceptance
+App Home → Personal → Today or Programs → select/start → distinct active session view → native confirmed save → Progress. Returning user sees a clear Continue workout, not setup repeated every visit. Preserve independent same-day sessions, original history and program settings, guest access, offline behavior, required safety, accessible focus and truthful save state. Shared workout shell also serves future authorized client/athlete assignments through reviewed typed contracts. The website's existing guide routes, deep links, educational depth and accessibility remain functional. Test all free catalog routes and actual device paths; do not infer completion from earlier focused-view tests. Implementation remains separate from current protected launch until owner decides promotion scope and relevant tests pass; no new spend or provider changes.
