@@ -89,11 +89,11 @@ try{
  });
  await test('Glutes integration and independent first-workout instructions',width,async p=>{
    await open(p,'/guides/build-your-glutes/');await click(p,'[data-bfit-task-contents] a[href="#basics"]');assert.ok(await p.locator('#basics').evaluate(el=>el.open));await text(p,'#basics',/hip-thrust machine/i);
-   await p.locator('#route').selectOption('integrate');await text(p,'#routeTip',/usual leg days/i);await p.locator('#day').selectOption('B');await text(p,'#title',/Day B/i);
+   await click(p,'[data-bfit-task-contents] a[href="#training-setup"]');assert.ok(await p.locator('#training-setup').evaluate(el=>el.open));await p.locator('#route').selectOption('integrate');await text(p,'#routeTip',/usual leg days/i);await p.locator('#day').selectOption('B');await text(p,'#title',/Day B/i);
    // Unstarted browsing does not skip the next unfinished visit. Once work is entered, resume it instead.
    assert.equal((await getState(p,'bfit-glutes-v1')).day,'B');
    await p.reload({waitUntil:'domcontentloaded'});assert.equal(await p.locator('#route').inputValue(),'integrate');assert.equal(await p.locator('#day').inputValue(),'A');
-   await p.locator('#day').selectOption('B');
+   await click(p,'[data-bfit-task-contents] a[href="#training-setup"]');await p.locator('#day').selectOption('B');
    await p.locator('#cards article').first().getByRole('spinbutton',{name:/Set 1 reps/i}).fill('8');
    const inProgress=await getState(p,'bfit-glutes-v1');
    assert.equal(inProgress.day,'B');assert.ok(Object.values(inProgress.records['1B'].moves).some(m=>m.reps[0]==='8'));assert.equal(inProgress.records['1B'].done,false);
