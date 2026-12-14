@@ -1,0 +1,35 @@
+name: Protected account-review visual source parity (read-only)
+on:
+  push:
+    branches: [design/app-shell-integration-2026-12-14]
+    paths:
+      - technical/combined-qualification/check-protected-visual-source-parity.py
+      - .github/workflows/bfit-protected-visual-source-parity.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Retrieve exact previously qualified artifacts, without deploying
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16711436441" --jq '.workflow_run.id')" = 49198120098
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16800640221" --jq '.workflow_run.id')" = 49370649524
+          gh run download 49198120098 --repo "$GITHUB_REPOSITORY" --name bfit-private-personal-final-program-review --dir "$RUNNER_TEMP/protected"
+          gh run download 49370649524 --repo "$GITHUB_REPOSITORY" --name PRIVATE-ONLY-athlete-first-package --dir "$RUNNER_TEMP/visual"
+      - name: Verify exact protected, released and visual source parity
+        run: python3 technical/combined-qualification/capture-personal-integration-baseline.py --protected-visual-source-parity "$RUNNER_TEMP/protected" "$RUNNER_TEMP/visual/athlete-first-package" artifacts/protected-visual-parity/receipt.json
+      - name: Retain nondeployable source parity receipt only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: protected-visual-source-parity-receipt
+          path: artifacts/protected-visual-parity/receipt.json
+          if-no-files-found: error
