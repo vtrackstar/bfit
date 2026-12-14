@@ -1,0 +1,35 @@
+name: BFit independent passphrase recovery rehearsal
+on:
+  push:
+    branches: [prep/account-durable-install-2026-12-14]
+    paths:
+      - 'technical/provider-sandbox/check-free-plan-backup-transport.py'
+      - '.github/workflows/bfit-keyring-independent-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  fictional-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_USER: bfit_fixture
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: bfit_backup_source
+        options: >-
+          --health-cmd "pg_isready -U bfit_fixture -d bfit_backup_source"
+          --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Rehearse fresh recovery without private key import
+        env:
+          BFIT_BACKUP_FIXTURE_CONTAINER: ${{ job.services.postgres.id }}
+          BFIT_BACKUP_RECOVERY_MODE: symmetric
+        run: |
+          python3 -m compileall -q technical/provider-sandbox/check-free-plan-backup-transport.py
+          python3 technical/provider-sandbox/check-free-plan-backup-transport.py
