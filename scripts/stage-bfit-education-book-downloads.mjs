@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import http from 'node:http';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 
@@ -47,27 +48,44 @@ for(const profile of profiles){
 }
 await fs.writeFile(path.join(overlay,'downloads/books/catalog.json'),JSON.stringify({version:1,books:catalog},null,2));
 
-// Actual generated guide overlay + original source assets at canonical URL in
-// a fully intercepted browser context; no network or live deployment.
+// Real loopback HTTP transfer: browser navigation interception does not
+// intercept Chromium's separate download transport reliably. Rebind only
+// the canonical book URL in the generated HTML served for this private test;
+// keep the saved overlay bytes and its published URL unchanged.
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.pdf':'application/pdf','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp'};
+const server=http.createServer(async(req,res)=>{
+ try {
+  const url=new URL(req.url,'http://127.0.0.1');
+  if(req.method!=='GET'||!url.pathname.startsWith('/bfit/')){res.writeHead(404);return res.end();}
+  let rel=decodeURIComponent(url.pathname.slice('/bfit/'.length));if(!rel||rel.endsWith('/'))rel+='index.html';
+  if(path.isAbsolute(rel)||rel.split('/').includes('..')){res.writeHead(400);return res.end();}
+  for(const dir of [overlay,root]){
+   const file=path.resolve(dir,rel);if(!file.startsWith(dir+path.sep))continue;
+   let bytes;try{bytes=await fs.readFile(file);}catch{continue;}
+   if(dir===overlay&&path.extname(file)==='.html'){
+    let text=bytes.toString('utf8');
+    for(const book of catalog)text=text.replace('href="'+book.pdfUrl+'"','href="/bfit/'+book.pdfPath+'"');
+    bytes=Buffer.from(text);
+   }
+   res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Content-Length':bytes.length,'Cache-Control':'no-store'});
+   return res.end(bytes);
+  }
+  res.writeHead(404);res.end();
+ }catch(error){res.writeHead(500);res.end();}
+});
+await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+const local='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true});
 try{
  for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
   const context=await browser.newContext({viewport,acceptDownloads:true,serviceWorkers:'block'});
-  await context.route('**/*',async route=>{
+  await context.route('**/*',route=>{
    const url=new URL(route.request().url());
-   if(route.request().method()!=='GET'||url.origin!==origin||!url.pathname.startsWith('/bfit/'))return route.abort();
-   let rel=decodeURIComponent(url.pathname.slice('/bfit/'.length));if(!rel||rel.endsWith('/'))rel+='index.html';
-   if(path.isAbsolute(rel)||rel.split('/').includes('..'))return route.abort();
-   for(const dir of [overlay,root]){
-    const file=path.resolve(dir,rel);if(!file.startsWith(dir+path.sep))continue;
-    try{const data=await fs.readFile(file);return route.fulfill({status:200,contentType:mime[path.extname(file)]||'application/octet-stream',body:data});}catch{}
-   }
-   return route.fulfill({status:404,body:'Not found'});
+   return url.origin===local&&route.request().method()==='GET'?route.continue():route.abort();
   });
   for(const book of catalog){
    const page=await context.newPage();
-   await page.goto(book.guideUrl);
+   await page.goto(local+new URL(book.guideUrl).pathname);
    const link=page.locator('[data-bfit-education-book="'+book.key+'"]');
    assert.equal(await link.count(),1);
    const details=link.locator('xpath=ancestor::details[1]');
@@ -75,7 +93,8 @@ try{
    await link.waitFor({state:'visible'});
    const rect=await link.boundingBox();assert.ok(rect&&rect.height>=44&&rect.width>=44,'Small book download link '+book.key);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Horizontal overflow');
-   assert.equal(await link.getAttribute('href'),book.pdfUrl);
+   assert.equal(await link.getAttribute('href'),'/bfit/'+book.pdfPath);
+   assert.ok((await fs.readFile(path.join(overlay,book.source),'utf8')).includes('href="'+book.pdfUrl+'"'),'Canonical staged URL lost');
    const [download]=await Promise.all([page.waitForEvent('download'),link.click()]);
    const bytes=await fs.readFile(await download.path());
    assert.equal(sha(bytes),book.pdfSha256,'Download bytes differ');
@@ -93,4 +112,4 @@ try{
   }
   await context.close();
  }
-}finally{await browser.close();}
+}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
