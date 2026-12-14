@@ -193,5 +193,76 @@ try{
   assert.equal(assignments[0].session.lines[0].protocol,assignments[1].session.lines[0].protocol);
   assert.deepEqual(assignments[0].definition,assignments[1].definition);
   console.log("BFIT_PERSONAL_TODAY_UI_PASS actual Today, named reusable workout, direct start, zero, next slot, reload, explicit finish, same-day repeat, read-only Progress, 320px");
+  // Mixed actuals: the same UI and same ledger, not a second workout runner.
+  await p.goto(base+"app/index.html#today");
+  await section().getByRole("button",{name:"Create custom workout",exact:true}).click();
+  await section().getByLabel("Workout name",{exact:true}).fill("Fictional mixed");
+  const exercise=i=>section().getByRole("group",{name:"Exercise "+i,exact:true});
+  const fillMovement=async(i,name,kind,side="total")=>{
+   if(i>1)await section().getByRole("button",{name:"Add exercise",exact:true}).click();
+   const g=exercise(i);await g.getByLabel("Exercise",{exact:true}).fill(name);await g.getByLabel("Track",{exact:true}).selectOption(kind);
+   if(side!=="total"){await g.getByText("Advanced options",{exact:true}).click();await g.getByLabel("Side",{exact:true}).selectOption(side);}
+  };
+  await fillMovement(1,"Split squat","loaded-lb","left");
+  await fillMovement(2,"Split squat","loaded-kg","right");
+  await fillMovement(3,"Isometric hold","hold");
+  await fillMovement(4,"Jump distance","distance");
+  await fillMovement(5,"Flat 10m","sprint-flat");
+  await fillMovement(6,"Hill 10m","sprint-hill");
+  await fillMovement(7,"Sled 10m","sprint-sled-kg");
+  await fillMovement(8,"Discarded draft","reps");
+  await exercise(8).getByRole("button",{name:"Remove exercise",exact:true}).click();
+  assert.equal(await exercise(8).count(),0);
+  assert.deepEqual((await read()).snapshot,final,"mixed draft remains unsaved");
+  await section().getByRole("button",{name:"Save custom workout",exact:true}).click();
+  await section().getByRole("button",{name:"Start custom session",exact:true}).waitFor();
+  await section().getByText("Workout overview",{exact:true}).click();
+  await section().getByText("Sled 10m · 0 of 1 recorded",{exact:true}).waitFor();
+  await section().getByRole("button",{name:"Start custom session",exact:true}).click();
+  const field=(label,value)=>section().getByLabel(label,{exact:true}).fill(String(value));
+  const save=()=>section().getByRole("button",{name:"Save set",exact:true}).click();
+  const prompt=async(name,idx)=>{await section().getByRole("heading",{name:name+" · Set 1 of 1",exact:true}).waitFor();await section().getByText("Exercise "+idx+" of 7",{exact:true}).waitFor();};
+  await prompt("Split squat",1);await section().getByText("Left side",{exact:true}).waitFor();
+  await field("Repetitions",5);
+  const blankLoad=(await read()).snapshot;
+  await save();assert.deepEqual((await read()).snapshot,blankLoad,"multi-field blank is not zero");
+  await field("Load (lb)",100);await save();
+  await prompt("Split squat",2);await section().getByText("Right side",{exact:true}).waitFor();
+  await field("Repetitions",6);await field("Load (kg)",45);await save();
+  await prompt("Isometric hold",3);await field("Hold (seconds)",20.5);await save();
+  await p.reload();
+  await section().getByRole("button",{name:"Open Fictional mixed session 3",exact:true}).click();
+  await prompt("Jump distance",4);await field("Distance (meters)",2.75);await save();
+  await prompt("Flat 10m",5);await field("Distance (meters)",10);await field("Elapsed (seconds)",1.8);await save();
+  await prompt("Hill 10m",6);await field("Distance (meters)",10);await field("Elapsed (seconds)",2.1);await save();
+  await prompt("Sled 10m",7);await field("Distance (meters)",10);await field("Elapsed (seconds)",2.4);await field("Load (kg)",15);await save();
+  await section().getByRole("button",{name:"Finish custom session",exact:true}).click();
+  await section().getByText("Session completed",{exact:true}).waitFor();
+  await p.goto(base+"app/index.html#progress");
+  for(const expected of ["Split squat · left · Set 1: 5 repetitions · 100 lb","Split squat · right · Set 1: 6 repetitions · 45 kg","Isometric hold · Set 1: 20.5 s","Jump distance · Set 1: 2.75 m","Flat 10m · Set 1: 10 m · 1.8 s","Hill 10m · Set 1: 10 m · 2.1 s","Sled 10m · Set 1: 10 m · 2.4 s · 15 kg"]){
+   await section().getByText(expected,{exact:true}).waitFor();
+  }
+  const mixed=(await read()).snapshot,records=JSON.parse(mixed.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
+  assert.deepEqual(mixed.rows.filter(([k])=>k!=="bfit-personal-integration-fixture-v1"),before.rows);
+  const mixedAssign=records.find(c=>c.type==="assign"&&c.definition?.name==="Fictional mixed");
+  const mixedLogs=records.filter(c=>c.type==="log"&&c.attempt.session===mixedAssign.session.id);
+  assert.equal(mixedLogs.length,7);assert.equal(mixedAssign.session.lines.length,7);
+  assert.equal(new Set(mixedAssign.session.lines.map(l=>l.protocol)).size,7);
+  assert.equal(mixedLogs[0].attempt.metrics[1].unit,"kg");assert(Math.abs(mixedLogs[0].attempt.metrics[1].value-45.359237)<1e-9);
+  assert.equal(mixedLogs[0].attempt.basis,"left");assert.equal(mixedLogs[1].attempt.basis,"right");
+  assert.deepEqual(mixedAssign.definition.movements.slice(4).map(m=>m.metric),["sprint-flat","sprint-hill","sprint-sled-kg"]);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
+  // Ensure an incompatible change under an existing template revision cannot
+  // silently compare different units or different sprint protocols.
+  const rejected=await p.evaluate(async({c,revision,version})=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+   const fresh=()=> "fixture-"+crypto.randomUUID();
+   const session={...c.session,id:fresh(),order:4,lines:c.session.lines.map(l=>({...l,id:fresh()}))};
+   const definition=structuredClone(c.definition);definition.movements[4].metric="sprint-hill";
+   return m.createPersonalTransaction({inspect:()=>a.inspectFixture(indexedDB),mutate:x=>a.mutateFixture(indexedDB,x)}).submit({expectedRevision:revision,command:{id:fresh(),epoch:1,expectedVersion:version,type:"assign",session,definition}});
+  },{c:mixedAssign,revision:mixed.revision,version:records.length});
+  assert.equal(rejected.status,"held");assert.deepEqual((await read()).snapshot,mixed);
+  console.log("BFIT_PERSONAL_MIXED_UI_PASS seven movements, left/right, lb/kg canonical round-trip, blank guard, hold/distance, flat/hill/sled protocols, draft removal, resume, ordered history, template mutation rejection and 320px layout");
+
  }finally{await ui.close();}
 }finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
