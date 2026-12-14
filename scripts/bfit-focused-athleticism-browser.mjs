@@ -19,7 +19,7 @@ try{
   const snap=async name=>{await p.screenshot({path:out+'/'+width+'-'+name+'.png'});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+name);row.checks.push(name);};
   try{
    await p.goto(root+'/guides/athleticism/');
-   await p.locator('button[data-action="nav"][data-to="workout"]').first().click();
+   const workoutNav=p.locator('button[data-action="nav"][data-to="workout"]:visible').first();if(!(await workoutNav.count()))await p.locator('.nav-more summary').click();await workoutNav.click();
    await p.locator('[data-action="select-program"]').selectOption(program);
    const main=p.locator('#app'),start=p.locator('#journey-open-session'),cards=p.locator('#app > .set');
    // Prefer an actual paired session when available; don't fabricate one.
