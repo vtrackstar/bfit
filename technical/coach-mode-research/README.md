@@ -620,3 +620,6 @@ Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COA
 
 ### Dec 13 — persistent athlete outbox qualified / explicit conflict review
 49204535755 passed 20/20 including persistent Chromium browser recovery and access-generation boundary. Add same-scope read-only narrow unloaded total-rep conflict comparison and explicit keep-saved or new correction UI with fresh head review, no silent rebase. New browser tests pending; other modalities, inaccessible old-scope drafts, real auth/PWA/phones and production integration held.
+
+### Dec 13 — conflict review qualified / typed comparison
+49205094233 passed 20/20. Share existing canonical result validator with same-scope conflict review; preserve full typed measurement and named side; tests canonical loaded/hold/distance corrections and named-side/sprint read-only comparisons, incompatible units/scope held. Existing browser unloaded-rep journey retained. New CI pending; broader UI, real auth and physical phones held.

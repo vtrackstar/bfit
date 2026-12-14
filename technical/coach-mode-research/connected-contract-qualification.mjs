@@ -152,6 +152,35 @@ try{
  for(const fn of [r=>({...r,load:null}),r=>({...r,load:{...r.load,unit:'kg'}}),r=>({...r,load:{...r.load,basis:'per-implement'}})])assert.equal(previewBoundActuals(corrupt(fn),mixedReview,scope,ledger).status,'held');
  assert.equal(JSON.stringify(mixed.reviewedAssignmentSnapshot(tenant,occurrence,athlete)),mixedBefore);
  console.log('PASS actual mixed canonical AM/MID/PM import, combined lb load normalized to kg with original retained, measured hold and distance preserved without inferred modality; mismatched load held');
+ // Real canonical mixed attempts: explicit stale work comparison and new
+ // ordinary correction, not a synthetic inferred result or second writer.
+ const mixedAccess=new DatabaseSync(join(dir,'mixed.sqlite'));
+ try{
+  mixedAccess.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');installAccessFixture(mixedAccess);
+  const handle='fixture-mixed-session',workspace='fixture-mixed-workspace',now=1000;
+  mixedAccess.prepare('INSERT INTO research_access_account VALUES(?,1,1,0)').run(athlete);
+  mixedAccess.prepare('INSERT INTO research_access_session VALUES(?,?,1,1,2000)').run(handle,athlete);
+  mixedAccess.prepare("INSERT INTO research_access_workspace VALUES(?,?,'individual',1)").run(workspace,tenant);
+  mixedAccess.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(workspace,athlete);
+  mixedAccess.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(workspace,occurrence);
+  const request={workspace,mode:'athlete',subject:athlete,occurrence,action:'record-self'};
+  const nextValues=[{...definitions[0].actual,amount:7,load:{value:47.5,unit:'lb',basis:'combined'}},{...definitions[1].actual,amount:30},{...definitions[2].actual,amount:13.25}];
+  for(const [i,p] of definitions.entries()){
+   const state=mixed.reviewedSelfState(handle,request,p.id,now),step=state.steps.find(s=>s.kind==='work'),current=state.actuals[0],id='fixture-mixed-conflict-'+i;
+   const stale={id,base:0,kind:'work',events:[{id:id+'-start',step:step.key,action:'start',result:null},{id:id+'-done',step:step.key,action:'complete',result:nextValues[i]}]};
+   const compare=x=>mixed.reviewedSelfConflict(handle,request,p.id,x,now,state.scope);
+   const r=compare(stale);assert.deepEqual(r.savedResult,p.actual);assert.deepEqual(r.pendingResult,nextValues[i]);assert.equal(r.side,null);assert.equal(r.head,current.head);
+   const change=x=>({...stale,events:[stale.events[0],{...stale.events[1],result:x}]});
+   assert.throws(()=>compare(change({...nextValues[i],sideBasis:'per-leg'})),/request held/);
+   if(i===0){assert.throws(()=>compare(change({...nextValues[i],load:{...nextValues[i].load,unit:'kg'}})),/request held/);assert.throws(()=>compare(change({...nextValues[i],load:null})),/request held/);}
+   assert.deepEqual(mixed.reviewedSelfState(handle,request,p.id,now),state);
+   const correction={id:id+'-reviewed',base:r.revision,kind:'correction',events:[{id:id+'-reviewed-event',step:r.step,previous:r.head,reason:'entry-error',result:r.pendingResult}]};
+   mixed.reviewedSelfRecord(handle,request,p.id,correction,now,false,state.scope);
+   const updated=mixed.reviewedSelfState(handle,request,p.id,now);assert.deepEqual(updated.actuals[0].result,nextValues[i]);assert.equal(updated.actuals.length,1);
+  }
+  const projected=previewBoundActuals(mixed.reviewedAssignmentSnapshot(tenant,occurrence,athlete),mixedReview,scope,ledger);assert.equal(projected.status,'bound-actuals-preview-only',JSON.stringify(projected));assert.equal(observationHeads(projected.records,scope).length,3);
+  console.log('PASS explicit conflict review and ordinary correction preserve loaded lb/basis, timed hold and fractional distance, wrong unit/basis held, three effective observations');
+ }finally{mixedAccess.close();}
  // Existing canonical team assignment with explicit manual/electronic fly
  // variants and unilateral split-squat. Reuse native fixture, not forged cards.
  demo.close();demo=null;demo=openHistoryDemo(join(dir,'team-sport.sqlite'));
@@ -265,6 +294,16 @@ try{
    assert.deepEqual(send(secondHandle,first,peer),{revision:accepted.revision,retry:true});
    const proof=receipt(secondHandle,first);assert.equal(proof.status,'confirmed');assert.equal(proof.scope,writeScope);assert.equal(proof.revision,accepted.revision);
    assert.equal(receipt(secondHandle,competing).status,'conflict');
+   const sideReview=peer.reviewedSelfConflict(secondHandle,writeRequest,'fixture-lift',competing,now,writeScope);
+   assert.equal(sideReview.side,'left');assert.deepEqual(sideReview.savedResult,actualRep(8));assert.deepEqual(sideReview.pendingResult,actualRep(9));
+   const speedState=peer.reviewedSelfState(secondHandle,writeRequest,'fixture-speed',now),speedActual=speedState.actuals[0];
+   const pendingSprint={...speedActual.result,elapsedMilliseconds:null,runInMetres:28,runOutMetres:11},speedId='fixture-speed-conflict';
+   const staleSprint={id:speedId,base:1,kind:'correction',events:[{id:speedId+'-event',step:speedActual.step,previous:approvedSnapshot.schedule.find(c=>c.block==='fixture-speed').actuals[0].originalEvent,reason:'entry-error',result:pendingSprint}]};
+   const sprintReview=peer.reviewedSelfConflict(secondHandle,writeRequest,'fixture-speed',staleSprint,now,speedState.scope);
+   assert.equal(sprintReview.savedResult.elapsedMilliseconds,2300);assert.deepEqual(sprintReview.pendingResult,pendingSprint);
+   assert.throws(()=>peer.reviewedSelfConflict(secondHandle,writeRequest,'fixture-speed',{...staleSprint,events:[{...staleSprint.events[0],result:{...pendingSprint,measurementScope:'prescribed-segment'}}]},now,speedState.scope),/request held/);
+   assert.deepEqual(peer.reviewedSelfState(secondHandle,writeRequest,'fixture-speed',now),speedState);
+   console.log('PASS named-side and sprint conflict review retains precise limb, measured geometry and nullable elapsed; wrong measurement scope held');
    assert.throws(()=>receipt(secondHandle,{...first,events:competing.events}),/request held/);
    assert.throws(()=>send(secondHandle,{...first,events:competing.events},peer),/request held/);
    const current=peer.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete);

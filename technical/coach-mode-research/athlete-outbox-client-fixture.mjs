@@ -3,13 +3,19 @@ import {openAthleteOutbox} from './athlete-outbox-fixture.mjs';
 const $=id=>document.getElementById(id),prefix=location.pathname;
 let state=null,outbox=null,pending=null,busy=false,held=false,conflict=false,review=null;
 const status=t=>{$('status').textContent=t;};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function resultLabel(r,side){
+ if(r.kind==='sprint')return (r.elapsedMilliseconds===null?'Time not recorded':r.elapsedMilliseconds/1000+' s')+' · '+r.segmentMetres+' m '+(r.measurementScope==='timed-zone-only'?'timed zone':'segment')+(r.runInMetres===null?'':' · Run-in '+r.runInMetres+' m')+(r.runOutMetres===null?'':' · Run-out '+r.runOutMetres+' m');
+ const amount=r.amount+' '+({reps:'reps',hold:'s',distance:'m'}[r.kind]??'');
+ return amount+(side?' · '+side:'')+(r.load?' · '+r.load.value+' '+r.load.unit+' ('+r.load.basis+')':'');
+}
 const digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),b=>b.toString(16).padStart(2,'0')).join('');
 function render(){
  $('save').disabled=busy||!outbox||!!pending||!state;$('retry').disabled=busy||held||!pending;
  $('pending').textContent=pending?'One pending workout action retained on this device.':'No pending workout action.';
  $('review-conflict').hidden=!conflict||!pending;$('review-conflict').disabled=busy;
- $('conflict-panel').hidden=!review;$('keep-saved').disabled=busy;$('use-pending').disabled=busy||!review||review.saved===review.pending;
- if(review){$('comparison').textContent='Saved: '+review.saved+' reps. Pending: '+review.pending+' reps.';}
+ $('conflict-panel').hidden=!review;$('keep-saved').disabled=busy;$('use-pending').disabled=busy||!review||same(review.savedResult,review.pendingResult);
+ if(review){$('comparison').textContent='Saved: '+resultLabel(review.savedResult,review.side)+'. Pending: '+resultLabel(review.pendingResult,review.side)+'.';}
 }
 async function getState(){const r=await fetch(prefix+'/state',{cache:'no-store'});if(!r.ok)throw Error('held');return r.json();}
 async function post(path,x){const r=await fetch(prefix+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x),cache:'no-store'});if(!r.ok){const e=Error('held');e.held=r.status===409;throw e;}return r.json();}
@@ -42,7 +48,7 @@ $('save').onclick=()=>{
 $('retry').onclick=send;
 async function readConflict(){
  const x=pending,r=await post('/conflict',x);
- if(r.scope!==x.scope||r.commandDigest!==await digest(x.command)||!Number.isSafeInteger(r.revision)||r.revision<=x.command.base||!Number.isSafeInteger(r.saved)||!Number.isSafeInteger(r.pending)||r.pending!==x.command.events.at(-1).result.amount||r.step!==x.command.events.at(-1).step||typeof r.head!=='string')throw Error('review mismatch');
+ if(r.scope!==x.scope||r.commandDigest!==await digest(x.command)||!Number.isSafeInteger(r.revision)||r.revision<=x.command.base||!r.savedResult||!r.pendingResult||!same(r.pendingResult,x.command.events.at(-1).result)||r.step!==x.command.events.at(-1).step||typeof r.head!=='string')throw Error('review mismatch');
  return r;
 }
 $('review-conflict').onclick=async()=>{
@@ -58,8 +64,8 @@ async function resolveConflict(usePending){
   const next=await readConflict();
   if(JSON.stringify(next)!==JSON.stringify(review)){review=null;status('Saved result changed. Review again.');return;}
   if(usePending){
-   if(next.saved===next.pending)throw Error('no change');
-   const id='fixture-ui-'+crypto.randomUUID(),command={id,base:next.revision,kind:'correction',events:[{id:id+'-edit',step:next.step,previous:next.head,reason:'entry-error',result:{kind:'reps',amount:next.pending,sideBasis:'total',load:null}}]};
+   if(same(next.savedResult,next.pendingResult))throw Error('no change');
+   const id='fixture-ui-'+crypto.randomUUID(),command={id,base:next.revision,kind:'correction',events:[{id:id+'-edit',step:next.step,previous:next.head,reason:'entry-error',result:next.pendingResult}]};
    // Explicit user choice, new command, new base/head. Original stale command
    // never sent; atomically replace local pending only after current review.
    persist({scope:next.scope,command});review=null;conflict=false;held=false;

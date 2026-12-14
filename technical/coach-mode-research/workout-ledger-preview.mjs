@@ -1,19 +1,10 @@
 // Research-only append-only workout event replay. No real timer, persistence, auth,
 // database transaction, actual history write or sync receipt. Accepted manifest/log must
 // be independently retrieved and atomically compared in the eventual service.
-function workoutLedgerPreview(input,approval,deps){
- const hold=reason=>({status:"HOLD",reason,authority:"none",draft:null,writeAuthorized:false,assignmentAuthorized:false});
+export function normalizeMeasuredResult(step,r){
  const exact=(o,k)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
- const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
  const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
- const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const num=(x,max)=>typeof x==="number"&&Number.isFinite(x)&&x>=0&&x<=max&&Math.abs(x*1000-Math.round(x*1000))<1e-7;
- try{
- if(!exact(input,["manifestInput","acceptedManifest","accepted","baseCount","incoming"])||!Array.isArray(input.accepted)||!Array.isArray(input.incoming)||input.accepted.length>3998||input.incoming.length>3998||!int(input.baseCount,0,input.accepted.length))return hold("bounded accepted log and batch required");
- const m=deps.visitManifest(input.manifestInput,deps);
- if(m.status!=="REVIEW_REQUIRED"||!eq(input.acceptedManifest,m))return hold("pinned manifest changed or missing");
- const steps=m.steps,events=[],ids=new Map(),actuals=[];let index=0,started=false;
- function result(step,r){
   if(step.kind==="rest")return exact(r,["seconds"])&&int(r.seconds,0,86400)?{seconds:r.seconds}:null;
   // Sprint results record the measured target segment only. Never infer actual distance
   // from the planned run-in, timed zone or run-out, or infer split time from elapsed work.
@@ -32,12 +23,24 @@ function workoutLedgerPreview(input,approval,deps){
   // values, infer work from timer expiry, or equate recorded load with planned target.
   return {kind:r.kind,amount:r.amount,sideBasis:r.sideBasis,load};
  }
+
+function workoutLedgerPreview(input,approval,deps){
+ const hold=reason=>({status:"HOLD",reason,authority:"none",draft:null,writeAuthorized:false,assignmentAuthorized:false});
+ const exact=(o,k)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+ const id=x=>typeof x==="string"&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
+ const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ try{
+ if(!exact(input,["manifestInput","acceptedManifest","accepted","baseCount","incoming"])||!Array.isArray(input.accepted)||!Array.isArray(input.incoming)||input.accepted.length>3998||input.incoming.length>3998||!int(input.baseCount,0,input.accepted.length))return hold("bounded accepted log and batch required");
+ const m=deps.visitManifest(input.manifestInput,deps);
+ if(m.status!=="REVIEW_REQUIRED"||!eq(input.acceptedManifest,m))return hold("pinned manifest changed or missing");
+ const steps=m.steps,events=[],ids=new Map(),actuals=[];let index=0,started=false;
  function normalize(e){
   if(!exact(e,["id","step","action","result"])||!id(e.id)||typeof e.step!=="string"||e.step.length>1200||!["start","complete","skip"].includes(e.action))throw Error("invalid event");
   const step=steps.find(s=>s.key===e.step);
   if(!step)throw Error("foreign step");
   if(e.action!=="complete"&&e.result!==null)throw Error("unexpected result");
-  const r=e.action==="complete"?result(step,e.result):null;
+  const r=e.action==="complete"?normalizeMeasuredResult(step,e.result):null;
   if(e.action==="complete"&&!r)throw Error("invalid measured result");
   return {id:e.id,step:e.step,action:e.action,result:r};
  }

@@ -6,6 +6,7 @@ import {openAttemptStore,appendOrdinaryAttemptInTransaction} from './semantic-at
 import {reviewedSourceCandidates,reviewedSourceImportPreview} from './reviewed-source-import-preview.mjs';
 import {resolvePublishedAssignment} from './published-assignment-binding.mjs';
 import {authorizeReviewedRead,trainingReadView} from './connected-authority-fixture.mjs';
+import {normalizeMeasuredResult} from './workout-ledger-preview.mjs';
 const json=JSON.stringify, hash=x=>createHash('sha256').update(json(x)).digest('hex');
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const hold=()=>{throw Error('request held');};
@@ -255,27 +256,34 @@ function openPublishedWorkflow(path,deps){
   if(saved){if(saved.actor!==access.actor||saved.digest!==digest||saved.revision!==command.base+1||saved.revision>current.attemptRevision)hold();return {status:'confirmed',scope,commandDigest:digest,revision:saved.revision};}
   return {status:current.attemptRevision===command.base?'absent':'conflict',scope,commandDigest:digest};
  });}
- // Narrow conflict review only: same authorized scope, one unloaded total-rep
- // recorded step, stale command with no accepted receipt. Never silently rebase.
+ // Same authorized scope, one recorded work step, stale command with no
+ // accepted receipt. Use the exact ordinary result validator; no silent rebase.
  function reviewedSelfConflict(sessionHandle,request,block,command,serverNow,expectedScope){return tx(()=>{
   const {scope,current,link,d}=reviewedSelfContext(sessionHandle,request,block,serverNow);
   if(scope!==expectedScope||!exact(command,['id','base','kind','events'])||!id(command.id)||!Number.isSafeInteger(command.base)||command.base<0||command.base>=current.attemptRevision||!Array.isArray(command.events)||command.events.length<1||command.events.length>2||Buffer.byteLength(json(command))>262144)hold();
-  if(db.prepare('SELECT 1 FROM receipts WHERE attempt=? AND id=?').get(link.attempt,command.id))hold();
+  if(command.id.startsWith('fixture-admission-')||db.prepare('SELECT 1 FROM receipts WHERE attempt=? AND id=?').get(link.attempt,command.id))hold();
   for(const e of command.events)if(!id(e?.id)||e.id.startsWith('fixture-admission-')||db.prepare('SELECT 1 FROM events WHERE attempt=? AND id=?').get(link.attempt,e.id))hold();
   if(new Set(command.events.map(e=>e.id)).size!==command.events.length)hold();
   const e=command.events.at(-1),step=d.manifest.steps.find(s=>s.key===e.step),actual=current.actuals.find(a=>a.step===e.step&&a.status==='recorded');
-  if(!step||step.kind!=='work'||step.dose?.kind!=='reps'||step.dose.sideBasis!=='total'||step.load!==null||!actual)hold();
-  const rep=x=>exact(x,['kind','amount','sideBasis','load'])&&x.kind==='reps'&&x.sideBasis==='total'&&x.load===null&&Number.isSafeInteger(x.amount)&&x.amount>=0&&x.amount<=999;
-  if(!rep(e.result)||!rep(actual.effectiveResult))hold();
+  if(!step||step.kind!=='work'||!actual)hold();
+  const savedResult=normalizeMeasuredResult(step,actual.effectiveResult),pendingResult=normalizeMeasuredResult(step,e.result);
+  if(!savedResult||!pendingResult||json(savedResult)!==json(actual.effectiveResult)||json(pendingResult)!==json(e.result))hold();
+  // Do not silently compare or substitute different units/counting bases.
+  // Retain unknown sprint times and zones as explicit nullable observations.
+  if(savedResult.kind!=='sprint'){
+   if((savedResult.load===null)!==(pendingResult.load===null))hold();
+   if(savedResult.load&&(savedResult.load.unit!==pendingResult.load.unit||savedResult.load.basis!==pendingResult.load.basis))hold();
+   if(step.dose.sideBasis!=='total'&&(!['left','right'].includes(step.side)||step.measurementScope!=='one-named-side'))hold();
+  }
   if(command.kind==='work'){
    const s=command.events[0];if(command.events.length!==2||!exact(s,['id','step','action','result'])||s.step!==e.step||s.action!=='start'||s.result!==null||!exact(e,['id','step','action','result'])||e.action!=='complete')hold();
   }else if(command.kind==='correction'){
    if(command.events.length!==1||!exact(e,['id','step','previous','reason','result'])||!id(e.previous)||e.reason!=='entry-error')hold();
    // Stale correction must reference an actual ancestor of this same step.
-   const prior=db.prepare('SELECT body FROM events WHERE attempt=? AND id=?').get(link.attempt,e.previous);
-   if(!prior||JSON.parse(prior.body).step!==e.step)hold();
+   const prior=db.prepare('SELECT kind,body FROM events WHERE attempt=? AND id=?').get(link.attempt,e.previous);
+   if(!prior)hold();const old=JSON.parse(prior.body);if(old.step!==e.step||prior.kind==='work'&&old.action!=='complete'||!['work','correction'].includes(prior.kind))hold();
   }else hold();
-  return {scope,commandDigest:hash(command),revision:current.attemptRevision,step:e.step,head:actual.head,saved:actual.effectiveResult.amount,pending:e.result.amount};
+  return {scope,commandDigest:hash(command),revision:current.attemptRevision,step:e.step,head:actual.head,side:step.side??null,savedResult,pendingResult};
  });}
  function reviewedSelfRecord(sessionHandle,request,block,command,serverNow,fault=false,expectedScope){return tx(()=>{
   const {access,row,d,link,scope}=reviewedSelfContext(sessionHandle,request,block,serverNow);
