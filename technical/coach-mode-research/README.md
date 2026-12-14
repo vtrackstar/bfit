@@ -626,3 +626,6 @@ Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COA
 
 ### Dec 13 — typed backend comparison passed / typed browser recording
 49205523114 connected-contract passed; broader jobs pending at inspection. Extend existing isolated outbox input to explicit combined load, hold seconds and fractional distance; same canonical writer, independent block scopes and two-profile loaded conflict, no automatic targets. New CI pending; full session navigation, named-side/sprint entry and live app integration held.
+
+### Dec 13 — canonical active sequence fixture
+Extend existing scoped athlete outbox to explicit active cursor, start/resume, actual or skipped recovery, second work set and completion. Same canonical writer/receipt and no target autofill; active sequence browser test pending. Previous 49205680052 browser pending at inspection. Full product integration still held.

@@ -1,6 +1,6 @@
 // Minimal loopback qualification surface, NOT the production athlete UI.
 import {openAthleteOutbox} from './athlete-outbox-fixture.mjs';
-const $=id=>document.getElementById(id),prefix=location.pathname;
+const $=id=>document.getElementById(id),prefix=location.pathname,active=prefix.endsWith('/active');
 let state=null,outbox=null,pending=null,busy=false,held=false,conflict=false,review=null;
 const status=t=>{$('status').textContent=t;};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -10,17 +10,30 @@ function resultLabel(r,side){
  return amount+(side?' · '+side:'')+(r.load?' · '+r.load.value+' '+r.load.unit+' ('+r.load.basis+')':'');
 }
 const digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),b=>b.toString(16).padStart(2,'0')).join('');
-// Qualification surface edits the first explicitly bound work step only.
-// Never infer an actual amount or load from the prescription.
-const workStep=()=>state?.steps.find(s=>s.kind==='work');
+// The active view follows the canonical cursor, not an independently
+// advanced local counter. Legacy single-step correction fixture retained.
+const workStep=()=>active?state?.steps.find(s=>s.key===state.cursor.step):state?.steps.find(s=>s.kind==='work');
+const isRest=step=>active&&step?.kind==='rest';
+const makeId=()=> 'fixture-ui-'+crypto.randomUUID();
+function enqueue(command){
+ try{persist({scope:state.scope,command});send();}catch{outbox=null;status('Storage unavailable. Recording stopped.');render();}
+}
 function render(){
- const step=workStep(),kind=step?.dose?.kind,supported=['reps','hold','distance'].includes(kind)&&step.dose.sideBasis==='total'&&(step.load===null||kind==='reps'&&['kg','lb'].includes(step.load.unit)&&step.load.basis==='combined');
- $('amount-label').textContent=kind==='hold'?'Hold (seconds)':kind==='distance'?'Distance (meters)':'Repetitions';
+ const step=workStep(),kind=step?.dose?.kind,rest=isRest(step),supported=rest||['reps','hold','distance'].includes(kind)&&step.dose.sideBasis==='total'&&(step.load===null||kind==='reps'&&['kg','lb'].includes(step.load.unit)&&step.load.basis==='combined');
+ const blocked=busy||!!pending||!outbox||!supported;
+ $('active-info').hidden=!active;
+ $('active-info').textContent=!active?'':!state?'Workout state unavailable.':state.cursor.state==='finished'?'Workout complete.':!step?'Workout state unavailable.':(rest?'Recovery':'Set '+(state.steps.slice(0,state.cursor.index+1).filter(s=>s.kind==='work').length)+' of '+state.steps.filter(s=>s.kind==='work').length)+(state.cursor.state==='started'?' · In progress':'')+(rest&&step.seconds!==null&&step.seconds!==undefined?' · Target '+step.seconds+' seconds':'');
+ $('measurement-fields').hidden=active&&!supported;
+ $('start-step').hidden=!active||!step||state?.cursor.state!=='ready';
+ $('start-step').disabled=blocked;
+ $('skip-rest').hidden=!rest;$('skip-rest').disabled=blocked;
+ $('save').textContent=rest?'Save recovery':'Save result';
+ $('amount-label').textContent=rest?'Actual recovery (seconds)':kind==='hold'?'Hold (seconds)':kind==='distance'?'Distance (meters)':'Repetitions';
  $('reps').step=kind==='distance'?'0.001':'1';
- $('load-fields').hidden=!supported||step.load===null;
- if(supported&&step.load)$('load-label').textContent='Actual load ('+step.load.unit+', '+step.load.basis+')';
+ $('load-fields').hidden=!supported||rest||step.load===null;
+ if(supported&&!rest&&step.load)$('load-label').textContent='Actual load ('+step.load.unit+', '+step.load.basis+')';
  $('reps').disabled=busy||!!pending||!outbox||!supported;$('actual-load').disabled=$('reps').disabled;
- $('save').disabled=busy||!outbox||!!pending||!supported;$('retry').disabled=busy||held||!pending;
+ $('save').disabled=blocked;$('retry').disabled=busy||held||!pending;
  $('pending').textContent=pending?'One pending workout action retained on this device.':'No pending workout action.';
  $('review-conflict').hidden=!conflict||!pending;$('review-conflict').disabled=busy;
  $('conflict-panel').hidden=!review;$('keep-saved').disabled=busy;$('use-pending').disabled=busy||!review||same(review.savedResult,review.pendingResult);
@@ -49,20 +62,29 @@ async function send(){
 }
 $('save').onclick=()=>{
  if(busy||!outbox||pending||!state)return;
- const step=workStep(),kind=step?.dose?.kind;
- if(!['reps','hold','distance'].includes(kind)||step.dose.sideBasis!=='total')return;
+ const step=workStep(),kind=step?.dose?.kind,rest=isRest(step);
+ if(!rest&&(!['reps','hold','distance'].includes(kind)||step.dose.sideBasis!=='total'))return;
  const validDecimal=(v,max)=>Number.isFinite(v)&&v>=0&&v<=max&&Math.abs(v*1000-Math.round(v*1000))<1e-7;
  const amount=Number($('reps').value);
  if(!$('reps').value.trim()||!validDecimal(amount,kind==='distance'?100000:86400)||kind!=='distance'&&!Number.isSafeInteger(amount)){status(kind==='reps'?'Enter actual repetitions.':'Enter a valid actual measurement.');return;}
  let load=null;
- if(step.load!==null){
+ if(!rest&&step.load!==null){
   const value=Number($('actual-load').value);
   if(kind!=='reps'||step.load.basis!=='combined'||!['kg','lb'].includes(step.load.unit)||!$('actual-load').value.trim()||!validDecimal(value,20000)){status('Enter actual load.');return;}
   load={value,unit:step.load.unit,basis:step.load.basis};
  }
- const actual=state.actuals.find(a=>a.step===step.key&&a.status==='recorded'),id='fixture-ui-'+crypto.randomUUID(),result={kind,amount,sideBasis:step.dose.sideBasis,load};
- const command=actual?{id,base:state.revision,kind:'correction',events:[{id:id+'-edit',step:step.key,previous:actual.head,reason:'entry-error',result}]}:{id,base:state.revision,kind:'work',events:[{id:id+'-start',step:step.key,action:'start',result:null},{id:id+'-done',step:step.key,action:'complete',result}]};
- try{persist({scope:state.scope,command});send();}catch{outbox=null;status('Storage unavailable. Recording stopped.');render();}
+ const actual=active?null:state.actuals.find(a=>a.step===step.key&&a.status==='recorded'),id=makeId(),result=rest?{seconds:amount}:{kind,amount,sideBasis:step.dose.sideBasis,load};
+ const command=actual?{id,base:state.revision,kind:'correction',events:[{id:id+'-edit',step:step.key,previous:actual.head,reason:'entry-error',result}]}:{id,base:state.revision,kind:'work',events:[...(active&&state.cursor.state==='started'?[]:[{id:id+'-start',step:step.key,action:'start',result:null}]),{id:id+'-done',step:step.key,action:'complete',result}]};
+ enqueue(command);
+};
+$('start-step').onclick=()=>{
+ if(!active||busy||pending||!outbox||state?.cursor.state!=='ready'||$('start-step').disabled)return;
+ const id=makeId(),step=workStep();if(!step)return;
+ enqueue({id,base:state.revision,kind:'work',events:[{id:id+'-start',step:step.key,action:'start',result:null}]});
+};
+$('skip-rest').onclick=()=>{
+ if(!active||busy||pending||!outbox||!isRest(workStep()))return;
+ const id=makeId();enqueue({id,base:state.revision,kind:'work',events:[{id:id+'-skip',step:workStep().key,action:'skip',result:null}]});
 };
 $('retry').onclick=send;
 async function readConflict(){

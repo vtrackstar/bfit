@@ -34,7 +34,7 @@ try{
  db.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(workspace,athlete);
  db.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(workspace,occurrence);
  const request={workspace,mode:'athlete',subject:athlete,occurrence,action:'record-self'};
- const html='<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><main><h1>Workout recording</h1><p id="status" role="status">Loading…</p><label id="amount-label" for="reps">Repetitions</label><input id="reps" type="number" min="0"><div id="load-fields" hidden><label id="load-label" for="actual-load">Actual load</label><input id="actual-load" type="number" min="0" step="0.001"></div><button id="save" disabled>Save result</button><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
+ const html='<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><main><h1>Workout recording</h1><p id="status" role="status">Loading…</p><p id="active-info" hidden></p><button id="start-step" hidden>Start step</button><button id="skip-rest" hidden>Skip recovery</button><div id="measurement-fields"><label id="amount-label" for="reps">Repetitions</label><input id="reps" type="number" min="0"><div id="load-fields" hidden><label id="load-label" for="actual-load">Actual load</label><input id="actual-load" type="number" min="0" step="0.001"></div><button id="save" disabled>Save result</button></div><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
  const scripts=new Map(['athlete-outbox-fixture.mjs','athlete-outbox-client-fixture.mjs'].map(f=>['/'+f,readFileSync(new URL('./'+f,import.meta.url))]));
  const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
  server=createServer(async(req,res)=>{
@@ -42,7 +42,7 @@ try{
    const origin='http://127.0.0.1:'+server.address().port;
    if(req.headers.host!==origin.slice(7))return send(res,403,{error:'held'});
    if(req.method==='GET'&&scripts.has(req.url))return send(res,200,scripts.get(req.url),'text/javascript');
-   const match=/^\/([abc])(?:\/(loaded|hold|distance))?(?:\/(state|receipt|record|conflict))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
+   const match=/^\/([abc])(?:\/(loaded|hold|distance))?(?:\/active)?(?:\/(state|receipt|record|conflict))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
    const handle=handles[match[1]],targetBlock=match[2]?typedBlocks[match[2]].block:block,route=match[3];
    if(req.method==='GET'&&!route)return send(res,200,html,'text/html');
    if(req.method==='GET'&&route==='state')return send(res,200,store.reviewedSelfState(handle,request,targetBlock,now));
@@ -129,4 +129,25 @@ try{
  }
  assert.equal(JSON.stringify(snapshot()),savedBefore);
  console.log('PASS timed hold and fractional distance browser offline saves stay independent; BFIT_TYPED_ATHLETE_OUTBOX_BROWSER_PASS');
+ // Follow the actual canonical work/rest/work cursor; use the same scope
+ // and outbox as the earlier independent first-set recording.
+ await pa.goto(url+'/a/loaded/active');await status(pa,'Ready.');
+ const activeText=t=>pa.waitForFunction(t=>document.getElementById('active-info').textContent.startsWith(t),t);
+ await activeText('Recovery');assert.equal(await pa.getByLabel('Actual recovery (seconds)').inputValue(),'');
+ assert.equal(await pa.locator('#load-fields').isVisible(),false);
+ await pa.getByRole('button',{name:'Start step'}).tap();await status(pa,'Saved. Receipt verified.');await activeText('Recovery · In progress');
+ assert.equal(typedSnapshot('loaded').cursor.state,'started');const startedRevision=typedSnapshot('loaded').revision;
+ await pa.reload();await status(pa,'Ready.');await activeText('Recovery · In progress');assert.equal(typedSnapshot('loaded').revision,startedRevision);
+ await a.setOffline(true);await pa.getByLabel('Actual recovery (seconds)').fill('42');await pa.getByRole('button',{name:'Save recovery'}).tap();await status(pa,'Save not confirmed. Retry same action.');await activeText('Recovery · In progress');assert.equal(typedSnapshot('loaded').revision,startedRevision);
+ await a.setOffline(false);await pa.getByRole('button',{name:'Retry same action'}).tap();await status(pa,'Saved. Receipt verified.');await activeText('Set 2 of 2');assert.deepEqual(typedSnapshot('loaded').effective[1].effectiveResult,{seconds:42});
+ assert.equal(await pa.getByLabel('Repetitions').inputValue(),'');assert.equal(await pa.getByLabel('Actual load (lb, combined)').inputValue(),'');
+ await pa.getByRole('button',{name:'Start step'}).tap();await status(pa,'Saved. Receipt verified.');await activeText('Set 2 of 2 · In progress');
+ await pa.route('**/a/loaded/active/record',async route=>{await route.fetch();await route.abort('failed');},{times:1});
+ await pa.getByLabel('Actual load (lb, combined)').fill('50');await save(pa,5);await status(pa,'Save not confirmed. Retry same action.');assert.equal(typedSnapshot('loaded').cursor.state,'finished');
+ await pa.getByRole('button',{name:'Retry same action'}).tap();await status(pa,'Saved. Receipt verified.');await activeText('Workout complete.');
+ const finished=typedSnapshot('loaded');assert.equal(finished.effective.length,3);assert.deepEqual(finished.effective[2].effectiveResult,{kind:'reps',amount:5,sideBasis:'total',load:{value:50,unit:'lb',basis:'combined'}});
+ await pa.reload();await status(pa,'Ready.');await activeText('Workout complete.');assert.equal(await pa.getByRole('button',{name:'Save result'}).isVisible(),false);assert.deepEqual(typedSnapshot('loaded'),finished);
+ await pa.goto(url+'/a/hold/active');await status(pa,'Ready.');await activeText('Recovery');
+ await pa.getByRole('button',{name:'Skip recovery'}).tap();await status(pa,'Saved. Receipt verified.');await activeText('Set 2 of 2');assert.equal(typedSnapshot('hold').effective[1].status,'skipped');assert.equal(typedSnapshot('hold').effective[1].effectiveResult,null);
+ console.log('PASS canonical active cursor, explicit start/resume, measured offline recovery, second loaded set, lost-response completion, skipped recovery distinct from measured zero; BFIT_ATHLETE_ACTIVE_SEQUENCE_BROWSER_PASS');
 }finally{await close(c);await close(b);await close(a);if(server)await new Promise(r=>server.close(r));db?.close();demo?.close();rmSync(dir,{recursive:true,force:true});}
