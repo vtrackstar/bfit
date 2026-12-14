@@ -9,7 +9,8 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {openIndividualDemo} from './individual-demo-fixture.mjs';
 import {typedPlanTable} from './typed-plan-interchange.mjs';
-import {openHistoryDemo} from './history-demo-fixture.mjs';
+import {openHistoryDemo,historyDemoDeps} from './history-demo-fixture.mjs';
+import {openPublishedWorkflow} from './published-workflow-store.mjs';
 import {previewBinding,assignmentSourceDigest,bindingProtocol} from './connected-assignment-binding.mjs';
 import {previewBoundActuals} from './connected-actuals-preview.mjs';
 const candidate=resolve(process.argv[2]??'connected-reference');
@@ -218,6 +219,15 @@ try{
   const assignedView=read(coachHandle,{...request,action:'view-assignment'});assert.equal(assignedView.cards.length,2);assert(!Object.hasOwn(assignedView,'actuals'));deny();
   grant.run(workspace,demo.coach,demo.athlete,demo.session,'view-performance');
   assert.deepEqual(read(),self);assert.deepEqual(read(coachHandle,{...request,mode:'coach'}),self);
+  const exportRequest={...request,action:'export-performance'},exportView=(h=coachHandle,q=exportRequest)=>team.reviewedPerformanceExport(h,q,now);
+  assert.throws(()=>exportView(),/request held/);assert.throws(()=>exportView(paidHandle),/request held/);
+  grant.run(workspace,demo.coach,demo.athlete,demo.session,'export-performance');
+  assert.deepEqual(exportView().view,self);assert.deepEqual(exportView(athleteHandle,{...exportRequest,mode:'athlete'}).view,self);
+  assert.throws(()=>read(coachHandle,exportRequest),/request held/);
+  assert.throws(()=>exportView(coachHandle,{...exportRequest,subject:otherAthlete}),/request held/);
+  accessDb.prepare("UPDATE research_access_grant SET active=0 WHERE action='view-performance'").run();
+  assert.throws(()=>exportView(),/request held/);
+  accessDb.prepare("UPDATE research_access_grant SET active=1 WHERE action='view-performance'").run();
   assert(!JSON.stringify(self).includes('practiceApprovals'));assert(!JSON.stringify(self).includes('originalEvents'));assert(!JSON.stringify(self).includes('fixture-bridge-coach-offer'));
   deny(coachHandle,{...request,workspace:other});deny(coachHandle,{...request,subject:otherAthlete});deny(coachHandle,{...request,occurrence:'fixture-other-day'});deny(coachHandle,request,2000);
   const grantToggle=accessDb.prepare("UPDATE research_access_grant SET active=? WHERE workspace=? AND actor=? AND subject=? AND action='view-performance'");
@@ -227,5 +237,34 @@ try{
   accessDb.prepare('UPDATE research_access_session SET active=0 WHERE handle=?').run(coachHandle);deny();assert.deepEqual(read(athleteHandle,{...request,mode:'athlete'}),self);
   assert.equal(JSON.stringify(team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete)),approvedBefore);
   console.log('PASS database-backed role/context read boundary: historical approval and paid status grant nothing, explicit independent actions, same-transaction canonical read, minimized view, foreign workspace/athlete/role/expiry/revocation held, athlete own records unchanged');
+  // Two independent database handles and synthetic login sessions. Not a
+  // real network/device test: exercise stale/replay/rollback at writer boundary.
+  const secondHandle='fixture-athlete-second-session';session.run(secondHandle,demo.athlete);
+  const peer=openPublishedWorkflow(join(dir,'team-sport.sqlite'),historyDemoDeps);
+  try{
+   const writeRequest={...request,mode:'athlete',action:'record-self'};
+   const liftCard=approvedSnapshot.schedule.find(c=>c.block==='fixture-lift'),leftActual=liftCard.actuals.find(a=>a.step===steps[0].key);
+   const edit=(id,amount)=>({id:'fixture-sync-'+id,base:liftCard.revision,kind:'correction',events:[{id:'fixture-sync-event-'+id,step:leftActual.step,previous:leftActual.head,reason:'entry-error',result:actualRep(amount)}]});
+   const first=edit('first',8),competing=edit('competing',9);
+   const send=(h,c,op=team,fault=false,q=writeRequest,block='fixture-lift')=>op.reviewedSelfRecord(h,q,block,c,now,fault);
+   assert.throws(()=>send(coachHandle,first,team,false,{...request,action:'record-self'}),/request held/);
+   assert.throws(()=>send(paidHandle,first),/request held/);
+   assert.throws(()=>send(athleteHandle,first,team,false,{...writeRequest,subject:otherAthlete}),/request held/);
+   assert.throws(()=>send(athleteHandle,first,team,false,writeRequest,'fixture-nonexistent'),/request held/);
+   assert.throws(()=>send(athleteHandle,{...first,id:'fixture-admission-spoof'}),/request held/);
+   assert.throws(()=>send(athleteHandle,first,team,true),/request held/);
+   assert.equal(JSON.stringify(team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete)),approvedBefore);
+   const accepted=send(athleteHandle,first);assert.equal(accepted.revision,liftCard.revision+1);assert.equal(accepted.retry,false);
+   assert.throws(()=>send(secondHandle,competing,peer),/request held/);
+   assert.deepEqual(send(secondHandle,first,peer),{revision:accepted.revision,retry:true});
+   assert.throws(()=>send(secondHandle,{...first,events:competing.events},peer),/request held/);
+   const current=peer.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete);
+   const currentLift=current.schedule.find(c=>c.block==='fixture-lift');assert.equal(currentLift.revision,accepted.revision);assert.equal(currentLift.actuals.find(a=>a.step===leftActual.step).effectiveResult.amount,8);
+   const projected=previewBoundActuals(current,teamReview,teamScope,ledger);assert.equal(projected.status,'bound-actuals-preview-only',JSON.stringify(projected));assert.equal(observationHeads(projected.records,teamScope).length,3);
+   accessDb.prepare('UPDATE research_access_session SET active=0 WHERE handle=?').run(secondHandle);
+   assert.throws(()=>send(secondHandle,first,peer),/request held/);
+   assert.equal(JSON.stringify(team.reviewedAssignmentSnapshot(demo.tenant,demo.session,demo.athlete)),JSON.stringify(current));
+   console.log('PASS self-only canonical writer: independent session handles, same-transaction current access, rollback, stale conflict, exact receipt retry, changed payload and revoked retry held; no second writer');
+  }finally{peer.close();}
  }finally{accessDb.close();}
 }finally{demo?.close();rmSync(dir,{recursive:true,force:true});}

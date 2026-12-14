@@ -69,4 +69,7 @@ function openAttemptStore(path,deps){
  function retire(key){db.prepare('UPDATE attempts SET active=0 WHERE id=?').run(key);}
  return {seed,submit,snapshot,retire,close:()=>db.close()};
 }
-export {openAttemptStore,appendAttemptInTransaction};
+// Same ordinary canonical writer, with the caller's transaction and exact
+// authorization callback; does NOT unlock reserved practice-admission IDs.
+function appendOrdinaryAttemptInTransaction(db,key,principal,request,deps,fault=false){if(typeof deps.authorizeAttempt!=='function')held();return attemptOperations(db,deps).append(key,principal,request,fault,false);}
+export {openAttemptStore,appendAttemptInTransaction,appendOrdinaryAttemptInTransaction};

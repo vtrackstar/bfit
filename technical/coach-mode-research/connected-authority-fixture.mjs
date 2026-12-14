@@ -17,7 +17,7 @@ export function installAccessFixture(db){
 // No billing column in the permission decision. Role selection narrows
 // context only; actual account/session/membership/grant are read independently.
 export function authorizeReviewedRead(db,sessionHandle,request,now){
- if(!id(sessionHandle)||!Number.isSafeInteger(now)||now<0||!exact(request,['workspace','mode','subject','occurrence','action'])||![request.workspace,request.subject,request.occurrence].every(id)||!['client','athlete','coach','team'].includes(request.mode)||!['view-assignment','view-performance'].includes(request.action))hold();
+ if(!id(sessionHandle)||!Number.isSafeInteger(now)||now<0||!exact(request,['workspace','mode','subject','occurrence','action'])||![request.workspace,request.subject,request.occurrence].every(id)||!['client','athlete','coach','team'].includes(request.mode)||!['view-assignment','view-performance','export-performance','record-self'].includes(request.action))hold();
  const a=db.prepare('SELECT s.actor,s.epoch FROM research_access_session s JOIN research_access_account a ON s.actor=a.actor WHERE s.handle=? AND s.active=1 AND a.active=1 AND s.epoch=a.epoch AND s.expires>?').get(sessionHandle,now);
  const w=db.prepare('SELECT tenant,kind FROM research_access_workspace WHERE id=? AND active=1').get(request.workspace);
  if(!a||!w||!id(w.tenant)||!['individual','team'].includes(w.kind)||!db.prepare('SELECT 1 FROM research_access_occurrence WHERE workspace=? AND occurrence=? AND active=1').get(request.workspace,request.occurrence))hold();
@@ -32,10 +32,11 @@ export function authorizeReviewedRead(db,sessionHandle,request,now){
   // and the exact action/occurrence grant must match current membership epochs.
   const target=db.prepare("SELECT m.epoch FROM research_access_member m JOIN research_access_account a ON a.actor=m.actor WHERE m.workspace=? AND m.actor=? AND m.role IN ('athlete','client') AND m.active=1 AND a.active=1").all(request.workspace,request.subject);
   if(target.length!==1||!Number.isSafeInteger(target[0].epoch)||target[0].epoch<1)hold();
-  const g=db.prepare('SELECT 1 FROM research_access_grant WHERE workspace=? AND actor=? AND subject=? AND occurrence=? AND action=? AND actor_epoch=? AND subject_epoch=? AND active=1 AND expires>?').get(request.workspace,a.actor,request.subject,request.occurrence,request.action,m.epoch,target[0].epoch,now);
-  if(!g)hold();
+  if(request.action==='record-self')hold();
+  const grant=action=>db.prepare('SELECT 1 FROM research_access_grant WHERE workspace=? AND actor=? AND subject=? AND occurrence=? AND action=? AND actor_epoch=? AND subject_epoch=? AND active=1 AND expires>?').get(request.workspace,a.actor,request.subject,request.occurrence,action,m.epoch,target[0].epoch,now);
+  if(!grant(request.action)||request.action==='export-performance'&&!grant('view-performance'))hold();
  }
- return {tenant:w.tenant,actor:a.actor,subject:request.subject,occurrence:request.occurrence,withActuals:request.action==='view-performance'};
+ return {tenant:w.tenant,actor:a.actor,subject:request.subject,occurrence:request.occurrence,action:request.action,withActuals:['view-performance','export-performance'].includes(request.action)};
 }
 // Minimize return to the requested training view. Raw append logs, approval
 // receipts, and export/billing details never leave this read adapter.

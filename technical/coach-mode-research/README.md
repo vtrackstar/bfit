@@ -608,3 +608,6 @@ Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COA
 
 ### Dec 13 — local access passed / PostgreSQL role and RLS rehearsal
 49202565740 passed 19/19. Add isolated PG17 service test with actual restricted login roles, forced RLS, policy owner/reader separation, no direct access, separate actions, foreign scope, identity spoof and committed revocation checks. Drop fixture on success; CI disposable service only. Not hosted or production account integration. New CI pending.
+
+### Dec 13 — PostgreSQL RLS passed / export and canonical write-boundary rehearsal
+49203374372 passed 20/20 including actual PG17.12. Separate export grant with current performance scope in local canonical read and PG model; ordinary self-only record adapter reuses existing canonical writer and receipt in same access transaction. Two independent local handles and sessions test stale correction, rollback, exact retry and revoked retry, no second writer or production endpoint. New CI pending, physical/transport/auth/storage integration held.

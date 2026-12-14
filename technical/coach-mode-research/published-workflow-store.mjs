@@ -2,7 +2,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
 import {openAssignmentStore} from './semantic-assignment-store.mjs';
-import {openAttemptStore} from './semantic-attempt-store.mjs';
+import {openAttemptStore,appendOrdinaryAttemptInTransaction} from './semantic-attempt-store.mjs';
 import {reviewedSourceCandidates,reviewedSourceImportPreview} from './reviewed-source-import-preview.mjs';
 import {resolvePublishedAssignment} from './published-assignment-binding.mjs';
 import {authorizeReviewedRead,trainingReadView} from './connected-authority-fixture.mjs';
@@ -218,10 +218,34 @@ function openPublishedWorkflow(path,deps){
  }
  function readReviewedAssignment(tenant,occurrence,principal,withActuals=false){return tx(()=>readReviewedAssignmentInTransaction(tenant,occurrence,principal,withActuals));}
  // Internal research-only adapter. No browser route or production session verification.
- function reviewedTrainingView(sessionHandle,request,serverNow){return tx(()=>{const access=authorizeReviewedRead(db,sessionHandle,request,serverNow);const snapshot=readReviewedAssignmentInTransaction(access.tenant,access.occurrence,access.subject,access.withActuals);return trainingReadView(snapshot,access.withActuals);});}
+ function reviewedTrainingView(sessionHandle,request,serverNow){return tx(()=>{const access=authorizeReviewedRead(db,sessionHandle,request,serverNow);if(!['view-assignment','view-performance'].includes(access.action))hold();const snapshot=readReviewedAssignmentInTransaction(access.tenant,access.occurrence,access.subject,access.withActuals);return trainingReadView(snapshot,access.withActuals);});}
+ // Separate export intent, no cached download URL, raw history or persistent export.
+ function reviewedPerformanceExport(sessionHandle,request,serverNow){return tx(()=>{
+  const access=authorizeReviewedRead(db,sessionHandle,request,serverNow);if(access.action!=='export-performance')hold();
+  const snapshot=readReviewedAssignmentInTransaction(access.tenant,access.occurrence,access.subject,true);
+  if(!snapshot.source.length)hold();
+  return {format:'fixture-json-only',view:trainingReadView(snapshot,true)};
+ });}
+ // Research-only ordinary self-write, using the exact canonical attempt
+ // validator/receipt implementation in this same transaction. Never grant
+ // write permission from a coach role or accept a caller-supplied attempt ID.
+ function reviewedSelfRecord(sessionHandle,request,block,command,serverNow,fault=false){return tx(()=>{
+  const access=authorizeReviewedRead(db,sessionHandle,request,serverNow);
+  if(access.action!=='record-self'||access.actor!==access.subject||!id(block))hold();
+  const row=db.prepare('SELECT id FROM assignment WHERE tenant=? AND occurrence=? AND athlete=?').get(access.tenant,access.occurrence,access.subject);
+  if(!row)hold();
+  const d=resolvePublishedAssignment(db,access.tenant,row.id,access.subject,block);
+  const link=db.prepare('SELECT attempt FROM published_binding WHERE assignment=? AND block=?').get(row.id,block);
+  if(!link||link.attempt!==d.manifest.scope.attempt)hold();
+  const scopedDeps={...deps,authorizeAttempt(conn,key,principal,pinned){
+   const live=resolvePublishedAssignment(conn,access.tenant,row.id,principal,block);
+   return principal===access.actor&&key===link.attempt&&live.manifest.scope.attempt===key&&json(pinned)===json({manifestInput:live.manifestRequest,acceptedManifest:live.manifest});
+  }};
+  return appendOrdinaryAttemptInTransaction(db,link.attempt,access.actor,command,scopedDeps,fault);
+ });}
  function reviewedAssignmentSource(tenant,occurrence,principal){return readReviewedAssignment(tenant,occurrence,principal);}
  function reviewedAssignmentSnapshot(tenant,occurrence,principal){return readReviewedAssignment(tenant,occurrence,principal,true);}
  function athleteCall(tenant,fn){if(!id(tenant)||accessTenant!==null)hold();accessTenant=tenant;try{return fn();}finally{accessTenant=null;}}
- return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,reviewedAssignmentSource,reviewedAssignmentSnapshot,reviewedTrainingView,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,previewAssignmentOverrides,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
+ return {register,scanReviewedSource,previewReviewedSourceImport,registerReviewedSourceImport,reviewedSourceProvenance,athleteSchedule,reviewedAssignmentSource,reviewedAssignmentSnapshot,reviewedTrainingView,reviewedPerformanceExport,reviewedSelfRecord,individualImportStatus,previewIndividualImport,registerIndividualImport,seed:coach.seed,fixtureState:coach.fixtureState,previewAssignmentOverrides,submitAssignment,admit,submit(tenant,key,principal,r){return athleteCall(tenant,()=>attempts.submit(key,principal,r));},snapshot(tenant,key,principal){return athleteCall(tenant,()=>attempts.snapshot(key,principal));},close(){attempts.close();coach.close();db.close();}};
 }
 export {openPublishedWorkflow,validatePublication};

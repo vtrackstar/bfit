@@ -15,7 +15,7 @@ CREATE TABLE login_session(login name PRIMARY KEY, actor name NOT NULL REFERENCE
 CREATE TABLE workspace(id text PRIMARY KEY, tenant text NOT NULL, kind text NOT NULL CHECK(kind IN('individual','team')), active boolean NOT NULL);
 CREATE TABLE membership(workspace text REFERENCES workspace, actor name REFERENCES account, role text NOT NULL CHECK(role IN('coach','client','athlete')), epoch integer NOT NULL, active boolean NOT NULL, PRIMARY KEY(workspace,actor,role));
 CREATE TABLE occurrence(workspace text REFERENCES workspace, id text, active boolean NOT NULL, PRIMARY KEY(workspace,id));
-CREATE TABLE resource_grant(workspace text, actor name, subject name, occurrence text, action text CHECK(action IN('view-assignment','view-performance')), actor_epoch integer NOT NULL, subject_epoch integer NOT NULL, active boolean NOT NULL, expires timestamptz NOT NULL, PRIMARY KEY(workspace,actor,subject,occurrence,action));
+CREATE TABLE resource_grant(workspace text, actor name, subject name, occurrence text, action text CHECK(action IN('view-assignment','view-performance','export-performance')), actor_epoch integer NOT NULL, subject_epoch integer NOT NULL, active boolean NOT NULL, expires timestamptz NOT NULL, PRIMARY KEY(workspace,actor,subject,occurrence,action));
 CREATE TABLE training(tenant text NOT NULL, workspace text NOT NULL, occurrence text NOT NULL, subject name NOT NULL, action text NOT NULL CHECK(action IN('view-assignment','view-performance')), payload jsonb NOT NULL, PRIMARY KEY(workspace,occurrence,subject,action));
 ALTER TABLE training OWNER TO bf_fixture_data;
 REVOKE ALL ON ALL TABLES IN SCHEMA bf_coach_rehearsal FROM PUBLIC;
@@ -34,7 +34,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
  WHERE l.login=session_user AND l.active AND ac.active AND l.epoch=ac.epoch
  AND l.expires>statement_timestamp() AND ws.active AND ws.tenant=t AND oc.active AND mm.active AND mm.epoch>0
  AND m IN ('athlete','client','coach','team') AND (m<>'team' OR ws.kind='team')
- AND a IN('view-assignment','view-performance')
+ AND a IN('view-assignment','view-performance','export-performance')
  AND (
  (m IN('athlete','client') AND l.actor=s)
  OR (m IN('coach','team') AND EXISTS (
@@ -67,6 +67,18 @@ $$;
 ALTER FUNCTION read_training(text,text,name,text,text) OWNER TO bf_fixture_reader;
 REVOKE ALL ON FUNCTION read_training(text,text,name,text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION read_training(text,text,name,text,text) TO bf_fixture_coach,bf_fixture_athlete,bf_fixture_paid;
+-- Separate export permission in addition to existing row-level performance
+-- access. No saved export payload or reusable link in this rehearsal.
+CREATE FUNCTION export_performance(w text,o text,s name,m text) RETURNS SETOF jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+ SELECT r.payload FROM bf_coach_rehearsal.training r
+ WHERE r.workspace=w AND r.occurrence=o AND r.subject=s AND r.action='view-performance'
+ AND bf_coach_rehearsal.permitted(r.tenant,r.workspace,r.occurrence,r.subject,r.action,m)
+ AND bf_coach_rehearsal.permitted(r.tenant,r.workspace,r.occurrence,r.subject,'export-performance',m);
+$$;
+ALTER FUNCTION export_performance(text,text,name,text) OWNER TO bf_fixture_reader;
+REVOKE ALL ON FUNCTION export_performance(text,text,name,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION export_performance(text,text,name,text) TO bf_fixture_coach,bf_fixture_athlete,bf_fixture_paid;
 -- Test-only broad SELECT: deliberately omits function-level scope filters to
 -- demonstrate that RLS itself still limits the actual restricted reader.
 CREATE FUNCTION probe_rls() RETURNS bigint LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$

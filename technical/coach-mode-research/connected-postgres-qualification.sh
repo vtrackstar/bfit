@@ -42,10 +42,19 @@ admin -c "INSERT INTO $schema.resource_grant VALUES ('team-a','$coach','$athlete
 expect "$coach" 2 "SELECT $schema.probe_rls()"
 expect "$coach" '{"reps": 7}' "SELECT * FROM $schema.read_training('team-a','day-1','$athlete','view-performance','team')"
 for query in "('team-b','day-1','$athlete','view-performance','team')" "('team-a','day-2','$athlete','view-performance','coach')" "('team-a','day-1','fixture-other-athlete','view-performance','coach')" "('team-a','day-1','$athlete','export','coach')"; do expect "$coach" 0 "SELECT count(*) FROM $schema.read_training$query"; done
+# Export requires a separate action AND performance visibility.
+expect "$coach" 0 "SELECT count(*) FROM $schema.export_performance('team-a','day-1','$athlete','team')"
+expect "$athlete" '{"reps": 7}' "SELECT * FROM $schema.export_performance('team-a','day-1','$athlete','athlete')"
+admin -c "INSERT INTO $schema.resource_grant VALUES ('team-a','$coach','$athlete','day-1','export-performance',1,1,true,statement_timestamp()+interval '1 hour')"
+expect "$coach" '{"reps": 7}' "SELECT * FROM $schema.export_performance('team-a','day-1','$athlete','team')"
+expect "$coach" 0 "SELECT count(*) FROM $schema.export_performance('team-b','day-1','$athlete','team')"
+expect "$paid" 0 "SELECT count(*) FROM $schema.export_performance('team-a','day-1','$athlete','team')"
 # Fresh request after committed revocation; self-access remains intact.
 admin -c "UPDATE $schema.resource_grant SET active=false WHERE action='view-performance'"
 expect "$coach" 1 "SELECT $schema.probe_rls()"
 expect "$athlete" 4 "SELECT $schema.probe_rls()"
+expect "$coach" 0 "SELECT count(*) FROM $schema.export_performance('team-a','day-1','$athlete','team')"
+expect "$athlete" '{"reps": 7}' "SELECT * FROM $schema.export_performance('team-a','day-1','$athlete','athlete')"
 admin -c "UPDATE $schema.resource_grant SET active=true; UPDATE $schema.membership SET epoch=2 WHERE workspace='team-a' AND actor='$coach'"
 expect "$coach" 0 "SELECT $schema.probe_rls()"
 admin -c "UPDATE $schema.membership SET epoch=1 WHERE actor='$coach'; UPDATE $schema.login_session SET expires=statement_timestamp()-interval '1 second' WHERE actor='$coach'"
