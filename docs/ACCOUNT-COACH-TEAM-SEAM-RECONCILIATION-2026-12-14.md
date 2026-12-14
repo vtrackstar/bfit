@@ -7,7 +7,7 @@
 ## What is in this branch
 
 - Supabase email OTP/PKCE account-sync transport candidate with explicit-consent snapshot GET/PUT, bounded payload validation and revision-conflict handling.
-- Mocked account transport qualification (20 assertions).
+- Mocked account transport qualification (28 assertions).
 - Coach/Team trusted-session and membership gateway contract with injected host dependencies (16 assertions).
 - Client/Athlete outbox, connected-authority fixture, Coach/Team practice/store research surfaces and the complete source-branch visual handoff selectively ported from PR #151.
 - This is a selective source port, not a merge of either experimental branch history.
@@ -18,7 +18,8 @@
 
 ## Current qualification and limits
 
-- Mocked gateway and account transport contracts passed (16 + 20 assertions). These do not use live credentials or customer data.
+- Mocked gateway and account transport contracts passed (16 + 28 assertions). These do not use live credentials or customer data.
+- Added `local-authority-account-bridge.mjs`: a read-only local capture adapter that calls the app authority's inspect/export/inspect sequence, requires byte-identical stable snapshots across the sequence, hashes the complete bounded snapshot, and builds a `review-mixed-initial` request without uploading, restoring, or mutating anything. Its qualification passed 43 assertions on the current PR head. It deliberately preserves every source row for server review; unsupported safety/legacy/unknown rows are not silently filtered. This is a local source adapter only, not an account session or upload path.
 - Backend, Python/SQL, coaching, First 5K browser and purpose-journey checks passed on the last observed integration head. Re-run CI on the current PR head before relying on those results.
 - PR #151 contains its own full research-parent visual environment and source-branch evidence. Its visual workflows are intentionally retained there; they are not copied into this clean main-based PR because their transitive fixture dependencies are not present here.
 - The generic repository audit has previously stopped at the app-guide source fingerprint guard. Do not refresh or bypass that seal without reviewing the actual app-source diff and guide evidence.
@@ -26,15 +27,15 @@
 
 ## Production app-source finding
 
-The inspected PR #150 private package has 176 files. Its account UI is inactive and still calls the legacy customer-auth routes. The shared IndexedDB module declares `REHEARSAL=true` and `PUBLIC_WRITE_ADMITTED=false`; it is a diagnostic fixture, not an approved production writer. The nutrition adapter is validation/decision logic, not the storage authority.
+The live Cloudflare-hosted app shell imports `/bfit/app/runtime/common-transaction.fixture.mjs`. Direct source inspection confirms the local IndexedDB authority is `bfit-local-public-authority-v1` / object store `authority` / key `snapshot`; the module calls itself a diagnostic/fictional authority, sets `REHEARSAL=true` and `PUBLIC_WRITE_ADMITTED=false`, and exposes `inspectFixture` plus `exportFixture`. The deployed shell uses those methods for local records, including nine native guide families, nutrition rows and safety-prefixed records. This is the app's observed local record surface, but its implementation is explicitly still a diagnostic fixture, not an approved production writer or restore interface. The nutrition validator is not the storage authority.
 
-Do not connect account sync to this fixture or use it to upload/restore real workout or nutrition data. First establish a separately approved production record authority and safe restore path.
+The new local bridge only reads this exact interface and refuses if the authority is missing, quarantined, invalid, changing during capture, oversized, or inconsistent. It does not write to IndexedDB or send the snapshot anywhere. It prepares bytes for a separate trusted server review. The existing source reviewer intentionally holds unsupported safety, active-attempt, legacy and unknown rows; no rows are dropped to force a successful link. Do not turn this capture helper into an upload/restore path until the production authority and the full record-family review are admitted.
 
 ## Remaining launch gates — in order
 
 1. **Choose one identity boundary.** Document the selected cookie/session or bearer-session design and remove/retire the competing client path.
-2. **Production app storage admission.** Identify the released app's canonical IndexedDB read/write transaction API. Replace diagnostic fixture dependencies only through a reviewed migration that preserves existing records, guest mode and offline operation.
-3. **Safe account transfer.** Add explicit opt-in, export/backup, bounded incremental upload, revision conflict handling, empty-device restore safeguards, deletion/export and revocation behavior.
+2. **Production app storage admission.** Replace the diagnostic fixture with an approved production authority through a reviewed migration that preserves all existing records, guest mode, safety holds and offline operation. The current local bridge is read-only and is not that migration.
+3. **Cookie runtime and safe account transfer.** Mount the server-owned cookie/session routes; add first-enrollment confirmation, consent control confirmation, account control/readback, and the reviewed native+nutrition initial-link path. Then qualify bounded incremental upload, revision conflicts, empty-device restore, deletion/export and revocation.
 4. **Coach/Team host adapters.** Connect the gateway to the same trusted session, server-owned membership/roster and canonical workout ledger. Enforce tenant, role, lifecycle and action checks in the write transaction.
 5. **End-to-end qualification.** Verify sign-in/callback/refresh/logout/revocation; authenticated read-write-readback; two-device conflict handling; role separation; local/offline regression; and restore without overwriting newer local records.
 6. **Release rehearsal.** Fix the source-guide fingerprint only after evidence review; repair Cloudflare preview build configuration; verify the production artifact and rollback path; then obtain explicit release approval.
