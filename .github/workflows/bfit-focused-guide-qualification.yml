@@ -10,6 +10,8 @@ on:
       - guides/build-your-glutes/index.html
       - guides/build-your-mobility/index.html
       - guides/build-your-conditioning/index.html
+      - guides/foundation/index.html
+      - scripts/bfit-focused-foundation-browser.mjs
       - guides/conditioning/preview.mjs
       - scripts/bfit-focused-conditioning-browser.mjs
       - scripts/conditioning-release-flow.mjs
@@ -45,6 +47,9 @@ jobs:
       - name: Verify focused Conditioning execution
         if: always()
         run: node scripts/bfit-focused-conditioning-browser.mjs
+      - name: Verify focused Foundation execution
+        if: always()
+        run: node scripts/bfit-focused-foundation-browser.mjs
       - name: Regression prior guide journeys
         if: always()
         run: node scripts/bfit-reference-journey-browser.mjs
@@ -75,4 +80,5 @@ jobs:
             artifacts/reference-journey/
             artifacts/setup-journey/
             artifacts/focused-conditioning/
+            artifacts/focused-foundation/
           if-no-files-found: warn
