@@ -12,14 +12,57 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
  const panel=add(host,"section");panel.dataset.bfitPersonalFixture="true";panel.className="bfit-focused-panel";panel.setAttribute("aria-label","Custom workout private test");
  const title=add(panel,"h2","Custom workouts");add(panel,"p","Private test only. Use fictional records.");
  const status=add(panel,"p","Checking saved sessions…");status.setAttribute("role","status");
- const body=add(panel,"div");let state=null,selected=null,busy=false,pending=null;
+ const safetyPanel=add(panel,"section");safetyPanel.setAttribute("aria-label","Custom workout safety");
+ const body=add(panel,"div");let state=null,selected=null,busy=false,pending=null,stopPending=null;
  const alive=()=>panel.isConnected&&isCurrent();
  const tx=createPersonalTransaction({inspect:()=>inspectFixture(indexedDB),mutate:x=>mutateFixture(indexedDB,x)});
- const writable=()=>alive()&&canRecord()&&tab==="Today";
+ const writable=()=>alive()&&canRecord()&&tab==="Today"&&state?.safety?.ok===true&&!state.safety.blocked&&!stopPending;
  function items(){return state.sessions.filter(s=>state.definitions.some(d=>d.sessionId===s.id)).map(s=>({...s,definition:state.definitions.find(d=>d.sessionId===s.id).definition}));}
  function heads(s){return state.report.attemptHeads.filter(a=>a.session===s.id);}
- async function refresh(){const next=await tx.read();if(!alive())return false;if(next.status!=="ready"){status.textContent="Saved workouts need review. Nothing has been reset.";body.replaceChildren();state=null;return false;}state=next;return true;}
+ async function refresh(){const next=await tx.read();if(!alive())return false;if(next.status!=="ready"){status.textContent="Saved workouts need review. Nothing has been reset.";body.replaceChildren();state=null;drawSafety();return false;}state=next;return true;}
  function lock(){for(const e of body.querySelectorAll("button,input,select"))e.disabled=true;}
+ function drawSafety(){
+  safetyPanel.replaceChildren();
+  if(tab!=="Today"||!state)return;
+  const q=state.safety;
+  if(stopPending){
+   add(safetyPanel,"p","Stay paused. The concern has not been confirmed.").setAttribute("role","alert");
+   button(safetyPanel,"Retry concern save",()=>void reportStop(stopPending),true);return;
+  }
+  if(!q?.ok){add(safetyPanel,"p","Safety records need review. Do not continue training.").setAttribute("role","alert");return;}
+  if(q.blocked){
+   add(safetyPanel,"p","Training paused. Do not continue affected exercise; seek qualified healthcare advice.").setAttribute("role","alert");
+   if(q.active.some(h=>h.source!=="personal-custom"))add(safetyPanel,"p","Review concerns reported in their original guide.");
+   for(const h of q.active.filter(h=>h.source==="personal-custom")){
+    const box=add(safetyPanel,"fieldset");add(box,"legend","Review custom workout concern · "+h.day);
+    if(today()<=h.day){add(box,"p","Return review is not available on the same day.");continue;}
+    const a=field(box,"I consulted a qualified healthcare professional and returning is consistent with their advice.","input",{type:"checkbox"});
+    const s=field(box,"I have no concerning symptoms now.","input",{type:"checkbox"});
+    const b=button(box,"Record return review",async()=>{
+     if(busy||!alive()||!a.checked||!s.checked)return;busy=true;b.disabled=true;
+     const result=await tx.reviewReturn({id:h.id,expectedRevision:state.revision,advice:a.checked,safeNow:s.checked});
+     busy=false;if(!alive())return;
+     if(await refresh()){status.textContent=result.status==="saved"?"Return review recorded. Other safety checks still apply.":"Return not confirmed. Stay paused.";draw();}
+    });
+   }
+   return;
+  }
+  const details=add(safetyPanel,"details");add(details,"summary","Pain or unsure about safety?");
+  add(details,"p","Stop the affected exercise. If you are unsure whether training is safe, pause training.");
+  button(details,"Stop: pain or concerning symptoms",()=>void reportStop({id:crypto.randomUUID(),answer:"pain"}));
+  button(details,"Stop: unsure whether training is safe",()=>void reportStop({id:crypto.randomUUID(),answer:"unsure"}));
+ }
+ async function reportStop(action){
+  if(!alive()||tab!=="Today"||stopPending&&stopPending.id!==action.id)return;
+  // Stop immediately, even if the workout save is still awaiting confirmation.
+  stopPending=action;lock();drawSafety();for(const b of safetyPanel.querySelectorAll("button"))b.disabled=true;
+  const result=await tx.reportConcern(action);
+  if(!alive())return;
+  if(result.status!=="saved"){status.textContent="Concern not confirmed. Stay paused and retry.";drawSafety();return;}
+  stopPending=null;
+  if(await refresh()){pending=null;status.textContent="Concern saved. Training paused.";draw();}
+ }
+
  async function submit(type,fields,onSaved){
   if(!writable()||busy||pending||!state)return;busy=true;lock();
   pending={command:{id:id(),epoch:1,expectedVersion:state.ledgerVersion,type,...fields},expectedRevision:state.revision};
@@ -29,6 +72,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   const result=await tx.submit(pending);
   if(!alive())return;
   busy=false;
+  if(stopPending)return;
   if(!["saved","replayed"].includes(result.status)){
    status.textContent="Save not confirmed. Check the exact action before continuing.";
    body.replaceChildren();
@@ -112,7 +156,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   prompt.focus({preventScroll:true});
  }
  function draw(){
-  if(!alive()||!state)return;body.replaceChildren();
+  if(!alive()||!state)return;body.replaceChildren();drawSafety();
   const all=items();
   if(tab==="Progress"){
    add(body,"h3","Custom workout history");
