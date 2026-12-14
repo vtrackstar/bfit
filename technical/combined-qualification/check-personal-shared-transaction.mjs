@@ -30,6 +30,30 @@ for(const [key,name] of [["dbName","DB"],["storeName","STORE"],["snapshotKey","K
  const matches=[...original.matchAll(new RegExp("\\b"+name+"\\s*=\\s*[\"']([^\"']+)[\"']","g"))];
  assert.equal(matches.length,1,"physical authority "+name);physical[key]=matches[0][1];
 }
+// Private opt-in routed variant of the exact sealed module. Only its
+// physical run() read/write seam changes; original native policies remain.
+const routedAuthority=once(derived,'const os=t.objectStore(STORE),r=os.get(KEY);\n  r.onsuccess=()=>{try{value=fn(r.result,os);}catch(e){error=e;t.abort();}};',`const os=t.objectStore(STORE),r=os.get(KEY);
+  r.onsuccess=()=>{
+   try{
+    if(r.result?.kind!=="fixture-multikey-authority"){value=fn(r.result,os);return;}
+    const header=r.result,keys=os.getAllKeys(),values=os.getAll();
+    let k,v;
+    function ready(){
+     if(k===undefined||v===undefined)return;
+     try{
+      const physical=new Map(k.map((key,i)=>[key,v[i]]));
+      const layout=readMultiKeySnapshot(physical,KEY,valid);
+      const target={
+       put(next,key){if(key!==KEY)fail("Unsupported routed write");valid(next);writeMultiKeyDiff(os,KEY,layout,next);},
+       add(){fail("Existing routed authority");}
+      };
+      value=fn(layout,target);
+     }catch(e){error=e;t.abort();}
+    }
+    keys.onsuccess=()=>{k=keys.result;ready();};values.onsuccess=()=>{v=values.result;ready();};
+   }catch(e){error=e;t.abort();}
+  };`);
+const routedSource='import {readMultiKeySnapshot,writeMultiKeyDiff} from "./personal-multikey-authority.fixture.mjs";\n'+routedAuthority;
 const archivePath="app/combined-local-archive.mjs",originalArchive=files.get(archivePath).toString();
 const derivedArchive='import {validatePageArchiveSnapshot} from "../runtime/personal-page-authority.fixture.mjs";\n'+once(originalArchive,"const s=snapshot(await inspect());validate(s);","const s=snapshot(await inspect());validate(s);await validatePageArchiveSnapshot(s);");
 // Inventory the exact sealed source, not the older tracked authority.
@@ -51,13 +75,13 @@ const derivedShell='import {mountPersonalFixture} from "./personal-today.fixture
 const originalIndex=files.get("app/index.html").toString();
 const derivedIndex=once(originalIndex,"</head>",'<link rel="stylesheet" href="../shared/focused-workout.css"></head>');
 const publicOrigin="https://bfit-app.trainwithbfit.workers.dev";
-const prefix="/bfit/app/";let rollback=false,origin;
+const prefix="/bfit/app/";let rollback=false,routed=false,origin;
 const mime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":"application/octet-stream";
 const server=createServer((req,res)=>{
  const u=new URL(req.url,"http://127.0.0.1"),p=u.pathname.slice(prefix.length);
  const b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?files.get(p):null;
  if(!b){res.writeHead(404);res.end();return;}
- const out=p===authorityPath?Buffer.from((rollback?original:derived).replaceAll(publicOrigin,origin)):
+ const out=p===authorityPath?Buffer.from((rollback?original:routed?routedSource:derived).replaceAll(publicOrigin,origin)):
  p===safetyPath?Buffer.from(rollback?originalSafety:derivedSafety):
  p===shellPath?Buffer.from((rollback?shell:derivedShell).replaceAll(publicOrigin,origin)):
  p===archivePath?Buffer.from((rollback?originalArchive:derivedArchive).replaceAll(publicOrigin,origin)):
@@ -1223,4 +1247,77 @@ try{
 
 
  }finally{await ui.close();}
+ const routedContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+ try{
+  await routedContext.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  const p=await routedContext.newPage();
+  const read=()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);});
+  await p.goto(base+"app/index.html#today");
+  await p.getByRole("checkbox",{name:/starting fresh/i}).check();
+  await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
+  await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
+  const seeded=await p.evaluate(async physical=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),t=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-page-authority.fixture.mjs"),k=await import("/bfit/app/runtime/personal-multikey-authority.fixture.mjs");
+   const inspect=()=>a.inspectFixture(indexedDB),mutate=x=>a.mutateFixture(indexedDB,x),legacy=t.createPersonalTransaction({inspect,mutate});
+   const session={id:"fixture-routed-session",plan:"fixture-routed-plan",revision:1,date:"2026-12-14",order:1,kind:"training",lines:[{id:"fixture-routed-line",order:1,kind:"strength",basis:"total",protocol:"fixture-routed-protocol",bouts:1}]};
+   const command={id:"fixture-routed-assign",epoch:1,expectedVersion:0,type:"assign",session};
+   const q=await inspect(),assigned=await legacy.submit({command,expectedRevision:q.snapshot.revision});
+   if(assigned.status!=="saved")throw Error("routed seed");
+   const page=m.createPageAuthority({inspect,mutate}),paged=await page.migrate({expectedRevision:assigned.revision,confirmed:true});
+   if(paged.status!=="saved")throw Error("routed page seed");
+   const multi=k.createMultiKeyAuthority({indexedDB,...physical,validate:a.validateFixtureSnapshot});
+   const split=await multi.split({expectedRevision:paged.revision,confirmed:true});
+   if(!split.ok)throw Error("routed split: "+JSON.stringify(split));
+   return {snapshot:(await multi.inspect()).snapshot,session};
+  },physical);
+  routed=true;
+  await p.goto(base+"guides/build-your-glutes/index.html");
+  const idle=()=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
+  await idle();await p.locator("#week").selectOption("4");await idle();
+  await p.locator("#day").selectOption("B");await idle();
+  await p.locator("#reviewNote").waitFor();await p.locator("#note").fill("Fictional routed native update");await p.locator("#note").blur();await idle();
+  await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");const s=await a.inspectFixture(indexedDB);return s.snapshot?.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional routed native update"));});
+  await p.goto(base+"nutrition/full-session-preview.html");
+  const diary=p.frameLocator("#diary-frame");
+  await diary.locator("#mode").selectOption("search");await diary.locator("#query").fill("banana");
+  await diary.getByRole("button",{name:"Bananas, raw",exact:true}).click();
+  await diary.locator("#food-unit").selectOption("g");await diary.locator("#food-amount").fill("100");await diary.locator("#save-entry").click();
+  await diary.locator("#history").getByText("Bananas, raw",{exact:true}).waitFor();
+  await p.goto(base+"app/index.html#today");
+  const native=(await read()).snapshot;
+  assert(native.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional routed native update")));
+  assert(native.rows.some(([k,v])=>k.startsWith("bfit-nutrition-v1:")&&JSON.parse(v).nutrition.diary.entries.length===1));
+  const pages=s=>s.rows.filter(([k])=>k.startsWith("bfit-personal-pages-fixture-v1:"));
+  assert.deepEqual(pages(native),pages(seeded.snapshot));
+  assert(native.revision>seeded.snapshot.revision);
+  const race=await p.evaluate(async session=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-page-authority.fixture.mjs");
+   const inspect=()=>a.inspectFixture(indexedDB),mutate=x=>a.mutateFixture(indexedDB,x),before=(await inspect()).snapshot;
+   let stop;
+   const adapter=m.createPageAuthority({inspect,mutate:async x=>{
+    stop=await mutate({allowStaleSafety:true,decide:s=>({ok:BFitSafetyLedger.createStore(s).report("first-push-up","broad").ok})});
+    return mutate(x);
+   }});
+   const command={id:"fixture-routed-start",epoch:1,expectedVersion:1,type:"start",sessionId:session.id};
+   const result=await adapter.append({command,expectedRevision:before.revision});
+   const after=(await inspect()).snapshot;
+   const blocked=await m.createPageAuthority({inspect,mutate}).append({command,expectedRevision:after.revision});
+   return {stop:stop?.ok,held:result.status,blocked:blocked.status,after};
+  },seeded.session);
+  assert.equal(race.stop,true);assert.equal(race.held,"held");assert.equal(race.blocked,"held");
+  assert.deepEqual(pages(race.after),pages(native));
+  assert.deepEqual(race.after.rows.filter(([k])=>!k.startsWith("bfit-safety-v1:")),native.rows.filter(([k])=>!k.startsWith("bfit-safety-v1:")));
+  await p.goto(base+"app/combined-local-archive.html");
+  await p.getByRole("button",{name:"Review local records",exact:true}).click();
+  await p.getByRole("status").filter({hasText:"Local records ready"}).waitFor();
+  await p.getByRole("checkbox").check();
+  const downloaded=p.waitForEvent("download");await p.getByRole("button",{name:"Download combined local records",exact:true}).click();
+  const stream=await (await downloaded).createReadStream(),chunks=[];for await(const chunk of stream)chunks.push(chunk);
+  const archive=JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  assert.deepEqual(archive.payload.snapshot,race.after);assert.equal(archive.payload.restoreAuthorized,false);
+  rollback=true;await p.goto(base+"app/index.html#today");
+  const old=await read();assert.notEqual(old.status,"ready");assert.notEqual(old.status,"missing");
+  rollback=false;await p.reload();assert.deepEqual((await read()).snapshot,race.after);
+  console.log("BFIT_PERSONAL_MULTIKEY_NATIVE_ROUTES_PASS actual native guide/nutrition UI, same sealed transaction policy and revision, preserved paged history, competing native safety stop, real archive, original reader hold");
+ }finally{routed=false;rollback=false;await routedContext.close();}
 }finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

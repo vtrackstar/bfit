@@ -9,6 +9,22 @@ const ownedKeys=map=>[...map.keys()].filter(k=>typeof k==="string"&&k.startsWith
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const exact=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const held=reason=>({ok:false,error:reason,trainingAuthorized:false});
+// Shared physical-layout seam, called only from a live strict transaction.
+// Never expose a separate writable authority in the routed native path.
+export function readMultiKeySnapshot(map,snapshotKey,validate){
+ const h=map.get(snapshotKey);
+ if(!exact(h,["kind","version","revision","quarantined","keys"])||h.kind!=="fixture-multikey-authority"||h.version!==1||!Array.isArray(h.keys)||h.keys.length>10000||new Set(h.keys).size!==h.keys.length||ownedKeys(map).length!==h.keys.length||h.keys.some(k=>typeof k!=="string"||!map.has(ROW_PREFIX+k)))fail("header or owned-key mismatch");
+ const snapshot={schema:1,revision:h.revision,quarantined:h.quarantined,rows:h.keys.map(k=>[k,map.get(ROW_PREFIX+k)])};
+ validate(snapshot);return snapshot;
+}
+export function writeMultiKeyDiff(os,snapshotKey,before,after){
+ const old=new Map(before.rows),next=new Map(after.rows);let changed=0,deleted=0,characters=0;
+ for(const [k,v] of next)if(old.get(k)!==v){os.put(v,ROW_PREFIX+k);changed++;characters+=v.length;}
+ for(const k of old.keys())if(!next.has(k)){os.delete(ROW_PREFIX+k);deleted++;}
+ const h={kind:"fixture-multikey-authority",version:1,revision:after.revision,quarantined:after.quarantined,keys:after.rows.map(([k])=>k)};
+ os.put(h,snapshotKey);characters+=JSON.stringify(h).length;
+ return {rowPuts:changed,rowDeletes:deleted,headerPuts:1,characters};
+}
 export function createMultiKeyAuthority({indexedDB:idb,dbName,storeName,snapshotKey,validate}){
  if(location.hostname!=="127.0.0.1"||location.protocol!=="http:"||!location.pathname.startsWith("/bfit/app/")||typeof validate!=="function"||![dbName,storeName,snapshotKey].every(k=>typeof k==="string"&&k.length>0)||snapshotKey.startsWith(ROW_PREFIX))fail();
  async function open(){
@@ -35,20 +51,8 @@ export function createMultiKeyAuthority({indexedDB:idb,dbName,storeName,snapshot
    k.onsuccess=()=>{keys=k.result;ready();};v.onsuccess=()=>{values=v.result;ready();};
   });}finally{db.close();}
  }
- function unpack(map){
-  const h=map.get(snapshotKey);
-  if(!exact(h,["kind","version","revision","quarantined","keys"])||h.kind!=="fixture-multikey-authority"||h.version!==1||!Array.isArray(h.keys)||h.keys.length>10000||new Set(h.keys).size!==h.keys.length||ownedKeys(map).length!==h.keys.length||h.keys.some(k=>typeof k!=="string"||!map.has(ROW_PREFIX+k)))fail("header or owned-key mismatch");
-  const snapshot={schema:1,revision:h.revision,quarantined:h.quarantined,rows:h.keys.map(k=>[k,map.get(ROW_PREFIX+k)])};
-  validate(snapshot);return snapshot;
- }
- function header(s){return {kind:"fixture-multikey-authority",version:1,revision:s.revision,quarantined:s.quarantined,keys:s.rows.map(([k])=>k)};}
- function writeDiff(os,before,after){
-  const old=new Map(before.rows),next=new Map(after.rows);let changed=0,deleted=0,characters=0;
-  for(const [k,v] of next)if(old.get(k)!==v){os.put(v,ROW_PREFIX+k);changed++;characters+=v.length;}
-  for(const k of old.keys())if(!next.has(k)){os.delete(ROW_PREFIX+k);deleted++;}
-  const h=header(after);os.put(h,snapshotKey);characters+=JSON.stringify(h).length;
-  return {rowPuts:changed,rowDeletes:deleted,headerPuts:1,characters};
- }
+ const unpack=map=>readMultiKeySnapshot(map,snapshotKey,validate);
+ const writeDiff=(os,before,after)=>writeMultiKeyDiff(os,snapshotKey,before,after);
  return Object.freeze({
   async inspect(){
    try{return await run(false,map=>{const s=unpack(map);return {status:s.quarantined?"quarantined":"ready",snapshot:s};});}catch(e){return {status:"invalid",snapshot:null,reason:String(e?.message??e)};}
