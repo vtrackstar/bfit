@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/bfit-preinstall-ledger-review.yml'
       - 'technical/provider-sandbox/capture-preinstall-deletion-baseline.py'
+      - 'technical/provider-sandbox/review-preinstall-recovery-baseline.py'
 permissions:
   contents: read
 jobs:
@@ -19,3 +20,30 @@ jobs:
         run: |
           python3 -m py_compile technical/provider-sandbox/capture-preinstall-deletion-baseline.py
           python3 technical/provider-sandbox/capture-preinstall-deletion-baseline.py --self-test
+      - name: Check isolated reconciliation guard and narrow aggregate mismatch handling
+        run: |
+          python3 -m py_compile technical/provider-sandbox/review-preinstall-recovery-baseline.py
+          python3 - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          p=Path("technical/provider-sandbox/review-preinstall-recovery-baseline.py")
+          spec=importlib.util.spec_from_file_location("review",p)
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          recorded=dict(gateRevision=7,**dict.fromkeys(m.capture.ZERO,0))
+          local=dict(loopback=True,pgMajor=17,readOnly=True,gateRows=1,preinstall=True,**recorded)
+          assert m.reconcile(local,recorded)
+          for change in ({"loopback":False},{"readOnly":False},{"preinstall":False},{"gateRevision":6},{"nonretiredCredentials":1},{"deletionFences":1},{"enabledConsent":True},{"erasureReceipts":1},{"openGates":1}):
+              try: m.reconcile(dict(local,**change),recorded)
+              except ValueError: pass
+              else: raise AssertionError("mismatch not refused")
+          try: m.review_record(b"fictional",1,m.EXPECTED_RECORD)
+          except ValueError: pass
+          else: raise AssertionError("incorrect record admitted")
+          assert "host=127.0.0.1" in p.read_text()
+          print("BFIT_PREINSTALL_ISOLATED_RECONCILIATION_REVIEW_PASS; fictional aggregate checks only")
+          PY
+          if python3 technical/provider-sandbox/review-preinstall-recovery-baseline.py >/dev/null 2>&1; then
+            echo "missing owner inputs unexpectedly admitted"
+            exit 1
+          fi
