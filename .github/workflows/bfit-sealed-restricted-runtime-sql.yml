@@ -86,7 +86,7 @@ jobs:
                   target.write_bytes(body)
                   files.append({"path":path,"bytes":len(body),"sha256":digest(body)})
           manifest={"commit":os.environ["GITHUB_SHA"],"fixtureOnly":True,"releaseAdmission":False,"files":files}
-          raw=(json.dumps(manifest,sort_keys=True,indent=2)+"\\n").encode()
+          raw=(json.dumps(manifest,sort_keys=True,indent=2)+"\n").encode()
           (deps/"manifest.json").write_bytes(raw)
           with zipfile.ZipFile(deps/"PRIVATE-ONLY-server-review-dependencies.zip","w",compression=zipfile.ZIP_DEFLATED) as z:
               for item in files:
