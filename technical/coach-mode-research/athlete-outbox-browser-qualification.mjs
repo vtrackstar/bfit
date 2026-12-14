@@ -81,7 +81,13 @@ try{
  assert.equal(after,null);assert.deepEqual(all,[teamContext,...extraContexts,coachContext]);
  assert.equal(new Set(all.map(x=>JSON.stringify(x))).size,127);
  assert.throws(()=>pageFor(coachHandle,51));assert.throws(()=>pageFor(coachHandle,0));assert.throws(()=>pageFor(coachHandle,1,{...teamContext,actor:coach}));
- assert.deepEqual(pageFor(handles.a,50),{contexts:[selfContext],next:null});
+ // This athlete is also a current member of the team workspace. Its own
+ // occurrence views are legitimate; no coach or performance grant follows.
+ const ownTeam=[teamContext,...extraContexts].map(x=>({...x,mode:'athlete',action:'view-assignment'}));
+ const selfPage=pageFor(handles.a,50);
+ assert.deepEqual(selfPage,{contexts:ownTeam.slice(0,50),next:ownTeam[49]});
+ assert.deepEqual(pageFor(handles.a,50,teamContext),{contexts:[selfContext],next:null},'another role cursor conveys no permission');
+ assert.throws(()=>store.reviewedTrainingView(handles.a,teamContext,now),'athlete cannot select team coach view');
  // A cursor never conveys a grant. Revoke an entry after the first page;
  // the next page is a fresh authorized read rather than a cached roster.
  db.prepare('UPDATE research_access_grant SET active=0 WHERE workspace=? AND occurrence=?').run(teamWorkspace,extraContexts[0].occurrence);
