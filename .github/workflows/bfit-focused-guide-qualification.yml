@@ -8,6 +8,9 @@ on:
       - scripts/sync-bfit-design.mjs
       - guides/weekend-warrior/index.html
       - guides/build-your-glutes/index.html
+      - guides/build-your-mobility/index.html
+      - scripts/mobility-browser-test.mjs
+      - scripts/bfit-setup-journey-browser.mjs
       - .github/workflows/bfit-focused-guide-qualification.yml
 permissions:
   contents: read
@@ -41,6 +44,17 @@ jobs:
       - name: Regression original core flows
         if: always()
         run: node scripts/core-flows.mjs
+      - name: Regression setup-heavy guides
+        if: always()
+        run: node scripts/bfit-setup-journey-browser.mjs
+      - name: Regression specialized Mobility
+        if: always()
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 >/tmp/bfit-mobility-server.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
+          node scripts/mobility-browser-test.mjs
       - name: Preserve visual and behavioral evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -49,4 +63,5 @@ jobs:
           path: |
             artifacts/focused-guide/
             artifacts/reference-journey/
+            artifacts/setup-journey/
           if-no-files-found: warn
