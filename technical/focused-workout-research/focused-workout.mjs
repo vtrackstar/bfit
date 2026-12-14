@@ -301,19 +301,25 @@ export function attachKeepMovingWorkout(doc=document){
  const guard=()=>safety.hidden&&summary.querySelector('h3')?.textContent==='Your starting week'&&cards().length===host.children.length&&cards().length>0;
  if(!guard())return null;
  const panel=doc.createElement('section');panel.dataset.bfitKeepMovingFocus='true';panel.className='bfit-focused-panel';panel.setAttribute('aria-label','Focused workout');host.before(panel);
- const heading=elem(panel,'h2','Choose your activity'),status=elem(panel,'p',''),actions=elem(panel,'div','');actions.className='bfit-focused-actions';
+ const heading=elem(panel,'h2','Choose your activity'),status=elem(panel,'p',''),actions=elem(panel,'div','');actions.className='bfit-focused-actions';status.tabIndex=-1;status.setAttribute('role','status');
+ // This is a read-only day preview, not a new exercise session or logger.
+ // Keep all movement instructions, safety warnings, choices that report symptoms,
+ // plan summary, exercise details and save status visible.
+ const main=doc.querySelector('main#main.wrap'),lead=main?.querySelector('header.hero > p.lead'),nav=main?.querySelector('nav.page-nav[aria-label="Keep Moving guide pages"]'),metrics=main?.querySelector('#strength > .metrics.hide-print'),settings=main?.querySelector('#schedule-settings'),strengthIntro=main?.querySelector('#strength > .section-head > p'),buildIntro=main?.querySelector('#build > .section-head > p');
+ const reviewed=main?.querySelector('header h1')?.textContent==='Build a week you can repeat'&&lead?.textContent.startsWith('Your choices from page 2 are saved here')&&nav&&metrics?.querySelectorAll('.metric').length===3&&settings?.querySelector('h3')?.textContent==='Choose your schedule'&&strengthIntro?.textContent.startsWith('Activities that raise your breathing')&&buildIntro?.textContent.startsWith('This example uses your selections')&&doc.querySelector('#movementSafety')&&doc.querySelector('#returnSafety');
+ const overviewNodes=reviewed?[lead,nav,metrics,settings,strengthIntro,buildIntro]:[];
  let selected=null;
  function paint(){
-  const list=cards();for(const n of list)n.classList.remove(marked);actions.replaceChildren();panel.hidden=!guard();
+  const list=cards();for(const n of [...list,...overviewNodes])n.classList.remove(marked);actions.replaceChildren();panel.hidden=!guard();
   if(!guard()){selected=null;return;}
   if(selected&&!list.includes(selected))selected=null;
-  if(selected){heading.textContent=selected.querySelector('.day-name').textContent;status.textContent='Follow this activity at a comfortable pace. Use the existing weekly check-in to review progress.';for(const n of list)n.classList.toggle(marked,n!==selected);button(actions,'Show weekly plan',()=>{selected=null;paint();});}
-  else{heading.textContent='Choose your activity';status.textContent='Open one planned day. No activity is recorded by opening it.';for(const n of list)button(actions,n.querySelector('.day-name').textContent,()=>{if(!guard())return;selected=n;paint();panel.scrollIntoView({block:'start'});});}
+  if(selected){for(const n of overviewNodes)n.classList.add(marked);heading.textContent=selected.querySelector('.day-name').textContent;status.textContent='Follow this activity at a comfortable pace. Use the existing weekly check-in to review progress.';for(const n of list)n.classList.toggle(marked,n!==selected);button(actions,'Show weekly plan',()=>{selected=null;paint();focusPrompt(status,panel);});}
+  else{heading.textContent='Choose your activity';status.textContent='Open one planned day. No activity is recorded by opening it.';for(const n of list)button(actions,n.querySelector('.day-name').textContent,()=>{if(!guard())return;selected=n;paint();focusPrompt(status,panel);});}
  }
  const reset=()=>{selected=null;paint();};
  // Native exports use innerText. Restore all days before original download or print handlers.
  const exportReset=e=>{if(e.target.closest('#savePlan,#printPlan'))reset();};
  doc.addEventListener('click',exportReset,true);doc.defaultView.addEventListener('beforeprint',reset);
  const obs=new MutationObserver(reset);for(const n of [host,summary,safety])obs.observe(n,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
- paint();return {dispose(){obs.disconnect();doc.removeEventListener('click',exportReset,true);doc.defaultView.removeEventListener('beforeprint',reset);for(const n of cards())n.classList.remove(marked);panel.remove();}};
+ paint();return {dispose(){obs.disconnect();doc.removeEventListener('click',exportReset,true);doc.defaultView.removeEventListener('beforeprint',reset);for(const n of [...cards(),...overviewNodes])n.classList.remove(marked);panel.remove();}};
 }

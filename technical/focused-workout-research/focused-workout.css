@@ -17,3 +17,10 @@
 [data-bfit-conditioning-focus] summary{min-height:44px;cursor:pointer;padding:.5rem 0}
 
 :is([data-bfit-weekend-focus],[data-bfit-keep-moving-focus]){scroll-margin-top:1rem}
+
+/* Align only newly introduced controls with the existing embedded BFit theme. */
+.bfit-focused-panel{border-radius:var(--bfit-radius,12px);scroll-margin-top:1rem;min-width:0}
+.bfit-focused-panel h2{color:var(--bfit-heading,currentColor)}
+.bfit-focused-actions button{border-radius:var(--bfit-control-radius,10px);font:inherit}
+.bfit-focused-actions button.primary{background:var(--bfit-action,#a7e3aa);color:var(--bfit-action-ink,#14251a);font-weight:700}
+.bfit-focused-panel :focus-visible,.bfit-focused-panel [tabindex="-1"]:focus-visible{outline:3px solid var(--bfit-focus,#75938b);outline-offset:3px}

@@ -1,0 +1,24 @@
+# Interface upgrade integration checkpoint — December 13, 2026
+Research only. Current canonical main index explicitly freezes broad UX changes until initial launch. Do not merge the research branch wholesale, deploy, enable accounts or use old trial authorization. Recheck current main and exact release evidence when owner reopens scope.
+## Measured baseline
+Native run 49185380221 job 151307705530 passed. Observed main innerText words / rendered visible controls at 320–390 CSS px; not first-viewport counts or human comprehension measures.
+| Family | Overview words | Focused words | Overview controls | Focused controls |
+|---|---:|---:|---:|---:|
+| Push-up |353|281|41|29|
+| Pull-up |586|444|50|30|
+| 5K |1038|858|46|41|
+| Glutes |1071|602|60|35|
+| Mobility |1995|641|69|16|
+| Pistol |1684|644|132|66|
+| Conditioning |953|889|43|39|
+| Weekend |394|548|38|37|
+| Keep Moving |1816|1751|38|35|
+All 18 observed states had zero horizontal overflow. 5K ready vs running and Weekend closed vs open differ in lifecycle; do not infer regression from added exercise instructions. Keep Moving has long standing-movement instruction/safety material; do not hide it merely to lower counts. Conditioning retains required plan/recovery and stop controls. Prior advanced run 49185214602 passed Chromium focused draft/preference, expanded athletic exact workload (nine actuals/fifteen commands) and complex timer/receipt replay; synthetic isolated runtime only. Coach branch reviewed at af3d1cc06723581a0d79477fd428a085b6e2451a. No coach integration yet.
+## Promotion checklist
+- Recheck main/docs/BFIT-CURRENT-STATE.md and owner post-launch approval. Inventory actual new base and compare source anchors, do not reuse stale artifact as production base.
+- Reconcile homepage handoff docs/BFIT-WORKOUT-EXPERIENCE-COMPARISON-HANDOFF-2026-12-13.md from audit/beginner-homepage-2026-12-13; distinct Start/Continue and native active view, one main program and stable sessions, no duplicate storage/timer or fabricated result. Current compact native adapters do not yet establish distinct app route.
+- Rebase narrow presentation-only diffs onto actual approved baseline. Rebuild full app cohort, hashes, offline raw aliases and install inventory using its verified tooling; research package is a derivative of old protected artifact only. Verify launch behavior and exact existing offline and sync gates.
+- Integrate coach/consumer only through reviewed identity, permissions and authoritative event/receipt contract. Separate team roster, coach assignment and athlete execution; no real athlete data in research. Confirm prescribed vs actual load/units, rest, partial/skipped, substitutions, drafts, duplicate prevention and access isolation.
+- Review visual consistency with hub/storefront/educational guides against assets/bfit-design.css; test first viewport and task count with real beginners and advanced users. New controls use existing theme tokens; no claim of full cross-ecosystem review.
+- Physical iOS Safari + installed PWA, Android Chrome + installed PWA, keyboard/screen-reader, focus, reduced motion, larger text, airplane-mode reopen, timer interruption, safety stops, history and archive. This is new interface qualification; earlier launch guest tests do not certify it.
+- Explicitly finish/review, preserve pending/failed save cues. Any exact new release candidate needs fresh approval and remaining release gates. No production change/spending in this workstream.
