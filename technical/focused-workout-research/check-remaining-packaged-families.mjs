@@ -34,7 +34,8 @@ try{
   await p.locator('#checkReps').fill('2');await p.locator('#checkResult').selectOption('manageable');await p.getByRole('button',{name:'Record check',exact:true}).click();
   await p.getByRole('button',{name:'Use this surface',exact:true}).click();await p.locator('#logForm').waitFor();
   await p.locator('[data-bfit-focused][data-bfit-active-view]').waitFor();assert.equal(await p.locator('#logForm input[id^=rep]:visible').count(),1);
-  assert(await p.getByLabel('Did any push-up or slow lowering cause pain?',{exact:true}).isVisible());assert(await p.getByRole('button',{name:'Start 2-minute rest',exact:true}).isVisible());
+  const safety=p.getByRole('group',{name:'Did any push-up or slow lowering cause pain?',exact:true});assert(await safety.isVisible(),'native safety choice group');assert(await safety.getByText('No',{exact:true}).isVisible(),'native no-pain choice label');assert(await safety.getByText('Yes',{exact:true}).isVisible(),'native pain choice label');assert(await p.getByRole('button',{name:'Start 2-minute rest',exact:true}).isVisible(),'rest control');
+  assert.match(await p.locator('[data-bfit-focused]').innerText(),/Set 2 of 2/);assert(await p.locator('#rep1').isVisible());assert(!(await p.locator('#rep0').isVisible()));assert.equal(await p.locator('#rep0').inputValue(),'2');
   await p.getByRole('button',{name:'Show full workout',exact:true}).click();assert((await p.locator('#logForm input[id^=rep]:visible').count())>=2);
  });
  await review('pull-up',async p=>{
