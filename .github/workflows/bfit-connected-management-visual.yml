@@ -5,6 +5,10 @@ on:
     paths:
       - technical/coach-mode-research/coach-theme.css
       - technical/coach-mode-research/team-browser-qualification.mjs
+      - technical/coach-mode-research/team-group-demo.html
+      - technical/coach-mode-research/team-group-demo-client.mjs
+      - technical/coach-mode-research/live-practice-store.mjs
+      - technical/coach-mode-research/station-demo.mjs
       - technical/coach-mode-research/individual-browser-qualification.mjs
       - .github/workflows/bfit-connected-management-visual.yml
 permissions:
