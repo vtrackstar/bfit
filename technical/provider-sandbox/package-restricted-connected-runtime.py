@@ -2,6 +2,7 @@
 import hashlib,json,os,re,sys,zipfile,posixpath
 from pathlib import Path,PurePosixPath
 ROOT=Path.cwd()
+QA_ORIGIN="https://bfit-connected-qa.trainwithbfit.workers.dev"
 def sha(b):return hashlib.sha256(b).hexdigest()
 def name(p):
     v=PurePosixPath(p)
@@ -10,6 +11,14 @@ def name(p):
 def run(dependencies,out):
     out.mkdir(parents=True,exist_ok=False)
     revision=os.environ["GITHUB_SHA"]
+    # A private package must be origin-consistent with its SSO QA host.
+    for p in ("technical/provider-sandbox/customer-runtime-composition.mjs",
+              "technical/provider-sandbox/customer-edge-http-candidate.mjs",
+              "technical/provider-sandbox/customer-auth-routes-candidate.mjs",
+              "technical/provider-sandbox/customer-proxy-receiver.mjs",
+              "technical/provider-sandbox/customer-hosted-state-store.mjs"):
+        body=(ROOT/p).read_bytes()
+        assert body.count(QA_ORIGIN.encode())==1 and b"https://bfit-app.trainwithbfit.workers.dev" not in body,p
     spec=json.loads((dependencies/"manifest.json").read_bytes())
     assert spec["commit"]==revision and spec["fixtureOnly"] is True and spec["releaseAdmission"] is False
     files={}
