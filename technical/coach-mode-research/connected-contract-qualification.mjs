@@ -15,6 +15,7 @@ import {previewBinding,assignmentSourceDigest,bindingProtocol} from './connected
 import {previewBoundActuals} from './connected-actuals-preview.mjs';
 import {personalTemplatePreview,personalSessionPreview,personalActualPreview} from './personal-authoring-preview.mjs';
 import {openPersonalStorageFixture} from './personal-storage-fixture.mjs';
+import {isometricIntensityPreview,isometricActualPreview} from './isometric-intensity-preview.mjs';
 const candidate=resolve(process.argv[2]??'connected-reference');
 const {checkAttempt,observationHeads}=await import(pathToFileURL(join(candidate,'technical/advanced-tracking/attempt-contract.mjs')));
 const ledger=await import(pathToFileURL(join(candidate,'technical/advanced-tracking/workout-ledger.fixture.mjs')));
@@ -37,6 +38,40 @@ function compareRecord(card,actual,mapping,scope){
  return {status:'representation-candidate-only',record,source:{assignment:card.assignment,block:card.block,attempt:card.attempt,session:card.session,head:actual.head,originalEvent:actual.originalEvent,digest:digest(actual)},writeAuthorized:false,assignmentAuthorized:false};
 }
 try{
+ {
+ const scope={tenant:'fixture-iso-tenant',subject:'fixture-iso-subject',attempt:'fixture-iso-attempt',revision:1,protocol:'fixture-iso-protocol'};
+ const step={key:'fixture-iso-left',kind:'work',dose:{kind:'hold',range:[20,30],sideBasis:'per-leg',scope:'per-set'},side:'left',measurementScope:'one-named-side',load:null};
+ const target={basis:'perceived-max-effort-percent',range:[70,70],reference:null};
+ const input={scope,stepKey:step.key,target,confirmed:true};
+ const review=isometricIntensityPreview(input,scope,step);assert.equal(review.status,'isometric-intensity-preview-only');
+ const result={kind:'hold',amount:24,sideBasis:'per-leg',load:null},actual={reviewDigest:review.digest,result,effort:{basis:'perceived-max-effort-percent',percent:65}};
+ const observed=isometricActualPreview(actual,review,scope,step);assert.equal(observed.status,'isometric-actual-preview-only');assert.equal(observed.result.effort.percent,65);assert.deepEqual(observed.comparison,{basis:target.basis,targetRange:[70,70],actualPercent:65});assert.equal(observed.destination.status,'held-intensity-schema-required');assert.equal(observed.destination.metrics,null);
+ const unknown=isometricActualPreview({...actual,effort:null},review,scope,step);assert.equal(unknown.result.effort,null);assert.equal(unknown.comparison,null);
+ const higher=isometricIntensityPreview({...input,target:{...target,range:[95,95]}},scope,step);assert.notEqual(higher.digest,review.digest);assert.equal(isometricActualPreview(actual,higher,scope,step).status,'held');
+ assert.equal(isometricIntensityPreview({...input,target:{...target,range:[95,70]}},scope,step).status,'held');
+ assert.equal(isometricActualPreview({...actual,effort:{basis:'rpe',percent:9.5}},review,scope,step).status,'held');
+ assert.equal(isometricActualPreview({...actual,effort:{basis:target.basis,percent:101}},review,scope,step).status,'held');
+ assert.equal(isometricActualPreview({...actual,result:{...result,amount:0}},review,scope,step).status,'held');
+ assert.equal(isometricActualPreview(actual,review,scope,{...step,side:'right'}).status,'held');
+ assert.equal(isometricActualPreview(actual,review,{...scope,subject:'fixture-other'},step).status,'held');
+ const reference={id:'fixture-mvc-test',tenant:scope.tenant,subject:scope.subject,protocol:scope.protocol,side:'left',forceNewtons:400};
+ const measuredTarget={basis:'measured-mvc-percent',range:[95,95],reference};
+ const measuredReview=isometricIntensityPreview({...input,target:measuredTarget},scope,step);assert.equal(measuredReview.status,'isometric-intensity-preview-only');
+ const force={basis:'measured-mvc-percent',forceNewtons:420,reference};
+ const measured=isometricActualPreview({...actual,reviewDigest:measuredReview.digest,effort:force},measuredReview,scope,step);
+ assert.equal(measured.result.effort.percent,105);assert.equal(measured.comparison.actualPercent,105);assert.equal(measured.result.effort.forceNewtons,420);
+ const mixed=isometricActualPreview({...actual,effort:force},review,scope,step);assert.equal(mixed.comparison,null);
+ const otherReference={...reference,id:'fixture-new-mvc-test',forceNewtons:500};
+ assert.equal(isometricActualPreview({...actual,reviewDigest:measuredReview.digest,effort:{...force,reference:otherReference}},measuredReview,scope,step).comparison,null);
+ assert.equal(isometricActualPreview({...actual,effort:{...force,reference:{...reference,side:'right'}}},review,scope,step).status,'held');
+ assert.equal(isometricIntensityPreview({...input,target:{...measuredTarget,reference:{...reference,forceNewtons:0}}},scope,step).status,'held');
+ const none=isometricIntensityPreview({...input,target:null},scope,step),duration=isometricActualPreview({...actual,reviewDigest:none.digest,effort:null},none,scope,step);
+ assert.deepEqual(duration.destination.metrics,[{key:'hold',value:24,unit:'s'}]);assert.equal(duration.destination.status,'duration-only-compatible');
+ // Exact pinned consumer contract has no percentage intensity metric.
+ assert.throws(()=>checkAttempt({id:'fixture-iso-observation',tenant:scope.tenant,subject:scope.subject,plan:'fixture-plan',revision:1,session:'fixture-session',line:'fixture-line',bout:1,kind:'isometric',status:'completed',basis:'left',protocol:scope.protocol,metrics:[{key:'effort_percent',value:65,unit:'percent'}],supersedes:null},{tenant:scope.tenant,subject:scope.subject}));
+ assert.equal(JSON.stringify(input.target),JSON.stringify(target));assert.equal(observed.writeAuthorized,false);
+ console.log('PASS isometric intensity typed preview: 70/95 targets, perceived vs force/MVC, unknown actual, exact side/reference, >100 relative test, no RPE conversion or lossy projection; BFIT_ISOMETRIC_INTENSITY_PREVIEW_PASS');
+ }
  {
  // Self-authored sessions use the exact existing consumer scratch ledger;
  // no second authoritative writer, no coach assignment, no target fabrication.

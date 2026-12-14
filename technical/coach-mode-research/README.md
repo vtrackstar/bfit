@@ -671,3 +671,6 @@ Add narrow template/session/actual preview against exact pinned consumer ledger 
 
 ### Dec 14 — Personal conflict review and browser harness repair
 49254807130 browser failed in single-page Playwright context when opening second tab; backend passed. Fix explicit context. Rehearse narrow same-slot Personal review, fresh comparison, correction or keep saved; other conflicts held. New CI pending.
+
+### Dec 14 — advanced isometric intensity preview
+49255357584 passed 20/20 including Personal conflict and durable outbox. Add typed effort target/actual comparison for perceived percent and force/MVC reference, independent hold duration, no RPE coercion. Full intensity mapping held until consumer schema supports it; no live writer change. CI pending.
