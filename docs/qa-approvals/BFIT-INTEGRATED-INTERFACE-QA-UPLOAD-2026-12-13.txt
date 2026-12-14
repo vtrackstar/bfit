@@ -1,0 +1,5 @@
+artifact=16706866924
+project=3097584d912089a5b694199dd192cdfc3f1e1589370d03d6eb864c1aa3f1f202
+scope=protected-qa-only-no-provider-activation
+predecessor=6b1f275a4530073196bb456e
+Owner requested integration and continuation, and confirmed earlier temporary deployment token believed active for 24 hours in response to explicit private deployment reuse question. Reuse only for this protected upload, no new spending, public release or backend activation. Preview enabled, proxy disabled, team login required for all deployments verified immediately before dispatch. Revoke temporary token and remove Actions secret after use.
