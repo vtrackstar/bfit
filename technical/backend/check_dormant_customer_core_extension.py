@@ -161,6 +161,40 @@ def check_trial(db):
             assert not one(db,"SELECT bfit_account.customer_record_verified_revocation(%s::uuid,%s::uuid,%s::uuid,%s,%s,%s,%s,false) AS result",args[:-1])
         finally:db.execute("RESET ROLE")
         assert one(db,"SELECT state='database-complete' AS result FROM bfit_deletion_job.job WHERE job_id=%s",(job,))
+        if os.environ.get("BFIT_CURRENT_TRIAL_LEDGER_FIXTURE")=="1":
+            from .current_trial_backup_ledger_fixture import inventory as ledger_inventory,sign,review,clock
+            from secrets import token_bytes
+            key=token_bytes(32)
+            now=clock(db)
+            record=dict(scope="fictional-nonpartitioned-trial-v1",generation=2,issuedAt=now,expiresAt=now+120000,**ledger_inventory(db))
+            raw,tag=sign(record,key)
+            def verify(r=raw,t=tag,secret=key,generation=2):
+                return review(db,r,t,key=secret,expected_generation=generation)
+            assert verify()=="fictional-ledger-reviewed"
+            assert verify(secret=token_bytes(32))=="ledger-hold"
+            assert verify(generation=3)=="ledger-hold"
+            assert verify(raw+b" ")=="ledger-hold"
+            stale,stale_tag=sign(dict(record,generation=1),key)
+            assert verify(stale,stale_tag)=="ledger-hold"
+            expired,expired_tag=sign(dict(record,issuedAt=now-120001,expiresAt=now-1),key)
+            assert verify(expired,expired_tag)=="ledger-hold"
+            omitted,omitted_tag=sign(dict(record,jobs=[]),key)
+            assert verify(omitted,omitted_tag)=="inventory-hold"
+            with db.transaction(force_rollback=True):
+                db.execute("DELETE FROM bfit_deletion_job.job WHERE account_id=%s",(aid,))
+                assert verify()=="inventory-hold"
+            with db.transaction(force_rollback=True):
+                db.execute("UPDATE bfit_account.identity SET revision=revision-1 WHERE account_id=%s",(aid,))
+                assert verify()=="inventory-hold"
+            with db.transaction(force_rollback=True):
+                db.execute("INSERT INTO bfit_training_candidate.head(account_id,revision,digest) VALUES (%s,1,%s)",(aid,h))
+                assert verify()=="resurrection-hold"
+            with db.transaction(force_rollback=True):
+                db.execute("UPDATE bfit_customer_state.credential SET state='ready',nonce=%s,ciphertext=%s WHERE ref=%s",(b"0"*12,b"1"*17,cred_a))
+                assert verify()=="credential-hold"
+            assert verify()=="fictional-ledger-reviewed"
+            assert one(db,"SELECT state='ready' AS result FROM bfit_customer_state.credential WHERE ref=%s",(cred_b,))
+            print("BFIT_CURRENT_TRIAL_SIGNED_LEDGER_PASS; exact six-table schema, current signed job and fence, trusted generation and freshness, omissions, stale ledger, revived training and credential denied; fictional only")
         print("BFIT_NONPARTITIONED_TRIAL_DELETION_ROLLBACK_PASS; exact six training/review tables, scoped credential retirement, durable one-job retry, foreign/wrong approval/active denial; provider revocation not claimed")
     db.execute("UPDATE bfit_account.customer_release_gate SET restricted_trial_expires=clock_timestamp()-interval '1 second'")
     assert invoke("control",lookup)==HOLD
