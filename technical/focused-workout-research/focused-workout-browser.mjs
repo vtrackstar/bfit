@@ -31,6 +31,7 @@ try{
  await p.getByRole('button',{name:'Start focused workout'}).click();
  const panel=p.getByRole('region',{name:'Focused workout'}),reps=p.locator('#logForm input[id^=rep]');
  const n=await reps.count();assert(n>=2);
+ assert(await panel.getByRole('status').evaluate(n=>n===document.activeElement),'Start must focus the workout prompt, not open the phone keyboard');
  assert.equal(await reps.filter({visible:true}).count(),1);
  assert(await p.locator('input[name=logPainChoice][value=no]').isVisible());assert.equal(await p.locator('input[name=effortChoice]:visible').count(),0);assert.equal(await p.getByRole('button',{name:'Save session',exact:true}).isVisible(),false);assert(await p.getByRole('button',{name:'Start 2-minute rest',exact:true}).isVisible());
  const original=(await read()).history;
@@ -38,6 +39,7 @@ try{
   const input=p.locator('#rep'+i);assert(await input.isVisible());
   if(await input.inputValue()===''){await p.getByRole('button',{name:i===n-1?'Review session':'Next set',exact:true}).click();assert(await input.isVisible());}
   await input.fill('2');await p.getByRole('button',{name:i===n-1?'Review session':'Next set',exact:true}).click();
+  assert(await panel.getByRole('status').evaluate(n=>n===document.activeElement),'Next and review must restore focus to the updated prompt');
  }
  assert.match(await panel.innerText(),/Review your entries/);assert.equal(await reps.filter({visible:true}).count(),n);
  assert.deepEqual((await read()).history,original);
@@ -106,8 +108,10 @@ try{
  assert(await g.evaluate(async()=>!!(await import('/technical/focused-workout-research/focused-workout.mjs')).attachGlutesWorkout()));
  assert.equal(await gRead(),gBefore);await g.getByRole('button',{name:'Start workout',exact:true}).click();
  assert.equal(await g.locator('#cards article:visible').count(),1);assert(await g.locator('#sessionOutcome').isVisible());
+ assert(await g.getByRole('region',{name:'Focused workout'}).getByRole('status').evaluate(n=>n===document.activeElement));
  const title=await g.locator('#cards article:visible h3').innerText();
  await g.getByRole('button',{name:'Next exercise'}).click();assert.notEqual(await g.locator('#cards article:visible h3').innerText(),title);assert.equal(await gRead(),gBefore);
+ assert(await g.getByRole('region',{name:'Focused workout'}).getByRole('status').evaluate(n=>n===document.activeElement));
  await g.getByRole('button',{name:'Previous exercise'}).click();assert.equal(await g.locator('#cards article:visible h3').innerText(),title);
  const first=g.locator('#cards article:visible');await first.getByRole('spinbutton',{name:title+': Weight',exact:true}).fill('10');await first.getByRole('spinbutton',{name:title+': Set 1 reps',exact:true}).fill('8');
  const saved=await gRead();assert.notEqual(saved,gBefore);await g.getByRole('button',{name:'Show workout overview'}).click();assert.equal(await gRead(),saved);assert.equal(await g.locator('#cards article:visible').count(),3);

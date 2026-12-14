@@ -2,6 +2,8 @@
 const marked='bfit-focus-hidden';
 function button(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);parent.append(b);return b;}
 function elem(parent,tag,label){const e=document.createElement(tag);e.textContent=label;parent.append(e);return e;}
+// Focus the current workout prompt rather than a numeric field: entering a workout should not summon a phone keyboard.
+function focusPrompt(status,panel){status.focus({preventScroll:true});panel.scrollIntoView({block:'start'});}
 export function mountFocusedWorkout({form,steps,reviewNodes=[],title='Workout',cue='',guard=()=>true,startIndex=0}){
  if(!(form instanceof HTMLFormElement)||!form.isConnected||!Array.isArray(steps)||!steps.length||steps.length>100||form.querySelector('[data-bfit-focused]'))return null;
  if(!Number.isInteger(startIndex)||startIndex<0||startIndex>=steps.length)return null;
@@ -10,7 +12,7 @@ export function mountFocusedWorkout({form,steps,reviewNodes=[],title='Workout',c
  // The adapter must explicitly name only ordinary review controls. Never hide safety controls.
  if(reviewNodes.some(n=>n.matches('#logPain,#painNotice,[role=alert]')||n.querySelector('#logPain,#painNotice,[role=alert],[name=pain]')))return null;
  const panel=document.createElement('section');panel.dataset.bfitFocused='true';panel.setAttribute('aria-label','Focused workout');panel.className='bfit-focused-panel';form.prepend(panel);
- const heading=elem(panel,'h2',title),status=elem(panel,'p','');status.setAttribute('role','status');
+ const heading=elem(panel,'h2',title),status=elem(panel,'p','');status.setAttribute('role','status');status.tabIndex=-1;
  const target=elem(panel,'p','');target.className='bfit-focused-target';
  const reminder=elem(panel,'p',cue);
  const actions=elem(panel,'div','');actions.className='bfit-focused-actions';
@@ -19,8 +21,9 @@ export function mountFocusedWorkout({form,steps,reviewNodes=[],title='Workout',c
  function clear(){for(const n of touched)n.classList.remove(marked);}
  function paint(focus=false){
   clear();actions.replaceChildren();target.hidden=false;reminder.hidden=false;
-  if(current<0){status.textContent='Ready when you are. Review your workout below.';target.hidden=true;reminder.hidden=true;button(actions,'Start focused workout',()=>{if(guard()){current=startIndex;paint(true);}}).className='primary';return;}
-  if(current===steps.length){status.textContent='Review your entries, answer the remaining questions and use the original Save session button.';target.hidden=true;reminder.hidden=true;button(actions,'Back to last set',()=>{current--;paint(true);});button(actions,'Show full workout',()=>{current=-1;paint();});return;}
+  if(!guard())current=-1;
+  if(current<0){const ready=guard();status.textContent=ready?'Ready when you are. Review your workout below.':'Review the original safety or workout status below.';target.hidden=true;reminder.hidden=true;const start=button(actions,'Start focused workout',()=>{if(guard()){current=startIndex;paint(true);}});start.className='primary';start.disabled=!ready;if(focus)focusPrompt(status,panel);return;}
+  if(current===steps.length){status.textContent='Review your entries, answer the remaining questions and use the original Save session button.';target.hidden=true;reminder.hidden=true;button(actions,'Back to last set',()=>{current--;paint(true);});button(actions,'Show full workout',()=>{current=-1;paint(true);});if(focus)focusPrompt(status,panel);return;}
   const step=steps[current];status.textContent='Set '+(current+1)+' of '+steps.length+' · '+step.title;target.textContent=step.target;
   for(const [i,n] of nodes.entries())hide(n,i!==current);
   for(const n of reviewNodes)hide(n,true);
@@ -30,14 +33,17 @@ export function mountFocusedWorkout({form,steps,reviewNodes=[],title='Workout',c
    // Navigation is not completion and does not dispatch a save or mark a result.
    current++;paint(true);
   }).className='primary';
-  button(actions,'Show full workout',()=>{current=-1;paint();});
-  if(focus)step.input.focus();
+  button(actions,'Show full workout',()=>{current=-1;paint(true);});
+  if(focus)focusPrompt(status,panel);
  }
  paint();
  const preventPrematureSubmit=e=>{if(current>=0&&current<steps.length){e.preventDefault();e.stopImmediatePropagation();}};
  const preventEnter=e=>{if(e.key==='Enter'&&e.target instanceof HTMLInputElement&&e.target.type==='number'&&current>=0&&current<steps.length)e.preventDefault();};
+ // Observe existing native answers after their handlers; never clear or write a safety hold.
+ const onNativeInput=()=>{if(form.isConnected&&!guard())paint();else if(form.isConnected&&current<0&&actions.querySelector('button')?.disabled)paint();};
+ form.addEventListener('input',onNativeInput);form.addEventListener('change',onNativeInput);
  form.addEventListener('submit',preventPrematureSubmit,true);form.addEventListener('keydown',preventEnter,true);
- return {dispose(){clear();form.removeEventListener('submit',preventPrematureSubmit,true);form.removeEventListener('keydown',preventEnter,true);panel.remove();},state:()=>current};
+ return {dispose(){clear();form.removeEventListener('input',onNativeInput);form.removeEventListener('change',onNativeInput);form.removeEventListener('submit',preventPrematureSubmit,true);form.removeEventListener('keydown',preventEnter,true);panel.remove();},state:()=>current};
 }
 // Narrow source-specific adapter. Declines milestones with separate floor-work fields.
 export function attachPushupWorkout(doc=document){
@@ -101,21 +107,21 @@ export function mountExerciseCards({host,readCards,identity,guard,eligible=()=>t
  let cards=readCards(),scope=identity(),active=false,index=0;
  if(!cards.length||!guard()||!cards.some(eligible))return null;
  const panel=document.createElement('section');panel.dataset.bfitCardFocus='true';panel.className='bfit-focused-panel';panel.setAttribute('aria-label','Focused workout');host.before(panel);
- elem(panel,'h2',title);const status=elem(panel,'p','');status.setAttribute('role','status');const actions=elem(panel,'div','');actions.className='bfit-focused-actions';
+ elem(panel,'h2',title);const status=elem(panel,'p','');status.setAttribute('role','status');status.tabIndex=-1;const actions=elem(panel,'div','');actions.className='bfit-focused-actions';
  const clear=()=>{for(const card of cards)card.classList.remove(marked);};
  const available=()=>cards.map((card,i)=>eligible(card)?i:-1).filter(i=>i>=0);
  function paint(move=false){
   clear();actions.replaceChildren();
   if(!guard()||!cards.length){active=false;panel.hidden=true;return;}
   panel.hidden=false;
-  if(!active){status.textContent='Choose Start workout to focus on one '+noun.toLowerCase()+' at a time.';const start=button(actions,'Start workout',()=>{if(!guard())return;const ready=available();if(!ready.length)return;active=true;index=ready[0];paint(true);});start.className='primary';start.disabled=!available().length;return;}
-  if(index>=cards.length){status.textContent='Review your workout. Use the existing finish or saved-practice controls.';button(actions,'Show workout overview',()=>{active=false;paint();});return;}
+  if(!active){status.textContent='Choose Start workout to focus on one '+noun.toLowerCase()+' at a time.';const start=button(actions,'Start workout',()=>{if(!guard())return;const ready=available();if(!ready.length)return;active=true;index=ready[0];paint(true);});start.className='primary';start.disabled=!available().length;if(move)focusPrompt(status,panel);return;}
+  if(index>=cards.length){status.textContent='Review your workout. Use the existing finish or saved-practice controls.';button(actions,'Show workout overview',()=>{active=false;paint(true);});if(move)focusPrompt(status,panel);return;}
   const current=cards[index];status.textContent=noun+' '+(index+1)+' of '+cards.length+' · '+current.querySelector('h3').textContent;
   for(const [i,card] of cards.entries())card.classList.toggle(marked,i!==index);
   if(index>0)button(actions,'Previous '+noun.toLowerCase(),()=>{index--;paint(true);});
   button(actions,index===cards.length-1?'Review workout':'Next '+noun.toLowerCase(),()=>{if(!guard())return;index++;paint(true);}).className='primary';
-  button(actions,'Show workout overview',()=>{active=false;paint();});
-  if(move)panel.scrollIntoView({block:'start'});
+  button(actions,'Show workout overview',()=>{active=false;paint(true);});
+  if(move)focusPrompt(status,panel);
  }
  function reconcile(){
   const next=readCards(),id=identity(),reset=!guard()||id!==scope;if(reset){clear();active=false;index=0;scope=id;}
