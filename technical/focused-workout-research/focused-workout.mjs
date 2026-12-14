@@ -156,15 +156,51 @@ export function installFocusedEntry(doc=document){
  ['/milestones/first-push-up',attachPushupWorkout],
  ['/milestones/first-pull-up',attachPullupWorkout],
  ['/milestones/first-5k',attachRunningWorkout],
+ ['/milestones/first-pistol-squat',attachPistolWorkout],
+ ['/guides/build-your-conditioning',attachConditioningWorkout],
  ['/guides/build-your-glutes',attachGlutesWorkout],
  ['/guides/build-your-mobility',attachMobilityWorkout]
  ].find(([suffix])=>route.endsWith(suffix));
  if(!match||!doc.body)return null;
  let stopped=false,queued=false,controller=null,anchor=null;
- const selectors='[data-bfit-focused],[data-bfit-timed-focus],[data-bfit-card-focus]';
+ const selectors='[data-bfit-focused],[data-bfit-timed-focus],[data-bfit-card-focus],[data-bfit-pistol-focus],[data-bfit-conditioning-focus]';
  const scan=()=>{queued=false;if(stopped)return;if(anchor?.isConnected)return;if(controller){controller.dispose();controller=null;anchor=null;}
   const result=match[1](doc);if(result){controller=result;anchor=doc.querySelector(selectors);}};
  const request=()=>{if(!queued&&!stopped){queued=true;queueMicrotask(scan);}};
  const observer=new MutationObserver(request);observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','disabled']});scan();
  return {dispose(){stopped=true;observer.disconnect();controller?.dispose();}};
+}
+
+// Native Pistol session already has a typed, acknowledged record-set action.
+// Only display the first unrecorded row by default; native successful rerender selects the next.
+export function attachPistolWorkout(doc=document){
+ const host=doc.querySelector('#screen');
+ if(!host||doc.location.hash!=='#workout'||host.querySelector('[data-bfit-pistol-focus]'))return null;
+ const cards=[...host.children].filter(n=>n.matches('.card')&&[...n.children].some(b=>b.matches('button')&&b.textContent.trim()==='Record set'));
+ if(!cards.length||!cards.every(n=>n.querySelector('h3')&&n.querySelector('input[type=number]')))return null;
+ const panel=doc.createElement('section');panel.dataset.bfitPistolFocus='true';panel.className='bfit-focused-panel';panel.setAttribute('aria-label','Focused workout');cards[0].before(panel);
+ const title=elem(panel,'h2','Current set'),note=elem(panel,'p',''),actions=elem(panel,'div','');actions.className='bfit-focused-actions';
+ let active=true;
+ function paint(){actions.replaceChildren();for(const [i,n] of cards.entries())n.classList.toggle(marked,active&&i>0);
+ title.textContent=active?'Current set':'Workout overview';note.textContent=active?cards[0].querySelector('h3').textContent+' · '+cards.length+' unrecorded sets remaining':'Review the remaining sets. Nothing is recorded by changing this view.';
+ button(actions,active?'Show workout overview':'Focus current set',()=>{active=!active;paint();});}
+ paint();return {dispose(){for(const n of cards)n.classList.remove(marked);panel.remove();},state:()=>active};
+}
+// Native conditioning timer owns the phase, clock, interruptions, and record.
+// In ready/active timer state, group only the reviewed dose explanation, keep setup/safety and every native control visible.
+export function attachConditioningWorkout(doc=document){
+ const panel=doc.querySelector('#workout-panel'),card=panel?.firstElementChild,clock=card?.querySelector('#clock'),stop=card?.querySelector('[data-stop-warning]');
+ if(!card||!clock||!stop||card.querySelector('[data-bfit-conditioning-focus]')||!card.querySelector('[data-timer]'))return null;
+ const children=[...card.children],heading=children[0],planned=children[1],description=children[2],totals=children[3];
+ if(!heading?.matches('h3')||!planned?.matches('p')||!planned.querySelector('strong')||!planned.textContent.includes('Effort')||!description?.matches('p')||!totals?.matches('p.small'))return null;
+ // Only known dose paragraphs; do not collapse movement setup or stop instructions.
+ const nodes=[planned,description,totals],marks=nodes.map(n=>{const mark=doc.createComment('native plan');n.before(mark);return mark;});
+ const details=doc.createElement('details');details.dataset.bfitConditioningFocus='true';elem(details,'summary','Workout plan and prescribed effort');heading.after(details);details.append(...nodes);
+ // Keep native phase, clock and actions together ahead of explanatory paragraphs, without changing any handlers.
+ const phase=clock.previousElementSibling,cue=phase?.previousElementSibling,actions=clock.nextElementSibling;
+ if(cue?.matches('p.status')&&phase?.matches('p.small')&&actions?.matches('.actions')){
+  const order=[cue,phase,clock,actions],anchors=order.map(n=>{const a=doc.createComment('native timer');n.before(a);return a;});heading.after(...order);
+  return {dispose(){for(const [i,n] of order.entries()){anchors[i].after(n);anchors[i].remove();}for(const [i,n] of nodes.entries()){marks[i].after(n);marks[i].remove();}details.remove();}};
+ }
+ return {dispose(){for(const [i,n] of nodes.entries()){marks[i].after(n);marks[i].remove();}details.remove();}};
 }

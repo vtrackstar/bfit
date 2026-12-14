@@ -124,6 +124,45 @@ try{
  const ma=await mobRead();assert.equal(ma.plan.reduce((n,x)=>n+x.history.length,0),mb.plan.reduce((n,x)=>n+x.history.length,0)+1);
  const next=mob.locator('#cards article:visible form');if(await next.count()===1){await next.getByLabel('How did this movement feel?').selectOption('pain');assert((await mobRead()).safetyHold);assert.equal(await mob.getByRole('region',{name:'Focused workout'}).isVisible(),false);}
  console.log('PASS mobility native routine setup and individual practice save through focused card view');await mobCtx.close();
+ const pistolCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ await pistolCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const pistol=await pistolCtx.newPage();
+ await pistol.clock.install({time:new Date('2026-12-14T12:00:00Z')});await pistol.goto(origin+'/milestones/first-pistol-squat/index.html#workout');
+ // Fixture-only creation using the actual public journal validator; no seeded actuals.
+ await pistol.evaluate(()=>{const J=globalThis.BFitPistolJournal,leg={pain:false,unsure:false,safeSupported:true,safeBilateral:true,safeExit:true,fullSupported:true,easySupportedVerified:true,easyBilateralVerified:true};const q=J.create({id:'synthetic-pistol',frequency:2,mode:'complementary',load:'none',availableDays:[0,3],existingDays:[],existingSets:[],equipment:{support:true,seat:true,wedge:true,weight:true,wall:true},legs:{left:leg,right:leg}},'2026-12-14');if(!q.ok)throw Error(q.error);const encoded=J.encode(q.journal,'2026-12-14');if(!encoded.ok)throw Error(encoded.error);localStorage.setItem(J.KEY,encoded.text);});
+ await pistol.reload();await pistol.getByRole('button',{name:"Start today's workout",exact:true}).waitFor();
+ await pistol.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});
+ await pistol.evaluate(async()=>{window.focusEntry=(await import('/technical/focused-workout-research/focused-workout.mjs')).installFocusedEntry();});
+ for(const x of await pistol.getByLabel('How does this side feel?',{exact:true}).all())await x.selectOption('normal');
+ for(const x of await pistol.getByLabel('Recovery',{exact:true}).all())await x.selectOption('normal');
+ for(const x of await pistol.getByLabel('Can you enter and leave the movement safely?',{exact:true}).all())await x.selectOption('yes');
+ for(const x of await pistol.getByLabel('I can safely use a sturdy fixed hand support.',{exact:true}).all())await x.check();
+ await pistol.getByLabel('If a reduced return check is required, I choose the reduced supported workout.',{exact:true}).check();
+ await pistol.getByRole('button',{name:"Start today's workout",exact:true}).click();await pistol.getByRole('region',{name:'Focused workout'}).waitFor();
+ const pistolRead=()=>pistol.evaluate(()=>{const J=globalThis.BFitPistolJournal;return J.decode(localStorage.getItem(J.KEY),'2026-12-14');});
+ const pb=await pistolRead();assert(pb.ok&&pb.state.activeSession&&pb.state.activeSession.records.length===0);
+ assert.equal(await pistol.getByRole('button',{name:'Record set',exact:true}).count(),1);assert(await pistol.getByRole('button',{name:'Stop and record safety concern'}).isVisible());
+ await pistol.getByRole('button',{name:'Show workout overview'}).click();assert((await pistol.getByRole('button',{name:'Record set',exact:true}).count())>1);assert.deepEqual(await pistolRead(),pb);
+ await pistol.getByRole('button',{name:'Focus current set'}).click();
+ const row=pb.state.activeSession.sets[0],pc=pistol.getByRole('button',{name:'Record set',exact:true}).locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' card ')][1]");
+ await pc.getByLabel('Actual '+row.unit+' attempted',{exact:true}).fill(String(row.target));await pc.getByLabel('Actual controlled '+row.unit,{exact:true}).fill(String(row.target));await pc.getByLabel('How did the movement feel?',{exact:true}).selectOption('controlled');await pc.getByLabel('Hand help',{exact:true}).selectOption('two-hands');await pc.getByLabel('Repeatable depth marker or comfortable range',{exact:true}).fill('fictional range');await pc.getByLabel('Free leg',{exact:true}).selectOption('near-straight');
+ for(const [label,value] of [['Stable seat height (cm)','40'],['Wedge height (cm)','2'],['Weight (kg)','2']])if(await pc.getByLabel(label,{exact:true}).count())await pc.getByLabel(label,{exact:true}).fill(value);
+ await pc.getByLabel('No pain or uncertainty during this set.',{exact:true}).check();await pc.getByRole('button',{name:'Record set',exact:true}).click();
+ await pistol.getByText(/1 of .* prescribed rows recorded/).waitFor();await pistol.getByRole('region',{name:'Focused workout'}).waitFor();assert.equal((await pistolRead()).state.activeSession.records.length,1);
+ await pistol.getByLabel('Symptoms',{exact:true}).selectOption('unsure');await pistol.getByRole('button',{name:'Stop and record safety concern'}).click();await pistol.getByText(/This session is stopped/).waitFor();assert.equal(await pistol.getByRole('region',{name:'Focused workout'}).count(),0);assert.equal(await pistol.getByRole('button',{name:'Record set',exact:true}).count(),0);
+ console.log('PASS Pistol native record acknowledgement advances focus and safety stop removes active set controls');await pistolCtx.close();
+ const condCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ await condCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const cond=await condCtx.newPage();
+ await cond.clock.install({time:new Date('2026-12-14T12:00:00Z')});await cond.goto(origin+'/guides/build-your-conditioning/index.html');
+ await cond.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});await cond.evaluate(async()=>{window.focusEntry=(await import('/technical/focused-workout-research/focused-workout.mjs')).installFocusedEntry();});
+ await cond.locator('#setup-next').click();await cond.locator('[data-step="1"]').waitFor();await cond.locator('[name=setup]').fill('Fictional neighborhood walk');await cond.locator('[name=comfortableMinutes]').fill('10');await cond.locator('#setup-next').click();await cond.locator('[data-step="2"]').waitFor();await cond.locator('[name=restricted]').selectOption('false');await cond.locator('[name=vigorousSuitable]').selectOption('true');await cond.locator('#setup-next').click();await cond.locator('[data-step="3"]').waitFor();await cond.locator('#setup-next').click();await cond.locator('[data-step="4"]').waitFor();await cond.locator('#setup-save').click();
+ await cond.locator('#start-workout [name=recovery]').selectOption('normal');await cond.locator('#start-workout [name=method]').selectOption('timer');await cond.locator('#start-workout button[type=submit]').click();
+ const cd=cond.locator('[data-bfit-conditioning-focus]');await cd.waitFor();assert(await cond.locator('#clock').isVisible());assert(await cond.locator('[data-stop-warning]').isVisible());assert.equal(await cd.locator('p:visible').count(),0);
+ await cd.locator('summary').click();assert((await cd.locator('p:visible').count())>=3);await cd.locator('summary').click();
+ const condRead=()=>cond.evaluate(()=>JSON.parse(localStorage.getItem('bfit.conditioning.public.v1'))),cb=await condRead();assert(cb.app.active.timer.state==='ready');
+ await cond.locator('[data-timer=start]').click();await cond.locator('[data-timer=pause]').waitFor();await cond.clock.runFor(2100);await cond.locator('[data-timer=pause]').click();await cond.locator('[data-timer=start]').waitFor();await cd.waitFor();
+ const ca=await condRead();assert.equal(ca.app.active.ticket.id,cb.app.active.ticket.id);assert.equal(ca.app.active.timer.state,'paused');assert(ca.app.active.timer.elapsedMs>0);assert.deepEqual(ca.app.history,cb.app.history);
+ console.log('PASS Conditioning focus follows native timer rerender; pause preserves confirmed elapsed time and original ticket');await condCtx.close();
+
 
 
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
