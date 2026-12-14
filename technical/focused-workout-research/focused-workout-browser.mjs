@@ -67,4 +67,24 @@ try{
  assert.deepEqual(await pullRead(),prior);await pull.getByRole('button',{name:'Start focused workout'}).click();assert.match(await pull.getByRole('region',{name:'Focused workout'}).innerText(),/Set 2 of 2/);assert.equal(await pull.locator('#r1').isVisible(),false);assert(await pull.locator('#r2').isVisible());assert(await pull.locator('#workout input[name=pain][value=no]').isVisible());assert(await pull.getByRole('button',{name:'Start 2-minute rest',exact:true}).isVisible());
  await pull.locator('#r2').fill('3');await pull.getByRole('button',{name:'Review session'}).click();assert.equal(await pull.locator('#r1').inputValue(),'3');assert.deepEqual((await pullRead()).history,prior.history);
  if(await pull.locator('#workout input[name=lowerings][value="0"]').count())await radio('#workout','lowerings','0');await radio('#workout','effort','steady');await radio('#workout','recovery','ready');await radio('#workout','pain','no');await radio('#workout','changed','no');await pull.getByRole('button',{name:'Save session',exact:true}).click();await pull.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).history.length>0,pullKey);assert.equal((await pullRead()).history.length,prior.history.length+1);console.log('PASS native pull-up starting credit retained; focused remaining set and native save');await pullCtx.close();
+ const runCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ await runCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+ const run=await runCtx.newPage();await run.goto(origin+'/milestones/first-5k/index.html');
+ await run.locator('#walk').selectOption('5');await run.locator('#days').selectOption('2');await run.locator('#ready').check();await run.locator('#intake button').click();
+ await run.locator('#pre').waitFor();await run.locator('#recovery').selectOption('normal');await run.locator('#symptoms').selectOption('none');await run.getByRole('button',{name:'Show my workout',exact:true}).click();await run.locator('#workout').waitFor();
+ const runKey='bfit-first-5k-dev-v1',runRead=()=>run.evaluate(k=>JSON.parse(localStorage.getItem(k)),runKey);
+ const initial=await runRead();await run.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});
+ assert(await run.evaluate(async()=>!!(await import('/technical/focused-workout-research/focused-workout.mjs')).attachRunningWorkout()));
+ assert.deepEqual(await runRead(),initial);assert(await run.locator('.workout-preview').isVisible());
+ await run.getByText('Sound and screen options',{exact:true}).click();await run.locator('#sound').uncheck();await run.locator('#awake').uncheck();
+ await run.locator('#start').click();await run.locator('#timerState').filter({hasText:'Timer running'}).waitFor();
+ assert(await run.locator('#workout.bfit-timed-active').count());assert.equal(await run.locator('.workout-preview').isVisible(),false);assert(await run.locator('.timer-panel').isVisible());assert(await run.locator('.timer-warning').isVisible());assert(await run.locator('#pause').isVisible());
+ await run.getByText('Workout plan and all steps',{exact:true}).click();assert(await run.locator('.workout-preview').isVisible());await run.getByText('Workout plan and all steps',{exact:true}).click();
+ await run.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).active?.actual?.some(x=>x>0),runKey,{timeout:10000});
+ await run.locator('#pause').click();const paused=await runRead();assert(paused.active.actual.some(x=>x>0));assert.deepEqual(paused.state.history,initial.state.history);
+ await run.getByRole('button',{name:'Show workout overview',exact:true}).click();assert(await run.locator('.workout-preview').isVisible());assert.deepEqual(await runRead(),paused);
+ await run.locator('#start').click();await run.locator('#timerState').filter({hasText:'Timer running'}).waitFor();assert(await run.locator('#workout.bfit-timed-active').count());
+ await run.locator('#finish').click();await run.locator('#logging').waitFor();assert.equal(await run.locator('#workout.bfit-timed-active').count(),0);assert.deepEqual((await runRead()).state.history,initial.state.history);
+ console.log('PASS native 5K timer focus, plan disclosure, pause/resume and finish handoff without inferred completion');await runCtx.close();
+
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

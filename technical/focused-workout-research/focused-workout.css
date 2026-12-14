@@ -5,3 +5,7 @@
 .bfit-focused-target{font-size:1.75rem;font-weight:750;font-variant-numeric:tabular-nums}
 .bfit-focused-actions{display:flex;flex-wrap:wrap;gap:.5rem}
 .bfit-focused-actions button{min-height:48px;max-width:100%;white-space:normal}
+
+.bfit-timed-active .timer-panel{scroll-margin-top:1rem;font-variant-numeric:tabular-nums}
+.bfit-timed-active [data-bfit-timed-focus]{margin-top:1rem}
+.bfit-timed-active [data-bfit-timed-focus] summary{min-height:44px;cursor:pointer;padding:.5rem 0}

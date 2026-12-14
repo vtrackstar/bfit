@@ -71,3 +71,25 @@ export function attachPullupWorkout(doc=document){
  const save=[...form.querySelectorAll('button')].find(b=>b.textContent.trim()==='Save session');if(save)reviewNodes.push(save);
  return mountFocusedWorkout({form,steps,reviewNodes,title:'Focused pull-up workout',cue:'Keep each repetition controlled. Rest longer if needed.',startIndex:credited||remaining?1:0,guard:()=>form.isConnected&&!form.querySelector('input[name=pain][value=yes]:checked,input[name=pain][value=unsure]:checked')});
 }
+
+// Timed mode reorders only native presentation; never owns the clock or its lifecycle.
+export function attachRunningWorkout(doc=document){
+ const section=doc.querySelector('section#workout'),start=section?.querySelector('#start'),pause=section?.querySelector('#pause'),timer=section?.querySelector('.timer-panel'),preview=section?.querySelector('.workout-preview'),steps=section?.querySelector('#steps')?.closest('details'),controls=start?.parentElement,state=section?.querySelector('#timerState');
+ if(!section||section.hidden||!start||!pause||!timer||!preview||!steps||!controls||!state||section.querySelector('[data-bfit-timed-focus]')||[preview,steps,timer,controls].some(n=>n.parentElement!==section))return null;
+ const panel=doc.createElement('details');panel.dataset.bfitTimedFocus='true';elem(panel,'summary','Workout plan and all steps');
+ const previewMark=doc.createComment('original preview position'),stepsMark=doc.createComment('original steps position');
+ preview.before(previewMark);steps.before(stepsMark);controls.after(panel);
+ const back=button(section,'Show workout overview',()=>restore());back.hidden=true;
+ let focused=false;
+ function restore(){if(!focused)return;previewMark.after(preview);stepsMark.after(steps);panel.hidden=true;panel.open=false;back.hidden=true;section.classList.remove('bfit-timed-active');focused=false;}
+ function focus(){
+  if(focused||section.hidden||!start.disabled||pause.disabled||state.textContent!=='Timer running')return;
+  focused=true;panel.hidden=false;panel.append(preview,steps);panel.open=false;back.hidden=false;section.classList.add('bfit-timed-active');
+  timer.scrollIntoView({block:'start'});
+ }
+ panel.hidden=true;
+ // Original native start handler runs first. A denied start leaves the overview unchanged.
+ start.addEventListener('click',focus);
+ const observer=new MutationObserver(()=>{if(section.hidden)restore();});observer.observe(section,{attributes:true,attributeFilter:['hidden']});
+ return {dispose(){restore();observer.disconnect();start.removeEventListener('click',focus);previewMark.remove();stepsMark.remove();panel.remove();back.remove();},state:()=>focused};
+}
