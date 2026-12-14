@@ -63,7 +63,7 @@ function openLivePracticeStore(path,deps){
     for(const c of team.contexts)db.prepare('INSERT INTO team_grant VALUES(?,?,?,?)').run(session.tenant,session.id,c.actor,json(c));
    }
  }
- function load(tenant,session,actor,request){
+ function load(tenant,session,actor,request,groupAthletes=null){
   if(![tenant,session,actor].every(id))hold();
   const s=db.prepare('SELECT * FROM live_session WHERE tenant=? AND id=?').get(tenant,session),g=db.prepare('SELECT context FROM live_grant WHERE tenant=? AND session=? AND actor=?').get(tenant,session,actor);
   if(!s||s.active!==1||!g)hold();const definition=JSON.parse(s.definition),context=JSON.parse(g.context);
@@ -71,7 +71,8 @@ function openLivePracticeStore(path,deps){
   const rows=db.prepare('SELECT seq,id,actor,body FROM live_request WHERE tenant=? AND session=? ORDER BY seq').all(tenant,session);
   if(rows.length!==s.revision||rows.length>2000)hold();
   const accepted=rows.map((r,i)=>{const body=JSON.parse(r.body);if(r.seq!==i+1||body.id!==r.id)hold();return {actor:r.actor,request:body};});
-  return {s,accepted,definition,context,r:review(definition,s.revision,accepted,request,context)};
+  const effectiveContext=groupAthletes?{...context,groupAthletes}:context;
+  return {s,accepted,definition,context:effectiveContext,r:review(definition,s.revision,accepted,request,effectiveContext)};
  }
  // All helpers below are internal to the same transaction as the practice journal.
  function loadTeam(tenant,session){
@@ -88,6 +89,11 @@ function openLivePracticeStore(path,deps){
  function flowContext(tenant,session,actor){
   const g=db.prepare('SELECT context FROM team_grant WHERE tenant=? AND session=? AND actor=?').get(tenant,session,actor);
   if(!g)hold();const c=JSON.parse(g.context);if(c.tenant!==tenant||c.session!==session||c.actor!==actor)hold();return c;
+ }
+ function groupAthleteScope(team,context){
+  if(!team||context?.role!=='group'||context.active!==true||!Array.isArray(context.groups)||!context.groups.length||new Set(context.groups).size!==context.groups.length)hold();
+  const assigned=team.d.plan.groups.filter(g=>context.groups.includes(g.id));if(assigned.length!==context.groups.length)hold();
+  const athletes=[...new Set(assigned.flatMap(g=>g.athletes))];if(!athletes.length||athletes.length>100)hold();return athletes;
  }
  function requireUnsealed(tenant,session){if(db.prepare('SELECT id FROM team_review WHERE tenant=? AND session=?').get(tenant,session))hold();}
  function requireActivePhase(tenant,session,streams){
@@ -127,8 +133,8 @@ function openLivePracticeStore(path,deps){
  // Group attendance is intersected with current group assignment and
 // athlete-specific attendance grants in the live principal context.
 function groupAttendanceViewInTransaction(tenant,session,actor){
- const l=load(tenant,session,actor,null),t=loadTeam(tenant,session),context=flowContext(tenant,session,actor);
- if(!t||context.role!=='group'||context.active!==true||context.asOf!==l.context.asOf)hold();
+ const t=loadTeam(tenant,session),context=flowContext(tenant,session,actor),scope=groupAthleteScope(t,context),l=load(tenant,session,actor,null,scope);
+ if(context.asOf!==l.context.asOf)hold();
  const groups=new Map();
  for(const g of t.d.plan.groups)if(context.groups.includes(g.id))for(const athlete of g.athletes)groups.set(athlete,{id:g.id,label:g.label});
  if(groups.size===0)hold();
@@ -142,7 +148,8 @@ function submitGroupPracticeAttendance(tenant,session,actor,request){
  return tx(()=>{
   const v=groupAttendanceViewInTransaction(tenant,session,actor),prior=db.prepare('SELECT id FROM live_request WHERE tenant=? AND session=? AND id=?').get(tenant,session,request.id);
   if(!prior&&(v.locked||request.streamBase!==v.revision||request.events.some(e=>!v.rows.some(r=>r.athlete===e.athlete&&r.canEdit))))hold();
-  const receipt=submitInTransaction(tenant,session,actor,request);
+  const team=loadTeam(tenant,session),context=flowContext(tenant,session,actor),scope=groupAthleteScope(team,context);
+  const receipt=submitInTransaction(tenant,session,actor,request,null,null,scope);
   return {receipt:{retry:receipt.retry},attendance:groupAttendanceViewInTransaction(tenant,session,actor)};
  }
 );
@@ -285,8 +292,8 @@ function submitGroupPracticeAttendance(tenant,session,actor,request){
  function submitPhase(tenant,session,actor,request,fault=null){
   if(!request||Buffer.byteLength(json(request))>262144)hold();
   return tx(()=>{
-   const l=load(tenant,session,actor,null),t=loadTeam(tenant,session);if(!t)hold();
-   const c=flowContext(tenant,session,actor);if(c.asOf!==l.context.asOf||c.active!==true)hold();
+   const t=loadTeam(tenant,session);if(!t)hold();
+   const c=flowContext(tenant,session,actor),scope=c.role==='group'?groupAthleteScope(t,c):null,l=load(tenant,session,actor,null,scope);if(c.asOf!==l.context.asOf||c.active!==true)hold();
    const r=deps.practiceFlow({...t.flow,request},c);
    if(r.status!=="REVIEWED_DRAFT_ONLY"||json(r.internal.accepted.slice(0,t.flow.accepted.length))!==json(t.flow.accepted))hold();
    if(r.retry){if(r.revision!==t.t.revision)hold();return {retry:true,revision:r.revision,view:r.view};}
@@ -322,8 +329,8 @@ function submitGroupPracticeAttendance(tenant,session,actor,request){
  // attendance, shared phases, review, station ownership or other groups.
  function teamGroupOverview(tenant,session,actor){
   return tx(()=>{
-   const l=load(tenant,session,actor,null),t=loadTeam(tenant,session),context=flowContext(tenant,session,actor);
-   if(!t||context.role!=='group'||context.active!==true||context.asOf!==l.context.asOf)hold();
+   const t=loadTeam(tenant,session),context=flowContext(tenant,session,actor),scope=groupAthleteScope(t,context),l=load(tenant,session,actor,null,scope);
+   if(context.asOf!==l.context.asOf)hold();
    const r=deps.practiceFlow({...t.flow,request:null},context);
    if(r.status!=='REVIEWED_DRAFT_ONLY'||!r.view||!Array.isArray(r.view.groups)||!r.view.groups.length||r.view.groups.length!==context.groups.length||r.view.shared!==null)hold();
    const groups=r.view.groups.map(g=>{
@@ -578,9 +585,9 @@ function submitGroupPracticeAttendance(tenant,session,actor,request){
   return tx(()=>{const p=reportPresetRow(tenant,actor,preset);return {selection:p.selection,report:reviewedReportInTransaction(tenant,session,actor,p.selection)};});
  }
  function submit(tenant,session,actor,request,fault=null,generation=null){return tx(()=>submitInTransaction(tenant,session,actor,request,fault,generation));}
- function submitInTransaction(tenant,session,actor,request,fault=null,generation=null){
+ function submitInTransaction(tenant,session,actor,request,fault=null,generation=null,groupAthletes=null){
   if(!request||typeof request.id!=="string"||(request.id.startsWith("fixture-pair-")||request.id.startsWith("fixture-review-")||request.id.startsWith("fixture-recovery-"))||Buffer.byteLength(json(request))>262144)hold();
-   const {s,accepted,r}=load(tenant,session,actor,request);
+   const {s,accepted,r}=load(tenant,session,actor,request,groupAthletes);
    if(json(r.draft.accepted.slice(0,accepted.length))!==json(accepted))hold();
    if(r.retry){if(r.revision!==s.revision)hold();return {revision:r.revision,retry:true};}
    if(db.prepare('SELECT id FROM capture_case WHERE tenant=? AND session=? AND id=?').get(tenant,session,request.id))hold();
@@ -621,7 +628,7 @@ function submitGroupPracticeAttendance(tenant,session,actor,request){
    return {...r.view,retry:false};
   });
  }
- function snapshot(tenant,session,actor){return tx(()=>{const {s,r}=load(tenant,session,actor,null);if(r.revision!==s.revision)hold();return {revision:r.revision,roster:r.draft.roster,streams:r.draft.streams};});}
+ function snapshot(tenant,session,actor){return tx(()=>{const t=loadTeam(tenant,session);let scope=null;if(t){const grant=db.prepare('SELECT context FROM team_grant WHERE tenant=? AND session=? AND actor=?').get(tenant,session,actor);if(grant){const c=flowContext(tenant,session,actor);if(c.role==='group')scope=groupAthleteScope(t,c);}}const {s,r}=load(tenant,session,actor,null,scope);if(r.revision!==s.revision)hold();return {revision:r.revision,roster:r.draft.roster,streams:r.draft.streams};});}
  // Scoped client projection. Never serialize snapshot() or submit() globally to station clients.
  // Stable per-database occurrence scope for fictional local outbox; no global journal.
  // Stable per-principal field scope deliberately survives ownership generation changes.
