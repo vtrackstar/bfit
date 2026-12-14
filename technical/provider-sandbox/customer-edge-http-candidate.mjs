@@ -2,7 +2,7 @@
 // The host must separately qualify origin routing, request timeouts, log
 // suppression, authenticated cookie issuance and storage/key custody.
 import {sha,digest,strict} from "./customer-edge-native-replay.mjs";
-const ORIGIN="https://bfit-app.trainwithbfit.workers.dev",PATH="/bfit/api/customer-service",COOKIE="__Host-bfit-customer",MAX=8500000;
+const ORIGIN="https://bfit-connected-qa.trainwithbfit.workers.dev",PATH="/bfit/api/customer-service",COOKIE="__Host-bfit-customer",MAX=8500000;
 const HOLD={status:"review-required",releaseAdmission:false};
 const HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"private, no-store","vary":"Cookie","x-content-type-options":"nosniff","referrer-policy":"no-referrer"};
 const reply=(status,value=HOLD)=>new Response(JSON.stringify(value),{status,headers:HEADERS});
