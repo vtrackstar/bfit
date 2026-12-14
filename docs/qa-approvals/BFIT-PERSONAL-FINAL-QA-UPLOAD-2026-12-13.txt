@@ -1,0 +1,5 @@
+artifact=16711436441
+project=5b6495c6e7403d3d1fbdef010694a0fc38bfa56a5be3c6f5f1d03b00f51edceb
+scope=protected-qa-only-no-provider-activation
+predecessor=6b1f4a1523f1cae00cc5a97b
+Owner requested continuation of all available work toward publishing. Reuse previously authorized private-only QA upload scope and temporary deployment credential for this exact fully qualified interface. No public release, additional spending, provider activation, or customer data mutation. Stop on archive or access mismatch.
