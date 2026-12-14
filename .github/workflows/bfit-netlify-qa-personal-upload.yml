@@ -1,0 +1,115 @@
+name: BFit QA only - upload qualified Personal active workout interface
+on:
+  push:
+    branches: [prep/role-aware-personal-app-2026-12-13]
+    paths: ['docs/qa-approvals/BFIT-PERSONAL-ACTIVE-QA-UPLOAD-2026-12-13.txt']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: bfit-netlify-qa-offline-upload
+  cancel-in-progress: false
+jobs:
+  upload-protected-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Require exact owner-approved private upload record
+        run: |
+          grep -Fxq 'artifact=16708323777' docs/qa-approvals/BFIT-PERSONAL-ACTIVE-QA-UPLOAD-2026-12-13.txt
+          grep -Fxq 'project=02734ae2dea8666cf01309bf9ff8b4ba9e80bbcf4c3bafd2aab247b3a06fab6b' docs/qa-approvals/BFIT-PERSONAL-ACTIVE-QA-UPLOAD-2026-12-13.txt
+          grep -Fxq 'scope=protected-qa-only-no-provider-activation' docs/qa-approvals/BFIT-PERSONAL-ACTIVE-QA-UPLOAD-2026-12-13.txt
+      - name: Require temporary owner-provided deployment credential
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.BFIT_NETLIFY_QA_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
+            echo "::error::Owner must add the temporary BFIT_NETLIFY_QA_DEPLOY_TOKEN Actions secret before rerunning this job."
+            exit 1
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Fetch and verify exact tested project archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49191334223 --repo vtrackstar/bfit --name bfit-private-personal-active-shell-review --dir "$RUNNER_TEMP/sealed"
+          python - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);src=root/"sealed"
+          m=json.loads((src/"manifest.json").read_bytes())
+          assert m["origin"]=="https://bfit-connected-qa.netlify.app"
+          assert m["deploy"] is False and m["releaseAdmission"] is False and m["hostedVerified"] is False
+          assert m["rawHtmlEntries"]==27 and m["managerCanonicalization"] is True
+          assert m["focusedPresentationSource"]=="4376f366e64b4242d9942029adc5485a0e431a14"
+          assert m["personalActiveShellReview"]["files"]==121
+          assert m["personalActiveShellReview"]["rolesEnabled"]==["personal"] and m["personalActiveShellReview"]["releaseAdmission"] is False
+          assert m["personalActiveShellReview"]["cohort"]=="baeac942459af933332cef7263772ae8d3ef358ff04ab75cdfd1265a796529eb"
+          assert m["projectArchiveSHA256"]=="02734ae2dea8666cf01309bf9ff8b4ba9e80bbcf4c3bafd2aab247b3a06fab6b"
+          zpath=src/"PRIVATE-ONLY-netlify-project.zip"
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(zpath.read_bytes())==m["projectArchiveSHA256"]
+          with zipfile.ZipFile(zpath) as z:
+              names=z.namelist();assert len(names)==len(set(names))
+              assert all(n and not n.startswith("/") and ".." not in n.split("/") and "\\" not in n for n in names)
+              files={n:z.read(n) for n in names}
+          inv=[{"path":p,"bytes":len(b),"sha256":sha(b)} for p,b in sorted(files.items())]
+          assert inv==m["projectFiles"]
+          assert "netlify.toml" in files and "edge/restricted.mjs" in files
+          assert len(names)==277
+          assert m["providerQualified"] is False
+          assert len([n for n in names if n.startswith("assets/bfit/app/install/raw/") and n.endswith(".bin")])==55
+          worker=files["assets/bfit/app/install-worker.js"].splitlines()[0]
+          cohort=json.loads(worker[len(b"const COHORT="):-1]);assert cohort["id"]==m["personalActiveShellReview"]["cohort"] and len(cohort["entries"])==121
+          for e in cohort["entries"]:
+              b=files["assets/bfit/app/"+e["path"]];assert len(b)==e["bytes"] and sha(b)==e["sha256"]
+              if e["path"].endswith(".html"):assert files["assets/bfit/app/install/raw/"+e["sha256"]+".bin"]==b
+          dest=root/"qa-project"
+          for n,b in files.items():
+              p=dest/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
+          print("Verified exact qualified archive; no source rebuild")
+          PY
+      - name: Install fixed CLI version without deployment credential
+        run: npm install --prefix "$RUNNER_TEMP/netlify-tool" --no-save --no-audit --no-fund netlify-cli@27.10.1
+      - name: Verify existing site is private and upload exact QA project
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.BFIT_NETLIFY_QA_DEPLOY_TOKEN }}
+          NETLIFY_SITE_ID: 27e3fe7c-b206-4534-abfa-a72e2757899c
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,urllib.request
+          site=os.environ["NETLIFY_SITE_ID"]
+          req=urllib.request.Request("https://api.netlify.com/api/v1/sites/"+site,headers={"Authorization":"Bearer "+os.environ["NETLIFY_AUTH_TOKEN"]})
+          with urllib.request.urlopen(req,timeout=20) as r:d=json.load(r)
+          assert d["id"]==site and d["name"]=="bfit-connected-qa"
+          assert d.get("published_deploy",{}).get("id")=="6b1f3e69cc6fa46e66ad122b","Existing deploy changed; stop"
+          PY
+          origin=https://bfit-connected-qa.netlify.app
+          for path in /bfit/app/app/index.html /bfit/app/install-worker.js /bfit/api/customer-auth/status; do
+            status=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "$origin$path")
+            test "$status" = 401 || { echo "Anonymous access boundary not verified; stop"; exit 1; }
+          done
+          cd "$RUNNER_TEMP/qa-project"
+          "$RUNNER_TEMP/netlify-tool/node_modules/.bin/netlify" deploy --prod --no-build --dir assets --site "$NETLIFY_SITE_ID" --message "BFit private QA: qualified Personal home and active training" --json > "$RUNNER_TEMP/deploy.json"
+          python - <<'PY'
+          import json,os,urllib.request
+          d=json.load(open(os.environ["RUNNER_TEMP"]+"/deploy.json"))
+          dep=d.get("deploy_id") or d.get("id");assert dep and dep!="6b1f3e69cc6fa46e66ad122b"
+          req=urllib.request.Request("https://api.netlify.com/api/v1/deploys/"+dep,headers={"Authorization":"Bearer "+os.environ["NETLIFY_AUTH_TOKEN"]})
+          with urllib.request.urlopen(req,timeout=20) as r:v=json.load(r)
+          assert v["site_id"]==os.environ["NETLIFY_SITE_ID"] and v["state"]=="ready" and v["edge_functions_present"] is True
+          print("Protected QA upload ready:",dep)
+          PY
+          raw=$(find assets/bfit/app/install/raw -name '*.bin' | sort | head -1)
+          for path in /bfit/app/app/index.html /bfit/app/install-worker.js "/${raw#assets/}" /bfit/api/customer-auth/status; do
+            status=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "$origin$path")
+            test "$status" = 401 || { echo "Anonymous access boundary requires investigation; do not test or launch"; exit 1; }
+          done
+          echo "QA upload complete; authenticated served-byte readback and iPhone verification still required."
