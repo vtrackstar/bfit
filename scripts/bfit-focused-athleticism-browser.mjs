@@ -32,7 +32,7 @@ try{
    assert(original.length>0);
    const expected=[];for(const x of original){const last=expected.at(-1);if(x.pair&&last&&last[0].pair===x.pair&&last[0].block===x.block)last.push(x);else expected.push([x]);}
    row.groups=expected.length;row.pairedGroups=expected.filter(x=>x.length>1).length;
-   const before=await raw(p);await start.click();assert.equal(await main.getAttribute('data-focus-view'),'exercise');assert.equal(await p.locator('#app > .set:visible').count(),0);assert(await p.locator('.workout-overview').isVisible());await snap('prepare');
+   const before=await raw(p);await start.click();assert.equal(await main.getAttribute('data-focus-view'),'exercise');assert.equal(await p.locator('#app > .set:visible').count(),0);assert(await p.locator('.workout-overview').isVisible());assert.equal(await p.locator('.workout-overview').evaluate(e=>getComputedStyle(e).gridTemplateColumns.trim().split(/\s+/).length),2);await snap('prepare');
    await p.locator('#focus-athletic-next').click();assert.equal(await p.locator('#app > .set:visible').count(),expected[0].length);assert.deepEqual(await raw(p),before);
    await snap('exercise');
    const tick=p.locator('#app > .set:visible [data-action="done"]').first();
@@ -51,7 +51,7 @@ try{
    const [download]=await Promise.all([p.waitForEvent('download'),p.locator('button[data-action="export"]').first().click()]);const backup=JSON.parse(readFileSync(await download.path(),'utf8'));assert(Object.values(backup.notes).includes('Synthetic workout note'));assert(Object.values(backup.done).some(Boolean));
    await p.reload();assert.equal(await p.locator('#session-notes').inputValue(),'Synthetic workout note');assert.equal(await cards.first().locator('[data-action="done"]').isChecked(),true);await start.click();await p.locator('#focus-athletic-next').click();
    await p.locator('#focus-athletic-safety').click();await p.getByLabel('Report a safety concern',{exact:false}).selectOption('unsure');assert.equal(await main.getAttribute('data-focus-view'),null);assert.equal(await start.count(),0);assert.deepEqual(await raw(p),saved);
-   await p.reload();assert.equal(await start.count(),0);assert.deepEqual(await raw(p),saved);await snap('safety-hold');assert.deepEqual(row.errors,[]);row.status='pass';
+   await p.reload();assert.equal(await start.count(),0);assert.deepEqual(await raw(p),saved);assert(await main.evaluate(e=>e.hasAttribute('data-athletic-hold')));assert.equal(await p.locator('#floating-back').evaluate(e=>getComputedStyle(e).position),'static');assert.equal(await p.locator('.bfit-guide-switch').evaluate(e=>getComputedStyle(e).position),'static');await snap('safety-hold');assert.deepEqual(row.errors,[]);row.status='pass';
   }catch(e){row.status='fail';row.error=e.message;}
   finally{rows.push(row);console.log('BFIT_FOCUSED_ATHLETICISM '+JSON.stringify(row));await c.close();}
  }
