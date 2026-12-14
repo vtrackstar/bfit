@@ -34,6 +34,23 @@ try{
    await p.locator('.quick-progress [data-download]').click();assert(await p.locator('#exportDialog').isVisible());
    const [download]=await Promise.all([p.waitForEvent('download'),p.locator('#saveWorkoutHtml').click()]);assert.match(download.suggestedFilename(),/\.html$/i);await p.locator('#closeExport').click();
    await p.locator('#focus-foundation-next').click();assert.equal(await main.getAttribute('data-focus-view'),null);assert.deepEqual(await groups.evaluateAll(es=>es.map(e=>e.textContent)),source);
+   // Original optional session variants, with their complete text intact.
+   async function checkOptional(tab,expected){
+    await p.locator('#sessionPicker').selectOption(tab);
+    const session=p.locator('#journey-session'),original=await session.textContent();
+    await start.click();assert.equal(await main.getAttribute('data-focus-view'),'exercise');assert.match(await p.locator('#focus-foundation-context').innerText(),expected);
+    const steps=p.locator('#journey-session [data-foundation-step]');const n=await steps.count();assert(n>0);
+    for(let i=0;i<n;i++){assert.equal(await p.locator('#journey-session [data-foundation-step]:visible').count(),1);await p.locator('#focus-foundation-next').click();}
+    assert.equal(await main.getAttribute('data-focus-view'),'review');assert.match(await p.locator('.quick-progress').innerText(),/does not log completed sessions/);
+    await p.locator('#focus-foundation-next').click();assert.equal(await session.textContent(),original,'Original session instructions must return unchanged');
+   }
+   await checkOptional('rest',/Optional easy movement or rest/);
+   await checkOptional('met',/Preparation and circuit timing/);
+   await p.locator('button[data-route="1"]:visible').last().click();await p.locator('[data-key="activity"][data-val="aerobic"]').click();await p.getByRole('button',{name:'Return to my workout',exact:false}).first().click();
+   await checkOptional('aerobic',/Easy aerobic session/);
+   await p.locator('button[data-route="1"]:visible').last().click();await p.locator('[data-key="activity"][data-val="existing"]').click();await p.getByRole('button',{name:'Return to my workout',exact:false}).first().click();
+   await checkOptional('activity',/no extra prescribed workout/);
+   await p.locator('#sessionPicker').selectOption('A');
    await p.reload();assert(await start.isVisible());await start.click();await p.locator('#focus-foundation-safety').click();await p.getByLabel('Report a safety concern',{exact:false}).selectOption('unsure');await p.getByRole('heading',{name:'Training paused for safety'}).waitFor();assert.equal(await main.getAttribute('data-focus-view'),null);assert.equal(await start.count(),0);
    await p.reload();assert.equal(await start.count(),0);await snap('safety-hold');assert.deepEqual(row.errors,[]);row.status='pass';
   }catch(e){row.status='fail';row.error=e.message;}
