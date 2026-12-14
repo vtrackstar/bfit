@@ -1,66 +1,57 @@
-# Connected account + Coach/Team seam reconciliation — 2026-12-14
+# BFit account + Client/Athlete/Coach/Team integration — canonical handoff
 
-This clean integration candidate is based on current `main` and selectively carries the two independent code seams forward. It deliberately does not merge either experimental branch ancestry.
+**Review vehicle:** [PR #154](https://github.com/vtrackstar/bfit/pull/154)  
+**Status:** Draft / integration-only / not launch-approved  
+**Updated:** 2026-12-14
 
-## Sources reconciled
+## What is in this branch
 
-- Account transport source: `feature/bfit-account-sync-transport-2026-12-14`, draft PR #152. Supabase email OTP/PKCE, in-memory access/refresh tokens, explicit-consent snapshot GET/PUT, revision-conflict response, and bounded record validation.
-- Coach/Team source: `integration/coach-team-account-authority-2026-12-14`, latest observed head `3145b043b60f9862ec407c5ce5316e64e7f64d31`. Its gateway contract rechecks trusted session, membership, service lifecycle, occurrence and action inside one supplied transaction. Latest gateway workflow run #49410910386 passed.
-- Visual integration work remains in draft PR #151; app-shell work remains in draft PR #150. Neither is promoted by this candidate.
+- Supabase email OTP/PKCE account-sync transport candidate with explicit-consent snapshot GET/PUT, bounded payload validation and revision-conflict handling.
+- Mocked account transport qualification (20 assertions).
+- Coach/Team trusted-session and membership gateway contract with injected host dependencies (16 assertions).
+- Client/Athlete outbox, connected-authority fixture, Coach/Team practice/store research surfaces and the complete source-branch visual handoff selectively ported from PR #151.
+- This is a selective source port, not a merge of either experimental branch history.
 
-## Why this is a selective port
+## Canonical architecture decision
 
-The Coach/Team branch is 577 commits ahead and 191 commits behind current `main`; the account transport branch is 2,046 commits ahead and 137 behind. Neither full branch is safe to merge wholesale. Only the focused gateway, its qualification, workflow, and account transport module are copied here.
+Read [Account Session Boundary Decision](ACCOUNT-SESSION-BOUNDARY-DECISION-2026-12-14.md) before changing authentication. It is the controlling design decision.
 
-## Explicit non-claims / remaining gates
+There are two incompatible candidates today:
+1. Browser Supabase bearer/PKCE snapshot transport.
+2. Existing server-owned customer cookie/session runtime.
 
-- The account transport is not connected to the live app's approved IndexedDB writer or restore path. This candidate does not upload or restore local workout/nutrition data.
-- The transport requires a same-origin callback URL on the Worker origin; the final protected account entry/callback path and Supabase Auth redirect allowlist still need confirmation.
-- The Coach/Team gateway is an injected host contract. No production Supabase session resolver, membership/roster tables, canonical writer adapter, or app route is attached.
-- The Coach/Team gateway currently covers assignment/performance reads, practice review, attendance and practice-record commands; broader programming/import/assignment and team workflow capabilities remain in their own research work.
-- No live authenticated read/write roundtrip, two-device sync, backup/restore, revocation/deletion, or production admission is claimed.
-- Guest mode, local records, public routes and deployed app assets are unchanged.
+The cookie runtime rejects bearer authorization. Do not combine them or let the server fall back between them. Select one canonical trusted identity boundary, then make account sync and Coach/Team consume that same verified session. Sync records, email, purchase tier, UI state or local role selection never establish Coach/Team authority.
 
-## Qualification
+## Current qualification and limits
 
-`account-sync-client-qualification.mjs` uses mocked auth/HTTP responses only. It validates the browser transport contract without real credentials or customer data. The Coach/Team gateway qualification validates its injected boundary only. Passing either test does not qualify production identity, database membership, app storage or cross-device synchronization.
+- Mocked gateway and account transport contracts passed (16 + 20 assertions). These do not use live credentials or customer data.
+- Backend, Python/SQL, coaching, First 5K browser and purpose-journey checks passed on the last observed integration head. Re-run CI on the current PR head before relying on those results.
+- PR #151 contains its own full research-parent visual environment and source-branch evidence. Its visual workflows are intentionally retained there; they are not copied into this clean main-based PR because their transitive fixture dependencies are not present here.
+- The generic repository audit has previously stopped at the app-guide source fingerprint guard. Do not refresh or bypass that seal without reviewing the actual app-source diff and guide evidence.
+- Cloudflare preview/rehearsal checks have documented configuration blockers. The production Worker deployment remains deliberately blocked. No production deployment was performed by this integration work.
 
-## Next integration boundary
+## Production app-source finding
 
-The next implementation must attach both seams to the exact released app source: the account transport to the real local record authority and the Coach/Team gateway to the same trusted identity/membership transaction and canonical workout ledger. Keep both features disabled until the real providers, callbacks, data adapter, readback and revocation paths are qualified.
+The inspected PR #150 private package has 176 files. Its account UI is inactive and still calls the legacy customer-auth routes. The shared IndexedDB module declares `REHEARSAL=true` and `PUBLIC_WRITE_ADMITTED=false`; it is a diagnostic fixture, not an approved production writer. The nutrition adapter is validation/decision logic, not the storage authority.
 
-## Unified-chat continuation — 2026-12-14
+Do not connect account sync to this fixture or use it to upload/restore real workout or nutrition data. First establish a separately approved production record authority and safe restore path.
 
-The owner designated this integration branch as the single continuation point. PR #151's latest connected-workout/visual source at `09b3aae4dc467285f291f51612c3b55bd983987e` has now been selectively ported (24 changed files): Client/Athlete outbox and browser qualification, connected authority fixture, Coach/Team gateway and its latest qualification, Team/Coach practice/store surfaces, both role visual workflows, and the complete visual handoff. The focused source files and research HTML/CSS were ported without importing the 270-file research parent history.
+## Remaining launch gates — in order
 
-### Current exact-head CI evidence
+1. **Choose one identity boundary.** Document the selected cookie/session or bearer-session design and remove/retire the competing client path.
+2. **Production app storage admission.** Identify the released app's canonical IndexedDB read/write transaction API. Replace diagnostic fixture dependencies only through a reviewed migration that preserves existing records, guest mode and offline operation.
+3. **Safe account transfer.** Add explicit opt-in, export/backup, bounded incremental upload, revision conflict handling, empty-device restore safeguards, deletion/export and revocation behavior.
+4. **Coach/Team host adapters.** Connect the gateway to the same trusted session, server-owned membership/roster and canonical workout ledger. Enforce tenant, role, lifecycle and action checks in the write transaction.
+5. **End-to-end qualification.** Verify sign-in/callback/refresh/logout/revocation; authenticated read-write-readback; two-device conflict handling; role separation; local/offline regression; and restore without overwriting newer local records.
+6. **Release rehearsal.** Fix the source-guide fingerprint only after evidence review; repair Cloudflare preview build configuration; verify the production artifact and rollback path; then obtain explicit release approval.
 
-At integration head `92b4d959a5a917d3f194dff0ff801b90f7c38490`:
-- Gateway contract plus mocked account transport qualification: PASS (16 gateway checks; 20 transport checks). No live identity provider or customer data.
-- Backend, Python/SQL, coaching, First 5K browser and purpose journey checks: PASS where completed.
-- The initial attempt to rerun the PR #151 visual workflows in this clean main-based branch failed because those workflows depend on unchanged parent research modules not present in main (`individual-demo-fixture.mjs`, `practice-heat-preview.mjs`, `individual-demo.mjs`, and their transitive fixture graph). This is a source-parent dependency issue, not a failing browser assertion. Those visual workflows are now deliberately scoped back to their original PR #151 source branch; their recorded source-branch qualification remains separate evidence, not a claim that the copied files passed again on this clean branch.
-- The generic repository audit fails at the existing `sync-bfit-app-guide.mjs --check` source fingerprint guard. It says the app source changed and requires a deliberate review/refresh of guide evidence. This branch did not alter app source or refresh/bypass that seal.
-- Cloudflare `bfit-host-rehearsal` preview build fails because its configured command references `technical/native-reliability/prepare-cloudflare-final-version.mjs`, which is absent from this main-based branch. Cloudflare `bfit-app` is configured with an empty build command and `deploy_command: exit 1`; its failure is the deliberate deployment block. No Worker deployment occurred.
-- The source PR #151's recorded browser evidence remains: 20/20 Team and 4/4 individual Coach visual checks at four viewport widths and both themes, plus the Client/Athlete visual suite and scoped accessibility checks. Those results apply to the source branch and its full research parent, not this selective port.
+## PR map
 
-### Current review vehicle
+- **#154:** single combined review point for current account + Client/Athlete/Coach/Team integration.
+- **#152:** account transport source/provenance; do not merge separately.
+- **#151:** full Coach/Team and Client/Athlete research parent, visual workflows and source-branch evidence; do not merge wholesale.
+- **#150:** sealed athlete-first private app-shell package; remains separate until exact package parity and source seals can be requalified.
 
-Use PR #154 as the one combined review point for the account transport, current Coach/Team authorization gateway, and selectively ported Client/Athlete/Coach/Team source. PR #151 remains open as provenance for the complete research branch and its visual test environment. PR #152 remains open as transport provenance. PR #150 remains separate: its private 176-file guest shell candidate depends on its own exact sealed package and must not be copied into this branch without rebuilding and requalifying the package.
+## Safety / release boundary
 
-### Production gates remain unchanged
-
-No live account login, app-local IndexedDB bridge, remote restore, two-device sync, production workspace membership provider, canonical Coach/Team writer, or live browser role switch has been connected. No public deployment, role grant, customer data transfer, or main merge is authorized by this integration candidate. Guest/local records remain unchanged.
-
-### Final integrated PR head status — `76e447f9e4fb21d8396703f9e62149b5ac22ce4c`
-
-All GitHub checks completed at the final observed PR head:
-- PASS: gateway-contract, backend, Python/SQL, coaching, First 5K browser and purpose journeys.
-- FAIL: repository audit at the pre-existing app-guide source fingerprint guard; no app source was changed and no guard was bypassed.
-- FAIL: Cloudflare host rehearsal because the configured build command points to a missing preparation script on this clean main-based branch; Cloudflare bfit-app's configured `exit 1` deploy command deliberately blocks deployment. No production deployment occurred.
-- The previously attempted visual workflows are not part of the final head's required checks; their source-branch evidence remains in PR #151 and its handoff.
-
-### Sealed app-package inspection — artifact 16800640221
-
-The exact private PR #150 package artifact was downloaded and inspected. Its 176-file candidate contains the actual account page and Client/Athlete/Coach/Team-related app assets, but the account page explicitly keeps sign-in controls hidden/inert and says account service is not activated. Its connected-account UI still calls the legacy `/bfit/api/customer-auth/*` routes, not the new PKCE transport. The nutrition local adapter is a pure decision/validation adapter; it does not open IndexedDB itself. The shared IndexedDB module `runtime/common-transaction.fixture.mjs` explicitly declares `REHEARSAL=true` and `PUBLIC_WRITE_ADMITTED=false`, labels itself diagnostic, and blocks production cutover. The native workout runtime and routine transaction runtime import this fixture.
-
-This resolves the earlier source ambiguity: the private package does expose the current app candidate and its local transaction seam, but that seam is deliberately diagnostic and not an approved production record writer. Do not connect account sync to it or upload its records. The exact sealed package remains useful for future source work, but account sync must wait for a separately approved production authority/adapter and restore path.
+No live authenticated account roundtrip, two-device sync, production role switch, approved production writer, or safe restore is currently claimed. No customer records were uploaded or modified. Guest/local records and deployed assets remain unchanged. Keep all related PRs draft; do not merge or deploy this branch as a completed account feature.
