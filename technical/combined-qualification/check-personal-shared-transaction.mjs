@@ -20,6 +20,13 @@ derived=once(derived,'/^(bfit-nutrition-v1:|bfit-safety-v1:|bfit-fixture-receipt
 derived='import {validatePersonalFixtureRow} from "./personal-shared-transaction.fixture.mjs";\n'+derived;
 for(const name of ["workout-ledger.fixture.mjs","attempt-contract.mjs"])files.set("runtime/"+name,readFileSync(new URL("../advanced-tracking/"+name,import.meta.url)));
 files.set("runtime/personal-shared-transaction.fixture.mjs",readFileSync(new URL("./personal-shared-transaction.fixture.mjs",import.meta.url)));
+files.set("app/personal-today.fixture.mjs",readFileSync(new URL("./personal-today.fixture.mjs",import.meta.url)));
+const shellPath="app/shell.mjs",shell=files.get(shellPath).toString();
+const anchor='dashboard.mod.renderDashboard(screen,selected,dashboard.data,{navigate,refresh:()=>refresh(),isCurrent:()=>epoch===viewEpoch,status});return;';
+const derivedShell='import {mountPersonalFixture} from "./personal-today.fixture.mjs";\n'+once(shell,anchor,
+ 'dashboard.mod.renderDashboard(screen,selected,dashboard.data,{navigate,refresh:()=>refresh(),isCurrent:()=>epoch===viewEpoch,status});mountPersonalFixture(screen,{tab:selected,isCurrent:()=>epoch===viewEpoch,canRecord:()=>epoch===viewEpoch&&!unavailable&&!["review-records","review-safety"].includes(dashboard?.data.view.priority)});return;');
+const originalIndex=files.get("app/index.html").toString();
+const derivedIndex=once(originalIndex,"</head>",'<link rel="stylesheet" href="../shared/focused-workout.css"></head>');
 const publicOrigin="https://bfit-app.trainwithbfit.workers.dev";
 const prefix="/bfit/app/";let rollback=false,origin;
 const mime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":"application/octet-stream";
@@ -28,6 +35,8 @@ const server=createServer((req,res)=>{
  const b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?files.get(p):null;
  if(!b){res.writeHead(404);res.end();return;}
  const out=p===authorityPath?Buffer.from((rollback?original:derived).replaceAll(publicOrigin,origin)):
+ p===shellPath?Buffer.from((rollback?shell:derivedShell).replaceAll(publicOrigin,origin)):
+ p==="app/index.html"?Buffer.from(rollback?originalIndex:derivedIndex):
  /\.m?js$/.test(p)?Buffer.from(b.toString().replaceAll(publicOrigin,origin)):b;
  res.writeHead(200,{"Content-Type":mime(p),"Cache-Control":"no-store"});res.end(out);
 });
@@ -132,4 +141,57 @@ try{
   rollback=false;await p.reload();assert.deepEqual((await read(p)).snapshot,after);
   console.log("BFIT_PERSONAL_SHARED_TRANSACTION_PASS actual guest authority, native/nutrition preservation, AM/PM, zero/correction, contention, replay, archive and old reader hold; private loopback only");
  }finally{await ctx.close();}
+ const ui=await browser.newContext({viewport:{width:320,height:700},serviceWorkers:"block"});
+ try{
+  const p=await ui.newPage();await ui.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  const read=()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);});
+  const section=()=>p.getByRole("region",{name:"Custom workout private test"});
+  await p.goto(base+"app/index.html#today");
+  assert.equal(await section().count(),0,"no custom entry without existing authority");
+  await p.getByRole("checkbox",{name:/starting fresh/i}).check();
+  await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
+  await section().getByRole("button",{name:"Create custom workout",exact:true}).waitFor();
+  const before=(await read()).snapshot;
+  await section().getByRole("button",{name:"Create custom workout",exact:true}).click();
+  await section().getByLabel("Workout name",{exact:true}).fill("Fictional strength");
+  await section().getByLabel("Exercise",{exact:true}).fill("Sample squat");
+  await section().getByLabel("Sets / tracking slots",{exact:true}).fill("2");
+  assert.deepEqual((await read()).snapshot,before,"draft does not write");
+  await section().getByRole("button",{name:"Save custom workout",exact:true}).click();
+  await section().getByRole("button",{name:"Start custom session",exact:true}).waitFor();
+  const scheduled=(await read()).snapshot;assert.equal(scheduled.revision,before.revision+1);
+  await section().getByRole("button",{name:"Start custom session",exact:true}).click();
+  await section().getByRole("heading",{name:"Sample squat · Set 1 of 2",exact:true}).waitFor();
+  const initial=(await read()).snapshot;assert.equal(initial.revision,scheduled.revision+1);
+  await section().getByRole("button",{name:"Save set",exact:true}).click();
+  assert.deepEqual((await read()).snapshot,initial,"blank is not measured zero");
+  await section().getByLabel("Repetitions",{exact:true}).fill("0");
+  await section().getByRole("button",{name:"Save set",exact:true}).click();
+  await section().getByRole("heading",{name:"Sample squat · Set 2 of 2",exact:true}).waitFor();
+  await p.reload();
+  await section().getByRole("button",{name:"Open Fictional strength session 1",exact:true}).click();
+  await section().getByRole("heading",{name:"Sample squat · Set 2 of 2",exact:true}).waitFor();
+  await section().getByLabel("Repetitions",{exact:true}).fill("8");
+  await section().getByRole("button",{name:"Save set",exact:true}).click();
+  await section().getByRole("button",{name:"Finish custom session",exact:true}).click();
+  await section().getByText("Session completed",{exact:true}).waitFor();
+  await section().getByRole("button",{name:"Back to custom workouts",exact:true}).click();
+  await section().getByRole("button",{name:"Repeat Fictional strength today",exact:true}).click();
+  await section().getByRole("button",{name:"Start custom session",exact:true}).waitFor();
+  await section().getByRole("button",{name:"Back to custom workouts",exact:true}).click();
+  await section().getByRole("button",{name:"Open Fictional strength session 2",exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
+  await p.goto(base+"app/index.html#progress");
+  await section().getByRole("heading",{name:"Custom workout history",exact:true}).waitFor();
+  await section().getByText("Sample squat · Set 1: 0 repetitions",{exact:true}).waitFor();
+  await section().getByText("Sample squat · Set 2: 8 repetitions",{exact:true}).waitFor();
+  assert.equal(await section().getByRole("button").count(),0);
+  const final=(await read()).snapshot,custom=JSON.parse(final.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]);
+  assert.deepEqual(final.rows.filter(([k])=>k!=="bfit-personal-integration-fixture-v1"),before.rows);
+  const assignments=custom.commands.filter(c=>c.type==="assign");
+  assert.equal(assignments.length,2);assert.equal(assignments[0].session.plan,assignments[1].session.plan);assert.notEqual(assignments[0].session.id,assignments[1].session.id);
+  assert.equal(assignments[0].session.lines[0].protocol,assignments[1].session.lines[0].protocol);
+  assert.deepEqual(assignments[0].definition,assignments[1].definition);
+  console.log("BFIT_PERSONAL_TODAY_UI_PASS actual Today, named reusable workout, direct start, zero, next slot, reload, explicit finish, same-day repeat, read-only Progress, 320px");
+ }finally{await ui.close();}
 }finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
