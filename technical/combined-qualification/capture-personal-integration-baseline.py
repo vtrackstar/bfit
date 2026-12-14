@@ -1,0 +1,104 @@
+"""Materialize the exact published guest application for PRIVATE integration work.
+
+No deployment, authentication, user records, provider writes, or alternate host.
+Reuse the existing release fetcher for strict TLS/URL/transport checks.
+The seam report is discovery, not a claim of executable workout admission.
+"""
+import concurrent.futures
+import json
+import pathlib
+import re
+import tempfile
+from html.parser import HTMLParser
+import importlib.util
+_spec = importlib.util.spec_from_file_location("release_fetch", pathlib.Path(__file__).with_name("fetch-release2-guest-source.py"))
+_fetch = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_fetch)
+get, sha = _fetch.get, _fetch.sha
+
+SEAL = "dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054"
+COHORT = "c05e0e6c1ce59576f7fd654fe233a5f9b1ce9a2f07899ec0c5687d290efcf43d"
+INVENTORY = "app/package-inventory.json"
+SEAMS = (
+    "app/index.html", "app/shell.mjs", "app/training-dashboard.mjs",
+    "shared/focused-workout.mjs", "shared/focused-workout-entry.mjs",
+    "shared/focused-workout.css", "app/combined-local-archive.html",
+    "app/account.html", "install-worker.js", "install/download-info.json",
+)
+
+def safe_path(p):
+    return (isinstance(p, str) and len(p) <= 250 and
+            all(re.fullmatch(r"[A-Za-z0-9_.-]+", part) and part not in (".", "..")
+                for part in p.split("/")))
+
+def inventory(raw):
+    assert sha(raw) == SEAL, "Released source changed; review new baseline first"
+    rows = json.loads(raw)["entries"]
+    assert len(rows) == 176 and len({e["path"] for e in rows}) == 176
+    assert INVENTORY not in {e["path"] for e in rows}
+    assert set(SEAMS) <= {e["path"] for e in rows}
+    for e in rows:
+        assert safe_path(e["path"]), e["path"]
+        assert type(e["bytes"]) is int and 0 <= e["bytes"] <= 8_000_000
+        assert re.fullmatch(r"[0-9a-f]{64}", e["sha256"])
+    return rows
+
+class Markup(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.anchors = []
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag in ("a", "button", "script", "main", "section", "form", "nav"):
+            row = {"tag": tag, **{k: a[k] for k in ("id", "href", "src", "data-view", "data-action", "aria-label") if k in a}}
+            if len(row) > 1:
+                self.anchors.append(row)
+
+def discover(root):
+    report = {}
+    for path in SEAMS:
+        if path.endswith(".html"):
+            parser = Markup()
+            parser.feed((root/path).read_text(encoding="utf-8"))
+            report[path] = parser.anchors[:100]
+        elif path.endswith(".mjs"):
+            source = (root/path).read_text(encoding="utf-8")
+            report[path] = {
+                "imports": re.findall(r"""(?:from\s*|import\s*)['"]([^'"]+)['"]""", source),
+                "exports": re.findall(r"\bexport\s+(?:async\s+)?(?:function|class|const|let)\s+([\w$]+)", source),
+                "seamHints": [{"line": n, "source": line.strip()[:350]} for n, line in enumerate(source.splitlines(), 1)
+                    if re.search(r"localStorage|indexedDB|CustomEvent|addEventListener|dispatchEvent|Today|workout|session|archive", line, re.I)][:70],
+            }
+    return report
+
+def run():
+    # Temporary source only: never substitute this directory for public assets.
+    with tempfile.TemporaryDirectory(prefix="bfit-private-integration-") as d:
+        root = pathlib.Path(d)
+        raw = get(INVENTORY)
+        rows = inventory(raw)
+        def capture(e):
+            p = e["path"]
+            b = get(p)
+            assert len(b) == e["bytes"] and sha(b) == e["sha256"], p
+            f = root/p
+            f.parent.mkdir(parents=True, exist_ok=True)
+            with f.open("xb") as out:
+                out.write(b)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(capture, rows))
+        worker = (root/"install-worker.js").read_text(encoding="utf-8")
+        first = worker.splitlines()[0]
+        assert first.startswith("const COHORT=") and first.endswith(";")
+        cohort = json.loads(first[len("const COHORT="):-1])
+        assert cohort["id"] == COHORT and len(cohort["entries"]) == 121
+        paths = [e["path"] for e in cohort["entries"]]
+        assert len(set(paths)) == 121 and set(paths) <= {e["path"] for e in rows}
+        assert "app/account.html" not in paths
+        assert json.loads((root/"install/download-info.json").read_text())["files"] == 121
+        print("BFIT_PERSONAL_INTEGRATION_BASELINE_PASS", SEAL, COHORT, len(rows)+1)
+        print(json.dumps(discover(root), indent=2, ensure_ascii=True))
+        print("BFIT_PERSONAL_INTEGRATION_DISCOVERY_PASS read-only; no runtime changes")
+
+if __name__ == "__main__":
+    run()
