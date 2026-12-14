@@ -9,6 +9,9 @@ on:
       - guides/weekend-warrior/index.html
       - guides/build-your-glutes/index.html
       - .github/workflows/bfit-reference-journey.yml
+concurrency:
+  group: reference-journey-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
