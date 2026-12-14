@@ -10,7 +10,7 @@ This is the single release checklist for the account + Client/Athlete/Coach/Team
 | Area | Current state | Required before launch |
 |---|---|---|
 | Guest/local training | Existing local-first experience retained; no changes from this integration branch | Regression-test existing records, offline use, install/update and recovery on supported mobile browsers |
-| Account sign-in | Two incompatible auth candidates; account UI in inspected private app package remains inactive | Select one canonical identity/session boundary; finish callback, refresh, logout, expiry and revocation |
+| Account sign-in | Canonical design selected: server-owned cookie/session (Path B); account UI and Worker routes remain inactive | Attach the reviewed runtime; finish callback, host-only cookie issuance, refresh, logout, expiry and revocation |
 | Account sync | Mocked transport contract passes; no authenticated production roundtrip or remote snapshot data | Connect approved production storage adapter; explicit consent; backup/export; conflict-safe incremental transfer; two-device readback |
 | Local storage | Inspected shared IndexedDB module is diagnostic (REHEARSAL=true, PUBLIC_WRITE_ADMITTED=false) | Admit a real production transaction authority and safe restore path; never write through the diagnostic fixture |
 | Client/Athlete | Research fixtures and outbox/visual candidates exist | Connect to canonical athlete record authority; qualify real app navigation and save/readback |
@@ -42,4 +42,4 @@ This is the single release checklist for the account + Client/Athlete/Coach/Team
 
 ## Current release decision
 
-**HOLD.** PR #154 is an integration review candidate, not a release candidate. No production authenticated roundtrip, two-device sync, approved production writer, or production Coach/Team role operation is claimed. The diagnostic IndexedDB fixture must not receive real customer writes. Existing guest/local records and deployed assets remain untouched by this integration work.
+**HOLD.** PR #154 is an integration review candidate, not a release candidate. No production authenticated roundtrip, two-device sync, approved production writer, or production Coach/Team role operation is claimed. The identity architecture decision is made, but the selected runtime is still dormant and not attached to the deployed Worker or app. The diagnostic IndexedDB fixture must not receive real customer writes. Existing guest/local records and deployed assets remain untouched by this integration work.
