@@ -36,6 +36,30 @@ try{
    }
   },width);
  }
+
+ for(const width of [320,390,768,1280]){
+  await check('Workout-first 50+ entry and current safety route at '+width+'px',async p=>{
+   await p.setViewportSize({width,height:width===320?700:width===390?844:900});
+   const routes=[['','Choose my activities'],['activities/','Choose my starting point'],['plan/','Open first strength session'],['progress/','Open my weekly check-in']];
+   for(const [slug,label] of routes){
+    await open(p,slug);
+    const primary=p.locator('header .bfit-journey-primary');assert.equal(await primary.count(),1);
+    assert.equal(await primary.innerText(),label);
+    const m=await primary.evaluate(e=>{const r=e.getBoundingClientRect();return {y:Math.round(r.top),bottom:Math.round(r.bottom),h:Math.round(r.height),visible:r.top>=0&&r.bottom<=innerHeight};});
+    console.log('BFIT_50_JOURNEY '+JSON.stringify({slug,width,label,...m}));assert(m.h>=48,'primary min height '+slug);assert(m.visible,'primary must be in initial viewport '+slug);
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+   }
+   await open(p,'plan/');await p.locator('#journey-plan-start').click();
+   assert.equal(await p.evaluate(()=>document.activeElement.id),'first-workout');
+   assert(await p.locator('#first-workout').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.top<innerHeight;}));
+   await open(p,'activities/');await p.selectOption('#confidence','review');await open(p,'plan/');
+   assert.equal(await p.locator('#journey-plan-start').innerText(),'Review safety guidance');
+   assert.equal(await p.locator('#journey-plan-start').getAttribute('href'),'#build');
+   await p.locator('#journey-plan-start').click();assert.equal(await p.evaluate(()=>document.activeElement.id),'build');
+   assert(await p.locator('#movementSafety').isVisible());
+   await p.reload();assert.equal(await p.locator('#journey-plan-start').innerText(),'Review safety guidance');
+  },width);
+ }
  await check('Science introduction has five supported themes and honest illustrated evidence',async p=>{
   assert.match(await p.locator('#why').innerText(),/body to keep doing for you/i);
   assert.equal(await p.locator('.evidence').count(),5);
