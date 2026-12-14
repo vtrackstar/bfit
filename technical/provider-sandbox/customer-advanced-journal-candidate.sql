@@ -12,8 +12,8 @@ REVOKE ALL ON bfit_training_candidate.customer_journal FROM PUBLIC,anon,authenti
 ALTER TABLE bfit_training_candidate.customer_journal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bfit_training_candidate.customer_journal FORCE ROW LEVEL SECURITY;
 CREATE POLICY journal_scope ON bfit_training_candidate.customer_journal TO bfit_training_writer
- USING(account_id::text=current_setting('bfit.training_account',true))
- WITH CHECK(account_id::text=current_setting('bfit.training_account',true));
+ USING(account_id::text=(SELECT current_setting('bfit.training_account',true)))
+ WITH CHECK(account_id::text=(SELECT current_setting('bfit.training_account',true)));
 GRANT SELECT,INSERT ON bfit_training_candidate.customer_journal TO bfit_training_writer;
 
 CREATE FUNCTION bfit_account.customer_journal_read(a uuid) RETURNS jsonb
@@ -82,9 +82,9 @@ REVOKE ALL ON FUNCTION bfit_account.customer_journal_append(uuid,jsonb,jsonb,boo
 GRANT SELECT(revision) ON bfit_training_candidate.consent TO bfit_customer_history_reader;
 GRANT SELECT(account_id,version,command_raw) ON bfit_training_candidate.customer_journal TO bfit_customer_history_reader;
 CREATE POLICY journal_export_scope ON bfit_training_candidate.customer_journal FOR SELECT TO bfit_customer_history_reader
- USING(account_id=nullif(current_setting('bfit.training_account',true),'')::uuid
+ USING(account_id=(SELECT nullif(current_setting('bfit.training_account',true),'')::uuid)
  AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=customer_journal.account_id
- AND i.auth_subject=nullif(current_setting('bfit.training_subject',true),'')::uuid AND i.lifecycle IN ('active','paused')));
+ AND i.auth_subject=(SELECT nullif(current_setting('bfit.training_subject',true),'')::uuid) AND i.lifecycle IN ('active','paused')));
 CREATE FUNCTION bfit_account.customer_journal_export_read(a uuid,explicit_training boolean,explicit_nutrition boolean) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $export$
 DECLARE sub uuid; result jsonb;
