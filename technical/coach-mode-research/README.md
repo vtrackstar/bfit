@@ -653,3 +653,6 @@ Reorder existing browser script to run athlete suite first (no additional jobs);
 
 ### Dec 13 — Personal authoring compatibility
 Add narrow template/session/actual preview against exact pinned consumer ledger with no target or coach assignment, explicit metrics and independent same-day occurrence IDs. Scratch validation only, new tests pending. Client shared workout browser passed. Real Personal authoring UI and durable account/guest integration held.
+
+### Dec 13 — Personal authoring test repair and builder preview
+49208483696 connected-contract parse failure from colliding test variable; block-scope the Personal test. Add separate loopback Personal builder with add/remove, typed metrics, date/order and explicit review; no persistence/start or authority. New browser and contract qualification pending.

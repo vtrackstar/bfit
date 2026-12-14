@@ -36,6 +36,7 @@ function compareRecord(card,actual,mapping,scope){
  return {status:'representation-candidate-only',record,source:{assignment:card.assignment,block:card.block,attempt:card.attempt,session:card.session,head:actual.head,originalEvent:actual.originalEvent,digest:digest(actual)},writeAuthorized:false,assignmentAuthorized:false};
 }
 try{
+ {
  // Self-authored sessions use the exact existing consumer scratch ledger;
  // no second authoritative writer, no coach assignment, no target fabrication.
  const selfScope={tenant:'fixture-personal-tenant',subject:'fixture-personal-subject'},selfGrant={...selfScope,actor:selfScope.subject,scope:'fixture-self-log',active:true,epoch:1};
@@ -72,6 +73,7 @@ try{
  assert.equal(ledger.report(self,selfGrant).attemptHeads.length,2);assert.equal(ledger.report(self,selfGrant).sessions[1].observedBouts,0);
  assert.equal(ledger.report(self,selfGrant).days[0].status,'unresolved');assert.equal(preview.writeAuthorized,false);
  console.log('PASS personal template/session/actual compatibility on exact consumer ledger: independent same-day IDs, blank prescription, explicit zero/load, normalized kg with original retained, correction/replay and foreign scope held; BFIT_PERSONAL_AUTHORING_PREVIEW_PASS');
+ }
  demo=openIndividualDemo(join(dir,'coach.sqlite'));
  const {store,tenant,occurrence,coach,athlete,sample}=demo;
  const rows=demo.scan(sample),choices=rows.map(r=>({row:r.id,setCount:2,betweenSetsSeconds:60,sidePolicy:null,protocol:{id:'fixture-count-protocol',version:1,method:'manual',metric:'reps',unit:'count'}}));

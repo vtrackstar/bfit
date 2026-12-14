@@ -45,6 +45,7 @@ jobs:
           npx --no-install playwright install --with-deps chromium
       - run: |
           node technical/coach-mode-research/athlete-outbox-browser-qualification.mjs
+          node technical/coach-mode-research/personal-builder-browser-qualification.mjs
           node technical/coach-mode-research/station-browser-qualification.mjs
           node technical/coach-mode-research/team-browser-qualification.mjs
           node technical/coach-mode-research/runner-browser-qualification.mjs
