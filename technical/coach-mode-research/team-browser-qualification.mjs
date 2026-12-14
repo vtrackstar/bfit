@@ -60,5 +60,57 @@ try{
   await head.getByRole('button',{name:'Save attendance changes'}).tap();await head.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Attendance saved.');
   const after=await(await head.request.get(demo.url+'/api/attendance')).json();assert.equal(after.revision,before.revision+2);assert.equal(after.rows.find(r=>r.athlete==='fixture-a').attendance,'partial');assert.equal(after.rows.find(r=>r.athlete==='fixture-b').attendance,'absent');
  });
+ const gc=await browser.newContext({viewport:{width:375,height:667},isMobile:true,hasTouch:true}),groupPage=await gc.newPage(),groupStatus=text=>groupPage.waitForFunction(t=>document.getElementById('status').textContent===t,text);
+ groupPage.on('pageerror',e=>errors.push(String(e)));
+ await groupPage.goto(demo.url+'/group');await groupStatus('Group schedule up to date.');
+ await check('assistant group projection reveals only its assigned schedule',async()=>{
+  const v=await(await groupPage.request.get(demo.url+'/api/group')).json();
+  assert.deepEqual(Object.keys(v),['flowRevision','groups']);assert.equal(v.groups.length,1);
+  assert.equal(v.groups[0].id,'fixture-throws');assert.equal(v.groups[0].athleteCount,1);
+  assert.equal(Object.hasOwn(v,'shared'),false);assert.equal(Object.hasOwn(v,'attendance'),false);
+  assert.equal(Object.hasOwn(v.groups[0],'athletes'),false);assert.equal(JSON.stringify(v).includes('fixture-a'),false);
+  assert.equal(await groupPage.getByRole('heading',{name:'Throws',exact:true}).count(),1);
+  assert.equal(await groupPage.getByRole('heading',{name:'Runners',exact:true}).count(),0);
+  assert.equal(await groupPage.getByRole('link').count(),1,'only the skip link is present');
+  assert.equal(await groupPage.getByRole('button',{name:/Start|Finish/}).count(),1);
+  assert.equal((await groupPage.request.get(demo.url+'/api/head')).status(),200,'head fixture remains a separate explicit demo endpoint');
+  for(const theme of ['light','dark']){
+   await groupPage.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});
+   for(const width of [320,390,768,1280]){
+    await groupPage.setViewportSize({width,height:844});
+    assert(await groupPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),theme+' '+width+' overflow');
+    assert.equal(await groupPage.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--coach-bg').trim()),theme==='dark'?'#101820':'#f5f7f6');
+    await groupPage.evaluate(()=>window.scrollTo(0,0));await groupPage.screenshot({path:'artifacts/connected-management-visual/team-group-'+theme+'-'+width+'.png'});
+   }
+   await groupPage.setViewportSize({width:390,height:844});
+   const ax=await new AxeBuilder({page:groupPage}).withRules(['button-name','label','color-contrast','aria-valid-attr-value']).analyze();
+   assert.deepEqual(ax.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),[],theme);
+  }
+  await groupPage.emulateMedia({colorScheme:'light',reducedMotion:'reduce'});await groupPage.setViewportSize({width:375,height:667});
+ });
+ await check('group assistant may progress only assigned phases; cross-group, shared and head changes are held',async()=>{
+  const before=await(await groupPage.request.get(demo.url+'/api/group')).json();
+  for(const request of [
+   {id:'fixture-ui-deny-runner',base:before.flowRevision,group:'fixture-runs',block:'fixture-r-track',action:'start'},
+   {id:'fixture-ui-deny-shared',base:before.flowRevision,group:'shared',block:'fixture-core',action:'start'},
+   {id:'fixture-ui-deny-substitute',base:before.flowRevision,group:'fixture-throws',block:'fixture-throws-weights',action:'substitute',replacement:{label:'Unauthorized',resource:null,reason:'Not assigned'}}
+  ]){
+   const denied=await groupPage.request.post(demo.url+'/api/group-phase',{headers:{Origin:demo.url,'Content-Type':'application/json'},data:request});assert.equal(denied.status(),409);
+  }
+  assert.equal((await(await groupPage.request.get(demo.url+'/api/group')).json()).flowRevision,before.flowRevision);
+  await groupPage.getByRole('button',{name:'Start Weights',exact:true}).tap();await groupStatus('Group progress saved.');
+  await groupPage.getByRole('button',{name:'Finish Weights',exact:true}).tap();await groupStatus('Group progress saved.');
+  await groupPage.route('**/api/group-phase',async route=>{if(route.request().method()==='POST'){await route.fetch();await route.abort('failed');}else await route.continue();},{times:1});
+  await groupPage.getByRole('button',{name:'Start Throws',exact:true}).tap();await groupStatus('Save not confirmed. Retry the exact group action.');
+  const once=await(await groupPage.request.get(demo.url+'/api/group')).json();assert.equal(once.flowRevision,before.flowRevision+3);assert.equal(once.groups[0].state,'active');
+  await groupPage.getByRole('button',{name:'Retry same action',exact:true}).tap();await groupStatus('Group progress already saved.');
+  const twice=await(await groupPage.request.get(demo.url+'/api/group')).json();assert.equal(twice.flowRevision,once.flowRevision);assert.equal(twice.groups[0].state,'active');
+  const headState=await(await head.request.get(demo.url+'/api/head')).json();
+  assert.equal(headState.groups.find(g=>g.id==='fixture-throws').progress.state,'active');
+  assert.equal(headState.groups.find(g=>g.id==='fixture-runs').progress.state,'waiting');
+  const deniedAgain=await groupPage.request.post(demo.url+'/api/group-phase',{headers:{Origin:demo.url,'Content-Type':'application/json'},data:{id:'fixture-ui-deny-runner-late',base:twice.flowRevision,group:'fixture-runs',block:'fixture-r-track',action:'start'}});assert.equal(deniedAgain.status(),409);
+  assert.deepEqual(errors,[]);
+ });
+ await gc.close();
  console.log(n+'/'+n+' team browser checks passed');
 }finally{await browser?.close();await demo?.close();rmSync(dir,{recursive:true,force:true});}
