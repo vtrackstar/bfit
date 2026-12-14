@@ -6,7 +6,7 @@ const id=()=> "fixture-"+crypto.randomUUID();
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 function add(parent,tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;parent.append(e);return e;}
 function button(parent,text,fn,primary=false){const b=add(parent,"button",text);b.type="button";b.dataset.bfitFocusAction="true";if(primary)b.className="primary";b.addEventListener("click",fn);return b;}
-function field(parent,label,kind,attrs){const l=add(parent,"label",label),x=add(l,kind);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,v);return x;}
+function field(parent,label,kind,attrs){const l=add(parent,"label",label),x=add(parent,kind);x.id="bfit-personal-field-"+crypto.randomUUID();l.htmlFor=x.id;for(const [k,v] of Object.entries(attrs))x.setAttribute(k,v);return x;}
 export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
  if(location.hostname!=="127.0.0.1"||location.protocol!=="http:"||!host.isConnected||!["Today","Progress"].includes(tab)||host.querySelector("[data-bfit-personal-fixture]"))return;
  const panel=add(host,"section");panel.dataset.bfitPersonalFixture="true";panel.className="bfit-focused-panel";panel.setAttribute("aria-label","Custom workout private test");
