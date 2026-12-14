@@ -22,6 +22,28 @@ The exact recovery review helper and its capture-validator dependency must be sa
 3. With the existing encrypted Windows workspace and known isolated PG17 database/port only, invoke review-preinstall-recovery-baseline.py with --downloaded-ledger (actual downloaded path), --generation (independently recovered generation), --independent-record-sha256 (independently recovered digest), --local-database (existing isolated recovery database), --local-port (existing local port), --encrypted-workspace-confirmed and --isolated-recovery-confirmed. Never use the hosted credentials or database. GPG prompts for the ledger secret; psql prompts for the isolated local password. Report only PREINSTALL_EMPTY_LEDGER_ISOLATED_RECONCILIATION_PASS or HOLD. If prior partial recovery omitted gate, identity, consent, erasure or credential relations, stop on HOLD; do not create empty surrogate tables, bypass RLS, or rerun the successful seven-table restore. Reconcile the exact missing control inventory from the verified archive separately. No live restore.
 4. Review the remaining recovery dependency inventory below and approve operating policy. Do not install while any required dependency or independent custody remains held.
 
+### Windows continuation commands (owner-attended, no hosted connection)
+Resume from the existing encrypted ledger and verified archive; do not rerun capture/rewrap or install software. Owner reports the earlier session may have stopped before the final checks. No new PASS assumed. Use the existing encrypted Windows workspace. Select the actual downloaded private-drive ledger (not the local original). In PowerShell:
+
+```powershell
+$ledger = (Read-Host 'Full path of downloaded encrypted baseline.gpg').Trim('"')
+(Get-FileHash -LiteralPath $ledger -Algorithm SHA256).Hash -eq '3362d56113947e89703e375e154a62dd4a20514ff27127adb5b4f66b2fe97163'
+```
+
+Expect True; on False or error, stop and inspect the path/copy without replacing the original. Report True/False only. Confirm independent recovery of the remote account and both separately held secrets and trust anchor; never paste them into chat. If anchor custody is absent, HOLD for attended rebaseline.
+
+Once the hash and custody checks pass, save the actual Python source of [review-preinstall-recovery-baseline.py](https://github.com/vtrackstar/bfit/blob/12f2a67a8f8c146f44f7fa87d1e84bd05129e0cd/technical/provider-sandbox/review-preinstall-recovery-baseline.py) and [capture-preinstall-deletion-baseline.py](https://github.com/vtrackstar/bfit/blob/12f2a67a8f8c146f44f7fa87d1e84bd05129e0cd/technical/provider-sandbox/capture-preinstall-deletion-baseline.py) together in Downloads, not HTML. Review the exact source. In PowerShell, only after confirming that the existing isolated cluster and its database name/port are known, encrypted workspace is protected, and the generation/digest were independently recovered:
+
+```powershell
+$generation = Read-Host 'Independently recovered ledger generation'
+$anchor = Read-Host 'Independently recovered record SHA256 (not ciphertext digest)'
+$db = Read-Host 'Existing ISOLATED local recovery database name'
+$port = Read-Host 'Existing ISOLATED local PostgreSQL port'
+python -B "$env:USERPROFILE\Downloads\review-preinstall-recovery-baseline.py" --downloaded-ledger "$ledger" --generation "$generation" --independent-record-sha256 "$anchor" --local-database "$db" --local-port "$port" --encrypted-workspace-confirmed --isolated-recovery-confirmed
+```
+
+If any value is unknown, do not guess (especially not the database or port); recover it from the previous local setup first. If Python is unavailable under that command, inspect the existing installation rather than reinstall. Enter only the ledger secret at the GPG prompt and isolated LOCAL password at the psql prompt. Report sanitized PASS/HOLD only. On missing relations or any mismatch, stop; review exact archived control relations, not synthetic substitutes. No password reset, server restart, new live capture, schema changes, or public deploy in these commands. Capture-validator dependency is imported only; do not invoke its main capture routine.
+
 ### Recovery dependency review — existing evidence and remaining proof
 | Dependency | Existing evidence | Remaining proof / decision |
 | --- | --- | --- |
