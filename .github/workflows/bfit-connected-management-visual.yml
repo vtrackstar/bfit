@@ -32,15 +32,15 @@ jobs:
         with:
           node-version: '22.16.0'
           package-manager-cache: false
+      - name: Team store authorization and attendance qualification
+        run: node technical/coach-mode-research/team-store-qualification.mjs
+      - name: Live practice session scope qualification
+        run: node technical/coach-mode-research/live-practice-session-qualification.mjs
       - name: Install pinned browser tools
         run: |
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install playwright install --with-deps chromium
-      - name: Team store authorization and attendance qualification
-        run: node technical/coach-mode-research/team-store-qualification.mjs
-      - name: Live practice session scope qualification
-        run: node technical/coach-mode-research/live-practice-session-qualification.mjs
       - name: Team management behavior and visual matrix
         run: node technical/coach-mode-research/team-browser-qualification.mjs
       - name: Individual coaching behavior and visual matrix
