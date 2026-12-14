@@ -60,6 +60,7 @@ try{
   await head.getByRole('button',{name:'Save attendance changes'}).tap();await head.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Attendance saved.');
   const after=await(await head.request.get(demo.url+'/api/attendance')).json();assert.equal(after.revision,before.revision+2);assert.equal(after.rows.find(r=>r.athlete==='fixture-a').attendance,'partial');assert.equal(after.rows.find(r=>r.athlete==='fixture-b').attendance,'absent');
  });
+ // Separate fixture resource IDs from UI receipt IDs in the assistant gateway tests.
  const gc=await browser.newContext({viewport:{width:375,height:667},isMobile:true,hasTouch:true}),groupPage=await gc.newPage(),groupStatus=text=>groupPage.waitForFunction(t=>document.getElementById('status').textContent===t,text);
  groupPage.on('pageerror',e=>errors.push(String(e)));
  await groupPage.goto(demo.url+'/group');await groupStatus('Group schedule up to date.');
