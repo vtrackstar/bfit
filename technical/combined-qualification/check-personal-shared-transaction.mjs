@@ -213,8 +213,14 @@ try{
    if(side!=="total"){await g.getByText("Advanced options",{exact:true}).click();await g.getByLabel("Side",{exact:true}).selectOption(side);}
   };
   await fillMovement(1,"Split squat","loaded-lb","left");
+  const left=exercise(1);
+  await left.getByText("Optional targets",{exact:true}).click();
+  await left.getByLabel("Target Repetitions",{exact:true}).fill("8");
+  await left.getByLabel("Target Load (lb)",{exact:true}).fill("105");
   await fillMovement(2,"Split squat","loaded-kg","right");
   await fillMovement(3,"Isometric hold","hold");
+  await exercise(3).getByText("Optional targets",{exact:true}).click();
+  await exercise(3).getByLabel("Target Hold (seconds)",{exact:true}).fill("30");
   await fillMovement(4,"Jump distance","distance");
   await fillMovement(5,"Flat 10m","sprint-flat");
   await fillMovement(6,"Hill 10m","sprint-hill");
@@ -232,6 +238,9 @@ try{
   const save=()=>section().getByRole("button",{name:"Save set",exact:true}).click();
   const prompt=async(name,idx)=>{await section().getByRole("heading",{name:name+" · Set 1 of 1",exact:true}).waitFor();await section().getByText("Exercise "+idx+" of 7",{exact:true}).waitFor();};
   await prompt("Split squat",1);await section().getByText("Left side",{exact:true}).waitFor();
+  await section().getByText("Target: 8 repetitions · 105 lb",{exact:true}).waitFor();
+  assert.equal(await section().getByLabel("Repetitions",{exact:true}).inputValue(),"");
+  assert.equal(await section().getByLabel("Load (lb)",{exact:true}).inputValue(),"");
   await field("Repetitions",5);
   const blankLoad=(await read()).snapshot;
   await save();assert.deepEqual((await read()).snapshot,blankLoad,"multi-field blank is not zero");
@@ -262,6 +271,10 @@ try{
   const mixedAssign=records.find(c=>c.type==="assign"&&c.definition?.name==="Fictional mixed");
   const mixedLogs=records.filter(c=>c.type==="log"&&c.attempt.session===mixedAssign.session.id);
   assert.equal(mixedLogs.length,7);assert.equal(mixedAssign.session.lines.length,7);
+  assert.deepEqual(mixedAssign.definition.movements[0].targets,{reps:8,load:105});
+  assert.deepEqual(mixedAssign.definition.movements[2].targets,{hold:30});
+  assert(!Object.hasOwn(mixedAssign.definition.movements[1],"targets"));
+  assert.equal(mixedLogs[0].attempt.metrics[0].value,5,"actual differs from target");
   assert.equal(new Set(mixedAssign.session.lines.map(l=>l.protocol)).size,7);
   assert.equal(mixedLogs[0].attempt.metrics[1].unit,"kg");assert(Math.abs(mixedLogs[0].attempt.metrics[1].value-45.359237)<1e-9);
   assert.equal(mixedLogs[0].attempt.basis,"left");assert.equal(mixedLogs[1].attempt.basis,"right");
@@ -277,6 +290,19 @@ try{
    return m.createPersonalTransaction({inspect:()=>a.inspectFixture(indexedDB),mutate:x=>a.mutateFixture(indexedDB,x)}).submit({expectedRevision:revision,command:{id:fresh(),epoch:1,expectedVersion:version,type:"assign",session,definition}});
   },{c:mixedAssign,revision:mixed.revision,version:records.length});
   assert.equal(rejected.status,"held");assert.deepEqual((await read()).snapshot,mixed);
+  // Same template revision must also reject changed targets and invalid typed
+  // prescriptions, without touching any workout or nutrition record.
+  for(const targets of [{reps:9,load:105},{reps:1.5},{distance:10},{reps:-1}]){
+   const result=await p.evaluate(async({c,revision,version,targets})=>{
+    const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+    const fresh=()=> "fixture-"+crypto.randomUUID();
+    const definition=structuredClone(c.definition);definition.movements[0].targets=targets;
+    const session={...c.session,id:fresh(),order:4,lines:c.session.lines.map(l=>({...l,id:fresh()}))};
+    return m.createPersonalTransaction({inspect:()=>a.inspectFixture(indexedDB),mutate:x=>a.mutateFixture(indexedDB,x)}).submit({expectedRevision:revision,command:{id:fresh(),epoch:1,expectedVersion:version,type:"assign",session,definition}});
+   },{c:mixedAssign,revision:mixed.revision,version:records.length,targets});
+   assert.equal(result.status,"held");assert.deepEqual((await read()).snapshot,mixed);
+  }
+  console.log("BFIT_PERSONAL_TARGETS_PASS optional typed targets, blank actuals, actual-versus-target separation, immutable template, invalid target denials");
   console.log("BFIT_PERSONAL_MIXED_UI_PASS seven movements, left/right, lb/kg canonical round-trip, blank guard, hold/distance, flat/hill/sled protocols, draft removal, resume, ordered history, template mutation rejection and 320px layout");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.

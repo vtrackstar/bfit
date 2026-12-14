@@ -6,6 +6,9 @@ const id=()=> "fixture-"+crypto.randomUUID();
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 function add(parent,tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;parent.append(e);return e;}
 function button(parent,text,fn,primary=false){const b=add(parent,"button",text);b.type="button";b.dataset.bfitFocusAction="true";if(primary)b.className="primary";b.addEventListener("click",fn);return b;}
+function targetText(d){
+ return metricTypes[d.metric].metrics.filter(m=>Object.hasOwn(d.targets??{},m.key)).map(m=>d.targets[m.key]+" "+m.unit).join(" · ");
+}
 function field(parent,label,kind,attrs){const l=add(parent,"label",label),x=add(parent,kind);x.id="bfit-personal-field-"+crypto.randomUUID();l.htmlFor=x.id;for(const [k,v] of Object.entries(attrs))x.setAttribute(k,v);return x;}
 export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
  if(location.hostname!=="127.0.0.1"||location.protocol!=="http:"||!host.isConnected||!["Today","Progress"].includes(tab)||host.querySelector("[data-bfit-personal-fixture]"))return;
@@ -103,7 +106,15 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
    const basis=field(details,"Side","select",{});
    for(const [value,label] of [["total","Total / bilateral"],["left","Left"],["right","Right"]]){const o=add(basis,"option",label);o.value=value;}
    type.addEventListener("change",()=>{const allowed=["strength","isometric"].includes(metricTypes[type.value]?.kind);if(!allowed)basis.value="total";basis.disabled=!allowed;});
-   const row={group,movement,type,slots,basis};rows.push(row);
+   const targetDetails=add(group,"details");add(targetDetails,"summary","Optional targets");
+   add(targetDetails,"p","Same target for each set. Leave blank if unspecified. Changing tracking type clears targets.");
+   const targetFields=add(targetDetails,"div");
+   const row={group,movement,type,slots,basis,targets:[]};
+   function updateTargets(){
+    targetFields.replaceChildren();
+    row.targets=metricTypes[type.value].metrics.map(m=>({key:m.key,input:field(targetFields,"Target "+m.label,"input",{type:"number",min:"0",max:String(m.max),step:m.step,inputmode:m.step==="1"?"numeric":"decimal"})}));
+   }
+   updateTargets();type.addEventListener("change",updateTargets);rows.push(row);
    const remove=button(group,"Remove exercise",()=>{if(rows.length<2)return;rows.splice(rows.indexOf(row),1);group.remove();renumber();});
    row.remove=remove;renumber();
   }
@@ -115,7 +126,10 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   button(controls,"Save custom workout",()=>form.requestSubmit(),true);button(controls,"Cancel",()=>draw());
   form.addEventListener("submit",e=>{e.preventDefault();if(!form.reportValidity()||!name.value.trim()||rows.some(r=>!r.movement.value.trim()||!Object.hasOwn(metricTypes,r.type.value)))return;
    if(rows.reduce((n,r)=>n+r.slots.valueAsNumber,0)>60){status.textContent="Limit this private test to 60 tracking slots.";return;}
-   const def={name:name.value.trim(),movements:rows.map(r=>({movement:r.movement.value.trim(),metric:r.type.value,basis:r.basis.value}))};
+   const def={name:name.value.trim(),movements:rows.map(r=>{
+    const targets=Object.fromEntries(r.targets.filter(t=>t.input.value!=="").map(t=>[t.key,t.input.valueAsNumber]));
+    return {movement:r.movement.value.trim(),metric:r.type.value,basis:r.basis.value,...(Object.keys(targets).length?{targets}:{})};
+   })};
    const lines=def.movements.map((m,i)=>({kind:metricTypes[m.metric].kind,basis:m.basis,protocol:id(),bouts:rows[i].slots.valueAsNumber}));
    schedule(def,lines,id(),1,date.value);
   });
@@ -131,6 +145,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   for(const [i,l] of s.lines.entries()){
    const d=definitions[i],done=observations.filter(a=>a.line===l.id).length;
    add(overview,"p",d.movement+(d.basis==="total"?"":" · "+d.basis)+" · "+done+" of "+l.bouts+" recorded");
+   if(targetText(d))add(overview,"p","Target per set: "+targetText(d));
   }
   if(s.lifecycle==="scheduled"){button(controls,"Start custom session",()=>void submit("start",{sessionId:s.id}),true);return;}
   if(s.lifecycle==="closed"){add(body,"p","Session "+s.completion);return;}
@@ -145,6 +160,7 @@ export function mountPersonalFixture(host,{tab,isCurrent,canRecord}){
   const prompt=add(form,"h3",d.movement+" · Set "+next+" of "+line.bouts);prompt.tabIndex=-1;
   if(d.basis!=="total")add(form,"p",d.basis==="left"?"Left side":"Right side");
   if(s.lines.length>1)add(form,"p","Exercise "+(index+1)+" of "+s.lines.length);
+  if(targetText(d))add(form,"p","Target: "+targetText(d));
   const inputs=m.metrics.map(v=>field(form,v.label,"input",{type:"number",min:"0",max:String(v.max),step:v.step,required:"",inputmode:v.step==="1"?"numeric":"decimal"}));
   const actions=add(form,"div");actions.className="bfit-focused-actions";
   button(actions,"Save set",()=>form.requestSubmit(),true);

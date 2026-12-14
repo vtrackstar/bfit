@@ -29,6 +29,16 @@ export const metricTypes=Object.freeze({
 const label=x=>typeof x==="string"&&x===x.trim()&&x.length>0&&x.length<=80&&!/[\u0000-\u001f\u007f]/.test(x);
 const bases=["total","left","right"];
 export function movements(d){return d?.movements??[{movement:d.movement,metric:d.metric,basis:"total"}];}
+// Optional prescriptions are display-unit values, never observation records.
+// An omitted target is different from an explicitly prescribed zero.
+function validTargets(targets,type){
+ if(!targets||typeof targets!=="object"||Array.isArray(targets)||!type)return false;
+ const keys=Object.keys(targets);
+ return keys.length>0&&keys.length<=type.metrics.length&&keys.every(k=>{
+  const m=type.metrics.find(v=>v.key===k),n=targets[k];
+  return !!m&&Number.isFinite(n)&&n>=0&&n<=m.max&&(m.step==="1"?Number.isSafeInteger(n):Math.abs(n*1000-Math.round(n*1000))<1e-6);
+ });
+}
 function validDefinition(d,s){
  if(!label(d?.name)||!Array.isArray(s?.lines)||s.lines.length<1||s.lines.length>20)return false;
  const legacy=exact(d,["name","movement","metric"]);
@@ -36,7 +46,7 @@ function validDefinition(d,s){
  const list=movements(d);
  return list.length===s.lines.length&&list.every((m,i)=>{
   const l=s.lines[i],t=metricTypes[m?.metric];
-  return exact(m,["movement","metric","basis"])&&label(m.movement)&&Object.hasOwn(metricTypes,m.metric)&&bases.includes(m.basis)&&
+  return (exact(m,["movement","metric","basis"])||exact(m,["movement","metric","basis","targets"])&&validTargets(m.targets,t))&&label(m.movement)&&Object.hasOwn(metricTypes,m.metric)&&bases.includes(m.basis)&&
    (m.basis==="total"||["strength","isometric"].includes(t.kind))&&l.order===i+1&&l.kind===t.kind&&l.basis===m.basis&&Number.isInteger(l.bouts)&&l.bouts>=1&&l.bouts<=20;
  })&&s.lines.reduce((n,l)=>n+l.bouts,0)<=60&&new Set(s.lines.map(l=>l.protocol)).size===s.lines.length;
 }
