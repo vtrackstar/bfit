@@ -67,7 +67,7 @@ function showStep(n,focus=false){
  $("setup-count").textContent="Step "+(setupStep+1)+" of 5";$("setup-progress").value=setupStep+1;
  $("setup-back").hidden=setupStep===0;$("setup-next").hidden=setupStep===4;$("setup-save").hidden=setupStep!==4;
  if(setupStep===3)setupReview();if(setupStep===4)scheduleSummary();
- if(focus){const heading=form.querySelector('[data-step="'+setupStep+'"] h3');heading.focus({preventScroll:true});heading.scrollIntoView({block:"start",behavior:"auto"});}
+ if(focus){const heading=form.querySelector('[data-step="'+setupStep+'"] h3');heading.focus({preventScroll:true});heading.scrollIntoView({block:"start",behavior:"instant"});}
 }
 function validateStep(n){
  const section=form.querySelector('[data-step="'+n+'"]');
@@ -142,7 +142,7 @@ function nextAction(){
 }
 // Keep desktop contents available; compact mobile contents remain optional.
 if(document.documentElement.dataset.bfitJourney==="v1"&&matchMedia("(min-width: 761px)").matches)$("contents").open=true;
-function focusSection(id){const el=$(id);if(!el)return;el.focus({preventScroll:true});el.scrollIntoView({block:"start",behavior:"auto"});if(document.documentElement.dataset.bfitJourney==="v1"){const target=id==="plan"?form.querySelector('[data-step="'+setupStep+'"] h3'):id==="workout"?$("start-workout"):null;if(target&&!target.closest("[hidden]"))target.scrollIntoView({block:"start",behavior:"auto"});}}
+function focusSection(id){const el=$(id);if(!el)return;el.focus({preventScroll:true});el.scrollIntoView({block:"start",behavior:"instant"});if(document.documentElement.dataset.bfitJourney==="v1"){const target=id==="plan"?form.querySelector('[data-step="'+setupStep+'"] h3'):id==="workout"?$("start-workout"):null;if(target&&!target.closest("[hidden]")){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:"start",behavior:"instant"});}}}
 function render(){stopShared();drawCalendar();workout();progress();nextAction();const q=safetyStatus();if(q.blocked){$("next-title").textContent="Training paused for safety";$("next-copy").textContent="Stop training and follow appropriate healthcare advice.";for(const id of ["hero-next","next-link"]){$(id).textContent="Review safety guidance";$(id).href="#workout";}}form.querySelectorAll("input,select,button").forEach(el=>el.disabled=!!app?.active||q.blocked||storageBlocked);}
 function command(cmd,value){if(cmd==="end"&&["pain","symptoms"].includes(value?.reason)){reportConcern(value.reason==="pain"?"local":"broad");commit(appTimer(app,cmd,today(),Math.floor(performance.now()),{...value,cooldown:false}));}else if(cmd==="hidden"||cmd==="end"){if(safetyStatus().blocked){stopShared();render();return;}commit(appTimer(app,cmd,today(),Math.floor(performance.now()),value));}else{assertTraining();commit(appTimer(app,cmd,today(),Math.floor(performance.now()),value));}render();}
 document.addEventListener("change",e=>{if(e.target.id==="report-cycle")progress();if(e.target.name==="completion"&&$("manual-detail"))$("manual-detail").hidden=e.target.value!=="partial";});
