@@ -512,8 +512,8 @@ try{
   assert(dup.every((c,i)=>c.session.id!==programBatch[i].session.id&&c.session.lines.every((l,j)=>l.id!==programBatch[i].session.lines[j].id)));
   assert.deepEqual(dupCommands.slice(0,periodizedCommands.length),periodizedCommands);
   // Reschedule one unstarted occurrence without creating a workout version.
-  const scheduledRow=section().locator("section").filter({has:section().getByText("Fictional strength · 2027-04-05 · Session 1 · scheduled",{exact:true})}).filter({has:section().getByRole("button",{name:"Open Fictional strength session 1",exact:true})});
-  await scheduledRow.last().getByRole("button",{name:"Open Fictional strength session 1",exact:true}).click();
+  const scheduledRow=section().getByText("Fictional strength · 2027-04-05 · Session 1 · scheduled",{exact:true}).locator("..");
+  await scheduledRow.getByRole("button",{name:"Open Fictional strength session 1",exact:true}).click();
   await section().getByText("Change scheduled session",{exact:true}).click();
   await section().getByLabel("New session date",{exact:true}).fill("2027-04-19");
   await section().getByRole("button",{name:"Move session",exact:true}).click();
@@ -561,6 +561,19 @@ try{
   await section().getByRole("button",{name:"Use temporary replacement",exact:true}).click();
   await section().getByRole("button",{name:"Skip original and continue",exact:true}).waitFor();
   const linkedSnapshot=(await read()).snapshot;
+  const linkedCommands=JSON.parse(linkedSnapshot.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
+  const linked=linkedCommands.at(-1),originalAssignment=linkedCommands.find(c=>c.type==="assign"&&c.session.id===linked.sessionId);
+  const denial=await p.evaluate(async({linked,original,revision,version})=>{
+   const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs"),m=await import("/bfit/app/runtime/personal-shared-transaction.fixture.mjs");
+   const t=m.createPersonalTransaction({inspect:()=>a.inspectFixture(indexedDB),mutate:x=>a.mutateFixture(indexedDB,x)});
+   const fresh=()=> "fixture-"+crypto.randomUUID(),l=original.session.lines[0];
+   const command=(type,fields)=>({id:fresh(),epoch:1,expectedVersion:version,type,...fields});
+   const attempt={id:fresh(),tenant:"fixture-local-integration",subject:"fixture-local-person",plan:original.session.plan,revision:original.session.revision,session:original.session.id,line:l.id,bout:1,kind:l.kind,status:"completed",basis:l.basis,protocol:l.protocol,metrics:[{key:"distance",unit:"m",value:10},{key:"elapsed",unit:"s",value:2}],supersedes:null};
+   const duplicate=structuredClone(linked);duplicate.id=fresh();duplicate.expectedVersion=version;duplicate.line.id=fresh();duplicate.line.protocol=fresh();
+   return {original:await t.submit({command:command("log",{attempt}),expectedRevision:revision}),duplicate:await t.submit({command:duplicate,expectedRevision:revision})};
+  },{linked,original:originalAssignment,revision:linkedSnapshot.revision,version:linkedCommands.length});
+  assert.equal(denial.original.status,"held");assert.equal(denial.duplicate.status,"held");
+  assert.deepEqual((await read()).snapshot,linkedSnapshot);
   await p.reload();
   await section().getByRole("button",{name:/^Open Fictional weather adjustment session /}).click();
   await section().getByRole("button",{name:"Skip original and continue",exact:true}).click();
@@ -587,7 +600,22 @@ try{
   await section().getByText("Indoor bike · Set 1: 500 m · 60 s · temporary replacement",{exact:true}).waitFor();
   await section().getByText("Outdoor sprint · Set 1: skipped",{exact:true}).waitFor();
   assert.deepEqual((await read()).snapshot,substituted);
-  console.log("BFIT_PERSONAL_SUBSTITUTION_PASS explicit original skip, distinct linked replacement and protocol, reload, actual-only metrics, partial completion and preserved original template");
+  await p.goto(base+"app/index.html#today");
+  await section().getByRole("button",{name:"Create custom workout",exact:true}).click();
+  await section().getByLabel("Workout name",{exact:true}).fill("Fictional skipped session");
+  await section().getByLabel("Exercise",{exact:true}).fill("Sample mobility");
+  await section().getByRole("button",{name:"Save custom workout",exact:true}).click();
+  await section().getByRole("button",{name:"Start custom session",exact:true}).click();
+  await section().getByRole("heading",{name:"Sample mobility · Set 1 of 1",exact:true}).waitFor();
+  await section().getByText("Adjust this set",{exact:true}).click();
+  await section().getByRole("button",{name:"Skip this set",exact:true}).click();
+  await section().getByRole("button",{name:"Finish custom session",exact:true}).click();
+  await section().getByText("Session missed",{exact:true}).waitFor();
+  const missed=(await read()).snapshot,missedCommands=JSON.parse(missed.rows.find(([k])=>k==="bfit-personal-integration-fixture-v1")[1]).commands;
+  const missedAssign=missedCommands.find(c=>c.type==="assign"&&c.definition?.name==="Fictional skipped session");
+  assert.deepEqual(missedCommands.filter(c=>c.type==="log"&&c.attempt.session===missedAssign.session.id).map(c=>[c.attempt.status,c.attempt.metrics]),[["skipped",[]]]);
+  assert.equal(missedCommands.at(-1).completion,"missed");
+  console.log("BFIT_PERSONAL_SUBSTITUTION_PASS explicit original skip, distinct linked replacement and protocol, duplicate/original denial, reload, actual-only metrics, partial/missed completion and preserved original template");
   // Existing safety ledger, shared across the native routes and custom sessions.
   // Use a controlled fictional date to exercise the later-day return rule.
   await p.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));
