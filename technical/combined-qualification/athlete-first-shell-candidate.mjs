@@ -115,8 +115,8 @@ export function athleteFirstIndex(source){
   // feedback form stay present. Only repetitive explanatory prose collapses.
   s=unique(s," function compactStrength(card){",` function compactMobility(card){
   const form=card.querySelector(':scope > form');if(!form)return;
-  const policy=[...card.querySelectorAll(':scope > p')].find(n=>n.textContent==='Reporting pain pauses this routine. Reporting uncertainty about symptoms also pauses other BFit guides that share this check in your browser. Your recorded practice stays available.');
-  const feedback=[...form.querySelectorAll(':scope > p')].find(n=>n.textContent==='After you finish, tell me how the movement went. If you had pain or unusual instability, select that option even if you completed the exercise.');
+  const policy=[...card.querySelectorAll(':scope > p')].find(n=>n.textContent==='Pain pauses this routine. Uncertain symptoms also pause connected BFit guides in this browser. Your saved practice stays available.');
+  const feedback=[...form.querySelectorAll(':scope > p')].find(n=>n.textContent==='After practice: choose how it felt. Report pain or unusual instability even if you finished.');
   if(!policy||!feedback)return;
   const cue=document.createElement('p');cue.className='athlete-mobility-cue';cue.dataset.athleteInstructions='';cue.textContent='After practice, report how it felt. Select pain or uncertainty if symptoms occurred, even if you finished. Reporting symptoms pauses training.';
   const info=document.createElement('details');info.className='athlete-movement-instructions';info.dataset.athleteInstructions='';elem(info,'summary','About symptom reporting');
