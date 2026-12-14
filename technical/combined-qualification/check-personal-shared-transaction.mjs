@@ -1102,6 +1102,20 @@ try{
    const paged=await single.migrate({expectedRevision:old.revision,confirmed:true}),before=(await inspect()).snapshot;
    if(paged.status!=="saved")throw Error("page preparation");
    const multi=k.createMultiKeyAuthority({indexedDB,...physical,validate:a.validateFixtureSnapshot});
+   // Seed a fictional unrelated physical key and verify it is not consumed
+   // or changed by layout conversion. Never use a real recovery key.
+   const foreignPhysicalKey="fixture-unrelated-layout-evidence",foreignPhysicalValue={kind:"fictional-preservation-check",value:"unchanged"};
+   async function physicalEvidence(write=false){
+    const db=await new Promise((resolve,reject)=>{const r=indexedDB.open(physical.dbName);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+    try{return await new Promise((resolve,reject)=>{
+     const tx=db.transaction(physical.storeName,write?"readwrite":"readonly"),os=tx.objectStore(physical.storeName);
+     let value;
+     if(write)os.add(foreignPhysicalValue,foreignPhysicalKey);
+     const read=os.get(foreignPhysicalKey);read.onsuccess=()=>{value=read.result;};
+     tx.oncomplete=()=>resolve(value);tx.onabort=()=>reject(tx.error);
+    });}finally{db.close();}
+   }
+   await physicalEvidence(true);
    const refused=await multi.split({expectedRevision:before.revision,confirmed:false});
    const split=await multi.split({expectedRevision:before.revision,confirmed:true});
    const observed=await multi.inspect(),oldHeld=(await inspect()).status!=="ready";
@@ -1134,7 +1148,7 @@ try{
    const joinedExact=same(joinedSnapshot.rows,receipted.rows);
    const back=await single.convertBack({expectedRevision:joinedSnapshot.revision,confirmed:true});
    const restored=(await inspect()).snapshot;
-   return {refused:refused.ok,split:split.ok,oldHeld,reconstructed,rejected:rejected.status,append:append.status,appendStats,exact,unchangedPages,abort:abort.ok,abortUnchanged,staleJoin:staleJoin.ok,joined:joined.ok,joinedExact,back:back.status,restoredExact:same(JSON.parse(new Map(restored.rows).get(t.ROW)).commands,[...commands,close]),foreign:same(restored.rows.filter(([key])=>key!==t.ROW&&key!==receiptKey),old.rows.filter(([key])=>key!==t.ROW)),receiptSaved:receiptSaved.ok,receiptStats:receiptSaved.stats,receiptExact,receiptRetry:receiptRetry.ok,receiptUnchanged,receiptPreserved:new Map(restored.rows).get(receiptKey)===new Map(receipted.rows).get(receiptKey),originalSnapshotChars:JSON.stringify(before).length};
+   return {refused:refused.ok,split:split.ok,oldHeld,reconstructed,rejected:rejected.status,append:append.status,appendStats,exact,unchangedPages,abort:abort.ok,abortUnchanged,staleJoin:staleJoin.ok,joined:joined.ok,joinedExact,back:back.status,restoredExact:same(JSON.parse(new Map(restored.rows).get(t.ROW)).commands,[...commands,close]),foreign:same(restored.rows.filter(([key])=>key!==t.ROW&&key!==receiptKey),old.rows.filter(([key])=>key!==t.ROW)),physicalForeign:same(await physicalEvidence(),foreignPhysicalValue),receiptSaved:receiptSaved.ok,receiptStats:receiptSaved.stats,receiptExact,receiptRetry:receiptRetry.ok,receiptUnchanged,receiptPreserved:new Map(restored.rows).get(receiptKey)===new Map(receipted.rows).get(receiptKey),originalSnapshotChars:JSON.stringify(before).length};
   },physical);
   assert.equal(multiKey.refused,false);assert.equal(multiKey.split,true);assert(multiKey.oldHeld&&multiKey.reconstructed);
   assert.equal(multiKey.rejected,"held");assert.equal(multiKey.append,"saved");
@@ -1143,6 +1157,8 @@ try{
   assert(multiKey.exact&&multiKey.unchangedPages&&multiKey.abortUnchanged);assert.equal(multiKey.abort,false);assert.equal(multiKey.staleJoin,false);
   assert(multiKey.joined&&multiKey.joinedExact);assert.equal(multiKey.back,"saved");assert(multiKey.restoredExact&&multiKey.foreign);
   assert(multiKey.receiptSaved&&multiKey.receiptExact&&multiKey.receiptUnchanged&&multiKey.receiptPreserved);assert.equal(multiKey.receiptRetry,false);assert.equal(multiKey.receiptStats.rowPuts,1);
+  assert(multiKey.physicalForeign);
+  console.log("BFIT_PERSONAL_MULTIKEY_FOREIGN_KEY_PASS unrelated physical key retained across conversion, mutation and join");
   console.log("BFIT_PERSONAL_MULTIKEY_RECEIPT_PASS exact receipt body/revision, duplicate denial, single changed row, preservation across join");
   console.log("BFIT_PERSONAL_MULTIKEY_PROFILE "+JSON.stringify(multiKey));
   console.log("BFIT_PERSONAL_MULTIKEY_PASS same existing store, explicit split/join, old reader hold, semantic append with only manifest/new page/header writes, atomic abort, stale denial, exact history and foreign records");
