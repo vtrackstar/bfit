@@ -115,7 +115,25 @@ function renderGoals(){
   return '<article class="goal-result"><h3>'+g.name+'</h3><p>'+g.why+'</p><p><strong>Try first:</strong> '+g.start+'</p><p class="tip"><strong>When ready:</strong> '+g.next+'</p></article>';
  }).join('')||'<p class="hint">Select a priority to see exercises that connect to everyday life.</p>';
 }
+// Presentation only: reuse the existing fall-risk, safety and stale-record gates.
+function refreshJourney(){
+ var a=el('journey-plan-start');if(!a)return;
+ var held=reviewRequired();
+ el('journey-plan-title').textContent=held?'Review safety before exercising':'Your first strength session';
+ el('journey-plan-summary').textContent=held?'Training paused. Follow professional guidance and review your saved safety information.':state.days+' activity days · About '+state.minutes+' minutes selected · Start with a comfortable warm-up';
+ a.textContent=held?'Review safety guidance':'Open first strength session';
+ a.href=held?'#build':'#first-workout';
+}
+document.addEventListener('click',function(e){
+ var a=e.target.closest('a[data-keep-moving-jump],#journey-plan-start');if(!a)return;
+ if(a.id==='journey-plan-start'){refreshJourney();}
+ if(!a.hash||a.pathname!==location.pathname)return;
+ var t=document.getElementById(a.hash.slice(1));if(!t)return;
+ e.preventDefault();if(location.hash!==a.hash)history.pushState(null,'',a.hash);
+ t.focus({preventScroll:true});t.scrollIntoView({block:'start',behavior:'instant'});
+});
 function renderStrength(){
+ refreshJourney();
  if(!el('strengthRoutine'))return;
  var suggestion=el('firstMovementSuggestion');
  if(reviewRequired()){
