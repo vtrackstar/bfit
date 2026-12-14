@@ -2,6 +2,8 @@
 The upgraded Personal guest app is already public. Keep its origin, records, release and public account routes unchanged. This handoff supersedes the earlier piecemeal Windows setup instructions, not the Q00–Q07 release register. No hosted mutation is authorized by this file.
 
 ## Current checkpoint — after the owner-attended session
+- December 14 owner explicitly confirmed independent recoverability of private remote account, separately held database and ledger passphrases, and generation/record-digest anchor. Custody owner-attested PASS, not independent technical verification. Download hash already PASS. Next actual isolated reconciliation only; no secrets collected.
+
 - December 14 14:53 ET owner screenshot directly confirms PREINSTALL_EMPTY_LEDGER_LOCAL_PASS and two PowerShell SHA-256 comparisons of the owner-selected downloaded baseline.gpg against the pinned ciphertext digest returned True. Downloaded ledger integrity PASS; do not repeat. Independent recovery of remote account, separate passphrases and trust anchor, and actual isolated reconciliation remain unconfirmed. No screenshot, local username/path, or secret retained in GitHub.
 
 - Owner-reported replacement AES256 database archive fresh-home recovery and private remote downloaded-copy hash comparison passed. Preserve both original and successor; do not rerun the seven-table recovery or rewrap.
