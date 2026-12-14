@@ -34,7 +34,7 @@ html[data-bfit-focus-guide="v1"] main[data-focus-view] #upNext {font-size:14px;f
 html[data-bfit-focus-guide="v1"] main[data-focus-view] #timerButton{width:100%;min-height:48px;background:var(--bfit-action);color:var(--bfit-action-ink);border-radius:var(--bfit-control-radius)}
 html[data-bfit-focus-guide="v1"] main[data-focus-view="exercise"] > [data-focus-review]{display:none!important}
 html[data-bfit-focus-guide="v1"] main[data-focus-view="review"] > #cards{display:none!important}
-html[data-bfit-focus-guide="v1"] main[data-focus-view]:not([data-focus-safety]) > [data-focus-safety-panel]{display:none!important}
+html[data-bfit-focus-guide="v1"] main[data-focus-view="exercise"]:not([data-focus-safety]) > [data-focus-safety-panel]{display:none!important}
 html[data-bfit-focus-guide="v1"] main[data-focus-view="review"] > [data-focus-safety-panel]{display:block!important}
 html[data-bfit-focus-guide="v1"] main[data-focus-view] :focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
 }
