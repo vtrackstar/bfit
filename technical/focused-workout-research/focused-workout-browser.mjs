@@ -8,6 +8,20 @@ const root=resolve('.'),types={'.html':'text/html','.js':'text/javascript','.mjs
 const server=createServer((req,res)=>{try{const u=new URL(req.url,'http://127.0.0.1'),p=resolve(root,'.'+decodeURIComponent(u.pathname));if(!p.startsWith(root+sep))throw Error();const f=statSync(p).isDirectory()?p+'/index.html':p;res.writeHead(200,{'Content-Type':types[extname(f)]??'application/octet-stream','Cache-Control':'no-store'});res.end(readFileSync(f));}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port;
+// Compare rendered overview vs focused states at identical session data where possible.
+// These are automated layout observations, not human comprehension or task-time claims.
+const observations=[];
+async function measure(page,family,state){
+ const metrics=await page.evaluate(()=>{
+  const main=document.querySelector('main')??document.body;
+  const visible=n=>n.getClientRects().length>0&&getComputedStyle(n).visibility==='visible'&&!!(n.offsetWidth||n.offsetHeight);
+  const text=main.innerText.trim();
+  return {width:innerWidth,words:text?text.split(/\s+/u).length:0,
+   controls:[...main.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,summary')].filter(visible).length,
+   pageHeight:document.documentElement.scrollHeight,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth)};
+ });
+ observations.push({family,state,...metrics});
+}
 let browser;
 try{
  browser=await chromium.launch();
@@ -28,7 +42,9 @@ try{
  await p.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});
  assert(await attach());assert.equal(await attach(),false);
  assert.deepEqual(await read(),before);
+ await measure(p,'push-up','overview');
  await p.getByRole('button',{name:'Start focused workout'}).click();
+ await measure(p,'push-up','active');
  const panel=p.getByRole('region',{name:'Focused workout'}),reps=p.locator('#logForm input[id^=rep]');
  const n=await reps.count();assert(n>=2);
  assert(await panel.getByRole('status').evaluate(n=>n===document.activeElement),'Start must focus the workout prompt, not open the phone keyboard');
@@ -79,7 +95,7 @@ try{
  const pullKey='bfit-first-pullup-v1',pullRead=()=>pull.evaluate(k=>JSON.parse(localStorage.getItem(k)),pullKey),prior=await pullRead();
  await pull.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});
  assert(await pull.evaluate(async()=>!!(await import('/technical/focused-workout-research/focused-workout.mjs')).attachPullupWorkout()));
- assert.deepEqual(await pullRead(),prior);await pull.getByRole('button',{name:'Start focused workout'}).click();assert.match(await pull.getByRole('region',{name:'Focused workout'}).innerText(),/Set 2 of 2/);assert.equal(await pull.locator('#r1').isVisible(),false);assert(await pull.locator('#r2').isVisible());assert(await pull.locator('#workout input[name=pain][value=no]').isVisible());assert(await pull.getByRole('button',{name:'Start 2-minute rest',exact:true}).isVisible());
+ assert.deepEqual(await pullRead(),prior);await measure(pull,'pull-up','overview');await pull.getByRole('button',{name:'Start focused workout'}).click();await measure(pull,'pull-up','active');assert.match(await pull.getByRole('region',{name:'Focused workout'}).innerText(),/Set 2 of 2/);assert.equal(await pull.locator('#r1').isVisible(),false);assert(await pull.locator('#r2').isVisible());assert(await pull.locator('#workout input[name=pain][value=no]').isVisible());assert(await pull.getByRole('button',{name:'Start 2-minute rest',exact:true}).isVisible());
  await pull.locator('#r2').fill('3');await pull.getByRole('button',{name:'Review session'}).click();assert.equal(await pull.locator('#r1').inputValue(),'3');assert.deepEqual((await pullRead()).history,prior.history);
  if(await pull.locator('#workout input[name=lowerings][value="0"]').count())await radio('#workout','lowerings','0');await radio('#workout','effort','steady');await radio('#workout','recovery','ready');await radio('#workout','pain','no');await radio('#workout','changed','no');await pull.getByRole('button',{name:'Save session',exact:true}).click();await pull.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).history.length>0,pullKey);assert.equal((await pullRead()).history.length,prior.history.length+1);console.log('PASS native pull-up starting credit retained; focused remaining set and native save');await pullCtx.close();
  const runCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
@@ -92,8 +108,8 @@ try{
  assert(await run.evaluate(async()=>!!(await import('/technical/focused-workout-research/focused-workout.mjs')).attachRunningWorkout()));
  assert.deepEqual(await runRead(),initial);assert(await run.locator('.workout-preview').isVisible());assert(await run.locator('main > header > p').first().isVisible());
  await run.getByText('Sound and screen options',{exact:true}).click();await run.locator('#sound').uncheck();await run.locator('#awake').uncheck();
- await run.locator('#start').click();await run.locator('#timerState').filter({hasText:'Timer running'}).waitFor();
- assert(await run.locator('#workout.bfit-timed-active').count());assert.equal(await run.locator('.workout-preview').isVisible(),false);assert(await run.locator('.timer-panel').isVisible());assert(await run.locator('.timer-warning').isVisible());assert(await run.locator('#pause').isVisible());
+ await measure(run,'5k','ready-overview');await run.locator('#start').click();await run.locator('#timerState').filter({hasText:'Timer running'}).waitFor();
+ await measure(run,'5k','running-focused');assert(await run.locator('#workout.bfit-timed-active').count());assert.equal(await run.locator('.workout-preview').isVisible(),false);assert(await run.locator('.timer-panel').isVisible());assert(await run.locator('.timer-warning').isVisible());assert(await run.locator('#pause').isVisible());
  assert.equal(await run.locator('main > header > p:visible').count(),0);assert.equal(await run.locator('main > nav.jump').isVisible(),false);assert(await run.locator('main > header > h1').isVisible());assert(await run.locator('#finish').isVisible());assert(await run.locator('#workout > p').filter({hasText:'Stop for sharp or localized pain'}).isVisible());assert(await run.locator('.timer-options > summary').isVisible());assert.equal(await run.locator('#sharedSafety').evaluate(n=>!!n.closest('.bfit-focus-hidden')),false);
  await run.getByText('Workout plan and all steps',{exact:true}).click();assert(await run.locator('.workout-preview').isVisible());await run.getByText('Workout plan and all steps',{exact:true}).click();
  await run.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).active?.actual?.some(x=>x>0),runKey,{timeout:10000});
@@ -108,7 +124,7 @@ try{
  const gRead=()=>g.evaluate(()=>localStorage.getItem('bfit-glutes-v1')),gBefore=await gRead();
  await g.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});
  assert(await g.evaluate(async()=>!!(await import('/technical/focused-workout-research/focused-workout.mjs')).attachGlutesWorkout()));
- assert.equal(await gRead(),gBefore);await g.getByRole('button',{name:'Start workout',exact:true}).click();
+ assert.equal(await gRead(),gBefore);await measure(g,'glutes','overview');await g.getByRole('button',{name:'Start workout',exact:true}).click();await measure(g,'glutes','active');
  assert.equal(await g.locator('#cards article:visible').count(),1);assert(await g.locator('#sessionOutcome').isVisible());
  assert(await g.getByRole('region',{name:'Focused workout'}).getByRole('status').evaluate(n=>n===document.activeElement));
  assert.equal(await g.locator('#training-setup').isVisible(),false);assert.equal(await g.locator('main > header > p').isVisible(),false);assert(await g.locator('#title').isVisible());assert(await g.locator('#gluteSafety').isVisible());assert(await g.locator('#basics > summary').isVisible());
@@ -127,8 +143,8 @@ try{
  await mob.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});
  assert(await mob.evaluate(async()=>!!(await import('/technical/focused-workout-research/focused-workout.mjs')).attachMobilityWorkout()));
  assert.deepEqual(await mobRead(),mb);
- assert(await mob.locator('#setup').isVisible());
- await mob.getByRole('button',{name:'Start workout',exact:true}).click();assert.equal(await mob.locator('#cards article:visible').count(),1);
+ assert(await mob.locator('#setup').isVisible());await measure(mob,'mobility','overview');
+ await mob.getByRole('button',{name:'Start workout',exact:true}).click();await measure(mob,'mobility','active');assert.equal(await mob.locator('#cards article:visible').count(),1);
  assert.equal(await mob.locator('#setup').isVisible(),false);
  assert(await mob.locator('main > section.safety').isVisible());
  assert(await mob.locator('#workout > p').first().isVisible());
@@ -158,9 +174,9 @@ try{
  await pistol.getByLabel('If a reduced return check is required, I choose the reduced supported workout.',{exact:true}).check();
  await pistol.getByRole('button',{name:"Start today's workout",exact:true}).click();await pistol.getByRole('region',{name:'Focused workout'}).waitFor();
  const pistolRead=()=>pistol.evaluate(()=>{const J=globalThis.BFitPistolJournal;return J.decode(localStorage.getItem(J.KEY),'2026-12-14');});
- const pb=await pistolRead();assert(pb.ok&&pb.state.activeSession&&pb.state.activeSession.records.length===0);
+ const pb=await pistolRead();assert(pb.ok&&pb.state.activeSession&&pb.state.activeSession.records.length===0);await measure(pistol,'pistol','active');
  assert.equal(await pistol.getByRole('button',{name:'Record set',exact:true}).count(),1);assert(await pistol.getByRole('button',{name:'Stop and record safety concern'}).isVisible());assert.equal(await pistol.locator('main > div.card > nav').isVisible(),false);assert(await pistol.locator('#screen-title').isVisible());
- await pistol.getByRole('button',{name:'Show workout overview'}).click();assert((await pistol.getByRole('button',{name:'Record set',exact:true}).count())>1);assert.deepEqual(await pistolRead(),pb);assert(await pistol.locator('main > div.card > nav').isVisible());
+ await pistol.getByRole('button',{name:'Show workout overview'}).click();assert((await pistol.getByRole('button',{name:'Record set',exact:true}).count())>1);assert.deepEqual(await pistolRead(),pb);assert(await pistol.locator('main > div.card > nav').isVisible());await measure(pistol,'pistol','overview');
  await pistol.getByRole('button',{name:'Focus current set'}).click();
  const row=pb.state.activeSession.sets[0],pc=pistol.getByRole('button',{name:'Record set',exact:true}).locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' card ')][1]");
  await pc.getByLabel('Actual '+row.unit+' attempted',{exact:true}).fill(String(row.target));await pc.getByLabel('Actual controlled '+row.unit,{exact:true}).fill(String(row.target));await pc.getByLabel('How did the movement feel?',{exact:true}).selectOption('controlled');await pc.getByLabel('Hand help',{exact:true}).selectOption('two-hands');await pc.getByLabel('Repeatable depth marker or comfortable range',{exact:true}).fill('fictional range');await pc.getByLabel('Free leg',{exact:true}).selectOption('near-straight');
@@ -177,8 +193,8 @@ try{
  await cond.locator('#start-workout [name=recovery]').selectOption('normal');await cond.locator('#start-workout [name=method]').selectOption('timer');await cond.locator('#start-workout button[type=submit]').click();
  const cd=cond.locator('[data-bfit-conditioning-focus]');await cd.waitFor();assert(await cond.locator('#clock').isVisible());assert(await cond.locator('[data-stop-warning]').isVisible());assert.equal(await cd.locator('p:visible').count(),0);
  assert.equal(await cond.locator('#next-action').isVisible(),false);assert(await cond.locator('main > section.safety').isVisible());assert(await cond.locator('#plan').isVisible());
- const viewBefore=await cond.evaluate(()=>localStorage.getItem('bfit.conditioning.public.v1'));
- await cond.getByRole('button',{name:'Show workout overview',exact:true}).click();assert(await cond.locator('#next-action').isVisible());
+ await measure(cond,'conditioning','active');const viewBefore=await cond.evaluate(()=>localStorage.getItem('bfit.conditioning.public.v1'));
+ await cond.getByRole('button',{name:'Show workout overview',exact:true}).click();assert(await cond.locator('#next-action').isVisible());await measure(cond,'conditioning','overview');
  await cond.getByRole('button',{name:'Focus workout',exact:true}).click();assert.equal(await cond.locator('#next-action').isVisible(),false);assert.equal(await cond.evaluate(()=>localStorage.getItem('bfit.conditioning.public.v1')),viewBefore);
  await cd.locator('summary').click();assert((await cd.locator('p:visible').count())>=3);await cd.locator('summary').click();
  const condRead=()=>cond.evaluate(()=>JSON.parse(localStorage.getItem('bfit.conditioning.public.v1'))),cb=await condRead();assert(cb.app.active.timer.state==='ready');
@@ -191,7 +207,7 @@ try{
  await wwCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const ww=await wwCtx.newPage();await ww.goto(origin+'/guides/weekend-warrior/index.html');
  await ww.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});await ww.evaluate(async()=>{window.focusEntry=(await import('/technical/focused-workout-research/focused-workout.mjs')).installFocusedEntry();});
  const wwRead=()=>ww.evaluate(()=>localStorage.getItem('bfit-weekend-warrior-v1')),wb=await wwRead();
- await ww.getByRole('button',{name:'Open next workout',exact:true}).click();assert.equal(await ww.locator('#cards > section:visible').count(),1);assert.equal(await wwRead(),wb);assert.equal(await ww.locator('#training-setup').isVisible(),false);assert(await ww.locator('#manual-safety').isVisible());
+ await measure(ww,'weekend','overview');await ww.getByRole('button',{name:'Open next workout',exact:true}).click();await measure(ww,'weekend','active');assert.equal(await ww.locator('#cards > section:visible').count(),1);assert.equal(await wwRead(),wb);assert.equal(await ww.locator('#training-setup').isVisible(),false);assert(await ww.locator('#manual-safety').isVisible());
  const wwNote=ww.locator('#cards > section:visible textarea');await wwNote.fill('Fictional actual session log');const ws=await wwRead();assert.notEqual(ws,wb);
  await ww.getByRole('button',{name:'Show workout overview'}).click();assert.equal(await ww.locator('#cards > section:visible').count(),4);assert.equal(await wwRead(),ws);assert(await ww.locator('#training-setup').isVisible());
  await ww.locator('#card1 h2 button').click();assert.equal(await ww.locator('#cards > section:visible').count(),1);
@@ -202,11 +218,12 @@ try{
  await kmCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const km=await kmCtx.newPage();await km.goto(origin+'/guides/50-plus/plan/index.html');
  await km.locator('#weekPlan article.day').first().waitFor();await km.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});await km.evaluate(async()=>{window.focusEntry=(await import('/technical/focused-workout-research/focused-workout.mjs')).installFocusedEntry();});
  const kp=km.getByRole('region',{name:'Focused workout'});await kp.waitFor();const kb=await km.evaluate(()=>localStorage.getItem('bfit-50plus-v1')),dayCount=await km.locator('#weekPlan article.day').count();assert(dayCount>1);
- await kp.getByRole('button').first().click();assert.equal(await km.locator('#weekPlan article.day:visible').count(),1);assert.equal(await km.evaluate(()=>localStorage.getItem('bfit-50plus-v1')),kb);
+ await measure(km,'keep-moving','weekly-overview');await kp.getByRole('button').first().click();await measure(km,'keep-moving','day-view');assert.equal(await km.locator('#weekPlan article.day:visible').count(),1);assert.equal(await km.evaluate(()=>localStorage.getItem('bfit-50plus-v1')),kb);
  const [download]=await Promise.all([km.waitForEvent('download'),km.locator('#savePlan').click()]);assert.equal(download.suggestedFilename(),'BFit-50plus-week.txt');assert.equal(await km.locator('#weekPlan article.day:visible').count(),dayCount);
  assert.equal(await km.evaluate(()=>localStorage.getItem('bfit-50plus-v1')),kb);console.log('PASS Keep Moving single-day view, no fake records, original whole-week download retained');await kmCtx.close();
 
 
 
 
+ assert.equal(observations.length,18);console.log('BFIT_FOCUSED_LAYOUT_OBSERVATIONS '+JSON.stringify(observations));
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
