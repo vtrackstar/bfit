@@ -14,6 +14,10 @@ spec.loader.exec_module(capture)
 SQL="""BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
 SET LOCAL row_security=off;
 SELECT jsonb_build_object(
+ 'clusterDirectory',current_setting('data_directory'),
+ 'listenAddresses',current_setting('listen_addresses'),
+ 'database',current_database(),
+ 'port',inet_server_port(),
  'loopback',inet_server_addr()='127.0.0.1'::inet,
  'pgMajor',current_setting('server_version_num')::int/10000,
  'readOnly',current_setting('transaction_read_only')='on',
@@ -53,6 +57,15 @@ def reconcile(local, recorded):
     if type(local["gateRevision"]) is not int or local["gateRevision"]!=recorded["gateRevision"]:raise ValueError("gate revision mismatch")
     return True
 
+def verify_cluster(local, expected_dir):
+    if not isinstance(local,dict):raise ValueError("local inventory incomplete")
+    if local.pop("database",None)!="postgres" or local.pop("port",None)!=55432 or local.pop("listenAddresses",None)!="127.0.0.1":
+        raise ValueError("isolated cluster connection mismatch")
+    directory=local.pop("clusterDirectory",None)
+    if not isinstance(directory,str) or Path(directory).resolve()!=Path(expected_dir).resolve():
+        raise ValueError("isolated cluster directory mismatch")
+    return local
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--downloaded-ledger",type=Path,required=True)
@@ -65,8 +78,14 @@ def main():
     a=p.parse_args()
     if os.name!="nt" or not a.encrypted_workspace_confirmed or not a.isolated_recovery_confirmed:
         p.error("HOLD: confirmed encrypted Windows workspace and existing isolated recovery required")
-    if not re.fullmatch(r"[A-Za-z0-9_]{1,63}",a.local_database) or a.local_database in ("postgres","template0","template1") or not 1<=a.local_port<=65535:
-        p.error("HOLD: explicit existing isolated recovery database and local port required")
+    # The attended recovery was restored into the default database of a
+    # separate cluster, not the installed Windows service. Admit only that
+    # exact cluster on its explicitly observed loopback recovery port.
+    if a.local_database!="postgres" or a.local_port!=55432:
+        p.error("HOLD: expected isolated recovery postgres database on port 55432")
+    expected_dir=Path(os.environ["LOCALAPPDATA"])/"BFit-Backup-20261213-222146"/"isolated-pg17"
+    if (expected_dir/"PG_VERSION").read_text().strip()!="17":
+        raise ValueError("expected recovery directory missing or version mismatch")
     if a.generation!=EXPECTED_GENERATION or a.independent_record_sha256.lower()!=EXPECTED_RECORD:
         raise ValueError("anchor mismatch")
     if sha(a.downloaded_ledger.read_bytes())!=EXPECTED_CIPHER:raise ValueError("downloaded ciphertext mismatch")
@@ -89,7 +108,7 @@ def main():
     conn=f"host=127.0.0.1 port={a.local_port} dbname={a.local_database} user=postgres sslmode=disable"
     print("Enter the isolated LOCAL PostgreSQL password if prompted. Never use the hosted password here.",flush=True)
     r=subprocess.run([str(psql),"-X","-qAt","-W","-v","ON_ERROR_STOP=1","-d",conn,"-c",SQL],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
-    if not reconcile(json.loads(r.stdout),recorded):raise ValueError("reconciliation failed")
+    if not reconcile(verify_cluster(json.loads(r.stdout),expected_dir),recorded):raise ValueError("reconciliation failed")
     print("PREINSTALL_EMPTY_LEDGER_ISOLATED_RECONCILIATION_PASS")
     print("Narrow historical baseline only. Current hosted freshness, independent custody, full provider recovery, installation and trial authorization remain separate.")
 
