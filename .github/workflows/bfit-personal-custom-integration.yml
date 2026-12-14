@@ -4,6 +4,8 @@ on:
     branches: [integration/personal-custom-workout-2026-12-14]
     paths:
       - 'technical/combined-qualification/capture-personal-integration-baseline.py'
+      - 'technical/combined-qualification/personal-shared-transaction.fixture.mjs'
+      - 'technical/combined-qualification/check-personal-shared-transaction.mjs'
       - '.github/workflows/bfit-personal-custom-integration.yml'
 permissions:
   contents: read
@@ -13,12 +15,21 @@ concurrency:
 jobs:
   exact-guest-source:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Verify exact published source and discover actual integration seams
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install existing pinned app browser tools
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify exact source and shared local transaction candidate
         run: |
           python3 -m py_compile technical/combined-qualification/capture-personal-integration-baseline.py
-          python3 technical/combined-qualification/capture-personal-integration-baseline.py
+          python3 technical/combined-qualification/capture-personal-integration-baseline.py --shared-transaction
