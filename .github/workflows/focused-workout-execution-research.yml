@@ -10,7 +10,11 @@ permissions:
 jobs:
   native-presentation:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -22,15 +26,17 @@ jobs:
           test ! -e package.json && test ! -e package-lock.json
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund
-          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright install --with-deps ${{ matrix.engine }}
       - run: node technical/focused-workout-research/focused-workout-browser.mjs
         env:
+          BFIT_BROWSER: ${{ matrix.engine }}
+          BFIT_REDUCED_MOTION: '1'
           BFIT_VISUAL_DIR: ${{ runner.temp }}/focused-visual
       - name: Retain fictional native viewport review evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: focused-native-viewport-review
+          name: focused-native-viewport-review-${{ matrix.engine }}
           path: ${{ runner.temp }}/focused-visual
           if-no-files-found: warn
           retention-days: 1

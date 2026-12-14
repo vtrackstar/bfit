@@ -18,3 +18,6 @@ December 13, 2026. This checkpoint supersedes the pending-test lines in technica
 
 ## Initial launch handoff
 Do not block launch on this interface work. The current independent launch track is Q04 held, Android unverified, hosted account/sync and associated security/recovery gates remain according to canonical main at inspection. Recheck current evidence before any action. Continue launch in its own chat/branch. No need to repeat completed research qualification against unchanged source.
+
+## Additional test-only pass
+Cross-browser Chromium/WebKit, reduced-motion, keyboard entry and scoped generated-panel accessibility checks are now staged in the existing native qualification workflow. Prior exact evidence remains valid for unchanged product code. New checks pending; no physical-device claim or launch promotion.

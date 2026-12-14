@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFileSync,statSync,mkdirSync,writeFileSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
-import {chromium} from 'playwright';
+import {chromium,webkit} from 'playwright';
+import AxeBuilder from '@axe-core/playwright';
+const engine=process.env.BFIT_BROWSER??'chromium';assert(['chromium','webkit'].includes(engine));
+const reducedMotion=process.env.BFIT_REDUCED_MOTION==='1'?'reduce':'no-preference';
 const root=resolve('.'),types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
 const server=createServer((req,res)=>{try{const u=new URL(req.url,'http://127.0.0.1'),p=resolve(root,'.'+decodeURIComponent(u.pathname));if(!p.startsWith(root+sep))throw Error();const f=statSync(p).isDirectory()?p+'/index.html':p;res.writeHead(200,{'Content-Type':types[extname(f)]??'application/octet-stream','Cache-Control':'no-store'});res.end(readFileSync(f));}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -23,13 +26,26 @@ async function measure(page,family,state){
    pageHeight:document.documentElement.scrollHeight,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth)};
  });
  observations.push({family,state,...metrics});
+ assert(metrics.overflow<=1,family+' '+state+' horizontal overflow '+metrics.overflow);
+ if(state==='active'||state==='day-view'||state==='running-focused'){
+  // Scope to the new presentation panels. Report existing contrast/semantic findings;
+  // gate unnamed actions and invalid ARIA on the generated interface only.
+  const selector='[data-bfit-focused],[data-bfit-card-focus],[data-bfit-timed-focus],[data-bfit-pistol-focus],[data-bfit-conditioning-focus],[data-bfit-weekend-focus],[data-bfit-keep-moving-focus]';
+  const visiblePanels=page.locator(selector).filter({visible:true});
+  if(await visiblePanels.count()){
+   const axe=await new AxeBuilder({page}).include(selector).withRules(['button-name','aria-valid-attr','aria-valid-attr-value','aria-allowed-attr','aria-required-attr','color-contrast']).analyze();
+   const blocking=axe.violations.filter(x=>x.id!=='color-contrast');
+   console.log('BFIT_FOCUSED_AXE '+JSON.stringify({engine,family,state,violations:axe.violations.map(x=>({id:x.id,targets:x.nodes.map(n=>n.target)}))}));
+   assert.deepEqual(blocking.map(x=>x.id),[],family+' '+state+' generated-panel accessibility failure');
+  }
+ }
  assert(metrics.focusedActions.every(a=>a.label&&a.height>=47&&a.width>=47),family+' '+state+' new controls too small or unnamed: '+JSON.stringify(metrics.focusedActions));
  if(visualDir)await page.screenshot({path:resolve(visualDir,family+'-'+state+'.png'),animations:'disabled'});
 }
 let browser;
 try{
- browser=await chromium.launch();
- const ctx=await browser.newContext({viewport:{width:320,height:680},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ browser=await ({chromium,webkit}[engine]).launch();
+ const ctx=await browser.newContext({reducedMotion,viewport:{width:320,height:680},hasTouch:true,isMobile:true,timezoneId:'UTC'});
  await ctx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
  const p=await ctx.newPage();
  await p.goto(origin+'/milestones/first-push-up/index.html');
@@ -89,7 +105,7 @@ try{
  assert.deepEqual((await read()).history.at(-1).reps,Array(n).fill(2));
  console.log('PASS explicit native save records exactly one original workout with entered results');
  await ctx.close();
- const pullCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ const pullCtx=await browser.newContext({reducedMotion,viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
  await pullCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
  const pull=await pullCtx.newPage();await pull.goto(origin+'/milestones/first-pull-up/index.html');
  await pull.getByRole('link',{name:'Find my starting point',exact:true}).click();
@@ -102,7 +118,7 @@ try{
  assert.deepEqual(await pullRead(),prior);await measure(pull,'pull-up','overview');await pull.getByRole('button',{name:'Start focused workout'}).click();await measure(pull,'pull-up','active');assert.match(await pull.getByRole('region',{name:'Focused workout'}).innerText(),/Set 2 of 2/);assert.equal(await pull.locator('#r1').isVisible(),false);assert(await pull.locator('#r2').isVisible());assert(await pull.locator('#workout input[name=pain][value=no]').isVisible());assert(await pull.getByRole('button',{name:'Start 2-minute rest',exact:true}).isVisible());
  await pull.locator('#r2').fill('3');await pull.getByRole('button',{name:'Review session'}).click();assert.equal(await pull.locator('#r1').inputValue(),'3');assert.deepEqual((await pullRead()).history,prior.history);
  if(await pull.locator('#workout input[name=lowerings][value="0"]').count())await radio('#workout','lowerings','0');await radio('#workout','effort','steady');await radio('#workout','recovery','ready');await radio('#workout','pain','no');await radio('#workout','changed','no');await pull.getByRole('button',{name:'Save session',exact:true}).click();await pull.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).history.length>0,pullKey);assert.equal((await pullRead()).history.length,prior.history.length+1);console.log('PASS native pull-up starting credit retained; focused remaining set and native save');await pullCtx.close();
- const runCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ const runCtx=await browser.newContext({reducedMotion,viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
  await runCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
  const run=await runCtx.newPage();await run.goto(origin+'/milestones/first-5k/index.html');
  await run.locator('#walk').selectOption('5');await run.locator('#days').selectOption('2');await run.locator('#ready').check();await run.locator('#intake button').click();
@@ -122,13 +138,13 @@ try{
  await run.locator('#start').click();await run.locator('#timerState').filter({hasText:'Timer running'}).waitFor();assert(await run.locator('#workout.bfit-timed-active').count());
  await run.locator('#finish').click();await run.locator('#logging').waitFor();assert.equal(await run.locator('#workout.bfit-timed-active').count(),0);assert.deepEqual((await runRead()).state.history,initial.state.history);assert(await run.locator('main > header > p').first().isVisible());assert(await run.locator('main > nav.jump').isVisible());assert(await run.locator('#postSymptoms').isVisible());
  console.log('PASS native 5K timer focus, plan disclosure, pause/resume and finish handoff without inferred completion');await runCtx.close();
- const cardCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ const cardCtx=await browser.newContext({reducedMotion,viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
  await cardCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
  const g=await cardCtx.newPage();await g.goto(origin+'/guides/build-your-glutes/index.html');await g.locator('#cards article').first().waitFor();
  const gRead=()=>g.evaluate(()=>localStorage.getItem('bfit-glutes-v1')),gBefore=await gRead();
  await g.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});
  assert(await g.evaluate(async()=>!!(await import('/technical/focused-workout-research/focused-workout.mjs')).attachGlutesWorkout()));
- assert.equal(await gRead(),gBefore);await measure(g,'glutes','overview');await g.getByRole('button',{name:'Start workout',exact:true}).click();await measure(g,'glutes','active');
+ assert.equal(await gRead(),gBefore);await measure(g,'glutes','overview');const keyboardStart=g.getByRole('button',{name:'Start workout',exact:true});await keyboardStart.focus();assert(await keyboardStart.evaluate(n=>n===document.activeElement&&getComputedStyle(n).outlineStyle!=='none'));await keyboardStart.press('Enter');await measure(g,'glutes','active');
  assert.equal(await g.locator('#cards article:visible').count(),1);assert(await g.locator('#sessionOutcome').isVisible());assert.equal(new URL(g.url()).hash,'#bfit-active-workout');
  assert(await g.getByRole('region',{name:'Focused workout'}).getByRole('status').evaluate(n=>n===document.activeElement));
  assert.equal(await g.locator('#training-setup').isVisible(),false);assert.equal(await g.locator('main > header > p').isVisible(),false);assert(await g.locator('#title').isVisible());assert(await g.locator('#gluteSafety').isVisible());assert(await g.locator('#basics > summary').isVisible());
@@ -143,7 +159,7 @@ try{
  await g.getByRole('button',{name:'Start workout',exact:true}).click();await g.reload();await g.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});assert(await g.evaluate(async()=>!!(await import('/technical/focused-workout-research/focused-workout.mjs')).attachGlutesWorkout()));assert.notEqual(new URL(g.url()).hash,'#bfit-active-workout');assert(await g.locator('#training-setup').isVisible());assert.equal(await gRead(),saved);
  await g.getByRole('button',{name:'Start workout',exact:true}).click();await g.locator('#sessionOutcome').selectOption('pain');assert.notEqual(new URL(g.url()).hash,'#bfit-active-workout');assert.equal(await g.locator('#cards article:visible').count(),3);assert.equal(await g.locator('#finish').isVisible(),false);assert.equal(await g.getByRole('region',{name:'Focused workout'}).isVisible(),false);assert(await g.locator('#training-setup').isVisible());assert(await g.locator('#gluteSafety').isVisible());
  console.log('PASS glutes focused card navigation, original weight/rep entries, safety stop restores all cards');await cardCtx.close();
- const mobCtx=await browser.newContext({viewport:{width:320,height:680},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ const mobCtx=await browser.newContext({reducedMotion,viewport:{width:320,height:680},hasTouch:true,isMobile:true,timezoneId:'UTC'});
  await mobCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const mob=await mobCtx.newPage();
  await mob.goto(origin+'/guides/build-your-mobility/index.html');await mob.getByRole('button',{name:'See my workout'}).click();await mob.locator('#cards article form').first().waitFor();
  const mobRead=()=>mob.evaluate(()=>JSON.parse(localStorage.getItem('bfit-mobility-draft-v1'))),mb=await mobRead();
@@ -166,7 +182,7 @@ try{
  const ma=await mobRead();assert.equal(ma.plan.reduce((n,x)=>n+x.history.length,0),mb.plan.reduce((n,x)=>n+x.history.length,0)+1);
  const next=mob.locator('#cards article:visible form');if(await next.count()===1){await next.getByLabel('How did this movement feel?').selectOption('pain');assert((await mobRead()).safetyHold);assert.equal(await mob.getByRole('region',{name:'Focused workout'}).isVisible(),false);assert(await mob.locator('#setup').isVisible());assert(await mob.locator('main > section.safety').isVisible());assert.equal(await mob.locator('#status').evaluate(n=>!!n.closest('.bfit-focus-hidden')),false);}
  console.log('PASS mobility native routine setup and individual practice save through focused card view');await mobCtx.close();
- const pistolCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ const pistolCtx=await browser.newContext({reducedMotion,viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
  await pistolCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const pistol=await pistolCtx.newPage();
  await pistol.clock.install({time:new Date('2026-12-14T12:00:00Z')});await pistol.goto(origin+'/milestones/first-pistol-squat/index.html#workout');
  // Fixture-only creation using the actual public journal validator; no seeded actuals.
@@ -192,7 +208,7 @@ try{
  await pistol.getByText(/1 of .* prescribed rows recorded/).waitFor();await pistol.getByRole('region',{name:'Focused workout'}).waitFor();assert.equal((await pistolRead()).state.activeSession.records.length,1);
  await pistol.getByLabel('Symptoms',{exact:true}).selectOption('unsure');await pistol.getByRole('button',{name:'Stop and record safety concern'}).click();await pistol.getByText(/This session is stopped/).waitFor();assert.equal(await pistol.getByRole('region',{name:'Focused workout'}).count(),0);assert.equal(await pistol.getByRole('button',{name:'Record set',exact:true}).count(),0);assert(await pistol.locator('main > div.card > nav').isVisible());
  console.log('PASS Pistol native record acknowledgement advances focus and safety stop removes active set controls');await pistolCtx.close();
- const condCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ const condCtx=await browser.newContext({reducedMotion,viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
  await condCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const cond=await condCtx.newPage();
  await cond.clock.install({time:new Date('2026-12-14T12:00:00Z')});await cond.goto(origin+'/guides/build-your-conditioning/index.html');
  await cond.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});await cond.evaluate(async()=>{window.focusEntry=(await import('/technical/focused-workout-research/focused-workout.mjs')).installFocusedEntry();});
@@ -210,7 +226,7 @@ try{
  assert.equal(await cond.locator('#next-action').isVisible(),false);assert(await cond.locator('[data-stop-warning]').isVisible());
  await cond.locator('[data-stop-warning]').click();await cond.locator('#next-title').filter({hasText:'Training paused for safety'}).waitFor();assert(await cond.locator('#next-action').isVisible());assert(await cond.locator('#setup').isVisible());
  console.log('PASS Conditioning focus follows native timer rerender; pause preserves confirmed elapsed time and original ticket');await condCtx.close();
- const wwCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
+ const wwCtx=await browser.newContext({reducedMotion,viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'UTC'});
  await wwCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const ww=await wwCtx.newPage();await ww.goto(origin+'/guides/weekend-warrior/index.html');
  await ww.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});await ww.evaluate(async()=>{window.focusEntry=(await import('/technical/focused-workout-research/focused-workout.mjs')).installFocusedEntry();});
  const wwRead=()=>ww.evaluate(()=>localStorage.getItem('bfit-weekend-warrior-v1')),wb=await wwRead();
@@ -221,7 +237,7 @@ try{
  await ww.locator('#card1 .body select').selectOption('HIIT');await ww.getByRole('button',{name:'Start circuit',exact:true}).click();await ww.getByRole('button',{name:'Pause',exact:true}).waitFor();assert(await ww.locator('section[aria-label="Circuit timer"]').evaluate(n=>{const r=n.getBoundingClientRect();return r.top>=-2&&r.top<innerHeight;}));assert(await ww.locator('#stations').isVisible());await ww.getByRole('button',{name:'Pause',exact:true}).click();
  assert(await ww.locator('#manual-safety').isVisible());assert(await ww.locator('#card1 textarea').isVisible());
  console.log('PASS Weekend Warrior focused native session log and existing circuit start/pause');await wwCtx.close();
- const kmCtx=await browser.newContext({viewport:{width:320,height:680},hasTouch:true,isMobile:true,timezoneId:'UTC',acceptDownloads:true});
+ const kmCtx=await browser.newContext({reducedMotion,viewport:{width:320,height:680},hasTouch:true,isMobile:true,timezoneId:'UTC',acceptDownloads:true});
  await kmCtx.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());const km=await kmCtx.newPage();await km.goto(origin+'/guides/50-plus/plan/index.html');
  await km.locator('#weekPlan article.day').first().waitFor();await km.addStyleTag({url:origin+'/technical/focused-workout-research/focused-workout.css'});await km.evaluate(async()=>{window.focusEntry=(await import('/technical/focused-workout-research/focused-workout.mjs')).installFocusedEntry();});
  const kp=km.getByRole('region',{name:'Focused workout'});await kp.waitFor();const kb=await km.evaluate(()=>localStorage.getItem('bfit-50plus-v1')),dayCount=await km.locator('#weekPlan article.day').count();assert(dayCount>1);
@@ -232,5 +248,5 @@ try{
 
 
 
- assert.equal(observations.length,20);if(visualDir)writeFileSync(resolve(visualDir,'observations.json'),JSON.stringify(observations,null,2));console.log('BFIT_FOCUSED_LAYOUT_OBSERVATIONS '+JSON.stringify(observations));
+ assert.equal(observations.length,20);if(visualDir)writeFileSync(resolve(visualDir,'observations.json'),JSON.stringify(observations,null,2));console.log('BFIT_FOCUSED_LAYOUT_OBSERVATIONS '+JSON.stringify(observations));console.log('BFIT_FOCUSED_BROWSER_PASS '+JSON.stringify({engine,reducedMotion,states:observations.length}));
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
