@@ -4,6 +4,11 @@ on:
     branches: [prep/disposable-trial-initialization-2026-12-13]
     paths:
       - 'technical/provider-sandbox/check-connected-offline-host-browser.mjs'
+      - 'technical/provider-sandbox/customer-advanced-journal-candidate.sql'
+      - 'technical/provider-sandbox/build-customer-dormant-core-extension.py'
+      - 'technical/provider-sandbox/build-restricted-trial-gate-review.py'
+      - 'technical/provider-sandbox/build-hosted-core-trial-extension-review.py'
+      - 'technical/backend/check_dormant_customer_core_extension.py'
       - 'technical/backend/check_sealed_restricted_runtime_sql.py'
       - 'technical/provider-sandbox/check-sealed-restricted-runtime-sql.mjs'
       - '.github/workflows/bfit-sealed-restricted-runtime-sql.yml'
