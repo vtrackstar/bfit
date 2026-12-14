@@ -265,7 +265,7 @@ function openPublishedWorkflow(path,deps){
  }
  function reviewedSelfState(sessionHandle,request,block,serverNow,includeDay=false){return tx(()=>{
   const {scope,current,d,access,row}=reviewedSelfContext(sessionHandle,request,block,serverNow);
-  return {scope,revision:current.attemptRevision,cursor:current.cursor,steps:d.manifest.steps,actuals:current.actuals.map(a=>({step:a.step,status:a.status,head:a.head,result:a.effectiveResult})),...(includeDay===true?{day:reviewedSelfDay(access,row,block,current)}:{})};
+  return {scope,revision:current.attemptRevision,cursor:current.cursor,steps:d.manifest.steps,actuals:current.actuals.map(a=>({step:a.step,status:a.status,head:a.head,result:a.effectiveResult})),...(includeDay===true?{mode:request.mode,day:reviewedSelfDay(access,row,block,current)}:{})};
  });}
  // Read-only receipt check. An absent receipt is not permission to rebase;
  // verify the current revision before allowing an exact explicit retry.

@@ -647,3 +647,6 @@ Reorder existing browser script to run athlete suite first (no additional jobs);
 
 ### Dec 13 — all 20 passed / shared BFit visual styling
 49207351742 passed all 20 jobs, including day sequence, sprint/side and timer. Reuse existing BFit design tokens for isolated active athlete UI; scoped axe, mobile width, focus, light/dark and 48px control checks pending. No production UI changes.
+
+### Dec 13 — visual suite qualified / shared Client and Athlete workout
+49207774047 passed 20/20, including scoped mobile visual/accessibility evidence. Rehearse separately authorized Client on exact active workout interface and canonical writer, independent workspace/outbox scope; paid-only and cross-context replay denial, offline receipt and revocation. New CI pending. Personal authoring and full product role navigation still held.

@@ -37,6 +37,12 @@ try{
  db.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(workspace,athlete);
  db.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(workspace,occurrence);
  const request={workspace,mode:'athlete',subject:athlete,occurrence,action:'record-self'};
+ // Client uses a distinct workspace membership, same canonical assignment.
+ // Paid status alone must never provide assignment/record access.
+ const clientWorkspace='fixture-client-workspace',clientRequest={...request,workspace:clientWorkspace,mode:'client'};
+ db.prepare("INSERT INTO research_access_workspace VALUES(?,?,'individual',1)").run(clientWorkspace,tenant);
+ db.prepare("INSERT INTO research_access_occurrence VALUES(?,?,1)").run(clientWorkspace,occurrence);
+ db.prepare("UPDATE research_access_account SET paid=1 WHERE actor=?").run(athlete);
  // Native team publication with actual manual/electronic variants and
  // explicit left/right policy. Separate DB and gateway scope.
  const sportPath=join(dir,'sport.sqlite');sport=openHistoryDemo(sportPath,{existing:false});
@@ -49,7 +55,7 @@ try{
  sportDb.prepare("INSERT INTO research_access_member VALUES(?,?,'athlete',1,1)").run(sportWorkspace,sport.athlete);
  sportDb.prepare('INSERT INTO research_access_occurrence VALUES(?,?,1)').run(sportWorkspace,sport.session);
  const sportRequest={workspace:sportWorkspace,mode:'athlete',subject:sport.athlete,occurrence:sport.session,action:'record-self'};
- const html='<!doctype html><html lang="en" data-bfit-resource="coaching" data-bfit-surface="light"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><link rel="stylesheet" href="/bfit-design.css"><link rel="stylesheet" href="/athlete-workout-fixture.css"><main><header><p class="eyebrow">BFit · Athlete</p><h1>Workout recording</h1></header><p id="status" role="status">Loading…</p><p id="active-info" hidden></p><section id="day-nav" hidden aria-label="Workout navigation"><h2 id="session-title"></h2><button id="next-exercise" hidden>Next exercise</button><p id="switch-note" role="status"></p><details><summary>Today’s workouts</summary><div id="day-list"></div></details></section><button id="start-step" hidden>Start step</button><button id="skip-rest" hidden>Skip recovery</button><div id="measurement-fields"><p id="prescribed-target" hidden></p><section id="timer-panel" hidden aria-label="Measurement timer"><p id="timer-display" role="timer">00:00</p><p id="timer-target"></p><p id="timer-note"></p><button id="timer-start">Start timer</button><button id="timer-stop" disabled>Stop timer</button><button id="timer-use" disabled>Use measured time</button><button id="timer-reset" disabled>Reset timer</button></section><p id="side-info" hidden></p><label id="amount-label" for="reps">Repetitions</label><input id="reps" type="number" min="0"><div id="load-fields" hidden><label id="load-label" for="actual-load">Actual load</label><input id="actual-load" type="number" min="0" step="0.001"></div><div id="sprint-fields" hidden><label for="elapsed">Elapsed time (seconds, optional)</label><input id="elapsed" type="number" min="0" step="0.001"><div id="fly-fields" hidden><label for="run-in">Measured run-in (meters, optional)</label><input id="run-in" type="number" min="0" step="0.001"><label for="run-out">Measured run-out (meters, optional)</label><input id="run-out" type="number" min="0" step="0.001"></div></div><button id="save" class="primary" disabled>Save result</button></div><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
+ const html='<!doctype html><html lang="en" data-bfit-resource="coaching" data-bfit-surface="light"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athlete save qualification</title><link rel="stylesheet" href="/bfit-design.css"><link rel="stylesheet" href="/athlete-workout-fixture.css"><main><header><p id="mode-label" class="eyebrow">BFit · Workout</p><h1>Workout recording</h1></header><p id="status" role="status">Loading…</p><p id="active-info" hidden></p><section id="day-nav" hidden aria-label="Workout navigation"><h2 id="session-title"></h2><button id="next-exercise" hidden>Next exercise</button><p id="switch-note" role="status"></p><details><summary>Today’s workouts</summary><div id="day-list"></div></details></section><button id="start-step" hidden>Start step</button><button id="skip-rest" hidden>Skip recovery</button><div id="measurement-fields"><p id="prescribed-target" hidden></p><section id="timer-panel" hidden aria-label="Measurement timer"><p id="timer-display" role="timer">00:00</p><p id="timer-target"></p><p id="timer-note"></p><button id="timer-start">Start timer</button><button id="timer-stop" disabled>Stop timer</button><button id="timer-use" disabled>Use measured time</button><button id="timer-reset" disabled>Reset timer</button></section><p id="side-info" hidden></p><label id="amount-label" for="reps">Repetitions</label><input id="reps" type="number" min="0"><div id="load-fields" hidden><label id="load-label" for="actual-load">Actual load</label><input id="actual-load" type="number" min="0" step="0.001"></div><div id="sprint-fields" hidden><label for="elapsed">Elapsed time (seconds, optional)</label><input id="elapsed" type="number" min="0" step="0.001"><div id="fly-fields" hidden><label for="run-in">Measured run-in (meters, optional)</label><input id="run-in" type="number" min="0" step="0.001"><label for="run-out">Measured run-out (meters, optional)</label><input id="run-out" type="number" min="0" step="0.001"></div></div><button id="save" class="primary" disabled>Save result</button></div><button id="retry" disabled>Retry same action</button><p id="pending"></p><button id="review-conflict" hidden>Review conflict</button><section id="conflict-panel" hidden aria-label="Review results"><p id="comparison"></p><button id="keep-saved">Keep saved result</button><button id="use-pending">Use pending as correction</button></section></main><script type="module" src="/athlete-outbox-client-fixture.mjs"></script></html>';
  const scripts=new Map(['athlete-outbox-fixture.mjs','athlete-outbox-client-fixture.mjs'].map(f=>['/'+f,readFileSync(new URL('./'+f,import.meta.url))]));
  const styles=new Map([['/bfit-design.css',readFileSync(new URL('../../assets/bfit-design.css',import.meta.url))],['/athlete-workout-fixture.css',readFileSync(new URL('./athlete-workout-fixture.css',import.meta.url))]]);
  const send=(res,code,x,type='application/json')=>{res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(x):x);};
@@ -59,12 +65,12 @@ try{
    if(req.headers.host!==origin.slice(7))return send(res,403,{error:'held'});
    if(req.method==='GET'&&scripts.has(req.url))return send(res,200,scripts.get(req.url),'text/javascript');
    if(req.method==='GET'&&styles.has(req.url))return send(res,200,styles.get(req.url),'text/css');
-   const match=/^\/([abc])(?:\/(loaded|hold|distance|pm|speed|lift))?(\/active)?(?:\/(state|receipt|record|conflict))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
-   const handle=handles[match[1]],isSport=Object.hasOwn(sportBlocks,match[2]??''),targetBlock=isSport?sportBlocks[match[2]].block:match[2]?typedBlocks[match[2]].block:block,active=!!match[3],route=match[4],targetStore=isSport?sport.canonical:store,targetRequest=isSport?sportRequest:request;
+   const match=/^\/([abc])(?:\/(loaded|hold|distance|pm|speed|lift|client))?(\/active)?(?:\/(state|receipt|record|conflict))?$/.exec(req.url);if(!match)return send(res,404,{error:'held'});
+   const handle=handles[match[1]],isSport=Object.hasOwn(sportBlocks,match[2]??''),isClient=match[2]==='client',targetBlock=isSport?sportBlocks[match[2]].block:isClient?typedBlocks.distance.block:match[2]?typedBlocks[match[2]].block:block,active=!!match[3],route=match[4],targetStore=isSport?sport.canonical:store,targetRequest=isSport?sportRequest:isClient?clientRequest:request;
    if(req.method==='GET'&&!route)return send(res,200,html,'text/html');
    if(req.method==='GET'&&route==='state'){
     const state=targetStore.reviewedSelfState(handle,targetRequest,targetBlock,now,active);
-    if(state.day)state.day.routes=Object.fromEntries([...(isSport?[]:[[block,'/'+match[1]+'/active']]),...Object.entries(isSport?sportBlocks:typedBlocks).map(([k,v])=>[v.block,'/'+match[1]+'/'+k+'/active'])]);
+    if(state.day)state.day.routes=isClient?{[targetBlock]:'/'+match[1]+'/client/active'}:Object.fromEntries([...(isSport?[]:[[block,'/'+match[1]+'/active']]),...Object.entries(isSport?sportBlocks:typedBlocks).map(([k,v])=>[v.block,'/'+match[1]+'/'+k+'/active'])]);
     return send(res,200,state);
    }
    if(req.method!=='POST'||!['receipt','record','conflict'].includes(route)||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(res,403,{error:'held'});
@@ -261,4 +267,31 @@ try{
  }
  assert.equal(JSON.stringify(typedSnapshot('distance')),visualBefore);
  console.log('PASS shared BFit design tokens, light/dark, 320/375/800 widths, 44px controls, scoped axe and keyboard focus; BFIT_ATHLETE_VISUAL_BROWSER_PASS');
+ // Same athlete/client principal, explicit independent membership; do not
+ // grant authority from the display role or paid status. Client route only
+ // exposes its scoped active block in this rehearsal.
+ await pb.goto(url+'/b/client/active');await status(pb,'Access or local storage unavailable.');
+ assert.equal(await pb.locator('#mode-label').innerText(),'BFit · Workout');assert.equal(await pb.getByRole('button',{name:'Save result'}).isVisible(),false);
+ assert.equal((await pb.request.get(url+'/b/client/active/state')).status(),409);
+ db.prepare("INSERT INTO research_access_member VALUES(?,?,'client',1,1)").run(clientWorkspace,athlete);
+ await pb.reload();await status(pb,'Ready.');assert.equal(await pb.locator('#mode-label').innerText(),'BFit · Client');
+ assert.equal(await pb.locator('#prescribed-target').innerText(),'Target: 10–15 m');assert.equal(await pb.getByLabel('Distance (meters)').inputValue(),'');
+ const clientState=await (await pb.request.get(url+'/b/client/active/state')).json(),athleteState=await (await pb.request.get(url+'/b/distance/active/state')).json();
+ assert.equal(clientState.mode,'client');assert.equal(athleteState.mode,'athlete');assert.notEqual(clientState.scope,athleteState.scope);assert.equal(clientState.revision,athleteState.revision);
+ await b.setOffline(true);await pb.getByLabel('Distance (meters)').fill('14.25');await pb.getByRole('button',{name:'Save result'}).tap();await status(pb,'Save not confirmed. Retry same action.');
+ const clientKey='bfit-fixture-athlete-outbox-v1:'+clientState.scope,clientPending=await pb.evaluate(k=>localStorage.getItem(k),clientKey);assert(clientPending);
+ await b.setOffline(false);
+ const forbidden=await pb.request.post(url+'/b/distance/active/record',{headers:{Origin:url,'Content-Type':'application/json'},data:JSON.parse(clientPending)});assert.equal(forbidden.status(),409);
+ const wrongReceipt=await pb.request.post(url+'/b/distance/active/receipt',{headers:{Origin:url,'Content-Type':'application/json'},data:JSON.parse(clientPending)});assert.equal(wrongReceipt.status(),409);
+ assert.equal(JSON.stringify(typedSnapshot('distance')),visualBefore);
+ await pb.getByRole('button',{name:'Retry same action'}).tap();await status(pb,'Saved. Receipt verified.');
+ assert.equal(typedSnapshot('distance').cursor.state,'finished');assert.deepEqual(typedSnapshot('distance').effective[2].effectiveResult,{kind:'distance',amount:14.25,sideBasis:'total',load:null});
+ const afterClient=JSON.stringify(typedSnapshot('distance'));
+ await pb.goto(url+'/b/distance/active');await status(pb,'Ready.');assert.equal(await pb.locator('#mode-label').innerText(),'BFit · Athlete');assert.equal(await pb.locator('#active-info').innerText(),'Exercise complete.');
+ assert.equal(JSON.stringify(typedSnapshot('distance')),afterClient);
+ db.prepare("UPDATE research_access_member SET active=0,epoch=epoch+1 WHERE workspace=? AND actor=? AND role='client'").run(clientWorkspace,athlete);
+ assert.equal((await pb.request.get(url+'/b/client/active/state')).status(),409);
+ const revoked=await pb.request.post(url+'/b/client/active/receipt',{headers:{Origin:url,'Content-Type':'application/json'},data:JSON.parse(clientPending)});assert.equal(revoked.status(),409);
+ assert.equal((await pb.request.get(url+'/b/distance/active/state')).status(),200);assert.equal(JSON.stringify(typedSnapshot('distance')),afterClient);
+ console.log('PASS Client shares active workout UI and canonical results with Athlete, paid-only denied, independent membership and outbox scope, cross-context replay held, revoked Client denied without revoking Athlete; BFIT_CLIENT_SHARED_WORKOUT_BROWSER_PASS');
 }finally{await close(c);await close(b);await close(a);if(server)await new Promise(r=>server.close(r));sportDb?.close();sport?.close();db?.close();demo?.close();rmSync(dir,{recursive:true,force:true});}

@@ -62,6 +62,7 @@ const supportedStep=step=>!!step&&(isRest(step)||step.kind==='work'&&(
 ));
 function renderDay(){
  $('day-nav').hidden=!active||!state?.day;
+ $('mode-label').textContent=state?.mode==='client'?'BFit · Client':state?.mode==='athlete'||state&&!active?'BFit · Athlete':'BFit · Workout';
  const root=$('day-list');root.replaceChildren();$('next-exercise').hidden=true;$('switch-note').textContent='';
  if(!active||!state?.day)return;
  const day=state.day,selected=day.sessions.find(s=>s.blocks.some(b=>b.block===day.selected));
@@ -69,7 +70,7 @@ function renderDay(){
  const current=selected.blocks.find(b=>b.block===day.selected),blocked=busy||!!pending||!outbox||hasUnsavedInput()||!!clock;
  const label=s=>({'fixture-am':'Morning','fixture-mid':'Midday','fixture-midday':'Midday','fixture-pm':'Afternoon'})[s]??s;
  $('session-title').textContent=label(selected.id)+' · '+current.exercise;
- const go=b=>{if(busy||pending||!outbox||hasUnsavedInput()||clock)return;const path=day.routes?.[b.block];if(typeof path==='string'&&/^\/[abc](?:\/(?:loaded|hold|distance|pm|speed|lift))?\/active$/.test(path))location.assign(path);};
+ const go=b=>{if(busy||pending||!outbox||hasUnsavedInput()||clock)return;const path=day.routes?.[b.block];if(typeof path==='string'&&/^\/[abc](?:\/(?:loaded|hold|distance|pm|speed|lift|client))?\/active$/.test(path))location.assign(path);};
  for(const session of day.sessions){
   const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=label(session.id)+' · '+session.blocks.filter(b=>b.status==='complete').length+'/'+session.blocks.length+' exercises complete';section.append(heading);
   for(const b of session.blocks){
@@ -204,6 +205,6 @@ async function resolveConflict(usePending){
 }
 $('keep-saved').onclick=()=>resolveConflict(false);
 $('use-pending').onclick=()=>resolveConflict(true);
-try{state=await getState();outbox=await openAthleteOutbox(state.scope);pending=outbox.pending;if(timerStep()&&state.cursor.state==='started')timerNote='Previous clock not available. Enter actual seconds manually or start a new timer.';status(pending?'Pending workout action retained. Retry same action.':'Ready.');}
-catch{status('Access or local storage unavailable.');}
+try{state=await getState();if(active&&!['athlete','client'].includes(state.mode))throw Error('unsupported context');outbox=await openAthleteOutbox(state.scope);pending=outbox.pending;if(timerStep()&&state.cursor.state==='started')timerNote='Previous clock not available. Enter actual seconds manually or start a new timer.';status(pending?'Pending workout action retained. Retry same action.':'Ready.');}
+catch{state=null;outbox=null;status('Access or local storage unavailable.');}
 render();
