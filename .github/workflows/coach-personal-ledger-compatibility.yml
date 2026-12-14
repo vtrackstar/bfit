@@ -1,0 +1,43 @@
+name: Coach to Personal ledger compatibility
+on:
+  push:
+    branches:
+      - research/coach-import-preview-2026-12-12
+    paths:
+      - '.github/workflows/coach-personal-ledger-compatibility.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: coach-personal-ledger-compatibility-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  exact-personal-reference:
+    if: github.ref == 'refs/heads/research/coach-import-preview-2026-12-12'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '54ca6f24d0ff247b553447e664cc05e9a4b3df0e'
+          path: personal-reference
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact candidate and shared contract identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C personal-reference rev-parse HEAD)" = "54ca6f24d0ff247b553447e664cc05e9a4b3df0e"
+          test "$(git -C personal-reference rev-parse HEAD:technical/advanced-tracking/attempt-contract.mjs)" = "0f7774eb91311b515f1e0203d4086aad82771068"
+          test "$(git -C personal-reference rev-parse HEAD:technical/advanced-tracking/workout-ledger.fixture.mjs)" = "6cd7ec142f20e4795e4fa678e46bccc3dd7fd658"
+          test "$(git -C personal-reference rev-parse HEAD:technical/backend/advanced-workout-runtime-manifest.json)" = "8da03489a92acadfdccba0e92f104719237e4f6d"
+          echo "BFIT_COACH_PERSONAL_REFERENCE_PASS exact changed ledger; historical manifest is not a new production seal"
+      - name: Reuse existing Coach and Athlete connected contract suite
+        run: |
+          node technical/coach-mode-research/connected-contract-qualification.mjs personal-reference
+          echo "BFIT_COACH_PERSONAL_LEDGER_COMPATIBILITY_PASS private contract only; no production admission"
