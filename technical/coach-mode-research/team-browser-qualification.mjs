@@ -67,6 +67,7 @@ try{
  await check('assistant group projection reveals only its assigned schedule',async()=>{
   const v=await(await groupPage.request.get(demo.url+'/api/group')).json();
   assert.deepEqual(Object.keys(v),['flowRevision','groups']);assert.equal(v.groups.length,1);
+  const av=await(await groupPage.request.get(demo.url+'/api/group-attendance')).json();assert.equal(av.rows.length,1);assert.equal(av.rows[0].athlete,'fixture-a');assert.equal(av.rows[0].canEdit,true);assert.equal(av.rows[0].attendance,null);
   assert.equal(v.groups[0].id,'fixture-throws');assert.equal(v.groups[0].athleteCount,1);
   assert.equal(Object.hasOwn(v,'shared'),false);assert.equal(Object.hasOwn(v,'attendance'),false);
   assert.equal(Object.hasOwn(v.groups[0],'athletes'),false);assert.equal(JSON.stringify(v).includes('fixture-a'),false);
@@ -115,6 +116,36 @@ try{
   assert.equal(headState.groups.find(g=>g.id==='fixture-runs').progress.state,'waiting');
   const deniedAgain=await groupPage.request.post(demo.url+'/api/group-phase',{headers:{Origin:demo.url,'Content-Type':'application/json'},data:{id:'fixture-ui-deny-runner-late',base:twice.flowRevision,group:'fixture-runs',block:'fixture-r-track',action:'start'}});assert.equal(deniedAgain.status(),409);
   assert.deepEqual(errors,[]);
+ });
+ await check('assistant attendance is grant-scoped, shares the head journal and preserves exact retries and explicit conflict review',async()=>{
+  const flowBefore=(await(await groupPage.request.get(demo.url+'/api/group')).json()).flowRevision;
+  await groupPage.route('**/api/group-attendance',async route=>{if(route.request().method()==='POST'){await route.fetch();await route.abort('failed');}else await route.continue();},{times:1});
+  await groupPage.getByLabel('Attendance status').selectOption('present');
+  await groupPage.getByRole('button',{name:'Save attendance changes',exact:true}).tap();
+  await groupPage.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Save not confirmed. Retry the exact attendance save.');
+  const savedOnce=await(await groupPage.request.get(demo.url+'/api/group-attendance')).json();assert.equal(savedOnce.revision,1);assert.equal(savedOnce.rows[0].attendance,'present');
+  await groupPage.getByRole('button',{name:'Retry attendance save',exact:true}).tap();await groupPage.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Attendance already saved.');
+  const afterRetry=await(await groupPage.request.get(demo.url+'/api/group-attendance')).json();assert.equal(afterRetry.revision,1);
+  const headBefore=await(await head.request.get(demo.url+'/api/attendance')).json(),alex=headBefore.rows.find(r=>r.athlete==='fixture-a');
+  const race=await head.request.post(demo.url+'/api/attendance',{headers:{Origin:demo.url,'Content-Type':'application/json'},data:{id:'fixture-ui-head-attendance-race',stream:'attendance',streamBase:headBefore.revision,events:[{id:'fixture-ui-head-attendance-race-event',athlete:alex.athlete,previous:alex.attendanceHead,state:'partial'}]}});assert.equal(race.status(),200);
+  await groupPage.getByLabel('Attendance status').selectOption('absent');
+  await groupPage.getByRole('button',{name:'Save attendance changes',exact:true}).tap();
+  await groupPage.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Attendance save held. Original changes retained for comparison.');
+  await groupPage.getByRole('button',{name:'Load current attendance for comparison',exact:true}).tap();
+  await groupPage.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Compare current and requested attendance.');
+  assert.match(await groupPage.locator('#attendance-controls').innerText(),/Current: partial · Requested: absent/);
+  await groupPage.getByLabel('Use requested attendance for Alex').check();
+  await groupPage.getByRole('button',{name:'Stage selected changes for review'}).tap();
+  assert.equal(await groupPage.getByLabel('Attendance status').inputValue(),'absent');
+  await groupPage.getByRole('button',{name:'Save attendance changes',exact:true}).tap();
+  await groupPage.waitForFunction(()=>document.getElementById('attendance-status').textContent==='Attendance saved.');
+  const finalHead=await(await head.request.get(demo.url+'/api/attendance')).json();
+  assert.equal(finalHead.rows.find(r=>r.athlete==='fixture-a').attendance,'absent');
+  assert.equal(finalHead.rows.find(r=>r.athlete==='fixture-b').attendance,null);
+  const finalGroup=await(await groupPage.request.get(demo.url+'/api/group-attendance')).json();assert.equal(finalGroup.revision,3);assert.deepEqual(finalGroup.rows.map(r=>r.athlete),['fixture-a']);
+  const denied=await groupPage.request.post(demo.url+'/api/group-attendance',{headers:{Origin:demo.url,'Content-Type':'application/json'},data:{id:'fixture-ui-deny-other-athlete',stream:'attendance',streamBase:finalGroup.revision,events:[{id:'fixture-ui-deny-other-athlete-event',athlete:'fixture-b',previous:null,state:'present'}]}});assert.equal(denied.status(),409);
+  assert.equal((await(await groupPage.request.get(demo.url+'/api/group-attendance')).json()).revision,3);
+  assert.equal((await(await groupPage.request.get(demo.url+'/api/group')).json()).flowRevision,flowBefore,'attendance does not advance team phase progress');
  });
  await gc.close();
  console.log(n+'/'+n+' team browser checks passed');
