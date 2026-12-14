@@ -1,0 +1,44 @@
+name: Independent released Personal app journey audit
+on:
+  push:
+    branches: [audit/cross-guide-journey-2026-12-14]
+    paths:
+      - scripts/released-app-journey-audit.mjs
+      - .github/workflows/released-app-journey-audit.yml
+permissions:
+  contents: read
+jobs:
+  released-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 1e27ee0dd77ab6745be96120e622ddb029ade053
+          path: private-capture-source
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install existing pinned tools
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Audit exact guest release on local-only origin
+        run: |
+          # Reuse the already qualified capture and its temporary directory lifecycle.
+          # Replace only the private runner entrypoint in the ephemeral checkout.
+          cp scripts/released-app-journey-audit.mjs private-capture-source/technical/combined-qualification/check-personal-shared-transaction.mjs
+          python3 private-capture-source/technical/combined-qualification/capture-personal-integration-baseline.py --shared-transaction
+      - name: Retain evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: released-app-journey-audit
+          path: artifacts/released-app-journey/
+          if-no-files-found: warn
