@@ -7,6 +7,8 @@ on:
       - technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
       - technical/provider-sandbox/account-sync-client.mjs
       - technical/provider-sandbox/account-sync-client-qualification.mjs
+      - technical/provider-sandbox/local-authority-account-bridge.mjs
+      - technical/provider-sandbox/local-authority-account-bridge-qualification.mjs
       - .github/workflows/bfit-coach-team-account-gateway.yml
   pull_request:
     paths:
@@ -36,6 +38,7 @@ jobs:
         run: |
           node technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
           node technical/provider-sandbox/account-sync-client-qualification.mjs
+          node technical/provider-sandbox/local-authority-account-bridge-qualification.mjs
 
 # Qualification remains branch-only; no host route or production admission is enabled.
 
