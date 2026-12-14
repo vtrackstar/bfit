@@ -34,10 +34,11 @@ jobs:
           cd artifacts/bfit-education-book
           pdfinfo mobility-book.pdf | tee pdfinfo.txt
           pdftotext -layout mobility-book.pdf mobility-book.txt
+          pdftotext -raw mobility-book.pdf mobility-book-raw.txt
           grep -F 'Tagged:          yes' pdfinfo.txt
           grep -F '432 x 648 pts' pdfinfo.txt
           python - <<'PY'
-          import json, re
+          import json, re, unicodedata
           from pathlib import Path
           text = re.sub(r'\s+', ' ', Path('mobility-book.txt').read_text())
           manifest = json.loads(Path('manifest.json').read_text())
@@ -46,6 +47,16 @@ jobs:
           assert 'Research and coaching approach' in text
           assert 'Your First Mobility Routine' in text
           assert 'BFit Training' in text
+          def normalized(s):
+              return ''.join(c for c in unicodedata.normalize('NFKC', s) if c.isalnum())
+          raw = Path('mobility-book-raw.txt').read_text()
+          raw = re.sub(r'BFit Training\s*•\s*\d+\s*/\s*\d+', '', raw)
+          extracted = normalized(raw)
+          for c in manifest['chapters']:
+              assert normalized(c['pdfText']) in extracted, 'PDF content lost or reordered: ' + c['id']
+          pages = [p for p in raw.split('\f') if p.strip()]
+          assert all(len(p.split()) >= 100 for p in pages[2:]), 'Unexpected short body page; inspect pagination'
+          print('BFIT_EDUCATION_BOOK_FULL_TEXT_PASS', len(pages), 'pages')
           print('BFIT_EDUCATION_BOOK_PDF_PASS', len(manifest['chapters']), 'chapters')
           PY
           mkdir -p pages
