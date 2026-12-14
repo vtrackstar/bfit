@@ -2,6 +2,7 @@
 // together from canonical fixture storage, never from a client payload.
 import {createHash} from 'node:crypto';
 import {previewBinding} from './connected-assignment-binding.mjs';
+import {sourceModality,measuredMetrics} from './connected-measurement-map.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const copy=x=>JSON.parse(JSON.stringify(x));
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,90}$/.test(x);
@@ -14,7 +15,7 @@ export function previewBoundActuals(snapshot,review,scope,ledger){
   const records=[],provenance=[],recovery=[],unmeasured=[],seen=new Set(),eventIds=new Set(),attempts=new Set();
   for(const {binding:b,canonical:s} of bound.prescriptionEnvelope){
    const cards=schedule.filter(c=>c.block===s.publication.block);if(cards.length!==1)return held('missing-or-duplicate-source-card');
-   const c=cards[0],work=s.steps.filter(x=>x.kind==='work');
+   const c=cards[0],work=s.steps.filter(x=>x.kind==='work'),modality=sourceModality(s);if(!modality)return held('unsupported-prescription');
    if(c.assignment!==s.assignment||c.session!==s.prescription.session||hash(c.steps)!==hash(s.steps)||!Array.isArray(c.actuals)||c.actuals.length>s.steps.length)return held('canonical-source-mismatch');
    if(!Array.isArray(c.originalEvents)||!Array.isArray(c.corrections)||c.originalEvents.length>20000||c.corrections.length>100)return held('complete-history-required');
    if(c.attempt===null){if(c.revision!==null||c.actuals.length||c.originalEvents.length||c.corrections.length)return held('invalid-unadmitted-source');continue;}
@@ -46,9 +47,9 @@ export function previewBoundActuals(snapshot,review,scope,ledger){
     const index=work.findIndex(x=>x.key===actual.step);if(index<0)return held('unsupported-measured-result');
     let supersedes=null;
     for(const [i,e] of [original,...chain].entries()){
-     const r=e.result;if(r?.kind!=='reps'||r.sideBasis!=='total'||r.load!==null||!Number.isSafeInteger(r.amount)||r.amount<0)return held('unsupported-measured-result');
-     const record={id:'fixture-compat-'+hash([c.attempt,e.id]).slice(0,40),tenant:scope.tenant,subject:scope.subject,plan:review.plan,revision:review.revision,session:b.session,line:b.line,bout:index+1,kind:'strength',status:'completed',basis:'total',protocol:b.protocol,metrics:[{key:'reps',value:r.amount,unit:'repetitions'}],supersedes};
-     records.push(record);provenance.push({recordId:record.id,...origin,eventId:e.id,eventDigest:hash(e),correction:i?copy(e):null});supersedes=record.id;
+     const metrics=measuredMetrics(modality,step,e.result);if(!metrics)return held('unsupported-measured-result');
+     const record={id:'fixture-compat-'+hash([c.attempt,e.id]).slice(0,40),tenant:scope.tenant,subject:scope.subject,plan:review.plan,revision:review.revision,session:b.session,line:b.line,bout:index+1,kind:modality.kind,status:'completed',basis:'total',protocol:b.protocol,metrics,supersedes};
+     records.push(record);provenance.push({recordId:record.id,...origin,eventId:e.id,eventDigest:hash(e),sourceResult:copy(e.result),correction:i?copy(e):null});supersedes=record.id;
     }
    }
    if(usedCorrections.size!==c.corrections.length)return held('unbound-correction-event');

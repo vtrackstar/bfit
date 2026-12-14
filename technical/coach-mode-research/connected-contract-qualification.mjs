@@ -6,6 +6,7 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {openIndividualDemo} from './individual-demo-fixture.mjs';
+import {typedPlanTable} from './typed-plan-interchange.mjs';
 import {previewBinding,assignmentSourceDigest,bindingProtocol} from './connected-assignment-binding.mjs';
 import {previewBoundActuals} from './connected-actuals-preview.mjs';
 const candidate=resolve(process.argv[2]??'connected-reference');
@@ -117,4 +118,34 @@ try{
  heldActuals(mutateHistory(c=>c.slice(1)));heldActuals(mutateHistory(c=>[...c].reverse()));heldActuals(mutateHistory(c=>c.map((x,i)=>i?x:{...x,actor:'fixture-other'})));heldActuals(mutateHistory(c=>c.map((x,i)=>i?{...x,previous:root.originalEvent}:x)));
  assert.equal(JSON.stringify(store.reviewedAssignmentSnapshot(tenant,occurrence,athlete)),correctedBefore);
  console.log('PASS canonical self-correction chain 0 → 4 → 0 preserves original and superseding IDs; two effective observations, exact disposable consumer correct commands, missing/reordered/wrong-actor/forked histories held');
+ // Actual mixed typed import → publication → assignment → canonical actuals.
+ demo.close();demo=null;demo=openIndividualDemo(join(dir,'mixed.sqlite'));
+ const mixed=demo.store,original=typedPlanTable('import',demo.sample).state,template=original.rows[0].prescription;
+ const definitions=[
+  {id:'fixture-mixed-loaded',session:'fixture-am',order:1,exercise:'Goblet squat',kind:'sets-reps',dose:[5,8],load:{range:[40,50],unit:'lb',basis:'combined'},actual:{kind:'reps',amount:6,sideBasis:'total',load:{value:45,unit:'lb',basis:'combined'}}},
+  {id:'fixture-mixed-hold',session:'fixture-mid',order:1,exercise:'Static hold',kind:'sets-hold',dose:[20,30],load:null,actual:{kind:'hold',amount:27,sideBasis:'total',load:null}},
+  {id:'fixture-mixed-distance',session:'fixture-pm',order:1,exercise:'Measured movement',kind:'sets-distance',dose:[10,15],load:null,actual:{kind:'distance',amount:12.5,sideBasis:'total',load:null}}
+ ];
+ const mixedState={...original,rows:definitions.map(({id,actual,...p})=>({id,state:'active',prescription:{...template,...p}}))};
+ const csv=typedPlanTable('export',mixedState).csv,metric=p=>p.kind.slice(5),units={reps:'count',hold:'s',distance:'m'};
+ const picks=definitions.map(p=>({row:p.id,setCount:2,betweenSetsSeconds:60,sidePolicy:null,protocol:{id:'fixture-mixed-'+metric(p)+'-protocol',version:1,method:'manual',metric:metric(p),unit:units[metric(p)]}}));
+ const checked=mixed.previewIndividualImport(tenant,occurrence,coach,csv,picks);
+ const published=mixed.registerIndividualImport(tenant,occurrence,coach,{id:'fixture-mixed-import',csv,choices:picks,approval:{challenge:checked.challenge,confirm:true}});
+ const assignedMixed=mixed.submitAssignment(tenant,occurrence,coach,{publicationDigest:published.digest,request:demo.assignmentRequest()}).result.accepted[0].assignment;
+ const mixedSource=mixed.reviewedAssignmentSource(tenant,occurrence,athlete),mixedReview={sourceDigest:assignmentSourceDigest(mixedSource),plan:'fixture-mixed-destination',revision:mixedSource[0].publication.version,confirmed:true,mappings:mixedSource.map((s,i)=>({block:s.publication.block,sourceSession:s.prescription.session,session:'fixture-mixed-destination-'+i,sessionOrder:i+1,line:'fixture-mixed-line-'+i,protocol:bindingProtocol(s)}))};
+ const mixedBound=previewBinding(mixedSource,mixedReview,scope,ledger);assert.equal(mixedBound.status,'binding-preview-only',JSON.stringify(mixedBound));assert.equal(mixedBound.sessions.length,3);
+ for(const p of definitions){
+  const admitted=mixed.admit(tenant,assignedMixed,athlete,p.id),card=mixed.athleteSchedule(tenant,occurrence,athlete).find(c=>c.block===p.id),step=card.cursor.step;
+  mixed.submit(tenant,admitted.attempt,athlete,{id:p.id+'-request',base:0,kind:'work',events:[{id:p.id+'-start',step,action:'start',result:null},{id:p.id+'-done',step,action:'complete',result:p.actual}]});
+ }
+ const mixedSnapshot=mixed.reviewedAssignmentSnapshot(tenant,occurrence,athlete),mixedBefore=JSON.stringify(mixedSnapshot),mixedResult=previewBoundActuals(mixedSnapshot,mixedReview,scope,ledger);
+ assert.equal(mixedResult.status,'bound-actuals-preview-only',JSON.stringify(mixedResult));assert.equal(mixedResult.records.length,3);
+ const weight=mixedResult.records.find(x=>x.metrics.some(m=>m.key==='load')),hold=mixedResult.records.find(x=>x.metrics.some(m=>m.key==='hold')),distance=mixedResult.records.find(x=>x.metrics.some(m=>m.key==='distance'));
+ assert.equal(weight.metrics.find(m=>m.key==='load').value,45*.45359237);assert.equal(weight.metrics[0].value,6);assert.equal(hold.metrics[0].value,27);assert.equal(distance.metrics[0].value,12.5);assert.equal(hold.kind,'other');assert.equal(distance.kind,'other');
+ assert.deepEqual(mixedResult.provenance.find(p=>p.recordId===weight.id).sourceResult.load,{value:45,unit:'lb',basis:'combined'});
+ const loadedCard=mixedSnapshot.schedule.find(c=>c.block===definitions[0].id),loadedActual=loadedCard.actuals[0];
+ const corrupt=fn=>({...mixedSnapshot,schedule:mixedSnapshot.schedule.map(c=>c.block!==loadedCard.block?c:{...c,actuals:c.actuals.map(a=>({...a,originalResult:fn(a.originalResult),effectiveResult:fn(a.effectiveResult)})),originalEvents:c.originalEvents.map(e=>e.id===loadedActual.originalEvent?{...e,result:fn(e.result)}:e)})});
+ for(const fn of [r=>({...r,load:null}),r=>({...r,load:{...r.load,unit:'kg'}}),r=>({...r,load:{...r.load,basis:'per-implement'}})])assert.equal(previewBoundActuals(corrupt(fn),mixedReview,scope,ledger).status,'held');
+ assert.equal(JSON.stringify(mixed.reviewedAssignmentSnapshot(tenant,occurrence,athlete)),mixedBefore);
+ console.log('PASS actual mixed canonical AM/MID/PM import, combined lb load normalized to kg with original retained, measured hold and distance preserved without inferred modality; mismatched load held');
 }finally{demo?.close();rmSync(dir,{recursive:true,force:true});}

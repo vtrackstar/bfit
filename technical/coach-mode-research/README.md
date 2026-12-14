@@ -593,3 +593,6 @@ Run 49177365902 passed 18/18 jobs and 26/26 theme accessibility checks. See [COA
 
 ### Dec 13 — I03 bound actuals passed; correction-chain rehearsal
 49192990331 passed all 19 jobs. Add canonical original/correction history to internal snapshot only; translate accepted self-authored unloaded-rep corrections as append-only superseding observations and qualify with exact consumer disposable ledger. Test canonical 0→4→0 chain and missing/reordered/foreign/forked history holds. Coach consent, recovery corrections, loaded/per-side/other modalities, durable role authority and sync remain held. New tests pending. No production changes.
+
+### Dec 13 — correction chain qualified / mixed measurements
+49194691077 passed 19/19, including exact canonical self-correction history. Extend narrow shared map to explicit combined kg/lb rep load, total unloaded hold and distance via actual mixed AM/MID/PM canonical typed import; source result retained, kg normalization, no workload inference, invalid load semantics held. New CI pending; no real role authorization, durable integration or spend.

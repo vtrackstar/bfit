@@ -3,6 +3,7 @@
 // Ledger accepts session/line identity but not full prescription ranges/recovery.
 // Preserve all original typed fields separately and never admit this preview.
 import {createHash} from 'node:crypto';
+import {sourceModality} from './connected-measurement-map.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const copy=x=>JSON.parse(JSON.stringify(x));
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
@@ -22,16 +23,13 @@ export function previewBinding(source,review,scope,ledger){
    const candidates=review.mappings.filter(x=>x.block===p.block);if(candidates.length!==1)return held('mapping-missing-or-duplicate');const b=candidates[0];
    if(!exact(b,['block','sourceSession','session','sessionOrder','line','protocol'])||b.sourceSession!==m.session||![b.session,b.line,b.protocol].every(id)||lines.has(b.line)||b.protocol!==bindingProtocol(s)||!Number.isSafeInteger(b.sessionOrder)||b.sessionOrder<1)return held('identity-binding-held');
    lines.add(b.line);
-   const work=s.steps.filter(x=>x.kind==='work'),rest=s.steps.filter(x=>x.kind==='rest');
-   // First slice: total unloaded manual repetitions only. Keep exact ranges
-   // and recovery; do not derive exercise identity or collapse recovery.
-   if(!work.length||work.length>1000||work.some(x=>x.dose?.kind!=='reps'||x.dose.sideBasis!=='total'||x.load!==null)||s.protocol.metric!=='reps'||s.protocol.method!=='manual'||s.protocol.unit!=='count'||s.steps.length!==work.length+rest.length)return held('unsupported-prescription');
+   const modality=sourceModality(s);if(!modality)return held('unsupported-prescription');
    const key=JSON.stringify([p.date,m.session]),slot=JSON.stringify([p.date,b.sessionOrder]);
    if(orders.has(slot)&&orders.get(slot)!==key)return held('same-day-order-collision');orders.set(slot,key);
    let session=sessions.get(key);
    if(!session){if([...sessions.values()].some(x=>x.id===b.session))return held('destination-session-collision');session={id:b.session,plan:review.plan,revision:review.revision,date:p.date,order:b.sessionOrder,kind:'training',lines:[]};sessions.set(key,session);}
    if(session.id!==b.session||session.order!==b.sessionOrder||session.lines.some(x=>x.order===m.order))return held('session-or-line-order-mismatch');
-   session.lines.push({id:b.line,order:m.order,kind:'strength',basis:'total',protocol:b.protocol,bouts:work.length});
+   session.lines.push({id:b.line,order:m.order,kind:modality.kind,basis:'total',protocol:b.protocol,bouts:modality.bouts});
    envelope.push({binding:copy(b),canonical:copy(s)});
   }
   const projected=[...sessions.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.order-b.order);for(const s of projected)s.lines.sort((a,b)=>a.order-b.order);
