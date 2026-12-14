@@ -1,15 +1,7 @@
 name: Connected Client and Athlete workout visual qualification
 on:
   push:
-    branches: [design/connected-workout-visual-2026-12-14, integration/bfit-connected-account-coach-team-seams-2026-12-14]
-    paths:
-      - technical/coach-mode-research/athlete-workout-fixture.css
-      - technical/coach-mode-research/athlete-outbox-browser-qualification.mjs
-      - technical/coach-mode-research/athlete-outbox-client-fixture.mjs
-      - technical/coach-mode-research/connected-authority-fixture.mjs
-      - technical/coach-mode-research/published-workflow-store.mjs
-      - .github/workflows/bfit-connected-workout-visual.yml
-  pull_request:
+    branches: [design/connected-workout-visual-2026-12-14]
     paths:
       - technical/coach-mode-research/athlete-workout-fixture.css
       - technical/coach-mode-research/athlete-outbox-browser-qualification.mjs
