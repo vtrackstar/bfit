@@ -24,7 +24,7 @@ mob="guides/build-your-mobility/index.html";weekend="guides/weekend-warrior/inde
 # Put the selected-workout entry after the original setup form (not in it).
 patch(focus,"noun:'Movement',overviewNodes,viewRoute:true}","noun:'Movement',overviewNodes,viewRoute:true,programSetup:reviewed?setupSection:null}")
 # Generated action belongs to the controller lifecycle, and does not persist.
-patch(focus,"return {dispose(){observer.disconnect();route.dispose();clear();panel.remove();},state:()=>({active,index})};","return {dispose(){observer.disconnect();route.dispose();clear();entry?.remove();panel.remove();},state:()=>({active,index})};")
+
 # Only native-reviewed presentation nodes; restore on overview/back.
 # Explicit entry text clarifies that opening the chosen session is not logging it.
 patch(focus,"'Choose your next workout or open a session below.'","'Choose your next workout or select a session below.'")
@@ -32,7 +32,7 @@ patch(focus,"'Choose your next workout or open a session below.'","'Choose your 
 # App-only compact introductions. Preserve rules, exact tested prefixes and
 # required cues. The canonical long-form website pages are untouched.
 patch(mob,"You can start here without reading the Mobility Guide first. If you're curious about why these exercises work, the guide is available whenever you need it.","You can start here without reading the Mobility Guide first. Read the full guide for more detail.")
-patch(weekend,'<aside aria-label="Original self-directed routine" class="box">','<aside aria-label="Original self-directed routine" class="box" data-bfit-program-commercial>')
+patch(weekend,'<aside class="box" aria-label="Original self-directed routine">','<aside class="box" aria-label="Original self-directed routine" data-bfit-program-commercial>')
 patch(weekend,"I built this four-week plan for people who can fit 15–20 minutes at home on workdays and one gym visit on a day off. Use your log to decide when to add a rep or try a heavier weight. New here? Choose your days below, then open the first home workout. Start with 15 minutes if you are unsure. For example, you could train at home on Tuesday and Thursday and visit the gym on Saturday. Choose different days if they fit your schedule better.","I built this four-week plan for two 15–20-minute home sessions and one gym visit each week. Choose your days, then open your first home workout. Start with 15 minutes if unsure. Use your log to decide when to add a rep or try a heavier weight. <a href=\"https://vtrackstar.github.io/bfit/guides/weekend-warrior/\" target=\"_blank\" rel=\"noopener noreferrer\">Read the full guide · Website</a>.")
 # Active views only: scope rules by exact native IDs, never hide safety or
 # native timer/finish/record controls. Do not hide the mobility movement cue.
