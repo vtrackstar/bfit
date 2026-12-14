@@ -1,6 +1,13 @@
 # Account release — consolidated attended handoff, December 14
 The upgraded Personal guest app is already public. Keep its origin, records, release and public account routes unchanged. This handoff supersedes the earlier piecemeal Windows setup instructions, not the Q00–Q07 release register. No hosted mutation is authorized by this file.
 
+## Current checkpoint — after the owner-attended session
+- Owner-reported replacement AES256 database archive fresh-home recovery and private remote downloaded-copy hash comparison passed. Preserve both original and successor; do not rerun the seven-table recovery or rewrap.
+- Owner-reported local encrypted initial deletion baseline capture passed: generation 1, exact canonical record digest and encrypted file digest recorded in the canonical index. This is the preinstall empty baseline only.
+- Remaining owner evidence: confirm the **downloaded encrypted ledger** matches its recorded ciphertext digest; confirm independently recoverable remote account, both separately held passphrases and generation/digest anchor. Do not send passphrases or raw ledger.
+- A narrow read-only isolated reconciliation helper is prepared in `review-preinstall-recovery-baseline.py`. It requires the exact downloaded ledger, independent anchor, existing local PG17 recovery database and confirmed encrypted workspace; fresh GPG-home decryption only when performing this outstanding reconciliation. It checks loopback, exact preinstall schema, zero fences/erasures/nonretired credentials, closed gates and matching gate revision. If the previous partial recovery lacks account/credential control relations, HOLD rather than reconstruct or fill them silently. No live connection, restore or alteration. Review the helper before owner execution; no actual reconciliation claimed. The historical anchor does not establish present-day freshness or full provider recovery.
+- Remaining: review missing Auth/role/provider dependencies, independent custody and retention/rotation decisions, fresh hosted read-only preflight, exact dormant installation approval and separate restricted trial. The existing public guest app stays unchanged.
+
 ## Already completed; do not repeat
 - Owner PG17/Gpg4win/BitLocker setup; secure TLS logical capture, encrypted copy and actual isolated seven-training-table restore with matching content and permission digests. Preserve original ciphertext and key. Original fresh-key import failed; do not claim otherwise.
 - Durable dormant SQL install/reconnect, exact host/runtime review, symmetric recovery transport and signed current-trial deletion ledger: passed in fictional/disposable environments. Real custody, complete provider recovery and external ledger remain held.
