@@ -27,13 +27,13 @@ try{
  browser=await chromium.launch();
  for(const width of [320,390,768,1280]){
   await run('build-your-conditioning',width,'#hero-next',async(p,click,measure)=>{
-   await click('find first workout',p.locator('#hero-next'));await measure('step 1 heading',p.locator('[data-step="0"] h3'));
+   await click('find first workout',p.locator('#hero-next'));assert((await measure('step 1 heading',p.locator('[data-step="0"] h3'))).visible);
    const next=p.locator('#setup-next');
    await p.locator('[name=mode]').selectOption('bike');await p.locator('[name=goal]').selectOption('B');await click('step 1 continue',next);
    await p.locator('[name=setup]').fill('Fictional bike');await p.locator('[name=comfortableMinutes]').fill('5');await p.locator('[name=existingHard]').selectOption('false');await click('step 2 continue',next);
    await p.locator('[name=restricted]').selectOption('false');await p.locator('[name=vigorousSuitable]').selectOption('true');await click('step 3 continue',next);await click('step 4 continue',next);
    await click('save plan',p.locator('#setup-save'));await p.getByText('Plan saved.',{exact:false}).first().waitFor();await click('open today',p.locator('#next-link'));
-   await measure('pre-workout recovery field',p.locator('#start-workout [name=recovery]'));
+   assert((await measure('pre-workout recovery field',p.locator('#start-workout [name=recovery]'))).visible);
    await p.locator('#start-workout [name=recovery]').selectOption('normal');await p.locator('#start-workout [name=method]').selectOption('manual');await click('check today',p.getByRole('button',{name:'Check today’s workout'}));
    await p.locator('[name=completion]').selectOption('full');await p.locator('#feedback details summary').click();await p.locator('#feedback [name=unit]').selectOption('rpm');await p.locator('#feedback [name=output]').fill('80');await p.locator('#feedback [name=effort]').fill('3');await p.locator('#feedback [name=quality]').selectOption('true');await p.locator('#feedback [name=confirmed]').check();await click('save actual workout',p.getByRole('button',{name:'Save workout'}));await p.getByText('Workout saved.',{exact:false}).first().waitFor();
    await p.clock.setFixedTime(new Date('2026-11-27T12:00:00Z'));await p.reload();assert.equal(await p.locator('#hero-next').innerText(),'Report recovery');await measure('returning primary recovery',p.locator('#hero-next'));
@@ -41,7 +41,7 @@ try{
   });
   await run('build-your-mobility',width,'#build-routine-link',async(p,click,measure)=>{
    await click('build routine',p.locator('#build-routine-link'));assert(await p.locator('#target-options').isHidden());assert.equal(await p.locator('#setup [name=minutes]').inputValue(),'10');
-   await click('see workout',p.getByRole('button',{name:'See my workout',exact:true}));await p.locator('#cards article').first().waitFor();await measure('first movement',p.locator('#cards article').first().locator('h3'));
+   await click('see workout',p.getByRole('button',{name:'See my workout',exact:true}));await p.locator('#cards article').first().waitFor();const firstMovement=await measure('first movement',p.locator('#cards article').first().locator('h3'));assert(firstMovement.visible,'first movement must be in viewport after routine creation');
    const card=p.locator('#cards article').first();await card.getByLabel('How did this movement feel?').selectOption('comfortable');await card.locator('input[type=checkbox]').first().check();await click('record movement',card.getByRole('button',{name:'Save how this felt'}));
    await p.reload();assert(await p.locator('#saved-routine-link').isVisible());assert(await p.locator('#saved-routine-link').evaluate(e=>e.classList.contains('bfit-journey-primary')));assert(!(await p.locator('#build-routine-link').evaluate(e=>e.classList.contains('bfit-journey-primary'))));
    await click('resume routine',p.locator('#saved-routine-link'));await p.getByText('Practice recorded today.',{exact:false}).first().waitFor();
