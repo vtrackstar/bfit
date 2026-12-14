@@ -159,10 +159,12 @@ export function createBfitAccountSyncClient({
     async completeSignIn(location = globalThis.location, history = globalThis.history) {
       if (busy) return { status: "busy" };
       busy = true;
+      let callbackState = null;
       try {
         const current = new URL(location.href);
         const code = current.searchParams.get("code");
         const state = current.searchParams.get("bfit_state");
+        callbackState = state;
         if (!code || !/^[A-Za-z0-9_-]{32}$/.test(state ?? "") || code.length > 512 || current.origin !== callback.origin || current.pathname !== callback.pathname) {
           return { status: "no-callback" };
         }
@@ -197,7 +199,7 @@ export function createBfitAccountSyncClient({
         user = data.user;
         return { status: "signed-in", user: { id: user.id, email: user.email ?? null } };
       } catch {
-        try { for (let i = storage.length - 1; i >= 0; i--) { const key = storage.key(i); if (key?.startsWith(PENDING_PREFIX)) storage.removeItem(key); } } catch {}
+        try { if (callbackState) storage.removeItem(PENDING_PREFIX + callbackState); } catch {}
         clearSession();
         return { status: "sign-in-failed" };
       } finally { busy = false; }
