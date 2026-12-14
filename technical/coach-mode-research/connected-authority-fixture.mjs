@@ -50,9 +50,10 @@ export function authorizeReviewedRead(db,sessionHandle,request,now){
 // Return only current exact read contexts; no raw grants, tenant, actor,
 // epochs, billing state, session handle, or export/write action is returned.
 // Refuse an oversized result rather than silently dropping contexts.
-export function discoverReviewedContexts(db,sessionHandle,now){
+function contextRows(db,sessionHandle,now,after,limit){
  const a=liveAccessAccount(db,sessionHandle,now);
- const rows=db.prepare(`
+ const keys=after?['workspace','mode','subject','occurrence','action'].map(k=>after[k]):['','','','',''];
+ const rows=db.prepare(`WITH available AS (
  SELECT w.id AS workspace,m.role AS mode,m.actor AS subject,o.occurrence AS occurrence,'view-assignment' AS action
  FROM research_access_member m JOIN research_access_workspace w ON w.id=m.workspace
  JOIN research_access_occurrence o ON o.workspace=w.id
@@ -71,14 +72,33 @@ export function discoverReviewedContexts(db,sessionHandle,now){
  AND t.active=1 AND t.epoch>=1 AND g.subject_epoch=t.epoch AND target.active=1
  AND w.active=1 AND w.kind IN ('individual','team') AND o.active=1
  AND (SELECT COUNT(*) FROM research_access_member q WHERE q.workspace=w.id AND q.actor=g.subject AND q.role IN ('athlete','client') AND q.active=1)=1
- ORDER BY workspace,mode,subject,occurrence,action LIMIT 101`).all(a.actor,a.actor,now);
- if(rows.length>100)hold();
+ ) SELECT workspace,mode,subject,occurrence,action FROM available
+ WHERE (?=0 OR (workspace,mode,subject,occurrence,action)>(?,?,?,?,?))
+ ORDER BY workspace,mode,subject,occurrence,action LIMIT ?`).all(a.actor,a.actor,now,after?1:0,...keys,limit);
  return rows.map(row=>{
   const request={workspace:row.workspace,mode:row.mode,subject:row.subject,occurrence:row.occurrence,action:row.action};
   // The existing policy remains the final decision for each candidate.
   authorizeReviewedRead(db,sessionHandle,request,now);
   return request;
  });
+}
+// Compatibility discovery retains its fail-closed 100-context bound.
+export function discoverReviewedContexts(db,sessionHandle,now){
+ const rows=contextRows(db,sessionHandle,now,null,101);
+ if(rows.length>100)hold();
+ return rows;
+}
+// The cursor is only a sort position, never a permission token. Re-read
+// session, membership, occurrence and grants on each page. No offset scan
+// or unbounded application-side roster materialization. Pages are fresh
+// views, not a frozen roster snapshot; refresh to see earlier new entries.
+export function discoverReviewedContextPage(db,sessionHandle,now,page){
+ if(!exact(page,['limit','after'])||!Number.isSafeInteger(page.limit)||page.limit<1||page.limit>50)hold();
+ const after=page.after;
+ if(after!==null&&(!exact(after,['workspace','mode','subject','occurrence','action'])||![after.workspace,after.subject,after.occurrence].every(id)||!['client','athlete','coach','team'].includes(after.mode)||!['view-assignment','view-performance'].includes(after.action)))hold();
+ const rows=contextRows(db,sessionHandle,now,after,page.limit+1);
+ const more=rows.length>page.limit,contexts=rows.slice(0,page.limit);
+ return {contexts,next:more?{...contexts.at(-1)}:null};
 }
 // Minimize return to the requested training view. Raw append logs, approval
 // receipts, and export/billing details never leave this read adapter.
