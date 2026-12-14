@@ -659,3 +659,6 @@ Add narrow template/session/actual preview against exact pinned consumer ledger 
 
 ### Dec 13 — Personal builder label repair
 49208715964 Personal authoring contract passed; browser failed on Track selector label. Explicit label/for association and exact accessible-name regression added. Storage work held pending browser qualification.
+
+### Dec 13 — Personal durable rehearsal
+49208938405 passed 20/20 including builder and Personal contract. Add disposable atomic SQLite wrapper using pinned consumer reducer for template, session, original measurement provenance and receipt; reopen/rollback/exact retry/foreign scope checks. New CI pending; no production storage or account changes.

@@ -14,6 +14,7 @@ import {openPublishedWorkflow} from './published-workflow-store.mjs';
 import {previewBinding,assignmentSourceDigest,bindingProtocol} from './connected-assignment-binding.mjs';
 import {previewBoundActuals} from './connected-actuals-preview.mjs';
 import {personalTemplatePreview,personalSessionPreview,personalActualPreview} from './personal-authoring-preview.mjs';
+import {openPersonalStorageFixture} from './personal-storage-fixture.mjs';
 const candidate=resolve(process.argv[2]??'connected-reference');
 const {checkAttempt,observationHeads}=await import(pathToFileURL(join(candidate,'technical/advanced-tracking/attempt-contract.mjs')));
 const ledger=await import(pathToFileURL(join(candidate,'technical/advanced-tracking/workout-ledger.fixture.mjs')));
@@ -73,6 +74,37 @@ try{
  assert.equal(ledger.report(self,selfGrant).attemptHeads.length,2);assert.equal(ledger.report(self,selfGrant).sessions[1].observedBouts,0);
  assert.equal(ledger.report(self,selfGrant).days[0].status,'unresolved');assert.equal(preview.writeAuthorized,false);
  console.log('PASS personal template/session/actual compatibility on exact consumer ledger: independent same-day IDs, blank prescription, explicit zero/load, normalized kg with original retained, correction/replay and foreign scope held; BFIT_PERSONAL_AUTHORING_PREVIEW_PASS');
+ // Same reducer, persisted inside one transaction, independent connection.
+ const path=join(dir,'personal.sqlite');let db1=openPersonalStorageFixture(path,ledger,checkAttempt),db2;
+ try{
+  const initial=db1.read(selfGrant),make=(id,type,expectedVersion,extra)=>({id:'fixture-persist-'+id,epoch:1,type,expectedVersion,...extra});
+  assert.equal(initial.version,0);assert.equal(initial.sessions.length,0);
+  const create=make('create','create',0,{input,reviewDigest:am.digest,saveTemplate:true});
+  assert.throws(()=>db1.execute(selfGrant,create,true),/fixture rollback/);assert.deepEqual(db1.read(selfGrant),initial);
+  const saved=db1.execute(selfGrant,create);assert.equal(saved.version,1);assert.equal(saved.session,am.context.session.id);
+  db1.close();db1=null;db2=openPersonalStorageFixture(path,ledger,checkAttempt);
+  assert.deepEqual(db2.execute(selfGrant,create),{...saved,retry:true});
+  assert.throws(()=>db2.execute(selfGrant,{...create,saveTemplate:false}),/request held/);
+  assert.equal(db2.read(selfGrant).templates.length,1);
+  const reuse=make('reuse','create',1,{input:{...input,instance:'fixture-my-pm',order:2},reviewDigest:pm.digest,saveTemplate:false});
+  db2.execute(selfGrant,reuse);assert.equal(db2.read(selfGrant).sessions.length,2);
+  const begin=make('start','start',2,{sessionId:am.context.session.id});db2.execute(selfGrant,begin);
+  const firstLog=make('log','log',3,{sessionId:am.context.session.id,actual});
+  const before=db2.read(selfGrant);assert.throws(()=>db2.execute(selfGrant,firstLog,true),/fixture rollback/);assert.deepEqual(db2.read(selfGrant),before);
+  const receipt=db2.execute(selfGrant,firstLog);assert.equal(receipt.version,4);
+  db1=openPersonalStorageFixture(path,ledger,checkAttempt);
+  assert.deepEqual(db1.execute(selfGrant,firstLog),{...receipt,retry:true});
+  assert.throws(()=>db1.execute(selfGrant,{...firstLog,id:'fixture-persist-stale'}),/request held/);
+  const correct=make('correct','correct',4,{sessionId:am.context.session.id,actual:{...actual,id:'fixture-persist-corrected-observation',values:{reps:6,load:47.5},supersedes:actual.id}});
+  db1.execute(selfGrant,correct);
+  const closed=make('close','close',5,{sessionId:am.context.session.id,completion:'partial'});db2.execute(selfGrant,closed);
+  const final=db1.read(selfGrant);assert.equal(final.version,6);assert.equal(final.report.attemptHeads.length,1);assert.equal(final.report.attemptHeads[0].metrics[0].value,6);assert.equal(final.provenance.length,2);assert.equal(final.provenance[0].originalValues.reps,0);assert.equal(final.provenance[1].originalValues.load,47.5);
+  assert.equal(final.report.sessions[0].completion,'partial');assert.equal(final.report.sessions[1].observedBouts,0);
+  const foreign={...selfGrant,subject:'fixture-other-person',actor:'fixture-other-person'};assert.equal(db2.read(foreign).sessions.length,0);
+  assert.throws(()=>db2.execute(foreign,create),/request held/);assert.throws(()=>db2.read({...selfGrant,epoch:2}),/request held/);
+  assert.deepEqual(db2.read(selfGrant),final);
+  console.log('PASS disposable Personal storage atomic template/session/actual/provenance receipt, reopen/exact retry, stale/foreign/generation held, existing consumer reducer only; BFIT_PERSONAL_STORAGE_FIXTURE_PASS');
+ }finally{db1?.close();db2?.close();}
  }
  demo=openIndividualDemo(join(dir,'coach.sqlite'));
  const {store,tenant,occurrence,coach,athlete,sample}=demo;
