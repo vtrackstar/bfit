@@ -82,7 +82,7 @@ function tick(){if(!running||!data.active)return blockedRaw===null;if(!currentRe
  if(a.index!==oldIndex)tone();if(finished){render();goNext();}paintTimer();return true;
  }
 function nextPanel(){const s=data.state;if(!s)return "setup";if(s.paused)return s.safetyAcknowledged===true?"returnPanel":"painConfirm";if(data.pending)return "pending";if(data.active)return data.active.finished?"logging":"workout";if(s.paused)return s.safetyAcknowledged===true?"returnPanel":"painConfirm";if(s.reentryNeeded)return "reentryPanel";if(s.completed)return "celebration";return "checkin";}
-function goNext(){const destination=nextPanel(),panel=$(destination);if(!panel||panel.hidden||panel.closest("[hidden]"))return;const timer=destination==="workout"?$("start"):null;const el=timer&&!timer.hidden&&!timer.disabled&&timer.getClientRects().length?timer:panel;el.setAttribute("tabindex",el===timer?"0":"-1");el.focus({preventScroll:true});el.scrollIntoView({block:"start",behavior:"instant"});}
+function goNext(){const destination=nextPanel(),panel=$(destination);if(!panel||panel.hidden||panel.closest("[hidden]"))return;const timer=destination==="workout"?$("timerJourney"):null;const el=timer&&!timer.hidden&&timer.getClientRects().length?timer:panel;el.setAttribute("tabindex","-1");el.focus({preventScroll:true});el.scrollIntoView({block:"start",behavior:"instant"});}
 $("jumpNext").onclick=goNext;
 function render(){currentRecord();const health=ledgerStatus(),external=foreignHold(health)||health.blocked&&!data.state?.paused;
  show("sharedSafety",external);if(external){
