@@ -1,0 +1,31 @@
+name: BFit exact dormant account hosted review
+on:
+  push:
+    branches: [prep/account-durable-install-2026-12-14]
+    paths:
+      - '.github/workflows/bfit-durable-account-review.yml'
+      - 'technical/provider-sandbox/package-durable-account-review.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Retrieve existing exact qualified artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49174757376 --repo vtrackstar/bfit --name bfit-private-netlify-restricted-review --dir "$RUNNER_TEMP/original"
+          gh run download 49198120098 --repo vtrackstar/bfit --name bfit-private-personal-final-program-review --dir "$RUNNER_TEMP/latest"
+      - name: Verify exact host, runtime, cohort and committed SQL proof
+        run: python3 technical/provider-sandbox/package-durable-account-review.py "$RUNNER_TEMP/original" "$RUNNER_TEMP/latest" "$RUNNER_TEMP/review"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-durable-account-attended-review
+          path: ${{ runner.temp }}/review/
+          retention-days: 7
