@@ -8,15 +8,34 @@ const clone=x=>structuredClone(x);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const fields={assign:["session"],start:["sessionId"],log:["attempt"],correct:["attempt"],close:["sessionId","completion"]};
 const cap=120, byteCap=180000;
+const metricTypes=Object.freeze({reps:{kind:"strength",unit:"repetitions",max:86400},hold:{kind:"isometric",unit:"s",max:86400},distance:{kind:"other",unit:"m",max:1000000}});
+const label=x=>typeof x==="string"&&x===x.trim()&&x.length>0&&x.length<=80&&!/[\u0000-\u001f\u007f]/.test(x);
+function validDefinition(d,s){
+ return exact(d,["name","movement","metric"])&&label(d.name)&&label(d.movement)&&Object.hasOwn(metricTypes,d.metric)&&
+  s?.lines?.length===1&&s.lines[0].kind===metricTypes[d.metric].kind&&s.lines[0].basis==="total"&&s.lines[0].bouts<=20;
+}
+function compatible(state,c){
+ if(c.type==="assign"){
+  const prior=state.receipts.filter(r=>r.command.type==="assign"&&r.command.session.plan===c.session.plan&&r.command.session.revision===c.session.revision);
+  return prior.every(r=>equal(r.command.definition??null,c.definition??null)&&(!c.definition||(r.command.session.lines[0].protocol===c.session.lines[0].protocol&&r.command.session.lines[0].bouts===c.session.lines[0].bouts)));
+ }
+ if(c.type==="log"||c.type==="correct"){
+  const source=state.receipts.find(r=>r.command.type==="assign"&&r.command.session.id===c.attempt?.session)?.command;
+  if(!source?.definition)return true;
+  const a=c.attempt,m=metricTypes[source.definition.metric],v=a.metrics?.[0];
+  return a.status==="skipped"?a.metrics?.length===0:a.metrics?.length===1&&v?.key===source.definition.metric&&v.unit===m.unit&&v.value<=m.max;
+ }
+ return true;
+}
 function validCommand(c){
- return c&&Object.hasOwn(fields,c.type)&&exact(c,["id","epoch","expectedVersion","type",...fields[c.type]]);
+ return c&&Object.hasOwn(fields,c.type)&&(exact(c,["id","epoch","expectedVersion","type",...fields[c.type]])||c.type==="assign"&&exact(c,["id","epoch","expectedVersion","type","session","definition"])&&validDefinition(c.definition,c.session));
 }
 function replay(raw){
  const envelope=raw===null?{schema:1,commands:[]}:JSON.parse(raw);
  if(!exact(envelope,["schema","commands"])||envelope.schema!==1||!Array.isArray(envelope.commands)||envelope.commands.length>cap||raw!==null&&raw.length>byteCap)throw Error("Personal fixture needs review");
  let state=ledger.init(grant);
  for(const c of envelope.commands){
-  if(!validCommand(c))throw Error("Invalid fixture command");
+  if(!validCommand(c)||!compatible(state,c))throw Error("Invalid fixture command");
   const result=ledger.execute(state,grant,c);
   if(result.status!=="fixture-applied")throw Error("Invalid fixture history");
   state=result.state;
@@ -44,7 +63,7 @@ export function createPersonalTransaction({inspect,mutate}){
  }
  return Object.freeze({
   async read(){
-   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,report:clone(q.report),trainingAuthorized:false};}
+   try{const q=project(await inspect());return {status:"ready",revision:q.revision,ledgerVersion:q.state.version,report:clone(q.report),sessions:clone(q.state.sessions),definitions:clone(q.state.receipts.filter(r=>r.command.type==="assign"&&r.command.definition).map(r=>({sessionId:r.command.session.id,definition:r.command.definition}))),trainingAuthorized:false};}
    catch{return held("authority unavailable");}
   },
   async submit({command,expectedRevision}={}){
@@ -56,6 +75,7 @@ export function createPersonalTransaction({inspect,mutate}){
     const result=await mutate({expectedRevision,decide:storage=>{
      const raw=storage.getItem(ROW),{envelope,state}=replay(raw);
      if(envelope.commands.length>=cap)return {ok:false,error:"Fixture capacity"};
+     if(!compatible(state,command))return {ok:false,error:"Template or measurement needs review"};
      const next=ledger.execute(state,grant,command);
      if(next.status!=="fixture-applied")return {ok:false,error:"Ledger action held"};
      const serialized=JSON.stringify({schema:1,commands:[...envelope.commands,clone(command)]});
