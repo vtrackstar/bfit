@@ -115,6 +115,56 @@ try{
  assert.equal(readback.programs[0].sessions[0].movements.length,2);
  assert.equal(readback.attempts.length,0);
 
+ stage("open the saved-workout library from Personal");
+ await page.goto(origin+basePath+"app/index.html#personal");
+ await page.locator('a[href="./programs.html"]').waitFor({state:"visible"});
+ await page.goto(origin+basePath+"app/programs.html");
+ await page.locator("#library").getByText("Personal Strength Plan").waitFor();
+ await page.locator("#library button").filter({hasText:"Start session"}).first().click();
+ await page.locator("#actual-reps").fill("5");
+ await page.locator("#runner button").filter({hasText:"Save set"}).click();
+ await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+
+ stage("reload and resume the saved session");
+ const activeReadback=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  return {revision:inspected.snapshot.revision,attempts:history.attempts};
+ });
+ assert.equal(activeReadback.revision,2);
+ assert.equal(activeReadback.attempts.length,1);
+ assert.equal(activeReadback.attempts[0].status,"active");
+ assert.equal(activeReadback.attempts[0].entries.length,1);
+ await page.reload();
+ await page.locator("#library button").filter({hasText:"Resume session"}).first().click();
+ await page.locator("#runner").getByText("Set 2 of 3").waitFor();
+
+ stage("complete remaining sets through the saved Personal runner");
+ for(const reps of [5,5,8,8]){
+  await page.locator("#actual-reps").waitFor({state:"visible"});
+  await page.locator("#actual-reps").fill(String(reps));
+  await page.locator("#runner button").filter({hasText:"Save set"}).click();
+  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+ }
+ await page.locator("#runner").getByText("Session completed and saved.").waitFor();
+ const completedReadback=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  return {revision:inspected.snapshot.revision,programs:programs.programs,attempts:history.attempts};
+ });
+ assert.equal(completedReadback.revision,7);
+ assert.equal(completedReadback.programs.length,1);
+ assert.equal(completedReadback.attempts.length,1);
+ assert.equal(completedReadback.attempts[0].status,"completed");
+ assert.equal(completedReadback.attempts[0].entries.length,5);
+
+ await page.goto(origin+basePath+"app/import.html");
  stage("register offline worker");
  const registration=await page.evaluate(async()=>{
   const timeout=ms=>new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service worker registration exceeded "+ms+"ms")),ms));
@@ -159,11 +209,15 @@ try{
   return {status:inspected.status,revision:inspected.snapshot.revision,keys:inspected.snapshot.rows.map(row=>row[0])};
  });
  assert.equal(offlineReadback.status,"ready");
- assert.equal(offlineReadback.revision,1);
+ assert.equal(offlineReadback.revision,7);
  assert.ok(offlineReadback.keys.includes("bfit-personal-programs-v1"));
  assert.ok(offlineReadback.keys.includes("bfit-personal-session-history-v1"));
+ const offlineProgramPage=await page.goto(origin+basePath+"app/programs.html",{waitUntil:"domcontentloaded"});
+ assert.equal(offlineProgramPage?.status(),200);
+ assert.match(await page.title(),/My imported workouts/);
+ assert.match(await page.locator("#history-content").textContent(),/Completed/);
  await context.setOffline(false);
- console.log("PASS sealed Personal import package: actual guest IndexedDB initialization, import, save, validated readback, reload and offline reopening");
+ console.log("PASS sealed Personal candidate: import review and approval, local save, Personal library, runner resume, set history, reload and offline reopening");
 }finally{
  await context.setOffline(false).catch(()=>{});
  await browser.close();
