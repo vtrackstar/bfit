@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+python3 -m py_compile technical/combined-qualification/prepare-guest-production-release.py
+node --check technical/combined-qualification/check-guest-production-readback.mjs
 cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
 npm ci --ignore-scripts --no-audit --no-fund
 npx --no-install playwright install --with-deps chromium
