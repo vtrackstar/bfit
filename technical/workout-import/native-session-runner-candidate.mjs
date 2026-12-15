@@ -22,7 +22,7 @@ export function prepareNativeSession(session) {
       if (!obj(movement) || !textValue(movement.name) || !obj(movement.prescription)) {
         throw new Error("Movement " + (index + 1) + " is missing a name or typed prescription.");
       }
-      const p = movement.prescription, metric = movement.metric;
+      const p = movement.prescription, metric = movement.executionMetric;
       if (!["repetitions", "loaded-repetitions"].includes(metric)) {
         throw new Error("Movement " + (index + 1) + " needs review: unsupported metric " + String(metric) + ".");
       }
@@ -201,8 +201,8 @@ function runTests() {
     sourceSessionLabel: "AM",
     sourceContext: { phase: "Prep", week: "1", day: "Monday" },
     movements: [
-      { name: "Back squat", metric: "loaded-repetitions", prescription: { sets: 2, reps: [4, 6], load: { value: 100, unit: "lb" }, loadBasis: "combined", sideBasis: "total", rest: { value: 120, unit: "sec" }, tempo: "3-1-X-0" } },
-      { name: "Push-up", metric: "repetitions", prescription: { sets: [1, 2], reps: 8 } }
+      { name: "Back squat", metric: "reps", executionMetric: "loaded-repetitions", prescription: { sets: 2, reps: [4, 6], load: { value: 100, unit: "lb" }, loadBasis: "combined", sideBasis: "total", rest: { value: 120, unit: "sec" }, tempo: "3-1-X-0" } },
+      { name: "Push-up", executionMetric: "repetitions", prescription: { sets: [1, 2], reps: 8 } }
     ]
   };
   const ready = prepareNativeSession(session), plan = ready.plan;
@@ -211,7 +211,8 @@ function runTests() {
   test("accepts explicit rep and loaded-rep prescriptions", () => ready.status === "READY_FOR_RUNNER_REVIEW" && plan.movements.length === 2);
   test("retains same-day context and AM/PM label", () => plan.sourceSessionLabel === "AM" && plan.sourceContext.day === "Monday");
   test("retains load basis, side basis, unit, rest and tempo", () => { const t = plan.movements[0].target; return t.loadBasis === "combined" && t.sideBasis === "total" && t.load.unit === "lb" && t.rest.value === 120 && t.tempo === "3-1-X-0"; });
-  test("holds unsupported sprint metrics rather than guessing", () => prepareNativeSession({ ...session, movements: [{ name: "Sprint", metric: "sprint", prescription: { distance: { value: 20, unit: "m" } } }] }).status === "HOLD");
+  test("holds unsupported sprint execution metrics rather than guessing", () => prepareNativeSession({ ...session, movements: [{ name: "Sprint", executionMetric: "sprint", prescription: { distance: { value: 20, unit: "m" } } }] }).status === "HOLD");
+  test("does not confuse imported source metric with the reviewed BFit execution metric", () => prepareNativeSession({ ...session, movements: [{ ...session.movements[0], executionMetric: undefined, metric: "time" }] }).status === "HOLD");
   test("holds loaded reps without explicit basis", () => prepareNativeSession({ ...session, movements: [{ ...session.movements[0], prescription: { sets: 2, reps: 5, load: { value: 100, unit: "lb" } } }] }).status === "HOLD");
   test("holds blank and rest sessions as executable workouts", () => prepareNativeSession({ dayType: "rest", movements: [] }).status === "HOLD");
   test("starts an in-memory run without IDs or persistence authority", () => { const state = startSessionRun(plan, { startedAt: t1 }); return state.status === "active" && state.entries.length === 0 && !("id" in state); });
