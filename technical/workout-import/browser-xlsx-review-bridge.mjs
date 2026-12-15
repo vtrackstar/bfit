@@ -38,7 +38,8 @@ function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,opt
   const columns=[...mapped.keys()].sort((a,b)=>a-b),blocks=[];
   for(const column of columns){
     let block=blocks[blocks.length-1];
-    if(!block||column-block.columns[block.columns.length-1]>3){block={columns:[]};blocks.push(block);}
+    const repeatedExercise=block&&mapped.get(column)==="exercise"&&block.columns.some(existing=>mapped.get(existing)==="exercise");
+    if(!block||column-block.columns[block.columns.length-1]>3||repeatedExercise){block={columns:[]};blocks.push(block);}
     block.columns.push(column);
   }
   if(blocks.length<2)return {disposition:"HOLD",reason:"repeated-header-layout-requires-explicit-review",rows:[],authority:"none"};
@@ -46,8 +47,10 @@ function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,opt
   let sourceRow=2;
   for(const [blockIndex,block] of blocks.entries()){
     const blockColumns=block.columns,first=Math.min(...blockColumns),last=Math.max(...blockColumns);
+    const pairingColumn=first>1&&!mapped.has(first-1)?first-1:null;
+    const sourceStart=pairingColumn??first;
     const titleCandidates=[];
-    for(let col=Math.max(1,first-1);col<=last;col++){
+    for(let col=sourceStart;col<=last;col++){
       const cell=cells.get((headerRow-1)+":"+col);
       if(cell?.value!==null&&cell?.value!==undefined&&String(cell.value).trim())titleCandidates.push(String(cell.value).trim());
     }
@@ -58,12 +61,12 @@ function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,opt
     if(!exerciseColumn)return {disposition:"HOLD",reason:"repeated-table-block-missing-exercise-column",rows:[],authority:"none"};
     for(let rowNumber=headerRow+1;rowNumber<=lastRow;rowNumber++){
       const sourceCells=[];
-      for(let col=Math.max(1,first-1);col<=last;col++){
+      for(let col=sourceStart;col<=last;col++){
         const cell=cells.get(rowNumber+":"+col);
         if(!cell)continue;
         sourceCells.push({
           address:cell.address,column:col,
-          header:mapped.get(col)??(col===first-1?"Pairing code":col===first+1?"Muscle group":null),
+          header:mapped.get(col)??(col===pairingColumn?"Adjacent source context":col===first+1?"Muscle group":null),
           raw:cell.value,kind:cellKind(cell),cellType:cell.rawType,formula:cell.formula,
           sourceBlock:blockIndex
         });
@@ -76,7 +79,7 @@ function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,opt
         if(cellKind(cell)!=="literal"){rowIssues.push({code:"FORMULA_OR_ERROR_REQUIRES_REVIEW",address:cell.address});continue;}
         fields[field]=String(cell.value).trim();
       }
-      const pairingCell=cells.get(rowNumber+":"+(first-1));
+      const pairingCell=pairingColumn?cells.get(rowNumber+":"+pairingColumn):null;
       const pairing=String(pairingCell?.value??"").trim();
       if(pairing.length>=2&&/^[A-Z][0-9]+$/i.test(pairing))fields.group=pairing;
       const categoryColumn=fieldColumns.find(x=>x.field==="group")?.column;
