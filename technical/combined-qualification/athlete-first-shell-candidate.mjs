@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 const unique=(source,anchor,replacement)=>{assert.equal(source.split(anchor).length,2,"Unexpected shell seam: "+anchor);return source.replace(anchor,()=>replacement);};
 export function athleteFirstShell(source){
  const routes='const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];';
+ // A guest app should open on the actionable daily overview, not require a welcome-screen tap.
+ const defaultRoute='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===location.hash)||"Home"):(location.hash==="#learn"?"Learn":"Today");';
+ s=unique(source,defaultRoute,defaultRoute.replace('||"Home"','||"Today"'));
  // Preserve all original routes and old hashes. Only the primary navigation changes.
  let s=unique(source,routes,routes);
  const homeIntro='intro.append(el("h1","Welcome to BFit"),el("p","Choose how you use BFit."));';
