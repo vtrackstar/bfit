@@ -114,7 +114,8 @@ try{
   buffer:Buffer.from("exercise,sets,reps\nSquat,3,5")
  });
  await third.locator("#review-file").click();
- await third.locator("#review-panel").waitFor({state:"visible"});
+ await third.waitForFunction(()=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message.startsWith("Review stopped safely:")||message.startsWith("This file needs more review");},{timeout:10000});
+ assert.equal(await third.locator("#review-panel").isVisible(),true,"Review panel did not open: "+await third.locator("#status").textContent());
  await third.locator('input[data-session-source-row="2"]').fill("Monday AM");
  await third.locator('select[data-source-row="2"]').selectOption("repetitions");
  await third.locator("button").filter({hasText:"Approve this movement"}).first().click();
