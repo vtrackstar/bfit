@@ -59,6 +59,8 @@ jobs:
         run: node technical/workout-import/personal-store-adapter-candidate.mjs
       - name: Qualify individual and bulk review approval rules
         run: node technical/workout-import/review-approval.mjs
+      - name: Qualify saved Personal session preparation and resume
+        run: node technical/workout-import/saved-program-runner.mjs
       - name: Qualify Personal XLSX header discovery
         run: node technical/workout-import/suggest-xlsx-headers.mjs
       - name: Install bounded PDF extraction and fixture dependencies
