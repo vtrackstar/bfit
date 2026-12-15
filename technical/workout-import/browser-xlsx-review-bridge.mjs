@@ -150,7 +150,7 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
       if(!match)return held("invalid-merge-range");
       const toCol=letters=>[...letters].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
       const c1=toCol(match[1]),r2=Number(match[4]),c2=toCol(match[3]);
-      if(r2>=headerRow&&mappedColumns.some(col=>col>=c1&&col<=c2))return held("repeated-table-merged-layout-requires-review");
+      if(r2>=headerRow&&c1<=maxColumn&&c2>=minColumn)return held("repeated-table-merged-layout-requires-review");
     }
     return normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,options);
   }
