@@ -24,9 +24,9 @@ Coach and Team are intentionally not activated in the guest release. They are pl
 - No production Worker, public assets, database, account or customer records are changed by this branch.
 
 ## Verification status
-The source checks in this branch establish JavaScript syntax and the presence of the intended transform exports only. They do not establish browser behavior, offline compatibility, physical-device acceptance, release admission or deployment.
+The fresh sealed rebuild and offline/Chromium qualification passed on 2026-12-15. The live parent seal was verified; the candidate was rebuilt from 176 original entries, retained all 121 offline cohort paths, and passed 16 offline checks plus four viewport shell checks (320, 390, 768 and 1280 px). The run reported zero browser script errors, exact predownload record preservation, no automatic download on admission, no duplicate cohort transfer, zero server requests while disconnected, and successful reconnect preservation. This is private candidate qualification only, not physical-device acceptance, release admission or deployment.
 
 
 ## Fresh rebuild findings
 
-The first main-registered fresh capture verified the currently served package against parent seal `dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054` and rebuilt a private candidate from all 176 original entries, preserving the 121-path offline cohort. The candidate builder completed, but the offline qualification then exposed missing harness dependencies in the clean main-based branch. Those exact reviewed dependencies have now been ported and the workflow is being rerun. The first attempt is not considered an offline pass or release admission.
+The successful fresh qualification run is `49510080949` and its private-only artifact is `16863638430`. The first attempts correctly failed on missing diagnostic harness files; the missing fixture and dependencies were added before the successful run. The successful run is the first result counted as a pass. Its receipt still explicitly sets `releaseAdmission:false` and `deploy:false`.
