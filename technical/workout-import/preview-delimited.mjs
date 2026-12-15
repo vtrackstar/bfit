@@ -33,7 +33,7 @@ function previewImport(input, options={}) {
   const dateOK=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+"T00:00:00Z");return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===s;};
   for(let i=1;i<table.length;i++){
     const row=table[i];if(row.every(x=>!str(x))){blankRows.push({sourceRow:i+1,source:row.map((raw,j)=>({column:j+1,header:table[0][j]??null,raw}))});continue;}
-    const n=i+1,v=Object.create(null),source=[];
+    const n=i+1,v=Object.create(null),source=[],issueStart=issues.length;
     if(row.length!==head.length)issue(n,null,"ROW_WIDTH");
     for(let j=0;j<Math.max(row.length,head.length);j++){
       const raw=row[j]??"",key=mapped[j]??null;source.push({column:j+1,header:table[0][j]??null,raw,key});
@@ -85,10 +85,10 @@ function previewImport(input, options={}) {
     if(prescription.role&&!["warmup","main","supplemental","accessory","cooldown","recovery"].includes(prescription.role))check("role","UNSUPPORTED_EXERCISE_ROLE");
     if(prescription.kind&&!["strength","sprint","endurance","jump","plyometric","mobility","isometric","throw","skill","circuit","agility","other"].includes(prescription.kind))check("kind","UNSUPPORTED_MOVEMENT_KIND");
     if(metricKey==="time"&&actual?.value===0)check("actual","ZERO_TIME_REQUIRES_REVIEW");
-    records.push({sourceRow:n,sourceId:v.id??null,source,phase:v.phase??null,week:v.week??null,day:v.day??null,date:v.date??null,session:v.session??null,dayType,exercise:v.exercise??null,metric:v.metric??null,prescription:mode==="history"?null:prescription,observation:mode==="prescription"?null:((actual||status)?{actual,status,provenance:"imported-unverified"}:null)});
+    records.push({sourceRow:n,sourceId:v.id??null,source,issues:issues.slice(issueStart),phase:v.phase??null,week:v.week??null,day:v.day??null,date:v.date??null,session:v.session??null,dayType,exercise:v.exercise??null,metric:v.metric??null,prescription:mode==="history"?null:prescription,observation:mode==="prescription"?null:((actual||status)?{actual,status,provenance:"imported-unverified"}:null)});
   }
   if(!records.length)issue(null,null,"NO_DATA_ROWS");
-  return {version:"bfit-import-preview-v1",mode,records,blankRows,issues,disposition:issues.length?"HOLD":"REVIEW_REQUIRED",authority:"none"};
+  return {version:"bfit-import-preview-v1",mode,records,blankRows,issues,disposition:issues.some(item=>item.row===null)?"HOLD":"REVIEW_REQUIRED",authority:"none"};
 }
 
 function runTests(previewImport){
