@@ -84,11 +84,32 @@ export async function readSafeZip(input, limits = LIMITS, options = {}) {
     const local = localOffset;
     if (local + 30 > centralOffset || u32(view, local) !== 0x04034b50) fail("local entry header is invalid");
     const localFlags = u16(view, local + 6), localMethod = u16(view, local + 8);
+    const localCrc = u32(view, local + 14), localCompressedSize = u32(view, local + 18), localUncompressedSize = u32(view, local + 22);
     const localNameLength = u16(view, local + 26), localExtraLength = u16(view, local + 28);
     if (localFlags !== flags || localMethod !== method || localNameLength !== nameLength) fail("local and central entry headers disagree");
+    const hasDataDescriptor = Boolean(flags & 0x0008);
+    if (hasDataDescriptor) {
+      if (![0,expectedCrc].includes(localCrc) || ![0,compressedSize].includes(localCompressedSize) ||
+          ![0,uncompressedSize].includes(localUncompressedSize)) fail("local data-descriptor placeholders disagree");
+    } else if (localCrc !== expectedCrc || localCompressedSize !== compressedSize || localUncompressedSize !== uncompressedSize) {
+      fail("local and central entry sizes disagree");
+    }
     const localNameStart = local + 30, dataStart = localNameStart + localNameLength + localExtraLength;
-    if (dataStart + compressedSize > centralOffset) fail("entry data overlaps the central directory");
-    localRanges.push([local, dataStart + compressedSize]);
+    const dataEnd = dataStart + compressedSize;
+    if (dataEnd > centralOffset) fail("entry data overlaps the central directory");
+    let localEnd = dataEnd;
+    if (hasDataDescriptor) {
+      const descriptorMatches = start => start + 12 <= centralOffset &&
+        u32(view,start) === expectedCrc && u32(view,start+4) === compressedSize && u32(view,start+8) === uncompressedSize;
+      let descriptorStart = dataEnd;
+      if (dataEnd + 4 <= centralOffset && u32(view,dataEnd) === 0x08074b50 && descriptorMatches(dataEnd+4)) {
+        descriptorStart = dataEnd + 4;
+      } else if (!descriptorMatches(dataEnd)) {
+        fail("data descriptor is missing or inconsistent");
+      }
+      localEnd = descriptorStart + 12;
+    }
+    localRanges.push([local, localEnd]);
     let localName;
     try { localName = decoder.decode(bytes.subarray(localNameStart, localNameStart + localNameLength)); }
     catch { fail("local entry name is invalid"); }
