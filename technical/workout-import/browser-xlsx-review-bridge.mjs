@@ -35,6 +35,7 @@ function cellKind(cell) {
 }
 
 function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,options={}){
+  if(sheet.rows.some(row=>row.hidden))return {disposition:"HOLD",reason:"hidden source rows require an explicit include or exclude decision",rows:[],authority:"none"};
   const columns=[...mapped.keys()].sort((a,b)=>a-b);
   const exerciseColumns=columns.filter(column=>mapped.get(column)==="exercise");
   const blocks=exerciseColumns.map(exerciseColumn=>({exerciseColumn,columns:[]}));
