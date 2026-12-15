@@ -48,7 +48,7 @@ export function assembleDocxReviewDraft(normalized,options={}) {
   if(!keys.includes("exercise")&&!keys.includes("dayType"))return hold("DOCX tables have no exercise or explicit day-type column");
   const csv=[keys.map(label).map(csvCell).join(",")];
   for(const row of sourceRows)csv.push(keys.map(key=>csvCell(row.fields[key]??"")).join(","));
-  const parsed=previewImport(csv.join("\n"),{mode:"prescription"});
+  const parsed=previewImport(csv.join("\n"),{mode:"prescription",defaultSessionLabel:options.defaultSessionLabel});
   if(parsed.disposition!=="REVIEW_REQUIRED"||parsed.issues.length)return hold("shared parser held one or more DOCX rows");
   for(const [i,record] of parsed.records.entries()) {
    const sourceRow=sourceRows[i];
