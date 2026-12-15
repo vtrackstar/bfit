@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 const unique=(source,anchor,replacement)=>{assert.equal(source.split(anchor).length,2,"Unexpected shell seam: "+anchor);return source.replace(anchor,()=>replacement);};
 export function athleteFirstShell(source){
  const routes='const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];';
+ const deployedDefaultRoute='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===location.hash)||"Home"):(location.hash==="#learn"?"Learn":"Today");';
+ if(source.includes("Your training starts here")&&source.includes("admitFreshFixture"))return unique(source,deployedDefaultRoute,deployedDefaultRoute.replace('||"Home"','||"Today"'));
  // Preserve all original routes and old hashes. Only the primary navigation changes.
  let s=unique(source,routes,routes);
  // A guest app should open on the actionable daily overview, not require a welcome-screen tap.
@@ -74,6 +76,7 @@ export const athleteShellCSS=`
 // Refine only the actual dashboard presentation. The same original alert,
 // route, refresh and preferences handlers are called in the same render.
 export function athleteFirstDashboard(source){
+ if(source.includes('athlete-dashboard-tools'))return source;
  const refresh='if(tab==="Today"||tab==="Progress")button(host,"Refresh saved training",()=>controls.refresh());';
  let out=unique(source,refresh,'if(tab==="Progress")button(host,"Refresh saved training",()=>controls.refresh());');
  const manage='  manage(host,data,controls);return;';
@@ -82,6 +85,7 @@ export function athleteFirstDashboard(source){
  return out;
 }
 export function athleteFirstIndex(source){
+ if(source.includes('data-athlete-primary'))return source;
  const old='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
  const next='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
  let s=unique(source,old,next);
@@ -95,6 +99,7 @@ export function athleteFirstIndex(source){
  // Shared native runner styles, scoped to active existing controller states.
  // Do not hide native instructions, statuses, safety or fields.
  export function athleteFirstNativeCSS(source){
+  if(source.includes('.bfit-app-session-panel[data-bfit-active-view]{padding:12px'))return source;
   assert(source.includes(".bfit-app-session-panel[data-bfit-active-view]"));
   assert(source.includes("[data-bfit-set-navigation]"));
   return source+`
@@ -119,6 +124,7 @@ export function athleteFirstIndex(source){
  // Exact native exercise-card presentation change. Existing card nodes,
  // input events, dose, guards, set validation and finish stay authoritative.
  export function athleteFirstNativeRunner(source){
+  if(source.includes("lowerActions.className='bfit-focused-actions athlete-current-actions'"))return source;
   let s=unique(source,"let cards=readCards(),scope=identity(),active=false,index=0,setIndex=0;","let cards=readCards(),scope=identity(),active=false,index=0,setIndex=0;");
   const head=" const clear=()=>{for(const n of [...cards,...overviewNodes])n.classList.remove(marked);for(const card of cards)";
   s=unique(s,head,` const lowerActions=elem(host.parentElement,'div','');lowerActions.className='bfit-focused-actions athlete-current-actions';lowerActions.hidden=true;host.after(lowerActions);
@@ -229,6 +235,7 @@ export const athleteNativeOtherCSS=`
 `;
 
 export function athleteFirstCleanGuestAuthority(source){
+ if(source.includes('const PUBLIC_WRITE_ADMITTED=true;')&&source.includes('kind:"fresh-local"'))return source;
  let s=source;
  const exact=(a,b)=>{assert.equal(s.split(a).length,2,"Authority seam changed: "+a.slice(0,70));s=s.replace(a,b);};
  exact('const DB="bfit-local-public-authority-v1",STORE="authority",KEY="snapshot";','const DB="bfit-guest-records-v1",STORE="authority",KEY="snapshot";');
@@ -302,6 +309,7 @@ export function athleteFirstCleanGuestAuthority(source){
 // Keep the nutrition mutation's admitted reference IDs aligned with the exact
 // catalog displayed by the food search. Never substitute sample IDs for USDA rows.
 export function athleteFirstNutritionRefs(source){
+ if(source.includes('foodRefs:referenceFoods?referenceFoods.map'))return source;
  const old='foodRefs:["sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))';
  const next='foodRefs:referenceFoods?referenceFoods.map(({id,version})=>({id,version})):[]';
  return unique(source,old,next);
