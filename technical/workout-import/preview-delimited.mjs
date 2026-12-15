@@ -1,7 +1,7 @@
 // Shared BFit workout-import preview core. Read-only: no persistence, credentials, or production authority.
 // Run: node technical/coach-mode-research/import-preview.mjs
 function previewImport(input, options={}) {
-  const mode=options.mode??"combined", delimiter=options.delimiter??",";
+  const mode=options.mode??"prescription", delimiter=options.delimiter??",";
   if(!["prescription","history","combined"].includes(mode)||![",","\t"].includes(delimiter))throw Error("unsupported mode or delimiter");
   if(typeof input!=="string"||input.length>500000)throw Error("input size/type limit");
   if(input.charCodeAt(0)===0xfeff)input=input.slice(1);
@@ -21,7 +21,7 @@ function previewImport(input, options={}) {
   if(quoted)throw Error("unterminated quoted field");
   if(row.length||cell.length||started||closed)line();
   if(!table.length)throw Error("missing header");
-  const aliases={id:"id","row id":"id","source id":"id",date:"date",day:"day",week:"week",phase:"phase",session:"session",exercise:"exercise",activity:"exercise",protocol:"protocol",surface:"surface",equipment:"equipment",sets:"sets",reps:"reps",distance:"distance", "distance unit":"distanceUnit",rest:"rest","rest unit":"restUnit","hold":"hold","hold unit":"holdUnit",effort:"effort","effort unit":"effortUnit","target":"target","target unit":"targetUnit","actual":"actual","actual unit":"actualUnit",metric:"metric",status:"status",notes:"notes"};
+  const aliases={id:"id","row id":"id","source id":"id",date:"date",day:"day",week:"week",phase:"phase",session:"session",exercise:"exercise",activity:"exercise",protocol:"protocol",surface:"surface",equipment:"equipment",sets:"sets",reps:"reps",distance:"distance", "distance unit":"distanceUnit",load:"load",weight:"load","load unit":"loadUnit","weight unit":"loadUnit","load basis":"loadBasis","weight basis":"loadBasis",rest:"rest","rest unit":"restUnit","hold":"hold","hold unit":"holdUnit",effort:"effort","effort unit":"effortUnit","target":"target","target unit":"targetUnit","actual":"actual","actual unit":"actualUnit",metric:"metric",status:"status",notes:"notes"};
   const head=table[0].map(h=>h.trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," "));
   const mapped=head.map(h=>Object.hasOwn(aliases,h)?aliases[h]:null);
   if(!mapped.includes("exercise"))throw Error("exercise header required in this prototype");
@@ -48,7 +48,8 @@ function previewImport(input, options={}) {
     if(v.date&&!dateOK(v.date))check("date","INVALID_OR_AMBIGUOUS_DATE");
     if(!v.date&&!v.day)check("day","MISSING_DAY_OR_DATE");
     if(v.id){if(seen.has(v.id))check("id","DUPLICATE_SOURCE_ID");seen.add(v.id);}
-    else check("id","STABLE_SOURCE_ID_REQUIRED_FOR_MIGRATION");
+    // Missing source IDs are normal for personal spreadsheets. The native save adapter
+    // allocates BFit IDs only after explicit review; sourceRow remains the provenance locator.
     const target=quantity("target","targetUnit"),actual=quantity("actual","actualUnit");
     const dimensions={time:["s","sec","min","h"],distance:["m","km","yd","ft","in","mi","cm","mm"],load:["kg","lb"],reps:["reps","count"],count:["reps","count"],effort:["%","rpe"],rpe:["rpe"],speed:[]};
     const metricKey=v.metric?.toLowerCase();
@@ -66,13 +67,14 @@ function previewImport(input, options={}) {
     if((mode==="history"||mode==="combined")&&actual&&!v.date)check("date","ACTUAL_DATE_REQUIRED");
     if(mode==="prescription"&&(actual||status))check("actual","HISTORY_OUTSIDE_SELECTED_MODE");
     if(mode==="history"&&(!actual&&!status))check("actual","NO_EXPLICIT_HISTORY");
-    const prescription={sets:num("sets",true),reps:num("reps",true),distance:quantity("distance","distanceUnit"),rest:quantity("rest","restUnit"),hold:quantity("hold","holdUnit"),effort:quantity("effort","effortUnit"),target,protocol:v.protocol??null,surface:v.surface??null,equipment:v.equipment??null,notes:v.notes??null};
-    for(const [name,allowed] of [["distance",dimensions.distance],["rest",dimensions.time],["hold",dimensions.time],["effort",dimensions.effort]]){
+    const prescription={sets:num("sets",true),reps:num("reps",true),load:quantity("load","loadUnit"),loadBasis:v.loadBasis??null,distance:quantity("distance","distanceUnit"),rest:quantity("rest","restUnit"),hold:quantity("hold","holdUnit"),effort:quantity("effort","effortUnit"),target,protocol:v.protocol??null,surface:v.surface??null,equipment:v.equipment??null,notes:v.notes??null};
+    for(const [name,allowed] of [["distance",dimensions.distance],["load",dimensions.load],["rest",dimensions.time],["hold",dimensions.time],["effort",dimensions.effort]]){
       const q=prescription[name];if(q&&!allowed.includes(q.unit))check(name,"FIELD_UNIT_MISMATCH");
       if(q&&q.value===0&&(name==="distance"||name==="hold"))check(name,"ZERO_PRESCRIPTION_REQUIRES_REVIEW");
     }
     if(prescription.effort&&((prescription.effort.unit==="%"&&prescription.effort.value>100)||(prescription.effort.unit==="rpe"&&prescription.effort.value>10)))check("effort","EFFORT_OUT_OF_RANGE");
     for(const k of ["sets","reps"])if(prescription[k]===0)check(k,"ZERO_PRESCRIPTION_REQUIRES_REVIEW");
+    if(prescription.load&&prescription.load.value!==null&&!prescription.loadBasis)check("loadBasis","LOAD_BASIS_REQUIRES_REVIEW");
     if(metricKey==="time"&&actual?.value===0)check("actual","ZERO_TIME_REQUIRES_REVIEW");
     records.push({sourceRow:n,sourceId:v.id??null,source,phase:v.phase??null,week:v.week??null,day:v.day??null,date:v.date??null,session:v.session??null,exercise:v.exercise??null,metric:v.metric??null,prescription:mode==="history"?null:prescription,observation:mode==="prescription"?null:((actual||status)?{actual,status,provenance:"imported-unverified"}:null)});
   }
@@ -84,7 +86,7 @@ function runTests(previewImport){
   const tests=[];const test=(name,f)=>{try{if(!f())throw Error("assertion");tests.push({name,pass:true});}catch(e){tests.push({name,pass:false,error:String(e)});}};
   const h="id,date,session,exercise,metric,target,target unit,actual,actual unit,status,notes";
   const sample=h+'\na,2026-12-01,A,30m sled sprint,time,4.5,s,4.7,s,partial,"hill, light sled"\nb,2026-12-01,B,jump,distance,3,m,0,m,completed,';
-  const p=(s,o)=>previewImport(s,o);const codes=r=>r.issues.map(i=>i.code);
+  const p=(s,o={})=>previewImport(s,{mode:"combined",...o});const codes=r=>r.issues.map(i=>i.code);
   test("combined multi-session and notes",()=>{const r=p(sample);return r.records.length===2&&r.records[0].session==="A"&&r.records[1].session==="B"&&r.records[0].prescription.notes==="hill, light sled"&&r.disposition==="REVIEW_REQUIRED";});
   test("zero vs blank",()=>{const r=p(sample);return r.records[1].observation.actual.value===0&&r.records[1].prescription.notes===null;});
   test("prescription never infers completion",()=>{const r=p("id,day,exercise,sets,reps\na,Monday,squat,3,5",{mode:"prescription"});return r.records[0].observation===null&&r.records[0].prescription.reps===5;});
@@ -92,7 +94,7 @@ function runTests(previewImport){
   test("blank status not inferred",()=>p(h+"\na,2026-12-01,A,sprint,time,4,s,4.2,s,,").records[0].observation.status===null);
   test("unknown column preserved and held",()=>{const r=p("id,day,exercise,custom\na,Mon,sprint,x");return codes(r).includes("UNMAPPED_VALUE")&&r.records[0].source[3].raw==="x";});
   test("duplicate ids held",()=>codes(p(sample+"\na,2026-12-01,A,sprint,time,4,s,4,s,completed,")).includes("DUPLICATE_SOURCE_ID"));
-  test("missing id held",()=>codes(p("day,exercise\nMon,squat")).includes("STABLE_SOURCE_ID_REQUIRED_FOR_MIGRATION"));
+  test("missing source ID remains reviewable with row provenance",()=>{const r=p("day,exercise\nMon,squat");return !codes(r).includes("STABLE_SOURCE_ID_REQUIRED_FOR_MIGRATION")&&r.records[0].sourceId===null&&r.records[0].sourceRow===2;});
   test("ambiguous date held",()=>codes(p(h+"\na,12/1/26,A,sprint,time,4,s,4,s,completed,")).includes("INVALID_OR_AMBIGUOUS_DATE"));
   test("invalid calendar date held",()=>codes(p(h+"\na,2026-02-30,A,sprint,time,4,s,4,s,completed,")).includes("INVALID_OR_AMBIGUOUS_DATE"));
   test("unit mismatch held",()=>codes(p(h+"\na,2026-12-01,A,sprint,time,4,s,4,min,partial,")).includes("TARGET_ACTUAL_UNIT_DIFFER"));
@@ -108,6 +110,10 @@ function runTests(previewImport){
   test("no authority even when no issues",()=>p(sample).authority==="none");
   test("input unchanged and deterministic",()=>JSON.stringify(p(sample))===JSON.stringify(p(sample)));
   test("effort, hold, rest, terrain, equipment",()=>{const r=p("id,day,exercise,protocol,surface,equipment,hold,hold unit,effort,effort unit,rest,rest unit\na,Mon,isometric,overcoming,flat,bar,6,s,95,%,3,min");return r.records[0].prescription.effort.value===95&&r.records[0].prescription.hold.unit==="s"&&r.records[0].prescription.rest.value===3;});
+  test("typed load, unit and basis preserved",()=>{const r=p("day,session,exercise,sets,reps,load,load unit,load basis\nMonday,AM,squat,3,5,100,lb,total");const q=r.records[0].prescription;return q.load.value===100&&q.load.unit==="lb"&&q.loadBasis==="total";});
+  test("load without unit held",()=>codes(p("day,session,exercise,load\nMonday,AM,squat,100")).includes("VALUE_OR_UNIT_UNRESOLVED"));
+  test("load without basis held for review",()=>{const r=p("day,session,exercise,load,load unit\nMonday,AM,squat,100,lb");return r.records[0].prescription.load.value===100&&r.issues.some(x=>x.code==="LOAD_BASIS_REQUIRES_REVIEW");});
+  test("prescription is the safe default and does not import actuals",()=>{const r=previewImport(h+"\na,2026-12-01,A,sprint,time,4,s,4.2,s,completed,");return r.mode==="prescription"&&r.disposition==="HOLD"&&r.records[0].observation===null;});
   test("rest weight unit rejected",()=>codes(p("id,day,exercise,rest,rest unit\na,Mon,sprint,3,kg")).includes("FIELD_UNIT_MISMATCH"));
   test("metric dimension mismatch held",()=>codes(p(h+"\na,2026-12-01,A,sprint,time,4,kg,4,kg,partial,")).includes("METRIC_UNIT_MISMATCH"));
   test("unknown metrics not guessed",()=>codes(p(h+"\na,2026-12-01,A,sprint,custom,4,s,4,s,partial,")).includes("METRIC_REQUIRES_REVIEW"));
