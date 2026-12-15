@@ -29,7 +29,7 @@ const program=candidate.status==="REVIEW_REQUIRED"?createPersonalProgramRecord(c
 async function main(){
  const results=[
   check("DOCX table becomes the shared BFit session draft",()=>draftResult.status==="REVIEW_REQUIRED"&&draftResult.draft.sourceKind==="docx"&&draftResult.draft.sessions[0].movements[0].exercise==="Back squat"),
-  check("table boundaries require explicit session labels when no session column exists",()=>assembleDocxReviewDraft({...normalized,blocks:[normalized.blocks[1]]}).status==="HOLD"),
+  check("table boundaries require explicit session labels when no session column exists",()=>{const table=JSON.parse(JSON.stringify(normalized.blocks[1]));for(const row of table.rows){delete row.fields.session;row.sourceCells=row.sourceCells.filter(cell=>cell.header!=="session");}return assembleDocxReviewDraft({...normalized,blocks:[table]}).status==="HOLD";}),
   check("original DOCX table and cell coordinates survive",()=>program?.sessions[0].sourceRows[0].cells.some(c=>c.sourceBlock===1&&c.sourceTableRow===1&&c.column===3&&c.raw==="Back squat")),
   check("paragraph instructions are preserved as source notes",()=>program?.source.notes.length===1&&program.source.notes[0].text==="Complete the warm-up before lifting."),
   check("blank DOCX table rows remain in source provenance",()=>program?.source.blankRows.length===1&&program.source.blankRows[0].sourceRow===3),
