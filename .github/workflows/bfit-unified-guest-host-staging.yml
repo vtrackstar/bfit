@@ -1,4 +1,4 @@
-name: BFit unified guest host staging (no deployment)
+name: BFit unified guest host staging (no deployment) # corrected four-tab layout checks
 on:
   push:
     branches: [main]
