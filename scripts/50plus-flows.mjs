@@ -40,7 +40,8 @@ try{
  for(const width of [320,390,768,1280]){
   await check('Workout-first 50+ entry and current safety route at '+width+'px',async p=>{
    await p.setViewportSize({width,height:width===320?700:width===390?844:900});
-   const routes=[['','Choose my activities'],['activities/','Choose my starting point'],['plan/','Open first strength session'],['progress/','Open my weekly check-in']];
+   // Every public step must expose one clear, above-the-fold primary action at every viewport.
+  const routes=[['','Choose my activities'],['activities/','Choose my starting point'],['plan/','Open first strength session'],['progress/','Open my weekly check-in']];
    for(const [slug,label] of routes){
     await open(p,slug);
     const primary=p.locator('header .bfit-journey-primary');assert.equal(await primary.count(),1);
