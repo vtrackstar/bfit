@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import * as m from "./athlete-first-shell-candidate.mjs";
-for (const k of ["athleteFirstShell","athleteFirstIndex","athleteFirstDashboard","athleteFirstNativeCSS","athleteFirstNativeRunner"]) assert.equal(typeof m[k],"function","Missing transform: "+k);
+for (const k of ["athleteFirstShell","athleteFirstIndex","athleteFirstDashboard","athleteFirstNativeCSS","athleteFirstNativeRunner","athleteFirstCleanGuestAuthority","athleteFirstNutritionRefs"]) assert.equal(typeof m[k],"function","Missing transform: "+k);
 assert.equal(typeof m.athleteNativeDetailCSS,"string");
 const original='<html><head></head><body><nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav></body></html>';
 const result=m.athleteFirstIndex(original);
@@ -11,4 +11,10 @@ assert.ok(nav,"Primary navigation missing");
 assert.equal((nav.match(/data-tab=/g)||[]).length,4,"Expected four primary tabs");
 for(const tab of ["Today","Train","Progress","More"])assert.ok(nav.includes('data-tab="'+tab+'"'),"Missing tab "+tab);
 for(const tab of ["Home","Personal","Learn"])assert.ok(!nav.includes('data-tab="'+tab+'"'),"Secondary route leaked into primary navigation: "+tab);
+assert.equal(typeof m.athleteFirstCleanGuestAuthority,"function","Missing clean guest authority transform");
+assert.equal(typeof m.athleteFirstNutritionRefs,"function","Missing Nutrition reference integrity transform");
+const nutritionSource='const apply=(expected,revision,command,context)=>session.apply(expected,revision,command,{today:date(),catalog:context?.catalog,foodRefs:["sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))});';
+const nutritionTransformed=m.athleteFirstNutritionRefs(nutritionSource);
+assert(nutritionTransformed.includes("foodRefs:referenceFoods?referenceFoods.map"),"Nutrition must bind writes to the displayed reference catalog");
+assert(!nutritionTransformed.includes('foodRefs:["sample-rice","sample-chicken","sample-drink","sample-beans"]'),"sample food IDs cannot replace real reference IDs");
 console.log("PASS unified guest transform exports and four-tab navigation");
