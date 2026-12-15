@@ -33,6 +33,12 @@ try{
   const snap=async name=>{await p.waitForFunction(()=>!document.querySelector("#screen").hasAttribute("aria-busy"));await p.screenshot({path:out+"/"+width+"-"+name+".png"});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"overflow "+name);row.checks.push(name);};
   const read=()=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return await m.inspectFixture(indexedDB);});
   try{
+   // The canonical app entry should land on the actionable daily overview,
+   // not an extra welcome page that requires a second tap.
+   await p.goto(base+"app/index.html");await p.waitForFunction(()=>!document.querySelector("#screen").hasAttribute("aria-busy")&&document.querySelector("#screen h1")?.textContent==="Today");
+   assert.equal(new URL(p.url()).hash,"","Fresh app entry should not require a navigation hash");
+   assert.equal(await nav.locator("[aria-current=page]").textContent(),"Today");
+   row.checks.push("default-today-entry");
    await p.goto(base+"app/index.html#today");await checkTabs();await nav.getByText("Progress",{exact:true}).click();await screen.getByText("Your progress starts with your first saved workout",{exact:true}).waitFor();assert.equal((await read()).status,"missing");await nav.getByText("Today",{exact:true}).click();assert.equal((await read()).status,"missing");await snap("fresh");
    // Existing explicit admission flow only; never bypass the record guard.
    await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();await checkTabs();await snap("today-empty");
