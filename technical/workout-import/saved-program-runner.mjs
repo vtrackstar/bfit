@@ -120,7 +120,7 @@ function tests() {
     const csv = [
       "day,session,exercise,sets,reps,load,load unit,load basis,side basis,group,role,kind",
       "Monday,AM,Squat,2,5,100,lb,combined,total,A1,main,strength",
-      "Monday,AM,Push-up,2,8,,,,,A1,accessory,strength"
+      "Monday,AM,Push-up,2,8,,,,,A1,supplemental,strength"
     ].join("\n");
     const assembled = assembleReviewDraft(previewImport(csv));
     const candidate = createProgramContractCandidate(assembled.draft, { name: "Runner test" });
