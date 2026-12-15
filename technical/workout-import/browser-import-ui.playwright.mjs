@@ -248,7 +248,7 @@ try{
  await sixth.locator("#review-panel").waitFor({state:"visible"});
  assert.match(await sixth.locator("#review-content").textContent(),/56-day master schedule/);
  assert.match(await sixth.locator("#review-content").textContent(),/592 daily detail rows/);
- assert.equal(await sixth.locator("#review-content article.movement").count(),592);
+ assert.equal(await sixth.locator("#review-content section.panel").filter({hasText:"Daily detail source rows"}).locator("article.movement").count(),592);
  await sixth.locator("button").filter({hasText:"Approve source row for preservation"}).first().click();
  await sixth.locator("button").filter({hasText:"Approve all eligible source rows for preservation"}).click();
  await sixth.locator('[data-training-plan-review-select="7"]').check();
