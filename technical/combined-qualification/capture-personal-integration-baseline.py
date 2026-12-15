@@ -123,6 +123,16 @@ def run():
             subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-native-review.mjs"))], check=True)
             subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-private-offline.mjs"))], check=True)
             subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-shell.mjs")), str(root)], check=True)
+        elif sys.argv[1:] == ["--athlete-first-package-build-only"]:
+            # Cloudflare's build container has no sudo/apt. Full browser and offline
+            # qualification already ran in GitHub Actions against the pinned seal.
+            # Rebuild deterministically here and verify the package's source contracts.
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("build-athlete-first-private-package.mjs")), str(root)], check=True)
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-unified-guest-source.mjs"))], check=True)
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-release-boundary.mjs"))], check=True)
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-progress-model.mjs"))], check=True)
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-routine-review.mjs"))], check=True)
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-native-review.mjs"))], check=True)
         elif len(sys.argv)==5 and sys.argv[1]=="--protected-visual-source-parity":
             subprocess.run([sys.executable,str(pathlib.Path(__file__).with_name("check-protected-visual-source-parity.py")),sys.argv[2],str(root),sys.argv[3],sys.argv[4]],check=True)
         else:
