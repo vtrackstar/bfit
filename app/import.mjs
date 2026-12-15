@@ -5,6 +5,7 @@ import { readBrowserDocxFile } from "../shared/workout-import/browser-docx-reade
 import { assembleBrowserDocxReviewDraft } from "../shared/workout-import/browser-docx-review-bridge.mjs";
 import { prepareBrowserPersonalImport, savePreparedBrowserPersonalImport } from "../shared/workout-import/browser-personal-import.mjs";
 import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
+import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReviewItems, rejectReviewItem, rejectSelectedReviewItems, confirmApprovedReviewSelection } from "../shared/workout-import/review-approval.mjs";
 
 const byId = id => document.getElementById(id);
 const fileInput=byId("workout-file"), programName=byId("program-name");
@@ -14,7 +15,7 @@ const reviewButton=byId("review-file"), prepareButton=byId("prepare-program"), s
 const reviewPanel=byId("review-panel"), savePanel=byId("save-panel");
 const reviewContent=byId("review-content"), statusNode=byId("status"), preparedSummary=byId("prepared-summary");
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
-let sessionInputs=new Map(), metricInputs=new Map();
+let sessionInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
 
 function status(message){statusNode.textContent=String(message??"");}
 function element(tag,text,className){
@@ -29,7 +30,7 @@ function optionsFor(file){
   return ext===".csv"||ext===".tsv"?500_000:2_000_000;
 }
 function clearReview(){
-  currentDraft=null;currentPrepared=null;metricInputs=new Map();
+  currentDraft=null;currentPrepared=null;metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];
   reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");
   reviewContent.replaceChildren();
 }
@@ -116,20 +117,38 @@ function movementCanUse(movement){
   if(!supported||!hasReps)return [];
   return [hasLoad?"loaded-repetitions":"repetitions"];
 }
+function syncReviewItems(){
+  reviewItems=reviewItems.map(item=>{
+    const select=metricInputs.get(String(item.sourceRow));
+    const hasMapping=!!select?.value;
+    return {...item,blockers:hasMapping?[]:["Choose a supported BFit tracking method"]};
+  });
+}
 function renderDraft(draft){
-  reviewContent.replaceChildren();metricInputs=new Map();
+  reviewContent.replaceChildren();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();
   if(draft.sourceNotes?.length){
     const notes=element("div");notes.append(element("strong","Document notes"));
     for(const note of draft.sourceNotes)notes.append(element("p",note.text,"source"));
     reviewContent.append(notes);
   }
   for(const [sessionIndex,session] of draft.sessions.entries()){
-    const section=element("section","", "panel");
-    section.append(element("h3",session.sourceSessionLabel??("Session "+(sessionIndex+1))));
+    const section=element("section","","panel");
+    const heading=element("h3",session.sourceSessionLabel??("Session "+(sessionIndex+1)));
+    section.append(heading);
+    const sessionActions=element("div","","actions");
+    const approveSession=element("button","Approve eligible movements in this session");approveSession.type="button";
+    approveSession.addEventListener("click",()=>{
+      syncReviewItems();
+      const ids=reviewItems.filter(x=>session.movements.some(m=>m.sourceRow===x.sourceRow)&&!x.blockers.length).map(x=>x.id);
+      if(ids.length)reviewItems=approveSelectedReviewItems(reviewItems,ids);
+      renderDraft(currentDraft);
+    });
+    sessionActions.append(approveSession);section.append(sessionActions);
     const movementRows=new Set(session.movements.map(m=>m.sourceRow));
     for(const movement of session.movements){
       const item=element("div","","movement");
-      item.append(element("strong",movement.exercise??movement.name??"Unnamed movement"));
+      const title=element("strong",movement.exercise??movement.name??"Unnamed movement");
+      item.append(title);
       item.append(element("div","Source row "+movement.sourceRow+" · "+(movement.metric??"metric not specified"),"source"));
       item.append(element("div",JSON.stringify(movement.prescription??{}),"source"));
       const select=element("select");select.required=true;select.dataset.sourceRow=String(movement.sourceRow);
@@ -141,8 +160,22 @@ function renderDraft(draft){
         const option=element("option","Unsupported metric: held for later");option.value="";option.disabled=true;select.append(option);
       }
       metricInputs.set(String(movement.sourceRow),select);
-      item.append(element("label","BFIT tracking method"));item.append(select);
+      const mappingLabel=element("label","BFIT tracking method");mappingLabel.append(select);item.append(mappingLabel);
+      const rowActions=element("div","","actions");
+      const approve=element("button","Approve this movement");approve.type="button";
+      approve.addEventListener("click",()=>{
+        syncReviewItems();reviewItems=approveReviewItem(reviewItems,"row-"+movement.sourceRow);renderDraft(currentDraft);
+      });
+      const reject=element("button","Reject this movement");reject.type="button";reject.className="secondary";
+      reject.addEventListener("click",()=>{
+        syncReviewItems();reviewItems=rejectReviewItem(reviewItems,"row-"+movement.sourceRow);renderDraft(currentDraft);
+      });
+      rowActions.append(approve,reject);item.append(rowActions);
+      const selection=element("label","Select for bulk action");const check=element("input");check.type="checkbox";check.dataset.reviewSelect=String(movement.sourceRow);
+      check.addEventListener("change",()=>{if(check.checked)selectedReviewRows.add(movement.sourceRow);else selectedReviewRows.delete(movement.sourceRow);});
+      selection.append(check);item.append(selection);
       section.append(item);
+      reviewItems.push({id:"row-"+movement.sourceRow,sourceRow:movement.sourceRow,blockers:["Choose a supported BFit tracking method"]});
     }
     for(const row of session.sourceRows??[]){
       if(movementRows.has(row.sourceRow))continue;
@@ -154,9 +187,36 @@ function renderDraft(draft){
     }
     reviewContent.append(section);
   }
+  const bulk=element("section","","panel");
+  const approveSelected=element("button","Approve selected eligible movements");approveSelected.type="button";
+  approveSelected.addEventListener("click",()=>{
+    syncReviewItems();const ids=reviewItems.filter(x=>selectedReviewRows.has(x.sourceRow)).map(x=>x.id);
+    if(ids.length)reviewItems=approveSelectedReviewItems(reviewItems,ids);
+    renderDraft(currentDraft);
+  });
+  const rejectSelected=element("button","Reject selected movements");rejectSelected.type="button";rejectSelected.className="secondary";
+  rejectSelected.addEventListener("click",()=>{
+    syncReviewItems();const ids=reviewItems.filter(x=>selectedReviewRows.has(x.sourceRow)).map(x=>x.id);
+    if(ids.length)reviewItems=rejectSelectedReviewItems(reviewItems,ids);
+    renderDraft(currentDraft);
+  });
+  const approveAll=element("button","Approve all eligible movements");approveAll.type="button";
+  approveAll.addEventListener("click",()=>{syncReviewItems();reviewItems=approveAllEligibleReviewItems(reviewItems);renderDraft(currentDraft);});
+  bulk.append(approveSelected,rejectSelected,approveAll);reviewContent.append(bulk);
   if(draft.blankRows?.length)reviewContent.append(element("p",draft.blankRows.length+" blank source row(s) retained in provenance.","muted"));
   if(draft.unassignedRows?.length)reviewContent.append(element("p",draft.unassignedRows.length+" row(s) still need a session boundary.","muted"));
-  prepareButton.disabled=false;
+  confirmButton=element("button","Confirm reviewed selection");confirmButton.type="button";confirmButton.disabled=true;
+  confirmButton.addEventListener("click",()=>{
+    syncReviewItems();const result=confirmApprovedReviewSelection(reviewItems);
+    if(result.status!=="CONFIRMED_FOR_SAVE"){status("Resolve every movement by approving or rejecting it. Items with unsupported or unmapped tracking remain blocked.");return;}
+    currentApprovedRows=result.approvedIds.map(id=>Number(id.slice(4)));
+    status("Review selection confirmed. Approved movements: "+currentApprovedRows.length+". Rejected: "+result.rejectedIds.length+". Prepare the selected movements when ready.");
+    prepareButton.disabled=false;
+  });
+  reviewContent.append(confirmButton);
+  const approveState=element("p","Approve individually, by session, selected movements, or all eligible movements. Reject anything you do not want included. Then confirm the selection.","muted");
+  reviewContent.prepend(approveState);
+  prepareButton.disabled=true;
 }
 async function prepareProgram(){
   if(!selectedFile||!currentDraft){status("Review a file before preparing it.");return;}
@@ -168,6 +228,7 @@ async function prepareProgram(){
     sheetName:ext===".xlsx"?sheetSelect.value:undefined,
     sessionLabelByBlock:ext===".docx"?Object.fromEntries([...sessionInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])):undefined,
     executionMetricBySourceRow,
+    approvedSourceRows:currentApprovedRows,
     idFactory:()=> "bfit_import_"+crypto.randomUUID()
   };
   try{
