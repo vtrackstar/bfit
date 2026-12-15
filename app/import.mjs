@@ -146,7 +146,7 @@ function renderDraft(draft){
     }
     for(const row of session.sourceRows??[]){
       if(movementRows.has(row.sourceRow))continue;
-      const raw=(row.cells??[]).map(cell=>(cell.header??("Column "+cell.column))+": "+String(cell.raw??"")).join(" · ");
+      const raw=(row.cells??row.source??[]).map(cell=>(cell.header??("Column "+cell.column))+": "+String(cell.raw??"")).join(" · ");
       const held=element("div","","movement");
       held.append(element("strong","Held source row "+row.sourceRow+" · "+row.dayType));
       held.append(element("div",raw||"Source row retained; no executable movement was created.","source"));
