@@ -18,7 +18,7 @@ const LABELS = {
  targetUnit:"target unit",actualUnit:"actual unit"
 };
 const csvCell=value=>{const s=String(value??"");return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
-const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
+const hold=(reason,details=[])=>({status:"HOLD",reason,details,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
 const validPage=p=>p&&Number.isSafeInteger(p.page)&&p.page>0&&typeof p.text==="string"&&Array.isArray(p.lines);
 
 export function assemblePdfReviewDraft(extracted, mappings, options={}) {
@@ -57,7 +57,7 @@ export function assemblePdfReviewDraft(extracted, mappings, options={}) {
   const csv=[keys.map(k=>LABELS[k]??k.replace(/[A-Z]/g,c=>" "+c.toLowerCase())).map(csvCell).join(",")];
   for(const row of rows)csv.push(keys.map(k=>csvCell(row.fields[k]??"")).join(","));
   const parsed=previewImport(csv.join("\n"),{mode:"prescription"});
-  if(parsed.disposition!=="REVIEW_REQUIRED"||parsed.issues.length)return hold("shared parser held one or more explicitly mapped PDF lines");
+  if(parsed.disposition!=="REVIEW_REQUIRED"||parsed.issues.length)return hold("shared parser held one or more explicitly mapped PDF lines",parsed.issues);
   const sourceByRow=new Map(rows.map((row,index)=>[index+2,row]));
   for(const record of parsed.records) {
    const source=sourceByRow.get(record.sourceRow);
