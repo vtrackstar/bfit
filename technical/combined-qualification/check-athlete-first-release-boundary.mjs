@@ -17,6 +17,7 @@ assert.match(authority,/releaseAdmission:false/,"fixture must never grant releas
 const shell=read("app/shell.mjs");
 assert.match(shell,/common-transaction\.fixture\.mjs/,"shell must disclose its fixture dependency");
 assert.match(shell,/admitFreshFixture/,"fresh initialization must remain explicit and fixture-gated");
+assert.match(shell,/existingRecordsDeclaration:"no-known-previous-bfit-training"/,"fresh initialization must require an explicit no-prior-record declaration");
 const dashboard=read("app/training-dashboard.mjs");
 assert.match(dashboard,/common-transaction\.fixture\.mjs/,"dashboard must disclose fixture reads");
 const routines=read("runtime/routine-transaction-runtime.mjs");
