@@ -13,6 +13,7 @@ export async function prepareBrowserPersonalImport(file, {
   sheetName,
   sessionLabelByBlock,
   sessionBySourceRow,
+  exerciseBySourceRow,
   executionMetricBySourceRow,
   approvedSourceRows,
   now = new Date().toISOString(),
@@ -21,13 +22,13 @@ export async function prepareBrowserPersonalImport(file, {
   const extension = typeof file?.name === "string" ? file.name.toLowerCase().match(/(\.[a-z0-9]+)$/)?.[1] : "";
   let intake, reviewDraft;
   if (extension === ".csv" || extension === ".tsv") {
-    intake = await readDelimitedWorkoutFile(file, { defaultSessionLabel, sessionBySourceRow });
+    intake = await readDelimitedWorkoutFile(file, { defaultSessionLabel, sessionBySourceRow, exerciseBySourceRow });
     reviewDraft = intake.draft?.draft ?? null;
   } else if (extension === ".xlsx") {
-    intake = await assembleBrowserXlsxReviewDraft(file, { sheetName, defaultSessionLabel, sessionBySourceRow });
+    intake = await assembleBrowserXlsxReviewDraft(file, { sheetName, defaultSessionLabel, sessionBySourceRow, exerciseBySourceRow });
     reviewDraft = intake.draft ?? null;
   } else if (extension === ".docx") {
-    intake = await assembleBrowserDocxReviewDraft(file, { sessionLabelByBlock, defaultSessionLabel, sessionBySourceRow });
+    intake = await assembleBrowserDocxReviewDraft(file, { sessionLabelByBlock, defaultSessionLabel, sessionBySourceRow, exerciseBySourceRow });
     reviewDraft = intake.draft ?? null;
   } else {
     return {
