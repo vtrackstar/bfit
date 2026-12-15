@@ -72,7 +72,7 @@ async function inspectSelectedFile(){
       documentInventory=await readBrowserDocxFile(selectedFile);
       if(documentInventory.status!=="REVIEW_REQUIRED"){status(documentInventory.reason??"Document could not be reviewed.");return;}
       showSessionInputs(documentInventory.blocks);
-      status("Word document loaded. Add session labels to tables that do not already contain one, then press Review file.");
+      status("Word document loaded. You can label whole tables now or assign ungrouped rows individually during review.");
     }else if(ext===".csv"||ext===".tsv"){
       status("File loaded. Press Review file to inspect its rows.");
     }else{
