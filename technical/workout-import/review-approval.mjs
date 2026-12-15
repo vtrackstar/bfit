@@ -61,7 +61,7 @@ export function rejectSelectedReviewItems(items, ids) {
 
 // Final review confirmation freezes only the approved subset. The caller must still
 // perform the separate explicit Save action through the existing Personal local store.
-export function confirmApprovedReviewSelection(items) {
+export function confirmApprovedReviewSelection(items, { purpose = "save" } = {}) {\n  if (!["save", "source"].includes(purpose)) throw new Error("invalid confirmation purpose");
   const normalized = normalize(items);
   const unresolved = normalized.filter(x => x.status === "pending");
   const approved = normalized.filter(x => x.status === "approved");
