@@ -27,7 +27,7 @@ export default {
     } catch {
       return unavailable();
     }
-    decodedPath = decodedPath.replace(/\\\\/g, "/");
+    decodedPath = decodedPath.replace(/\\/g, "/");
     const isApi = /^\/bfit\/api(?:\/|$)/i.test(decodedPath);
     if (isApi) return unavailable();
 
