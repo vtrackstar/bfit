@@ -15,13 +15,19 @@ function unavailable() {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    let decodedPath;
+    let decodedPath = url.pathname;
     try {
-      decodedPath = decodeURIComponent(url.pathname);
+      // Normalize a bounded number of encoding layers before routing. A malformed
+      // or repeatedly encoded path must never fall through to the static asset path.
+      for (let i = 0; i < 4; i += 1) {
+        const nextPath = decodeURIComponent(decodedPath);
+        if (nextPath === decodedPath) break;
+        decodedPath = nextPath;
+      }
     } catch {
-      // A malformed encoded path must not be allowed to fall through to assets.
       return unavailable();
     }
+    decodedPath = decodedPath.replace(/\\\\/g, "/");
     const isApi = /^\/bfit\/api(?:\/|$)/i.test(decodedPath);
     if (isApi) return unavailable();
 
