@@ -1,6 +1,19 @@
 # BFit unified guest app data boundaries and production-authority handoff
 
-**Status:** source inventory and release-direction checkpoint, December 15, 2026. This is not production approval or a claim that the redesigned app is live.
+**Status:** historical pre-deployment analysis, superseded by the operational addendum below. The connected-service release remains gated.
+
+## Operational addendum — December 15, 2026
+
+The unified guest app is now deployed to the production Worker at [https://bfit-app.trainwithbfit.workers.dev/bfit/app/](https://bfit-app.trainwithbfit.workers.dev/bfit/app/), version `e332d613-0f39-4277-9417-c56dd062e40a`, 100% traffic. The exact deployed candidate seal is `ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42`; readback matched all 176 assets. The offline cohort is `ac4daf2fc2ff70ed8d0462bd5b4e6ff026167cd1aea3a97bb4bd8b2a6bba5614` (121 assets). Account/API routes remain closed (503) and unknown routes return 404.
+
+The package inventory explicitly distinguishes `localBetaAdmission:true` from `releaseAdmission:false`. Local training and Nutrition writes are enabled on this device after explicit guest setup. Cloud sync, accounts, restore, Coach/Team and paid entitlements remain disabled. The historical module name `common-transaction.fixture.mjs` and some diagnostic wording are cleanup debt; they do not mean the deployed local guest beta is a read-only mock. Do not describe it as a cloud-backed service.
+
+Previous GitHub Pages-origin records were QA/test data and were intentionally not migrated. No legacy import is required for this initial beta. The canonical app origin remains the Worker origin; the GitHub Pages site remains a separate source/guide origin.
+
+Nutrition is a working local diary/habit tracker, but its 125 USDA-ID reference candidates remain marked diagnostic and are not a complete, independently qualified nutrient database. Keep claims modest.
+
+The immediate next steps are the Personal first-use/navigation audit and owner physical-iPhone acceptance, followed by source-pin reconciliation, authority naming cleanup, Nutrition reference qualification and then the spreadsheet-first Coach/Team foundation in the same app. See [PR #168](https://github.com/vtrackstar/bfit/pull/168) for the active Phase 2 entry/usability work. The earlier sections below describe the pre-deployment assessment and should be read as historical where they conflict with this addendum.
+
 
 ## Product direction
 
