@@ -22,7 +22,7 @@ const gateway=createCoachTeamAccountGateway({
    workspace:request.workspace,occurrence:request.occurrence,
    subject:request.subject,action:request.action,mode:"team",
    serviceActive, membershipEpoch,subjectEpoch:request.subject===null?null:4,
-   serverScope:{groupOnly:true,athletes:["athlete-1"]}
+   serverScope:{groupOnly:true,athletes:["athlete-1"]},...authorityOverride
   }:null;
  },
  readCanonicalProjection:async(transaction,{scope})=>{
