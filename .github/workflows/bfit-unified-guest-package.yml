@@ -5,6 +5,7 @@ on:
     paths:
       - 'technical/combined-qualification/**'
       - 'technical/mobile-offline/build-mobile-cohort.mjs'
+      - '.github/qa-locks/app/**'
       - '.github/workflows/bfit-unified-guest-package.yml'
   pull_request:
     branches: [main]
