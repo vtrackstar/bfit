@@ -27,7 +27,7 @@ export function assembleReviewDraft(preview,options={}){
    const exerciseOverride=rawExerciseOverride===undefined||rawExerciseOverride===null?null:String(rawExerciseOverride).trim();
    const exercise=exerciseOverride??r.exercise??null;
    const sourceIssues=clone(r.issues??preview.issues.filter(issue=>issue.row===r.sourceRow));
-   const reviewIssues=exerciseOverride?sourceIssues.filter(issue=>issue.code!=="MISSING_EXERCISE"):sourceIssues;
+   const reviewIssues=exerciseOverride?sourceIssues.filter(issue=>!["MISSING_EXERCISE","MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE"].includes(issue.code)):sourceIssues;
    const dayType=exerciseOverride&&r.dayType==="incomplete"?"training":r.dayType??(!exercise&&reviewIssues.length?"incomplete":"training");
    if(!["training","rest","blank","incomplete"].includes(dayType))return hold("invalid day type");
    if(dayType==="training"&&(!validLabel(exercise)||exercise.length>120))return hold("invalid movement label");
