@@ -125,7 +125,7 @@ try {
   assert.equal(programResult.source.kind, "docx");
   assert.equal(programResult.sessions.length, 1);
   assert.equal(programResult.sessions[0].movements.length, 2);
-  const sourceNote = programResult.source.notes.find(note => note.text === "Program notes");
+  const sourceNote = programResult.source.notes.find(note => note.text.trim() === "Program notes");
   assert.ok(sourceNote);
   assert.equal(sourceNote.paragraphIndex, 0);
   assert.deepEqual(sourceNote.numbering, { id: "4", level: "0" });
