@@ -72,6 +72,10 @@ The legacy account-sync route and provider function are not part of this release
 
 A green synthetic account or Coach/Team contract is not a guest-release requirement. Conversely, passing the guest-only gates does not approve accounts, cloud sync, connected roles or production writes.
 
+## Prepared guest-only Worker candidate
+
+A new, non-deployed candidate is stored at `technical/guest-only-worker/worker.mjs`. It serves only the existing static asset binding, returns a private no-store 503 for every `/bfit/api` path (including the legacy account-sync path), and preserves the reviewed nutrition-document CSP exception only when the expected policy is present. Its focused qualification is `technical/guest-only-worker/qualification.mjs`; the Coach/Team workflow now invokes it and watches both files. This is a source candidate and mocked contract only; it has not been uploaded to Cloudflare or tested against the live Worker.
+
 ## Cloudflare guest-only rollback reference
 
 Read-only inspection of the live Worker version history confirms the release boundary:
