@@ -61,18 +61,17 @@ async function inspectSelectedFile(){
       workbook=await readBrowserXlsxFile(selectedFile,{inventoryOnly:true});
       if(workbook.status!=="REVIEW_REQUIRED"){status(workbook.reason??"Workbook could not be reviewed.");return;}
       sheetControls.classList.remove("hidden");
-      if(workbook.sheets.length>1){
-        const placeholder=element("option","Choose a worksheet");placeholder.value="";sheetSelect.append(placeholder);
-      }
+      const visibleSheets=workbook.sheets.filter(sheet=>!sheet.hidden);
+      if(visibleSheets.length>1){const placeholder=element("option","Choose a worksheet");placeholder.value="";sheetSelect.append(placeholder);}
       for(const sheet of workbook.sheets){
         const option=element("option",sheet.name);option.value=sheet.name;
-        if(sheet.hidden)option.textContent += " (hidden)";
+        if(sheet.hidden){option.textContent += " (hidden)";option.disabled=true;}
         sheetSelect.append(option);
       }
       const safetyNotes=workbook.warnings?.join(" ")??"";
-      if(workbook.sheets.length>1){sheetSelect.value="";status("Choose the worksheet you want to review. No sheet is selected automatically. "+safetyNotes);}
-      else {sheetSelect.value=workbook.sheets[0]?.name??"";status("Workbook loaded. Press Review file to inspect its contents. "+safetyNotes);}
-      reviewButton.disabled=false;
+      if(visibleSheets.length>1){sheetSelect.value="";status("Choose the worksheet you want to review. Hidden worksheets are not selected automatically. "+safetyNotes);reviewButton.disabled=false;}
+      else if(visibleSheets.length===1){sheetSelect.value=visibleSheets[0].name;status("Workbook loaded. Press Review file to inspect its contents. "+safetyNotes);reviewButton.disabled=false;}
+      else{status("This workbook has no visible worksheets. Hidden worksheets are not imported automatically. "+safetyNotes);reviewButton.disabled=true;}
     }else if(ext===".docx"){
       documentInventory=await readBrowserDocxFile(selectedFile);
       if(documentInventory.status!=="REVIEW_REQUIRED"){status(documentInventory.reason??"Document could not be reviewed.");return;}
@@ -188,7 +187,7 @@ async function reviewSelectedFile(){
     let result;
     if(ext===".csv"||ext===".tsv")result=await readDelimitedWorkoutFile(selectedFile,opts);
     else if(ext===".xlsx"||ext===".xlsm"){
-      if(workbook?.sheets?.length>1&&!sheetSelect.value){status("Choose a worksheet before continuing.");return;}
+      if(workbook?.sheets?.filter(sheet=>!sheet.hidden).length>1&&!sheetSelect.value){status("Choose a worksheet before continuing.");return;}
       result=await assembleBrowserXlsxReviewDraft(selectedFile,{...opts,sheetName:sheetSelect.value||undefined});
     }
     else if(ext===".docx"){
