@@ -72,6 +72,10 @@ export const validate=(cfg,fingerprint)=>{
  if(rel.accessMode!==undefined&&rel.accessMode!==null&&!["browser-only","browser-offline-beta","install-verified"].includes(rel.accessMode))fail("Unknown access mode");
  if(rel.accessMode==="browser-only"&&(rel.installVerification!==null||rel.installScreenshots.length||cfg.features.some(f=>f.id==="offline"&&f.status==="available")))fail("Browser-only release cannot advertise installation or offline training");
  if(rel.accessMode==="browser-offline-beta"&&(rel.installVerification!==null||rel.installScreenshots.length||!cfg.features.some(f=>f.id==="offline"&&f.status==="available"&&f.evidence?.trim())))fail("Offline browser beta requires observed download evidence, not physical install claims");
+ if(rel.accessMode==="browser-offline-beta"){
+  const guestOnlyFeatureId=/(account|sign[-_]?in|sync|restore|client|athlete|coach|team|personalized)/i;
+  if(cfg.features.some(f=>f.status==="available"&&(f.access!=="free"||guestOnlyFeatureId.test(f.id))))fail("Guest-only beta cannot expose account, connected-role, restore or personalized features");
+ }
  const url=new URL(rel.url);if(url.protocol!=="https:"||url.username||url.password||url.search||url.hash||/rehearsal|diagnostic|preview|localhost/i.test(url.href)||url.href==="https://vtrackstar.github.io/bfit/app-guide/")fail("Use actual approved HTTPS app entry, not a diagnostic or guide");
  if(!["train","progress","learn","records"].every(id=>cfg.features.some(f=>f.id===id&&f.status==="available"&&f.access==="free")))fail("Train, Track, Learn and local record guidance must be approved before activating the existing Hub card; change the card’s promise explicitly for a narrower launch.");
  if(rel.sourceFingerprint!==fingerprint)fail("App source changed; review feature availability, installation and saving instructions, and refresh evidence before publishing.");
@@ -106,6 +110,14 @@ if(process.argv.includes('--check')){
  for(const change of [{evidence:null},{access:'personalized'},{status:'hidden'}])assert.throws(()=>validate({...future,features:future.features.map(f=>f.id==='train'?{...f,...change}:f)},'b'.repeat(64)));
  assert.throws(()=>validate({...sample,features:future.features},null));
  const args=['assets/bfit-design.css','assets/bfit-interaction.css','assets/bfit-visual-navigation.css'].map(read);
+ const offlineGuest={...future,release:{...future.release,accessMode:"browser-offline-beta",browserVerification:"synthetic offline guest test",installVerification:null},features:future.features.map(f=>f.id==="offline"?{...f,status:"available",access:"free",evidence:"synthetic offline evidence"}:f)};
+ validate(offlineGuest,"b".repeat(64));
+ const offlineGuestPage=render(offlineGuest,...args);
+ assert.match(offlineGuestPage,/No account needed\. Accounts and cloud sync are not available yet\./);
+ assert.match(offlineGuestPage,/Download workouts and selected guides/);
+ assert.doesNotMatch(offlineGuestPage,/Create an account|Sign in to BFit|Enable account sync/i);
+ assert.throws(()=>validate({...offlineGuest,features:[...offlineGuest.features,{...offlineGuest.features[0],id:"coach",status:"available",access:"free"}]},"b".repeat(64)));
+ assert.throws(()=>validate({...offlineGuest,features:offlineGuest.features.map(f=>f.id==="train"?{...f,access:"personalized"}:f)},"b".repeat(64)));
  const browser={...future,release:{...future.release,accessMode:"browser-only",browserVerification:"synthetic browser-only test",installVerification:null}};
  validate(browser,'b'.repeat(64));const browserPage=render(browser,...args);
  assert.match(browserPage,/browser-first public beta/);assert.match(browserPage,/Home-screen setup has not been verified on physical devices/);assert.match(browserPage,/no known previous BFit training records/);assert.doesNotMatch(browserPage,/Choose Add to Home Screen|data-feature="offline"/);

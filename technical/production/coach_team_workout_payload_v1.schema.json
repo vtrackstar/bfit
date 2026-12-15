@@ -1,0 +1,558 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trainwithbfit.com/schemas/coach-team-workout-payload-v1.schema.json",
+  "title": "BFit Coach/Team Workout Payload v1",
+  "description": "Versioned, non-medical canonical workout record payload. Tenant, actor, athlete, occurrence, and permission scope are resolved outside this payload by the trusted server.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "macrocycle",
+    "microcycle",
+    "phase",
+    "practice",
+    "athleteId",
+    "entries"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "macrocycle": {
+      "$ref": "#/$defs/phaseRef"
+    },
+    "microcycle": {
+      "$ref": "#/$defs/phaseRef"
+    },
+    "phase": {
+      "$ref": "#/$defs/phaseRef"
+    },
+    "practice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "occurrenceId",
+        "sessionNumber",
+        "sequenceNumber",
+        "occurredAt"
+      ],
+      "properties": {
+        "occurrenceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sessionNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "sequenceNumber": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "athleteId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "coachNote": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "phaseRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entryId",
+        "exerciseId",
+        "category",
+        "completion",
+        "prescription"
+      ],
+      "properties": {
+        "entryId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "exerciseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "enum": [
+            "sprint",
+            "isometric",
+            "running",
+            "resistance",
+            "plyometric",
+            "skill",
+            "other"
+          ]
+        },
+        "completion": {
+          "enum": [
+            "planned",
+            "completed",
+            "modified",
+            "skipped"
+          ]
+        },
+        "effortRpe": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 10
+        },
+        "prescription": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/sprint"
+            },
+            {
+              "$ref": "#/$defs/isometric"
+            },
+            {
+              "$ref": "#/$defs/running"
+            },
+            {
+              "$ref": "#/$defs/resistance"
+            },
+            {
+              "$ref": "#/$defs/general"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "category": {
+                "const": "sprint"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          },
+          "then": {
+            "properties": {
+              "prescription": {
+                "$ref": "#/$defs/sprint"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "category": {
+                "const": "isometric"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          },
+          "then": {
+            "properties": {
+              "prescription": {
+                "$ref": "#/$defs/isometric"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "category": {
+                "const": "running"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          },
+          "then": {
+            "properties": {
+              "prescription": {
+                "$ref": "#/$defs/running"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "category": {
+                "const": "resistance"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          },
+          "then": {
+            "properties": {
+              "prescription": {
+                "$ref": "#/$defs/resistance"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "distanceMeters",
+        "resistanceMode",
+        "surface",
+        "repetitions"
+      ],
+      "properties": {
+        "distanceMeters": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "resistanceMode": {
+          "enum": [
+            "flat",
+            "hill",
+            "sled"
+          ]
+        },
+        "surface": {
+          "enum": [
+            "track",
+            "grass",
+            "turf",
+            "road",
+            "court",
+            "indoor",
+            "other"
+          ]
+        },
+        "sledLoadKg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "repetitions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "restSeconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 7200
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "resistanceMode": {
+                "const": "sled"
+              }
+            },
+            "required": [
+              "resistanceMode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "sledLoadKg": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "sledLoadKg"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "resistanceMode": {
+                "enum": [
+                  "flat",
+                  "hill"
+                ]
+              }
+            },
+            "required": [
+              "resistanceMode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "sledLoadKg": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "isometric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targetIntensityPercent",
+        "holdSeconds",
+        "sets",
+        "implement"
+      ],
+      "properties": {
+        "targetIntensityPercent": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "holdSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 600
+        },
+        "sets": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "implement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "externalLoadKg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000
+        }
+      }
+    },
+    "running": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workoutType",
+        "terrain",
+        "distanceMeters",
+        "repetitions",
+        "restSeconds"
+      ],
+      "properties": {
+        "workoutType": {
+          "enum": [
+            "continuous",
+            "tempo",
+            "interval",
+            "repetition",
+            "fartlek",
+            "hill",
+            "recovery",
+            "other"
+          ]
+        },
+        "terrain": {
+          "enum": [
+            "track",
+            "grass",
+            "turf",
+            "road",
+            "trail",
+            "treadmill",
+            "indoor",
+            "mixed",
+            "other"
+          ]
+        },
+        "distanceMeters": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "repetitions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "workSeconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 7200
+        },
+        "restSeconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 7200
+        },
+        "restMode": {
+          "enum": [
+            "standing",
+            "walking",
+            "jogging",
+            "passive",
+            "other"
+          ]
+        }
+      }
+    },
+    "resistance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sets",
+        "repetitions",
+        "loadKg",
+        "restSeconds"
+      ],
+      "properties": {
+        "sets": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "repetitions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "loadKg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 2000
+        },
+        "restSeconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 7200
+        },
+        "tempo": {
+          "type": "string",
+          "maxLength": 20
+        }
+      }
+    },
+    "general": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sets",
+        "repetitions"
+      ],
+      "properties": {
+        "sets": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "repetitions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "durationSeconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 86400
+        },
+        "distanceMeters": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "loadKg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 2000
+        },
+        "restSeconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 7200
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    }
+  }
+}

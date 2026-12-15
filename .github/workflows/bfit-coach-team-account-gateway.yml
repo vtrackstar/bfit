@@ -1,0 +1,67 @@
+name: Coach/Team gateway, canonical workout payload, and dormant account transport qualification
+on:
+  push:
+    branches: [integration/bfit-connected-account-coach-team-seams-2026-12-14]
+    paths:
+      - technical/coach-mode-research/coach-team-account-gateway.mjs
+      - technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
+      - technical/coach-mode-research/coach-team-canonical-mapper.mjs
+      - technical/coach-mode-research/coach-team-canonical-mapper-qualification.mjs
+      - docs/COACH-TEAM-LOCAL-CANONICAL-MAPPING.md
+      - technical/coach-mode-research/live-practice-store.mjs
+      - technical/production/coach_team_workout_payload_v1.schema.json
+      - technical/guest-only-worker/worker.mjs
+      - technical/guest-only-worker/qualification.mjs
+      - technical/provider-sandbox/account-sync-client.mjs
+      - technical/provider-sandbox/account-sync-client-qualification.mjs
+      - technical/provider-sandbox/local-authority-account-bridge.mjs
+      - technical/provider-sandbox/local-authority-account-bridge-qualification.mjs
+      - technical/provider-sandbox/mixed-initial-link-server-review.mjs
+      - technical/provider-sandbox/mixed-initial-link-server-review-qualification.mjs
+      - .github/workflows/bfit-coach-team-account-gateway.yml
+  pull_request:
+    paths:
+      - technical/coach-mode-research/coach-team-account-gateway.mjs
+      - technical/coach-mode-research/coach-team-canonical-mapper.mjs
+      - technical/coach-mode-research/coach-team-canonical-mapper-qualification.mjs
+      - technical/coach-mode-research/live-practice-store.mjs
+      - technical/production/coach_team_workout_payload_v1.schema.json
+      - technical/guest-only-worker/worker.mjs
+      - technical/guest-only-worker/qualification.mjs
+      - technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
+      - technical/provider-sandbox/account-sync-client.mjs
+      - technical/provider-sandbox/account-sync-client-qualification.mjs
+      - .github/workflows/bfit-coach-team-account-gateway.yml
+permissions:
+  contents: read
+concurrency:
+  group: coach-team-account-gateway-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  gateway-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.16.0'
+          package-manager-cache: false
+      - name: Qualify fail-closed Coach/Team gateway and v1 workout proposal contract; bearer snapshot transport remains dormant
+        run: |
+          node technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
+          node technical/coach-mode-research/coach-team-canonical-mapper-qualification.mjs
+          node technical/guest-only-worker/qualification.mjs
+          node technical/provider-sandbox/account-sync-client-qualification.mjs
+          node technical/provider-sandbox/local-authority-account-bridge-qualification.mjs
+          node technical/provider-sandbox/mixed-initial-link-server-review-qualification.mjs
+
+# Qualification remains branch-only; no host route or production admission is enabled.
+
+# Rerun on the corrected epoch assertion.
+
+# Re-run after fail-closed dependency assertion correction.
+
+# Requalify after bounded streaming request parsing update.

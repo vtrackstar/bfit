@@ -1,0 +1,54 @@
+/* Isolated athlete qualification layout. Color and typography come from assets/bfit-design.css. */
+:root{font:16px/1.5 var(--bfit-font);color-scheme:light}
+:root[data-bfit-surface="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-width:0;color:var(--bfit-text);background:var(--bfit-bg)}
+body{padding:clamp(12px,4vw,24px);overflow-wrap:anywhere}
+main{max-width:600px;margin:auto;display:grid;gap:12px;min-width:0}
+header,h1,h2,h3,p{margin:0}
+h1{font-size:1.5rem;line-height:1.2;color:var(--bfit-heading)}
+h2{font-size:1.15rem;color:var(--bfit-heading)}
+h3{font-size:1rem}
+.eyebrow,#prescribed-target,#timer-target,#timer-note,#pending,#switch-note{color:var(--bfit-muted)}
+.eyebrow{font-size:.85rem;font-weight:650;margin-bottom:4px}
+#active-info{font-size:1.15rem;font-weight:700}
+#measurement-fields,#day-nav,#conflict-panel{background:var(--bfit-card);border:1px solid var(--bfit-line);border-radius:var(--bfit-radius);padding:14px;display:grid;gap:12px;min-width:0}
+#load-fields,#sprint-fields,#fly-fields,#timer-panel,#day-list,#day-list section{display:grid;gap:8px;min-width:0}
+#timer-panel{padding:10px 0;border-bottom:1px solid var(--bfit-line)}
+#timer-display{font-size:2.2rem;font-weight:700;font-variant-numeric:tabular-nums;text-align:center}
+#day-list section{padding:10px 0;border-top:1px solid var(--bfit-line)}
+button,input,summary{font:inherit;min-height:48px;max-width:100%;color:var(--bfit-text);border:1px solid var(--bfit-line);border-radius:var(--bfit-control-radius)}
+button,input{width:100%;padding:10px;background:var(--bfit-card)}
+button{font-weight:650;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+button:disabled{cursor:default;color:var(--bfit-muted);border-style:dashed}
+button[aria-current="true"]{border-width:2px}
+summary{display:list-item;padding:10px;cursor:pointer;font-weight:650;color:var(--bfit-heading)}
+input{font-variant-numeric:tabular-nums}
+label{font-weight:600}
+:focus-visible,input:focus{outline:3px solid var(--bfit-focus);outline-offset:2px}
+#status{font-weight:600}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Athlete-first task lane: same canonical colors and actual form, no role or writer changes. */
+main{gap:10px}
+header{padding:4px 0}
+#status{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+#active-info{font-size:16px;line-height:1.35}
+#day-nav{padding:12px;gap:8px}
+#session-title{font-size:clamp(22px,6vw,28px);line-height:1.2}
+#day-nav details{border-top:1px solid var(--bfit-line);padding-top:4px}
+#day-nav details summary{border:0;padding:8px 0}
+#measurement-fields{gap:10px}
+#prescribed-target{font-weight:700;font-size:17px;line-height:1.3;color:var(--bfit-heading)}
+#measurement-fields input{font-size:18px}
+#timer-display{font-size:clamp(42px,12vw,60px);line-height:1.2}
+#timer-panel{gap:8px}
+#save:not(:disabled),#start-step:not(:disabled),#next-exercise:not(:disabled){background:var(--bfit-action);color:var(--bfit-action-ink);border-color:var(--bfit-action)}
+#retry:not(:disabled),#review-conflict:not(:disabled){border-width:2px}
+#pending{font-size:14px;color:var(--bfit-muted)}
+#timer-note,#switch-note{font-size:14px;line-height:1.4}
+@media(min-width:360px){
+ #timer-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #timer-panel :is(p,#timer-display){grid-column:1/-1}
+}

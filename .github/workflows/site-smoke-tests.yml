@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: "22"
           package-manager-cache: false
+      - name: Report exact guest beta source fingerprint
+        run: node scripts/sync-bfit-app-guide.mjs --fingerprint
       - name: Check pages, inline scripts, JSON and internal links
         run: |
           node scripts/audit-site.mjs
