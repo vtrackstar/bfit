@@ -180,8 +180,6 @@ def extract_xlsx(source):
                     "type": cell_type,
                     "value": raw,
                     "formula": formula,
-                    "row": row_num,
-                    "column": col_num,
                 })
             merges_node = root.find("m:mergeCells", NS)
             merges = [] if merges_node is None else [x.get("ref") for x in merges_node.findall("m:mergeCell", NS)]
