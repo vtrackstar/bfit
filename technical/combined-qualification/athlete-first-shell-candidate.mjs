@@ -358,3 +358,14 @@ export function athleteFirstPersonalAuthority(source) {
   exact(shellKeys, 'const shellKeys=new Set(["bfit-personal-programs-v1","bfit-personal-session-history-v1","bfit-first-pushup-v1"');
   return next;
 }
+
+// Private Personal-first navigation seam for the reviewable file-import page.
+export function athleteFirstPersonalImportCard(source) {
+ if(source.includes('homeCard("Import a workout"'))return source;
+ const old=`const paid=homeCard("Personalized training · Coming to the app","The free training guides and interactive routines are available now. I\'m working on bringing purchased programs and individual coaching into the app.",true);
+paid.append(el("p","For now, explore programs and coaching options on the BFit services site. Purchases and delivery are separate from this app."));
+external(paid,"Explore personalized training","https://bfittraining.tiiny.site/");`;
+ const next=`const importCard=homeCard("Import a workout","Upload a CSV, TSV, Excel or Word workout file, review its contents, and save it to this device.",true);
+external(importCard,"Import a workout","./import.html");`;
+ return unique(source,old,next);
+}
