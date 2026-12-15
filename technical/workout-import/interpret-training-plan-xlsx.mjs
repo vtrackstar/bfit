@@ -190,7 +190,7 @@ export function trainingPlanInterpreterTests() {
   };
   const makeExtendedSheet = () => {
     const rows = [];
-    const put = (row, column, value, formula = null) => {
+    const put = (row, column, value, formula = null, rawType = typeof value === "number" ? "n" : "inlineStr") => {
       let target = rows.find(item => item.row === row);
       if (!target) rows.push(target = { row, hidden: false, cells: [] });
       let letters = "", n = column;
