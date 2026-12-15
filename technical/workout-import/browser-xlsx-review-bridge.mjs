@@ -80,9 +80,9 @@ function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,opt
       const fields={},rowIssues=[];
       for(const {column,field} of fieldColumns){
         const cell=cells.get(rowNumber+":"+column);
-        if(!cell)continue;
+        if(!cell){fields[field]="";continue;}
         if(cellKind(cell)!=="literal"){rowIssues.push({code:"FORMULA_OR_ERROR_REQUIRES_REVIEW",address:cell.address});continue;}
-        if(cell.value===null||cell.value==="")continue;
+        if(cell.value===null||cell.value===""){fields[field]="";continue;}
         fields[field]=String(cell.value).trim();
       }
       const pairingCell=pairingColumn?cells.get(rowNumber+":"+pairingColumn):null;
