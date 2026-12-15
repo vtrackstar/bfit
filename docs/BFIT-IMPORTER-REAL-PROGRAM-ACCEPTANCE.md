@@ -18,12 +18,16 @@ The original owner-provided coaching sources are acceptance benchmarks, not sour
 | Priority | Source | What it must prove |
 |---|---|---|
 | 1 | Ethan's Road to 50 Feet | Primary coach-authored athletic-program test: sessions, exercise order, sets/reps, event-specific work, progression and coaching notes remain intact. |
-| 2 | Washed to World Class | Advanced BFIT compatibility test: multi-session/day structure, exercise detail, 56-day schedule, client views, check-ins, optional nutrition and historical data are not confused with prescribed workouts. |
-| 3 | Sean's weekly workout | Shorter real-world document/layout test. |
-| 4 | MC and LP coaching documents | Word-document structure and imperfectly formatted content tests. |
-| 5 | MedStar Sports Performance | Multi-sheet workbook and varied athletic programming stress test. |
+| 2 | Fall 2012 workbook | Newer multi-sheet spreadsheet benchmark; test sheet triage, real prescribed-session extraction, phase/week/day order, and separation of reference/check-in/history content from workouts. |
+| 3 | FAU S&C Planner | Large, complex macro-enabled coaching workbook; prove safe static extraction and useful review without executing macros, external links, embedded code or other active content. |
+| 4 | Washed to World Class | Advanced BFIT compatibility test: multi-session/day structure, exercise detail, 56-day schedule, client views, check-ins, optional nutrition and historical data are not confused with prescribed workouts. |
+| 5 | Sean's weekly workout | Shorter real-world document/layout test. |
+| 6 | MC and LP coaching documents | Word-document structure and imperfectly formatted content tests. |
+| 7 | MedStar Sports Performance | Multi-sheet workbook and varied athletic programming stress test. |
 
-Earlier development records state that six real-world sources were opened and Ethan was selected as the primary benchmark, with Washed to World Class as the secondary advanced-programming benchmark. The original programs were not included in the earlier synthetic 78/78 qualification result. Their current raw-file availability and exact revisions must be verified before testing; do not substitute a summary, recreated workbook, or synthetic approximation and call it an original-program pass.
+Earlier development records state that six real-world sources were opened and Ethan was selected as the primary benchmark, with Washed to World Class as the secondary advanced-programming benchmark. FAU S&C Planner and Fall 2012 were subsequently identified as additional spreadsheet benchmarks. None of these original programs is included in the synthetic 78/78 qualification result. The current raw-file availability and exact revisions for Ethan, Fall 2012, FAU, and the other sources must be verified before testing; do not substitute a summary, recreated workbook, or synthetic approximation and call it an original-program pass.
+
+A current Library copy of `Washed_to_Worldclass_WARMUP_CONTACTS_UPDATED.xlsx` is available and has been inspected statically: 16 visible worksheets and 3,062 formula cells. This is a real workbook structure inspection, not yet an importer acceptance pass. Preserve this exact source revision and record its checksum when building the private fixture.
 
 Keep original client/athlete identifiers and sensitive records out of public Git history. Use private, access-controlled fixtures or sanitized copies with provenance. Preserve original files unchanged. Any normalization or mapping must be reviewable and reversible.
 
