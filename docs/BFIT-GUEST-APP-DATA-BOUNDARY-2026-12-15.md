@@ -1,77 +1,74 @@
-# BFit guest app data boundaries and first-release direction
+# BFit unified guest app data boundaries and production-authority handoff
 
-**Status:** source inventory and release-direction checkpoint, December 15, 2026. This is not a production approval or claim that the athlete-first shell is live.
+**Status:** source inventory and release-direction checkpoint, December 15, 2026. This is not production approval or a claim that the redesigned app is live.
 
-## Decision
+## Product direction
 
-Build the first unified guest shell as a **navigation and launch layer over the existing guide engines**. Do not make the shell a second workout writer, timer, progression engine, or cross-program database. Preserve each guide's native workout execution, local record semantics, safety behavior, and export. Progress should initially link to each guide's own history/check-in view rather than aggregate unlike records.
+Keep the unified athlete-first app architecture: Today, Train, Progress and More, Personal entry, Learn, offline utilities, nine training families and Nutrition. The candidate's typed progress read model is a good design: it shows per-family measures and deliberately does not sum unlike metrics. Coach/Team can become role-gated workspaces in this same app later.
 
-This direction best preserves the existing training value while delivering the intended Today / Train / Progress / More navigation. It avoids requiring a premature migration into one new local authority.
+The current private package is not deployable, however. Its shared IndexedDB writer and native adapters are diagnostic fixtures. The correct next step is to complete and qualify the production authority and safe legacy handoff, not to make the fixture look production-ready. A route-only shell over disconnected guides is a possible temporary fallback only if it is clearly identified as a reduced first stage; it is not the intended integrated product.
 
-## Evidence inspected
+## What the exact candidate contains
 
-Source baseline: `main` at `1b9413cb47eecbcf9b4856129d1dcc636413d25d`.
+Private candidate artifact: `16865269893`, candidate seal `17c2f00ee50fa0b8c692de0e6485f92e33d71df8769b2e2f8a7f7ae9bdc2f908`, parent seal `dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054`.
 
-| Guide | Browser key | Observed data semantics | What the shell may safely claim |
+- Four primary tabs: Today, Train, Progress and More.
+- Personal entry and a Learn destination.
+- Nine-family training registry: Push-Up, Pull-Up, Pistol Squat, 5K, Glutes, Mobility, Conditioning, Keep Moving 50+ and Weekend Warrior.
+- Native exercise pages wrapped by `runtime/routine-transaction-runtime.mjs` and the shared IndexedDB transaction candidate.
+- Read-only `app/training-read-model.mjs` with typed per-family progress. It distinguishes completed routine visits, shortened visits, saved check-ins, movement feedback, scheduled session entries, prior-reported entries and outside-activity entries. It intentionally returns `aggregate:null`; unlike measures are not added together.
+- Safety, recovery, record review and local export screens.
+- A Nutrition preview with local diary/habit interactions and a diagnostic reference-food catalog.
+
+This is an integrated functional candidate, not merely a screenshot or static shell. Its user-facing browser interactions are real, but the record authority and admission are diagnostic.
+
+## Why the candidate is not production-ready
+
+The candidate's `runtime/common-transaction.fixture.mjs` identifies itself as a diagnostic transaction boundary and sets `REHEARSAL=true`, `PUBLIC_WRITE_ADMITTED=false`; it returns `trainingAuthorized:false`. The source manifest says `fictional local-first candidate only` and `releaseAdmission:false`. The app shell, training dashboard, routine wrappers, milestone controllers and Nutrition preview still call fixture APIs.
+
+The app's fresh-start path requires an explicit declaration that the user has no earlier records before creating an empty authority. The More page states that restoring workouts from a file is not available in this beta. The package can review/export some evidence but does not establish complete migration of every prior guide store. Do not enable production writes or initialize an empty authority for someone whose earlier records still need preserving.
+
+The candidate source manifest is pinned to older main/paid/5K source commits (`d0f04ab0...`, `d7a55643...`, `04660120...`). Its sealed package/source-parity checks qualify that exact artifact; they do not prove it has been rebuilt from current main.
+
+## Original guide stores and semantics
+
+These are the original source-site stores, not interchangeable progress records:
+
+| Guide | Browser key | Saved data | Correct progress meaning |
 |---|---|---|---|
-| Build Your Glutes | `bfit-glutes-v1` | Eight-week A/B visits; exercise selections, sets/reps, notes, done/skipped/interrupted state, reviews; save detects changed stored bytes and applies its safety ledger | Native completed visits only; do not count interrupted/skipped visits as complete |
-| Build Your Mobility | `bfit-mobility-draft-v1` | Versioned plan/archive of movement selections, levels/history, settings and safety state; save detects conflicts | Saved routine and movement-practice history; not a generic completed-workout count |
-| Weekend Warrior | `bfit-weekend-warrior-v1` | Four-week session logs, notes, mode, done/interrupted state; save detects conflicts; own timer and manual safety | Native completed sessions only; do not count interrupted work as complete |
-| Keep Moving 50+ | `bfit-50plus-v1` | Starting preferences, goals/activities and weekly review/check-in selections; local save and backup/restore | Saved preferences and check-ins only; review session selections are not independently confirmed workout logs |
-| Build Your Conditioning | `bfit.conditioning.v1` | Versioned app state with validated profile, schedule, active session/timer, history logs, actual phases and revision-aware persistence | Only validated native log statuses; preserve full/shortened/skipped, warning and interruption distinctions |
+| Build Your Glutes | `bfit-glutes-v1` | Eight-week A/B visits, exercise sets/reps, notes, done/skipped/interrupted state and reviews | Completed visits, shortened visits and saved check-ins kept distinct |
+| Build Your Mobility | `bfit-mobility-draft-v1` | Routine plan/archive, movement levels/history, setup settings and safety state | Movement-feedback entries, not completed workouts |
+| Weekend Warrior | `bfit-weekend-warrior-v1` | Four-week session logs, notes, mode, done/interrupted state | Completed routine visits only |
+| Keep Moving 50+ | `bfit-50plus-v1` | Preferences, activities/goals and weekly review/check-in selections | Weekly reviews, not independently confirmed workout logs |
+| Build Your Conditioning | `bfit.conditioning.v1` | Versioned profile, schedule, active timer and validated history logs | Scheduled session entries, prior-reported entries and outside-activity entries |
 
-These are five separate contracts, not five interchangeable workout writers. This inventory does not establish that all other programs or milestone guides use the same keys or semantics. Each remaining guide must be inventoried before a combined Progress view includes it.
+The candidate's read model correctly preserves these distinct units. Keep that typed per-family model and do not add an overall workout total unless a comparable measure is defined and validated.
 
-### Source anchors
+## Origin and existing-record boundary
 
-- `guides/build-your-glutes/index.html`: key `bfit-glutes-v1`; eight-week visit records; save and safety behavior.
-- `guides/build-your-mobility/index.html`: key `bfit-mobility-draft-v1`; version 2 plan/archive and movement history.
-- `guides/weekend-warrior/index.html`: key `bfit-weekend-warrior-v1`; four-week `logs` and explicit completion/interruption.
-- `guides/50-plus/keep-moving.js`: key `bfit-50plus-v1`; normalized preferences and `reviews` check-ins.
-- `guides/conditioning/app-state.mjs`: key `bfit.conditioning.v1`; strict state validation, `history.logs`, revision-aware `appPersist` and read-only `appLoad`.
+The public guide host `https://vtrackstar.github.io` and app Worker host `https://bfit-app.trainwithbfit.workers.dev` are different browser origins. LocalStorage and IndexedDB are origin-scoped. The Worker app cannot read GitHub Pages-origin records by querying its own storage. Copying a guide under the Worker origin creates a separate record space; it does not migrate the original record.
 
-## Origin boundary
+Preserve both origins and their existing records. A production handoff needs source-specific, explicit migration/export/import or a deliberately separate legacy route. Preserve source bytes, provenance, partial/interrupted work and safety events. Never clear, overwrite, or claim that history followed the user. The candidate's empty-only fresh-start confirmation is not a substitute for migration.
 
-The public guide host `https://vtrackstar.github.io` and app Worker host `https://bfit-app.trainwithbfit.workers.dev` are different browser origins. LocalStorage and IndexedDB are origin-scoped. A Worker-hosted shell cannot inspect the GitHub Pages origin's records by reading its own storage. Serving a copied guide under the Worker origin creates a separate record space; it does not move the user's existing GitHub Pages history.
+## Live Worker and Nutrition boundary
 
-Consequences:
-- Preserve both origins and their existing records.
-- Do not clear, overwrite, silently import, or claim history followed the user.
-- Keep direct links to the original guide when preserving original-origin history is the priority.
-- If the app later packages a guide under the Worker origin, clearly distinguish its new Worker-origin history from the older Pages-origin history.
-- Any export/import bridge needs explicit user action, schema-specific review, provenance, conflict handling, rollback, and separate tests.
+Read-only Cloudflare version inspection confirms the current 100%-traffic Worker deployment is version 13 (`8bb46069-22ff-412f-8078-14a4a5180dec`) under deployment `7a065c01-8fe9-4797-974e-2b1dbc1e323c`. Static assets are served directly, while `/bfit/api/*` and `/bfit/app/nutrition/*` are Worker-first routes. This metadata does not expose the Nutrition handler or prove its rendered data behavior.
 
-## Candidate shell finding
+The private candidate's Nutrition preview uses the diagnostic common authority. Its reference-food catalog is marked `diagnostic-reference-candidates` and `releaseAdmission:false`. Inspect the actual live Worker route/source before changing the existing public Nutrition availability claim or replacing the live route with the candidate preview.
 
-The private candidate artifact `16865269893` passed package, offline, responsive, source-parity and local Worker-runtime checks. Direct inspection nevertheless found `candidate/app/shell.mjs` and the training dashboard reading a fixture authority, while the source manifest calls the scope a fictional local-first candidate and keeps `releaseAdmission:false`. This evidence qualifies the package's presentation and integrity, not real workout persistence.
+## Implementation sequence
 
-The candidate Nutrition destination also needs reconciliation: its sample/fixture preview conflicts with the main app-guide manifest's claim that a local food diary is available. Do not remove an existing qualified production diary based on the candidate preview, and do not advertise sample data as customer food records. Verify the exact Worker route, source, store and current production readback before choosing whether Nutrition is included in the redesigned shell.
+1. Reconcile the exact candidate against current main, paid and 5K sources; refresh pins and protected-source hashes deliberately.
+2. Complete and review the production authority derived from the guarded writer candidate. Keep admission hard-disabled until transaction, legacy-event, quota, crash/restart, recovery and safety invariants pass.
+3. Define a real legacy handoff for each source store and origin. Preserve provenance, partial/interrupted work and safety events. Do not initialize an empty common authority when prior records need migration.
+4. Keep the candidate's read-only nine-family progress model and typed metrics; test each family's semantics and malformed/conflicting records. Never sum unlike metrics or award completion from a draft, interrupted session or check-in.
+5. Reconcile Nutrition's actual production Worker route with the candidate preview; qualify reference-food provenance, local persistence, deletion, export, privacy and offline behavior.
+6. Preserve the existing Worker origin/path and 121-file offline cohort; verify local records before/after update, disconnected workout completion, interrupted saves, reconnect, rollback and existing-profile behavior.
+7. Keep accounts/cloud sync, Coach/Team, paid entitlements, video review and coaching-service previews disabled for this guest release.
+8. Rebuild the exact candidate from current source, rerun native/safety/offline/browser/source-parity/local-Worker checks, inspect rendered screens, then complete owner physical-device acceptance and release admission.
 
-## First-release behavior
+## Qualification evidence and release boundary
 
-| Area | First-shell behavior |
-|---|---|
-| Today | Real guide launch/resume destinations only; no fabricated "today's plan" or synthetic completion |
-| Train | Link to actual available program and milestone entry points; retain each guide's native setup and safety gates |
-| Progress | Deep links to native history/check-in views; no cross-program total until each schema is reviewed |
-| More | Real learning, downloads, help and verified settings; remove fictional account, video review, coaching and paid entitlement previews |
-| Nutrition | Keep only the currently verified production diary; otherwise identify the preview as a demo and do not imply durable customer logging |
-| Offline | Preserve the verified original 121-file cohort and its current update rules; test actual destination routes and offline opens |
-| Accounts / Coach / Team | Disabled; later role-gated modes in the same app, each behind separate authority and permission gates |
+Fresh package qualification: [49515507939](https://github.com/vtrackstar/bfit/actions/runs/49515507939), private artifact `16865269893`. Host staging and local Worker runtime: [49515814204](https://github.com/vtrackstar/bfit/actions/runs/49515814204), private artifact `16865932402`. All 10 checks on final PR #157 head `248547fa16d9c1b33ee2fa3b2d5217cb03a583d6` passed, including full site smoke and purpose journeys [49516014411](https://github.com/vtrackstar/bfit/actions/runs/49516014411).
 
-## Acceptance work
-
-1. Reconcile the exact source manifest and actual Worker package to current main; list the routes that are truly served and the record store each route uses.
-2. Replace fixture-backed shell projections with native route links. The shell must not write records, award progress, or own a timer.
-3. Inventory all remaining program and milestone stores, safety ledgers, exports and offline behavior; classify saved state as setup, check-in, partial work, completed session, interruption or other evidence.
-4. Implement per-guide Progress links first. If a cross-guide summary is later justified, use a strictly read-only adapter with per-source validators, no writes, explicit same-origin limits and safe "needs review" states.
-5. Reconcile Nutrition's candidate preview against the production app-guide manifest and current Worker route.
-6. Add browser coverage for actual guide entry, workout save/reload, interruption/safety, stale/malformed records, original-origin vs Worker-origin separation, offline access, and unchanged existing records.
-7. Rebuild from current main, rerun exact package/offline/Worker qualification, inspect rendered screens, and complete owner physical-device acceptance before seeking release admission.
-
-## Release boundary
-
-No production deployment, account sync, cloud restore, Coach/Team activation, paid entitlement, customer record write or migration is authorized by this checkpoint. PR #157 is qualification tooling/documentation only; merging it does not publish the four-tab app.
-## Live Worker routing readback
-
-Read-only Cloudflare version inspection on December 15 confirmed the current 100%-traffic deployment is Worker version 13 (`8bb46069-22ff-412f-8078-14a4a5180dec`) under deployment `7a065c01-8fe9-4797-974e-2b1dbc1e323c`. The version metadata says static assets are served directly, while `/bfit/api/*` and `/bfit/app/nutrition/*` are routed through the Worker first. The existing assets binding and two Worker secret bindings remain configured. This does not reveal the Worker source or prove the nutrition route's actual rendered data behavior. Therefore, the candidate sample preview must not be used to declare the live Nutrition feature unavailable; inspect the actual current Worker route/source and its response before changing the public feature claim or replacing it.
+Those results establish package, responsive UI, offline-cohort, source-parity and local Worker asset integrity. They do not authorize the production writer or prove legacy migration. Production Worker remains on the existing guest-only deployment. No new deployment, customer write, account sync, cloud restore, Coach/Team activation or paid entitlement occurred. PR #157 is qualification tooling only; merging it does not publish the app.
