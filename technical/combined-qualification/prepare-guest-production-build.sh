@@ -6,6 +6,8 @@ cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
 npm ci --ignore-scripts --no-audit --no-fund
 npx --no-install playwright install --with-deps chromium
 python3 technical/combined-qualification/capture-personal-integration-baseline.py --athlete-first-package-and-shell
+rm -rf athlete-first-package
+cp -R artifacts/athlete-first-package ./athlete-first-package
 python3 technical/combined-qualification/prepare-unified-guest-host.py
 python3 technical/combined-qualification/prepare-guest-production-release.py
 npx --yes wrangler@4.171.1 deploy --dry-run --config bfit-app-guest-release/wrangler-staging.jsonc --outdir bfit-app-guest-release-dry-run-staging
