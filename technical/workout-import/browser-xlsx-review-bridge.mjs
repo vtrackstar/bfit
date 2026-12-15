@@ -232,7 +232,7 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
   const specializedReview = sheet.name === "Training Plan" ? interpretTrainingPlanWorkbookSheet(sheet) : null;
   if (specializedReview?.status === "HOLD") return hold(specializedReview.reason, { workbook, specializedReview });
   const normalized = normalizeBrowserXlsxSheet(sheet, options);
-  if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized });
+  if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized, specializedReview: specializedReview ?? null });
   const assembly = assembleXlsxReviewDraft(normalized, options);
   return {
     status:assembly.status, reason:assembly.reason ?? null,
