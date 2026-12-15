@@ -26,9 +26,7 @@ for(let i=0;i<inventory.entries.length;i+=8){
   assert.equal(bytes.length,e.bytes,e.path+" byte length");
   assert.equal(sha(bytes),e.sha256,e.path+" SHA-256");
   for(const [k,v] of Object.entries({"cache-control":"no-store","referrer-policy":"no-referrer","x-content-type-options":"nosniff","x-robots-tag":"noindex, nofollow"}))assert.equal(r.headers.get(k),v,e.path+" "+k);
-  let csp=expectedCsp;
-  if(e.path.startsWith("nutrition/")&&e.path.endsWith(".html"))csp=csp.replace("frame-ancestors 'none'","frame-ancestors 'self'");
-  assert.equal(r.headers.get("content-security-policy"),csp,e.path+" CSP");
+  assert.equal(r.headers.get("content-security-policy"),expectedCsp,e.path+" CSP");
   const expectedMime=mime(e.path),actualMime=(r.headers.get("content-type")||"").split(";")[0];
   if(expectedMime==="text/javascript")assert(["text/javascript","application/javascript"].includes(actualMime),e.path+" MIME");
   else if(expectedMime==="application/manifest+json")assert(["application/manifest+json","application/json"].includes(actualMime),e.path+" MIME");
