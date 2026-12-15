@@ -53,7 +53,7 @@ export function interpretTrainingPlanWorkbookSheet(sheet) {
   const extendedHeaderValues = extendedHeaderCells.map(cell => text(cell.value));
   const hasExtendedColumns = JSON.stringify(extendedHeaderValues) === JSON.stringify(expectedExtended);
   const hasAnyExtendedHeader = extendedHeaderCells.some(cell => cell.value != null || cell.formula != null);
-  const hasExtendedData = sheet.rows.some(row => row.cells.some(cell => cell.column >= 18 && cell.column <= 24 && (cell.value != null || cell.formula != null)));
+  const hasExtendedData = sheet.rows.some(row => row.row >= 5 && row.cells.some(cell => cell.column >= 18 && cell.column <= 24 && (cell.value != null || cell.formula != null)));
   if (hasAnyExtendedHeader && !hasExtendedColumns) return hold("extended Training Plan columns do not match the recognized plyometric/contact schema");
   if (hasExtendedData && !hasExtendedColumns) return hold("extended Training Plan data has no recognized column headers");
   const detailEndColumn = hasExtendedColumns ? 24 : 17;
