@@ -121,7 +121,7 @@ function syncReviewItems(){
   reviewItems=reviewItems.map(item=>{
     const exerciseInput=exerciseNameInputs.get(String(item.sourceRow));
     const exerciseCorrected=!!exerciseInput?.value.trim();
-    const sourceIssues=(item.sourceIssues??[]).filter(issue=>!(item.requiresExercise&&exerciseCorrected&&issue.code==="MISSING_EXERCISE"));
+    const sourceIssues=(item.sourceIssues??[]).filter(issue=>!(item.requiresExercise&&exerciseCorrected&&["MISSING_EXERCISE","MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE"].includes(issue.code)));
     const blockers=sourceIssues.map(issue=>"Resolve source issue: "+issue.code);
     if(item.requiresExercise&&!exerciseCorrected)blockers.push("Enter an exercise name");
     if(item.requiresMetricMapping&&!metricInputs.get(String(item.sourceRow))?.value)blockers.push("Choose a supported BFit tracking method");
