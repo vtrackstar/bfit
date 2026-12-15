@@ -23,7 +23,8 @@ const addDays = (iso, offset) => {
 function resolvePlanDate(formula, anchorDate, sheetName) {
   if (typeof formula !== "string" || typeof sheetName !== "string") return null;
   const escaped = sheetName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = new RegExp("^='" + escaped + "'!\\$S\\$2\\+(0|[1-9]\\d{0,2})$").exec(formula);
+  const normalizedFormula = formula.startsWith("=") ? formula.slice(1) : formula;
+  const match = new RegExp("^'" + escaped + "'!\\$S\\$2\\+(0|[1-9]\\d{0,2})$").exec(normalizedFormula);
   if (!match) return null;
   const offset = Number(match[1]);
   if (!Number.isSafeInteger(offset) || offset > 365) return null;
@@ -150,6 +151,11 @@ export function trainingPlanInterpreterTests() {
   check("preserves composite prescription without inventing sets or reps", () => {
     const result=interpretTrainingPlanWorkbookSheet(makeSheet());
     return result.dailyDetails[1].prescriptionText==="3×5"&&!Object.hasOwn(result.dailyDetails[1],"sets");
+  });
+  check("accepts browser-reader formula text without a leading equals sign", () => {
+    const sheet=makeSheet();
+    for(const row of sheet.rows) for(const cell of row.cells) if(typeof cell.formula==="string") cell.formula=cell.formula.replace(/^=/,"");
+    return interpretTrainingPlanWorkbookSheet(sheet).status==="REVIEW_REQUIRED";
   });
   check("formula outside exact grammar is held", () => {
     const sheet=makeSheet();sheet.rows.find(r=>r.row===5).cells.find(c=>c.column===1).formula="=TODAY()";
