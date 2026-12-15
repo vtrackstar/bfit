@@ -12,7 +12,7 @@ function targetRange(value, field) {
   throw new Error("Unsupported " + field + " target; use a positive integer or [min,max].");
 }
 
-export function prepareNativeSession(session) {
+export function prepareNativeSession(session, { executionMetricBySourceRow = {} } = {}) {
   try {
     if (!obj(session) || session.dayType !== "training" || !Array.isArray(session.movements) ||
         session.movements.length < 1 || session.movements.length > 100) {
@@ -22,7 +22,7 @@ export function prepareNativeSession(session) {
       if (!obj(movement) || !textValue(movement.name) || !obj(movement.prescription)) {
         throw new Error("Movement " + (index + 1) + " is missing a name or typed prescription.");
       }
-      const p = movement.prescription, metric = movement.executionMetric;
+      const p = movement.prescription;\n      const metric = movement.executionMetric ?? (Number.isSafeInteger(movement.sourceRow) ? executionMetricBySourceRow[String(movement.sourceRow)] : undefined);
       if (!["repetitions", "loaded-repetitions"].includes(metric)) {
         throw new Error("Movement " + (index + 1) + " needs review: unsupported metric " + String(metric) + ".");
       }
@@ -201,8 +201,8 @@ function runTests() {
     sourceSessionLabel: "AM",
     sourceContext: { phase: "Prep", week: "1", day: "Monday" },
     movements: [
-      { name: "Back squat", metric: "reps", executionMetric: "loaded-repetitions", prescription: { sets: 2, reps: [4, 6], load: { value: 100, unit: "lb" }, loadBasis: "combined", sideBasis: "total", rest: { value: 120, unit: "sec" }, tempo: "3-1-X-0" } },
-      { name: "Push-up", executionMetric: "repetitions", prescription: { sets: [1, 2], reps: 8 } }
+      { sourceRow: 2, name: "Back squat", metric: "time", executionMetric: "loaded-repetitions", prescription: { sets: 2, reps: [4, 6], load: { value: 100, unit: "lb" }, loadBasis: "combined", sideBasis: "total", rest: { value: 120, unit: "sec" }, tempo: "3-1-X-0" } },
+      { sourceRow: 3, name: "Push-up", executionMetric: "repetitions", prescription: { sets: [1, 2], reps: 8 } }
     ]
   };
   const ready = prepareNativeSession(session), plan = ready.plan;
@@ -213,7 +213,7 @@ function runTests() {
   test("retains load basis, side basis, unit, rest and tempo", () => { const t = plan.movements[0].target; return t.loadBasis === "combined" && t.sideBasis === "total" && t.load.unit === "lb" && t.rest.value === 120 && t.tempo === "3-1-X-0"; });
   test("holds unsupported sprint execution metrics rather than guessing", () => prepareNativeSession({ ...session, movements: [{ name: "Sprint", executionMetric: "sprint", prescription: { distance: { value: 20, unit: "m" } } }] }).status === "HOLD");
   test("does not confuse imported source metric with the reviewed BFit execution metric", () => prepareNativeSession({ ...session, movements: [{ ...session.movements[0], executionMetric: undefined, metric: "time" }] }).status === "HOLD");
-  test("holds loaded reps without explicit basis", () => prepareNativeSession({ ...session, movements: [{ ...session.movements[0], prescription: { sets: 2, reps: 5, load: { value: 100, unit: "lb" } } }] }).status === "HOLD");
+  test("accepts an explicit review mapping keyed by preserved source row", () => { const reviewed = { ...session, movements: session.movements.map(({ executionMetric, ...movement }) => movement) }; return prepareNativeSession(reviewed, { executionMetricBySourceRow: { "2": "loaded-repetitions", "3": "repetitions" } }).status === "READY_FOR_RUNNER_REVIEW"; });\n  test("holds loaded reps without explicit basis", () => prepareNativeSession({ ...session, movements: [{ ...session.movements[0], prescription: { sets: 2, reps: 5, load: { value: 100, unit: "lb" } } }] }).status === "HOLD");
   test("holds blank and rest sessions as executable workouts", () => prepareNativeSession({ dayType: "rest", movements: [] }).status === "HOLD");
   test("starts an in-memory run without IDs or persistence authority", () => { const state = startSessionRun(plan, { startedAt: t1 }); return state.status === "active" && state.entries.length === 0 && !("id" in state); });
   test("records a set and advances within the movement", () => { const next = recordSet(startSessionRun(plan, { startedAt: t1 }), plan, loaded, { recordedAt: t1 }); return next.entries.length === 1 && next.activeMovementIndex === 0 && next.activeSetIndex === 1; });
