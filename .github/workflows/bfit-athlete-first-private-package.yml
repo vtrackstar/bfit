@@ -1,0 +1,42 @@
+name: Athlete-first private sealed package and offline qualification
+on:
+  push:
+    branches: [design/app-shell-integration-2026-12-14]
+    paths:
+      - technical/combined-qualification/build-athlete-first-private-package.mjs
+      - technical/combined-qualification/athlete-first-shell-candidate.mjs
+      - technical/combined-qualification/check-athlete-first-private-offline.mjs
+      - .github/workflows/bfit-athlete-first-private-package.yml
+permissions:
+  contents: read
+concurrency:
+  group: athlete-first-private-package-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  private-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install pinned app tools
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Build exact private package and verify offline journey
+        run: python3 technical/combined-qualification/capture-personal-integration-baseline.py --athlete-first-private-package
+      - name: Retain private nonrelease package and browser evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: PRIVATE-ONLY-athlete-first-package
+          path: |
+            artifacts/athlete-first-package/
+            artifacts/athlete-first-offline-evidence/
+          if-no-files-found: warn

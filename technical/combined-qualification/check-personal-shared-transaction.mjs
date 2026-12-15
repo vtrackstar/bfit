@@ -6,6 +6,8 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {createServer} from "node:http";
 import {chromium} from "playwright";
+import {athleteFirstShell,athleteFirstIndex,athleteFirstDashboard,athleteFirstNativeRunner,athleteFirstNativeCSS,athleteNativeDetailCSS,athleteNativeOtherCSS} from "./athlete-first-shell-candidate.mjs";
+const visual=process.env.BFIT_PERSONAL_VISUAL_COMPOSITION==="1";
 const root=process.argv[2];
 assert(root&&root.includes("bfit-private-integration-"));
 const inv=JSON.parse(readFileSync(join(root,"app/package-inventory.json")));
@@ -83,16 +85,17 @@ assert.match(sourceList,/['"]first-push-up['"]/);assert(!sourceList.includes("pe
 const derivedSafety=once(originalSafety,sourceLists[0][0],sourceLists[0][0].replace(/\]\)$/,",'personal-custom'])"));
 const shellPath="app/shell.mjs",shell=files.get(shellPath).toString();
 const anchor='dashboard.mod.renderDashboard(screen,selected,dashboard.data,{navigate,refresh:()=>refresh(),isCurrent:()=>epoch===viewEpoch,status});return;';
-const derivedShell='import {mountPersonalFixture} from "./personal-today.fixture.mjs";\n'+once(shell,anchor,
+const derivedShell='import {mountPersonalFixture} from "./personal-today.fixture.mjs";\n'+once(visual?athleteFirstShell(shell):shell,anchor,
  'dashboard.mod.renderDashboard(screen,selected,dashboard.data,{navigate,refresh:()=>refresh(),isCurrent:()=>epoch===viewEpoch,status});mountPersonalFixture(screen,{tab:selected,isCurrent:()=>epoch===viewEpoch,canRecord:()=>epoch===viewEpoch&&!unavailable&&!["review-records","review-safety"].includes(dashboard?.data.view.priority)});return;');
 const originalIndex=files.get("app/index.html").toString();
-const derivedIndex=once(originalIndex,"</head>",'<link rel="stylesheet" href="../shared/focused-workout.css"></head>');
+const derivedIndex=once(visual?athleteFirstIndex(originalIndex):originalIndex,"</head>",'<link rel="stylesheet" href="../shared/focused-workout.css"></head>');
+const visualFiles=new Map();if(visual){for(const [p,fn] of Object.entries({"app/training-dashboard.mjs":athleteFirstDashboard,"shared/focused-workout.mjs":athleteFirstNativeRunner,"shared/focused-workout.css":s=>athleteFirstNativeCSS(s)+athleteNativeDetailCSS+athleteNativeOtherCSS})){visualFiles.set(p,Buffer.from(fn(files.get(p).toString())));}}
 const publicOrigin="https://bfit-app.trainwithbfit.workers.dev";
 const prefix="/bfit/app/";let rollback=false,routed=false,origin;
 const mime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":"application/octet-stream";
 const server=createServer((req,res)=>{
  const u=new URL(req.url,"http://127.0.0.1"),p=u.pathname.slice(prefix.length);
- const b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?files.get(p):null;
+ const b=req.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?(visual&&!rollback&&visualFiles.has(p)?visualFiles.get(p):files.get(p)):null;
  if(!b){res.writeHead(404);res.end();return;}
  const out=p===authorityPath?Buffer.from((rollback?original:routed?routedSource:derived).replaceAll(publicOrigin,origin)):
  p===safetyPath?Buffer.from(rollback?originalSafety:derivedSafety):
@@ -1477,5 +1480,6 @@ try{
   const old=await read();assert.notEqual(old.status,"ready");assert.notEqual(old.status,"missing");
   rollback=false;await p.reload();assert.deepEqual((await read()).snapshot,race.after);
   console.log("BFIT_PERSONAL_MULTIKEY_NATIVE_ROUTES_PASS actual native guide/nutrition UI, same sealed transaction policy and revision, preserved paged history, competing native safety stop, real archive, original reader hold");
+  if(visual){await p.goto(base+"app/index.html#more");const nav=p.locator('nav[aria-label="App navigation"] button:visible');assert.deepEqual(await nav.allTextContents(),["Today","Train","Progress","More"]);await p.getByRole("button",{name:"Open learning resources",exact:true}).click();await p.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).waitFor();assert.deepEqual((await read()).snapshot,race.after);console.log("BFIT_PERSONAL_VISUAL_COMPOSITION_PASS four-tab shell and learning navigation preserve routed paged records and safety hold");}
  }finally{routed=false;rollback=false;await routedContext.close();}
 }finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

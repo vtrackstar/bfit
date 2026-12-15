@@ -106,6 +106,17 @@ def run():
         print("BFIT_PERSONAL_INTEGRATION_DISCOVERY_PASS read-only; no runtime changes")
         if sys.argv[1:] == ["--shared-transaction"]:
             subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-personal-shared-transaction.mjs")), str(root)], check=True)
+        elif sys.argv[1:] == ["--athlete-first-shell"]:
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-shell.mjs")), str(root)], check=True)
+        elif sys.argv[1:] == ["--athlete-first-books"]:
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-books.mjs")), str(root)], check=True)
+        elif sys.argv[1:] == ["--athlete-first-native-families"]:
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-native-families.mjs")), str(root)], check=True)
+        elif sys.argv[1:] == ["--athlete-first-private-package"]:
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("build-athlete-first-private-package.mjs")), str(root)], check=True)
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-private-offline.mjs"))], check=True)
+        elif len(sys.argv)==5 and sys.argv[1]=="--protected-visual-source-parity":
+            subprocess.run([sys.executable,str(pathlib.Path(__file__).with_name("check-protected-visual-source-parity.py")),sys.argv[2],str(root),sys.argv[3],sys.argv[4]],check=True)
         else:
             assert not sys.argv[1:]
 

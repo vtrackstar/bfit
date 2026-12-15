@@ -1,0 +1,40 @@
+name: Athlete-first native family presentation qualification
+on:
+  push:
+    branches: [design/app-shell-integration-2026-12-14]
+    paths:
+      - technical/combined-qualification/athlete-first-shell-candidate.mjs
+      - technical/combined-qualification/check-athlete-first-native-families.mjs
+      - technical/combined-qualification/capture-personal-integration-baseline.py
+      - .github/workflows/bfit-athlete-first-native-families.yml
+permissions:
+  contents: read
+concurrency:
+  group: athlete-first-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-families:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install pinned app tools
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify exact released bytes and derived private app shell
+        run: python3 technical/combined-qualification/capture-personal-integration-baseline.py --athlete-first-native-families
+      - name: Preserve actual rendered evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: athlete-first-native-evidence
+          path: artifacts/athlete-first-native/
+          if-no-files-found: warn
