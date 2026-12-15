@@ -101,6 +101,12 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
     if (a.status === "active" && a.completedAt !== null) throw new Error("Active attempt cannot have completion time");
     if (a.status !== "active" && a.completedAt === null) throw new Error("Completed attempt needs completion time");
     if (a.status === "completed" && (a.skipped.length || a.remainingMovementIds.length)) throw new Error("Clean completion cannot contain skips or remaining movements");
+    if (a.status === "completed") {
+      for (const movement of session.movements) {
+        const completedSets = a.entries.filter(entry => entry.movementId === movement.id).length;
+        if (completedSets < movement.target.sets.min) throw new Error("Clean completion is missing prescribed sets");
+      }
+    }
     if (a.status === "completed-with-skips" && !a.skipped.length && !a.remainingMovementIds.length) throw new Error("Partial completion needs an explicit skip or remaining movement");
   }
   return record;
