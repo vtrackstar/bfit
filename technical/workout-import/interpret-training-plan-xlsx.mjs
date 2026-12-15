@@ -48,7 +48,7 @@ export function interpretTrainingPlanWorkbookSheet(sheet) {
   }
   const anchorCell = cellAt(sheet, 2, 19);
   const anchorDate = dateOnly(anchorCell?.value);
-  if (!anchorDate) return hold("literal start date is missing or invalid at S1");
+  if (!anchorDate) return hold("literal start date is missing or invalid at S2");
   const master = [];
   for (let row = 5; row <= 60; row++) {
     const values = rowCells(sheet, row, 1, 8);
@@ -164,3 +164,5 @@ export function trainingPlanInterpreterTests() {
   });
   return tests;
 }
+
+if (typeof process !== "undefined" && process.argv[1] && new URL(import.meta.url).pathname.endsWith("/" + process.argv[1].split("/").pop())) { const results = trainingPlanInterpreterTests(); console.log(JSON.stringify(results, null, 2)); if (results.some(result => !result.pass)) process.exitCode = 1; }
