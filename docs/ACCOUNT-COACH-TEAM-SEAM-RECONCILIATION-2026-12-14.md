@@ -44,7 +44,7 @@ The gateway qualification now runs 24 injected-host assertions. It separately de
 
 ## Remaining launch gates — in order
 
-1. **Choose one identity boundary.** Document the selected cookie/session or bearer-session design and remove/retire the competing client path.
+1. **Implement the selected identity boundary.** Path B (server-owned cookie/session) is selected. Mount and qualify that single boundary behind closed gates; keep the competing bearer/PKCE snapshot transport dormant and retire it only after migration evidence is accepted.
 2. **Production app storage admission.** Replace the diagnostic fixture with an approved production authority through a reviewed migration that preserves all existing records, guest mode, safety holds and offline operation. The current local bridge is read-only and is not that migration.
 3. **Cookie runtime and safe account transfer.** Provision the private runtime's dedicated DB lane credentials and vault/flow keys, then mount the existing server-owned cookie/session composition behind closed release gates. Verify sign-in/callback/renewal/logout/status and control confirmations before enabling any data writes. Then complete the reviewed native+nutrition initial-link path, bounded incremental upload, revision conflicts, empty-device restore, deletion/export and revocation.
 4. **Coach/Team host adapters.** Connect the gateway to the same trusted session, server-owned membership/roster and canonical workout ledger. Enforce tenant, role, lifecycle and action checks in the write transaction.
