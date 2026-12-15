@@ -155,7 +155,8 @@ function renderTrainingPlanSourceReview(review){
     if(row.keyCue)item.append(element("p","Key cue: "+row.keyCue,"source"));
     if(row.purpose)item.append(element("p","Purpose: "+row.purpose,"source"));
     if(row.lookupKey)item.append(element("p","Lookup key: "+row.lookupKey,"source"));
-    if(row.plyometricPrescription)item.append(element("p","Plyometric prescription: "+row.plyometricPrescription,"source"));\n    if(row.contactCounts&&Object.values(row.contactCounts).some(value=>value!=null))item.append(element("p","Contacts · primer/low: "+(row.contactCounts.primerLow??"—")+" · development: "+(row.contactCounts.development??"—")+" · bilateral: "+(row.contactCounts.bilateral??"—")+" · unilateral: "+(row.contactCounts.unilateral??"—")+" · moderate+: "+(row.contactCounts.moderatePlus??"—")+" · total: "+(row.contactCounts.total??"—"),"source"));
+    if(row.plyometricPrescription)item.append(element("p","Plyometric prescription: "+row.plyometricPrescription,"source"));
+    if(row.contactCounts&&Object.values(row.contactCounts).some(value=>value!=null))item.append(element("p","Contacts · primer/low: "+(row.contactCounts.primerLow??"—")+" · development: "+(row.contactCounts.development??"—")+" · bilateral: "+(row.contactCounts.bilateral??"—")+" · unilateral: "+(row.contactCounts.unilateral??"—")+" · moderate+: "+(row.contactCounts.moderatePlus??"—")+" · total: "+(row.contactCounts.total??"—"),"source"));
     const rowActions=element("div","","source-review-row-actions");
     const select=element("input");select.type="checkbox";select.dataset.trainingPlanReviewSelect=String(row.sourceRow);select.dataset.trainingPlanReviewControl="true";
     const accept=element("button","Approve source row for preservation");accept.type="button";accept.dataset.trainingPlanReviewControl="true";
