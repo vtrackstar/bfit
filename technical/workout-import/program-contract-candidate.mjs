@@ -105,11 +105,15 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
       const br = Math.min(...b.sourceRows.map(row => row.sourceRow));
       return ar - br;
     });
+    const sourceKind = reviewDraft.sourceKind ?? "delimited-text";
+    if (!["delimited-text", "xlsx", "docx", "manual"].includes(sourceKind)) {
+      return hold("unsupported import source kind");
+    }
     const candidate = {
       version: "bfit-program-contract-candidate-v1",
       name: options.name.trim(),
       source: {
-        kind: "delimited-text",
+        kind: sourceKind,
         mode: "prescription",
         provenance: "source-row-and-cell"
       },
