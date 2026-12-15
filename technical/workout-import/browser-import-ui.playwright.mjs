@@ -113,7 +113,6 @@ try{
  });
  await third.locator("#review-file").click();
  await third.locator("#review-panel").waitFor({state:"visible"});
- console.log("FLAT REVIEW DEBUG",await third.locator("#review-content").textContent(),await third.locator("#status").textContent());
  await third.locator('input[data-session-source-row="2"]').fill("Monday AM");
  await third.locator('select[data-source-row="2"]').selectOption("repetitions");
  await third.locator("button").filter({hasText:"Approve this movement"}).first().click();
