@@ -52,7 +52,7 @@ try{
    assert(schedule.h>=48);await p.locator('[data-key="days"][data-val="2"]').click();await click('next equipment',p.locator('#nextChapter'));
    await p.locator('[data-key="equipment"][data-val="minimal"]').click();await p.locator('select[data-answer="floorAnswer"]').selectOption('yes');await click('build plan',p.locator('#finishPlan'));
    await p.locator('#journey-session-start').waitFor();await click('open selected session',p.locator('#journey-session-start'));assert.equal(await p.evaluate(()=>document.activeElement.id),'journey-session');assert(await p.locator('#journey-session [data-warmup]').evaluate(e=>e.open));
-   await measure('session heading',p.locator('#journey-session h2').first());await p.reload();assert(await p.locator('#journey-session-start').isVisible());assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('foundation-prototype-v1'))).equipment,'minimal');
+   assert.equal(await p.locator('#main').getAttribute('data-focus-view'),'exercise');await measure('session warm-up',p.locator('#journey-session [data-warmup] summary'));await p.reload();assert(await p.locator('#journey-session-start').isVisible());assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('foundation-prototype-v1'))).equipment,'minimal');
    await p.getByLabel('Report a safety concern',{exact:false}).selectOption('unsure');await p.getByRole('heading',{name:'Training paused for safety'}).waitFor();assert.equal(await p.locator('#journey-session-start').count(),0);await p.reload();assert.equal(await p.locator('#journey-session-start').count(),0);
   });
  }

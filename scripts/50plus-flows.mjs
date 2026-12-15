@@ -52,6 +52,17 @@ try{
    await open(p,'plan/');await p.locator('#journey-plan-start').click();
    assert.equal(await p.evaluate(()=>document.activeElement.id),'first-workout');
    assert(await p.locator('#first-workout').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.top<innerHeight;}));
+   assert.equal(await p.locator('main').getAttribute('data-focus-view'),'exercise');assert.equal(await p.locator('#first-workout').getAttribute('data-keep-stage'),'prepare');
+   const before=await p.evaluate(()=>localStorage.getItem('bfit-50plus-v1'));
+   await p.locator('#focus-keep-next').click();assert.equal(await p.locator('.move-card:visible').count(),1);assert.match(await p.locator('.move-card:visible h3').innerText(),/Sit-to-stand/);
+   await p.locator('#focus-keep-movement').selectOption('1');assert.match(await p.locator('.move-card:visible h3').innerText(),/Wall push-up/);
+   assert(await p.locator('#focus-keep-movement').evaluate(e=>e.getBoundingClientRect().height>=48));
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));fs.mkdirSync('artifacts/focused-50plus',{recursive:true});await p.screenshot({path:'artifacts/focused-50plus/'+width+'-exercise.png'});
+   await p.locator('#focus-keep-next').click();assert.equal(await p.locator('main').getAttribute('data-focus-view'),'review');assert(await p.getByRole('link',{name:'Open my weekly check-in'}).isVisible());
+   assert.equal(await p.evaluate(()=>localStorage.getItem('bfit-50plus-v1')),before);
+   await p.locator('#focus-keep-next').click();assert.equal(await p.locator('main').getAttribute('data-focus-view'),null);assert.equal(await p.locator('.move-card:visible').count(),6);
+   await p.locator('#journey-plan-start').click();await p.locator('#focus-keep-stop').click();assert(await p.getByRole('heading',{name:'Stop exercising now'}).isVisible());assert.equal(await p.locator('#focus-keep-next').isVisible(),false);assert.equal(await p.locator('.move-card:visible').count(),0);
+   await p.locator('#focus-keep-overview').click();assert.equal(await p.evaluate(()=>localStorage.getItem('bfit-50plus-v1')),before);
    await open(p,'activities/');await p.selectOption('#confidence','review');await open(p,'plan/');
    assert.equal(await p.locator('#journey-plan-start').innerText(),'Review safety guidance');
    assert.equal(await p.locator('#journey-plan-start').getAttribute('href'),'#build');
