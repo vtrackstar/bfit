@@ -30,7 +30,7 @@ export function assembleReviewDraft(preview,options={}){
    if((r.dayType??"training")==="training")group.movements.push(item);
   }
   const sessions=[...grouped.values()].sort((a,b)=>a.firstSourceRow-b.firstSourceRow);
-  for(const s of sessions)s.sourceRows.sort((a,b)=>a.sourceRow-b.sourceRow);s.movements.sort((a,b)=>a.sourceRow-b.sourceRow);
+  for(const session of sessions){session.sourceRows.sort((a,b)=>a.sourceRow-b.sourceRow);session.movements.sort((a,b)=>a.sourceRow-b.sourceRow);}
   unassigned.sort((a,b)=>a.item.sourceRow-b.item.sourceRow);
   const gaps=[...preview.blankRows].map(x=>clone(x)).sort((a,b)=>a.sourceRow-b.sourceRow);
   const draft={version:"bfit-import-draft-v1",sourceKind:"delimited-text",sessions,unassignedRows:unassigned,blankRows:gaps,sourceRowCount:preview.records.length+gaps.length,requiresReview:true,requiresSessionBoundaryReview:unassigned.length>0};
