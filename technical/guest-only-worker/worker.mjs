@@ -22,7 +22,7 @@ export default {
       // A malformed encoded path must not be allowed to fall through to assets.
       return unavailable();
     }
-    const isApi = /^\\/bfit\\/api(?:\\/|$)/i.test(decodedPath);
+    const isApi = /^\/bfit\/api(?:\/|$)/i.test(decodedPath);
     if (isApi) return unavailable();
 
     if (!env?.ASSETS || typeof env.ASSETS.fetch !== "function") {
