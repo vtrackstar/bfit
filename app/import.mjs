@@ -131,11 +131,21 @@ function syncReviewItems(){
     return {...item,blockers};
   });
 }
-function invalidateReviewConfirmation(message){
+function invalidateReviewConfirmation(message,{resetApprovals=false,sourceRow=null,sessionIndex=null}={}){
   currentApprovedRows=[];
   currentPrepared=null;
   savePanel.classList.add("hidden");
   prepareButton.disabled=true;
+  if(resetApprovals){
+    reviewItems=reviewItems.map(item=>{
+      const affected=sourceRow!==null?item.sourceRow===sourceRow:sessionIndex!==null?item.sessionIndex===sessionIndex:true;
+      return affected&&item.status==="approved"?{...item,status:"pending"}:item;
+    });
+    const statuses=new Map(reviewItems.map(item=>[item.id,item.status]));
+    for(const node of reviewContent.querySelectorAll("[data-review-status]")){
+      node.textContent="Review status: "+(statuses.get(node.dataset.reviewStatus)??"pending");
+    }
+  }
   if(message)status(message);
 }
 function renderDraft(draft){
@@ -165,7 +175,7 @@ function renderDraft(draft){
       const input=element("input");input.type="text";input.maxLength=120;input.placeholder="e.g. Monday AM";input.dataset.sessionSourceRow=String(sourceRow);
       if(previousSessionLabels.has(String(sourceRow)))input.value=previousSessionLabels.get(String(sourceRow));
       rowSessionInputs.set(String(sourceRow),input);
-      input.addEventListener("input",()=>invalidateReviewConfirmation("Session grouping changed. Confirm the reviewed selection again."));
+      input.addEventListener("input",()=>invalidateReviewConfirmation("Session grouping changed. The affected row needs approval again.",{resetApprovals:true,sourceRow}));
       label.append(input);item.append(label);
     }
     if(requiresExercise){
@@ -173,7 +183,7 @@ function renderDraft(draft){
       const input=element("input");input.type="text";input.maxLength=120;input.placeholder="Enter the movement name";input.dataset.exerciseSourceRow=String(sourceRow);
       if(previousExerciseNames.has(String(sourceRow)))input.value=previousExerciseNames.get(String(sourceRow));
       exerciseNameInputs.set(String(sourceRow),input);
-      input.addEventListener("input",()=>{titleNode.textContent=input.value.trim()||"Movement name needed";invalidateReviewConfirmation("Exercise correction changed. Confirm the reviewed selection again.");});
+      input.addEventListener("input",()=>{titleNode.textContent=input.value.trim()||"Movement name needed";invalidateReviewConfirmation("Exercise correction changed. The affected row needs approval again.",{resetApprovals:true,sourceRow});});
       label.append(input);item.append(label);
     }
     if(requiresMetric){
@@ -187,10 +197,10 @@ function renderDraft(draft){
       }
       if(previousMappings.has(String(sourceRow)))select.value=previousMappings.get(String(sourceRow));
       metricInputs.set(String(sourceRow),select);
-      select.addEventListener("change",()=>invalidateReviewConfirmation("Tracking method changed. Confirm the reviewed selection again before preparing the program."));
+      select.addEventListener("change",()=>invalidateReviewConfirmation("Tracking method changed. The affected row needs approval again before preparing the program.",{resetApprovals:true,sourceRow}));
       const mappingLabel=element("label","BFIT tracking method");mappingLabel.append(select);item.append(mappingLabel);
     }
-    item.append(element("div","Review status: "+(previousStatuses.get(rowId)??"pending"),"source"));
+    const reviewStatus=element("div","Review status: "+(previousStatuses.get(rowId)??"pending"),"source");reviewStatus.dataset.reviewStatus=rowId;item.append(reviewStatus);
     const rowActions=element("div","","actions");
     const approve=element("button",requiresMetric?"Approve this movement":"Approve this source row");approve.type="button";
     approve.addEventListener("click",()=>{
@@ -219,7 +229,7 @@ function renderDraft(draft){
     sessionInput.value=previousSessionGroupLabels.get(String(sessionIndex))??session.sourceSessionLabel??"";
     sessionInput.dataset.sessionIndex=String(sessionIndex);
     sessionLabelInputs.set(String(sessionIndex),sessionInput);
-    sessionInput.addEventListener("input",()=>{heading.textContent=sessionInput.value.trim()||("Session "+(sessionIndex+1));invalidateReviewConfirmation("Session label changed. Confirm the reviewed selection again.");});
+    sessionInput.addEventListener("input",()=>{heading.textContent=sessionInput.value.trim()||("Session "+(sessionIndex+1));invalidateReviewConfirmation("Session label changed. Every affected row needs approval again.",{resetApprovals:true,sessionIndex});});
     sessionLabel.append(sessionInput);section.append(sessionLabel);
     const sessionActions=element("div","","actions");
     const approveSession=element("button","Approve eligible rows in this session");approveSession.type="button";
