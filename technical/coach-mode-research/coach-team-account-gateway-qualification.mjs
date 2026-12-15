@@ -112,4 +112,4 @@ response=await gateway(new Request(ORIGIN+"/bfit/api/coach-team",{method:"POST",
 assert.equal(response.status,403,"oversized body denied");
 
 assert.throws(()=>createCoachTeamAccountGateway({origin:ORIGIN}), /requires existing trusted host dependencies/);
-console.log(JSON.stringify({checks:23,scope:"injected host-contract qualification; no real session provider, membership DB, or canonical store attached",releaseAdmission:false}));
+console.log(JSON.stringify({checks:24,scope:"injected host-contract qualification; no real session provider, membership DB, or canonical store attached",releaseAdmission:false}));
