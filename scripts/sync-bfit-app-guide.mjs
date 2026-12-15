@@ -108,7 +108,7 @@ if(process.argv.includes('--check')){
  const args=['assets/bfit-design.css','assets/bfit-interaction.css','assets/bfit-visual-navigation.css'].map(read);
  const browser={...future,release:{...future.release,accessMode:"browser-only",browserVerification:"synthetic browser-only test",installVerification:null}};
  validate(browser,'b'.repeat(64));const browserPage=render(browser,...args);
- assert.match(browserPage,/browser-first public beta/);assert.match(browserPage,/Home-screen setup has not been verified on physical devices/);assert.match(browserPage,/no known previous BFit training records/);assert.doesNotMatch(browserPage,/Choose Add to Home Screen|data-feature="offline"/);
+ assert.match(browserPage,/browser-first public beta/);assert.match(browserPage,/Home-screen setup has not been verified on physical devices/);assert.match(browserPage,/new record history on this device/);assert.doesNotMatch(browserPage,/no known previous BFit training records|fresh-start choice/);assert.doesNotMatch(browserPage,/Choose Add to Home Screen|data-feature="offline"/);
  assert.throws(()=>validate({...browser,release:{...browser.release,browserVerification:null}},'b'.repeat(64)));
  assert.throws(()=>validate({...browser,release:{...browser.release,installVerification:"unverified install"}},'b'.repeat(64)));
  assert.throws(()=>validate({...browser,features:browser.features.map(f=>f.id==="offline"?{...f,status:"available",evidence:"not applicable"}:f)},'b'.repeat(64)));
