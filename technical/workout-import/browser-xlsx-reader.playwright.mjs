@@ -40,14 +40,17 @@ function zipDeflated(files) {
   for(const [name,value] of Object.entries(files)){
     const n=Buffer.from(name,"utf8"),data=Buffer.isBuffer(value)?value:Buffer.from(value,"utf8");
     const compressed=deflateRawSync(data),crc=crc32(data),method=8;
-    const l=Buffer.alloc(30+n.length+compressed.length);
-    l.writeUInt32LE(0x04034b50,0);l.writeUInt16LE(20,4);l.writeUInt16LE(0x0800,6);
-    l.writeUInt16LE(method,8);l.writeUInt32LE(crc,14);l.writeUInt32LE(compressed.length,18);
-    l.writeUInt32LE(data.length,22);l.writeUInt16LE(n.length,26);n.copy(l,30);compressed.copy(l,30+n.length);
+    const l=Buffer.alloc(30+n.length+compressed.length+16);
+    l.writeUInt32LE(0x04034b50,0);l.writeUInt16LE(20,4);l.writeUInt16LE(0x0808,6);
+    l.writeUInt16LE(method,8);l.writeUInt32LE(0,14);l.writeUInt32LE(0,18);
+    l.writeUInt32LE(0,22);l.writeUInt16LE(n.length,26);n.copy(l,30);compressed.copy(l,30+n.length);
+    const descriptor=30+n.length+compressed.length;
+    l.writeUInt32LE(0x08074b50,descriptor);l.writeUInt32LE(crc,descriptor+4);
+    l.writeUInt32LE(compressed.length,descriptor+8);l.writeUInt32LE(data.length,descriptor+12);
     local.push(l);
     const d=Buffer.alloc(46+n.length);
     d.writeUInt32LE(0x02014b50,0);d.writeUInt16LE(20,4);d.writeUInt16LE(20,6);
-    d.writeUInt16LE(0x0800,8);d.writeUInt16LE(method,10);d.writeUInt32LE(crc,16);
+    d.writeUInt16LE(0x0808,8);d.writeUInt16LE(method,10);d.writeUInt32LE(crc,16);
     d.writeUInt32LE(compressed.length,20);d.writeUInt32LE(data.length,24);d.writeUInt16LE(n.length,28);
     d.writeUInt32LE(offset,42);n.copy(d,46);central.push(d);offset+=l.length;
   }
