@@ -164,6 +164,7 @@ function renderRunner(){
     if(load){actual.load=Number(load.value);actual.loadUnit=target.load.unit;actual.loadBasis=target.loadBasis;actual.sideBasis=target.sideBasis;}
     try{
       const next=recordSet(current.state,current.plan,actual,{recordedAt:now()});
+      status("Saving set to this device…");
       await persistState(next);
     }catch(error){status(String(error?.message??error));}
   });
