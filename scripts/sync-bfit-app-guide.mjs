@@ -73,8 +73,8 @@ export const validate=(cfg,fingerprint)=>{
  if(rel.accessMode==="browser-only"&&(rel.installVerification!==null||rel.installScreenshots.length||cfg.features.some(f=>f.id==="offline"&&f.status==="available")))fail("Browser-only release cannot advertise installation or offline training");
  if(rel.accessMode==="browser-offline-beta"&&(rel.installVerification!==null||rel.installScreenshots.length||!cfg.features.some(f=>f.id==="offline"&&f.status==="available"&&f.evidence?.trim())))fail("Offline browser beta requires observed download evidence, not physical install claims");
  if(rel.accessMode==="browser-offline-beta"){
-  const guestOnlyFeatureIds=new Set(["account","account-sync","sign-in","sync","restore","client","athlete","coach","team","personalized"]);
-  if(cfg.features.some(f=>f.status==="available"&&(f.access!=="free"||guestOnlyFeatureIds.has(f.id))))fail("Guest-only beta cannot expose account, connected-role, restore or personalized features");
+  const guestOnlyFeatureId=/(account|sign[-_]?in|sync|restore|client|athlete|coach|team|personalized)/i;
+  if(cfg.features.some(f=>f.status==="available"&&(f.access!=="free"||guestOnlyFeatureId.test(f.id))))fail("Guest-only beta cannot expose account, connected-role, restore or personalized features");
  }
  const url=new URL(rel.url);if(url.protocol!=="https:"||url.username||url.password||url.search||url.hash||/rehearsal|diagnostic|preview|localhost/i.test(url.href)||url.href==="https://vtrackstar.github.io/bfit/app-guide/")fail("Use actual approved HTTPS app entry, not a diagnostic or guide");
  if(!["train","progress","learn","records"].every(id=>cfg.features.some(f=>f.id===id&&f.status==="available"&&f.access==="free")))fail("Train, Track, Learn and local record guidance must be approved before activating the existing Hub card; change the card’s promise explicitly for a narrower launch.");
