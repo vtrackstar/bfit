@@ -27,12 +27,16 @@ cohort=json.loads(first[len("const COHORT="):-1])
 assert cohort["id"]==review["cohort"]["id"] and len(cohort["entries"])==121
 assert {e["path"] for e in cohort["entries"]} <= {e["path"] for e in entries}
 index=(candidate/"app/index.html").read_text()
-assert index.count('data-athlete-primary')==1
+import re
+navs=re.findall(r'<nav\\b[^>]*data-athlete-primary[^>]*>(.*?)</nav>',index,re.S)
+assert len(navs)==1, "Expected one marked primary navigation"
+nav=navs[0]
+assert len(re.findall(r'data-tab=',nav))==4
 for tab in ("Today","Train","Progress","More"):
-    assert index.count('data-tab="'+tab+'"')==1,tab
-assert index.count('data-tab="')==4
+    assert nav.count('data-tab="'+tab+'"')==1,tab
+assert not any('data-tab="'+tab+'"' in nav for tab in ("Home","Personal","Learn"))
 assert "Nutrition" in index and "offline" in index.lower()
-assert (candidate/"nutrition/full-session-preview.html").is_file()
+assert (candidate/"app/nutrition/full-session-preview.html").is_file()
 out=pathlib.Path("local-beta-host")
 if out.exists(): shutil.rmtree(out)
 assets=out/"assets"/"bfit"/"app"
