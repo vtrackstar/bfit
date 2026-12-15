@@ -82,7 +82,22 @@ ck(values("build-conditioning")["prior-reported-entries"]===1,"conditioning prio
 ck(values("build-conditioning")["outside-activity-entries"]===2,"conditioning outside activity stays distinct");
 ck(values("keep-moving")["weekly-reviews"]===2,"Keep Moving reviews are not workouts");
 ck(values("weekend-warrior")["completed-routine-visits"]===1,"Weekend Warrior excludes interrupted sessions");
-ck(metricText({unit:"weekly-reviews",value:2})==="2 weekly reviews","metric labels are beginner-readable");
+const labelCases=[
+ ["saved-training-entries","saved training entry","saved training entries"],
+ ["completed-routine-visits","completed visit","completed visits"],
+ ["saved-check-ins","saved check-in","saved check-ins"],
+ ["shortened-visits","visit finished early","visits finished early"],
+ ["prior-reported-entries","earlier activity you reported","earlier activities you reported"],
+ ["movement-feedback-entries","movement feedback entry","movement feedback entries"],
+ ["scheduled-session-entries","scheduled session entry","scheduled session entries"],
+ ["outside-activity-entries","outside activity entry","outside activity entries"],
+ ["weekly-reviews","weekly review","weekly reviews"]
+];
+for(const [unit,singular,plural] of labelCases){
+ ck(metricText({unit,value:1})==="1 "+singular,unit+" singular display copy");
+ ck(metricText({unit,value:2})==="2 "+plural,unit+" plural display copy");
+}
+ck(metricText({unit:"unknown-metric",value:2})===null,"unknown progress units stay hidden rather than guessed");
 
 const held=deriveTrainingView({status:"ready",projection:{revision:8,quarantined:false,rows},native,routines,safety:id=>id==="build-mobility"?{ok:true,blocked:true}:{ok:true,blocked:false}});
 ck(held.priority==="review-safety"&&held.items.find(x=>x.id==="build-mobility").status==="safety-paused","safety holds remain highest priority");
