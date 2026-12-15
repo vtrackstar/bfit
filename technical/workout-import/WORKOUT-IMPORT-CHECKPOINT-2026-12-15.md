@@ -9,6 +9,7 @@
 - Added explicit typed load, unit and load-basis handling, separately from movement side basis. Unsupported or missing basis is held for review; movement role and kind are preserved and validated when supplied.
 - Preserved fully blank CSV rows with their source-row coordinates and explicit rest/incomplete/blank day types instead of silently discarding those distinctions.
 - Ported the read-only bounded XLSX/DOCX OOXML inventory and its synthetic tests. This inspects source structure, formulas, hidden rows/columns and merged cells; it does not yet normalize XLSX/DOCX into executable workouts.
+- Added a review-only session assembler that preserves explicit phase/week/day/date/session boundaries, same-day AM/PM sessions, exercise order, blank source rows and rest/incomplete markers. Missing session labels are left unassigned until a user supplies a review choice; no session is inferred.
 - Added a focused CI workflow for the parser and inventory tests.
 
 ## Boundaries
