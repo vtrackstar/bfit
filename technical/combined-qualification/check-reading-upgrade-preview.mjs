@@ -8,8 +8,9 @@ import {readingEntries} from "../native-reliability/assembled-reading-builder.mj
 const hash=b=>createHash("sha256").update(b).digest("hex"),prefix="/bfit/app/";
 function load(root){const dir=root+"/candidate",raw=readFileSync(dir+"/app/package-inventory.json"),r=JSON.parse(readFileSync(root+"/review.json"));assert.equal(hash(raw),r.candidateSeal);assert.equal(r.releaseAdmission,false);return new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(dir+"/"+e.path);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));}
 const old=load("combined-visual-preview"),next=load("combined-reading-upgrade-preview");
+const successorId=JSON.parse(next.get("offline/reading-cohort-manifest.json")).successor.id;assert(/^app-reading-\\d+$/.test(successorId));
 let current=old,corrupt=false,offline=false;
-const server=createServer((q,r)=>{if(offline){q.socket.destroy();return;}const u=new URL(q.url,"http://127.0.0.1"),p=u.pathname.slice(prefix.length);let b=q.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?current.get(p):null;if(corrupt&&p==="offline/releases/app-reading-2/guides/mobility/example-week.html"&&b)b=Buffer.concat([b,Buffer.from("bad")]);r.writeHead(b?200:404,{"Cache-Control":"no-store","Content-Type":p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":"application/octet-stream"});r.end(b||"Not found");});
+const server=createServer((q,r)=>{if(offline){q.socket.destroy();return;}const u=new URL(q.url,"http://127.0.0.1"),p=u.pathname.slice(prefix.length);let b=q.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?current.get(p):null;if(corrupt&&p==="offline/releases/"+successorId+"/guides/mobility/example-week.html"&&b)b=Buffer.concat([b,Buffer.from("bad")]);r.writeHead(b?200:404,{"Cache-Control":"no-store","Content-Type":p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":"application/octet-stream"});r.end(b||"Not found");});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const base="http://127.0.0.1:"+server.address().port+prefix,manager=base+"offline/pilot.html";
 const names=readingEntries.map(x=>x[0]);
@@ -35,11 +36,11 @@ try{for(const [name,kind] of Object.entries({chromium,firefox,webkit})){
  ck(await p.getByRole("link",{name:"Open Mobility",exact:true}).getAttribute("href")===oldLink,name+" corrupt update not admitted");
  await p.locator("#discard-incomplete").click();await p.locator("#status").filter({hasText:"Incomplete update files discarded"}).waitFor({timeout:50000});
  ck(JSON.stringify(await fp(p))===JSON.stringify(previous),name+" discard leaves v1 exact");
- corrupt=false;await p.locator("#update").click();await p.waitForFunction(()=>[...document.querySelectorAll("#ready a")].some(a=>a.href.includes("/app-reading-2/")),{},{timeout:50000});
- for(const title of names)ck((await p.getByRole("link",{name:"Open "+title,exact:true}).getAttribute("href")).includes("app-reading-2"),name+" successor "+title);
+ corrupt=false;await p.locator("#update").click();await p.waitForFunction(id=>[...document.querySelectorAll("#ready a")].some(a=>a.href.includes("/"+id+"/")),successorId,{timeout:50000});
+ for(const title of names)ck((await p.getByRole("link",{name:"Open "+title,exact:true}).getAttribute("href")).includes(successorId),name+" successor "+title);
  ck(JSON.stringify(await fp(p))===JSON.stringify(previous),name+" verified update retains old cache");
  offline=true;await c.setOffline(true);
- for(const [title,path] of readingEntries){await p.getByRole("link",{name:"Open "+title,exact:true}).click();await p.waitForFunction(()=>document.documentElement.dataset.exampleSafety==="paused");ck(p.url().includes("/app-reading-2/"+path),name+" offline successor "+title);await p.getByRole("link",{name:"Back to downloads",exact:true}).click();}
+ for(const [title,path] of readingEntries){await p.getByRole("link",{name:"Open "+title,exact:true}).click();await p.waitForFunction(()=>document.documentElement.dataset.exampleSafety==="paused");ck(p.url().includes("/"+successorId+"/"+path),name+" offline successor "+title);await p.getByRole("link",{name:"Back to downloads",exact:true}).click();}
  await p.goto(new URL(oldLink,manager).href);await p.waitForFunction(()=>document.documentElement.dataset.exampleSafety==="paused");
  ck(p.url().includes("/app-reading-1/"),name+" old immutable route still readable");
  await p.getByRole("link",{name:"Back to downloads",exact:true}).click();await p.getByRole("button",{name:"Remove Mobility",exact:true}).click();await p.getByRole("link",{name:"Open Mobility",exact:true}).waitFor({state:"detached"});
