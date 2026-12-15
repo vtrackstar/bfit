@@ -103,7 +103,6 @@ function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,opt
       }
       else if(options.sessionBySourceRow?.[String(sourceRow)])fields.session=String(options.sessionBySourceRow[String(sourceRow)]);
       else if(typeof options.defaultSessionLabel==="string"&&options.defaultSessionLabel.trim())fields.session=options.defaultSessionLabel.trim();
-      if(!fields.exercise)rowIssues.push({code:"MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE",address:null});
       rows.push({sourceRow,disposition:rowIssues.length?"HOLD":"REVIEW_REQUIRED",fields,sourceCells,issues:rowIssues,sourceWorksheetRow:rowNumber,sourceBlock:blockIndex});
       sourceRow++;
     }
@@ -198,6 +197,7 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
       continue;
     }
     const fields={},rowIssues=[];
+    for(const field of mapped.values())fields[field]="";
     for (const cell of rowCells) {
       if ((cell.value===null||cell.value==="")&&cell.kind!=="formula") continue;
       const field = mapped.get(cell.column);
@@ -205,9 +205,6 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
       else if (!field) { /* retained in sourceCells for explicit review; not silently mapped */ }
       else if(field==="notes"&&fields.notes)fields.notes=String(fields.notes)+" | "+String(cell.value);
       else fields[field]=cell.value;
-    }
-    if (!fields.exercise && !["rest","blank","incomplete"].includes(String(fields.dayType??"").toLowerCase())) {
-      rowIssues.push({code:"MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE",address:null});
     }
     rows.push({sourceRow:rowNumber,disposition:rowIssues.length?"HOLD":"REVIEW_REQUIRED",fields,sourceCells,issues:rowIssues});
     issues.push(...rowIssues);
