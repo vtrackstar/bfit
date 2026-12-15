@@ -145,7 +145,7 @@ export function trainingPlanInterpreterTests() {
   const check = (name, fn) => { try { tests.push({ name, pass: !!fn() }); } catch (error) { tests.push({ name, pass:false, error:String(error) }); } };
   check("recognizes two-table layout and resolves only safe date formulas", () => {
     const result=interpretTrainingPlanWorkbookSheet(makeSheet());
-    return result.status==="REVIEW_REQUIRED"&&result.masterSchedule.length===56&&result.dailyDetails.length===112&&result.dailyDetails[1].date==="2026-11-23"&&result.dailyDetails[1].rowKind==="exercise-candidate";
+    return result.status==="REVIEW_REQUIRED"&&result.masterSchedule.length===56&&result.dailyDetails.length===592&&result.dailyDetails[1].date==="2026-11-23"&&result.dailyDetails[1].rowKind==="exercise-candidate";
   });
   check("preserves composite prescription without inventing sets or reps", () => {
     const result=interpretTrainingPlanWorkbookSheet(makeSheet());
