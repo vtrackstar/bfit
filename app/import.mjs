@@ -12,6 +12,7 @@ const fileInput=byId("workout-file"), programName=byId("program-name");
 const sheetControls=byId("sheet-controls"), sheetSelect=byId("sheet-name");
 const sessionControls=byId("session-controls"), defaultSession=byId("default-session");
 const reviewButton=byId("review-file"), prepareButton=byId("prepare-program"), saveButton=byId("save-program");
+reviewButton.disabled=true;
 const reviewPanel=byId("review-panel"), savePanel=byId("save-panel");
 const reviewContent=byId("review-content"), statusNode=byId("status"), preparedSummary=byId("prepared-summary");
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
@@ -49,6 +50,7 @@ function showSessionInputs(blocks){
   }
 }
 async function inspectSelectedFile(){
+  reviewButton.disabled=true;
   selectedFile=fileInput.files?.[0]??null;workbook=null;documentInventory=null;clearReview();
   sheetControls.classList.add("hidden");sheetSelect.replaceChildren();sessionControls.classList.add("hidden");sessionControls.replaceChildren();
   if(!selectedFile){status("Choose a file to begin.");return;}
@@ -69,13 +71,16 @@ async function inspectSelectedFile(){
       }
       if(workbook.sheets.length>1){sheetSelect.value="";status("Choose the worksheet you want to review. No sheet is selected automatically.");}
       else {sheetSelect.value=workbook.sheets[0]?.name??"";status("Workbook loaded. Press Review file to inspect its contents.");}
+      reviewButton.disabled=false;
     }else if(ext===".docx"){
       documentInventory=await readBrowserDocxFile(selectedFile);
       if(documentInventory.status!=="REVIEW_REQUIRED"){status(documentInventory.reason??"Document could not be reviewed.");return;}
       showSessionInputs(documentInventory.blocks);
       status("Word document loaded. You can label whole tables now or assign ungrouped rows individually during review.");
+      reviewButton.disabled=false;
     }else if(ext===".csv"||ext===".tsv"){
       status("File loaded. Press Review file to inspect its rows.");
+      reviewButton.disabled=false;
     }else{
       status("This browser import screen currently accepts CSV, TSV, XLSX and DOCX files.");
     }
@@ -175,7 +180,9 @@ function renderTrainingPlanSourceReview(review){
 async function reviewSelectedFile(){
   clearReview();
   if(!selectedFile){status("Choose a workout file first.");return;}
-  const ext=extension(selectedFile),opts={defaultSessionLabel:defaultSession.value.trim()||undefined};
+  const ext=extension(selectedFile);
+  if(ext===".xlsx"&&workbook?.status!=="REVIEW_REQUIRED"){status("Wait for workbook inspection to finish before reviewing it.");return;}
+  const opts={defaultSessionLabel:defaultSession.value.trim()||undefined};
   try{
     let result;
     if(ext===".csv"||ext===".tsv")result=await readDelimitedWorkoutFile(selectedFile,opts);
