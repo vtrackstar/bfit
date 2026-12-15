@@ -27,4 +27,6 @@ jobs:
           npx --no-install playwright install --with-deps chromium
       - name: Qualify browser XLSX extraction in Chromium
         run: node technical/workout-import/browser-xlsx-reader.playwright.mjs
+      - name: Qualify browser DOCX extraction in Chromium
+        run: node technical/workout-import/browser-docx-reader.playwright.mjs
       - run: npx playwright test tests/coaching-redesign.spec.mjs --config=tests/coaching-redesign.config.mjs
