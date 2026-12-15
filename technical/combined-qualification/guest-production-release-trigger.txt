@@ -9,3 +9,4 @@ The Cloudflare build now re-creates the exact pinned package without privileged 
 Live readback probes now match the Worker run_worker_first API route pattern.
 Release build uses the exact host-preparation commit that produced the qualified non-deploying host layout.
 Corrected release provenance source metadata line endings.
+Corrected manifest metadata line breaks before the next rehearsal build.
