@@ -4,7 +4,7 @@
 
 ## Deliberate mapping boundary
 
-The import parser's `metric` field describes a source-file observation metric (for example, time or distance). It is not automatically a BFit execution metric. The runner consumes a separate `executionMetric` value supplied by an explicit review decision.
+The import parser's `metric` field describes a source-file observation metric (for example, time or distance). It is not automatically a BFit execution metric. The runner consumes a separate `executionMetric` value supplied by an explicit review decision. A review adapter may supply `executionMetricBySourceRow` keyed by the preserved source row; the mapping is never inferred from the source metric.
 
 Currently qualified execution metrics:
 - `repetitions`
