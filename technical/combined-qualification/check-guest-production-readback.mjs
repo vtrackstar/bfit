@@ -14,7 +14,7 @@ assert.equal(inventory.entries.length,176);
 const sha=b=>createHash("sha256").update(b).digest("hex");
 const base=origin+"/bfit/app/";
 const expectedCsp="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-const mime=p=>p.endsWith(".html")?"text/html":p.endsWith(".webmanifest")?"application/manifest+json":p.endsWith(".png")?"image/png":p.endsWith(".css")?"text/css":/\\.m?js$/.test(p)?"text/javascript":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":"application/octet-stream";
+const mime=p=>p.endsWith(".html")?"text/html":p.endsWith(".webmanifest")?"application/manifest+json":p.endsWith(".png")?"image/png":p.endsWith(".css")?"text/css":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":"application/octet-stream";
 let verified=0;
 for(let i=0;i<inventory.entries.length;i+=8){
  const batch=inventory.entries.slice(i,i+8);
