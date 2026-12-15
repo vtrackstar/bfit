@@ -18,8 +18,16 @@ const server=createServer((req,res)=>{
  if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403);res.end();return;}
  try{
   const stat=statSync(file);if(!stat.isFile()){res.writeHead(404);res.end();return;}
+  let bytes=readFileSync(file);
+  if(rel==="runtime/common-transaction.fixture.mjs"){
+   // Test-only: relax the exact production hostname guard; keep HTTPS/localhost secure-context and path guards.
+   const source=bytes.toString();
+   const guard='if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");';
+   assert.equal(source.split(guard).length,2,"Expected exact guest origin guard");
+   bytes=Buffer.from(source.replace(guard,'if(globalThis.isSecureContext!==true||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");'));
+  }
   res.writeHead(200,{"Content-Type":contentType(file),"Cache-Control":"no-store","Access-Control-Allow-Origin":"*"});
-  res.end(readFileSync(file));
+  res.end(bytes);
  }catch{res.writeHead(404);res.end();}
 });
 await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
