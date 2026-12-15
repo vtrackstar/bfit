@@ -22,10 +22,16 @@ export function assembleReviewDraft(preview,options={}){
    let label=options.sessionBySourceRow?.[String(r.sourceRow)]??r.session??options.defaultSessionLabel??null;
    if(label!==null&&!validLabel(label))return hold("invalid session label");
    if(!r.prescription||typeof r.prescription!=="object"||Array.isArray(r.prescription))return hold("invalid prescription shape");
-   const dayType=r.dayType??(!r.exercise&&Array.isArray(r.issues)&&r.issues.length?"incomplete":"training");
+   const rawExerciseOverride=options.exerciseBySourceRow?.[String(r.sourceRow)];
+   if(rawExerciseOverride!==undefined&&rawExerciseOverride!==null&&(!validLabel(String(rawExerciseOverride).trim())||String(rawExerciseOverride).trim().length>120))return hold("invalid exercise label override");
+   const exerciseOverride=rawExerciseOverride===undefined||rawExerciseOverride===null?null:String(rawExerciseOverride).trim();
+   const exercise=exerciseOverride??r.exercise??null;
+   const sourceIssues=clone(r.issues??preview.issues.filter(issue=>issue.row===r.sourceRow));
+   const reviewIssues=exerciseOverride?sourceIssues.filter(issue=>issue.code!=="MISSING_EXERCISE"):sourceIssues;
+   const dayType=exerciseOverride&&r.dayType==="incomplete"?"training":r.dayType??(!exercise&&reviewIssues.length?"incomplete":"training");
    if(!["training","rest","blank","incomplete"].includes(dayType))return hold("invalid day type");
-   if(dayType==="training"&&(!validLabel(r.exercise)||r.exercise.length>120))return hold("invalid movement label");
-   const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise:r.exercise??null,metric:r.metric??null,role:r.prescription.role??null,kind:r.prescription.kind??null,group:r.prescription.group??null,prescription:clone(r.prescription),dayType,reviewIssues:clone(r.issues??preview.issues.filter(issue=>issue.row===r.sourceRow))};
+   if(dayType==="training"&&(!validLabel(exercise)||exercise.length>120))return hold("invalid movement label");
+   const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise,metric:r.metric??null,role:r.prescription.role??null,kind:r.prescription.kind??null,group:r.prescription.group??null,prescription:clone(r.prescription),dayType,reviewIssues};
    if(!label){unassigned.push({sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},item,requiresSessionBoundaryReview:true});continue;}
    const key=JSON.stringify([r.phase??null,r.week??null,r.day??null,r.date??null,label]);
    if(!grouped.has(key))grouped.set(key,{sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},sourceSessionLabel:label,firstSourceRow:r.sourceRow,dayType:r.dayType??"training",sourceRows:[],movements:[]});
