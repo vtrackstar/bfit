@@ -11,7 +11,7 @@ const makeFile = (name, value, override = {}) => {
 const rows = [
   ["CSV file enters shared preview and review assembler", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
-      "day,session,exercise,sets,reps,role,kind\nMonday,AM,Back squat,3,5,main,strength"));
+      "day,session,movement,sets,reps\nMonday,AM,Back squat,3,5"));
     return r.status === "REVIEW_REQUIRED" && r.preview.records.length === 1 &&
       r.draft.sessions.length === 1 && r.draft.sessions[0].movements[0].exercise === "Back squat";
   }],
@@ -22,14 +22,16 @@ const rows = [
   }],
   ["unassigned session stays held for user review", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
-      "day,exercise,sets,reps,role,kind\nMonday,Squat,3,5,main,strength"));
-    return r.status === "HOLD" && r.draft === null && r.saveAuthorized === false;
+      "day,exercise,sets,reps\nMonday,Squat,3,5"));
+    return r.status === "REVIEW_REQUIRED" && r.draft.unassignedRows.length === 1 &&
+      r.draft.requiresSessionBoundaryReview && r.saveAuthorized === false;
   }],
   ["explicit session label permits review draft, not save authority", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
-      "day,exercise,sets,reps,role,kind\nMonday,Squat,3,5,main,strength"),
-      { defaultSessionLabel: "Monday" });
+      "day,exercise,sets,reps\nMonday,Squat,3,5"),
+      { defaultSessionLabel: "Monday AM" });
     return r.status === "REVIEW_REQUIRED" && r.draft.sessions.length === 1 &&
+      r.draft.sessions[0].sourceSessionLabel === "Monday AM" &&
       r.authority === "none" && r.saveAuthorized === false && r.executionAuthorized === false;
   }],
   ["unsupported formats are not misread as delimited text", async () => {
