@@ -85,6 +85,38 @@ function draftForDisplay(result,ext){
   if(ext===".csv"||ext===".tsv")return {draft:result.draft?.draft??null,reason:result.reason};
   return {draft:result.draft??null,reason:result.reason};
 }
+
+function renderTrainingPlanSourceReview(review){
+  currentDraft=null;currentPrepared=null;reviewItems=[];selectedReviewRows=new Set();
+  prepareButton.disabled=true;savePanel.classList.add("hidden");reviewContent.replaceChildren();
+  const summary=review.summary??{};
+  const overview=element("section","","panel");
+  overview.append(element("h3","Training Plan source interpretation"));
+  overview.append(element("p",review.anchorDate+" start date · "+summary.masterDays+" schedule days · "+summary.detailRows+" daily detail rows","source"));
+  overview.append(element("p","This is a source-preserving review preview. The workbook's prescriptions have not been converted into executable sets, reps, loads, or runner targets. Nothing can be saved or run from this preview.","muted"));
+  const counts=element("p","Focus: "+(summary.sessionFocusRows??0)+" · Exercise candidates: "+(summary.exerciseCandidates??0)+" · Mobility candidates: "+(summary.mobilityCandidates??0)+" · Unclassified: "+(summary.unclassifiedRows??0),"source");
+  overview.append(counts);reviewContent.append(overview);
+  const schedule=element("section","","panel");schedule.append(element("h3","56-day master schedule"));
+  for(const day of review.masterSchedule??[]){
+    const line=[day.date,day.day,day.trainingWeek,day.phase,day.mainSession,day.hipPm,day.footballIq,day.guardrail].filter(Boolean).join(" · ");
+    schedule.append(element("p",line,"source"));
+  }
+  reviewContent.append(schedule);
+  const details=element("section","","panel");details.append(element("h3","Daily detail source rows"));
+  for(const row of review.dailyDetails??[]){
+    const item=element("article","","movement");
+    item.append(element("strong",row.date+" · "+row.section+" · #"+row.order+" · "+(row.exerciseOrDrill??"No movement label")));
+    item.append(element("p","Source row "+row.sourceRow+" · "+row.rowKind,"source"));
+    if(row.prescriptionText)item.append(element("p","Prescription: "+row.prescriptionText,"source"));
+    if(row.keyCue)item.append(element("p","Key cue: "+row.keyCue,"source"));
+    if(row.purpose)item.append(element("p","Purpose: "+row.purpose,"source"));
+    if(row.lookupKey)item.append(element("p","Lookup key: "+row.lookupKey,"source"));
+    item.append(element("p",row.requiresHumanClassification?"Classification required before workout mapping":"Candidate only; tracking and prescription mapping still require review","muted"));
+    details.append(item);
+  }
+  reviewContent.append(details);reviewPanel.classList.remove("hidden");
+  status("Training Plan source review loaded. All "+review.dailyDetails.length+" detail rows and 56 schedule rows are retained in this preview. Workout mapping, approval, local save and execution are not enabled for this specialized layout yet.");
+}
 async function reviewSelectedFile(){
   clearReview();
   if(!selectedFile){status("Choose a workout file first.");return;}
@@ -100,6 +132,10 @@ async function reviewSelectedFile(){
       const labels={};for(const [key,input] of sessionInputs)if(input.value.trim())labels[key]=input.value.trim();
       result=await assembleBrowserDocxReviewDraft(selectedFile,{...opts,sessionLabelByBlock:labels});
     }else{status("Unsupported file type.");return;}
+    if(result.details?.specializedReview?.status==="REVIEW_REQUIRED"){
+      renderTrainingPlanSourceReview(result.details.specializedReview);
+      return;
+    }
     const view=draftForDisplay(result,ext);
     if(!view.draft){status(view.reason??"This file needs more review before it can be assembled.");return;}
     currentDraft=view.draft;
