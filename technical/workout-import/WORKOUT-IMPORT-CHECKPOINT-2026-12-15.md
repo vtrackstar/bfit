@@ -18,7 +18,7 @@ This is not yet a live upload screen or an app integration. No workout records a
 
 ## Verification state
 
-The focused exact-branch CI passed the parser, session assembler and 11 XLSX/DOCX inventory tests, with 72 combined parser/assembly assertions on the latest tested code head. The same run syntax-checked the read-only current-guest capture, verified the approved package seal and offline cohort, and retained the selected 176-asset source archive. The exact source artifact is available for reconciliation; it contains public app assets only, not user records. Prior isolated prototype results are historical evidence only and are not substituted for this branch's CI.
+The focused exact-branch CI passed the parser, session assembler and 11 XLSX/DOCX inventory tests, with 73 combined parser/assembly assertions on commit `7b7aeaf1ce029551c074f3e88bdd2f78a61488a3`. The same run syntax-checked the read-only current-guest capture, verified the approved package seal and offline cohort, and retained the selected 176-asset source archive. The exact source artifact is available for reconciliation; it contains public app assets only, not user records. The broader site smoke suite on that commit was still running at the time of this checkpoint; do not describe the full suite as green until its conclusion is read back.
 
 A compatibility review of the private custom-workout candidate found important gaps: it does not yet represent combined/per-implement load basis, per-side/per-leg/per-arm basis, per-movement rest, RPE, role, equipment/surface/notes, and full phase/week/day template metadata in its observed definition shape. That candidate is fixture-only, not a production writer. See `NATIVE-CONTRACT-COMPATIBILITY-2026-12-15.md`. Its source capture also pins an older guest seal/cohort than the current deployed package, so the old candidate's IndexedDB seam and local writer must be recaptured against the current live package before porting.
 
@@ -26,7 +26,7 @@ The current 176-asset guest package was successfully captured and inspected. It 
 
 ## Next steps
 
-1. Run the exact-branch CI and fix failures without weakening assertions.
+1. Complete the exact-head site smoke checks and inspect any failure logs without weakening assertions.
 2. Reconcile the import output with the existing native workout definition/occurrence contract and the actual released app's Today/Train navigation.
 3. Add a review screen that maps source rows into one or more sessions and ordered movements, preserving same-day AM/PM sessions, units, load basis, recovery, timed holds, notes, blanks and source provenance.
 4. Add a native save adapter using the existing local authority and workout runner. Allocate native IDs only after explicit review; never create a second writer or second workout engine.
