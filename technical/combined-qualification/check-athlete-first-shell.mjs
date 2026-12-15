@@ -55,6 +55,11 @@ try{
    await screen.getByRole("button",{name:"Open learning resources",exact:true}).click();await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).waitFor();await checkTabs();
    assert.equal(await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).getAttribute("href"),"https://vtrackstar.github.io/bfit/");
    await screen.getByText("Manage educational downloads",{exact:false}).first().waitFor();await snap("learn");
+   await p.goto(base+"app/index.html#train");await checkTabs();await snap("train");
+   await nav.getByText("Progress",{exact:true}).click();await checkTabs();await snap("progress");
+   await p.goto(base+"app/index.html#learn");await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).waitFor();await checkTabs();
+   await p.goto(base+"app/index.html#personal");await checkTabs();await p.goto(base+"app/index.html#home");await checkTabs();for(const role of ["Client","Athlete","Coach","Team"])assert.equal(await screen.getByText(role,{exact:true}).count(),0,role+" role stays out of guest landing");assert.equal(await screen.getByRole("link",{name:"Account settings",exact:true}).count(),0);
+   assert.deepEqual((await read()).snapshot,before,"read-only navigation must preserve exact native snapshot");
    // Route-by-route first-load audit for all nine training families.
    const programRoutes=[
     ["milestones/first-push-up/index.html","BFit • Your First Push-Up"],
@@ -74,11 +79,8 @@ try{
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Horizontal overflow on "+path);
     row.checks.push("route:"+path);
    }
-   await p.goto(base+"app/index.html#train");await checkTabs();await snap("train");
-   await nav.getByText("Progress",{exact:true}).click();await checkTabs();await snap("progress");
-   await p.goto(base+"app/index.html#learn");await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).waitFor();await checkTabs();
-   await p.goto(base+"app/index.html#personal");await checkTabs();await p.goto(base+"app/index.html#home");await checkTabs();for(const role of ["Client","Athlete","Coach","Team"])assert.equal(await screen.getByText(role,{exact:true}).count(),0,role+" role stays out of guest landing");assert.equal(await screen.getByRole("link",{name:"Account settings",exact:true}).count(),0);
-   assert.deepEqual((await read()).snapshot,before,"read-only navigation must preserve exact native snapshot");
+
+   await p.goto(base+"app/index.html#train");await checkTabs();
    // Exercise the actual existing native adapter, not the standalone guide HTML.
    await p.goto(base+"guides/build-your-glutes/index.html#bfit-start-workout");await idle();const focus=p.locator("[data-bfit-card-focus]");await focus.waitFor();if(!(await focus.getAttribute("data-bfit-active-view"))){await focus.getByRole("button",{name:"Start workout",exact:true}).click();}await p.locator("[data-bfit-card-focus][data-bfit-active-view]").waitFor();const current=p.locator("#cards > article:visible");assert.equal(await current.count(),1);assert(await current.locator("fieldset input[type=number]:visible").count()>0);assert(await current.locator("h3").evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=22));const detail=current.locator("details.athlete-movement-instructions");assert.equal(await detail.count(),1);assert.equal(await detail.evaluate(e=>e.open),false);assert.match(await current.locator(".athlete-prescribed-dose").textContent(),/\d+–\d+ reps/);const originalCue=await detail.locator(".cue").textContent();await detail.locator("summary").click();assert(await detail.locator(".cue").isVisible());await detail.locator("summary").click();const bounds=await current.locator("fieldset").boundingBox(),nextAction=p.locator(".athlete-current-actions").getByRole("button",{name:"Next exercise",exact:true}),nextBounds=await nextAction.boundingBox();assert(bounds&&nextBounds&&nextBounds.y>=bounds.y+bounds.height,"Next exercise must follow actual fields");await p.evaluate(()=>document.querySelector("[data-bfit-card-focus]").scrollIntoView({block:"start"}));await p.screenshot({path:out+"/"+width+"-native-active.png"});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));row.checks.push("native-active");const nativeBefore=(await read()).snapshot.rows.find(([k])=>k==="bfit-glutes-v1");await focus.getByRole("button",{name:"Show workout overview",exact:true}).click();await idle();assert.equal(await focus.getAttribute("data-bfit-active-view"),null);assert.equal(await p.locator("details.athlete-movement-instructions").count(),0);assert.equal(await p.locator("#cards > article").first().locator(":scope > .cue").textContent(),originalCue);assert.deepEqual((await read()).snapshot.rows.find(([k])=>k==="bfit-glutes-v1"),nativeBefore,"presentation navigation cannot change native workout record");
    // One 390px end-to-end run completes a real native routine session in the
