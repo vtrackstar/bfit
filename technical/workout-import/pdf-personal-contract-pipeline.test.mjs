@@ -15,7 +15,7 @@ const extracted={
 };
 const mappings=[
  {page:1,line:2,fields:{day:"Monday",session:"AM",exercise:"Back squat",sets:"3",reps:"5",role:"main",kind:"strength"}},
- {page:2,line:2,fields:{day:"Tuesday",session:"PM",exercise:"Tempo run",distance:"200",distanceUnit:"m",role:"main",kind:"running"}}
+ {page:2,line:2,fields:{day:"Tuesday",session:"PM",exercise:"Tempo run",distance:"200",distanceUnit:"m",role:"main",kind:"endurance"}}
 ];
 const result=assemblePdfReviewDraft(extracted,mappings);
 const candidate=result.status==="REVIEW_REQUIRED"?createProgramContractCandidate(result.draft,{name:"PDF Imported Plan"}):result;
