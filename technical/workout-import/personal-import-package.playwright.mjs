@@ -46,6 +46,9 @@ const browser=await chromium.launch({headless:true,timeout:20000});
 const context=await browser.newContext();
 try{
  const page=await context.newPage();
+ page.on("console",message=>console.log("BROWSER_CONSOLE "+message.type()+" "+message.text()));
+ page.on("pageerror",error=>console.log("BROWSER_PAGE_ERROR "+error.message));
+ page.on("requestfailed",request=>console.log("BROWSER_REQUEST_FAILED "+request.url()+" "+(request.failure()?.errorText??"unknown")));
  page.setDefaultTimeout(15000);
  page.setDefaultNavigationTimeout(20000);
  const stage=name=>console.log("PERSONAL_IMPORT_STAGE "+name);
@@ -92,9 +95,16 @@ try{
 
  stage("register offline worker");
  const registration=await page.evaluate(async()=>{
-  const r=await navigator.serviceWorker.register("/bfit/app/install-worker.js");
-  await navigator.serviceWorker.ready;
-  return {scope:r.scope,state:r.active?.state??null};
+  const timeout=ms=>new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service worker registration exceeded "+ms+"ms")),ms));
+  const r=await Promise.race([navigator.serviceWorker.register("/bfit/app/install-worker.js"),timeout(20000)]);
+  const state=()=>({scope:r.scope,installing:r.installing?.state??null,waiting:r.waiting?.state??null,active:r.active?.state??null});
+  if(r.active?.state==="activated") return state();
+  await Promise.race([new Promise(resolve=>{
+    const worker=r.installing??r.waiting??r.active;
+    if(!worker) return resolve();
+    worker.addEventListener("statechange",()=>{ if(["activated","redundant"].includes(worker.state)) resolve(); });
+  }),timeout(20000)]).catch(error=>{throw new Error(error.message+"; state="+JSON.stringify(state()));});
+  return state();
  });
  assert.ok(registration.scope.endsWith("/bfit/app/"));
  stage("reload and confirm service-worker control");
