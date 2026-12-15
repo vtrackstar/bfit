@@ -111,7 +111,7 @@ function movementCanUse(movement){
   const p=movement.prescription??{};
   const sourceMetric=String(movement.metric??"").toLowerCase();
   const supported=["","reps","rep","repetition","repetitions","loaded-reps","loaded-repetitions"].includes(sourceMetric);
-  const hasReps=p.reps!==undefined&&p.reps!==null||p.repsRange!==undefined;
+  const hasReps=(p.reps!==undefined&&p.reps!==null)||(p.repsRange!==undefined&&p.repsRange!==null);
   const hasLoad=p.load&&typeof p.load==="object"&&Number.isFinite(p.load.value);
   if(!supported||!hasReps)return [];
   return [hasLoad?"loaded-repetitions":"repetitions"];
