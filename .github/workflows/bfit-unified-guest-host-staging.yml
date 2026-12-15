@@ -39,6 +39,7 @@ jobs:
           test -n "$PACKAGE_RUN_ID"
           test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.conclusion')" = success
           test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.name')" = "BFit unified guest sealed rebuild and offline qualification"
+          test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.head_branch')" = main
           gh run download "$PACKAGE_RUN_ID" --repo vtrackstar/bfit --name PRIVATE-ONLY-unified-guest-package -D candidate-archive
           test -f candidate-archive/athlete-first-package/review.json
           cp -R candidate-archive/athlete-first-package ./athlete-first-package
