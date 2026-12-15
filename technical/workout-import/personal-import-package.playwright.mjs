@@ -25,6 +25,10 @@ const server=createServer((req,res)=>{
    const guard='if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");';
    assert.equal(source.split(guard).length,2,"Expected exact guest origin guard");
    bytes=Buffer.from(source.replace(guard,'if(globalThis.isSecureContext!==true||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");'));
+   const authorityGuard='if(globalThis.isSecureContext!==true||globalThis.location?.origin!=="https://bfit-app.trainwithbfit.workers.dev"||typeof p!=="string"||!p.startsWith("/bfit/app/")||/[\\\\%]/.test(p)||p.split("/").some(x=>x==="."||x===".."))fail("Unsupported authority origin");';
+   const patched=bytes.toString();
+   assert.equal(patched.split(authorityGuard).length,2,"Expected exact authority-origin guard");
+   bytes=Buffer.from(patched.replace(authorityGuard,'if(globalThis.isSecureContext!==true||typeof p!=="string"||!p.startsWith("/bfit/app/")||/[\\\\%]/.test(p)||p.split("/").some(x=>x==="."||x===".."))fail("Unsupported authority origin");'));
   }
   if(rel==="install-worker.js"){
    // Test-only: relax the exact production hostname guard while preserving the /bfit/app/ scope.
