@@ -90,7 +90,9 @@ try{
  await second.locator("#review-file").click();
  await second.locator("#review-panel").waitFor({state:"visible"});
  assert.equal(await second.locator('select[data-source-row="2"] option:disabled').count(),1);
- await second.locator("#prepare-program").click();
+ assert.equal(await second.locator("#prepare-program").isDisabled(),true);
+ await second.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ assert.equal(await second.locator("#prepare-program").isDisabled(),true);
  assert.equal(await second.locator("#save-panel").isVisible(),false);
  const afterHeld=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(afterHeld,0);
