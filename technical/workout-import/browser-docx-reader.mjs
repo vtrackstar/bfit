@@ -62,14 +62,20 @@ function parseTable(node, state, depth = 0) {
       const tcPr = direct(cellNode, "tcPr")[0] ?? null;
       const gridSpan = tcPr ? direct(tcPr, "gridSpan")[0] : null;
       const vMerge = tcPr ? direct(tcPr, "vMerge")[0] : null;
-      const paragraphs = direct(cellNode, "p").map((p, i) => paragraph(p, i));
+      const paragraphs = direct(cellNode, "p").map((p, i) => {
+        state.paragraphs++;
+        if (state.paragraphs > BrowserDocxLimits.maxParagraphs) fail("paragraph count limit exceeded");
+        return paragraph(p, i);
+      });
+      const span = gridSpan ? Number(val(gridSpan, "val") || "1") : 1;
+      if (!Number.isSafeInteger(span) || span < 1 || span > 256) fail("table grid span is invalid");
       const nestedNodes = direct(cellNode, "tbl");
       const nestedTables = nestedNodes.map(tbl => parseTable(tbl, state, depth + 1));
       const text = paragraphs.map(p => p.text).concat(nestedTables.map(t => t.text)).filter(Boolean).join("\n");
       if (text.length > BrowserDocxLimits.maxCellCharacters) fail("table cell text limit exceeded");
       cells.push({
         row: rowIndex + 1, column: cellIndex + 1,
-        gridSpan: gridSpan ? Number(val(gridSpan, "val") || "1") : 1,
+        gridSpan: span,
         verticalMerge: vMerge ? (val(vMerge, "val") || "continue") : null,
         text, paragraphs, nestedTables,
         hasNestedTable: nestedTables.length > 0
@@ -120,7 +126,7 @@ export async function readBrowserDocxFile(file) {
       status: "REVIEW_REQUIRED",
       sourceKind: "docx",
       file: { name: file.name, bytes: raw.byteLength },
-      blocks, paragraphCount: state.paragraphs, tableCount: state.tables, cellCount: state.cells,
+      blocks, paragraphCount: state.paragraphs, topLevelParagraphCount: paragraphs.length, tableCount: state.tables, cellCount: state.cells,
       warnings,
       authority: "none", saveAuthorized: false, executionAuthorized: false
     };
