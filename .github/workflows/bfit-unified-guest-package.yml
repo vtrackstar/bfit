@@ -1,4 +1,4 @@
-name: BFit unified guest sealed rebuild and offline qualification # checks exact main-based integration branch; retries after fixture repair
+name: BFit unified guest sealed rebuild and offline qualification # checks exact clean main-based integration branch; retries after fixture repair
 on:
   push:
     branches: [main]
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: integration/unified-guest-app-main-2026-12-15
+          ref: integration/unified-guest-app-clean-2026-12-15
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
