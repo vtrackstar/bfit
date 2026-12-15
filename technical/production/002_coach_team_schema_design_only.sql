@@ -181,6 +181,31 @@ CREATE INDEX workout_command_athlete_idx
   ON bfit_coach_team.workout_command(workspace_id, athlete_id, created_at)
   WHERE athlete_id IS NOT NULL;
 
+-- Historical commands and occurrence roster snapshots are append-only.
+-- Corrections are represented by new commands, never in-place rewrites.
+CREATE FUNCTION bfit_coach_team.reject_historical_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  RAISE EXCEPTION 'Coach/Team historical records are immutable';
+END;
+$;
+REVOKE ALL ON FUNCTION bfit_coach_team.reject_historical_mutation() FROM PUBLIC;
+
+CREATE TRIGGER workout_command_no_row_mutation
+  BEFORE UPDATE OR DELETE ON bfit_coach_team.workout_command
+  FOR EACH ROW EXECUTE FUNCTION bfit_coach_team.reject_historical_mutation();
+CREATE TRIGGER workout_command_no_truncate
+  BEFORE TRUNCATE ON bfit_coach_team.workout_command
+  FOR EACH STATEMENT EXECUTE FUNCTION bfit_coach_team.reject_historical_mutation();
+CREATE TRIGGER practice_roster_no_row_mutation
+  BEFORE UPDATE OR DELETE ON bfit_coach_team.practice_roster
+  FOR EACH ROW EXECUTE FUNCTION bfit_coach_team.reject_historical_mutation();
+CREATE TRIGGER practice_roster_no_truncate
+  BEFORE TRUNCATE ON bfit_coach_team.practice_roster
+  FOR EACH STATEMENT EXECUTE FUNCTION bfit_coach_team.reject_historical_mutation();
+
 -- RLS is forced and there are deliberately no policies or grants in this draft:
 -- application roles therefore receive no access. The trusted host adapter must
 -- be implemented with narrowly scoped server-side functions before any grants
