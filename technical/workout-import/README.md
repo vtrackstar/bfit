@@ -17,7 +17,7 @@ There is no upload screen in the live guest app yet, and these modules do not sa
 
 ## Architecture boundary
 
-One parser/normalizer feeds the same canonical BFit workout contract. Personal review/save and future Coach review/publish/assignment are separate workflows. The native workout runner, local authority, progress history and offline lifecycle remain the only execution and record systems. Import never mutates completed history or assigns a program automatically.
+This parser and review-draft shape are the shared intake foundation. A native BFit contract adapter still needs to be built and qualified before imported drafts can be saved or run. Personal review/save and future Coach review/publish/assignment are separate workflows. The native workout runner, local authority, progress history and offline lifecycle remain the only execution and record systems. Import never mutates completed history or assigns a program automatically.
 
 ## Qualification
 
@@ -28,4 +28,4 @@ node technical/workout-import/preview-delimited.mjs
 python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
 ```
 
-These are synthetic parser and file-structure tests, not user-file accuracy, browser upload, device, persistence or release qualification.
+These are synthetic parser, session-assembly and file-structure tests, not user-file accuracy, browser upload, native save/run, device, persistence or release qualification.
