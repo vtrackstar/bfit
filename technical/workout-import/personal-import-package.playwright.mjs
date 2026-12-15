@@ -26,6 +26,13 @@ const server=createServer((req,res)=>{
    assert.equal(source.split(guard).length,2,"Expected exact guest origin guard");
    bytes=Buffer.from(source.replace(guard,'if(globalThis.isSecureContext!==true||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");'));
   }
+  if(rel==="install-worker.js"){
+   // Test-only: relax the exact production hostname guard while preserving the /bfit/app/ scope.
+   const source=bytes.toString();
+   const guard='if(prefix.href!=="https://bfit-app.trainwithbfit.workers.dev/bfit/app/")throw Error("Unreviewed worker scope");';
+   assert.equal(source.split(guard).length,2,"Expected exact worker-scope guard");
+   bytes=Buffer.from(source.replace(guard,'if(!prefix.pathname.endsWith("/bfit/app/"))throw Error("Unreviewed worker scope");'));
+  }
   res.writeHead(200,{"Content-Type":contentType(file),"Cache-Control":"no-store","Access-Control-Allow-Origin":"*"});
   res.end(bytes);
  }catch{res.writeHead(404);res.end();}
