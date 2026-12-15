@@ -97,13 +97,12 @@ const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel"
   s.movements.every(movementOK) &&
   (s.dayType === "training" ? s.movements.length > 0 : s.movements.length === 0);
 export function validatePersonalProgramRecord(record) {
-  if (!keys(record,["schema","id","name","createdAt","updatedAt","source","sessions"]) ||
-      record.schema !== 1 || !idOK(record.id) || !text(record.name,100) ||
-      !timeOK(record.createdAt) || !timeOK(record.updatedAt) || Date.parse(record.updatedAt) < Date.parse(record.createdAt) ||
-      !sourceMetadataOK(record.source) || !Array.isArray(record.sessions) ||
-      record.sessions.length < 1 || record.sessions.length > 500 || !record.sessions.every(sessionOK)) {
-    throw new Error("Invalid Personal program record");
-  }
+  if (!keys(record,["schema","id","name","createdAt","updatedAt","source","sessions"])) throw new Error("Invalid Personal program record shape");
+  if (record.schema !== 1 || !idOK(record.id) || !text(record.name,100)) throw new Error("Invalid Personal program identity");
+  if (!timeOK(record.createdAt) || !timeOK(record.updatedAt) || Date.parse(record.updatedAt) < Date.parse(record.createdAt)) throw new Error("Invalid Personal program timestamps");
+  if (!sourceMetadataOK(record.source)) throw new Error("Invalid Personal program source metadata: "+JSON.stringify(record.source));
+  if (!Array.isArray(record.sessions) || record.sessions.length < 1 || record.sessions.length > 500) throw new Error("Invalid Personal program session collection");
+  for (let i=0;i<record.sessions.length;i++) if(!sessionOK(record.sessions[i])) throw new Error("Invalid Personal program session at index "+i+": "+JSON.stringify(record.sessions[i]));
   const ids = [record.id,...record.sessions.flatMap(s => [s.id,...s.movements.map(m => m.id)])];
   if (new Set(ids).size !== ids.length) throw new Error("Duplicate Personal program/session/movement ID");
   const sourceRowIds=[];
