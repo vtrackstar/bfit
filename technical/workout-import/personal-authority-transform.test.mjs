@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { athleteFirstPersonalAuthority } from "../combined-qualification/athlete-first-shell-candidate.mjs";
+import { athleteFirstPersonalAuthority, athleteFirstPersonalImportCard } from "../combined-qualification/athlete-first-shell-candidate.mjs";
 const source = [
   'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";',
   'const fail=message=>{throw Error(message)};',
@@ -12,6 +12,16 @@ const source = [
   'const shellKeys=new Set(["bfit-first-pushup-v1","bfit-first-pullup-v1"]);',
   'export function projectShellRows(snapshot){const s=valid(snapshot);return {revision:s.revision,quarantined:s.quarantined,rows:s.rows.filter(([k])=>shellKeys.has(k)||k.startsWith("bfit-safety-v1:"))};}',
 ].join("\n");
+const personalShellSource = [
+  'const paid=homeCard("Personalized training · Coming to the app","The free training guides and interactive routines are available now. I\'m working on bringing purchased programs and individual coaching into the app.",true);',
+  'paid.append(el("p","For now, explore programs and coaching options on the BFit services site. Purchases and delivery are separate from this app."));',
+  'external(paid,"Explore personalized training","https://bfittraining.tiiny.site/");'
+].join("\\n");
+const personalShell = athleteFirstPersonalImportCard(personalShellSource);
+assert.ok(personalShell.includes('homeCard("Import a workout"'));
+assert.ok(personalShell.includes('"./import.html"'));
+assert.ok(!personalShell.includes("Personalized training · Coming to the app"));
+assert.equal(athleteFirstPersonalImportCard(personalShell), personalShell);
 const transformed = athleteFirstPersonalAuthority(source);
 assert.notEqual(transformed, source);
 assert.ok(transformed.includes("validatePersonalProgramsRow"));
