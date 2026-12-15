@@ -87,6 +87,7 @@ try{
  });
  await page.locator("#review-file").click();
  await page.locator("#review-panel").waitFor({state:"visible"});
+ await page.locator('input[data-session-index="0"]').fill("Monday AM");
  await page.locator('select[data-source-row="2"]').selectOption("repetitions");
  await page.locator('select[data-source-row="3"]').selectOption("repetitions");
  await page.locator('button').filter({hasText:"Approve this movement"}).first().click();
@@ -113,6 +114,7 @@ try{
  assert.equal(readback.programs.length,1);
  assert.equal(readback.programs[0].source.kind,"delimited-text");
  assert.equal(readback.programs[0].sessions[0].movements.length,2);
+ assert.equal(readback.programs[0].sessions[0].sourceSessionLabel,"Monday AM");
  assert.equal(readback.attempts.length,0);
 
  stage("open the saved-workout library from Personal");
@@ -120,6 +122,7 @@ try{
  await page.locator('a[href="./programs.html"]').waitFor({state:"visible"});
  await page.goto(origin+basePath+"app/programs.html");
  await page.locator("#library").getByText("Personal Strength Plan").waitFor();
+ await page.locator("#library").getByText("Monday AM").waitFor();
  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
  await page.locator("#actual-reps").fill("5");
  await page.locator("#runner button").filter({hasText:"Save set"}).click();
