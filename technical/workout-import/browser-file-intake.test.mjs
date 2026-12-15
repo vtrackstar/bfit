@@ -43,7 +43,7 @@ const rows = [
   ["native File API object follows the same local intake path", async () => {
     if (typeof File !== "function") return true;
     const file = new File(["id,day,exercise,sets,reps\na,Monday,Squat,3,5"], "native.csv", { type: "text/csv" });
-    const r = await readDelimitedWorkoutFile(file);
+    const r = await readDelimitedWorkoutFile(file, { defaultSessionLabel: "Monday AM" });
     const pass = r.status === "REVIEW_REQUIRED" && r.source.bytes === file.size &&
       r.draft?.draft?.sessions?.length === 1;
     if (!pass) throw Error(JSON.stringify({status:r.status,reason:r.reason,diagnostic:r.diagnostic,issues:r.preview?.issues,draft:r.draft}));
