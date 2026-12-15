@@ -10,6 +10,8 @@ on:
       - docs/COACH-TEAM-LOCAL-CANONICAL-MAPPING.md
       - technical/coach-mode-research/live-practice-store.mjs
       - technical/production/coach_team_workout_payload_v1.schema.json
+      - technical/guest-only-worker/worker.mjs
+      - technical/guest-only-worker/qualification.mjs
       - technical/provider-sandbox/account-sync-client.mjs
       - technical/provider-sandbox/account-sync-client-qualification.mjs
       - technical/provider-sandbox/local-authority-account-bridge.mjs
@@ -24,6 +26,8 @@ on:
       - technical/coach-mode-research/coach-team-canonical-mapper-qualification.mjs
       - technical/coach-mode-research/live-practice-store.mjs
       - technical/production/coach_team_workout_payload_v1.schema.json
+      - technical/guest-only-worker/worker.mjs
+      - technical/guest-only-worker/qualification.mjs
       - technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
       - technical/provider-sandbox/account-sync-client.mjs
       - technical/provider-sandbox/account-sync-client-qualification.mjs
@@ -49,6 +53,7 @@ jobs:
         run: |
           node technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
           node technical/coach-mode-research/coach-team-canonical-mapper-qualification.mjs
+          node technical/guest-only-worker/qualification.mjs
           node technical/provider-sandbox/account-sync-client-qualification.mjs
           node technical/provider-sandbox/local-authority-account-bridge-qualification.mjs
           node technical/provider-sandbox/mixed-initial-link-server-review-qualification.mjs
