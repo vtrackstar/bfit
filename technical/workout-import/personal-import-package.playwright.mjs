@@ -104,12 +104,25 @@ try{
     if(!worker) return resolve();
     worker.addEventListener("statechange",()=>{ if(["activated","redundant"].includes(worker.state)) resolve(); });
   }),timeout(20000)]).catch(error=>{throw new Error(error.message+"; state="+JSON.stringify(state()));});
+  const worker=r.installing??r.waiting??r.active;
+  if(worker) worker.addEventListener("statechange",()=>console.log("SERVICE_WORKER_STATE "+worker.state));
   return state();
  });
+ console.log("SERVICE_WORKER_REGISTRATION "+JSON.stringify(registration));
  assert.ok(registration.scope.endsWith("/bfit/app/"));
  stage("reload and confirm service-worker control");
  await page.reload();
- await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{timeout:15000});
+ try {
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{timeout:15000});
+ } catch(error) {
+  const diagnostics=await page.evaluate(async()=>({
+   url:location.href,
+   controller:navigator.serviceWorker.controller?.scriptURL??null,
+   registrations:await navigator.serviceWorker.getRegistrations().then(all=>all.map(r=>({scope:r.scope,installing:r.installing?.state??null,waiting:r.waiting?.state??null,active:r.active?.state??null})))
+  }));
+  console.log("SERVICE_WORKER_CONTROL_DIAGNOSTICS "+JSON.stringify(diagnostics));
+  throw error;
+ }
  stage("reopen app offline and verify saved records");
  await context.setOffline(true);
  const response=await page.reload({waitUntil:"domcontentloaded"});
