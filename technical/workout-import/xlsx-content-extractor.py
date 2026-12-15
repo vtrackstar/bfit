@@ -106,7 +106,7 @@ def extract_xlsx(source):
             if name.startswith(("xl/externalLinks/", "xl/embeddings/", "xl/activeX/"))
             or name.endswith("vbaProject.bin")
             or name == "xl/connections.xml"
-        )
+        ) + external_relationships
 
         workbook = _xml(zf, "xl/workbook.xml")
         rels_root = _xml(zf, "xl/_rels/workbook.xml.rels")
