@@ -108,10 +108,10 @@ function renderTrainingPlanSourceReview(review){
   reviewContent.append(schedule);
   const details=element("section","","panel");details.append(element("h3","Daily detail source rows"));
   const actions=element("div","","source-review-actions");
-  const acceptSelected=element("button","Accept selected source rows");acceptSelected.type="button";
-  const rejectSelected=element("button","Reject selected source rows");rejectSelected.type="button";
-  const acceptAll=element("button","Accept all eligible source rows");acceptAll.type="button";
-  const confirm=element("button","Confirm source review");confirm.type="button";
+  const acceptSelected=element("button","Accept selected source rows");acceptSelected.type="button";acceptSelected.dataset.trainingPlanReviewControl="true";
+  const rejectSelected=element("button","Reject selected source rows");rejectSelected.type="button";rejectSelected.dataset.trainingPlanReviewControl="true";
+  const acceptAll=element("button","Accept all eligible source rows");acceptAll.type="button";acceptAll.dataset.trainingPlanReviewControl="true";
+  const confirm=element("button","Confirm source review");confirm.type="button";confirm.dataset.trainingPlanReviewControl="true";
   actions.append(acceptSelected,rejectSelected,acceptAll,confirm);details.append(actions);
   const rowsById=new Map(trainingPlanReviewItems.map(item=>[item.id,item]));
   const updateReviewDisplay=()=>{
