@@ -34,7 +34,7 @@ Earlier qualification attempts exposed missing diagnostic harness files. Those f
 
 ## Host staging result
 
-The exact final clean-branch candidate was staged in a separate non-deploying host layout by workflow run `49513551804`. The pinned Wrangler 4.171.1 dry-run succeeded. The host receipt confirms 176 inventory entries, 121 offline assets, primary tabs Today/Train/Progress/More, Nutrition workspace present, account sync disabled, API denied, and `releaseAdmission:false`, `deploy:false`, `productionChanged:false`. Private-only host artifact: `16866640500`.
+The exact final clean-branch candidate was staged in a separate non-deploying host layout by workflow run `49514256026`. The pinned Wrangler 4.171.1 dry-run succeeded. The host receipt confirms 176 inventory entries, 121 offline assets, primary tabs Today/Train/Progress/More, Nutrition workspace present, account sync disabled, API denied, and `releaseAdmission:false`, `deploy:false`, `productionChanged:false`. Private-only host artifact: `16865447957`. The final receipt explicitly records `protectedSourceParity:true` after enforcing the exact seven-file allowlist against the 176-entry source inventory.
 
 The production Worker deployment remains on the previously deployed guest-only version; no new Worker deployment was made by either qualification workflow.
 
