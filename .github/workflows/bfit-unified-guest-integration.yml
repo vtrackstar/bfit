@@ -20,6 +20,5 @@ jobs:
           package-manager-cache: false
       - name: Check transform module syntax
         run: node --check technical/combined-qualification/athlete-first-shell-candidate.mjs
-      - name: Verify expected transform exports
-        run: |
-          node --input-type=module -e 'import * as m from "./technical/combined-qualification/athlete-first-shell-candidate.mjs"; for (const k of ["athleteFirstShell","athleteFirstIndex","athleteFirstDashboard","athleteFirstNativeCSS","athleteFirstNativeRunner"]) if (typeof m[k] !== "function") throw new Error("Missing transform: "+k); if (typeof m.athleteNativeDetailCSS !== "string") throw new Error("Missing native detail CSS"); const s=String(m.athleteFirstIndex("<nav class=\"navigation\" aria-label=\"App navigation\"><button data-tab=\"Home\">Home</button><button data-tab=\"Personal\">Personal</button><button data-tab=\"Train\">Train</button><button data-tab=\"Learn\">Learn</button><button data-tab=\"More\">More</button></nav>")); for (const t of ["Today","Train","Progress","More"]) if (!s.includes(`data-tab=\"${t}\"`)) throw new Error("Missing primary tab: "+t); if (s.includes(`data-tab=\"Personal\"`)||s.includes(`data-tab=\"Learn\"`)) throw new Error("Secondary route leaked into primary tabs"); console.log("PASS unified guest transform exports and four-tab navigation")'
+      - name: Verify expected transform exports and four-tab navigation
+        run: node technical/combined-qualification/check-unified-guest-source.mjs
