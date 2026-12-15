@@ -4,7 +4,9 @@ for (const k of ["athleteFirstShell","athleteFirstIndex","athleteFirstDashboard"
 assert.equal(typeof m.athleteNativeDetailCSS,"string");
 const original='<html><head></head><body><nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav></body></html>';
 const result=m.athleteFirstIndex(original);
-const nav=result.match(/<nav class="navigation"[^>]*>[\\s\\S]*?<\\/nav>/)?.[0];
+const start=result.indexOf('<nav class="navigation"');
+const end=result.indexOf("</nav>",start);
+const nav=start>=0&&end>=0?result.slice(start,end+6):null;
 assert.ok(nav,"Primary navigation missing");
 assert.equal((nav.match(/data-tab=/g)||[]).length,4,"Expected four primary tabs");
 for(const tab of ["Today","Train","Progress","More"])assert.ok(nav.includes('data-tab="'+tab+'"'),"Missing tab "+tab);
