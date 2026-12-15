@@ -246,7 +246,8 @@ function renderDraft(draft){
     unassigned.append(element("h3","Rows needing a session label"),element("p","These rows were extracted, not discarded. Assign each to a session, choose a supported tracking method when applicable, then approve or reject it.","muted"));
     for(const entry of draft.unassignedRows){
       const context=entry.sourceContext?.day??entry.sourceContext?.date??"Day/date not supplied";
-      renderRow(entry.item,unassigned,{requiresSession:true,requiresMetric:entry.item.dayType==="training",contextText:context});
+      const needsExercise=entry.item.dayType==="incomplete"||(entry.item.reviewIssues??[]).some(issue=>issue.code==="MISSING_EXERCISE");
+      renderRow(entry.item,unassigned,{requiresSession:true,requiresMetric:entry.item.dayType==="training"||needsExercise,requiresExercise,contextText:context});
     }
     reviewContent.append(unassigned);
   }
