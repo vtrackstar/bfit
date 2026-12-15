@@ -44,13 +44,19 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
       if (!sourceRow) return hold("XLSX source-row mapping failed");
       record.sourceRow = sourceRow.sourceRow;
       record.source = sourceRow.sourceCells.map(cell=>({
-        address:cell.address, header:cell.header??null, raw:cell.raw??null,
-        kind:cell.kind??"literal", formula:cell.formula??null
+        column:cell.column,
+        header:cell.header??null,
+        raw:String(cell.raw??""),
+        rawValue:cell.raw??null,
+        rawType:cell.raw===null||cell.raw===undefined?"null":typeof cell.raw,
+        address:cell.address,
+        kind:cell.kind??"literal",
+        formula:cell.formula??null
       }));
     }
     parsed.blankRows = blanks.map(row=>({
       sourceRow:row.sourceRow,
-      source:row.sourceCells.map(cell=>({address:cell.address,raw:cell.raw??null,kind:cell.kind??"literal"}))
+      source:row.sourceCells.map(cell=>({column:cell.column,header:cell.header??null,raw:String(cell.raw??""),rawValue:cell.raw??null,rawType:cell.raw===null||cell.raw===undefined?"null":typeof cell.raw,address:cell.address,kind:cell.kind??"literal",formula:cell.formula??null}))
     }));
     const assembled = assembleReviewDraft(parsed,options);
     if (assembled.status !== "REVIEW_REQUIRED") return assembled;
