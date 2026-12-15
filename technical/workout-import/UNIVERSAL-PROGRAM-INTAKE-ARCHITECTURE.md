@@ -25,7 +25,6 @@ Use explicit adapter IDs and versions, not scattered source-specific conditional
 - `delimited-import`: CSV/TSV mapping and session assembly.
 - `spreadsheet-import`: XLSX/ODS workbook and sheet/table selection, header mapping, formulas treated as untrusted displayed values only.
 - `document-import`: DOCX and text-based PDF extraction with paragraph/table/page provenance.
-- `scanned-document-import`: optional later OCR path; lower confidence and stronger human review.
 - `bfit-adaptive:<program-family>`: existing guide-specific assessment and progression rules (push-up, pull-up, pistol squat, 5K, mobility, conditioning, glutes, Weekend Warrior and future families).
 - `personalized-bfit`: coach-authored or system-generated individualized plan with explicit intake/configuration.
 - `coach-authored`: later Coach/Team authoring and import adapter.
@@ -58,15 +57,18 @@ For custom or unknown fields, store bounded typed extension data plus original r
 8. **Save and activate** — allocate BFit IDs only after review; save source, definition, adapter/version, configuration and active instance with optimistic revision checks. Activation is a separate explicit action.
 9. **Execute and record** — use the shared runner for supported modalities. Persist set/session results and interruptions safely. Unsupported modalities can still be retained in the plan while their execution controls remain unavailable until a compatible runner capability exists.
 
-## Format support policy
+## Format support policy and implementation priority
 
-- CSV/TSV: first executable intake target; delimiter/header mapping, quoted cells, blank rows, multi-row headers only when reviewed, source-row provenance.
-- XLSX: workbook/sheet/table inventory and header discovery are already review-only foundations. Next: visible-sheet row extraction, merged-cell/formula handling, explicit sheet selection and reviewed mapping. Never execute macros.
-- DOCX: paragraph/table inventory exists. Next: heading-aware sections, table extraction and page/paragraph provenance.
-- PDF: later text extraction with page/table provenance. Scanned/image PDFs require OCR and must be visibly marked lower confidence.
-- Google Sheets: later explicit user-authorized connector/import or a user-exported XLSX/CSV. Do not pretend a private sheet URL is a file parser.
-- Images/screenshots: later OCR/manual correction path, not a silent auto-import.
-- Manual builder: always available as a reliable fallback and should produce the same native definition.
+The initial real-world source set is the training plans already maintained in Google Sheets and common editable documents. These are core requirements, not speculative future formats.
+
+1. **Google Sheets (top priority):** support a user-authorized direct import of a selected spreadsheet and selected tabs/ranges where connector/API access is available. Also support user-exported XLSX and CSV/TSV. Preserve spreadsheet title, tab names/order, visible cell values, formulas' calculated/displayed values when available, merged-cell layout where relevant, row/column positions, blank rows, formatting cues used as structure, and source links/IDs as provenance. Never execute Apps Script or spreadsheet macros. If formula results are unavailable or stale, show that in review rather than guessing.
+2. **XLSX:** workbook/sheet/table extraction beyond the existing inventory and header-discovery candidates. Support explicit sheet selection, multi-row headers, merged cells, formula/display-value handling, hidden-sheet disclosure, and reviewed mapping. Never execute macros.
+3. **Word documents (DOCX):** extract actual workout content from tables and prose, with heading-aware sections, table structure, paragraph order, lists, page breaks where available, and paragraph/table/cell provenance. Do not stop at an inventory of paragraph and table counts.
+4. **PDF:** support text-based documents with page, paragraph and table provenance where extraction is reliable. Keep uncertain table structure visible for review.
+5. **CSV/TSV:** support direct upload and pasted tabular data, including delimiter/header mapping, quoted cells, blank rows, multi-row headers when reviewed, and source-row provenance. This remains a useful interchange path, not the only supported import route.
+6. **Manual builder:** always available as a reliable fallback and should produce the same native definition.
+
+Direct Google Sheets access must be explicitly authorized and limited to the selected file/tabs; do not assume a private sheet URL alone grants access. If direct access is unavailable, provide a clear export/import path using XLSX or CSV. Preserve the source and never overwrite the original sheet or document.
 
 Do not advertise a format as supported until a real fixture corpus, browser upload path, review UX, save/reload and offline tests pass for that format.
 
@@ -98,9 +100,10 @@ Imported/manual programs use a schedule-driven adapter by default. Adaptive BFit
 
 - Clean CSV/TSV, irregular headers, multi-row headers, blank rows, mixed units, AM/PM, phases/weeks, multiple sessions/day, supersets/circuits, rest days, notes and incomplete rows.
 - Messy coach fixtures: exercise names in merged cells, notes between movements, repeated headings, separate tabs per day, side-by-side AM/PM columns, sets/reps written as ranges or free text, coach abbreviations, missing units, multiple athletes, and nonstandard progression tables.
+- Google Sheets direct import and XLSX export fixtures with multiple tabs, selected ranges, formulas with cached/display values, merged cells, formatting cues, blank rows, hidden tabs, stale/missing formula results, and access-denied/reauthorization cases.
 - XLSX formulas, hidden sheets, merged cells, empty formatted ranges, malformed ZIP entries and oversized workbooks.
-- DOCX tables plus prose instructions, nested headings, page breaks and mixed content.
-- PDF tables, multi-column layouts, headers/footers, scanned pages and OCR uncertainty (when implemented).
+- DOCX tables plus prose instructions, nested headings, lists, page breaks and mixed content, verifying extracted workout content rather than inventory alone.
+- PDF text extraction, tables, multi-column layouts, headers/footers and uncertain table structures.
 - Unsupported modalities survive round-trip and cannot be accidentally executed.
 - Review edits preserve provenance; re-import is idempotent; duplicate IDs are rejected.
 - Assessment creates a new configuration; reconfiguration does not alter prior instances or history.
@@ -110,6 +113,6 @@ Imported/manual programs use a schedule-driven adapter by default. Adaptive BFit
 
 ## Current status and next implementation
 
-The current import parser, session assembler, Personal record contract and local-store adapter are review-only candidates. The Personal schema currently supports only a narrow repetition/loaded-repetition runner candidate and manual/delimited source kinds. It is not yet the universal schema described here. Do not extend the live app by merely widening an allowlist: implement a versioned, modality-aware program/configuration/instance/history contract, deliberate authority projection and migrations, then qualify the exact sealed package in browser and offline tests.
+The current import parser, session assembler, Personal record contract and local-store adapter are review-only candidates. The Personal schema currently supports only a narrow repetition/loaded-repetition runner candidate and manual/delimited source kinds. Google Sheets direct import, full XLSX extraction, DOCX content normalization and PDF extraction are not yet implemented. They are explicit next format targets, with Google Sheets and DOCX prioritized because they match the plans already in use. The current foundation is not yet the universal schema described here. Do not extend the live app by merely widening an allowlist: implement a versioned, modality-aware program/configuration/instance/history contract, deliberate authority projection and migrations, then qualify the exact sealed package in browser and offline tests.
 
 No production deployment is authorized by this design document.
