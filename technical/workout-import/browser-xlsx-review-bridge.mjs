@@ -35,14 +35,18 @@ function cellKind(cell) {
 }
 
 function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,options={}){
-  const columns=[...mapped.keys()].sort((a,b)=>a-b),blocks=[];
-  for(const column of columns){
-    let block=blocks[blocks.length-1];
-    const repeatedExercise=block&&mapped.get(column)==="exercise"&&block.columns.some(existing=>mapped.get(existing)==="exercise");
-    if(!block||column-block.columns[block.columns.length-1]>3||repeatedExercise){block={columns:[]};blocks.push(block);}
-    block.columns.push(column);
-  }
+  const columns=[...mapped.keys()].sort((a,b)=>a-b);
+  const exerciseColumns=columns.filter(column=>mapped.get(column)==="exercise");
+  const blocks=exerciseColumns.map(exerciseColumn=>({exerciseColumn,columns:[]}));
   if(blocks.length<2)return {disposition:"HOLD",reason:"repeated-header-layout-requires-explicit-review",rows:[],authority:"none"};
+  for(const column of columns){
+    let nearest=blocks[0],distance=Infinity;
+    for(const block of blocks){
+      const nextDistance=Math.abs(column-block.exerciseColumn);
+      if(nextDistance<distance){nearest=block;distance=nextDistance;}
+    }
+    nearest.columns.push(column);
+  }
   const rows=[],sourceNotes=[];
   let sourceRow=2;
   for(const [blockIndex,block] of blocks.entries()){
