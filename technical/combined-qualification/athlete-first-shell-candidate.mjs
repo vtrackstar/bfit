@@ -300,6 +300,6 @@ export function athleteFirstCleanGuestAuthority(source){
 // catalog displayed by the food search. Never substitute sample IDs for USDA rows.
 export function athleteFirstNutritionRefs(source){
  const old='foodRefs:["sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))';
- const next='foodRefs:referenceFoods?referenceFoods.map(({id,version})=>({id,version})):["sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))';
+ const next='foodRefs:referenceFoods?referenceFoods.map(({id,version})=>({id,version})):[]';
  return unique(source,old,next);
 }
