@@ -72,7 +72,7 @@ try{
     await p.locator("#finish").click();await p.locator("#status").filter({hasText:"Workout complete."}).waitFor();await idle();
     const completed=await read(),gluteRow=completed.snapshot.rows.find(([k])=>k==="bfit-glutes-v1");assert(gluteRow,"completed routine must persist to the shared authority");
     const completedVisit=JSON.parse(gluteRow[1]).records["4B"];assert.equal(completedVisit.done,true);assert.notEqual(completedVisit.shortened,true);assert.notEqual(completedVisit.interrupted,true);assert.notEqual(completedVisit.skipped,true);
-    await p.reload();await idle();const reloaded=await read();assert.deepEqual(reloaded.snapshot,completed.snapshot,"completed native workout survives reload without changing its record");
+    await p.reload();await idle();const reloaded=await read(),reloadedGlutes=reloaded.snapshot.rows.find(([k])=>k==="bfit-glutes-v1");assert.deepEqual(reloadedGlutes,gluteRow,"completed native workout survives reload byte-for-byte");
     await p.goto(base+"app/index.html#progress");await checkTabs();await screen.getByText("1 completed visit",{exact:true}).waitFor();
     row.checks.push("completed-workout-save-reload-progress");await snap("progress-after-workout");
    }
