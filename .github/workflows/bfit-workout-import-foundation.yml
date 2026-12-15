@@ -65,6 +65,8 @@ jobs:
         run: node technical/workout-import/suggest-xlsx-headers.mjs
       - name: Qualify dedicated two-table Training Plan interpreter
         run: node technical/workout-import/interpret-training-plan-xlsx.mjs
+      - name: Qualify review-only Training Plan program mapping contract
+        run: node technical/workout-import/training-plan-program-candidate.mjs
       - name: Syntax-check browser import screen
         run: node --check app/import.mjs
       - name: Install bounded PDF extraction and fixture dependencies
