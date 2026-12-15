@@ -75,6 +75,9 @@ for(const source of plan.sources){
    const next=fragment(approved,selector),prior=fragment(old,selector),observed=fragment(s,selector);
    assert(next,"Missing approved fragment "+selector.name);
    if(observed===next){placements.push({target,name:selector.name,status:"already-exact",sha256:hash(next)});continue;}
+   if(selector.acceptedExistingSha256&&observed&&sha(Buffer.from(observed))===selector.acceptedExistingSha256){
+    placements.push({target,name:selector.name,status:"accepted-existing",sha256:hash(observed),approvedSha256:hash(next)});continue;
+   }
    if(prior){
     // No acceptance of changed figure semantics without separate review.
     assert.equal(observed,prior,"Existing visual source drift: "+target+" "+selector.name);
