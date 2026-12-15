@@ -77,7 +77,7 @@ const unassigned = await prepareBrowserPersonalImport({
   idFactory: (() => { let n=0; return () => "bfit-unassigned-" + String(++n).padStart(8,"0"); })(),
   executionMetricBySourceRow: { "2": "repetitions" }
 });
-assert.equal(unassigned.status, "REVIEW_REQUIRED");
+assert.equal(unassigned.status, "HOLD");
 assert.equal(unassigned.program, null);
 
 console.log("PASS browser Personal import preparation, explicit save, readback, stale revision and held mappings");
