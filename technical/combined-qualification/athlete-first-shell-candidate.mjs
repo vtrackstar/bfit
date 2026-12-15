@@ -29,6 +29,12 @@ export const athleteShellCSS=`
  #screen :is(button,a.button){min-height:44px}
  html[data-bfit-launch="local-first"] header{padding:10px 16px}\n html[data-bfit-launch="local-first"] header p{margin:2px 0;font-size:14px}\n #screen>h1{margin:8px 0 12px;font-size:clamp(26px,5vw,30px)}\n #screen .home-back{min-height:44px}\n #screen .athlete-dashboard-tools{margin:12px 0;padding:8px 12px;border:1px solid var(--border);border-radius:12px}\n #screen .athlete-dashboard-tools summary{min-height:44px;padding:8px 0;cursor:pointer}
  #screen{min-width:0;overflow-wrap:break-word}
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"],
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Nutrition"]{width:100%;max-width:760px;margin:8px auto;padding:0 16px;display:grid;gap:6px;box-sizing:border-box}
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"] p,
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Nutrition"] p{margin:0}
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"] a,
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Nutrition"] a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere;text-underline-offset:4px}
 }
 `;
 // Refine only the actual dashboard presentation. The same original alert,
