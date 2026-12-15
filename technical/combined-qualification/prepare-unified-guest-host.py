@@ -8,20 +8,17 @@ sha=lambda b:hashlib.sha256(b).hexdigest()
 inventory_raw=(candidate/"app/package-inventory.json").read_bytes()
 assert review["kind"]=="private-visual-candidate"
 assert review["candidateSeal"]==sha(inventory_raw)
-assert review["parentSeal"]=="dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054"
+assert review["parentSeal"]=="ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42"
 assert review["origin"]=="https://bfit-app.trainwithbfit.workers.dev"
 assert review["basePath"]=="/bfit/app/"
 assert review["releaseAdmission"] is False and review["deploy"] is False and review["accountSync"] is False
 expected_changed={
-    "app/index.html","app/shell.mjs","app/training-dashboard.mjs",
-    "install-worker.js","install/download-info.json",
-    "shared/focused-workout.css","shared/focused-workout.mjs",
-    "runtime/common-transaction.fixture.mjs","nutrition/full-session-preview.mjs"
+    "app/shell.mjs","install-worker.js","install/download-info.json"
 }
 assert {e["path"] for e in review["changed"]}==expected_changed
 assert len(review["changed"])==len(expected_changed)
 assert review["stats"]["files"]==176
-assert review["parentCohort"]=="c05e0e6c1ce59576f7fd654fe233a5f9b1ce9a2f07899ec0c5687d290efcf43d"
+assert review["parentCohort"]=="ac4daf2fc2ff70ed8d0462bd5b4e6ff026167cd1aea3a97bb4bd8b2a6bba5614"
 inventory=json.loads(inventory_raw)
 entries=inventory["entries"]
 assert len(entries)==176 and len({e["path"] for e in entries})==176
