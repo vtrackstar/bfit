@@ -19,7 +19,7 @@ function validPrescription(category, p) {
     ["flat", "hill", "sled"].includes(p.resistanceMode) &&
     ["track", "grass", "turf", "road", "court", "indoor", "other"].includes(p.surface) &&
     Number.isSafeInteger(p.repetitions) && p.repetitions >= 1 && p.repetitions <= 200 &&
-    (p.restSeconds === null || finite(p.restSeconds, 0, 7200)) &&
+    (p.restSeconds === undefined || p.restSeconds === null || finite(p.restSeconds, 0, 7200)) &&
     (p.resistanceMode === "sled" ? finite(p.sledLoadKg, 0, 1000) : p.sledLoadKg === undefined || p.sledLoadKg === null);
   if (category === "isometric") return onlyKeys(p, ["targetIntensityPercent", "holdSeconds", "sets", "implement", "externalLoadKg"]) && finite(p.targetIntensityPercent, 0, 100, true) &&
     finite(p.holdSeconds, 0, 600, true) && Number.isSafeInteger(p.sets) && p.sets >= 1 && p.sets <= 50 &&
