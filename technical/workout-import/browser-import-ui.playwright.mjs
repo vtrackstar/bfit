@@ -257,7 +257,7 @@ try{
 
  assert.equal(await sixth.locator("#prepare-program").isDisabled(),true);
  assert.equal(await sixth.locator("#save-panel").isVisible(),false);
- assert.match(await sixth.locator("#status").textContent(),/not enabled/);
+ assert.match(await sixth.locator("#status").textContent(),/remain disabled/);
  console.log("PASS Training Plan browser UI: full source preview renders all 56 schedule days and 592 detail rows; save and execution remain disabled");
 
  const seventh=await browser.newPage();
