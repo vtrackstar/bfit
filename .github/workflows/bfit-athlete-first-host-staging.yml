@@ -1,4 +1,4 @@
-name: BFit athlete-first guest host staging (no deployment)
+name: BFit athlete-first guest host staging (no deployment) # pinned candidate 16842759730
 on:
   push:
     branches: [release/athlete-first-guest-2026-12-15]
@@ -10,7 +10,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: bfit-athlete-first-host-staging
+  group: bfit-athlete-first-guest-host-staging
   cancel-in-progress: false
 jobs:
   stage:
@@ -28,10 +28,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(gh api repos/vtrackstar/bfit/actions/runs/49462161673 --jq '.conclusion')" = success
-          test "$(gh api repos/vtrackstar/bfit/actions/runs/49462161673 --jq '.head_sha')" = 5b4b73041b6e7e3dda72dac82a0302e08e5ce63a
-          test "$(gh api repos/vtrackstar/bfit/actions/artifacts/16843820564 --jq '.workflow_run.id')" = 49462161673
-          gh run download 49462161673 --repo vtrackstar/bfit --name PRIVATE-ONLY-athlete-first-package -D candidate-archive
+          set -euo pipefail
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/49463791665 --jq '.conclusion')" = success
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/49463791665 --jq '.head_sha')" = 7ac59852792fa72909d4df60de8bab72a1b88606
+          test "$(gh api repos/vtrackstar/bfit/actions/artifacts/16842759730 --jq '.workflow_run.id')" = 49463791665
+          gh run download 49463791665 --repo vtrackstar/bfit --name PRIVATE-ONLY-athlete-first-package -D candidate-archive
           test -f candidate-archive/athlete-first-package/review.json
           cp -R candidate-archive/athlete-first-package ./athlete-first-package
       - name: Verify exact package and prepare Worker layout without deployment
