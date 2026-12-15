@@ -63,9 +63,10 @@ try{
     for(let i=0;i<3;i++){
      const card=p.locator("#cards > article:not(.bfit-focus-hidden)").first();await card.waitFor();
      const nums=card.locator("fieldset input[type=number]");assert.equal(await nums.count(),3);
-     await nums.nth(0).fill("20");await nums.nth(1).fill("8");
+     const exerciseName=await card.locator("h3").textContent(),prescribedReps=exerciseName.includes("Kickback")?"12":"8";
+     await nums.nth(0).fill("10");await nums.nth(1).fill(prescribedReps);
      await card.locator("[data-bfit-set-navigation]").getByRole("button",{name:"Next set",exact:true}).click();
-     await nums.nth(2).fill("8");
+     await nums.nth(2).fill(prescribedReps);
      await p.locator(".athlete-current-actions").getByRole("button",{name:i===2?"Review workout":"Next exercise",exact:true}).click();
     }
     assert.equal((await p.locator("#finish").textContent()).trim(),"Finish workout");
