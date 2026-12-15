@@ -7,7 +7,7 @@ export function createTrainingPlanProgramCandidate(review){
  if(review.masterSchedule.length!==56||review.dailyDetails.length<56||review.dailyDetails.length>1500)return hold("schedule or detail count outside supported bounds");
  const dates=new Set(),schedule=[];
  for(const d of review.masterSchedule){
-  if(!d||typeof d.date!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(d.date)||!Number.isSafeInteger(d.sourceRow)||!Array.isArray(d.source)||dates.has(d.date))return hold("invalid or duplicate schedule date/provenance");
+  if(!d||typeof d.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||!Number.isSafeInteger(d.sourceRow)||!Array.isArray(d.source)||dates.has(d.date))return hold("invalid or duplicate schedule date/provenance");
   dates.add(d.date);schedule.push({date:d.date,day:d.day,trainingWeek:d.trainingWeek,phase:d.phase,plannedMainSession:d.mainSession,plannedMobility:d.hipPm,footballStudy:d.footballIq,guardrail:d.guardrail,sourceRow:d.sourceRow,source:clone(d.source)});
  }
  const days=new Map(schedule.map(d=>[d.date,{date:d.date,exerciseCandidates:[],mobilityCandidates:[],coachingInstructions:[],unclassified:[]}]));
