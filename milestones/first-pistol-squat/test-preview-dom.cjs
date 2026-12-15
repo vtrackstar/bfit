@@ -8,7 +8,7 @@ class Node{
  prepend(...nodes){for(const n of [...nodes].reverse()){n.parent=this;this.children.unshift(n);}}
  replaceChildren(...nodes){this._text="";this.children=[];this.append(...nodes);}
  setAttribute(k,v){this.attrs[k]=v;}hasAttribute(k){const prop=k.replace(/^data-/,"").replace(/-([a-z])/g,(_,x)=>x.toUpperCase());return Object.prototype.hasOwnProperty.call(this.attrs,k)||Object.prototype.hasOwnProperty.call(this.dataset,prop);}
- querySelectorAll(selector){const direct=selector.startsWith(":scope>");const key=selector.match(/\\[data-([a-z-]+)\\]/)?.[1];if(!key)return [];const prop=key.replace(/-([a-z])/g,(_,x)=>x.toUpperCase());const nodes=direct?this.children:flat(this).slice(1);return nodes.filter(n=>n.hasAttribute("data-"+key)||n.dataset[prop]!==undefined);}
+ querySelectorAll(selector){const direct=selector.startsWith(":scope>");const key=selector.match(/\[data-([a-z-]+)\]/)?.[1];if(!key)return [];const prop=key.replace(/-([a-z])/g,(_,x)=>x.toUpperCase());const nodes=direct?this.children:flat(this).slice(1);return nodes.filter(n=>n.hasAttribute("data-"+key)||n.dataset[prop]!==undefined);}
  querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
  addEventListener(k,fn){this.events[k]=fn;}focus(){}scrollIntoView(){}remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);}
 }
