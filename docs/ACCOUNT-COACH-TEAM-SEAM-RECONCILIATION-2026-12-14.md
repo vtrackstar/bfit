@@ -8,7 +8,7 @@
 
 - Supabase email OTP/PKCE account-sync transport candidate with explicit-consent snapshot GET/PUT, bounded payload validation and revision-conflict handling.
 - Mocked account transport qualification (28 assertions).
-- Coach/Team trusted-session and membership gateway contract with injected host dependencies (24 assertions).
+- Coach/Team trusted-session and membership gateway contract with injected host dependencies (26 assertions).
 - Client/Athlete outbox, connected-authority fixture, Coach/Team practice/store research surfaces and the complete source-branch visual handoff selectively ported from PR #151.
 - This is a selective source port, not a merge of either experimental branch history.
 
@@ -40,7 +40,7 @@ A server-side `customer-runtime-composition.mjs` candidate already composes prov
 
 A read-only inspection of all non-system database schemas confirms that the current Supabase project contains customer identity, customer runtime state, account-sync snapshots, and dormant training-candidate/review tables, but no Coach/Team workspace, membership, role-epoch, practice-occurrence, roster, attendance, or canonical workout-operation tables. The live project therefore cannot yet back the injected `authorizeWorkspaceAction` / `readCanonicalProjection` / `writeCanonicalCommand` dependencies. The local Coach/Team SQLite stores and browser demos remain research/qualification fixtures; they are not a hosted multi-tenant persistence layer.
 
-The gateway qualification now runs 24 injected-host assertions. It separately denies expired sessions and mismatches for actor, workspace, occurrence, subject, action, and subject epoch; it also checks service/membership revocation, caller-supplied role/grant rejection, write isolation, request-origin/body guards, and private no-store responses. The test's own output explicitly identifies the host dependencies as injected and the release admission as false. No Coach/Team schema migration was applied, and no customer data was written.
+The gateway qualification now runs 26 injected-host assertions. It separately denies expired sessions and mismatches for actor, workspace, occurrence, subject, action, and subject epoch; it also checks service/membership revocation, caller-supplied role/grant rejection, write isolation, request-origin/body guards, and private no-store responses. The test's own output explicitly identifies the host dependencies as injected and the release admission as false. No Coach/Team schema migration was applied, and no customer data was written.
 
 ## Remaining launch gates — in order
 
