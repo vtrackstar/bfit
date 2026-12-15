@@ -43,7 +43,7 @@ function showSessionInputs(blocks){
   for(const block of tables){
     const wrap=element("div");
     const label=element("label","Table "+(block.order+1)+" session label");
-    const input=element("input");input.type="text";input.maxLength=120;input.placeholder="e.g. Monday AM";
+    const input=element("input");input.type="text";input.maxLength=120;input.placeholder="e.g. Monday AM";input.dataset.sessionSourceRow=String(sourceRow);
     label.append(input);wrap.append(label);sessionControls.append(wrap);sessionInputs.set(String(block.order),input);
   }
 }
@@ -105,7 +105,7 @@ async function reviewSelectedFile(){
     currentDraft=view.draft;
     renderDraft(currentDraft);
     reviewPanel.classList.remove("hidden");
-    status("Review loaded. Confirm each movement's tracking method before preparing the Personal record.");
+    status("Review loaded. Assign missing session labels, confirm supported tracking methods, then approve or reject each source row.");
   }catch(error){status("Review stopped safely: "+String(error?.message??error));}
 }
 function movementCanUse(movement){
@@ -246,7 +246,7 @@ function renderDraft(draft){
   confirmButton=element("button","Confirm reviewed selection");confirmButton.type="button";
   confirmButton.addEventListener("click",()=>{
     syncReviewItems();const result=confirmApprovedReviewSelection(reviewItems);
-    if(result.status!=="CONFIRMED_FOR_SAVE"){status("Resolve every source row by approving or rejecting it. Assign session labels and supported tracking methods before approval.");return;}
+    if(result.status!=="CONFIRMED_FOR_SAVE"){status("Resolve every source row by approving or rejecting it. Assign missing session labels and supported tracking methods; unsupported movements remain blocked.");return;}
     currentApprovedRows=result.approvedIds.map(id=>Number(id.slice(4)));
     status("Review selection confirmed. Approved source rows: "+currentApprovedRows.length+". Rejected: "+result.rejectedIds.length+". Prepare the selected rows when ready.");
     prepareButton.disabled=false;
