@@ -247,7 +247,7 @@ function renderDraft(draft){
     for(const entry of draft.unassignedRows){
       const context=entry.sourceContext?.day??entry.sourceContext?.date??"Day/date not supplied";
       const needsExercise=entry.item.dayType==="incomplete"||(entry.item.reviewIssues??[]).some(issue=>issue.code==="MISSING_EXERCISE");
-      renderRow(entry.item,unassigned,{requiresSession:true,requiresMetric:entry.item.dayType==="training"||needsExercise,requiresExercise,contextText:context});
+      renderRow(entry.item,unassigned,{requiresSession:true,requiresMetric:entry.item.dayType==="training"||needsExercise,requiresExercise:needsExercise,contextText:context});
     }
     reviewContent.append(unassigned);
   }
