@@ -12,7 +12,7 @@ const dateOnly = (value, rawType = null) => {
   if (value instanceof Date && Number.isFinite(value.valueOf())) return value.toISOString().slice(0, 10);
   const serial = typeof value === "number" ? value : rawType === "n" && typeof value === "string" && /^\d{1,6}(?:\.0+)?$/.test(value) ? Number(value) : null;
   if (Number.isSafeInteger(serial) && serial >= 1 && serial <= 2958465) return new Date(Date.UTC(1899, 11, 30) + serial * 86400000).toISOString().slice(0, 10);
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {\n    const parsed = new Date(value + "T00:00:00.000Z");\n    if (Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value) return value;\n  }
   return null;
 };
 const addDays = (iso, offset) => {
@@ -238,7 +238,7 @@ export function trainingPlanInterpreterTests() {
     const result=interpretTrainingPlanWorkbookSheet(makeSheet());
     return result.dailyDetails[1].prescriptionText==="3×5"&&!Object.hasOwn(result.dailyDetails[1],"sets");
   });
-  check("accepts browser-reader formula text without a leading equals sign", () => {
+  check("rejects impossible ISO calendar dates instead of normalizing them", () => {\n    const sheet=makeSheet();\n    sheet.rows.find(row=>row.row===2).cells.find(cell=>cell.column===19).value="2026-02-31";\n    return interpretTrainingPlanWorkbookSheet(sheet).status==="HOLD";\n  });\n  check("accepts browser-reader formula text without a leading equals sign", () => {
     const sheet=makeSheet();
     for(const row of sheet.rows) for(const cell of row.cells) if(typeof cell.formula==="string") cell.formula=cell.formula.replace(/^=/,"");
     return interpretTrainingPlanWorkbookSheet(sheet).status==="REVIEW_REQUIRED";
