@@ -69,7 +69,7 @@ export function confirmApprovedReviewSelection(items) {
   if (!approved.length) return { status: "BLOCKED", reason: "nothing approved", approvedIds: [], authority: "none", saveAuthorized: false, executionAuthorized: false };
   if (unresolved.length) return { status: "BLOCKED", reason: "review items remain unresolved", approvedIds: [], unresolvedIds: unresolved.map(x => x.id), authority: "none", saveAuthorized: false, executionAuthorized: false };
   if (blockedApproved.length) return { status: "BLOCKED", reason: "approved items have unresolved blockers", approvedIds: [], blockedIds: blockedApproved.map(x => x.id), authority: "none", saveAuthorized: false, executionAuthorized: false };
-  return { status: "CONFIRMED_FOR_SAVE", approvedIds: approved.map(x => x.id), rejectedIds: normalized.filter(x => x.status === "rejected").map(x => x.id), authority: "none", saveAuthorized: false, executionAuthorized: false };
+  return { status: purpose === "source" ? "CONFIRMED_FOR_REVIEW" : "CONFIRMED_FOR_SAVE", approvedIds: approved.map(x => x.id), rejectedIds: normalized.filter(x => x.status === "rejected").map(x => x.id), authority: "none", saveAuthorized: false, executionAuthorized: false };
 }
 
 function tests() {
@@ -84,6 +84,7 @@ function tests() {
   test("a previously approved item cannot retain approval after a blocker appears",()=>{const approved=approveReviewItem(base,"row-2");const changed=approved.map(x=>x.id==="row-2"?{...x,blockers:["tracking mapping removed"]}:x);const r=confirmApprovedReviewSelection(changed);return r.status==="BLOCKED"&&!r.saveAuthorized&&!r.executionAuthorized;});
   test("individual and bulk approvals can be combined before final confirmation",()=>{const r=approveReviewItem(approveSelectedReviewItems(base,["row-2"]),"row-3");const c=confirmApprovedReviewSelection(rejectReviewItem(r,"row-4"));return c.status==="CONFIRMED_FOR_SAVE"&&c.approvedIds.join(",")==="row-2,row-3"&&c.rejectedIds[0]==="row-4"&&!c.saveAuthorized&&!c.executionAuthorized;});
   test("nothing is confirmed when no item is approved",()=>confirmApprovedReviewSelection(rejectReviewItem(base,"row-2")).status==="BLOCKED");
+  test("source-preservation confirmation is distinct from save confirmation",()=>{const items=approveReviewItem(base,"row-2");const r=confirmApprovedReviewSelection(rejectReviewItem(approveReviewItem(approveReviewItem(items,"row-3"),"row-4"),"row-4"),{purpose:"source"});return r.status==="CONFIRMED_FOR_REVIEW"&&!r.saveAuthorized&&!r.executionAuthorized;});\n
   test("malformed blocker data is rejected instead of silently approved",()=>{try{approveReviewItem([{id:"unsafe",blockers:"ambiguous load unit"}],"unsafe");return false;}catch{return true;}});
   test("unknown ids are rejected",()=>{try{approveReviewItem(base,"missing");return false;}catch{return true;}});
   test("duplicate ids are rejected",()=>{try{approveSelectedReviewItems(base,["row-2","row-2"]);return false;}catch{return true;}});
