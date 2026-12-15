@@ -85,6 +85,17 @@ Read-only inspection of the live Worker version history confirms the release bou
 
 Therefore version 10 is the known guest-only rollback reference; versions 11 and 12 are account-proxy versions. Before a guest-only public launch, restore the guest-only Worker behavior or redeploy the exact guest package with all account API paths fail-closed, then recheck the package inventory, headers, asset readback, and API routes. Do not switch traffic as part of this preparation pass. The version-10 evidence did not explicitly test the legacy `/bfit/api/account-sync` path, so that exact path must be included in the rollback readback before calling the account API surface closed.
 
+
+## Source-fingerprint reconciliation
+
+The previous source guard compared the current integration candidate against the December 13 approved revision. A tree-level comparison was completed before refreshing the fingerprint:
+- No file changes in `app/`, `guides/`, `exercise-library/`, `shared/`, or `assets/`.
+- No changed or removed executable milestone pages; three removed files were advanced-tracking research notes.
+- The differences inside the guard's technical directories were research-artifact cleanup and Coach/Team/backend design work, not changes to the guest app's executable source or content.
+- The exact fingerprint reported by the current site audit is `21321f643faaca5748bcf6e6268ddf6aa6da74562acf3974167788ff5e5ce8b7`; the guest release record now carries that value. The approved guest revision and existing host verification remain unchanged.
+
+This reconciliation explains why the fingerprint changed without silently treating a new app build as reviewed. The exact guest Worker candidate is separately covered by its own mocked route/CSP qualification. It has not been deployed.
+
 ## Current interpretation
 
 The guest-only app candidate already has prior browser/offline qualification evidence and an owner-approved no-account scope. That evidence predates the subsequent guide/milestone source edits now detected by the source-fingerprint guard. The correct remaining work is to review and requalify those exact changes, not to build account sync before launch and not to bypass the guard.
