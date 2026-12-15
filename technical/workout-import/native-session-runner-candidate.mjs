@@ -159,7 +159,8 @@ export function finishCurrentMovement(state, plan, reason, { recordedAt } = {}) 
   if (!textValue(reason, 240) || typeof recordedAt !== "string" || !Number.isFinite(Date.parse(recordedAt))) {
     throw new Error("An explicit reason and valid timestamp are required.");
   }
-  if (state.activeSetIndex < movement.target.sets.min) throw new Error("Minimum prescribed sets are not complete.");
+  const completedSets = state.entries.filter(entry => entry.movementIndex === state.activeMovementIndex).length;
+  if (completedSets < movement.target.sets.min) throw new Error("Minimum completed sets are not complete.");
   const next = clone(state);
   for (let setIndex = state.activeSetIndex; setIndex < movement.target.sets.max; setIndex += 1) {
     next.skipped.push({
@@ -219,6 +220,7 @@ function runTests() {
   test("requires a reason when skipping a set", () => { try { skipCurrentSet(startSessionRun(plan, { startedAt: t1 }), plan, "", { recordedAt: t1 }); return false; } catch { return true; } });
   test("allows early exit from a set range only after its minimum", () => { let state = startSessionRun(plan, { startedAt: t1 }); state = recordSet(state, plan, loaded, { recordedAt: t1 }); state = recordSet(state, plan, loaded, { recordedAt: t1 }); state = recordSet(state, plan, { reps: 8 }, { recordedAt: t1 }); state = finishCurrentMovement(state, plan, "Time", { recordedAt: t2 }); return state.status === "completed" && state.skipped.length === 1; });
   test("marks unfinished movements as remaining, not completed cleanly", () => { const state = finishSessionRun(startSessionRun(plan, { startedAt: t1 }), plan, t2); return state.status === "completed-with-skips" && state.remainingMovements.length === 2; });
+  test("does not count skipped sets toward the minimum completed sets", () => { let state = startSessionRun(plan, { startedAt: t1 }); state = skipCurrentSet(state, plan, "Pain or discomfort", { recordedAt: t1 }); try { finishCurrentMovement(state, plan, "Stop", { recordedAt: t2 }); return false; } catch { return true; } });
   test("marks explicit skips separately from completed work", () => { const state = skipCurrentSet(startSessionRun(plan, { startedAt: t1 }), plan, "Equipment unavailable", { recordedAt: t1 }); const done = finishSessionRun(state, plan, t2); return done.status === "completed-with-skips" && done.skipped.length === 1; });
   test("does not mutate the reviewed plan or prior run state", () => { const before = JSON.stringify(plan), state = startSessionRun(plan, { startedAt: t1 }); recordSet(state, plan, loaded, { recordedAt: t1 }); return JSON.stringify(plan) === before && state.entries.length === 0; });
   test("rejects writes after a run has ended", () => { let state = startSessionRun(plan, { startedAt: t1 }); for (let i = 0; i < 4; i++) state = skipCurrentSet(state, plan, "skip", { recordedAt: t1 }); try { recordSet(state, plan, { reps: 8 }, { recordedAt: t2 }); return false; } catch { return true; } });
