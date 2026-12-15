@@ -14,8 +14,8 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
   try {
     if (!normalized || normalized.authority !== "none" || normalized.disposition !== "REVIEW_REQUIRED" || !Array.isArray(normalized.rows)) return hold("XLSX rows are not cleared for review assembly");
     if (normalized.rows.some(row => row.disposition === "HIDDEN_SOURCE_ROW")) return hold("hidden source rows require an explicit include/exclude decision");
-    if (normalized.rows.some(row => row.disposition === "HOLD")) return hold("XLSX rows contain unresolved source fields");
-    const visible = normalized.rows.filter(row => row.disposition === "REVIEW_REQUIRED");
+    // Row-level issues stay visible for individual review; only hidden or structurally invalid rows block the worksheet.
+    const visible = normalized.rows.filter(row => row.disposition === "REVIEW_REQUIRED" || row.disposition === "HOLD");
     const blanks = normalized.rows.filter(row => row.disposition === "BLANK_SOURCE_ROW");
     if (!visible.length) return hold("no visible workout rows");
     const keys = [];
@@ -37,12 +37,19 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
       sourceIndex++;
     }
     const parsed = previewImport(lines.join("\n"), {mode:"prescription",defaultSessionLabel:options.defaultSessionLabel});
-    if (parsed.disposition !== "REVIEW_REQUIRED" || parsed.issues.length) return hold("shared parser held one or more XLSX rows");
+    if (parsed.disposition !== "REVIEW_REQUIRED") return hold("shared parser held the XLSX file structure");
     const sourceByParsedRow = new Map(parsed.records.map((record,index)=>[record.sourceRow,syntheticRows[index]]));
+    const mappedIssues=[];
     for (const record of parsed.records) {
       const sourceRow = sourceByParsedRow.get(record.sourceRow);
       if (!sourceRow) return hold("XLSX source-row mapping failed");
+      const rowIssues=[
+        ...(record.issues??[]).map(issue=>({...issue,row:sourceRow.sourceRow})),
+        ...(sourceRow.issues??[]).map(issue=>({row:sourceRow.sourceRow,column:null,code:issue.code,severity:"hold"}))
+      ];
       record.sourceRow = sourceRow.sourceRow;
+      record.issues = rowIssues;
+      mappedIssues.push(...rowIssues);
       record.source = sourceRow.sourceCells.map(cell=>({
         column:cell.column,
         header:cell.header??null,
@@ -51,10 +58,13 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
         rawType:cell.cellType??(cell.raw===null||cell.raw===undefined?"null":typeof cell.raw),
         cellType:cell.cellType??null,
         address:cell.address,
+        sourceBlock:cell.sourceBlock??sourceRow.sourceBlock??null,
+        sourceWorksheetRow:sourceRow.sourceWorksheetRow??null,
         kind:cell.kind??"literal",
         formula:cell.formula??null
       }));
     }
+    parsed.issues=mappedIssues;
     parsed.blankRows = blanks.map(row=>({
       sourceRow:row.sourceRow,
       source:row.sourceCells.map(cell=>({column:cell.column,header:cell.header??null,raw:String(cell.raw??""),rawValue:cell.raw??null,rawType:cell.cellType??(cell.raw===null||cell.raw===undefined?"null":typeof cell.raw),cellType:cell.cellType??null,address:cell.address,kind:cell.kind??"literal",formula:cell.formula??null}))
@@ -64,6 +74,7 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
     assembled.draft.sourceKind = "xlsx";
     assembled.draft.sourceSheet = normalized.sheetName ?? null;
     assembled.draft.sourceRowCount = normalized.rows.length;
+    assembled.draft.sourceNotes = JSON.parse(JSON.stringify(normalized.sourceNotes??[]));
     assembled.draft.requiresReview = true;
     assembled.authority = "none";
     assembled.saveAuthorized = false;
