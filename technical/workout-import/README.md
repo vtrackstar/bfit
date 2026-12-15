@@ -35,4 +35,4 @@ node technical/workout-import/program-contract-candidate.mjs
 python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
 ```
 
-The parser and assembler report 73 combined assertions. The contract-candidate module adds 12 assertions. The OOXML inventory suite contains 11 tests. These are synthetic parser, session-assembly, contract-shape and file-structure tests, not user-file accuracy, browser upload, native save/run, device, persistence or release qualification.
+The parser and assembler report 73 combined assertions. The contract-candidate module adds 13 assertions. The OOXML inventory suite contains 11 tests. These are synthetic parser, session-assembly, contract-shape and file-structure tests, not user-file accuracy, browser upload, native save/run, device, persistence or release qualification.
