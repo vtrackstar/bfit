@@ -31,7 +31,7 @@ function validPrescription(category, p) {
     (p.restSeconds === null || finite(p.restSeconds, 0, 7200));
   if (category === "resistance") return onlyKeys(p, ["sets", "repetitions", "loadKg", "restSeconds", "tempo"]) && Number.isSafeInteger(p.sets) && p.sets >= 1 && p.sets <= 50 &&
     Number.isSafeInteger(p.repetitions) && p.repetitions >= 1 && p.repetitions <= 500 &&
-    (p.loadKg === null || finite(p.loadKg, 0, 2000)) && (p.restSeconds === null || finite(p.restSeconds, 0, 7200));
+    (p.loadKg === null || finite(p.loadKg, 0, 2000)) && (p.restSeconds === null || finite(p.restSeconds, 0, 7200)) &&\n    (p.tempo === undefined || typeof p.tempo === "string" && p.tempo.length <= 20);
   if (["plyometric", "skill", "other"].includes(category)) return onlyKeys(p, ["sets", "repetitions", "durationSeconds", "distanceMeters", "loadKg", "restSeconds", "details"]) && Number.isSafeInteger(p.sets) && p.sets >= 1 && p.sets <= 50 &&
     Number.isSafeInteger(p.repetitions) && p.repetitions >= 1 && p.repetitions <= 1000 &&
     (p.durationSeconds === undefined || p.durationSeconds === null || finite(p.durationSeconds, 0, 86400, true)) &&
