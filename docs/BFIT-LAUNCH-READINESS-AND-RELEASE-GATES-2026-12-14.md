@@ -1,6 +1,6 @@
 # BFit launch readiness and release gates — 2026-12-14
 
-**Status: NOT READY FOR PUBLIC APP RELEASE**  
+**Status: GUEST-ONLY BETA SCOPE SELECTED — exact-candidate requalification and owner release approval still required**  
 **Primary integration review:** [PR #154](https://github.com/vtrackstar/bfit/pull/154)
 
 This is the single release checklist for the account + Client/Athlete/Coach/Team integration work. It separates verified development checks from launch-critical production evidence.
@@ -43,3 +43,35 @@ This is the single release checklist for the account + Client/Athlete/Coach/Team
 ## Current release decision
 
 **HOLD.** PR #154 is an integration review candidate, not a release candidate. No production authenticated roundtrip, two-device sync, approved production writer, or production Coach/Team role operation is claimed. The identity architecture decision is made, but the selected runtime is still dormant and not attached to the deployed Worker or app. The diagnostic IndexedDB fixture must not receive real customer writes. Existing guest/local records and deployed assets remain untouched by this integration work.
+
+
+## Owner-approved guest-only launch scope — 2026-12-14
+
+The first public app release may proceed without account sign-in or cloud sync. This is a narrower release, not a partial account rollout.
+
+### Included
+- Personal / guest entry only; no account is required.
+- The currently qualified free Personal program and nutrition paths, local progress, educational resources, and the verified training-download/offline experience.
+- Records remain local to the browser or installed app context used. Users must be told that browser data loss, device loss, or switching browser/app context can make records unavailable. Export files are unencrypted and are not cloud backup or an automatic restore path.
+- The app guide must clearly say that accounts and cloud sync are not available yet.
+
+### Explicitly deferred
+- Account creation, sign-in, callback, session renewal, logout/revocation, account sync, cross-device restore and conflict resolution.
+- Client/Athlete connected workspaces, Coach/Team workspaces, role selection, roster, attendance, assignments and server-backed workout operations.
+- Any account-backed or paid/personalized feature that depends on an authenticated identity.
+
+The legacy account-sync route and provider function are not part of this release. Do not advertise or invoke them from the guest app. Their existence in the current Worker is not proof that account sync is qualified or that the backend route is disabled. Do not change that route or its provider as part of this guest-only release.
+
+### Guest-only release gates, in order
+1. Review every source change since the exact approved guest candidate, including guide and milestone visuals; do not refresh the source fingerprint until that review is complete.
+2. Requalify the exact candidate after those source changes: site audit, purpose journeys, app shell, all included Personal program families, nutrition, local save/reload, export, offline download/open/update, and rollback behavior.
+3. Verify that the guest app does not expose sign-in/account/Coach/Team controls and does not send account-sync requests during the tested guest journeys.
+4. Confirm local-record disclosure, export limitations, privacy/retention wording, safety stop behavior, support route, responsive behavior, keyboard access and automated accessibility on the exact candidate.
+5. Review the exact release artifact and deployment target; keep the protected QA host protected during qualification and rehearse rollback.
+6. Obtain explicit owner approval for the exact artifact and public release. Only then may a separately authorized deployment change public availability.
+
+A green synthetic account or Coach/Team contract is not a guest-release requirement. Conversely, passing the guest-only gates does not approve accounts, cloud sync, connected roles or production writes.
+
+## Current interpretation
+
+The guest-only app candidate already has prior browser/offline qualification evidence and an owner-approved no-account scope. That evidence predates the subsequent guide/milestone source edits now detected by the source-fingerprint guard. The correct remaining work is to review and requalify those exact changes, not to build account sync before launch and not to bypass the guard.
