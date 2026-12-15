@@ -85,12 +85,13 @@ try{
  await second.locator("#program-name").fill("Sprint Plan");
  await second.locator("#workout-file").setInputFiles({
   name:"sprint.csv",mimeType:"text/csv",
-  buffer:Buffer.from("id,day,session,exercise,distance,distance unit,role,kind\na,Monday,AM,Acceleration,20,m,main,sprint")
+  buffer:Buffer.from("id,day,session,exercise,sets,reps,distance,distance unit,role,kind\na,Monday,AM,Squat,3,5,,,,\nb,Monday,AM,Acceleration,,,20,m,main,sprint")
  });
  await second.locator("#review-file").click();
  await second.locator("#review-panel").waitFor({state:"visible"});
- assert.equal(await second.locator('select[data-source-row="2"] option:disabled').count(),1);
- assert.equal(await second.locator("#prepare-program").isDisabled(),true);
+ await second.locator('select[data-source-row="2"]').selectOption("repetitions");
+ assert.equal(await second.locator('select[data-source-row="3"] option:disabled').count(),1);
+ await second.locator("#review-content button").filter({hasText:"Approve all eligible movements"}).click();
  await second.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  assert.equal(await second.locator("#prepare-program").isDisabled(),true);
  assert.equal(await second.locator("#save-panel").isVisible(),false);
