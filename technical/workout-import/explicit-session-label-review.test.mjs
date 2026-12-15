@@ -96,4 +96,43 @@ assert.equal(docxDraft.status,"REVIEW_REQUIRED");
 assert.equal(docxDraft.draft.sessions[0].sourceSessionLabel,"Wednesday");
 assert.equal(docxDraft.draft.sessions[0].movements[0].exercise,"Goblet squat");
 
-console.log(JSON.stringify({xlsx:"pass",docx:"pass",sideBySideXlsx:"pass",explicitSessionBoundary:"pass",authority:"none"}));
+// Real-program DOCX fixtures transcribed from the user's M.C. and L.P. training documents.
+const docxCell=text=>({text,paragraphs:[],gridSpan:1,verticalMerge:null,hasNestedTable:false});
+const mcDocument={sourceKind:"docx",blocks:[
+ {kind:"paragraph",order:0,paragraph:{index:0,text:"GPP - Phase I",style:"Heading 1"}},
+ {kind:"table",order:1,table:{rows:[
+  {cells:["D","Monday","Tuesday","Thursday","Friday","Wednesday/Saturday"].map(docxCell)},
+  {cells:["W","Warm up / static and dynamic mobility / isometrics / core / jump rope / jump drills", "Warm up / static and dynamic mobility / isometrics / core / jump rope / jump drills / strength", "Warm up / mobility / reactive jumps", "Warm up / strength", "Warm up / hip mobility"].map(docxCell)},
+  {cells:["","Explosive Plyo Circuit - 2x Ascending Plyo Ladder", "Barbell Deadlift from Elevated Platform 3x6 @ 80% / Barbell Split Squat 3x6 per leg", "Multi-directional Single Leg Pogos 10 meters", "Single arm Dumbbell power snatch 6x2 per arm @ 60lb", "Hip Mobility - Fire Hydrant Lifts 3x10 per leg"].map(docxCell)}
+ ]}}
+]};
+const mcNormalized=normalizeBrowserDocxReviewBlocks(mcDocument);
+const mcDraft=assembleDocxReviewDraft(mcNormalized);
+assert.equal(mcNormalized.disposition,"REVIEW_REQUIRED");
+assert.equal(mcDraft.status,"REVIEW_REQUIRED");
+assert.equal(mcDraft.draft.sessions.length,0);
+assert.equal(mcDraft.draft.unassignedRows.length,10);
+assert.ok(mcDraft.draft.sourceNotes.some(note=>note.text==="GPP - Phase I"));
+assert.ok(mcDraft.draft.unassignedRows.some(row=>row.item.source.some(cell=>cell.raw.includes("3x6 @ 80%"))));
+assert.ok(mcDraft.draft.unassignedRows.every(row=>row.item.reviewIssues.some(issue=>issue.code==="MANUAL_COLUMN_MAPPING_REQUIRED")));
+
+const lpDocument={sourceKind:"docx",blocks:[
+ {kind:"paragraph",order:0,paragraph:{index:0,text:"Sample workout for college freshman female former athlete",style:"Normal"}},
+ {kind:"table",order:1,table:{rows:[
+  {cells:["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map(docxCell)},
+  {cells:["","AM: Full Body / PM: Running","AM: Running / PM: Upper Body","AM: Running / PM: Active Recovery","AM: Cardio / PM: Active Recovery","AM: Legs / PM: Active Recovery","AM: Full Body / PM: Running","AM: Long Run / PM: Active Recovery"].map(docxCell)},
+  {cells:["Week 1","AM: Landmine Squat to Press (4x8) / Dumbbell Bent Over Row (3x8 per arm) / Dumbbell Reverse Lunges (3x5 per leg)","AM(1): Fartlek intervals / AM(2): Tempo Run","AM: Easy Run / PM: Yoga, Pilates, Swimming, etc","35 seconds work / 15 seconds rest / 3 sets per station / 2 laps","Heavy Sumo Squats (5x5) / Single Leg RDL (3x8 per leg)","Dumbbell Clean (6x3 per arm) / Dumbbell Upright Row (3x10)","AM: Long Run / PM: Active Recovery"].map(docxCell)}
+ ]}}
+]};
+const lpNormalized=normalizeBrowserDocxReviewBlocks(lpDocument);
+const lpDraft=assembleDocxReviewDraft(lpNormalized);
+assert.equal(lpNormalized.disposition,"REVIEW_REQUIRED");
+assert.equal(lpDraft.status,"REVIEW_REQUIRED");
+assert.equal(lpDraft.draft.sessions.length,0);
+assert.equal(lpDraft.draft.unassignedRows.length,14);
+assert.ok(lpDraft.draft.sourceNotes.some(note=>note.text.includes("Sample workout for college freshman")));
+assert.ok(lpDraft.draft.unassignedRows.some(row=>row.item.source.some(cell=>cell.raw.includes("Fartlek"))));
+assert.ok(lpDraft.draft.unassignedRows.some(row=>row.item.source.some(cell=>cell.raw.includes("5x5"))));
+assert.ok(lpDraft.draft.unassignedRows.every(row=>row.item.reviewIssues.some(issue=>issue.code==="MANUAL_COLUMN_MAPPING_REQUIRED")));
+
+console.log(JSON.stringify({xlsx:"pass",docx:"pass",sideBySideXlsx:"pass",explicitSessionBoundary:"pass",realMCWideTable:"reviewable-unassigned",realLPWeeklyGrid:"reviewable-unassigned",authority:"none"}));
