@@ -30,7 +30,7 @@ canonical database UUIDs.
   discarded record is allowed.
 - The adapter does not accept actor, workspace, role, grant, or membership data.
   Those values must be resolved and checked by the trusted server session boundary.
-- The result is `PROPOSAL_ONLY`, with `authority: none`, `writeAuthorized: false`,
+- The module also exports `validateCoachTeamWorkoutPayloadV1(payload)`, the shared strict version-1 envelope/entry validator used before a proposal is returned. Supplied coach notes are rejected if malformed rather than silently omitted. The result is `PROPOSAL_ONLY`, with `authority: none`, `writeAuthorized: false`,
   and `historyPublished: false`. It is an outbox candidate, not a sync operation.
 
 ## Same-day sessions and ordering
