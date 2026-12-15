@@ -22,7 +22,7 @@ export function assembleReviewDraft(preview,options={}){
    let label=options.sessionBySourceRow?.[String(r.sourceRow)]??r.session??options.defaultSessionLabel??null;
    if(label!==null&&!validLabel(label))return hold("invalid session label");
    if(!r.prescription||typeof r.prescription!=="object"||Array.isArray(r.prescription))return hold("invalid prescription shape");
-   const dayType=r.dayType??"training";
+   const dayType=r.dayType??(!r.exercise&&Array.isArray(r.issues)&&r.issues.length?"incomplete":"training");
    if(!["training","rest","blank","incomplete"].includes(dayType))return hold("invalid day type");
    if(dayType==="training"&&(!validLabel(r.exercise)||r.exercise.length>120))return hold("invalid movement label");
    const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise:r.exercise??null,metric:r.metric??null,role:r.prescription.role??null,kind:r.prescription.kind??null,group:r.prescription.group??null,prescription:clone(r.prescription),dayType,reviewIssues:clone(r.issues??preview.issues.filter(issue=>issue.row===r.sourceRow))};
@@ -30,9 +30,9 @@ export function assembleReviewDraft(preview,options={}){
    const key=JSON.stringify([r.phase??null,r.week??null,r.day??null,r.date??null,label]);
    if(!grouped.has(key))grouped.set(key,{sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},sourceSessionLabel:label,firstSourceRow:r.sourceRow,dayType:r.dayType??"training",sourceRows:[],movements:[]});
    const group=grouped.get(key);
-   if(group.dayType!== (r.dayType??"training") && (group.dayType!=="training"||r.dayType!=="training"))return hold("conflicting day types in one source session");
+   if(group.dayType!==dayType)return hold("conflicting day types in one source session");
    group.sourceRows.push(item);
-   if((r.dayType??"training")==="training")group.movements.push(item);
+   if(dayType==="training")group.movements.push(item);
   }
   const sessions=[...grouped.values()].sort((a,b)=>a.firstSourceRow-b.firstSourceRow);
   for(const session of sessions){session.sourceRows.sort((a,b)=>a.sourceRow-b.sourceRow);session.movements.sort((a,b)=>a.sourceRow-b.sourceRow);}
