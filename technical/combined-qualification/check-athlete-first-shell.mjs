@@ -90,12 +90,14 @@ try{
     await focus.getByRole("button",{name:"Start workout",exact:true}).click();
     for(let i=0;i<3;i++){
      const card=p.locator("#cards > article:visible").first();await card.waitFor();
-     const weight=card.locator("fieldset label").filter({hasText:/^Weight/}).locator("input");
-     const firstSet=card.locator("fieldset label").filter({hasText:/^Set 1 reps/}).locator("input");
-     await weight.fill("10");await firstSet.fill(i===2?"12":"8");await idle();
+     // The real controller renders the native numeric fields in a stable
+     // order: weight, Set 1 reps, Set 2 reps. Scope to the one visible card
+     // so hidden overview cards cannot steal the first matching control.
+     const nums=card.locator("fieldset input[type=number]");
+     assert.equal(await nums.count(),3,"visible exercise must expose weight and two set fields");
+     await nums.nth(0).fill("10");await nums.nth(1).fill(i===2?"12":"8");await idle();
      await card.locator("[data-bfit-set-navigation]").getByRole("button",{name:"Next set",exact:true}).click();await idle();
-     const secondSet=card.locator("fieldset label").filter({hasText:/^Set 2 reps/}).locator("input");
-     await secondSet.fill(i===2?"12":"8");await idle();
+     await nums.nth(2).fill(i===2?"12":"8");await idle();
      const saved=await read(),row=saved.snapshot.rows.find(([k])=>k==="bfit-glutes-v1");
      assert(row,"native workout record must exist after each exercise");
      const visit=JSON.parse(row[1]).records["4B"],move=visit?.moves[visit?.selected?.[i]];
