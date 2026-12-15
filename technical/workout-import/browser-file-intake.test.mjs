@@ -36,14 +36,14 @@ const rows = [
   }],
   ["native File API object follows the same local intake path", async () => {
     if (typeof File !== "function") return true;
-    const file = new File(["id,day,exercise,sets,reps\\na,Monday,Squat,3,5"], "native.csv", { type: "text/csv" });
+    const file = new File(["id,day,exercise,sets,reps\na,Monday,Squat,3,5"], "native.csv", { type: "text/csv" });
     const r = await readDelimitedWorkoutFile(file);
     return r.status === "REVIEW_REQUIRED" && r.source.bytes === file.size &&
       r.draft.sessions.length === 1;
   }],
   ["UTF-8 byte-order mark is accepted without corrupting the first header", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("bom.csv",
-      "\\uFEFFid,day,exercise,sets,reps\\na,Monday,Squat,3,5"));
+      "\uFEFFid,day,exercise,sets,reps\na,Monday,Squat,3,5"));
     return r.status === "REVIEW_REQUIRED" && r.preview.records.length === 1;
   }],
   ["unsupported formats are not misread as delimited text", async () => {
