@@ -1,7 +1,7 @@
 BFit guest candidate host-staging release build trigger
-Candidate host seal: b56b7550f1039f3aea59a316911dd964c025f9b72b9f8fd5f8f30501399ea32c
+Candidate host seal: ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42
 Main package workflow run: 49535515304
-Non-deploying host staging workflow run: 49535592673
+Non-deploying host staging workflow run: 49535745439
 This commit triggers the separate bfit-host-rehearsal Worker build. It does not authorize or trigger bfit-app production deployment.
 Build inputs and host asset base-path validation are pinned and rechecked before the staging deployment.
 Chromium install uses the prebuilt browser package without apt/sudo.
