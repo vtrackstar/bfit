@@ -66,7 +66,7 @@ for(const source of plan.sources){
 }
 assert.equal(approvedBone.length,2);assert.equal(approvedBone[0],approvedBone[1]);
 for(const r of observations.filter(r=>r.reading)){assert(r.target.startsWith("offline/releases/app-reading-3/"));assert(!r.trainingCohort);assert(existingSuccessor.files[r.target.split("/app-reading-3/")[1]]);}
-const counts=Object.fromEntries(["exact","different","missing","route-not-packaged"].map(s=>[s,observations.filter(o=>o.status===s).length]));
+const counts=Object.fromEntries(["exact","accepted-existing","different","missing","route-not-packaged"].map(s=>[s,observations.filter(o=>o.status===s).length]));
 console.log(JSON.stringify({audit:"approved-visual-transfer-inventory",approvedCommit:plan.approvedCommit,candidateSeal:review.candidateSeal,groups:7,additionalConceptualBone:true,counts,observations,releaseAdmission:false,visualTransferQualified:false}));
 // Inventory only, never marks visual transfer complete. Do not change output files.
 assert.equal(sha(readFileSync(dir+"/app/package-inventory.json")),review.candidateSeal);
