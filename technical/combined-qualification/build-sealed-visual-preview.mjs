@@ -18,7 +18,7 @@ for(const e of transfer.files){
  assert(files.has(e.path)||e.path.startsWith(readingPrefix));
  const b=readFileSync(join(draft,"files",e.path));assert.equal(hash(b),e.newSha256);assert.equal(b.length,e.newBytes);
  if(e.reading){assert(e.path.startsWith(readingPrefix));readingEdits.set(e.path.slice(readingPrefix.length),b);continue;}
- assert(review.cohort.entries.some(x=>x.path===e.path));assert(/^(guides|milestones)\\//.test(e.path));files.set(e.path,b);changed.add(e.path);
+ assert(review.cohort.entries.some(x=>x.path===e.path));assert(/^(guides|milestones)\//.test(e.path));files.set(e.path,b);changed.add(e.path);
 }
 assert.equal(changed.size,7);assert.equal(readingEdits.size,3);
 // Restore owner-required beginner safety language without changing any
@@ -55,7 +55,7 @@ readingEdits.set("guides/50-plus/example-week.html",spaceBoneLabels(readingEdits
 const readingState=JSON.parse(files.get("offline/reading-cohort-manifest.json"));
 const v1=readingState.manifest,existingSuccessor=readingState.successor;
 assert.equal(v1.id,"app-reading-1");assert.equal(existingSuccessor.id,"app-reading-2");
-const existingReadingIds=[...files.keys()].map(p=>p.match(/^offline\\/releases\\/(app-reading-(\\d+))\\//)).filter(Boolean).map(m=>Number(m[2]));
+const existingReadingIds=[...files.keys()].map(p=>p.match(/^offline\/releases\/(app-reading-(\d+))\//)).filter(Boolean).map(m=>Number(m[2]));
 const nextSeq=Math.max(v1.seq,existingSuccessor.seq,...existingReadingIds)+1;
 const v3=structuredClone(existingSuccessor);v3.id="app-reading-"+nextSeq;v3.seq=nextSeq;
 let readingBytes=0,readingChanged=0;
@@ -66,7 +66,7 @@ for(const [p,e] of Object.entries(v3.files)){
 }
 assert(readingBytes<=15000000);assert.deepEqual(v3.packs,existingSuccessor.packs);assert.deepEqual(v3.queryPages,existingSuccessor.queryPages);
 assert.equal(readingChanged,3);
-writeFileSync(out+"/reading-successor-draft-manifest.json",JSON.stringify({manifest:v1,successor:existingSuccessor,nextSuccessor:v3,releaseAdmission:false,workerAdmission:false,upgradeQualified:false},null,2)+"\\n",{flag:"wx"});
+writeFileSync(out+"/reading-successor-draft-manifest.json",JSON.stringify({manifest:v1,successor:existingSuccessor,nextSuccessor:v3,releaseAdmission:false,workerAdmission:false,upgradeQualified:false},null,2)+"\n",{flag:"wx"});
 const staged=Buffer.from(JSON.stringify({releaseAdmission:false,entries:[...files].map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}))})),inventorySha256=hash(staged);
 const cohort=buildMobileCohort({inventory:staged,inventorySha256,review:{inventorySha256,releaseAdmission:false,paths:review.cohort.entries.map(e=>e.path)},readBytes:p=>files.get(p)});
 assert.notEqual(cohort.id,review.cohort.id);assert.equal(cohort.entries.length,review.cohort.entries.length);
