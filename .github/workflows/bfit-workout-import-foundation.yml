@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - phase-2/personal-*
+      - phase-2/xlsx-*
     paths:
       - technical/workout-import/**
       - technical/combined-qualification/**
