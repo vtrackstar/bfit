@@ -280,6 +280,7 @@ function runTests(){
  ];
  const csv=[headers,...rows].map(r=>r.join(",")).join(String.fromCharCode(10));
  const parsed=previewImport(csv),assembled=assembleReviewDraft(parsed),candidate=createProgramContractCandidate(assembled.draft,{name:"My Personal Plan"});
+ if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error("grouped program candidate diagnostic: "+JSON.stringify({preview:parsed.disposition,issues:parsed.issues,assembly:assembled.status,reason:assembled.reason,unassigned:assembled.draft?.unassignedRows,candidate}));
  const mapping={"2":"loaded-repetitions","3":"repetitions"};
  const program=createPersonalProgramRecord(candidate,{name:"My Personal Plan",createdAt:now,idFactory,executionMetricBySourceRow:mapping});
  const programs={schema:1,programs:[program]};
