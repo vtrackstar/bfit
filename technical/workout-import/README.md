@@ -44,4 +44,4 @@ node technical/workout-import/personal-store-adapter-candidate.mjs
 python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
 ```
 
-The parser and assembler report 73 combined assertions; the contract-candidate module adds 13 assertions. The OOXML inventory suite contains 11 tests; the new XLSX content extractor has 6 focused tests. The header discovery helper is a separate review-only utility. These are synthetic parser, session-assembly, contract-shape and file-structure checks, not user-file accuracy, browser upload, native save/run, device, persistence or release qualification.
+The parser and assembler report 73 combined assertions; the contract-candidate module adds 13 assertions. The OOXML inventory suite contains 11 tests; the new XLSX content extractor has 7 focused tests. The header discovery helper is a separate review-only utility. These are synthetic parser, session-assembly, contract-shape and file-structure checks, not user-file accuracy, browser upload, native save/run, device, persistence or release qualification.
