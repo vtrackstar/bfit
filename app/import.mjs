@@ -29,7 +29,7 @@ function element(tag,text,className){
 function extension(file){return file.name.toLowerCase().match(/(\.[a-z0-9]+)$/)?.[1]??"";}
 function optionsFor(file){
   const ext=extension(file);
-  return ext===".csv"||ext===".tsv"?500_000:2_000_000;
+  return ext===".csv"||ext===".tsv"?500_000:(ext===".xlsx"||ext===".xlsm")?5_000_000:2_000_000;
 }
 function clearReview(){
   currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;
@@ -57,8 +57,8 @@ async function inspectSelectedFile(){
   if(selectedFile.size<1||selectedFile.size>optionsFor(selectedFile)){status("File is empty or exceeds the supported size limit.");return;}
   const ext=extension(selectedFile);
   try{
-    if(ext===".xlsx"){
-      workbook=await readBrowserXlsxFile(selectedFile);
+    if(ext===".xlsx"||ext===".xlsm"){
+      workbook=await readBrowserXlsxFile(selectedFile,{inventoryOnly:true});
       if(workbook.status!=="REVIEW_REQUIRED"){status(workbook.reason??"Workbook could not be reviewed.");return;}
       sheetControls.classList.remove("hidden");
       if(workbook.sheets.length>1){
@@ -181,12 +181,12 @@ async function reviewSelectedFile(){
   clearReview();
   if(!selectedFile){status("Choose a workout file first.");return;}
   const ext=extension(selectedFile);
-  if(ext===".xlsx"&&workbook?.status!=="REVIEW_REQUIRED"){status("Wait for workbook inspection to finish before reviewing it.");return;}
+  if((ext===".xlsx"||ext===".xlsm")&&workbook?.status!=="REVIEW_REQUIRED"){status("Wait for workbook inspection to finish before reviewing it.");return;}
   const opts={defaultSessionLabel:defaultSession.value.trim()||undefined};
   try{
     let result;
     if(ext===".csv"||ext===".tsv")result=await readDelimitedWorkoutFile(selectedFile,opts);
-    else if(ext===".xlsx"){
+    else if(ext===".xlsx"||ext===".xlsm"){
       if(workbook?.sheets?.length>1&&!sheetSelect.value){status("Choose a worksheet before continuing.");return;}
       result=await assembleBrowserXlsxReviewDraft(selectedFile,{...opts,sheetName:sheetSelect.value||undefined});
     }
