@@ -179,7 +179,7 @@ try{
  await sixth.locator("#program-name").fill("Approval Recheck Plan");
  await sixth.locator("#workout-file").setInputFiles({
   name:"approval-recheck.csv",mimeType:"text/csv",
-  buffer:Buffer.from("day,session,exercise,sets,reps\\nMonday,AM,Squat,3,5")
+  buffer:Buffer.from("day,session,exercise,sets,reps\nMonday,AM,Squat,3,5")
  });
  await sixth.locator("#review-file").click();
  await sixth.locator("#review-panel").waitFor({state:"visible"});
