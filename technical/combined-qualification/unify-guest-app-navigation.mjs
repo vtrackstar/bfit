@@ -14,8 +14,8 @@ const oldNav='<nav class="navigation" aria-label="App navigation" data-athlete-p
 const newNav='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Nutrition">Nutrition</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
 assert(html.includes(oldNav),"Expected four-tab guest navigation; refusing a fuzzy edit.");
 html=html.replace(oldNav,newNav);
-const nutritionAside=/<aside aria-label="Nutrition"><p><a href="\.\.\\/nutrition\\/full-session-preview\\.html">Open nutrition<\\/a><\\/p><p>Start saving workouts on this device before opening nutrition\\.<\\/p><\\/aside>/;
-assert(nutritionAside.test(html),"Expected legacy Nutrition shortcut; refusing a fuzzy edit.");
+const nutritionAside='<aside aria-label="Nutrition"><p><a href="../nutrition/full-session-preview.html">Open nutrition</a></p><p>Start saving workouts on this device before opening nutrition.</p></aside>';
+assert(html.includes(nutritionAside),"Expected legacy Nutrition shortcut; refusing a fuzzy edit.");
 html=html.replace(nutritionAside,"");
 const oldGrid="nav[data-athlete-primary]{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;";
 assert(html.includes(oldGrid),"Expected four-column primary navigation rule.");
