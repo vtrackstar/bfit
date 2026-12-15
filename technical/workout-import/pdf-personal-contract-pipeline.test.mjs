@@ -68,5 +68,47 @@ results.push({name:"Personal record validator rejects malformed PDF page/line co
 const store=program?await verifyStore():null;
 results.push({name:"supported PDF program saves and reloads through Personal local-store adapter",pass:!!store&&store.initial.status==="ready"&&store.saved.ok&&store.saved.revision===1&&store.loaded.status==="ready"&&store.loaded.programs[0].source.kind==="pdf"});
 results.push({name:"reloaded PDF program retains page notes and line provenance",pass:!!store&&store.loaded.programs[0].source.notes.length===2&&store.loaded.programs[0].sessions[0].sourceRows[0].cells[0].page===1&&store.loaded.programs[0].sessions[0].sourceRows[0].cells[0].line===2});
+
+// Real-program regression fixture transcribed from the user's Sean - Weekly Workout.pdf.
+// The source is a seven-day AM/PM grid; only explicitly mapped strength rows become movements.
+// The unstructured mobility, ball-handling and skill prose remains in the original page notes.
+const seanPageText=[
+ "Monday AM: Athlete Mobility + Ball Handling + Rhythm Dribbling",
+ "Tuesday AM: Full-Body Dumbbell Strength A",
+ "Goblet squat — 4x8–10",
+ "DB Romanian deadlift — 4x8–10",
+ "DB floor press — 4x8–12",
+ "One-arm DB row — 4x10 each side",
+ "DB reverse lunge — 3x8 each side",
+ "DB shoulder press — 3x8–10",
+ "Front plank — 3x30–45 sec",
+ "Wednesday AM: Hooping focus; 5 Minute Rhythm Dribbling",
+ "Friday PM: HIIT Routine; 9 stations; 40 seconds work; 20 seconds rest; 4 total laps"
+];
+const seanExtracted={kind:"pdf",authority:"none",review_required:true,pages:[{page:1,text:seanPageText.join("\\n"),lines:seanPageText.map((text,line)=>({line:line+1,text}))}]};
+const seanMappings=[
+ {page:1,line:3,fields:{day:"Tuesday",session:"AM",exercise:"Goblet squat",sets:"4",repsMin:"8",repsMax:"10",role:"main",kind:"strength"}},
+ {page:1,line:4,fields:{day:"Tuesday",session:"AM",exercise:"DB Romanian deadlift",sets:"4",repsMin:"8",repsMax:"10",role:"main",kind:"strength"}},
+ {page:1,line:5,fields:{day:"Tuesday",session:"AM",exercise:"DB floor press",sets:"4",repsMin:"8",repsMax:"12",role:"main",kind:"strength"}},
+ {page:1,line:6,fields:{day:"Tuesday",session:"AM",exercise:"One-arm DB row",sets:"4",reps:"10",sideBasis:"per-side",role:"main",kind:"strength"}},
+ {page:1,line:7,fields:{day:"Tuesday",session:"AM",exercise:"DB reverse lunge",sets:"3",reps:"8",sideBasis:"per-side",role:"main",kind:"strength"}},
+ {page:1,line:8,fields:{day:"Tuesday",session:"AM",exercise:"DB shoulder press",sets:"3",repsMin:"8",repsMax:"10",role:"main",kind:"strength"}}
+];
+const seanDraft=assemblePdfReviewDraft(seanExtracted,seanMappings);
+const seanCandidate=seanDraft.status==="REVIEW_REQUIRED"?createProgramContractCandidate(seanDraft.draft,{name:"Sean Weekly Workout"}):seanDraft;
+let seanId=0;
+const seanProgram=seanCandidate.status==="REVIEW_REQUIRED"?createPersonalProgramRecord(seanCandidate,{
+ name:"Sean Weekly Workout",createdAt:"2026-12-15T18:00:00.000Z",
+ idFactory:()=>"bfit-sean-"+String(++seanId).padStart(8,"0"),
+ executionMetricBySourceRow:Object.fromEntries(seanMappings.map((_,i)=>[String(i+2),"repetitions"]))
+}):null;
+const seanChecks=[
+ ["Sean PDF: six explicitly mapped Tuesday strength movements preserve order",()=>seanDraft.status==="REVIEW_REQUIRED"&&seanDraft.draft.sessions.length===1&&seanDraft.draft.sessions[0].sourceSessionLabel==="AM"&&seanDraft.draft.sessions[0].movements.length===6&&seanDraft.draft.sessions[0].movements.map(x=>x.exercise).join("|")==="Goblet squat|DB Romanian deadlift|DB floor press|One-arm DB row|DB reverse lunge|DB shoulder press"],
+ ["Sean PDF: rep ranges and unilateral basis survive unchanged",()=>seanDraft.draft.sessions[0].movements[0].prescription.repsRange.join("-")==="8-10"&&seanDraft.draft.sessions[0].movements[2].prescription.repsRange.join("-")==="8-12"&&seanDraft.draft.sessions[0].movements[3].prescription.sideBasis==="per-side"&&seanDraft.draft.sessions[0].movements[4].prescription.sideBasis==="per-side"],
+ ["Sean PDF: page and line provenance remain attached to every mapped movement",()=>seanProgram?.sessions[0].sourceRows.length===6&&seanProgram.sessions[0].sourceRows.every((row,i)=>row.cells[0].kind==="pdf-line"&&row.cells[0].page===1&&row.cells[0].line===i+3)],
+ ["Sean PDF: unstructured mobility, skill, plank and HIIT content is preserved as notes, not invented as executable movements",()=>seanProgram?.source.notes[0].text.includes("Front plank — 3x30–45 sec")&&seanProgram.source.notes[0].text.includes("40 seconds work")&&seanDraft.draft.sessions[0].movements.length===6],
+ ["Sean PDF: source mapping does not claim the full seven-day grid was automatically understood",()=>seanDraft.draft.sourcePageCount===1&&seanDraft.draft.sourceRowCount===6&&seanDraft.authority==="none"&&seanDraft.saveAuthorized===false]
+];
+for(const [name,fn] of seanChecks){try{results.push({name,pass:!!fn()});}catch(error){results.push({name,pass:false,error:String(error)});}}
 console.log(JSON.stringify({results,stages:{draft:result.status,reason:result.reason,supported:supported.status,supportedReason:supported.reason,candidate:candidate.status,supportedCandidate:supportedCandidate.status,supportedCandidateReason:supportedCandidate.reason,program:program?"created":"held",store:store?.loaded.status,unsupportedRecordHeld:unsupportedHeld}},null,2));
 if(results.some(x=>!x.pass))process.exitCode=1;

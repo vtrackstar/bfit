@@ -33,7 +33,7 @@ function previewImport(input, options={}) {
   const dateOK=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+"T00:00:00Z");return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===s;};
   for(let i=1;i<table.length;i++){
     const row=table[i];if(row.every(x=>!str(x))){blankRows.push({sourceRow:i+1,source:row.map((raw,j)=>({column:j+1,header:table[0][j]??null,raw}))});continue;}
-    const n=i+1,v=Object.create(null),source=[];
+    const n=i+1,v=Object.create(null),source=[],issueStart=issues.length;
     if(row.length!==head.length)issue(n,null,"ROW_WIDTH");
     for(let j=0;j<Math.max(row.length,head.length);j++){
       const raw=row[j]??"",key=mapped[j]??null;source.push({column:j+1,header:table[0][j]??null,raw,key});
@@ -49,7 +49,6 @@ function previewImport(input, options={}) {
     if(dayType&&!["training","rest","blank","incomplete"].includes(dayType))check("dayType","UNKNOWN_DAY_TYPE");
     if(!v.exercise&&!["rest","blank","incomplete"].includes(dayType))check("exercise","MISSING_EXERCISE");
     if(v.date&&!dateOK(v.date))check("date","INVALID_OR_AMBIGUOUS_DATE");
-    if(!v.date&&!v.day&&!v.session&&!options.defaultSessionLabel)check("day","MISSING_DAY_OR_DATE");
     if(v.id){if(seen.has(v.id))check("id","DUPLICATE_SOURCE_ID");seen.add(v.id);}
     // Missing source IDs are normal for personal spreadsheets. The native save adapter
     // allocates BFit IDs only after explicit review; sourceRow remains the provenance locator.
@@ -83,13 +82,13 @@ function previewImport(input, options={}) {
     if(prescription.loadRange!==null&&!prescription.loadBasis)check("loadBasis","LOAD_BASIS_REQUIRES_REVIEW");
     if(prescription.loadBasis&&!["combined","per-implement"].includes(prescription.loadBasis))check("loadBasis","UNSUPPORTED_LOAD_BASIS");
     if(prescription.sideBasis&&!["total","left","right","per-side","per-leg","per-arm"].includes(prescription.sideBasis))check("sideBasis","UNSUPPORTED_SIDE_BASIS");
-    if(prescription.role&&!["warmup","main","supplemental","cooldown","recovery"].includes(prescription.role))check("role","UNSUPPORTED_EXERCISE_ROLE");
+    if(prescription.role&&!["warmup","main","supplemental","accessory","cooldown","recovery"].includes(prescription.role))check("role","UNSUPPORTED_EXERCISE_ROLE");
     if(prescription.kind&&!["strength","sprint","endurance","jump","plyometric","mobility","isometric","throw","skill","circuit","agility","other"].includes(prescription.kind))check("kind","UNSUPPORTED_MOVEMENT_KIND");
     if(metricKey==="time"&&actual?.value===0)check("actual","ZERO_TIME_REQUIRES_REVIEW");
-    records.push({sourceRow:n,sourceId:v.id??null,source,phase:v.phase??null,week:v.week??null,day:v.day??null,date:v.date??null,session:v.session??null,dayType,exercise:v.exercise??null,metric:v.metric??null,prescription:mode==="history"?null:prescription,observation:mode==="prescription"?null:((actual||status)?{actual,status,provenance:"imported-unverified"}:null)});
+    records.push({sourceRow:n,sourceId:v.id??null,source,issues:issues.slice(issueStart),phase:v.phase??null,week:v.week??null,day:v.day??null,date:v.date??null,session:v.session??null,dayType,exercise:v.exercise??null,metric:v.metric??null,prescription:mode==="history"?null:prescription,observation:mode==="prescription"?null:((actual||status)?{actual,status,provenance:"imported-unverified"}:null)});
   }
   if(!records.length)issue(null,null,"NO_DATA_ROWS");
-  return {version:"bfit-import-preview-v1",mode,records,blankRows,issues,disposition:issues.length?"HOLD":"REVIEW_REQUIRED",authority:"none"};
+  return {version:"bfit-import-preview-v1",mode,records,blankRows,issues,disposition:issues.some(item=>item.row===null)?"HOLD":"REVIEW_REQUIRED",authority:"none"};
 }
 
 function runTests(previewImport){
@@ -103,6 +102,7 @@ function runTests(previewImport){
   test("history only not prescription",()=>{const r=p(sample,{mode:"history"});return r.records[0].prescription===null&&r.records[0].observation.status==="partial";});
   test("blank status not inferred",()=>p(h+"\na,2026-12-01,A,sprint,time,4,s,4.2,s,,").records[0].observation.status===null);
   test("unknown column preserved and held",()=>{const r=p("id,day,exercise,custom\na,Mon,sprint,x");return codes(r).includes("UNMAPPED_VALUE")&&r.records[0].source[3].raw==="x";});
+  test("one imperfect row remains reviewable beside a clean row",()=>{const r=p("day,session,exercise,sets,reps\nMonday,AM,Squat,three,5\nMonday,AM,Push-up,2,8");return r.disposition==="REVIEW_REQUIRED"&&r.records.length===2&&r.records[0].issues.some(x=>x.code==="AMBIGUOUS_NUMBER")&&r.records[1].issues.length===0;});
   test("duplicate ids held",()=>codes(p(sample+"\na,2026-12-01,A,sprint,time,4,s,4,s,completed,")).includes("DUPLICATE_SOURCE_ID"));
   test("missing source ID remains reviewable with row provenance",()=>{const r=p("day,exercise\nMon,squat");return !codes(r).includes("STABLE_SOURCE_ID_REQUIRED_FOR_MIGRATION")&&r.records[0].sourceId===null&&r.records[0].sourceRow===2;});
   test("ambiguous date held",()=>codes(p(h+"\na,12/1/26,A,sprint,time,4,s,4,s,completed,")).includes("INVALID_OR_AMBIGUOUS_DATE"));
@@ -117,6 +117,7 @@ function runTests(previewImport){
   test("oversize rejected",()=>{try{p("x".repeat(500001));return false;}catch{return true;}});
   test("selected mode cannot silently discard actual",()=>codes(p(sample,{mode:"prescription"})).includes("HISTORY_OUTSIDE_SELECTED_MODE"));
   test("no records held",()=>p("id,day,exercise\n").disposition==="HOLD");
+  test("missing day and session are preserved for manual session review",()=>{const r=p("exercise,sets,reps\nSquat,3,5");return r.disposition==="REVIEW_REQUIRED"&&r.issues.length===0&&r.records[0].day===null&&r.records[0].session===null&&r.records[0].exercise==="Squat";});
   test("no authority even when no issues",()=>p(sample).authority==="none");
   test("input unchanged and deterministic",()=>JSON.stringify(p(sample))===JSON.stringify(p(sample)));
   test("effort, hold, rest, terrain, equipment",()=>{const r=p("id,day,exercise,protocol,surface,equipment,hold,hold unit,effort,effort unit,rest,rest unit\na,Mon,isometric,overcoming,flat,bar,6,s,95,%,3,min");return r.records[0].prescription.effort.value===95&&r.records[0].prescription.hold.unit==="s"&&r.records[0].prescription.rest.value===3;});
@@ -132,12 +133,13 @@ function runTests(previewImport){
   test("unsupported load basis held",()=>codes(p("day,session,exercise,load,load unit,load basis\nMonday,AM,squat,100,lb,estimated")).includes("UNSUPPORTED_LOAD_BASIS"));
   test("unsupported side basis held",()=>codes(p("day,session,exercise,side basis\nMonday,AM,squat,each")).includes("UNSUPPORTED_SIDE_BASIS"));
   test("explicit exercise role and kind preserved",()=>{const r=p("day,session,exercise,training role,movement kind\nMonday,AM,squat,main,strength");return r.records[0].prescription.role==="main"&&r.records[0].prescription.kind==="strength";});
+  test("accessory remains a distinct supported role",()=>{const r=p("day,session,exercise,role\nMonday,AM,DB row,accessory");return r.disposition==="REVIEW_REQUIRED"&&r.records[0].prescription.role==="accessory";});
   test("common movement and superset headers preserve pairing and tempo",()=>{const r=p("day,session name,movement,superset group,tempo\nMonday,AM,Back squat,A1,3-1-X-0");const q=r.records[0].prescription;return r.records[0].session==="AM"&&r.records[0].exercise==="Back squat"&&q.group==="A1"&&q.tempo==="3-1-X-0";});
   test("blank source rows retained with row coordinates",()=>{const r=p("day,session,exercise\nMonday,AM,squat\n\nTuesday,PM,run");return r.blankRows.length===1&&r.blankRows[0].sourceRow===3&&r.records.length===2;});
   test("explicit rest day retained without exercise",()=>{const r=p("day,session,day type,notes\nMonday,AM,rest,recovery");return r.records[0].dayType==="rest"&&r.records[0].exercise===null&&!codes(r).includes("MISSING_EXERCISE");});
   test("explicit incomplete slot retained",()=>{const r=p("day,session,day type,notes\nTuesday,PM,incomplete,coach to confirm");return r.records[0].dayType==="incomplete"&&r.records[0].prescription!==null&&r.disposition==="REVIEW_REQUIRED";});
   test("unsupported movement kind held",()=>codes(p("day,session,exercise,movement kind\nMonday,AM,squat,superhuman")).includes("UNSUPPORTED_MOVEMENT_KIND"));
-  test("prescription is the safe default and does not import actuals",()=>{const r=previewImport(h+"\na,2026-12-01,A,sprint,time,4,s,4.2,s,completed,");return r.mode==="prescription"&&r.disposition==="HOLD"&&r.records[0].observation===null;});
+  test("prescription is the safe default and does not import actuals",()=>{const r=previewImport(h+"\na,2026-12-01,A,sprint,time,4,s,4.2,s,completed,");return r.mode==="prescription"&&r.disposition==="REVIEW_REQUIRED"&&r.records[0].observation===null;});
   test("rest weight unit rejected",()=>codes(p("id,day,exercise,rest,rest unit\na,Mon,sprint,3,kg")).includes("FIELD_UNIT_MISMATCH"));
   test("metric dimension mismatch held",()=>codes(p(h+"\na,2026-12-01,A,sprint,time,4,kg,4,kg,partial,")).includes("METRIC_UNIT_MISMATCH"));
   test("unknown metrics not guessed",()=>codes(p(h+"\na,2026-12-01,A,sprint,custom,4,s,4,s,partial,")).includes("METRIC_REQUIRES_REVIEW"));

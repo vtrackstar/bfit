@@ -365,7 +365,9 @@ export function athleteFirstPersonalImportCard(source) {
  const pattern=/const paid=homeCard\("Personalized training · Coming to the app".*?external\(paid,"Explore personalized training","https:\/\/bfittraining\.tiiny\.site\/"\);/s;
  const matches=source.match(pattern);
  assert.equal(matches?.length,1,"Personal import navigation seam changed");
- const next=`const importCard=homeCard("Import a workout","Upload a CSV, TSV, Excel or Word workout file, review its contents, and save it to this device.",true);
+ const next=`const programsCard=homeCard("My imported workouts","Open saved plans, continue a workout session, and review your recorded sets.",true);
+external(programsCard,"Open my imported workouts","./programs.html");
+const importCard=homeCard("Import a workout","Upload a CSV, TSV, Excel or Word workout file, review its contents, and save it to this device.",true);
 external(importCard,"Import a workout","./import.html");`;
  return source.replace(pattern,next);
 }

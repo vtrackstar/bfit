@@ -21,6 +21,7 @@ const paths=[
 "technical/workout-import/program-contract-candidate.mjs",
 "technical/workout-import/personal-records-candidate.mjs",
 "technical/workout-import/personal-store-adapter-candidate.mjs",
+"technical/workout-import/review-approval.mjs",
 "technical/workout-import/native-session-runner-candidate.mjs"
 ];
 const files=new Map(paths.map(path=>["/"+path,path]));
@@ -38,7 +39,8 @@ const runtimeMock=[
 ' snapshot={schema:1,revision:snapshot.revision+1,quarantined:false,rows:[...map]};',
 ' return {...result,revision:snapshot.revision};',
 '}',
-'export function mockRevision(){return snapshot.revision;}'
+'export function mockRevision(){return snapshot.revision;}',
+'export function mockSnapshot(){return clone(snapshot);}'
 ].join("\n");
 const server=createServer((req,res)=>{
  const path=new URL(req.url,"http://127.0.0.1").pathname;
@@ -61,10 +63,22 @@ try{
   name:"strength.csv",mimeType:"text/csv",
   buffer:Buffer.from("id,day,session,exercise,sets,reps\na,Monday,AM,Squat,3,5\nb,Monday,AM,Push-up,2,8")
  });
+ const initialStatus=await page.locator("#status").textContent();
  await page.locator("#review-file").click();
- await page.locator("#review-panel").waitFor({state:"visible"});
+ await page.waitForFunction(before=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message!==before;},initialStatus,{timeout:10000});
+ assert.equal(await page.locator("#review-panel").isVisible(),true,"Initial review panel did not open: "+await page.locator("#status").textContent());
+ await page.locator('input[data-session-index="0"]').fill("Monday AM");
  await page.locator('select[data-source-row="2"]').selectOption("repetitions");
  await page.locator('select[data-source-row="3"]').selectOption("repetitions");
+ await page.locator('button').filter({hasText:"Approve this movement"}).first().click();
+ await page.locator('input[data-review-select="3"]').check();
+ await page.locator("button").filter({hasText:"Approve selected eligible rows"}).click();
+ await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ assert.equal(await page.locator("#prepare-program").isDisabled(),false);
+ await page.locator("button").filter({hasText:"Reject this movement"}).first().click();
+ assert.equal(await page.locator("#prepare-program").isDisabled(),true);
+ await page.locator("button").filter({hasText:"Approve this movement"}).first().click();
+ await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  await page.locator("#prepare-program").click();
  await page.locator("#save-panel").waitFor({state:"visible"});
  assert.match(await page.locator("#status").textContent(),/Nothing has been saved yet|validated/);
@@ -80,17 +94,90 @@ try{
  await second.locator("#program-name").fill("Sprint Plan");
  await second.locator("#workout-file").setInputFiles({
   name:"sprint.csv",mimeType:"text/csv",
-  buffer:Buffer.from("id,day,session,exercise,distance,distance unit,role,kind\na,Monday,AM,Acceleration,20,m,main,sprint")
+  buffer:Buffer.from("id,day,session,exercise,sets,reps,distance,distance unit,role,kind\na,Monday,AM,Squat,3,5,,,,\nb,Monday,AM,Acceleration,,,20,m,main,sprint")
  });
  await second.locator("#review-file").click();
  await second.locator("#review-panel").waitFor({state:"visible"});
- assert.equal(await second.locator('select[data-source-row="2"] option:disabled').count(),1);
- await second.locator("#prepare-program").click();
+ await second.locator('select[data-source-row="2"]').selectOption("repetitions");
+ assert.equal(await second.locator('select[data-source-row="3"] option:disabled').count(),1);
+ await second.locator("#review-content button").filter({hasText:"Approve all eligible rows"}).click();
+ await second.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ assert.equal(await second.locator("#prepare-program").isDisabled(),true);
  assert.equal(await second.locator("#save-panel").isVisible(),false);
  const afterHeld=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(afterHeld,0);
  assert.match(await second.locator("#status").textContent(),/unsupported|review/i);
- console.log("PASS browser import UI: upload, review, explicit metric mapping, prepare, explicit save/readback and unsupported sprint hold");
+
+ const third=await browser.newPage();
+ await third.goto(base+"/app/import.html");
+ await third.locator("#program-name").fill("Flat Workout Plan");
+ await third.locator("#workout-file").setInputFiles({
+  name:"flat.csv",mimeType:"text/csv",
+  buffer:Buffer.from("exercise,sets,reps\nSquat,3,5")
+ });
+ const thirdInitialStatus=await third.locator("#status").textContent();
+ await third.locator("#review-file").click();
+ await third.waitForFunction(before=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message!==before;},thirdInitialStatus,{timeout:10000});
+ assert.equal(await third.locator("#review-panel").isVisible(),true,"Review panel did not open: "+await third.locator("#status").textContent());
+ await third.locator('input[data-session-source-row="2"]').fill("Monday AM");
+ await third.locator('select[data-source-row="2"]').selectOption("repetitions");
+ await third.locator("button").filter({hasText:"Approve this movement"}).first().click();
+ await third.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ await third.locator("#prepare-program").click();
+ await third.locator("#save-panel").waitFor({state:"visible"});
+ await third.locator("#save-program").click();
+ await third.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const finalRevision=await third.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(finalRevision,1);
+ const fourth=await browser.newPage();
+ await fourth.goto(base+"/app/import.html");
+ await fourth.locator("#program-name").fill("Mixed Quality Plan");
+ await fourth.locator("#workout-file").setInputFiles({
+  name:"mixed-quality.csv",mimeType:"text/csv",
+  buffer:Buffer.from("day,session,exercise,sets,reps\nMonday,AM,Squat,three,5\nMonday,AM,Push-up,2,8")
+ });
+ await fourth.locator("#review-file").click();
+ await fourth.locator("#review-panel").waitFor({state:"visible"});
+ assert.match(await fourth.locator("#review-content").textContent(),/AMBIGUOUS_NUMBER/);
+ await fourth.locator('select[data-source-row="3"]').selectOption("repetitions");
+ await fourth.locator("#review-content button").filter({hasText:"Approve this movement"}).first().click();
+ assert.match(await fourth.locator("#review-content").textContent(),/Review status: pending/);
+ await fourth.locator("#review-content button").filter({hasText:"Approve all eligible rows"}).click();
+ await fourth.locator("#review-content button").filter({hasText:"Reject this movement"}).first().click();
+ await fourth.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ assert.equal(await fourth.locator("#prepare-program").isDisabled(),false);
+ await fourth.locator("#prepare-program").click();
+ await fourth.locator("#save-panel").waitFor({state:"visible"});
+ assert.match(await fourth.locator("#prepared-summary").textContent(),/1 session/);
+ await fourth.locator("#save-program").click();
+ await fourth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const mixedRevision=await fourth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(mixedRevision,1);
+
+ const fifth=await browser.newPage();
+ await fifth.goto(base+"/app/import.html");
+ await fifth.locator("#program-name").fill("Corrected Incomplete Plan");
+ await fifth.locator("#workout-file").setInputFiles({
+  name:"incomplete.csv",mimeType:"text/csv",
+  buffer:Buffer.from("day,session,exercise,sets,reps\nMonday,AM,,3,10")
+ });
+ await fifth.locator("#review-file").click();
+ await fifth.locator("#review-panel").waitFor({state:"visible"});
+ assert.match(await fifth.locator("#review-content").textContent(),/Movement name needed/);
+ await fifth.locator('input[data-session-index="0"]').fill("Monday AM");
+ await fifth.locator('input[data-exercise-source-row="2"]').fill("Goblet squat");
+ await fifth.locator('select[data-source-row="2"]').selectOption("repetitions");
+ await fifth.locator("#review-content button").filter({hasText:"Approve this movement"}).click();
+ await fifth.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ await fifth.locator("#prepare-program").click();
+ await fifth.locator("#save-panel").waitFor({state:"visible"});
+ await fifth.locator("#save-program").click();
+ await fifth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const correctedRecord=await fifth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
+ assert.match(correctedRecord,/Goblet squat/);
+ assert.match(correctedRecord,/Monday AM/);
+ console.log("PASS incomplete source-row recovery: reviewer supplies movement name and session label, approves, and saves corrected program");
+ console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
 }finally{
  await browser.close();
  await new Promise(resolveClose=>server.close(resolveClose));

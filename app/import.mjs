@@ -5,6 +5,7 @@ import { readBrowserDocxFile } from "../shared/workout-import/browser-docx-reade
 import { assembleBrowserDocxReviewDraft } from "../shared/workout-import/browser-docx-review-bridge.mjs";
 import { prepareBrowserPersonalImport, savePreparedBrowserPersonalImport } from "../shared/workout-import/browser-personal-import.mjs";
 import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
+import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReviewItems, rejectReviewItem, rejectSelectedReviewItems, confirmApprovedReviewSelection } from "../shared/workout-import/review-approval.mjs";
 
 const byId = id => document.getElementById(id);
 const fileInput=byId("workout-file"), programName=byId("program-name");
@@ -14,7 +15,7 @@ const reviewButton=byId("review-file"), prepareButton=byId("prepare-program"), s
 const reviewPanel=byId("review-panel"), savePanel=byId("save-panel");
 const reviewContent=byId("review-content"), statusNode=byId("status"), preparedSummary=byId("prepared-summary");
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
-let sessionInputs=new Map(), metricInputs=new Map();
+let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
 
 function status(message){statusNode.textContent=String(message??"");}
 function element(tag,text,className){
@@ -29,7 +30,7 @@ function optionsFor(file){
   return ext===".csv"||ext===".tsv"?500_000:2_000_000;
 }
 function clearReview(){
-  currentDraft=null;currentPrepared=null;metricInputs=new Map();
+  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];
   reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");
   reviewContent.replaceChildren();
 }
@@ -71,7 +72,7 @@ async function inspectSelectedFile(){
       documentInventory=await readBrowserDocxFile(selectedFile);
       if(documentInventory.status!=="REVIEW_REQUIRED"){status(documentInventory.reason??"Document could not be reviewed.");return;}
       showSessionInputs(documentInventory.blocks);
-      status("Word document loaded. Add session labels to tables that do not already contain one, then press Review file.");
+      status("Word document loaded. You can label whole tables now or assign ungrouped rows individually during review.");
     }else if(ext===".csv"||ext===".tsv"){
       status("File loaded. Press Review file to inspect its rows.");
     }else{
@@ -104,7 +105,7 @@ async function reviewSelectedFile(){
     currentDraft=view.draft;
     renderDraft(currentDraft);
     reviewPanel.classList.remove("hidden");
-    status("Review loaded. Confirm each movement's tracking method before preparing the Personal record.");
+    status("Review loaded. Assign missing session labels, confirm supported tracking methods, then approve or reject each source row.");
   }catch(error){status("Review stopped safely: "+String(error?.message??error));}
 }
 function movementCanUse(movement){
@@ -116,23 +117,67 @@ function movementCanUse(movement){
   if(!supported||!hasReps)return [];
   return [hasLoad?"loaded-repetitions":"repetitions"];
 }
+function syncReviewItems(){
+  reviewItems=reviewItems.map(item=>{
+    const exerciseInput=exerciseNameInputs.get(String(item.sourceRow));
+    const exerciseCorrected=!!exerciseInput?.value.trim();
+    const sourceIssues=(item.sourceIssues??[]).filter(issue=>!(item.requiresExercise&&exerciseCorrected&&["MISSING_EXERCISE","MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE"].includes(issue.code)));
+    const blockers=sourceIssues.map(issue=>"Resolve source issue: "+issue.code);
+    if(item.requiresExercise&&!exerciseCorrected)blockers.push("Enter an exercise name");
+    if(item.requiresMetricMapping&&!metricInputs.get(String(item.sourceRow))?.value)blockers.push("Choose a supported BFit tracking method");
+    const sessionInput=rowSessionInputs.get(String(item.sourceRow));
+    if(sessionInput&&!sessionInput.value.trim())blockers.push("Assign a session label");
+    if(Number.isInteger(item.sessionIndex)&&!sessionLabelInputs.get(String(item.sessionIndex))?.value.trim())blockers.push("Enter a session label for this session");
+    return {...item,blockers};
+  });
+}
+function invalidateReviewConfirmation(message){
+  currentApprovedRows=[];
+  currentPrepared=null;
+  savePanel.classList.add("hidden");
+  prepareButton.disabled=true;
+  if(message)status(message);
+}
 function renderDraft(draft){
-  reviewContent.replaceChildren();metricInputs=new Map();
+  const previousMappings=new Map([...metricInputs].map(([row,select])=>[row,select.value]));
+  const previousExerciseNames=new Map([...exerciseNameInputs].map(([row,input])=>[row,input.value]));
+  const previousStatuses=new Map(reviewItems.map(item=>[item.id,item.status]));
+  const previousSessionLabels=new Map([...rowSessionInputs].map(([row,input])=>[row,input.value]));
+  const previousSessionGroupLabels=new Map([...sessionLabelInputs].map(([index,input])=>[index,input.value]));
+  reviewContent.replaceChildren();sessionLabelInputs=new Map();metricInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();reviewItems=[];selectedReviewRows=new Set();
   if(draft.sourceNotes?.length){
-    const notes=element("div");notes.append(element("strong","Document notes"));
+    const notes=element("div");notes.append(element("strong","Source notes"));
     for(const note of draft.sourceNotes)notes.append(element("p",note.text,"source"));
     reviewContent.append(notes);
   }
-  for(const [sessionIndex,session] of draft.sessions.entries()){
-    const section=element("section","", "panel");
-    section.append(element("h3",session.sourceSessionLabel??("Session "+(sessionIndex+1))));
-    const movementRows=new Set(session.movements.map(m=>m.sourceRow));
-    for(const movement of session.movements){
-      const item=element("div","","movement");
-      item.append(element("strong",movement.exercise??movement.name??"Unnamed movement"));
-      item.append(element("div","Source row "+movement.sourceRow+" · "+(movement.metric??"metric not specified"),"source"));
-      item.append(element("div",JSON.stringify(movement.prescription??{}),"source"));
-      const select=element("select");select.required=true;select.dataset.sourceRow=String(movement.sourceRow);
+  const renderRow=(movement,container,{requiresSession=false,requiresMetric=true,requiresExercise=false,contextText="",sessionIndex=null}={})=>{
+    const sourceRow=movement.sourceRow,rowId="row-"+sourceRow;
+    const item=element("div","","movement");
+    const title=movement.exercise??movement.name??(requiresExercise?"Movement name needed":movement.dayType==="rest"?"Rest day":movement.dayType==="incomplete"?"Incomplete session row":"Unassigned source row");
+    const titleNode=element("strong",title);item.append(titleNode);
+    item.append(element("div","Source row "+sourceRow+" · "+(movement.metric??movement.dayType??"metric not specified")+(contextText?" · "+contextText:""),"source"));
+    if(movement.prescription&&Object.keys(movement.prescription).length)item.append(element("div",JSON.stringify(movement.prescription),"source"));
+    const sourceCells=movement.source??[];const sourceSummary=sourceCells.map(cell=>{const locator=cell.address??(Number.isInteger(cell.sourceTableRow)?"Table "+(Number.isInteger(cell.sourceBlock)?cell.sourceBlock+1:"")+" row "+cell.sourceTableRow+" col "+cell.column:"Column "+cell.column);return locator+" · "+(cell.header||"Source")+": "+String(cell.raw??"");}).filter(x=>!x.endsWith(": ")).join(" · ");
+    if(sourceSummary)item.append(element("div","Original cells: "+sourceSummary.slice(0,700),"source"));
+    if(movement.reviewIssues?.length)item.append(element("div","Needs correction before approval: "+movement.reviewIssues.map(issue=>issue.code).join(", "),"source"));
+    if(requiresSession){
+      const label=element("label","Assign this row to a session");
+      const input=element("input");input.type="text";input.maxLength=120;input.placeholder="e.g. Monday AM";input.dataset.sessionSourceRow=String(sourceRow);
+      if(previousSessionLabels.has(String(sourceRow)))input.value=previousSessionLabels.get(String(sourceRow));
+      rowSessionInputs.set(String(sourceRow),input);
+      input.addEventListener("input",()=>invalidateReviewConfirmation("Session grouping changed. Confirm the reviewed selection again."));
+      label.append(input);item.append(label);
+    }
+    if(requiresExercise){
+      const label=element("label","Exercise name");
+      const input=element("input");input.type="text";input.maxLength=120;input.placeholder="Enter the movement name";input.dataset.exerciseSourceRow=String(sourceRow);
+      if(previousExerciseNames.has(String(sourceRow)))input.value=previousExerciseNames.get(String(sourceRow));
+      exerciseNameInputs.set(String(sourceRow),input);
+      input.addEventListener("input",()=>{titleNode.textContent=input.value.trim()||"Movement name needed";invalidateReviewConfirmation("Exercise correction changed. Confirm the reviewed selection again.");});
+      label.append(input);item.append(label);
+    }
+    if(requiresMetric){
+      const select=element("select");select.required=true;select.dataset.sourceRow=String(sourceRow);
       const first=element("option","Choose tracking method");first.value="";select.append(first);
       const allowed=movementCanUse(movement);
       if(allowed.length){
@@ -140,23 +185,103 @@ function renderDraft(draft){
       }else{
         const option=element("option","Unsupported metric: held for later");option.value="";option.disabled=true;select.append(option);
       }
-      metricInputs.set(String(movement.sourceRow),select);
-      item.append(element("label","BFIT tracking method"));item.append(select);
-      section.append(item);
+      if(previousMappings.has(String(sourceRow)))select.value=previousMappings.get(String(sourceRow));
+      metricInputs.set(String(sourceRow),select);
+      select.addEventListener("change",()=>invalidateReviewConfirmation("Tracking method changed. Confirm the reviewed selection again before preparing the program."));
+      const mappingLabel=element("label","BFIT tracking method");mappingLabel.append(select);item.append(mappingLabel);
     }
+    item.append(element("div","Review status: "+(previousStatuses.get(rowId)??"pending"),"source"));
+    const rowActions=element("div","","actions");
+    const approve=element("button",requiresMetric?"Approve this movement":"Approve this source row");approve.type="button";
+    approve.addEventListener("click",()=>{
+      syncReviewItems();reviewItems=approveReviewItem(reviewItems,rowId);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);
+    });
+    const reject=element("button",requiresMetric?"Reject this movement":"Reject this source row");reject.type="button";reject.className="secondary";
+    reject.addEventListener("click",()=>{
+      syncReviewItems();reviewItems=rejectReviewItem(reviewItems,rowId);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);
+    });
+    rowActions.append(approve,reject);item.append(rowActions);
+    const selection=element("label","Select for bulk action");const check=element("input");check.type="checkbox";check.dataset.reviewSelect=String(sourceRow);
+    check.addEventListener("change",()=>{if(check.checked)selectedReviewRows.add(sourceRow);else selectedReviewRows.delete(sourceRow);});
+    selection.append(check);item.append(selection);
+    container.append(item);
+    const blockers=[];
+    if(requiresMetric)blockers.push("Choose a supported BFit tracking method");
+    if(requiresSession)blockers.push("Assign a session label");
+    reviewItems.push({id:rowId,sourceRow,sessionIndex,requiresExercise,requiresMetricMapping:requiresMetric,sourceIssues:movement.reviewIssues??[],blockers,status:previousStatuses.get(rowId)??"pending"});
+  };
+  for(const [sessionIndex,session] of draft.sessions.entries()){
+    const section=element("section","","panel");
+    const heading=element("h3",session.sourceSessionLabel??("Session "+(sessionIndex+1)));
+    section.append(heading);
+    const sessionLabel=element("label","Session label");
+    const sessionInput=element("input");sessionInput.type="text";sessionInput.maxLength=120;sessionInput.placeholder="e.g. Monday AM";
+    sessionInput.value=previousSessionGroupLabels.get(String(sessionIndex))??session.sourceSessionLabel??"";
+    sessionInput.dataset.sessionIndex=String(sessionIndex);
+    sessionLabelInputs.set(String(sessionIndex),sessionInput);
+    sessionInput.addEventListener("input",()=>{heading.textContent=sessionInput.value.trim()||("Session "+(sessionIndex+1));invalidateReviewConfirmation("Session label changed. Confirm the reviewed selection again.");});
+    sessionLabel.append(sessionInput);section.append(sessionLabel);
+    const sessionActions=element("div","","actions");
+    const approveSession=element("button","Approve eligible rows in this session");approveSession.type="button";
+    approveSession.addEventListener("click",()=>{
+      syncReviewItems();
+      const ids=reviewItems.filter(x=>session.sourceRows.some(row=>row.sourceRow===x.sourceRow)&&!x.blockers.length).map(x=>x.id);
+      if(ids.length)reviewItems=approveSelectedReviewItems(reviewItems,ids);
+      invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");
+      renderDraft(currentDraft);
+    });
+    sessionActions.append(approveSession);section.append(sessionActions);
+    const movementRows=new Set(session.movements.map(m=>m.sourceRow));
+    for(const movement of session.movements)renderRow(movement,section,{requiresMetric:true,sessionIndex});
     for(const row of session.sourceRows??[]){
       if(movementRows.has(row.sourceRow))continue;
       const raw=(row.cells??row.source??[]).map(cell=>(cell.header??("Column "+cell.column))+": "+String(cell.raw??"")).join(" · ");
-      const held=element("div","","movement");
-      held.append(element("strong","Held source row "+row.sourceRow+" · "+row.dayType));
-      held.append(element("div",raw||"Source row retained; no executable movement was created.","source"));
-      section.append(held);
+      const needsExercise=row.dayType==="incomplete"||(row.reviewIssues??[]).some(issue=>issue.code==="MISSING_EXERCISE");
+      renderRow({...row,source:row.source??row.cells??[]},section,{requiresMetric:needsExercise,requiresExercise:needsExercise,contextText:raw,sessionIndex});
     }
     reviewContent.append(section);
   }
+  if(draft.unassignedRows?.length){
+    const unassigned=element("section","","panel");
+    unassigned.append(element("h3","Rows needing a session label"),element("p","These rows were extracted, not discarded. Assign each to a session, choose a supported tracking method when applicable, then approve or reject it.","muted"));
+    for(const entry of draft.unassignedRows){
+      const context=entry.sourceContext?.day??entry.sourceContext?.date??"Day/date not supplied";
+      const needsExercise=entry.item.dayType==="incomplete"||(entry.item.reviewIssues??[]).some(issue=>issue.code==="MISSING_EXERCISE");
+      renderRow(entry.item,unassigned,{requiresSession:true,requiresMetric:entry.item.dayType==="training"||needsExercise,requiresExercise:needsExercise,contextText:context});
+    }
+    reviewContent.append(unassigned);
+  }
+  const bulk=element("section","","panel");
+  const approveSelected=element("button","Approve selected eligible rows");approveSelected.type="button";
+  approveSelected.addEventListener("click",()=>{
+    syncReviewItems();const ids=reviewItems.filter(x=>selectedReviewRows.has(x.sourceRow)).map(x=>x.id);
+    if(ids.length)reviewItems=approveSelectedReviewItems(reviewItems,ids);
+    invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");
+    renderDraft(currentDraft);
+  });
+  const rejectSelected=element("button","Reject selected rows");rejectSelected.type="button";rejectSelected.className="secondary";
+  rejectSelected.addEventListener("click",()=>{
+    syncReviewItems();const ids=reviewItems.filter(x=>selectedReviewRows.has(x.sourceRow)).map(x=>x.id);
+    if(ids.length)reviewItems=rejectSelectedReviewItems(reviewItems,ids);
+    invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");
+    renderDraft(currentDraft);
+  });
+  const approveAll=element("button","Approve all eligible rows");approveAll.type="button";
+  approveAll.addEventListener("click",()=>{syncReviewItems();reviewItems=approveAllEligibleReviewItems(reviewItems);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);});
+  bulk.append(approveSelected,rejectSelected,approveAll);reviewContent.append(bulk);
   if(draft.blankRows?.length)reviewContent.append(element("p",draft.blankRows.length+" blank source row(s) retained in provenance.","muted"));
-  if(draft.unassignedRows?.length)reviewContent.append(element("p",draft.unassignedRows.length+" row(s) still need a session boundary.","muted"));
-  prepareButton.disabled=false;
+  confirmButton=element("button","Confirm reviewed selection");confirmButton.type="button";
+  confirmButton.addEventListener("click",()=>{
+    syncReviewItems();const result=confirmApprovedReviewSelection(reviewItems);
+    if(result.status!=="CONFIRMED_FOR_SAVE"){status("Resolve every source row by approving or rejecting it. Assign missing session labels and supported tracking methods; unsupported movements remain blocked.");return;}
+    currentApprovedRows=result.approvedIds.map(id=>Number(id.slice(4)));
+    status("Review selection confirmed. Approved source rows: "+currentApprovedRows.length+". Rejected: "+result.rejectedIds.length+". Prepare the selected rows when ready.");
+    prepareButton.disabled=false;
+  });
+  reviewContent.append(confirmButton);
+  const approveState=element("p","Approve individually, by session, selected rows, or all eligible rows. Reject anything you do not want included. Then confirm the selection.","muted");
+  reviewContent.prepend(approveState);
+  prepareButton.disabled=true;
 }
 async function prepareProgram(){
   if(!selectedFile||!currentDraft){status("Review a file before preparing it.");return;}
@@ -167,7 +292,17 @@ async function prepareProgram(){
     name:programName.value.trim(),defaultSessionLabel:defaultSession.value.trim()||undefined,
     sheetName:ext===".xlsx"?sheetSelect.value:undefined,
     sessionLabelByBlock:ext===".docx"?Object.fromEntries([...sessionInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])):undefined,
+    exerciseBySourceRow:Object.fromEntries([...exerciseNameInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])),
+    sessionBySourceRow:(()=>{
+      const mapping=Object.fromEntries([...rowSessionInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()]));
+      for(const [index,input] of sessionLabelInputs){
+        const label=input.value.trim(),session=currentDraft.sessions[Number(index)];
+        if(label&&session)for(const row of session.sourceRows??[])mapping[String(row.sourceRow)]=label;
+      }
+      return mapping;
+    })(),
     executionMetricBySourceRow,
+    approvedSourceRows:currentApprovedRows,
     idFactory:()=> "bfit_import_"+crypto.randomUUID()
   };
   try{
@@ -175,7 +310,7 @@ async function prepareProgram(){
     if(currentPrepared.status!=="READY_FOR_EXPLICIT_SAVE"){
       savePanel.classList.add("hidden");status(currentPrepared.reason??"This program still needs review. Unsupported movements have not been converted.");return;
     }
-    preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" session(s) · "+currentPrepared.program.sessions.reduce((n,s)=>n+s.movements.length,0)+" movement(s). Saving stores the reviewed program locally; it does not activate or start a workout.";
+    preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" session(s) · "+currentPrepared.program.sessions.reduce((n,s)=>n+s.movements.length,0)+" movement(s). After saving, open My imported workouts in Personal to start a session and track your sets.";
     savePanel.classList.remove("hidden");
     status("Personal program record validated. Nothing has been saved yet.");
   }catch(error){status("Program preparation stopped safely: "+String(error?.message??error));}
@@ -190,7 +325,7 @@ async function saveProgram(){
       idb:indexedDB,expectedRevision:authority.snapshot.revision,inspectAuthority,mutateAuthority
     });
     if(!saved.ok){status(saved.error??"The save could not be confirmed. Review the program and try again.");return;}
-    status("Saved to this device's Personal library. Revision "+saved.revision+". Imported-program activation and workout execution are still being integrated.");
+    status("Saved to this device's Personal library. Open My imported workouts in Personal to start a session and track your sets.");
     savePanel.classList.add("hidden");
   }catch(error){status("Save failed safely: "+String(error?.message??error));}
   finally{saveButton.disabled=false;}

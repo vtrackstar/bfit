@@ -57,6 +57,10 @@ jobs:
         run: node technical/workout-import/personal-records-candidate.mjs
       - name: Qualify Personal local authority adapter candidate
         run: node technical/workout-import/personal-store-adapter-candidate.mjs
+      - name: Qualify individual and bulk review approval rules
+        run: node technical/workout-import/review-approval.mjs
+      - name: Qualify saved Personal session preparation and resume
+        run: node technical/workout-import/saved-program-runner.mjs
       - name: Qualify Personal XLSX header discovery
         run: node technical/workout-import/suggest-xlsx-headers.mjs
       - name: Install bounded PDF extraction and fixture dependencies
@@ -119,6 +123,12 @@ jobs:
         with:
           name: bfit-personal-import-private-package
           path: artifacts/personal-import-package
-      - name: Qualify actual guest IndexedDB, save, reload and offline import
+      - name: Qualify real-program XLSX layouts in browser
+        run: node technical/workout-import/browser-xlsx-reader.playwright.mjs
+      - name: Qualify real-program DOCX layouts in browser
+        run: node technical/workout-import/browser-docx-reader.playwright.mjs
+      - name: Qualify import review controls and approval flow in browser
+        run: node technical/workout-import/browser-import-ui.playwright.mjs
+      - name: Qualify sealed candidate IndexedDB fixture, save, reload and offline import
         timeout-minutes: 5
         run: node technical/workout-import/personal-import-package.playwright.mjs

@@ -12,20 +12,23 @@ export async function prepareBrowserPersonalImport(file, {
   defaultSessionLabel,
   sheetName,
   sessionLabelByBlock,
+  sessionBySourceRow,
+  exerciseBySourceRow,
   executionMetricBySourceRow,
+  approvedSourceRows,
   now = new Date().toISOString(),
   idFactory
 } = {}) {
   const extension = typeof file?.name === "string" ? file.name.toLowerCase().match(/(\.[a-z0-9]+)$/)?.[1] : "";
   let intake, reviewDraft;
   if (extension === ".csv" || extension === ".tsv") {
-    intake = await readDelimitedWorkoutFile(file, { defaultSessionLabel });
+    intake = await readDelimitedWorkoutFile(file, { defaultSessionLabel, sessionBySourceRow, exerciseBySourceRow });
     reviewDraft = intake.draft?.draft ?? null;
   } else if (extension === ".xlsx") {
-    intake = await assembleBrowserXlsxReviewDraft(file, { sheetName, defaultSessionLabel });
+    intake = await assembleBrowserXlsxReviewDraft(file, { sheetName, defaultSessionLabel, sessionBySourceRow, exerciseBySourceRow });
     reviewDraft = intake.draft ?? null;
   } else if (extension === ".docx") {
-    intake = await assembleBrowserDocxReviewDraft(file, { sessionLabelByBlock, defaultSessionLabel });
+    intake = await assembleBrowserDocxReviewDraft(file, { sessionLabelByBlock, defaultSessionLabel, sessionBySourceRow, exerciseBySourceRow });
     reviewDraft = intake.draft ?? null;
   } else {
     return {
@@ -40,6 +43,27 @@ export async function prepareBrowserPersonalImport(file, {
       intake, program: null, authority: "none", saveAuthorized: false, executionAuthorized: false
     };
   }
+  if (!Array.isArray(approvedSourceRows) || !approvedSourceRows.length ||
+      approvedSourceRows.some(row => !Number.isSafeInteger(row) || row < 2) ||
+      new Set(approvedSourceRows).size !== approvedSourceRows.length) {
+    return { status:"HOLD", reason:"An explicitly confirmed set of source rows is required", intake, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  const approved = new Set(approvedSourceRows);
+  const filteredSessions = reviewDraft.sessions.map(session => ({
+    ...session,
+    sourceRows:(session.sourceRows??[]).filter(row => approved.has(row.sourceRow)),
+    movements:(session.movements??[]).filter(row => approved.has(row.sourceRow))
+  })).filter(session => session.sourceRows.length > 0);
+  const filteredUnassignedRows = (reviewDraft.unassignedRows??[]).filter(row => approved.has(row.item?.sourceRow));
+  const approvedRows = [...filteredSessions.flatMap(session => session.sourceRows??[]), ...filteredUnassignedRows.map(row => row.item)];
+  if (approvedRows.some(row => Array.isArray(row.reviewIssues) && row.reviewIssues.length)) {
+    return { status:"HOLD", reason:"A source row with unresolved parser issues cannot be approved for saving", intake, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  const found = filteredSessions.flatMap(session => session.sourceRows.map(row => row.sourceRow));
+  if (found.length !== approved.size || approvedSourceRows.some(row => !found.includes(row))) {
+    return { status:"HOLD", reason:"Confirmed rows do not match the reviewed source movements", intake, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  reviewDraft = { ...reviewDraft, sessions:filteredSessions, unassignedRows:filteredUnassignedRows, requiresSessionBoundaryReview:filteredUnassignedRows.length>0 };
   if (!executionMetricBySourceRow || typeof executionMetricBySourceRow !== "object" ||
       Array.isArray(executionMetricBySourceRow)) {
     return {

@@ -20,7 +20,6 @@ export function assembleDocxReviewDraft(normalized,options={}) {
    if(!Number.isSafeInteger(table.sourceBlock)||!Array.isArray(table.rows))return hold("DOCX table provenance is invalid");
    for(const row of table.rows) {
     const sourceRow=nextSourceRow++;
-    if(row.disposition==="HOLD")return hold("DOCX table rows contain unresolved cells");
     const source=row.sourceCells??[];
     const canonicalSource=source.map(cell=>({
       column:cell.column,header:cell.header??null,raw:String(cell.raw??cell.text??""),
@@ -33,13 +32,15 @@ export function assembleDocxReviewDraft(normalized,options={}) {
       continue;
     }
     const fields={...(row.fields??{})};
-    if(!Object.hasOwn(fields,"session")) {
-      const assigned=options.sessionLabelByBlock?.[String(table.sourceBlock)]??options.defaultSessionLabel;
-      if(!validLabel(assigned))return hold("each DOCX table needs an explicit session label or a session column");
-      fields.session=assigned.trim();
-      notes.push({sourceBlock:table.sourceBlock,style:"User mapping",text:"User-selected session label: "+assigned.trim(),paragraphIndex:null,numbering:null,breaks:[]});
+    if(!Object.hasOwn(fields,"session")||String(fields.session??"").trim()==="") {
+      const assigned=options.sessionBySourceRow?.[String(sourceRow)]??options.sessionLabelByBlock?.[String(table.sourceBlock)]??options.defaultSessionLabel;
+      if(assigned!==undefined&&assigned!==null&&String(assigned).trim()!=="") {
+        if(!validLabel(assigned))return hold("invalid DOCX session label");
+        fields.session=assigned.trim();
+        notes.push({sourceBlock:table.sourceBlock,style:"User mapping",text:"User-selected session label for source row "+sourceRow+": "+assigned.trim(),paragraphIndex:null,numbering:null,breaks:[]});
+      }
     }
-    sourceRows.push({sourceRow,fields,source:canonicalSource,sourceBlock:table.sourceBlock,sourceTableRow:row.sourceRow});
+    sourceRows.push({sourceRow,fields,source:canonicalSource,sourceBlock:table.sourceBlock,sourceTableRow:row.sourceRow,issues:row.issues??[]});
   }
   }
   if(!sourceRows.length)return hold("DOCX contains no visible workout rows");
@@ -49,14 +50,22 @@ export function assembleDocxReviewDraft(normalized,options={}) {
   const csv=[keys.map(label).map(csvCell).join(",")];
   for(const row of sourceRows)csv.push(keys.map(key=>csvCell(row.fields[key]??"")).join(","));
   const parsed=previewImport(csv.join("\n"),{mode:"prescription",defaultSessionLabel:options.defaultSessionLabel});
-  if(parsed.disposition!=="REVIEW_REQUIRED"||parsed.issues.length)return hold("shared parser held one or more DOCX rows");
+  if(parsed.disposition!=="REVIEW_REQUIRED")return hold("shared parser held the DOCX file structure");
+  const mappedIssues=[];
   for(const [i,record] of parsed.records.entries()) {
    const sourceRow=sourceRows[i];
    if(!sourceRow)return hold("DOCX source-row mapping failed");
+   const rowIssues=[
+    ...(record.issues??[]).map(issue=>({...issue,row:sourceRow.sourceRow})),
+    ...(sourceRow.issues??[]).map(issue=>({row:sourceRow.sourceRow,column:null,code:issue.code,severity:"hold"}))
+   ];
    record.sourceRow=sourceRow.sourceRow;
    record.sourceId=null;
+   record.issues=rowIssues;
+   mappedIssues.push(...rowIssues);
    record.source=sourceRow.source.map(cell=>({...cell,raw:String(cell.raw??"")}));
   }
+  parsed.issues=mappedIssues;
   parsed.blankRows=blankRows.map(row=>({sourceRow:row.sourceRow,source:row.source}));
   const assembled=assembleReviewDraft(parsed,options);
   if(assembled.status!=="REVIEW_REQUIRED")return assembled;

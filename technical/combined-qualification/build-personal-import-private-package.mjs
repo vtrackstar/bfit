@@ -54,6 +54,8 @@ files.set("runtime/common-transaction.fixture.mjs",Buffer.from(authorityAfter));
 const additions=[
   "app/import.html",
   "app/import.mjs",
+  "app/programs.html",
+  "app/programs.mjs",
   "shared/workout-import/browser-personal-import.mjs",
   "shared/workout-import/browser-file-intake.mjs",
   "shared/workout-import/browser-xlsx-reader.mjs",
@@ -68,7 +70,9 @@ const additions=[
   "shared/workout-import/program-contract-candidate.mjs",
   "shared/workout-import/personal-records-candidate.mjs",
   "shared/workout-import/personal-store-adapter-candidate.mjs",
-  "shared/workout-import/native-session-runner-candidate.mjs"
+  "shared/workout-import/review-approval.mjs",
+  "shared/workout-import/native-session-runner-candidate.mjs",
+  "shared/workout-import/saved-program-runner.mjs"
 ];
 for(const path of additions){
   assert(!files.has(path),"candidate addition already exists in parent inventory: "+path);
@@ -115,7 +119,7 @@ const review={
   notes:[
     "Personal import page and browser parsers are included in the offline cohort.",
     "Guest authority accepts only validated Personal program/history records.",
-    "Imported programs can be saved locally but are not activated or executable in this candidate."
+    "Imported programs can be started in the Personal imported-workout runner; set history is saved through the same local authority."
   ]
 };
 for(const [path,bytes] of files){

@@ -62,9 +62,14 @@ const sourceRowOK = r => keys(r,["sourceRow","sourceId","cells","dayType"]) &&
   integer(r.sourceRow,2) && (r.sourceId === null || text(r.sourceId,160)) &&
   Array.isArray(r.cells) && r.cells.length <= 64 && r.cells.every(sourceCellOK) &&
   ["training","rest","blank","incomplete"].includes(r.dayType);
-const movementOK = m => keys(m,["id","sourceRow","order","name","sourceMetric","executionMetric","target"]) &&
+const movementRequiredKeys=["id","sourceRow","order","name","sourceMetric","executionMetric","target"];
+const movementOptionalKeys=["group","role","kind"];
+const movementOK = m => obj(m) &&
+  movementRequiredKeys.every(key=>Object.hasOwn(m,key)) &&
+  Object.keys(m).every(key=>movementRequiredKeys.includes(key)||movementOptionalKeys.includes(key)) &&
   idOK(m.id) && (m.sourceRow === null || integer(m.sourceRow,2)) && integer(m.order,0,99) &&
   text(m.name,120) && (m.sourceMetric === null || text(m.sourceMetric,80)) &&
+  movementOptionalKeys.every(key=>m[key]===undefined||m[key]===null||text(m[key],80)) &&
   ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
 const sourceNoteOK = note => obj(note) &&
   ["sourceBlock","style","text"].every(k=>Object.hasOwn(note,k)) &&
@@ -92,13 +97,12 @@ const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel"
   s.movements.every(movementOK) &&
   (s.dayType === "training" ? s.movements.length > 0 : s.movements.length === 0);
 export function validatePersonalProgramRecord(record) {
-  if (!keys(record,["schema","id","name","createdAt","updatedAt","source","sessions"]) ||
-      record.schema !== 1 || !idOK(record.id) || !text(record.name,100) ||
-      !timeOK(record.createdAt) || !timeOK(record.updatedAt) || Date.parse(record.updatedAt) < Date.parse(record.createdAt) ||
-      !sourceMetadataOK(record.source) || !Array.isArray(record.sessions) ||
-      record.sessions.length < 1 || record.sessions.length > 500 || !record.sessions.every(sessionOK)) {
-    throw new Error("Invalid Personal program record");
-  }
+  if (!keys(record,["schema","id","name","createdAt","updatedAt","source","sessions"])) throw new Error("Invalid Personal program record shape");
+  if (record.schema !== 1 || !idOK(record.id) || !text(record.name,100)) throw new Error("Invalid Personal program identity");
+  if (!timeOK(record.createdAt) || !timeOK(record.updatedAt) || Date.parse(record.updatedAt) < Date.parse(record.createdAt)) throw new Error("Invalid Personal program timestamps");
+  if (!sourceMetadataOK(record.source)) throw new Error("Invalid Personal program source metadata: "+JSON.stringify(record.source));
+  if (!Array.isArray(record.sessions) || record.sessions.length < 1 || record.sessions.length > 500) throw new Error("Invalid Personal program session collection");
+  for (let i=0;i<record.sessions.length;i++) if(!sessionOK(record.sessions[i])) throw new Error("Invalid Personal program session at index "+i+": "+JSON.stringify(record.sessions[i]));
   const ids = [record.id,...record.sessions.flatMap(s => [s.id,...s.movements.map(m => m.id)])];
   if (new Set(ids).size !== ids.length) throw new Error("Duplicate Personal program/session/movement ID");
   const sourceRowIds=[];
@@ -214,6 +218,9 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
       name:movement.name,
       sourceMetric:movement.sourceMovement.metric??null,
       executionMetric:movement.target.metric,
+      group:movement.sourceMovement.pairingGroup??movement.sourceMovement.group??null,
+      role:movement.sourceMovement.role??null,
+      kind:movement.sourceMovement.kind??null,
       target:{
         sets:movement.target.sets,reps:movement.target.reps,metric:movement.target.metric,
         rest:movement.target.rest,tempo:movement.target.tempo,
@@ -265,19 +272,20 @@ export function createPersonalAttemptRecord(program,sessionId,runnerState,{attem
 function runTests(){
  const results=[],test=(name,fn)=>{try{if(!fn())throw new Error("assertion failed");results.push({name,pass:true});}catch(e){results.push({name,pass:false,error:String(e)});}};
  let next=0;const idFactory=()=>("bfit-test-"+String(++next).padStart(8,"0"));
- const now="2026-12-15T16:00:00.000Z",headers=["phase","week","day","date","session","exercise","sets","reps","load","load unit","load basis","side basis","rest","rest unit","tempo"];
+ const now="2026-12-15T16:00:00.000Z",headers=["phase","week","day","date","session","exercise","sets","reps","load","load unit","load basis","side basis","rest","rest unit","tempo","group","role","kind"];
  const rows=[
-  ["Prep","1","Monday","2027-01-04","AM","Back squat","3","5","100","lb","combined","total","2","min","3-1-X-0"],
-  ["Prep","1","Monday","2027-01-04","AM","Push-up","3","8","","","","","","",""]
+  ["Prep","1","Monday","2027-01-04","AM","Back squat","3","5","100","lb","combined","total","2","min","3-1-X-0","A1","main","strength"],
+  ["Prep","1","Monday","2027-01-04","AM","Push-up","3","8","","","","","","","","A2","supplemental","strength"]
  ];
  const csv=[headers,...rows].map(r=>r.join(",")).join(String.fromCharCode(10));
  const parsed=previewImport(csv),assembled=assembleReviewDraft(parsed),candidate=createProgramContractCandidate(assembled.draft,{name:"My Personal Plan"});
+ if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error("grouped program candidate diagnostic: "+JSON.stringify({preview:parsed.disposition,issues:parsed.issues,assembly:assembled.status,reason:assembled.reason,unassigned:assembled.draft?.unassignedRows,candidate}));
  const mapping={"2":"loaded-repetitions","3":"repetitions"};
  const program=createPersonalProgramRecord(candidate,{name:"My Personal Plan",createdAt:now,idFactory,executionMetricBySourceRow:mapping});
  const programs={schema:1,programs:[program]};
  test("creates a versioned Personal program only from a reviewed candidate",()=>program.schema===1&&program.name==="My Personal Plan"&&program.sessions.length===1);
  test("allocates distinct program, session and movement IDs after save is invoked",()=>new Set([program.id,program.sessions[0].id,...program.sessions[0].movements.map(m=>m.id)]).size===4);
- test("preserves source rows, AM label, movement order and source metric",()=>program.sessions[0].sourceSessionLabel==="AM"&&program.sessions[0].sourceRows.length===2&&program.sessions[0].movements[0].order===0&&program.sessions[0].movements[0].sourceMetric===null);
+ test("preserves source rows, AM label, movement order and source metric",()=>program.sessions[0].sourceSessionLabel==="AM"&&program.sessions[0].sourceRows.length===2&&program.sessions[0].movements[0].order===0&&program.sessions[0].movements[0].sourceMetric===null&&program.sessions[0].movements[0].group==="A1"&&program.sessions[0].movements[0].role==="main"&&program.sessions[0].movements[0].kind==="strength"&&program.sessions[0].movements[1].role==="supplemental"&&program.sessions[0].movements[1].group==="A2");
  test("preserves reviewed execution metrics, load basis, rest and tempo",()=>{const m=program.sessions[0].movements[0];return m.executionMetric==="loaded-repetitions"&&m.target.load.unit==="lb"&&m.target.loadBasis==="combined"&&m.target.rest.unit==="min"&&m.target.tempo==="3-1-X-0";});
  test("validates the persisted program schema",()=>validatePersonalProgramRecord(program)===program&&validatePersonalProgramsRow("bfit-personal-programs-v1",JSON.stringify(programs)).programs.length===1);
  test("rejects unknown top-level program fields",()=>{try{validatePersonalProgramRecord({...program,unsafe:true});return false;}catch{return true;}});
