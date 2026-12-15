@@ -72,3 +72,6 @@ The candidate Nutrition destination also needs reconciliation: its sample/fixtur
 ## Release boundary
 
 No production deployment, account sync, cloud restore, Coach/Team activation, paid entitlement, customer record write or migration is authorized by this checkpoint. PR #157 is qualification tooling/documentation only; merging it does not publish the four-tab app.
+## Live Worker routing readback
+
+Read-only Cloudflare version inspection on December 15 confirmed the current 100%-traffic deployment is Worker version 13 (`8bb46069-22ff-412f-8078-14a4a5180dec`) under deployment `7a065c01-8fe9-4797-974e-2b1dbc1e323c`. The version metadata says static assets are served directly, while `/bfit/api/*` and `/bfit/app/nutrition/*` are routed through the Worker first. The existing assets binding and two Worker secret bindings remain configured. This does not reveal the Worker source or prove the nutrition route's actual rendered data behavior. Therefore, the candidate sample preview must not be used to declare the live Nutrition feature unavailable; inspect the actual current Worker route/source and its response before changing the public feature claim or replacing it.
