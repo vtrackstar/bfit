@@ -9,7 +9,11 @@ assert(!existsSync(out));const raw=readFileSync(join(dir,manifest)),review=JSON.
 assert.equal(hash(raw),review.candidateSeal);assert.equal(review.releaseAdmission,false);
 const files=new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(join(dir,e.path));assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
 const v1=JSON.parse(files.get("offline/reading-cohort-manifest.json")).manifest,v2=JSON.parse(readFileSync(root+"/reading-successor-draft-manifest.json")).manifest;
-assert.equal(v1.id,"app-reading-1");assert.equal(v2.id,"app-reading-2");assert.equal(v2.seq,v1.seq+1);assert.deepEqual(v1.packs,v2.packs);assert.deepEqual(v1.queryPages,v2.queryPages);
+assert.equal(v1.id,"app-reading-1");
+const existingReadingIds=[...files.keys()].map(p=>p.match(/^offline\/releases\/(app-reading-(\d+))\//)).filter(Boolean).map(m=>Number(m[2]));
+const expectedSeq=Math.max(v1.seq,...existingReadingIds)+1;
+assert.equal(v2.id,"app-reading-"+expectedSeq);assert.equal(v2.seq,expectedSeq);
+assert.deepEqual(v1.packs,v2.packs);assert.deepEqual(v1.queryPages,v2.queryPages);
 const list=JSON.stringify([v1,v2]),oldList=JSON.stringify([v1]);
 const once=(s,a,b)=>{assert.equal(s.split(a).length,2,"Reading upgrade anchor: "+a.slice(0,100));return s.replace(a,()=>b);};
 const original=new Map(files),edits=new Set();
