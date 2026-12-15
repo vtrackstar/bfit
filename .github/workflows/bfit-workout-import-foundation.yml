@@ -123,6 +123,6 @@ jobs:
           path: artifacts/personal-import-package
       - name: Qualify import review controls and approval flow in browser
         run: node technical/workout-import/browser-import-ui.playwright.mjs
-      - name: Qualify actual guest IndexedDB, save, reload and offline import
+      - name: Qualify sealed candidate IndexedDB fixture, save, reload and offline import
         timeout-minutes: 5
         run: node technical/workout-import/personal-import-package.playwright.mjs
