@@ -1,0 +1,161 @@
+// Review-only interpreter for the two-table "Training Plan" workbook layout.
+// It reads literal cell values and resolves only the exact, bounded date formula grammar below.
+// It never evaluates spreadsheet formulas and grants no save or execution authority.
+
+const hold = reason => ({ status: "HOLD", reason, authority: "none", saveAuthorized: false, executionAuthorized: false });
+const cellAt = (sheet, row, column) => {
+  const sourceRow = sheet.rows.find(item => item.row === row);
+  return sourceRow?.cells.find(cell => cell.column === column) ?? null;
+};
+const text = value => typeof value === "string" ? value.trim() : value == null ? "" : String(value);
+const dateOnly = value => {
+  if (value instanceof Date && Number.isFinite(value.valueOf())) return value.toISOString().slice(0, 10);
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  return null;
+};
+const addDays = (iso, offset) => {
+  const time = Date.parse(iso + "T00:00:00.000Z") + offset * 86400000;
+  return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : null;
+};
+
+// Deliberately narrow: ='Training Plan'!$S$2+<integer>. No general formula parsing.
+function resolvePlanDate(formula, anchorDate, sheetName) {
+  if (typeof formula !== "string" || typeof sheetName !== "string") return null;
+  const escaped = sheetName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp("^='" + escaped + "'!\\$S\\$2\\+(0|[1-9]\\d{0,2})$").exec(formula);
+  if (!match) return null;
+  const offset = Number(match[1]);
+  if (!Number.isSafeInteger(offset) || offset > 365) return null;
+  return addDays(anchorDate, offset);
+}
+
+function rowCells(sheet, rowNumber, start, end) {
+  return Array.from({ length: end - start + 1 }, (_, index) => {
+    const column = start + index, cell = cellAt(sheet, rowNumber, column);
+    return { column, address: cell?.address ?? null, value: cell?.value ?? null, formula: cell?.formula ?? null, kind: cell?.formula != null ? "formula" : cell?.rawType === "e" ? "error" : "literal" };
+  });
+}
+
+export function interpretTrainingPlanWorkbookSheet(sheet) {
+  if (!sheet || sheet.hidden || !Array.isArray(sheet.rows)) return hold("visible Training Plan worksheet required");
+  const headers = rowCells(sheet, 4, 1, 8).map(cell => text(cell.value));
+  const detailHeaders = rowCells(sheet, 4, 10, 17).map(cell => text(cell.value));
+  const expectedMaster = ["Date", "Day", "Training Week", "Phase", "Main Session", "Hip / PM", "Madden / Football IQ", "Guardrail"];
+  const expectedDetail = ["Date", "Order", "Section", "Exercise / Drill", "Prescription", "Key cue", "Purpose", "Lookup key"];
+  if (JSON.stringify(headers) !== JSON.stringify(expectedMaster) || JSON.stringify(detailHeaders) !== JSON.stringify(expectedDetail)) {
+    return hold("workbook does not match the recognized two-table Training Plan layout");
+  }
+  const anchorCell = cellAt(sheet, 1, 19);
+  const anchorDate = dateOnly(anchorCell?.value);
+  if (!anchorDate) return hold("literal start date is missing or invalid at S1");
+  const master = [];
+  for (let row = 5; row <= 60; row++) {
+    const values = rowCells(sheet, row, 1, 8);
+    const resolvedDate = resolvePlanDate(values[0].formula, anchorDate, sheet.name);
+    if (!resolvedDate) return hold("master schedule date formula is outside the supported safe grammar at row " + row);
+    if (values.slice(1).some(cell => cell.kind !== "literal")) return hold("master schedule contains formula/error content requiring review at row " + row);
+    master.push({
+      sourceRow: row, date: resolvedDate, day: text(values[1].value), trainingWeek: values[2].value,
+      phase: text(values[3].value), mainSession: text(values[4].value), hipPm: text(values[5].value),
+      footballIq: text(values[6].value), guardrail: text(values[7].value),
+      source: values.map(cell => ({ address: cell.address, column: cell.column, raw: cell.value, formula: cell.formula, kind: cell.kind }))
+    });
+  }
+  if (master.length !== 56 || new Set(master.map(day => day.date)).size !== 56) return hold("master schedule must contain 56 unique consecutive dates");
+  for (let i = 1; i < master.length; i++) if (master[i].date !== addDays(master[i - 1].date, 1)) return hold("master schedule dates are not consecutive");
+
+  const details = [];
+  let lastOrderByDate = new Map();
+  for (let row = 5; row <= 596; row++) {
+    const values = rowCells(sheet, row, 10, 17);
+    if (values.every(cell => cell.value == null && cell.formula == null)) continue;
+    const date = resolvePlanDate(values[0].formula, anchorDate, sheet.name);
+    if (!date) return hold("daily-detail date formula is outside the supported safe grammar at row " + row);
+    const order = values[1].value;
+    if (!Number.isSafeInteger(Number(order)) || Number(order) < 1) return hold("daily-detail order is invalid at row " + row);
+    const section = text(values[2].value);
+    if (!["Focus", "Main", "Hip / PM"].includes(section)) return hold("unrecognized daily-detail section at row " + row);
+    const previousOrder = lastOrderByDate.get(date) ?? 0;
+    if (Number(order) <= previousOrder) return hold("daily-detail order is not strictly increasing within date at row " + row);
+    lastOrderByDate.set(date, Number(order));
+    const masterDay = master.find(day => day.date === date);
+    if (!masterDay) return hold("daily-detail row has no matching master schedule date at row " + row);
+    if (values.slice(1).some(cell => cell.kind !== "literal")) return hold("formula/error in daily-detail content requires review at row " + row);
+    const movement = text(values[3].value), prescription = text(values[4].value);
+    const cue = text(values[5].value), purpose = text(values[6].value);
+    // Section is retained as source semantics. "Main" rows with no prescription/cue/purpose
+    // are not automatically treated as exercises; they remain ambiguous review content.
+    const rowKind = section === "Focus" ? "session-focus"
+      : section === "Hip / PM" ? "mobility-or-session-content"
+      : movement && (prescription || cue || purpose) ? "exercise-candidate"
+      : "unclassified-session-content";
+    details.push({
+      sourceRow: row, date, day: masterDay.day, trainingWeek: masterDay.trainingWeek, phase: masterDay.phase,
+      order: Number(order), section, rowKind, exerciseOrDrill: movement || null,
+      prescriptionText: prescription || null, keyCue: cue || null, purpose: purpose || null,
+      lookupKey: text(values[7].value) || null,
+      requiresHumanClassification: rowKind === "unclassified-session-content",
+      source: values.map(cell => ({ address: cell.address, column: cell.column, raw: cell.value, formula: cell.formula, kind: cell.kind }))
+    });
+  }
+  if (details.length !== 592) return hold("daily-detail table row count differs from the recognized 592-row layout");
+  const dates = new Set(details.map(item => item.date));
+  if (dates.size !== 56 || master.some(day => !dates.has(day.date))) return hold("daily-detail coverage does not match all 56 master schedule dates");
+  return {
+    status: "REVIEW_REQUIRED", profile: "training-plan-two-table-v1", sheetName: sheet.name,
+    anchorDate, masterSchedule: master, dailyDetails: details,
+    summary: {
+      masterDays: master.length, detailRows: details.length,
+      sections: details.reduce((counts, item) => ({ ...counts, [item.section]: (counts[item.section] ?? 0) + 1 }), {}),
+      exerciseCandidates: details.filter(item => item.rowKind === "exercise-candidate").length,
+      sessionFocusRows: details.filter(item => item.rowKind === "session-focus").length,
+      unclassifiedRows: details.filter(item => item.requiresHumanClassification).length
+    },
+    authority: "none", saveAuthorized: false, executionAuthorized: false
+  };
+}
+
+export function trainingPlanInterpreterTests() {
+  const makeSheet = () => {
+    const rows = [];
+    const put = (row, column, value, formula = null) => {
+      let target = rows.find(item => item.row === row);
+      if (!target) rows.push(target = { row, hidden: false, cells: [] });
+      target.cells.push({ address: String.fromCharCode(64 + column) + row, row, column, value, formula, rawType: "inlineStr" });
+    };
+    ["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"].forEach((v,i)=>put(4,i+1,v));
+    ["Date","Order","Section","Exercise / Drill","Prescription","Key cue","Purpose","Lookup key"].forEach((v,i)=>put(4,i+10,v));
+    put(1,19,"2026-11-23");
+    for(let i=0;i<56;i++){
+      const r=5+i, f="='Training Plan'!$S$2+"+i;
+      put(r,1,null,f); ["Monday","Week 1","Phase","Main","Hip","Study","Guardrail"].forEach((v,j)=>put(r,j+2,v));
+      const d=5+i*2;
+      put(d,10,null,f);put(d,11,1);put(d,12,"Focus");put(d,13,"Session focus");
+      put(d+1,10,null,f);put(d+1,11,2);put(d+1,12,"Main");put(d+1,13,"Squat");put(d+1,14,"3×5");put(d+1,15,"Brace");put(d+1,16,"Strength");
+    }
+    return { name:"Training Plan", hidden:false, rows };
+  };
+  const tests = [];
+  const check = (name, fn) => { try { tests.push({ name, pass: !!fn() }); } catch (error) { tests.push({ name, pass:false, error:String(error) }); } };
+  check("recognizes two-table layout and resolves only safe date formulas", () => {
+    const result=interpretTrainingPlanWorkbookSheet(makeSheet());
+    return result.status==="REVIEW_REQUIRED"&&result.masterSchedule.length===56&&result.dailyDetails.length===112&&result.dailyDetails[1].date==="2026-11-23"&&result.dailyDetails[1].rowKind==="exercise-candidate";
+  });
+  check("preserves composite prescription without inventing sets or reps", () => {
+    const result=interpretTrainingPlanWorkbookSheet(makeSheet());
+    return result.dailyDetails[1].prescriptionText==="3×5"&&!Object.hasOwn(result.dailyDetails[1],"sets");
+  });
+  check("formula outside exact grammar is held", () => {
+    const sheet=makeSheet();sheet.rows.find(r=>r.row===5).cells.find(c=>c.column===1).formula="=TODAY()";
+    return interpretTrainingPlanWorkbookSheet(sheet).status==="HOLD";
+  });
+  check("ambiguous Main content remains unclassified", () => {
+    const sheet=makeSheet();const row=sheet.rows.find(r=>r.row===6);row.cells.find(c=>c.column===14).value=null;row.cells.find(c=>c.column===15).value=null;row.cells.find(c=>c.column===16).value=null;
+    return interpretTrainingPlanWorkbookSheet(sheet).dailyDetails[1].requiresHumanClassification;
+  });
+  check("no persistence or execution authority", () => {
+    const result=interpretTrainingPlanWorkbookSheet(makeSheet());
+    return result.authority==="none"&&!result.saveAuthorized&&!result.executionAuthorized;
+  });
+  return tests;
+}
