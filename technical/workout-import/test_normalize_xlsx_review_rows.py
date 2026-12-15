@@ -96,5 +96,16 @@ class NormalizeXlsxReviewRowsTests(unittest.TestCase):
         self.assertEqual(result["sheetName"],"Training")
         self.assertEqual(result["rows"][0]["fields"]["exercise"],"Squat")
 
+    def test_flat_workout_table_requires_and_accepts_explicit_session_label(self):
+        source=sheet([
+            cell("A1","Exercise"),cell("B1","Sets"),cell("C1","Reps"),
+            cell("A2","Back squat"),cell("B2","3"),cell("C2","5")
+        ])
+        held=normalize_xlsx_sheet(source)
+        self.assertEqual(held["disposition"],"HOLD")
+        accepted=normalize_xlsx_sheet(source,default_session_label="Full Body A")
+        self.assertEqual(accepted["disposition"],"REVIEW_REQUIRED")
+        self.assertEqual(accepted["rows"][0]["fields"]["exercise"],"Back squat")
+
 if __name__=="__main__":
     unittest.main()
