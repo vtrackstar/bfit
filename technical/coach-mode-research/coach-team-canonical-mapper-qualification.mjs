@@ -1,0 +1,79 @@
+// Focused qualification for the new local-to-canonical proposal boundary.
+// Synthetic fixture data only; no database, network, or authorization is exercised.
+import assert from "node:assert/strict";
+import {buildCoachTeamOutboxProposal} from "./coach-team-canonical-mapper.mjs";
+
+const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const record = (id = "fixture-record-a") => ({
+  stream: "fixture-field",
+  id,
+  assignment: "fixture-assignment-a",
+  block: "fixture-block-a",
+  recordType: "field",
+  attempt: 1
+});
+const entry = (id = 1) => ({
+  entryId: uuid(id),
+  exerciseId: "sprint-10m",
+  category: "sprint",
+  completion: "completed",
+  prescription: {
+    distanceMeters: 10,
+    resistanceMode: "sled",
+    surface: "turf",
+    sledLoadKg: 20,
+    repetitions: 4,
+    restSeconds: 90
+  }
+});
+const historyDraft = {
+  session: "fixture-practice-am",
+  date: "2027-01-05",
+  practiceRevision: 7,
+  athlete: {athlete: "fixture-athlete-a", records: [record()]}
+};
+const identity = (sessionNumber = 1) => ({
+  occurrenceId: uuid(10),
+  athleteId: uuid(11),
+  sourceAthleteId: "fixture-athlete-a",
+  sessionNumber,
+  sequenceNumber: 1,
+  occurredAt: "2027-01-05T14:00:00.000Z",
+  macrocycle: {id: "macro-1", label: "Preparation"},
+  microcycle: {id: "micro-1", label: "Week 1"},
+  phase: {id: "phase-1", label: "General preparation"}
+});
+const map = () => entry();
+const build = (draft = historyDraft, ids = identity(), mapper = map) =>
+  buildCoachTeamOutboxProposal({historyDraft: draft, identity: ids, resolveEntry: mapper});
+
+const accepted = build();
+assert.equal(accepted.status, "PROPOSAL_ONLY");
+assert.equal(accepted.authority, "none");
+assert.equal(accepted.writeAuthorized, false);
+assert.equal(accepted.historyPublished, false);
+assert.equal(accepted.payload.entries[0].prescription.sledLoadKg, 20);
+assert.equal(accepted.provenance[0].ordinal, 1);
+
+const secondSession = build(historyDraft, identity(2));
+assert.equal(secondSession.status, "PROPOSAL_ONLY");
+assert.notEqual(accepted.proposalKey, secondSession.proposalKey,
+  "same-day sessions must produce distinct proposal keys");
+
+assert.equal(build(historyDraft, {...identity(), actor: "fixture-coach"}).status, "HELD",
+  "authority-bearing fields must not enter the identity map");
+assert.equal(build(historyDraft, {...identity(), occurredAt: "2027-01-06T14:00:00.000Z"}).status, "HELD",
+  "canonical occurrence date must agree with the reviewed local date");
+assert.equal(build(historyDraft, identity(), () => ({...entry(), unexpected: true})).status, "HELD",
+  "unknown canonical entry fields must not be silently accepted");
+assert.equal(build(historyDraft, identity(), () => entry(1)).status, "PROPOSAL_ONLY");
+
+const duplicateEntries = build({
+  ...historyDraft,
+  athlete: {athlete: "fixture-athlete-a", records: [record("fixture-record-a"), record("fixture-record-b")]}
+}, identity(), () => entry(5));
+assert.equal(duplicateEntries.status, "HELD",
+  "canonical entry IDs must be unique in one workout");
+
+assert.equal(build(historyDraft, identity(), () => { throw new Error("mapper failure"); }).status, "HELD");
+console.log("Coach/Team canonical mapper qualification passed.");
