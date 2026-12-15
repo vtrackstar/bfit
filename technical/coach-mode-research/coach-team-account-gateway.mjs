@@ -120,6 +120,7 @@ export function createCoachTeamAccountGateway({
         });
         if (!authority || authority.allowed !== true ||
             authority.actor !== session.accountSubject ||
+            authority.accountId !== session.accountId ||
             authority.workspace !== body.workspace ||
             authority.occurrence !== body.occurrence ||
             authority.subject !== body.subject ||
@@ -130,7 +131,8 @@ export function createCoachTeamAccountGateway({
             !Number.isSafeInteger(authority.membershipEpoch) ||
             authority.membershipEpoch < 1 ||
             (body.subject !== null &&
-              (!Number.isSafeInteger(authority.subjectEpoch) || authority.subjectEpoch < 1))) {
+              (!Number.isSafeInteger(authority.subjectEpoch) || authority.subjectEpoch < 1)) ||
+            (body.subject === null && authority.subjectEpoch != null)) {
           return held();
         }
 
