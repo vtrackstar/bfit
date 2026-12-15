@@ -11,6 +11,7 @@ const paths=[
 "technical/workout-import/browser-file-intake.mjs",
 "technical/workout-import/browser-xlsx-reader.mjs",
 "technical/workout-import/browser-xlsx-review-bridge.mjs",
+"technical/workout-import/interpret-training-plan-xlsx.mjs",
 "technical/workout-import/browser-docx-reader.mjs",
 "technical/workout-import/browser-docx-review-bridge.mjs",
 "technical/workout-import/browser-zip-reader.mjs",
