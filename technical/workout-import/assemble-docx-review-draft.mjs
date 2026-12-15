@@ -1,0 +1,72 @@
+// Review-only bridge from normalized DOCX tables to the shared parser/session assembler.
+import { previewImport } from "./preview-delimited.mjs";
+import { assembleReviewDraft } from "./assemble-review-draft.mjs";
+
+const validLabel=value=>typeof value==="string"&&value.trim().length>0&&value.length<=120&&!/[\u0000-\u001f\u007f]/.test(value);
+const label=key=>key.replace(/[A-Z]/g,c=>" "+c.toLowerCase()).trim();
+const csvCell=value=>{const s=String(value??"");return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
+
+export function assembleDocxReviewDraft(normalized,options={}) {
+ try {
+  if(!normalized||normalized.authority!=="none"||normalized.disposition!=="REVIEW_REQUIRED"||!Array.isArray(normalized.blocks))return hold("DOCX content is not cleared for review assembly");
+  const tables=normalized.blocks.filter(b=>b.kind==="table-review");
+  const notes=normalized.blocks.filter(b=>b.kind==="paragraph-note").map(b=>({sourceBlock:b.sourceBlock,style:b.style??null,text:b.text}));
+  if(!tables.length||tables.some(b=>b.disposition!=="REVIEW_REQUIRED"))return hold("DOCX tables need correction before assembly");
+  if(notes.some(n=>!Number.isSafeInteger(n.sourceBlock)||typeof n.text!=="string"||n.text.length>8192))return hold("DOCX paragraph provenance is invalid");
+  const sourceRows=[],blankRows=[],fieldsByRow=[];
+  let nextSourceRow=2;
+  for(const table of tables) {
+   if(!Number.isSafeInteger(table.sourceBlock)||!Array.isArray(table.rows))return hold("DOCX table provenance is invalid");
+   for(const row of table.rows) {
+    const sourceRow=nextSourceRow++;
+    if(row.disposition==="HOLD")return hold("DOCX table rows contain unresolved cells");
+    const source=row.sourceCells??[];
+    const canonicalSource=source.map(cell=>({
+      column:cell.column,header:cell.header??null,raw:String(cell.raw??cell.text??""),
+      sourceBlock:cell.sourceBlock??table.sourceBlock,sourceTableRow:cell.sourceTableRow??row.sourceRow,
+      cellParagraphs:cell.paragraphs??[],span:cell.span??"1",verticalMerge:cell.vertical_merge??null,
+      nestedTable:cell.nested_table===true
+    }));
+    if(row.disposition==="BLANK_SOURCE_ROW") {
+      blankRows.push({sourceRow,source:canonicalSource});
+      continue;
+    }
+    const fields={...(row.fields??{})};
+    if(!Object.hasOwn(fields,"session")) {
+      const assigned=options.sessionLabelByBlock?.[String(table.sourceBlock)];
+      if(!validLabel(assigned))return hold("each DOCX table needs an explicit session label or a session column");
+      fields.session=assigned.trim();
+    }
+    sourceRows.push({sourceRow,fields,source:canonicalSource,sourceBlock:table.sourceBlock,sourceTableRow:row.sourceRow});
+  }
+  }
+  if(!sourceRows.length)return hold("DOCX contains no visible workout rows");
+  const keys=[];
+  for(const row of sourceRows)for(const key of Object.keys(row.fields))if(!keys.includes(key))keys.push(key);
+  if(!keys.includes("exercise")&&!keys.includes("dayType"))return hold("DOCX tables have no exercise or explicit day-type column");
+  const csv=[keys.map(label).map(csvCell).join(",")];
+  for(const row of sourceRows)csv.push(keys.map(key=>csvCell(row.fields[key]??"")).join(","));
+  const parsed=previewImport(csv.join("\n"),{mode:"prescription"});
+  if(parsed.disposition!=="REVIEW_REQUIRED"||parsed.issues.length)return hold("shared parser held one or more DOCX rows");
+  for(const [i,record] of parsed.records.entries()) {
+   const sourceRow=sourceRows[i];
+   if(!sourceRow)return hold("DOCX source-row mapping failed");
+   record.sourceRow=sourceRow.sourceRow;
+   record.sourceId=null;
+   record.source=sourceRow.source.map(cell=>({...cell,raw:String(cell.raw??"")}));
+  }
+  parsed.blankRows=blankRows.map(row=>({sourceRow:row.sourceRow,source:row.source}));
+  const assembled=assembleReviewDraft(parsed,options);
+  if(assembled.status!=="REVIEW_REQUIRED")return assembled;
+  assembled.draft.sourceKind="docx";
+  assembled.draft.sourceNotes=notes;
+  assembled.draft.sourceBlockCount=normalized.blocks.length;
+  assembled.draft.sourceRowCount=sourceRows.length+blankRows.length;
+  assembled.draft.requiresReview=true;
+  assembled.authority="none";
+  assembled.saveAuthorized=false;
+  assembled.executionAuthorized=false;
+  return assembled;
+ } catch { return hold("invalid DOCX review assembly input"); }
+}
