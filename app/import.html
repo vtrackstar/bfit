@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Import a workout | BFIT</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#0b1220;color:#f3f4f6}
+    *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f3f4f6}
+    main{max-width:760px;margin:0 auto;padding:24px 16px 56px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+    a{color:#93c5fd;text-decoration:none}a:hover{text-decoration:underline}
+    h1{font-size:1.65rem;margin:0 0 8px}h2{font-size:1.1rem;margin:24px 0 12px}
+    p{line-height:1.55;color:#cbd5e1}
+    .panel{background:#111c2f;border:1px solid #26364d;border-radius:14px;padding:18px;margin:14px 0}
+    label{display:block;font-weight:600;margin:14px 0 7px}
+    input,select,button{font:inherit;width:100%;border-radius:9px;padding:12px;border:1px solid #40516a;background:#0b1220;color:#f8fafc}
+    input[type=file]{padding:10px}
+    button{background:#2563eb;border:0;font-weight:700;cursor:pointer;margin-top:12px}
+    button.secondary{background:#334155}button:disabled{opacity:.5;cursor:not-allowed}
+    .muted{font-size:.9rem;color:#94a3b8}.status{padding:12px;border-radius:9px;background:#17263b;margin-top:14px;white-space:pre-wrap}
+    .movement{border-top:1px solid #334155;padding:12px 0}.movement:first-child{border-top:0}
+    .movement strong{display:block;margin-bottom:4px}.source{font-size:.85rem;color:#94a3b8;overflow-wrap:anywhere}
+    .hidden{display:none!important}.actions{display:grid;grid-template-columns:1fr;gap:8px}
+    @media(min-width:560px){.actions{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+<main>
+  <header><a href="./index.html">← BFIT Personal</a><span class="muted">Coach Bryan</span></header>
+  <h1>Import a workout</h1>
+  <p>Upload a workout file, review how BFIT interpreted it, choose the supported tracking method for each movement, then save it to this device.</p>
+  <section class="panel">
+    <label for="program-name">Program name</label>
+    <input id="program-name" maxlength="100" placeholder="e.g. Off-season strength plan">
+    <label for="workout-file">Workout file</label>
+    <input id="workout-file" type="file" accept=".csv,.tsv,.xlsx,.docx">
+    <p class="muted">Accepted in this build: CSV, TSV, XLSX and DOCX. CSV/TSV up to 500 KB; XLSX/DOCX up to 2 MB. Excel and Google Sheets exports are supported as XLSX. PDF is not enabled in this browser flow yet.</p>
+    <div id="sheet-controls" class="hidden">
+      <label for="sheet-name">Worksheet</label>
+      <select id="sheet-name"></select>
+    </div>
+    <div id="session-controls" class="hidden"></div>
+    <label for="default-session">Default session label (only needed if the file has no session column)</label>
+    <input id="default-session" maxlength="120" placeholder="e.g. Monday AM">
+    <button id="review-file" type="button">Review file</button>
+  </section>
+  <section id="review-panel" class="panel hidden">
+    <h2>Review the workout</h2>
+    <p class="muted">Source rows stay attached to each movement. Unsupported prescriptions remain held rather than being converted into reps.</p>
+    <div id="review-content"></div>
+    <button id="prepare-program" type="button">Prepare Personal program</button>
+  </section>
+  <section id="save-panel" class="panel hidden">
+    <h2>Ready to save</h2>
+    <p id="prepared-summary"></p>
+    <button id="save-program" type="button">Save to Personal library on this device</button>
+  </section>
+  <div id="status" class="status" role="status" aria-live="polite">Choose a file to begin. Nothing is saved until you press Save.</div>
+</main>
+<script type="module" src="./import.mjs"></script>
+</body>
+</html>
