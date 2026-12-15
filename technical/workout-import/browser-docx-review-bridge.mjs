@@ -74,6 +74,7 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
       const {row:headerRow,mapped}=candidates[0],normalized=[];
       for (let ri=headerRow+1;ri<rows.length;ri++) {
         const row=rows[ri],sourceCells=[],fields={},rowIssues=[];
+        for(const field of mapped.values())fields[field]="";
         for (const [ci,cell] of row.cells.entries()) {
           const raw=cell.text??"",field=mapped.get(ci);
           sourceCells.push({
@@ -92,7 +93,7 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
           continue;
         }
         if (!fields.exercise && !["rest","blank","incomplete"].includes(cleanLabel(fields.dayType))) {
-          rowIssues.push({code:"MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE",row:ri});
+          rowIssues.push({code:"MISSING_EXERCISE",row:ri});
         }
         normalized.push({
           sourceRow:ri,disposition:"REVIEW_REQUIRED",
