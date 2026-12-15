@@ -39,7 +39,9 @@ class PdfTextInventoryTests(unittest.TestCase):
     def test_preserves_blank_pages(self):
         writer = PdfWriter()
         writer.add_blank_page(width=612, height=792)
-        result = extract_pdf(writer.write(io.BytesIO()) or b"")
+        stream = io.BytesIO()
+        writer.write(stream)
+        result = extract_pdf(stream.getvalue())
         self.assertEqual(len(result["pages"]), 1)
         self.assertFalse(result["pages"][0]["has_text"])
 
