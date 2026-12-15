@@ -1,4 +1,6 @@
 import { readDelimitedWorkoutFile } from "./browser-file-intake.mjs";
+import { assembleBrowserXlsxReviewDraft } from "./browser-xlsx-review-bridge.mjs";
+import { assembleBrowserDocxReviewDraft } from "./browser-docx-review-bridge.mjs";
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
 import { createPersonalProgramRecord, validatePersonalProgramRecord } from "./personal-records-candidate.mjs";
 import { createPersonalLocalStore } from "./personal-store-adapter-candidate.mjs";
@@ -8,20 +10,34 @@ import { createPersonalLocalStore } from "./personal-store-adapter-candidate.mjs
 export async function prepareBrowserPersonalImport(file, {
   name,
   defaultSessionLabel,
+  sheetName,
+  sessionLabelByBlock,
   executionMetricBySourceRow,
   now = new Date().toISOString(),
   idFactory
 } = {}) {
-  const intake = await readDelimitedWorkoutFile(file, { defaultSessionLabel });
-  if (intake.status !== "REVIEW_REQUIRED" || !intake.draft?.draft) {
+  const extension = typeof file?.name === "string" ? file.name.toLowerCase().match(/(\\.[a-z0-9]+)$/)?.[1] : "";
+  let intake, reviewDraft;
+  if (extension === ".csv" || extension === ".tsv") {
+    intake = await readDelimitedWorkoutFile(file, { defaultSessionLabel });
+    reviewDraft = intake.draft?.draft ?? null;
+  } else if (extension === ".xlsx") {
+    intake = await assembleBrowserXlsxReviewDraft(file, { sheetName, defaultSessionLabel });
+    reviewDraft = intake.draft ?? null;
+  } else if (extension === ".docx") {
+    intake = await assembleBrowserDocxReviewDraft(file, { sessionLabelByBlock, defaultSessionLabel });
+    reviewDraft = intake.draft ?? null;
+  } else {
+    return {
+      status: "HOLD", reason: "This browser import path currently accepts CSV, TSV, XLSX and DOCX files.",
+      intake: null, program: null, authority: "none", saveAuthorized: false, executionAuthorized: false
+    };
+  }
+  if (intake.status !== "REVIEW_REQUIRED" || !reviewDraft) {
     return {
       status: intake.status ?? "HOLD",
       reason: intake.reason ?? "The file needs more review before it can become a Personal program",
-      intake,
-      program: null,
-      authority: "none",
-      saveAuthorized: false,
-      executionAuthorized: false
+      intake, program: null, authority: "none", saveAuthorized: false, executionAuthorized: false
     };
   }
   if (!executionMetricBySourceRow || typeof executionMetricBySourceRow !== "object" ||
@@ -33,7 +49,7 @@ export async function prepareBrowserPersonalImport(file, {
       saveAuthorized: false, executionAuthorized: false
     };
   }
-  const candidate = createProgramContractCandidate(intake.draft.draft, { name });
+  const candidate = createProgramContractCandidate(reviewDraft, { name });
   if (candidate.status !== "REVIEW_REQUIRED" || !candidate.candidate) {
     return {
       status: candidate.status ?? "HOLD",
