@@ -54,25 +54,26 @@ files.set("runtime/common-transaction.fixture.mjs",Buffer.from(authorityAfter));
 const additions=[
   "app/import.html",
   "app/import.mjs",
-  "technical/workout-import/browser-personal-import.mjs",
-  "technical/workout-import/browser-file-intake.mjs",
-  "technical/workout-import/browser-xlsx-reader.mjs",
-  "technical/workout-import/browser-xlsx-review-bridge.mjs",
-  "technical/workout-import/browser-docx-reader.mjs",
-  "technical/workout-import/browser-docx-review-bridge.mjs",
-  "technical/workout-import/browser-zip-reader.mjs",
-  "technical/workout-import/preview-delimited.mjs",
-  "technical/workout-import/assemble-review-draft.mjs",
-  "technical/workout-import/assemble-xlsx-review-draft.mjs",
-  "technical/workout-import/assemble-docx-review-draft.mjs",
-  "technical/workout-import/program-contract-candidate.mjs",
-  "technical/workout-import/personal-records-candidate.mjs",
-  "technical/workout-import/personal-store-adapter-candidate.mjs",
-  "technical/workout-import/native-session-runner-candidate.mjs"
+  "shared/workout-import/browser-personal-import.mjs",
+  "shared/workout-import/browser-file-intake.mjs",
+  "shared/workout-import/browser-xlsx-reader.mjs",
+  "shared/workout-import/browser-xlsx-review-bridge.mjs",
+  "shared/workout-import/browser-docx-reader.mjs",
+  "shared/workout-import/browser-docx-review-bridge.mjs",
+  "shared/workout-import/browser-zip-reader.mjs",
+  "shared/workout-import/preview-delimited.mjs",
+  "shared/workout-import/assemble-review-draft.mjs",
+  "shared/workout-import/assemble-xlsx-review-draft.mjs",
+  "shared/workout-import/assemble-docx-review-draft.mjs",
+  "shared/workout-import/program-contract-candidate.mjs",
+  "shared/workout-import/personal-records-candidate.mjs",
+  "shared/workout-import/personal-store-adapter-candidate.mjs",
+  "shared/workout-import/native-session-runner-candidate.mjs"
 ];
 for(const path of additions){
   assert(!files.has(path),"candidate addition already exists in parent inventory: "+path);
-  const bytes=read(join(process.cwd(),path));
+  const sourcePath=path.startsWith("shared/workout-import/")?path.replace("shared/workout-import/","technical/workout-import/"):path;
+  const bytes=read(join(process.cwd(),sourcePath));
   files.set(path,bytes);
 }
 const paths=[...parentPaths,...additions].sort();
