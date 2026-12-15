@@ -1,9 +1,8 @@
-name: BFit unified guest host staging (no deployment) # enforce exact seven-file source parity against current main
+name: BFit unified guest host staging (no deployment) # enforce exact sealed-package parity on main and same-repo PR candidates
 on:
   workflow_run:
     workflows: ["BFit unified guest sealed rebuild and offline qualification"]
     types: [completed]
-    branches: [main]
   workflow_dispatch:
     inputs:
       package_run_id:
@@ -24,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: main
+          ref: ${{ github.event.workflow_run.head_sha || 'main' }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -39,7 +38,12 @@ jobs:
           test -n "$PACKAGE_RUN_ID"
           test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.conclusion')" = success
           test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.name')" = "BFit unified guest sealed rebuild and offline qualification"
-          test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.head_branch')" = main
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
+            test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.head_repository.full_name')" = "vtrackstar/bfit"
+            test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.head_sha')" = "${{ github.event.workflow_run.head_sha }}"
+          else
+            test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.head_branch')" = main
+          fi
           gh run download "$PACKAGE_RUN_ID" --repo vtrackstar/bfit --name PRIVATE-ONLY-unified-guest-package -D candidate-archive
           test -f candidate-archive/athlete-first-package/review.json
           cp -R candidate-archive/athlete-first-package ./athlete-first-package
