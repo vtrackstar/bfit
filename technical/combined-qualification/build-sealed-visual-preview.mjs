@@ -58,7 +58,9 @@ readingEdits.set("guides/50-plus/example-week.html",spaceBoneLabels(readingEdits
 // non-served draft. No worker admission until upgrade qualification.
 const v1=JSON.parse(files.get("offline/reading-cohort-manifest.json")).manifest;
 assert.equal(v1.id,"app-reading-1");assert.equal(v1.seq,1);
-const existingReadingIds=[...files.keys()].map(p=>p.match(/^offline\\/releases\\/(app-reading-(\\d+))\\//)).filter(Boolean).map(m=>({id:m[1],seq:Number(m[2])}));\nconst nextSeq=Math.max(v1.seq,...existingReadingIds.map(x=>x.seq))+1;\nconst v2=structuredClone(v1);v2.id="app-reading-"+nextSeq;v2.seq=nextSeq;
+const existingReadingIds=[...files.keys()].map(p=>p.match(/^offline\/releases\/(app-reading-(\d+))\//)).filter(Boolean).map(m=>({id:m[1],seq:Number(m[2])}));
+const nextSeq=Math.max(v1.seq,...existingReadingIds.map(x=>x.seq))+1;
+const v2=structuredClone(v1);v2.id="app-reading-"+nextSeq;v2.seq=nextSeq;
 let readingBytes=0;
 for(const [p,e] of Object.entries(v1.files)){
  const b=files.get("offline/releases/"+v1.id+"/"+p);assert(b);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);
