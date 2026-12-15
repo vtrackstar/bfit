@@ -141,8 +141,8 @@ function renderTrainingPlanSourceReview(review){
     status("All eligible source rows approved for preservation. Review each row or reject unwanted rows before confirmation.");
   });
   confirm.addEventListener("click",()=>{
-    const result=confirmApprovedReviewSelection(trainingPlanReviewItems);
-    if(result.status!=="CONFIRMED_FOR_SAVE"){status("Source review is not confirmed: "+result.reason+". Resolve every pending row and approve at least one row.");return;}
+    const result=confirmApprovedReviewSelection(trainingPlanReviewItems,{purpose:"source"});
+    if(result.status!=="CONFIRMED_FOR_REVIEW"){status("Source review is not confirmed: "+result.reason+". Resolve every pending row and approve at least one row.");return;}
     trainingPlanReviewConfirmed=true;updateReviewDisplay();
     status("Source review confirmed: "+result.approvedIds.length+" rows approved and "+result.rejectedIds.length+" rejected. This confirms source preservation only; workout mapping, local save and execution remain disabled.");
   });
