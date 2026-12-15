@@ -41,9 +41,6 @@ def normalize_xlsx_sheet(sheet, max_header_rows=25):
     visibility=sheet.get("visibility") or {}
     if visibility.get("complete") is not True:
         return {"disposition":"HOLD","reason":"visibility-unknown","rows":[],"authority":"none"}
-    if sheet.get("merges"):
-        # Merged layouts may be meaningful group labels; require explicit user selection.
-        return {"disposition":"HOLD","reason":"merged-layout-requires-review","rows":[],"authority":"none"}
     cells={}
     for cell in sheet.get("cells",[]):
         match=CELL.fullmatch(cell.get("address",""))
@@ -79,6 +76,16 @@ def normalize_xlsx_sheet(sheet, max_header_rows=25):
         return {"disposition":"HOLD","reason":"header-row-ambiguous-or-missing","rows":[],"authority":"none"}
     header_row,mapped=header_candidates[0]
     mapped_cols=set(mapped)
+    # Merged title bands above the selected header are harmless; merged cells
+    # intersecting the table itself remain held for explicit user review.
+    for merge in sheet.get("merges",[]):
+        match=re.fullmatch(r"([A-Z]{1,3})([1-9][0-9]*):([A-Z]{1,3})([1-9][0-9]*)",str(merge))
+        if not match:
+            return {"disposition":"HOLD","reason":"invalid-merge-range","rows":[],"authority":"none"}
+        r1,r2=int(match.group(2)),int(match.group(4))
+        c1,c2=_column(match.group(1)),_column(match.group(3))
+        if r2>=header_row and any(c1<=col<=c2 for col in mapped_cols):
+            return {"disposition":"HOLD","reason":"merged-layout-requires-review","rows":[],"authority":"none"}
     if any(_hidden(c,hidden_cols) for c in mapped_cols):
         return {"disposition":"HOLD","reason":"mapped-column-hidden","rows":[],"authority":"none"}
     # A merged range anywhere across the selected table is not flattened automatically.
@@ -113,4 +120,4 @@ def normalize_xlsx_sheet(sheet, max_header_rows=25):
         issues.extend(row_issues)
     if not rows:
         return {"disposition":"HOLD","reason":"no-rows-after-header","headerRow":header_row,"rows":[],"authority":"none"}
-    return {"disposition":"HOLD" if issues else "REVIEW_REQUIRED","headerRow":header_row,"headerMap":[{"column":c,"field":mapped[c],"address":cells[(header_row,c)]["address"]} for c in sorted(mapped)],"rows":rows,"issues":issues,"hiddenRowsRetained":hidden_data_rows,"authority":"none"}
+    return {"disposition":"HOLD" if issues else "REVIEW_REQUIRED","sheetName":sheet.get("name"),"headerRow":header_row,"headerMap":[{"column":c,"field":mapped[c],"address":cells[(header_row,c)]["address"]} for c in sorted(mapped)],"rows":rows,"issues":issues,"hiddenRowsRetained":hidden_data_rows,"authority":"none"}
