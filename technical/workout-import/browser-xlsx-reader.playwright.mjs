@@ -117,7 +117,7 @@ try {
     "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLink" Target="https://example.invalid/source.xlsx" TargetMode="External"/></Relationships>',
     "xl/sharedStrings.xml":'<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Name</t></si><si><t>Test movement</t></si></sst>',
     "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c></row><row r="2"><c r="A2" t="s"><v>1</v></c></row></sheetData></worksheet>',
-    "xl/worksheets/sheet2.xml":'<worksheet><sheetData>'+("<row r=\\"1\\"><c r=\\"A1\\"><v>1</v></c></row>".repeat(100000))+'</sheetData></worksheet>',
+    "xl/worksheets/sheet2.xml":'<worksheet><sheetData>'+("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>".repeat(100000))+'</sheetData></worksheet>',
     "xl/vbaProject.bin":Buffer.concat([Buffer.from("MZ"),Buffer.alloc(120000,0x41)]),
     "xl/externalLinks/externalLink1.xml":'<externalLink/>',
     "xl/drawings/drawing1.xml":"<drawing>"+("D".repeat(3_000_000))+"</drawing>"
