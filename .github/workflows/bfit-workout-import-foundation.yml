@@ -5,6 +5,9 @@ on:
       - phase-2/personal-*
     paths:
       - technical/workout-import/**
+      - technical/combined-qualification/**
+      - app/import.html
+      - app/import.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
   pull_request:
     paths:
@@ -58,6 +61,24 @@ jobs:
         run: |
           python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py
           python3 technical/workout-import/capture-current-guest-source.py
+      - name: Build sealed private Personal import package candidate
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          target = Path("bfit-private-integration-current-guest")
+          target.mkdir()
+          with zipfile.ZipFile("bfit-current-guest-source.zip") as archive:
+              archive.extractall(target)
+          PY
+          node technical/combined-qualification/build-personal-import-private-package.mjs bfit-private-integration-current-guest
+      - name: Retain private Personal import package for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-personal-import-private-package
+          path: artifacts/personal-import-package
+          if-no-files-found: error
+          retention-days: 1
       - name: Retain selected current guest source for reconciliation
         uses: actions/upload-artifact@v4
         with:
