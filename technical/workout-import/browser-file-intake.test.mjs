@@ -1,4 +1,6 @@
 import { readDelimitedWorkoutFile, BFitImportLimits } from "./browser-file-intake.mjs";
+import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
+import { createPersonalProgramRecord, validatePersonalProgramRecord } from "./personal-records-candidate.mjs";
 
 const makeFile = (name, value, override = {}) => {
   const bytes = new TextEncoder().encode(value);
@@ -39,6 +41,22 @@ const rows = [
       r.authority === "none" && r.saveAuthorized === false && r.executionAuthorized === false;
     if (!pass) throw Error(JSON.stringify({status:r.status,reason:r.reason,diagnostic:r.diagnostic,issues:r.preview?.issues,draft:r.draft}));
     return true;
+  }],
+  ["browser file review converts to a validated Personal program record", async () => {
+    const r = await readDelimitedWorkoutFile(makeFile("personal.csv",
+      "id,day,session,exercise,sets,reps\\na,Monday,AM,Squat,3,5"));
+    if (r.status !== "REVIEW_REQUIRED" || !r.draft?.draft) return false;
+    const candidate = createProgramContractCandidate(r.draft.draft, { name: "Imported Personal Plan" });
+    let id = 0;
+    const program = createPersonalProgramRecord(candidate, {
+      name: "Imported Personal Plan",
+      createdAt: "2026-12-15T18:00:00.000Z",
+      idFactory: () => "bfit-csv-" + String(++id).padStart(8, "0"),
+      executionMetricBySourceRow: { "2": "repetitions" }
+    });
+    return validatePersonalProgramRecord(program) === program &&
+      program.source.kind === "delimited-text" &&
+      program.sessions[0].sourceRows[0].cells[0].raw === "a";
   }],
   ["native File API object follows the same local intake path", async () => {
     if (typeof File !== "function") return true;
