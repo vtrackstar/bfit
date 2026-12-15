@@ -32,7 +32,7 @@ export function assembleDocxReviewDraft(normalized,options={}) {
       continue;
     }
     const fields={...(row.fields??{})};
-    if(!Object.hasOwn(fields,"session")) {
+    if(!Object.hasOwn(fields,"session")||String(fields.session??"").trim()==="") {
       const assigned=options.sessionBySourceRow?.[String(sourceRow)]??options.sessionLabelByBlock?.[String(table.sourceBlock)]??options.defaultSessionLabel;
       if(assigned!==undefined&&assigned!==null&&String(assigned).trim()!=="") {
         if(!validLabel(assigned))return hold("invalid DOCX session label");
