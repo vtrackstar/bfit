@@ -163,10 +163,13 @@ function renderTrainingPlanMappingReview(candidateResult){
   confirm.addEventListener("click",()=>{
     if(!trainingPlanReviewConfirmed){status("Confirm the source-preservation review before confirming category mappings.");return;}
     syncTrainingPlanMappingBlockers();
-    const result=confirmApprovedReviewSelection(trainingPlanMappingItems,{purpose:"source"});
-    if(result.status!=="CONFIRMED_FOR_REVIEW"){status("Mapping review is not confirmed: "+result.reason+". Resolve every pending candidate and approve at least one mapping.");return;}
+    const unresolved=trainingPlanMappingItems.filter(item=>item.status==="pending");
+    if(unresolved.length){status("Mapping review is not confirmed: "+unresolved.length+" candidate(s) still need a decision. Approve, reject, or explicitly keep unclassified content.");return;}
+    const result=trainingPlanMappingItems.length
+      ? {status:"CONFIRMED_FOR_REVIEW",approvedIds:trainingPlanMappingItems.filter(item=>item.status==="approved").map(item=>item.id),rejectedIds:trainingPlanMappingItems.filter(item=>item.status==="rejected").map(item=>item.id)}
+      : {status:"CONFIRMED_FOR_REVIEW",approvedIds:[],rejectedIds:[]};
     trainingPlanMappingConfirmed=true;refresh();
-    status("Mapping review confirmed: "+result.approvedIds.length+" category mappings approved and "+result.rejectedIds.length+" rejected. This still does not authorize saving or workout execution.");
+    status("Mapping review confirmed: "+result.approvedIds.length+" category mappings approved and "+result.rejectedIds.length+" rejected or retained outside movement mapping. This still does not authorize saving or workout execution.");
   });
   for(const kind of ["exercise","mobility"]){
     const group=element("section","","training-plan-mapping-group");
