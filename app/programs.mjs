@@ -142,6 +142,7 @@ function renderRunner(){
   const sourceMovement=movement.sourceMovement??{};
   if(sourceMovement.group)panel.append(el("p","Superset/group: "+sourceMovement.group,"muted"));
   if(sourceMovement.role||sourceMovement.kind)panel.append(el("p",[sourceMovement.role,sourceMovement.kind].filter(Boolean).join(" · "),"muted"));
+  panel.append(el("p","Target sets: "+range(target.sets),"muted"));
   panel.append(el("p","Set "+(current.state.activeSetIndex+1)+" of "+target.sets.max,"muted"));
   panel.append(el("p","Target: "+range(target.reps)+" reps","target"));
   if(target.metric==="loaded-repetitions"){
