@@ -71,7 +71,9 @@ try{
      await p.locator(".athlete-current-actions").getByRole("button",{name:i===2?"Review workout":"Next exercise",exact:true}).click();await idle();
     }
     assert.equal((await p.locator("#finish").textContent()).trim(),"Finish workout");
-    await p.locator("#finish").click();await idle();await p.locator("#status").filter({hasText:"Workout complete."}).waitFor();
+    const beforeFinish=await read(),beforeGlute=beforeFinish.snapshot.rows.find(([k])=>k==="bfit-glutes-v1"),beforeVisit=beforeGlute?JSON.parse(beforeGlute[1]).records["4B"]:null;
+    console.log("BFIT_GUEST_GLUte_PREFINISH "+JSON.stringify({visit:beforeVisit,sessionOutcome:await p.locator("#sessionOutcome").inputValue(),safety:await p.locator("#gluteSharedStatus").textContent(),finishDisabled:await p.locator("#finish").isDisabled(),routineStatus:await p.locator("#bfit-routine-transaction-status").textContent()}));
+    await p.locator("#finish").click();await idle();console.log("BFIT_GUEST_GLUte_FINISH "+JSON.stringify({status:await p.locator("#status").textContent(),routineStatus:await p.locator("#bfit-routine-transaction-status").textContent()}));await p.locator("#status").filter({hasText:"Workout complete."}).waitFor();
     const completed=await read(),gluteRow=completed.snapshot.rows.find(([k])=>k==="bfit-glutes-v1");assert(gluteRow,"completed routine must persist to the shared authority");
     const completedVisit=JSON.parse(gluteRow[1]).records["4B"];assert.equal(completedVisit.done,true);assert.notEqual(completedVisit.shortened,true);assert.notEqual(completedVisit.interrupted,true);assert.notEqual(completedVisit.skipped,true);
     await p.reload();await idle();const reloaded=await read(),reloadedGlutes=reloaded.snapshot.rows.find(([k])=>k==="bfit-glutes-v1");assert.deepEqual(reloadedGlutes,gluteRow,"completed native workout survives reload byte-for-byte");
