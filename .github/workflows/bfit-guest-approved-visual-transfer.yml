@@ -19,6 +19,7 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.64.0-noble
     env:
+      HOME: /root
       BFIT_LOCAL_FIRST: '1'
       TZ: America/New_York
     steps:
