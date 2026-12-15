@@ -54,7 +54,7 @@ export async function readSafeZip(input, limits = LIMITS) {
   if (disk || centralDisk || diskEntries !== entryCount || entryCount > limits.maxEntries ||
       entryCount === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff ||
       centralOffset + centralSize > eocd) fail("multi-disk, ZIP64 or invalid central directory is unsupported");
-  const entries = new Map();
+  const entries = new Map(), seenNames = new Set(), localRanges = [];
   let offset = centralOffset, total = 0;
   for (let index = 0; index < entryCount; index++) {
     if (offset + 46 > centralOffset + centralSize || u32(view, offset) !== 0x02014b50) fail("invalid central directory entry");
@@ -76,7 +76,8 @@ export async function readSafeZip(input, limits = LIMITS) {
     try { name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength)); }
     catch { fail("entry name is not valid UTF-8"); }
     if (!(flags & 0x0800) && /[^\x20-\x7e]/.test(name)) fail("non-UTF-8 legacy entry names are unsupported");
-    if (!safeName(name) || entries.has(name)) fail("unsafe or duplicate entry name");
+    if (!safeName(name) || seenNames.has(name)) fail("unsafe or duplicate entry name");
+    seenNames.add(name);
     const isDirectory = name.endsWith("/");
     const local = localOffset;
     if (local + 30 > centralOffset || u32(view, local) !== 0x04034b50) fail("local entry header is invalid");
@@ -85,6 +86,7 @@ export async function readSafeZip(input, limits = LIMITS) {
     if (localFlags !== flags || localMethod !== method || localNameLength !== nameLength) fail("local and central entry headers disagree");
     const localNameStart = local + 30, dataStart = localNameStart + localNameLength + localExtraLength;
     if (dataStart + compressedSize > centralOffset) fail("entry data overlaps the central directory");
+    localRanges.push([local, dataStart + compressedSize]);
     let localName;
     try { localName = decoder.decode(bytes.subarray(localNameStart, localNameStart + localNameLength)); }
     catch { fail("local entry name is invalid"); }
@@ -98,6 +100,8 @@ export async function readSafeZip(input, limits = LIMITS) {
     offset = end;
   }
   if (offset !== centralOffset + centralSize) fail("central directory size does not match entries");
+  localRanges.sort((a,b)=>a[0]-b[0]);
+  for (let i=1;i<localRanges.length;i++) if (localRanges[i][0] < localRanges[i-1][1]) fail("overlapping local entries");
   return Object.freeze({
     entryCount: entries.size,
     totalBytes: total,
