@@ -159,7 +159,7 @@ function readWorkbookMetadata(zip) {
   if (!zip.has("xl/workbook.xml")) fail("workbook.xml is missing");
   const workbook = xmlDocument(zip.get("xl/workbook.xml"), "workbook");
   const workbookPr = elements(workbook, "workbookPr")[0];
-  const date1904Value = attr(workbookPr, "date1904");
+  const date1904Value = workbookPr ? attr(workbookPr, "date1904") : null;
   const dateSystem = date1904Value === "1" || date1904Value === "true" ? "1904" : "1900";
   const relationshipInfo = readRelationships(zip);
   const sheetsNode = elements(workbook, "sheets")[0];
