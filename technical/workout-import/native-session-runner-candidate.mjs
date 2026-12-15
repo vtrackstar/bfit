@@ -1,3 +1,6 @@
+import { previewImport } from "./preview-delimited.mjs";
+import { assembleReviewDraft } from "./assemble-review-draft.mjs";
+import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
 // Pure, review-only session runner candidate. No BFit IDs, storage, writes, assignment or UI authority.
 const clone = value => JSON.parse(JSON.stringify(value));
 const obj = value => !!value && typeof value === "object" && !Array.isArray(value);
@@ -225,6 +228,27 @@ function runTests() {
   test("marks unfinished movements as remaining, not completed cleanly", () => { const state = finishSessionRun(startSessionRun(plan, { startedAt: t1 }), plan, t2); return state.status === "completed-with-skips" && state.remainingMovements.length === 2; });
   test("does not count skipped sets toward the minimum completed sets", () => { let state = startSessionRun(plan, { startedAt: t1 }); state = skipCurrentSet(state, plan, "Pain or discomfort", { recordedAt: t1 }); try { finishCurrentMovement(state, plan, "Stop", { recordedAt: t2 }); return false; } catch { return true; } });
   test("marks explicit skips separately from completed work", () => { const state = skipCurrentSet(startSessionRun(plan, { startedAt: t1 }), plan, "Equipment unavailable", { recordedAt: t1 }); const done = finishSessionRun(state, plan, t2); return done.status === "completed-with-skips" && done.skipped.length === 1; });
+  test("CSV import to reviewed native runner plan preserves meaning", () => {
+    const headers = ["phase", "week", "day", "date", "session", "exercise", "sets", "reps", "load", "load unit", "load basis", "side basis", "rest", "rest unit", "tempo"];
+    const rows = [
+      ["Prep", "1", "Monday", "2027-01-04", "AM", "Back squat", "3", "5", "100", "lb", "combined", "total", "2", "min", "3-1-X-0"],
+      ["Prep", "1", "Monday", "2027-01-04", "AM", "Push-up", "3", "8", "", "", "", "", "", "", ""]
+    ];
+    const csv = [headers, ...rows].map(row => row.join(",")).join(String.fromCharCode(10));
+    const parsed = previewImport(csv);
+    const assembled = assembleReviewDraft(parsed);
+    const imported = createProgramContractCandidate(assembled.draft, { name: "My Personal Plan" });
+    if (parsed.issues.length || assembled.status !== "REVIEW_REQUIRED" || imported.status !== "REVIEW_REQUIRED") return false;
+    const reviewed = prepareNativeSession(imported.candidate.sessions[0], {
+      executionMetricBySourceRow: { "2": "loaded-repetitions", "3": "repetitions" }
+    });
+    return reviewed.status === "READY_FOR_RUNNER_REVIEW" &&
+      reviewed.plan.sourceSessionLabel === "AM" &&
+      reviewed.plan.movements.length === 2 &&
+      reviewed.plan.movements[0].target.load.unit === "lb" &&
+      reviewed.plan.movements[0].target.loadBasis === "combined" &&
+      reviewed.plan.movements[1].target.metric === "repetitions";
+  });
   test("does not mutate the reviewed plan or prior run state", () => { const before = JSON.stringify(plan), state = startSessionRun(plan, { startedAt: t1 }); recordSet(state, plan, loaded, { recordedAt: t1 }); return JSON.stringify(plan) === before && state.entries.length === 0; });
   test("rejects writes after a run has ended", () => { let state = startSessionRun(plan, { startedAt: t1 }); for (let i = 0; i < 4; i++) state = skipCurrentSet(state, plan, "skip", { recordedAt: t1 }); try { recordSet(state, plan, { reps: 8 }, { recordedAt: t2 }); return false; } catch { return true; } });
   return results;
