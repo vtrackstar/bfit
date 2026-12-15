@@ -25,9 +25,30 @@ export function athleteFirstShell(source){
  s=unique(s,more,more+`const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);action(resources,"Home",()=>navigate("Home"),true);`);
  // Keep old Learn route and offline resources. Add clearly identified canonical website link.
  s=unique(s,'const intro=card("Learn about your training","Read a guide or look up an exercise. Reading does not start a workout or change your saved records.");','const intro=card("Learn & resources","Read about your training. Reading does not start a workout or change your saved records.");external(intro,"Visit BFit Training Hub (website)","https://vtrackstar.github.io/bfit/");');
- // Home is still reachable from More; remove the redundant Today/Progress
+ // Remove the obsolete QA-record review destination; safety review remains.
+ const oldRecords='const records=card("Safety and saved workouts","Check a training pause or review a copy of earlier BFit workouts. You can check older records here, but cannot restore them in this beta.");external(records,"Review safety records","./safety-center.html");external(records,"Review existing training records","../destination-record-review.html");';
+ const newRecords='const records=card("Safety records","Review a training pause or safety concern saved in this browser.");external(records,"Review safety records","./safety-center.html");';
+ assert.equal(s.split(oldRecords).length,2,"old QA record link seam");s=s.replace(oldRecords,newRecords);
+ s=s.replace('return run(idb,current=>({kind:"fictional-recovery-evidence",snapshot:structuredClone(valid(current)),trainingAuthorized:false}),{write:false});','return run(idb,current=>({kind:"bfit-local-training-records-v1",exportedAt:new Date().toISOString(),snapshot:structuredClone(valid(current))}),{write:false});');
+  // Home is still reachable from More; remove the redundant Today/Progress
  // header action only. The routes and history handler remain intact.
  s=unique(s,'if(lean&&(selected==="Today"||selected==="Progress")){const back=el("button","Back to Home");back.type="button";back.className="home-back";back.onclick=()=>navigate("Home");screen.append(back);}','');
+ // Remove the QA-history pause workflow from the public guest shell.
+ const pauseStart='  const earlier=el("fieldset"),legend=el("legend","Found older BFit training records?"),consent=el("label"),choice=el("input"),message=el("p");';
+ const pauseEnd='  data.append(el("p","You can check a saved file without changing your workouts. Restoring workouts from a file is not available in this beta."),advanced);external(data,"Read BFit privacy notice","https://vtrackstar.github.io/bfit/policies/privacy/");return;';
+ const pi=s.indexOf(pauseStart),pe=s.indexOf(pauseEnd,pi);
+ assert(pi>=0&&pe>pi,"Legacy pause UI seam");
+ s=s.slice(0,pi)+s.slice(pe).replace(pauseEnd,'  data.append(el("p","Your records stay on this device. Download a private copy before clearing browser data or changing devices."),advanced);external(data,"Read BFit privacy notice","https://vtrackstar.github.io/bfit/policies/privacy/");return;',1);
+ const oldStart='  s.classList.add("warning");if(lean&&storageState!=="missing"){s.append(el("p","Your saved workouts need checking before you continue. Your existing records will not be replaced."));action(s,"Check records again",refresh);return;}if(lean){s.append(el("p","To follow and record workouts here, first choose to save them in this browser. You can read the guides without doing this."));s.append(el("p","There are no saved workouts in this browser. You may be new here, or your previous records may be on another device or have been lost. Only start fresh if you mean to."));}const declaration=el("label");const known=el("input");known.type="checkbox";declaration.append(known,document.createTextNode(" I don\'t have earlier BFit workouts I need to move or recover. I\'m starting fresh."));s.append(declaration);';
+ const newStart='  s.classList.add("warning");if(lean&&storageState!=="missing"){s.append(el("p","Your saved workouts need checking before you continue."));action(s,"Check records again",refresh);return;}if(lean){s.append(el("p","Your training records are stored separately in this BFit app on this device. Older QA data is not imported or changed."));}';
+ assert.equal(s.split(oldStart).length,2,"Fresh-start confirmation seam");
+ s=s.replace(oldStart,newStart);
+ const oldButton=' const start=action(s,"Start saving workouts on this device",async()=>{if(busy||!known.checked)return;let admissionAttempted=false;busy=true;const epoch=viewEpoch;for(const b of s.querySelectorAll("button"))b.disabled=true;try{const response=await fetch("empty-records.json");if(!response.ok)throw Error("Seed unavailable");const seed=await response.json();if(lean&&epoch!==viewEpoch)return;admissionAttempted=true;await admitFreshFixture(indexedDB,{confirmed:true,existingRecordsDeclaration:"no-known-previous-bfit-training",initialRows:seed});if(epoch===viewEpoch)status.textContent="You can now save workouts on this device.";}catch(e){if(epoch===viewEpoch)status.textContent="Initialization refused. Existing or unavailable records require review.";}finally{busy=false;if(!lean||epoch===viewEpoch||admissionAttempted)await refresh();}});start.disabled=true;known.onchange=()=>{start.disabled=!known.checked||busy;};';
+ const newButton=' const start=action(s,"Start saving workouts on this device",async()=>{if(busy)return;busy=true;const epoch=viewEpoch;for(const b of s.querySelectorAll("button"))b.disabled=true;try{const response=await fetch("empty-records.json");if(!response.ok)throw Error("Starting records unavailable");const seed=await response.json();if(epoch!==viewEpoch)return;await admitFreshFixture(indexedDB,{confirmed:true,initialRows:seed});if(epoch===viewEpoch)status.textContent="Your BFit training records are ready on this device.";}catch(e){if(epoch===viewEpoch)status.textContent="Setup could not be completed. Your existing records were not changed.";}finally{busy=false;if(epoch===viewEpoch)await refresh();}});';
+ assert.equal(s.split(oldButton).length,2,"Fresh-start button seam");
+ s=s.replace(oldButton,newButton);
+ s=s.replace('const s=card("Your records","Export fictional confirmed evidence for review. This does not upload, restore or authorize training.");','const s=card("Your records","Download a private copy of the workouts saved on this device.");');
+ s=s.replace('action(s,"Export confirmed evidence",async()=>{const e=await exportFixture(indexedDB,true),a=el("a");const u=URL.createObjectURL(new Blob([JSON.stringify(e)],{type:"application/json"}));a.href=u;a.download="bfit-fictional-app-evidence.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});','action(s,"Export my BFit records",async()=>{try{const e=await exportFixture(indexedDB,true),a=el("a");const u=URL.createObjectURL(new Blob([JSON.stringify(e)],{type:"application/json"}));a.href=u;a.download="bfit-training-records.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);status.textContent="Your records copy is ready. Keep it private.";}catch{status.textContent="Your records could not be exported. Keep this app data unchanged and try again.";}});');
  // Static primary navigation is defined in the exact original index. The
  // original data-tab handler and markTab own routing and selected state.
  return s;
@@ -203,3 +224,78 @@ export const athleteNativeOtherCSS=`
  [data-bfit-keep-moving-focus]~#weekPlan article.day{font-size:18px;line-height:1.5}
 }
 `;
+
+export function athleteFirstCleanGuestAuthority(source){
+ let s=source;
+ const exact=(a,b)=>{assert.equal(s.split(a).length,2,"Authority seam changed: "+a.slice(0,70));s=s.replace(a,b);};
+ exact('const DB="bfit-local-public-authority-v1",STORE="authority",KEY="snapshot";','const DB="bfit-guest-records-v1",STORE="authority",KEY="snapshot";');
+ exact('const REHEARSAL=true;\nconst PUBLIC_WRITE_ADMITTED=false;','const REHEARSAL=false;\nconst PUBLIC_WRITE_ADMITTED=true;');
+ exact(' if(create&&!REHEARSAL&&!PUBLIC_WRITE_ADMITTED)fail("Production cutover not admitted");','');
+ exact(' if(write&&!REHEARSAL&&!PUBLIC_WRITE_ADMITTED)fail("Production cutover not admitted");','');
+ exact('return {...result,ok:result.ok&&!quarantined,revision:next.revision,quarantined,trainingAuthorized:false};','return {...result,ok:result.ok&&!quarantined,revision:next.revision,quarantined,trainingAuthorized:result.ok&&!quarantined};');
+ exact('return run(idb,current=>({kind:"fictional-recovery-evidence",snapshot:structuredClone(valid(current)),trainingAuthorized:false}),{write:false});','return run(idb,current=>({kind:"bfit-local-training-records-v1",exportedAt:new Date().toISOString(),snapshot:structuredClone(valid(current))}),{write:false});');
+ exact('return run(idb,(current,os)=>{if(current!==undefined)fail("Existing diagnostic authority");os.add(seed,KEY);return true;});','return run(idb,(current,os)=>{if(current!==undefined)fail("Guest records already exist");os.add(seed,KEY);return true;},{bootstrap:true});');
+ const start=s.indexOf('async function inspectObservedShell(idb){');
+ const end=s.indexOf('const EXACT_FRESH_ROWS=',start);
+ assert(start>=0&&end>start,"Legacy observer block not found");
+ s=s.slice(0,start)+s.slice(end);
+ const vstart=s.indexOf(' function verifyAdmission(s,a,conflict){');
+ const vend=s.indexOf(' export async function admitFreshFixture',vstart);
+ assert(vstart>=0&&vend>vstart,"Admission policy seam not found");
+ s=s.slice(0,vstart)+String.raw` function verifyAdmission(s,a,conflict){
+  if(!s||!a||Object.keys(a).sort().join(",")!=="destinationObservation,kind,releaseAdmission,version"||a.version!==1||a.kind!=="fresh-local"||a.releaseAdmission!==false||!/^[a-f0-9]{64}$/.test(a.destinationObservation))fail("Guest record authority unavailable");
+  if(conflict!==undefined&&(!s.quarantined||conflict.version!==1||conflict.kind!=="later-known-source-evidence"||typeof conflict.raw!=="string"||!/^[a-f0-9]{64}$/.test(conflict.digest)))fail("Guest record conflict requires review");
+ }
+`+s.slice(vend);
+ const tail=s.indexOf(' export async function admitFreshFixture');
+ assert(tail>=0,"Admission implementation missing");
+ s=s.slice(0,tail)+String.raw` export async function inspectAuthority(idb){return inspectUnwrapped(idb);}
+ export async function inspectShellFixture(idb){
+  const result=await inspectUnwrapped(idb);
+  if(!result.snapshot)return {status:result.status,projection:null};
+  try{return {status:result.status,projection:projectShellRows(result.snapshot)};}
+  catch{return {status:"invalid",projection:null};}
+ }
+ export async function initializeAuthority(idb,confirmed,rows=[]){
+  if(confirmed!==true)fail("Explicit device setup required");
+  if(!Array.isArray(rows))fail("Invalid starting records");
+  const seed=valid({schema:1,revision:0,quarantined:false,rows:structuredClone(rows)});
+  const observation=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("bfit-guest-records-v1|"+location.origin+"|"+location.pathname));
+  const destinationObservation=Array.from(new Uint8Array(observation),x=>x.toString(16).padStart(2,"0")).join("");
+  const admission={version:1,kind:"fresh-local",destinationObservation,releaseAdmission:false};
+  return run(idb,(current,os,a,c)=>{if(current!==undefined||a!==undefined||c!==undefined)fail("Guest records already exist");os.add(admission,ADMISSION);os.add(seed,KEY);return true;},{bootstrap:true});
+ }
+ export async function mutateAuthority(idb,options){
+  if(!options||typeof options.decide!=="function")fail("Native decision required");
+  return mutateUnwrapped(idb,options);
+ }
+ export async function stageQuarantinedAuthority(idb,snapshot,options){return stageUnwrapped(idb,snapshot,options);}
+ export {initializeAuthority as initializeFixture,mutateAuthority as mutateFixture,inspectAuthority as inspectFixture,exportAuthority as exportFixture,stageQuarantinedAuthority as stageQuarantinedFixture};
+ export async function admitFreshFixture(idb,{confirmed=true,initialRows=EXACT_FRESH_ROWS}={}){
+  if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");
+  if(confirmed!==true||!Array.isArray(initialRows)||JSON.stringify(initialRows)!==JSON.stringify(EXACT_FRESH_ROWS))fail("Invalid guest starting records");
+  const seed=valid({schema:1,revision:0,quarantined:false,rows:structuredClone(initialRows)});
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("bfit-guest-records-v1|"+location.origin+"|"+location.pathname));
+  const destinationObservation=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
+  const admission={version:1,kind:"fresh-local",destinationObservation,releaseAdmission:false};
+  await run(idb,(current,os,a,c)=>{if(current!==undefined||a!==undefined||c!==undefined)fail("Guest records already exist");os.add(admission,ADMISSION);os.add(seed,KEY);},{bootstrap:true});
+  const saved=await inspectUnwrapped(idb);
+  if(saved.status!=="ready"||JSON.stringify(saved.snapshot)!==JSON.stringify(seed))fail("Guest record initialization readback failed");
+  return {status:"fresh-guest-ready",trainingAuthorized:true,restoreAuthorized:false,releaseAdmission:false};
+ }
+ export async function inspectAdmissionFixture(idb){try{return await run(idb,(s,os,a,c)=>({snapshot:s??null,admission:a??null,conflict:c??null}),{write:false});}catch{return null;}}
+ export async function reportLaterSourceFixture(){return {status:"not-applicable",trainingAuthorized:true,restoreAuthorized:false,releaseAdmission:false};}
+ export async function stopForEarlierRecords(){return {status:"not-required",trainingAuthorized:true,releaseAdmission:false};}
+ export async function stageProtectedArchive(){fail("Archive restore is not part of the guest beta");}
+`;
+ return s;
+}
+
+ 
+// Keep the nutrition mutation's admitted reference IDs aligned with the exact
+// catalog displayed by the food search. Never substitute sample IDs for USDA rows.
+export function athleteFirstNutritionRefs(source){
+ const old='foodRefs:["sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))';
+ const next='foodRefs:referenceFoods?referenceFoods.map(({id,version})=>({id,version})):["sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))';
+ return unique(source,old,next);
+}
