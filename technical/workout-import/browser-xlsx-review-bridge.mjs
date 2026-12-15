@@ -90,13 +90,13 @@ function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,opt
       else if(options.sessionBySourceRow?.[String(sourceRow)])fields.session=String(options.sessionBySourceRow[String(sourceRow)]);
       else if(typeof options.defaultSessionLabel==="string"&&options.defaultSessionLabel.trim())fields.session=options.defaultSessionLabel.trim();
       if(!fields.exercise)rowIssues.push({code:"MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE",address:null});
-      rows.push({sourceRow,disposition:"REVIEW_REQUIRED",fields,sourceCells,issues:rowIssues,sourceWorksheetRow:rowNumber,sourceBlock:blockIndex});
+      rows.push({sourceRow,disposition:rowIssues.length?"HOLD":"REVIEW_REQUIRED",fields,sourceCells,issues:rowIssues,sourceWorksheetRow:rowNumber,sourceBlock:blockIndex});
       sourceRow++;
     }
   }
   if(!rows.length)return {disposition:"HOLD",reason:"repeated-table-layout-has-no-data-rows",rows:[],authority:"none"};
   return {
-    disposition:"REVIEW_REQUIRED",sheetName:sheet.name,headerRow,
+    disposition:issues.length?"HOLD":"REVIEW_REQUIRED",sheetName:sheet.name,headerRow,
     headerMap:columns.map(column=>({column,field:mapped.get(column),address:cells.get(headerRow+":"+column)?.address})),
     rows,issues:rows.flatMap(row=>row.issues.map(issue=>({row:row.sourceRow,column:null,code:issue.code,severity:"hold"}))),
     sourceNotes,blockCount:blocks.length,authority:"none"
@@ -140,7 +140,20 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
   }
   if (headerCandidates.length !== 1) return held("header-row-ambiguous-or-missing");
   const {row:headerRow,mapped,multiBlock} = headerCandidates[0];
-  if(multiBlock)return normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,options);
+  if(multiBlock){
+    const mappedColumns=[...mapped.keys()];
+    const minColumn=Math.max(1,Math.min(...mappedColumns)-1),maxColumn=Math.max(...mappedColumns);
+    if(hiddenRows.some(([start,end])=>end>headerRow))return held("repeated-table-hidden-source-rows-require-review");
+    if(hiddenColumns.some(range=>range.max>=minColumn&&range.min<=maxColumn))return held("repeated-table-hidden-source-columns-require-review");
+    for(const merge of sheet.mergedRanges??[]){
+      const match=/^([A-Z]{1,3})([1-9]\d*):([A-Z]{1,3})([1-9]\d*)$/.exec(merge);
+      if(!match)return held("invalid-merge-range");
+      const toCol=letters=>[...letters].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
+      const c1=toCol(match[1]),r2=Number(match[4]),c2=toCol(match[3]);
+      if(r2>=headerRow&&mappedColumns.some(col=>col>=c1&&col<=c2))return held("repeated-table-merged-layout-requires-review");
+    }
+    return normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,options);
+  }
   const mappedColumns = [...mapped.keys()];
   const isHidden = (index,ranges) => ranges.some(([a,b])=>index>=a&&index<=b);
   if (mappedColumns.some(col=>isHidden(col,hiddenColumns.map(x=>[x.min,x.max])))) return held("mapped-column-hidden");
