@@ -32,6 +32,14 @@ const xlsxDraft=assembleXlsxReviewDraft(xlsxMapped,{defaultSessionLabel:"Full Bo
 assert.equal(xlsxDraft.status,"REVIEW_REQUIRED");
 assert.equal(xlsxDraft.draft.sessions[0].sourceSessionLabel,"Full Body A");
 assert.equal(xlsxDraft.draft.sessions[0].movements[0].exercise,"Back squat");
+const xlsxMissingExercise=JSON.parse(JSON.stringify(xlsx));xlsxMissingExercise.rows[1].cells[0].value="";
+const xlsxMissingExerciseNormalized=normalizeBrowserXlsxSheet(xlsxMissingExercise);
+assert.equal(xlsxMissingExerciseNormalized.disposition,"REVIEW_REQUIRED");
+const xlsxMissingExerciseDraft=assembleXlsxReviewDraft(xlsxMissingExerciseNormalized);
+assert.equal(xlsxMissingExerciseDraft.draft.unassignedRows[0].item.dayType,"incomplete");
+assert.equal(xlsxMissingExerciseDraft.draft.unassignedRows[0].item.reviewIssues[0].code,"MISSING_EXERCISE");
+const xlsxCorrectedExercise=assembleXlsxReviewDraft(xlsxMissingExerciseNormalized,{exerciseBySourceRow:{"2":"Goblet squat"},sessionBySourceRow:{"2":"Full Body A"}});
+assert.equal(xlsxCorrectedExercise.draft.sessions[0].movements[0].exercise,"Goblet squat");
 
 const makeCell=(address,column,value,rawType="inlineStr",formula=null)=>({address,column,value,rawType,formula});
 const sideBySide={
@@ -106,6 +114,14 @@ const docxDraft=assembleDocxReviewDraft(docxMapped,{defaultSessionLabel:"Wednesd
 assert.equal(docxDraft.status,"REVIEW_REQUIRED");
 assert.equal(docxDraft.draft.sessions[0].sourceSessionLabel,"Wednesday");
 assert.equal(docxDraft.draft.sessions[0].movements[0].exercise,"Goblet squat");
+const docxMissingExercise=JSON.parse(JSON.stringify(docx));docxMissingExercise.blocks[0].table.rows[1].cells[0].text="";
+const docxMissingExerciseNormalized=normalizeBrowserDocxReviewBlocks(docxMissingExercise);
+assert.equal(docxMissingExerciseNormalized.disposition,"REVIEW_REQUIRED");
+const docxMissingExerciseDraft=assembleDocxReviewDraft(docxMissingExerciseNormalized,{defaultSessionLabel:"Wednesday"});
+assert.equal(docxMissingExerciseDraft.draft.sessions[0].sourceRows[0].dayType,"incomplete");
+assert.equal(docxMissingExerciseDraft.draft.sessions[0].sourceRows[0].reviewIssues[0].code,"MISSING_EXERCISE");
+const docxCorrectedExercise=assembleDocxReviewDraft(docxMissingExerciseNormalized,{defaultSessionLabel:"Wednesday",exerciseBySourceRow:{"2":"Goblet squat"}});
+assert.equal(docxCorrectedExercise.draft.sessions[0].movements[0].exercise,"Goblet squat");
 
 // Real-program DOCX fixtures transcribed from the user's M.C. and L.P. training documents.
 const docxCell=text=>({text,paragraphs:[],gridSpan:1,verticalMerge:null,hasNestedTable:false});
