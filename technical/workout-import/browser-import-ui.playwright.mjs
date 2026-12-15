@@ -70,6 +70,11 @@ try{
  await page.locator('input[data-review-select="3"]').check();
  await page.locator("button").filter({hasText:"Approve selected eligible movements"}).click();
  await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ assert.equal(await page.locator("#prepare-program").isDisabled(),false);
+ await page.locator("button").filter({hasText:"Reject this movement"}).first().click();
+ assert.equal(await page.locator("#prepare-program").isDisabled(),true);
+ await page.locator("button").filter({hasText:"Approve this movement"}).first().click();
+ await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  await page.locator("#prepare-program").click();
  await page.locator("#save-panel").waitFor({state:"visible"});
  assert.match(await page.locator("#status").textContent(),/Nothing has been saved yet|validated/);
