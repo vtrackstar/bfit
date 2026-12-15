@@ -228,6 +228,15 @@ try{
  assert.match(await sixth.locator("#review-content").textContent(),/56-day master schedule/);
  assert.match(await sixth.locator("#review-content").textContent(),/592 daily detail rows/);
  assert.equal(await sixth.locator("#review-content article.movement").count(),592);
+
+ await sixth.locator("button").filter({hasText:"Accept source row"}).first().click();
+ await sixth.locator("button").filter({hasText:"Accept all eligible source rows"}).click();
+ await sixth.locator('[data-training-plan-review-select="6"]').check();
+ await sixth.locator("button").filter({hasText:"Reject selected source rows"}).click();
+ await sixth.locator("button").filter({hasText:"Confirm source review"}).click();
+ assert.match(await sixth.locator("#status").textContent(),/591 rows accepted and 1 rejected/);
+ assert.equal(await sixth.locator("button").filter({hasText:"Accept source row"}).first().isDisabled(),true);
+
  assert.equal(await sixth.locator("#prepare-program").isDisabled(),true);
  assert.equal(await sixth.locator("#save-panel").isVisible(),false);
  assert.match(await sixth.locator("#status").textContent(),/not enabled/);
