@@ -20,19 +20,20 @@ There is no upload screen in the live guest app yet, and these modules do not sa
 
 The parser, assembler and contract candidate are the shared intake foundation. They are not the production native workout definition, save adapter, execution engine or progress recorder. Personal review/save and future Coach/Team review/publish/assignment are separate workflows. Imported drafts cannot be executed yet. The next phase must reconcile a production-admitted native program/session model and one shared runner with the existing local authority before any import can be saved or run. Import never mutates completed history or assigns a program automatically.
 
-The focused CI also performs a read-only, hash-checked capture of the current public guest app's full 176-asset public package and retains a short-lived artifact for reconciliation. It does not deploy or change the Worker.
+The focused CI performs a read-only, hash-checked capture of the current public guest app's full 176-asset package and retains a short-lived artifact for reconciliation. It does not deploy or change the Worker.
 
-Before app integration, read [the native contract compatibility review](NATIVE-CONTRACT-COMPATIBILITY-2026-12-15.md). The released guest app still has guide-specific controllers and a strict local snapshot allowlist; the contract candidate is not a production writer.
+Before app integration, read [the native contract compatibility review](NATIVE-CONTRACT-COMPATIBILITY-2026-12-15.md). The released guest app has guide-specific controllers and a strict local snapshot allowlist; the contract candidate is not a production writer.
 
 ## Qualification
 
-Run all four commands:
+Run all five commands:
 
 ```sh
 node technical/workout-import/preview-delimited.mjs
 node technical/workout-import/assemble-review-draft.mjs
+node technical/workout-import/suggest-xlsx-headers.mjs
 node technical/workout-import/program-contract-candidate.mjs
 python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
 ```
 
-The parser and assembler report 73 combined assertions. The contract-candidate module adds 13 assertions. The OOXML inventory suite contains 11 tests. These are synthetic parser, session-assembly, contract-shape and file-structure tests, not user-file accuracy, browser upload, native save/run, device, persistence or release qualification.
+The parser and assembler report 73 combined assertions; the contract-candidate module adds 13 assertions. The OOXML inventory suite contains 11 tests. The header discovery helper is a separate review-only utility. These are synthetic parser, session-assembly, contract-shape and file-structure checks, not user-file accuracy, browser upload, native save/run, device, persistence or release qualification.
