@@ -70,7 +70,7 @@ export function confirmApprovedReviewSelection(items) {
   return { status: "CONFIRMED_FOR_SAVE", approvedIds: approved.map(x => x.id), rejectedIds: normalized.filter(x => x.status === "rejected").map(x => x.id), authority: "none", saveAuthorized: false, executionAuthorized: false };
 }
 
-function runTests() {
+function tests() {
   const results = [], test = (name, fn) => { try { if (!fn()) throw Error("assertion"); results.push({name,pass:true}); } catch (e) { results.push({name,pass:false,error:String(e)}); } };
   const base = [{id:"row-2",blockers:[]},{id:"row-3",blockers:[]},{id:"row-4",blockers:["ambiguous load unit"]}];
   test("individual approval changes only the selected item",()=>{const r=approveReviewItem(base,"row-2");return r[0].status==="approved"&&r[1].status==="pending"&&r[2].status==="pending";});
@@ -87,9 +87,7 @@ function runTests() {
   test("deterministic output",()=>JSON.stringify(approveAllEligibleReviewItems(base))===JSON.stringify(approveAllEligibleReviewItems(base)));
   return results;
 }
-export function runTests(){return runTestsInternal();}
-function runTestsInternal(){return runTestsImpl();}
-const runTestsImpl = runTests;
+export function runTests(){return tests();}
 if (typeof process !== "undefined" && process.argv[1] && new URL(import.meta.url).pathname.endsWith("/"+process.argv[1].split("/").pop())) {
-  const results = runTestsImpl(); console.log(JSON.stringify(results,null,2)); if (results.some(x=>!x.pass)) process.exitCode=1;
+  const results = tests(); console.log(JSON.stringify(results,null,2)); if (results.some(x=>!x.pass)) process.exitCode=1;
 }
