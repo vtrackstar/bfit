@@ -74,7 +74,7 @@ export const validate=(cfg,fingerprint)=>{
  if(rel.accessMode==="browser-offline-beta"&&(rel.installVerification!==null||rel.installScreenshots.length||!cfg.features.some(f=>f.id==="offline"&&f.status==="available"&&f.evidence?.trim())))fail("Offline browser beta requires observed download evidence, not physical install claims");
  const url=new URL(rel.url);if(url.protocol!=="https:"||url.username||url.password||url.search||url.hash||/rehearsal|diagnostic|preview|localhost/i.test(url.href)||url.href==="https://vtrackstar.github.io/bfit/app-guide/")fail("Use actual approved HTTPS app entry, not a diagnostic or guide");
  if(!["train","progress","learn","records"].every(id=>cfg.features.some(f=>f.id===id&&f.status==="available"&&f.access==="free")))fail("Train, Track, Learn and local record guidance must be approved before activating the existing Hub card; change the card’s promise explicitly for a narrower launch.");
- if(rel.sourceFingerprint!==fingerprint)fail("App source changed; review feature availability, installation and saving instructions, and refresh evidence before publishing.");
+ if(rel.sourceFingerprint!==fingerprint)fail("App source changed; expected fingerprint "+fingerprint+" but release record has "+rel.sourceFingerprint+". Review feature availability, installation and saving instructions, then refresh evidence before publishing.");
 };
 export const teaser=(html,cfg)=>{
  const begin="<!-- BFit:app-entry:start -->",end="<!-- BFit:app-entry:end -->",live=cfg.release.status==="available",browserOnly=live&&cfg.release.accessMode==="browser-only";
