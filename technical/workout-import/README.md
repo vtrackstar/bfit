@@ -17,7 +17,7 @@ There is no upload screen in the live guest app yet, and these modules do not sa
 
 ## Architecture boundary
 
-This parser and review-draft shape are the shared intake foundation. A native BFit contract adapter still needs to be built and qualified before imported drafts can be saved or run. Personal review/save and future Coach review/publish/assignment are separate workflows. The native workout runner, local authority, progress history and offline lifecycle remain the only execution and record systems. Import never mutates completed history or assigns a program automatically.
+This parser and review-draft shape are the shared intake foundation. A native BFit contract adapter still needs to be built and qualified before imported drafts can be saved or run. Personal review/save and future Coach review/publish/assignment are separate workflows. Imported drafts are not executable yet. The next phase must build one shared native runner and validated program/session records on the existing local authority before any import can be saved or run. Import never mutates completed history or assigns a program automatically.
 
 The focused CI also performs a read-only, hash-checked capture of the current public guest app's full 176-asset public package and retains a short-lived artifact for reconciliation. It does not deploy or change the Worker.
 
