@@ -5,6 +5,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {appendAttemptInTransaction} from './semantic-attempt-store.mjs';
 import {plannedTemplate,previewTemplate} from './practice-template-preview.mjs';
 import {savedGroupOperations} from './saved-group-store.mjs';
+import {buildCoachTeamOutboxProposal} from './coach-team-canonical-mapper.mjs';
 const json=JSON.stringify, digest=x=>createHash('sha256').update(json(x)).digest('hex');
 const id=x=>typeof x==='string'&&/^fixture-[a-z0-9-]{1,80}$/.test(x);
 const hold=()=>{throw Error('request held');};
@@ -407,6 +408,13 @@ function submitGroupPracticeAttendance(tenant,session,actor,request){
  }
  function historyDraft(tenant,session,actor,athlete){
   return tx(()=>{reviewState(tenant,session,actor);const {snapshot}=sealedSnapshot(tenant,session,actor),row=snapshot.draft.athletes.find(a=>a.athlete===athlete);if(!row)hold();return {session,date:snapshot.draft.date,practiceRevision:snapshot.practiceRevision,athlete:row,historyPublished:false};});
+ }
+ // Research bridge: read the reviewed local snapshot, then create a proposal only.
+ // Canonical IDs and record conversion are explicit caller inputs; this method grants
+ // no additional access and performs no network or persistence operation.
+ function canonicalOutboxProposal(tenant,session,actor,athlete,identity,resolveEntry){
+  const source=historyDraft(tenant,session,actor,athlete);
+  return buildCoachTeamOutboxProposal({historyDraft:source,identity,resolveEntry});
  }
  // Fixture administration only. Separate from review and capture rights.
  function setExportGrant(tenant,session,actor,grant){
@@ -848,6 +856,6 @@ function submitGroupPracticeAttendance(tenant,session,actor,request){
  }
  function replaceContext(tenant,session,actor,context){if(context.tenant!==tenant||context.actor!==actor||Buffer.byteLength(json(context))>1000000)hold();tx(()=>{if(db.prepare('UPDATE live_grant SET context=? WHERE tenant=? AND session=? AND actor=?').run(json(context),tenant,session,actor).changes!==1)hold();});}
  function retire(tenant,session){tx(()=>{if(db.prepare('UPDATE live_session SET active=0 WHERE tenant=? AND id=? AND active=1').run(tenant,session).changes!==1)hold();});}
- return {seed,practiceAttendance,submitPracticeAttendance,groupPracticeAttendance,submitGroupPracticeAttendance,practiceSavedGroups,savePracticeGroup,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,fieldOutboxScope,runnerOutboxScope,submitCaptureCase,coachInbox,coachInboxOverview,analyticsCatalog,coachPerformance,exportCoachPerformance,saveAnalyticsPreset,listAnalyticsPresets,useAnalyticsPreset,deleteAnalyticsPreset,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,teamGroupOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
+ return {seed,practiceAttendance,submitPracticeAttendance,groupPracticeAttendance,submitGroupPracticeAttendance,practiceSavedGroups,savePracticeGroup,savePracticeTemplate,listPracticeTemplates,listTemplatePractices,templatePracticeDefinition,getPracticeTemplate,previewPracticeFromTemplate,createPracticeFromTemplate,submit,submitRecordAndNext,snapshot,stationSnapshot,fieldOutboxScope,runnerOutboxScope,submitCaptureCase,coachInbox,coachInboxOverview,analyticsCatalog,coachPerformance,exportCoachPerformance,saveAnalyticsPreset,listAnalyticsPresets,useAnalyticsPreset,deleteAnalyticsPreset,decideCaptureCase,inspectPendingCapture,configureTimingStation,handoffTimingStation,configureFieldStation,handoffFieldStation,submitPhase,teamOverview,teamGroupOverview,replacementTracking,reviewPreview,reviewCorrect,sealReview,historyDraft,canonicalOutboxProposal,historyLinkPreview,historyReconcilePreview,setHistoryConsent,historyOffer,athleteOfferIds,athleteOffer,athleteDecide,setExportGrant,reviewedReport,saveReportPreset,listReportPresets,useReportPreset,replaceFlowContext,replaceContext,retire,close:()=>db.close()};
 }
 export {openLivePracticeStore};
