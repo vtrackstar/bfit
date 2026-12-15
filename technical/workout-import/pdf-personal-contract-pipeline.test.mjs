@@ -19,22 +19,29 @@ const mappings=[
 ];
 const result=assemblePdfReviewDraft(extracted,mappings);
 const candidate=result.status==="REVIEW_REQUIRED"?createProgramContractCandidate(result.draft,{name:"PDF Imported Plan"}):result;
+const supported=assemblePdfReviewDraft(extracted,mappings.slice(0,1));
+const supportedCandidate=supported.status==="REVIEW_REQUIRED"?createProgramContractCandidate(supported.draft,{name:"PDF Imported Plan"}):supported;
 let id=0;
-const program=candidate.status==="REVIEW_REQUIRED"?createPersonalProgramRecord(candidate,{
+const program=supportedCandidate.status==="REVIEW_REQUIRED"?createPersonalProgramRecord(supportedCandidate,{
  name:"PDF Imported Plan",createdAt:"2026-12-15T17:30:00.000Z",
  idFactory:()=>"bfit-pdf-"+String(++id).padStart(8,"0"),
  executionMetricBySourceRow:{"2":"repetitions"}
 }):null;
+let unsupportedHeld=false;
+try{
+ createPersonalProgramRecord(candidate,{name:"PDF Imported Plan",createdAt:"2026-12-15T17:30:00.000Z",idFactory:()=>"bfit-pdf-"+String(++id).padStart(8,"0"),executionMetricBySourceRow:{"2":"repetitions"}});
+}catch{unsupportedHeld=true;}
 const checks=[
  ["explicit PDF lines assemble into shared AM/PM sessions",()=>result.status==="REVIEW_REQUIRED"&&result.draft.sourceKind==="pdf"&&result.draft.sessions.length===2&&result.draft.sessions[0].movements[0].exercise==="Back squat"&&result.draft.sessions[1].movements[0].exercise==="Tempo run"],
  ["page and line provenance survives as source cells",()=>program?.source.kind==="pdf"&&program.sessions[0].sourceRows[0].cells[0].page===1&&program.sessions[0].sourceRows[0].cells[0].line===2],
- ["full page text survives as source notes",()=>program?.source.notes.length===2&&program.source.notes[0].text.includes("Coach note: keep the warm-up controlled.")&&program.source.notes[1].text.includes("Tuesday PM")],
- ["PDF import does not guess unselected prose into movements",()=>result.draft.sessions.reduce((n,s)=>n+s.movements.length,0)===2],
+ ["full page text survives as source notes, including unselected lines",()=>program?.source.notes.length===2&&program.source.notes[0].text.includes("Coach note: keep the warm-up controlled.")&&program.source.notes[1].text.includes("Tuesday PM")],
+ ["PDF import does not guess unselected prose into movements",()=>result.draft.sessions.reduce((n,s)=>n+s.movements.length,0)===2&&supported.draft.sessions.reduce((n,s)=>n+s.movements.length,0)===1],
  ["unmapped or duplicated PDF line references are held",()=>assemblePdfReviewDraft(extracted,[...mappings,mappings[0]]).status==="HOLD"&&assemblePdfReviewDraft(extracted,[{page:9,line:1,fields:{day:"Monday",session:"AM",exercise:"Squat"}}]).status==="HOLD"],
  ["PDF mapping requires explicit exercise/day and session context",()=>assemblePdfReviewDraft(extracted,[{page:1,line:2,fields:{sets:"3",reps:"5"}}]).status==="HOLD"],
- ["program record validator accepts PDF source provenance",()=>program?.source.kind==="pdf"&&validatePersonalProgramRecord(program)===program],
+ ["Personal record validator accepts supported PDF source provenance",()=>program?.source.kind==="pdf"&&validatePersonalProgramRecord(program)===program],
+ ["unsupported distance work remains in review draft and is held from executable record creation",()=>result.draft.sessions[1].movements[0].prescription.distance.value===200&&unsupportedHeld],
  ["PDF remains review-only before explicit save",()=>result.authority==="none"&&result.saveAuthorized===false&&candidate.authority==="none"]
 ];
 const results=checks.map(([name,fn])=>{try{return {name,pass:!!fn()};}catch(error){return {name,pass:false,error:String(error)};}});
-console.log(JSON.stringify({results,stages:{draft:result.status,candidate:candidate.status,program:program?"created":"held"}},null,2));
+console.log(JSON.stringify({results,stages:{draft:result.status,candidate:candidate.status,supportedRecord:program?"created":"held",unsupportedRecordHeld:unsupportedHeld}},null,2));
 if(results.some(x=>!x.pass))process.exitCode=1;
