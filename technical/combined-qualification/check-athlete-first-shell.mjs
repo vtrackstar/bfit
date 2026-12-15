@@ -55,7 +55,26 @@ try{
    await screen.getByRole("button",{name:"Open learning resources",exact:true}).click();await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).waitFor();await checkTabs();
    assert.equal(await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).getAttribute("href"),"https://vtrackstar.github.io/bfit/");
    await screen.getByText("Manage educational downloads",{exact:false}).first().waitFor();await snap("learn");
-   await nav.getByText("Train",{exact:true}).click();await checkTabs();await snap("train");
+   // Route-by-route first-load audit for all nine training families.
+   const programRoutes=[
+    ["milestones/first-push-up/index.html","BFit • Your First Push-Up"],
+    ["milestones/first-pull-up/index.html","Your First Pull-Up · BFit"],
+    ["milestones/first-pistol-squat/index.html","Your First Pistol Squat — BFit"],
+    ["milestones/first-5k/index.html","Your First 5K | BFit"],
+    ["guides/build-your-glutes/index.html","Build Your Glutes · BFit"],
+    ["guides/build-your-mobility/index.html","Your First Mobility Routine · BFit"],
+    ["guides/build-your-conditioning/index.html","Your First Conditioning Workout · BFit"],
+    ["guides/50-plus/activities/index.html","Choose Your Activities | BFit Keep Moving"],
+    ["guides/weekend-warrior/index.html","Weekend Warrior · BFit"]
+   ];
+   for(const [path,title] of programRoutes){
+    await p.goto(base+path);await p.waitForFunction(()=>document.readyState==="complete");
+    assert.equal(await p.title(),title,"Unexpected title for "+path);
+    assert(await p.locator("body").evaluate(e=>e.innerText.trim().length>80),"Route content missing for "+path);
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Horizontal overflow on "+path);
+    row.checks.push("route:"+path);
+   }
+   await p.goto(base+"app/index.html#train");await checkTabs();await snap("train");
    await nav.getByText("Progress",{exact:true}).click();await checkTabs();await snap("progress");
    await p.goto(base+"app/index.html#learn");await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).waitFor();await checkTabs();
    await p.goto(base+"app/index.html#personal");await checkTabs();await p.goto(base+"app/index.html#home");await checkTabs();for(const role of ["Client","Athlete","Coach","Team"])assert.equal(await screen.getByText(role,{exact:true}).count(),0,role+" role stays out of guest landing");assert.equal(await screen.getByRole("link",{name:"Account settings",exact:true}).count(),0);
