@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {buildMobileCohort} from "../mobile-offline/build-mobile-cohort.mjs";
-import {athleteFirstShell,athleteFirstIndex,athleteFirstDashboard,athleteFirstNativeCSS,athleteFirstNativeRunner,athleteNativeDetailCSS,athleteNativeOtherCSS} from "./athlete-first-shell-candidate.mjs";
+import {athleteFirstShell,athleteFirstIndex,athleteFirstDashboard,athleteFirstNativeCSS,athleteFirstNativeRunner,athleteNativeDetailCSS,athleteNativeOtherCSS,athleteFirstCleanGuestAuthority,athleteFirstNutritionRefs} from "./athlete-first-shell-candidate.mjs";
 const root=process.argv[2];assert(root?.includes("bfit-private-integration-"));assert.equal(process.env.CI,"true");
 const out="artifacts/athlete-first-package",dest=join(out,"candidate");assert(!existsSync(dest));
 const inv="app/package-inventory.json",hash=b=>createHash("sha256").update(b).digest("hex");
@@ -26,7 +26,9 @@ const edits={
  "app/shell.mjs":athleteFirstShell,
  "app/training-dashboard.mjs":athleteFirstDashboard,
  "shared/focused-workout.css":s=>athleteFirstNativeCSS(s)+athleteNativeDetailCSS+athleteNativeOtherCSS,
- "shared/focused-workout.mjs":athleteFirstNativeRunner
+ "shared/focused-workout.mjs":athleteFirstNativeRunner,
+ "runtime/common-transaction.fixture.mjs":athleteFirstCleanGuestAuthority,
+ "nutrition/full-session-preview.mjs":athleteFirstNutritionRefs
 };
 for(const [p,fn] of Object.entries(edits)){assert(paths.includes(p));const before=files.get(p).toString(),after=fn(before);assert.notEqual(before,after);files.set(p,Buffer.from(after));}
 const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}));

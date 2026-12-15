@@ -4,12 +4,13 @@ import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {createServer} from "node:http";
 import {chromium} from "playwright";
-import {athleteFirstShell,athleteFirstIndex,athleteFirstDashboard,athleteFirstNativeCSS,athleteFirstNativeRunner,athleteNativeDetailCSS} from "./athlete-first-shell-candidate.mjs";
+import {athleteFirstShell,athleteFirstIndex,athleteFirstDashboard,athleteFirstNativeCSS,athleteFirstNativeRunner,athleteNativeDetailCSS,athleteFirstCleanGuestAuthority} from "./athlete-first-shell-candidate.mjs";
 const root=process.argv[2];assert(root?.includes("bfit-private-integration-"));
 const inv=JSON.parse(readFileSync(join(root,"app/package-inventory.json")));
 const files=new Map(inv.entries.map(e=>[e.path,readFileSync(join(root,e.path))]));
 assert.equal(files.size,176);
 const originalShell=files.get("app/shell.mjs").toString(),originalIndex=files.get("app/index.html").toString();
+files.set("runtime/common-transaction.fixture.mjs",Buffer.from(athleteFirstCleanGuestAuthority(files.get("runtime/common-transaction.fixture.mjs").toString())));
 const evidenceDir="artifacts/athlete-first-shell/source";mkdirSync(evidenceDir,{recursive:true});
 for(const p of ["app/shell.mjs","app/index.html","app/training-dashboard.mjs","shared/focused-workout.mjs","shared/focused-workout.css"]){assert(files.has(p));writeFileSync(evidenceDir+"/"+p.replaceAll("/","__"),files.get(p));}
 console.log("BFIT_EXACT_NAVIGATION_SOURCE "+JSON.stringify(originalShell.split("\n").filter(l=>/markTab|data-tab|nav\b|tabs\.(?:filter|forEach|map)|hidden/.test(l)).map(l=>l.slice(0,1800))));
@@ -32,9 +33,9 @@ try{
   const snap=async name=>{await p.waitForFunction(()=>!document.querySelector("#screen").hasAttribute("aria-busy"));await p.screenshot({path:out+"/"+width+"-"+name+".png"});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"overflow "+name);row.checks.push(name);};
   const read=()=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return await m.inspectFixture(indexedDB);});
   try{
-   await p.goto(base+"app/index.html#today");await p.getByRole("checkbox",{name:/starting fresh/i}).waitFor();await checkTabs();await nav.getByText("Progress",{exact:true}).click();await screen.getByText("Your progress starts with your first saved workout",{exact:true}).waitFor();assert.equal((await read()).status,"missing");await nav.getByText("Today",{exact:true}).click();await p.getByRole("checkbox",{name:/starting fresh/i}).waitFor();assert.equal((await read()).status,"missing");await snap("fresh");
+   await p.goto(base+"app/index.html#today");await checkTabs();await nav.getByText("Progress",{exact:true}).click();await screen.getByText("Your progress starts with your first saved workout",{exact:true}).waitFor();assert.equal((await read()).status,"missing");await nav.getByText("Today",{exact:true}).click();assert.equal((await read()).status,"missing");await snap("fresh");
    // Existing explicit admission flow only; never bypass the record guard.
-   await p.getByRole("checkbox",{name:/starting fresh/i}).check();await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();await checkTabs();await snap("today-empty");
+   await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();await checkTabs();await snap("today-empty");
    // Reuse the real native Glutes controller and writer to establish a nonempty record.
    await p.goto(base+"guides/build-your-glutes/index.html");const idle=()=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();await idle();
    await p.locator("#week").selectOption("4");await idle();await p.locator("#day").selectOption("B");await idle();await p.locator("#note").fill("Fictional shell navigation record");await p.locator("#note").blur();await idle();
@@ -65,12 +66,14 @@ try{
      const nums=card.locator("fieldset input[type=number]");assert.equal(await nums.count(),3);
      const prescribedReps=i===2?"12":"8";
      await nums.nth(0).fill("10");await nums.nth(1).fill(prescribedReps);
-     await card.locator("[data-bfit-set-navigation]").getByRole("button",{name:"Next set",exact:true}).click();
-     await nums.nth(2).fill(prescribedReps);
-     await p.locator(".athlete-current-actions").getByRole("button",{name:i===2?"Review workout":"Next exercise",exact:true}).click();
+     await card.locator("[data-bfit-set-navigation]").getByRole("button",{name:"Next set",exact:true}).click();await idle();
+     await nums.nth(2).fill(prescribedReps);await idle();
+     await p.locator(".athlete-current-actions").getByRole("button",{name:i===2?"Review workout":"Next exercise",exact:true}).click();await idle();
     }
     assert.equal((await p.locator("#finish").textContent()).trim(),"Finish workout");
-    await p.locator("#finish").click();await p.locator("#status").filter({hasText:"Workout complete."}).waitFor();await idle();
+    const beforeFinish=await read(),beforeGlute=beforeFinish.snapshot.rows.find(([k])=>k==="bfit-glutes-v1"),beforeVisit=beforeGlute?JSON.parse(beforeGlute[1]).records["4B"]:null;
+    assert(beforeVisit&&[0,1].every(i=>{const move=beforeVisit.moves[beforeVisit.selected[i]];return move&&move.weight!==""&&move.reps.every(x=>Number(x)>0);}),"both required main lifts must be saved before finishing");
+    await p.locator("#finish").click();await idle();await p.locator("#status").filter({hasText:"Workout complete."}).waitFor();
     const completed=await read(),gluteRow=completed.snapshot.rows.find(([k])=>k==="bfit-glutes-v1");assert(gluteRow,"completed routine must persist to the shared authority");
     const completedVisit=JSON.parse(gluteRow[1]).records["4B"];assert.equal(completedVisit.done,true);assert.notEqual(completedVisit.shortened,true);assert.notEqual(completedVisit.interrupted,true);assert.notEqual(completedVisit.skipped,true);
     await p.reload();await idle();const reloaded=await read(),reloadedGlutes=reloaded.snapshot.rows.find(([k])=>k==="bfit-glutes-v1");assert.deepEqual(reloadedGlutes,gluteRow,"completed native workout survives reload byte-for-byte");
