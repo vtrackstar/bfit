@@ -10,6 +10,7 @@ export function athleteFirstShell(source){
   const remove=snippet=>{if(!next.includes(snippet))throw new Error("Missing guest simplification seam: "+snippet);next=next.replaceAll(snippet,"");};
   remove('external(s,"Review existing training records","../destination-record-review.html");');
   remove('action(s,"Check a previously saved file",()=>navigate("More"),true);');
+  remove('action(q,"Check a previously saved file",()=>navigate("More"),true);');
   remove('action(resources,"Home",()=>navigate("Home"),true);');
   remove('action(helpWrap,"Switch mode",()=>navigate("Home"),true);');
   const oldCopy='s.append(el("p","Your training records are stored separately in this BFit app on this device. This app starts with a new, empty record history."));';
