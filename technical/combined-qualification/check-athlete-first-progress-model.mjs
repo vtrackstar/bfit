@@ -86,6 +86,17 @@ ck(metricText({unit:"weekly-reviews",value:2})==="2 weekly reviews","metric labe
 
 const held=deriveTrainingView({status:"ready",projection:{revision:8,quarantined:false,rows},native,routines,safety:id=>id==="build-mobility"?{ok:true,blocked:true}:{ok:true,blocked:false}});
 ck(held.priority==="review-safety"&&held.items.find(x=>x.id==="build-mobility").status==="safety-paused","safety holds remain highest priority");
+const nativeHeld={...native,guides:native.guides.map(x=>x.guide==="first-push-up"?{...x,status:"manual-review-required"}:x)};
+const nativeReview=deriveTrainingView({status:"ready",projection:{revision:9,quarantined:false,rows},native:nativeHeld,routines,safety});
+ck(nativeReview.items.find(x=>x.id==="first-push-up").status==="review-records"&&nativeReview.items.find(x=>x.id==="first-push-up").metrics.length===0,"unreviewed native milestone evidence cannot create progress");
+const routineHeld={...routines,records:routines.records.map(x=>x.key==="bfit-glutes-v1"?{...x,semanticStatus:"manual-review-required"}:x)};
+const routineReview=deriveTrainingView({status:"ready",projection:{revision:10,quarantined:false,rows},native,routines:routineHeld,safety});
+ck(routineReview.items.find(x=>x.id==="build-glutes").status==="review-records"&&routineReview.items.find(x=>x.id==="build-glutes").metrics.length===0,"unreviewed routine evidence cannot create progress");
+const recoveryHeld={...routines,records:routines.records.map(x=>x.key==="bfit-weekend-warrior-v1"?{...x,recoveryRequired:true}:x)};
+const recoveryReview=deriveTrainingView({status:"ready",projection:{revision:11,quarantined:false,rows},native,routines:recoveryHeld,safety});
+ck(recoveryReview.items.find(x=>x.id==="weekend-warrior").status==="review-next-step"&&!recoveryReview.trainingAuthorized,"interrupted work requires recovery review");
+const quarantined=deriveTrainingView({status:"ready",projection:{revision:12,quarantined:true,rows},native,routines,safety});
+ck(quarantined.status==="review-required"&&quarantined.items.every(x=>x.status==="review-records"),"quarantined authority cannot be shown as progress");
 const malformed=rows.map(([k,v])=>[k,k==="bfit-glutes-v1"?"{bad json":v]);
 const review=derive(malformed);
 ck(review.items.find(x=>x.id==="build-glutes").status==="review-records","malformed record fails closed");
