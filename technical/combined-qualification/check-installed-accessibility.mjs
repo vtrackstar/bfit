@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {chromium,firefox,webkit} from "playwright";
 import {startInstalledConsentServer} from "./installed-consent-server.mjs";
 const server=await startInstalledConsentServer(),base=server.base;
-const tabs=["Home","Today","Train","Progress","Learn","More"];
+const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];
 const routes=[
  ["Push-Up","milestones/first-push-up/index.html#setup"],["Pull-Up","milestones/first-pull-up/index.html#setup"],
  ["Pistol Squat","milestones/first-pistol-squat/index.html#assessment"],["5K","milestones/first-5k/index.html"],
@@ -22,7 +22,7 @@ async function ready(p,tab){
   return location.hash==="#"+t.toLowerCase()&&screen&&!screen.hasAttribute("aria-busy")&&(t==="Home"?/^Welcome (?:back )?to BFit$/.test(heading.trim()):heading.trim()===t);
  },tab,{timeout:10000});
 }
-async function homeReady(p){await p.goto(base+"app/index.html#home");await ready(p,"Home");await p.getByRole("button",{name:"View today",exact:true}).waitFor();}
+async function homeReady(p){await p.goto(base+"app/index.html#home");await ready(p,"Home");await p.getByRole("button",{name:"Enter Personal",exact:true}).waitFor();}
 async function measure(p,engine,route,width){
  const findings=await p.evaluate(()=>{
   const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden"&&!e.closest("[hidden],[inert],[aria-hidden=true]");
@@ -52,7 +52,12 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    await p.setViewportSize({width,height:844});
    for(const tab of tabs){
     await homeReady(p);
-    const button=tab==="Today"?p.getByRole("button",{name:"View today",exact:true}):tab==="Progress"?p.getByRole("button",{name:"View my progress",exact:true}):p.locator('button[data-tab="'+tab+'"]');await button.waitFor();
+    let button;
+    if(tab==="Today"||tab==="Progress"){
+     await p.getByRole("button",{name:"Enter Personal",exact:true}).click();await ready(p,"Personal");
+     button=p.getByRole("button",{name:tab==="Today"?"View today":"View my progress",exact:true});
+    }else button=p.locator('button[data-tab="'+tab+'"]');
+    await button.waitFor();
     await button.focus();
     const targetFocused=await button.evaluate(async e=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const a=document.activeElement;return {ok:a===e,active:a?.tagName||"",activeId:a?.id||"",activeTab:a?.getAttribute("data-tab")||"",busy:document.getElementById("screen")?.getAttribute("aria-busy")||""};});
     assert(targetFocused.ok,engine+" "+tab+" "+width+" focus "+JSON.stringify(targetFocused));
