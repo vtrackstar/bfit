@@ -26,6 +26,8 @@ jobs:
         run: node technical/workout-import/assemble-review-draft.mjs
       - name: Qualify review-only Personal program contract candidate
         run: node technical/workout-import/program-contract-candidate.mjs
+      - name: Qualify review-only native session runner candidate
+        run: node technical/workout-import/native-session-runner-candidate.mjs
       - name: Qualify Personal XLSX header discovery
         run: node technical/workout-import/suggest-xlsx-headers.mjs
       - name: Qualify read-only XLSX and DOCX inventory
