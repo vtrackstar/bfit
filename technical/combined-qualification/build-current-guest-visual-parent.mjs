@@ -35,7 +35,7 @@ for(const [p,e] of Object.entries(successor.files)){
  const b=readFileSync(join(guest,sourcePath));assert.equal(b.length,e.bytes,sourcePath);assert.equal(hash(b),e.sha256,sourcePath);
  const target=join(readingParent,p);mkdirSync(dirname(target),{recursive:true});writeFileSync(target,b,{flag:"wx"});
 }
-writeFileSync(readingParent+".json",JSON.stringify({sourceId:successor.id,sourceSeq:successor.seq,nextId:"app-reading-"+(successor.seq+1),nextSeq:successor.seq+1,files:successor.files,releaseAdmission:false},null,2)+"\\n",{flag:"wx"});
+writeFileSync(readingParent+".json",JSON.stringify({sourceId:successor.id,sourceSeq:successor.seq,nextId:"app-reading-"+(successor.seq+1),nextSeq:successor.seq+1,files:successor.files,releaseAdmission:false},null,2)+"\n",{flag:"wx"});
 const mobileReview=JSON.parse(readFileSync(mobile+"/review.json","utf8"));
 assert.equal(mobileReview.releaseAdmission,false);assert.equal(mobileReview.deploy,false);
 assert.equal(mobileReview.basePath,"/bfit/app/");assert.equal(mobileReview.origin,"https://bfit-app.trainwithbfit.workers.dev");
