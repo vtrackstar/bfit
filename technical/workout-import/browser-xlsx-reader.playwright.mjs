@@ -4,6 +4,31 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
 
+function zipStored(files) {
+  const crc32 = bytes => {
+    let crc=0xffffffff;
+    for(const byte of bytes){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}
+    return (crc^0xffffffff)>>>0;
+  };
+  const local=[],central=[];let offset=0;
+  for(const [name,value] of Object.entries(files)){
+    const n=Buffer.from(name,"utf8"),data=Buffer.from(value,"utf8"),crc=crc32(data);
+    const l=Buffer.alloc(30+n.length+data.length);
+    l.writeUInt32LE(0x04034b50,0);l.writeUInt16LE(20,4);l.writeUInt16LE(0x0800,6);
+    l.writeUInt16LE(0,8);l.writeUInt32LE(crc,14);l.writeUInt32LE(data.length,18);
+    l.writeUInt32LE(data.length,22);l.writeUInt16LE(n.length,26);n.copy(l,30);data.copy(l,30+n.length);
+    local.push(l);
+    const d=Buffer.alloc(46+n.length);
+    d.writeUInt32LE(0x02014b50,0);d.writeUInt16LE(20,4);d.writeUInt16LE(20,6);
+    d.writeUInt16LE(0x0800,8);d.writeUInt16LE(0,10);d.writeUInt32LE(crc,16);
+    d.writeUInt32LE(data.length,20);d.writeUInt32LE(data.length,24);d.writeUInt16LE(n.length,28);
+    d.writeUInt32LE(offset,42);n.copy(d,46);central.push(d);offset+=l.length;
+  }
+  const cd=Buffer.concat(central),end=Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(central.length,8);
+  end.writeUInt16LE(central.length,10);end.writeUInt32LE(cd.length,12);
+  end.writeUInt32LE(offset,16);return Buffer.concat([...local,cd,end]);
+}
 const root = process.cwd();
 const files = new Map([
   ["/technical/workout-import/browser-xlsx-reader.mjs", "technical/workout-import/browser-xlsx-reader.mjs"],
@@ -59,7 +84,13 @@ try {
   assert.equal(result.saveAuthorized, false);
   assert.equal(result.executionAuthorized, false);
 
-  const simpleBase64 = "UEsDBBQAAAAIAMONj12aI1FXoQAAAPsAAAAPAAAAeGwvd29ya2Jvb2sueG1sjY87EoMwDESv4tEBMKRIwRho0qTLFRwQwYNteSTnc/x4IPSp9NnR064ZPsGrF7I4ih00VQ1Db97E651oVUWM0sGSc2q1lnHBYKWihLEoM3GwuYz80JIY7SQLYg5en+r6rIN1EXZCy/8waJ7diBcanwFj3iGM3uZiTRaXBHqzfZBfVdEG7OBW3FO0HtS2vU4lByhuXWn4OjWge6OPQ31k679QSwMEFAAAAAgAw42PXW026XSaAAAABgEAABoAAAB4bC9fcmVscy93b3JrYm9vay54bWwucmVsc43POw7CMAwG4KtEPkDdMjCgpl1YWBEXiFK3qdo8FJvX7YkYEJUYmCz/tj7Lbf/wq7pR5jkGDU1VQ9+1Z1qNlIDdnFiVjcAanEg6ILJ15A1XMVEokzFmb6S0ecJk7GImwl1d7zF/G7A11WnQkE9DA+ryTPSPHcdxtnSM9uopyI8TeI95YUckBTV5ItHwiRjfpamKCti1uPmwewFQSwMEFAAAAAgAw42PXaMYCb+iAAAAVAEAABQAAAB4bC9zaGFyZWRTdHJpbmdzLnhtbGXQzQrCMAwH8FcZvbtODx6k6xDmwcNA9AnqFu1g/bDJZL69HR6E9vj/JSQholnMVLwh4OhszbZlxRopEKmIbrFmmsgfOMdeg1FYOg82Vh4uGEUxhidHH0ANqAHITHxXVXtu1GhZHDNKQfLcCk5S8DX9pFWflG6A6wUpnxYI/YiQtxOmdgWfmUqhc3bItx+7bMFrVpTiPYXLjHoz+z/z+Dn5BVBLAwQUAAAACADDjY9dUtI/O98AAACmAgAAGAAAAHhsL3dvcmtzaGVldHMvc2hlZXQxLnhtbH2Sa47CIBCAr9JwAKcFH+uGYnz1HqSL20YpDZDq8UVjyEBM/zHz8fiYGb576FsxKet6M9SkWpRkJ/jd2KvrlPJFoIOrSef9+Avg2k5p6RZmVEMgF2O19CG0/+BGq+Tf+5C+AS3LNWjZD0Twd+4kvRTcmnthwysh274W+4oUviYuxJMoOUyCQ/thB8yqlB0xoyk7YcZSdsZsmbIGs1VkEJyjOI3iFG1eZ+KYbTJxzH4yccy2mTj99p2GzsmyKMtwJfMysxlbNmObXJr158y+daZh2UWJ7pJAyKBhgTiF4glQSwECFAMUAAAACADDjY9dmiNRV6EAAAD7AAAADwAAAAAAAAAAAAAAgAEAAAAAeGwvd29ya2Jvb2sueG1sUEsBAhQDFAAAAAgAw42PXW026XSaAAAABgEAABoAAAAAAAAAAAAAAIABzgAAAHhsL19yZWxzL3dvcmtib29rLnhtbC5yZWxzUEsBAhQDFAAAAAgAw42PXaMYCb+iAAAAVAEAABQAAAAAAAAAAAAAAIABoAEAAHhsL3NoYXJlZFN0cmluZ3MueG1sUEsBAhQDFAAAAAgAw42PXVLSPzvfAAAApgIAABgAAAAAAAAAAAAAAIABdAIAAHhsL3dvcmtzaGVldHMvc2hlZXQxLnhtbFBLBQYAAAAABAAEAA0BAACJAwAAAAA=";
+  const simpleZip = zipStored({
+    "xl/workbook.xml": '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    "xl/_rels/workbook.xml.rels": '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    "xl/sharedStrings.xml": '<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>ID</t></si><si><t>Day</t></si><si><t>Session</t></si><si><t>Exercise</t></si><si><t>Sets</t></si><si><t>Reps</t></si><si><t>a</t></si><si><t>Monday</t></si><si><t>AM</t></si><si><t>Squat</t></si><si><t>b</t></si><si><t>Push-up</t></si></sst>',
+    "xl/worksheets/sheet1.xml": '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>3</v></c><c r="E1" t="s"><v>4</v></c><c r="F1" t="s"><v>5</v></c></row><row r="2"><c r="A2" t="s"><v>6</v></c><c r="B2" t="s"><v>7</v></c><c r="C2" t="s"><v>8</v></c><c r="D2" t="s"><v>9</v></c><c r="E2"><v>3</v></c><c r="F2"><v>5</v></c></row><row r="3"><c r="A3" t="s"><v>10</v></c><c r="B3" t="s"><v>7</v></c><c r="C3" t="s"><v>8</v></c><c r="D3" t="s"><v>11</v></c><c r="E3"><v>2</v></c><c r="F3"><v>8</v></c></row><row r="4"/></sheetData></worksheet>'
+  });
+  const simpleBase64 = simpleZip.toString("base64");
   const reviewResult = await page.evaluate(async base64 => {
     const { assembleBrowserXlsxReviewDraft } = await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
