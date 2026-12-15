@@ -63,7 +63,7 @@ try{
     for(let i=0;i<3;i++){
      const card=p.locator("#cards > article:not(.bfit-focus-hidden)").first();await card.waitFor();
      const nums=card.locator("fieldset input[type=number]");assert.equal(await nums.count(),3);
-     const exerciseName=await card.locator("h3").textContent(),prescribedReps=exerciseName.includes("Kickback")?"12":"8";
+     const prescribedReps=i===2?"12":"8";
      await nums.nth(0).fill("10");await nums.nth(1).fill(prescribedReps);
      await card.locator("[data-bfit-set-navigation]").getByRole("button",{name:"Next set",exact:true}).click();
      await nums.nth(2).fill(prescribedReps);
