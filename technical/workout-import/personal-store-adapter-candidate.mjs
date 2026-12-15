@@ -130,9 +130,9 @@ function tests() {
   test("requires the existing authority adapters; no second database is accepted", () => {
     try { createPersonalLocalStore({}); return false; } catch { return true; }
   });
-  test("reads an empty personal library from the existing local authority", async () => (await store.read(null)).status === "ready");
   const read0 = store.read(null);
   return read0.then(async initial => {
+    test("reads an empty personal library from the existing local authority", () => initial.status === "ready");
     test("empty library exposes current snapshot revision", () => initial.revision === 0 && initial.programs.length === 0);
     const saved = await store.saveProgram(null, program, { expectedRevision: initial.revision });
     test("saves a reviewed program using the existing authority revision", () => saved.ok && saved.revision === 1);
