@@ -2,11 +2,15 @@
 async function test(E,S,J,R,source,ledgerCode){
 const results=[],A=(x,m)=>{if(!x)throw Error(m)};
 class Node{
- constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.events={};this._text="";this.value="";this.checked=false;this.className="";this.classList={add:k=>this.className+=" "+k};}
+ constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.events={};this.dataset={};this._text="";this.value="";this.checked=false;this.className="";this.classList={add:k=>this.className+=" "+k};}
  get textContent(){return this._text+this.children.map(x=>x.textContent).join("");}set textContent(v){this._text=String(v);this.children=[];}
  append(...nodes){for(const n of nodes){n.parent=this;this.children.push(n);}}
+ prepend(...nodes){for(const n of [...nodes].reverse()){n.parent=this;this.children.unshift(n);}}
  replaceChildren(...nodes){this._text="";this.children=[];this.append(...nodes);}
- setAttribute(k,v){this.attrs[k]=v;}addEventListener(k,fn){this.events[k]=fn;}focus(){}remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);}
+ setAttribute(k,v){this.attrs[k]=v;}hasAttribute(k){const prop=k.replace(/^data-/,"").replace(/-([a-z])/g,(_,x)=>x.toUpperCase());return Object.prototype.hasOwnProperty.call(this.attrs,k)||Object.prototype.hasOwnProperty.call(this.dataset,prop);}
+ querySelectorAll(selector){const direct=selector.startsWith(":scope>");const key=selector.match(/\\[data-([a-z-]+)\\]/)?.[1];if(!key)return [];const prop=key.replace(/-([a-z])/g,(_,x)=>x.toUpperCase());const nodes=direct?this.children:flat(this).slice(1);return nodes.filter(n=>n.hasAttribute("data-"+key)||n.dataset[prop]!==undefined);}
+ querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
+ addEventListener(k,fn){this.events[k]=fn;}focus(){}scrollIntoView(){}remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);}
 }
 let testDate="2026-12-07T12:00:00Z",seq=0;class FixedDate extends Date{constructor(...args){super(...(args.length?args:[testDate]));}static now(){return Date.parse(testDate);}}
 const flat=n=>[n,...n.children.flatMap(flat)];
@@ -14,7 +18,7 @@ function fixture(){
  const ids=Object.fromEntries(["screen","message","journey-workout","journey-learn","back-top"].map(k=>[k,new Node("div")]));
  const store=new Map(),events={};let hash="#learn";
  const storage={get length(){return store.size},key:i=>[...store.keys()][i]??null,getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,v)};
- const document={getElementById:k=>ids[k],createElement:t=>new Node(t)};
+ const main=new Node("main");const document={getElementById:k=>ids[k],createElement:t=>new Node(t),querySelector:s=>s==="main"?main:null};
  const location={get hash(){return hash;},set hash(x){hash=x.startsWith("#")?x:"#"+x;events.hashchange?.();}};
  const window={BFitPistolEngine:E,BFitPistolState:S,BFitPistolJournal:J,BFitPistolReferences:R,localStorage:storage,addEventListener:(k,f)=>events[k]=f,scrollTo:()=>{}};
  window.crypto={randomUUID:()=>"test_pistol_"+String(++seq).padStart(16,"0")};new Function("globalThis","Date",ledgerCode)(window,FixedDate);new Function("window","document","navigator","location","Date",source)(window,document,{locks:{request:async(k,o,fn)=>fn()}},location,FixedDate);
