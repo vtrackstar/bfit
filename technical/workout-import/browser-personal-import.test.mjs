@@ -68,17 +68,31 @@ const noMetric = await prepareBrowserPersonalImport(file, {
 assert.equal(noMetric.status, "HOLD");
 assert.equal(noMetric.program, null);
 
-const unassignedBytes = new TextEncoder().encode("id,day,exercise,sets,reps\na,Monday,Squat,3,5");
-const unassigned = await prepareBrowserPersonalImport({
+const unassignedBytes = new TextEncoder().encode("exercise,sets,reps\nSquat,3,5");
+const unassignedFile = {
   name: "unassigned.csv", size: unassignedBytes.byteLength,
   async arrayBuffer() { return unassignedBytes.buffer.slice(0); }
-}, {
+};
+const unassigned = await prepareBrowserPersonalImport(unassignedFile, {
   name: "Unassigned",
   now: "2026-12-15T18:00:00.000Z",
   idFactory: (() => { let n=0; return () => "bfit-unassigned-" + String(++n).padStart(8,"0"); })(),
-  executionMetricBySourceRow: { "2": "repetitions" }
+  executionMetricBySourceRow: { "2": "repetitions" },
+  approvedSourceRows: [2]
 });
 assert.equal(unassigned.status, "HOLD");
 assert.equal(unassigned.program, null);
+const rowAssigned = await prepareBrowserPersonalImport(unassignedFile, {
+  name: "Assigned after review",
+  now: "2026-12-15T18:00:00.000Z",
+  idFactory: (() => { let n=0; return () => "bfit-rowassigned-" + String(++n).padStart(8,"0"); })(),
+  executionMetricBySourceRow: { "2": "repetitions" },
+  sessionBySourceRow: { "2": "Monday AM" },
+  approvedSourceRows: [2]
+});
+assert.equal(rowAssigned.status, "READY_FOR_EXPLICIT_SAVE");
+assert.equal(rowAssigned.program.sessions.length, 1);
+assert.equal(rowAssigned.program.sessions[0].sourceSessionLabel, "Monday AM");
+assert.equal(rowAssigned.program.sessions[0].movements[0].name, "Squat");
 
 console.log("PASS browser Personal import preparation, explicit save, readback, stale revision and held mappings");
