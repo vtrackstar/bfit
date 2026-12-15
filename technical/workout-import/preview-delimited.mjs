@@ -102,6 +102,7 @@ function runTests(previewImport){
   test("history only not prescription",()=>{const r=p(sample,{mode:"history"});return r.records[0].prescription===null&&r.records[0].observation.status==="partial";});
   test("blank status not inferred",()=>p(h+"\na,2026-12-01,A,sprint,time,4,s,4.2,s,,").records[0].observation.status===null);
   test("unknown column preserved and held",()=>{const r=p("id,day,exercise,custom\na,Mon,sprint,x");return codes(r).includes("UNMAPPED_VALUE")&&r.records[0].source[3].raw==="x";});
+  test("one imperfect row remains reviewable beside a clean row",()=>{const r=p("day,session,exercise,sets,reps\nMonday,AM,Squat,three,5\nMonday,AM,Push-up,2,8");return r.disposition==="REVIEW_REQUIRED"&&r.records.length===2&&r.records[0].issues.some(x=>x.code==="AMBIGUOUS_NUMBER")&&r.records[1].issues.length===0;});
   test("duplicate ids held",()=>codes(p(sample+"\na,2026-12-01,A,sprint,time,4,s,4,s,completed,")).includes("DUPLICATE_SOURCE_ID"));
   test("missing source ID remains reviewable with row provenance",()=>{const r=p("day,exercise\nMon,squat");return !codes(r).includes("STABLE_SOURCE_ID_REQUIRED_FOR_MIGRATION")&&r.records[0].sourceId===null&&r.records[0].sourceRow===2;});
   test("ambiguous date held",()=>codes(p(h+"\na,12/1/26,A,sprint,time,4,s,4,s,completed,")).includes("INVALID_OR_AMBIGUOUS_DATE"));
@@ -138,7 +139,7 @@ function runTests(previewImport){
   test("explicit rest day retained without exercise",()=>{const r=p("day,session,day type,notes\nMonday,AM,rest,recovery");return r.records[0].dayType==="rest"&&r.records[0].exercise===null&&!codes(r).includes("MISSING_EXERCISE");});
   test("explicit incomplete slot retained",()=>{const r=p("day,session,day type,notes\nTuesday,PM,incomplete,coach to confirm");return r.records[0].dayType==="incomplete"&&r.records[0].prescription!==null&&r.disposition==="REVIEW_REQUIRED";});
   test("unsupported movement kind held",()=>codes(p("day,session,exercise,movement kind\nMonday,AM,squat,superhuman")).includes("UNSUPPORTED_MOVEMENT_KIND"));
-  test("prescription is the safe default and does not import actuals",()=>{const r=previewImport(h+"\na,2026-12-01,A,sprint,time,4,s,4.2,s,completed,");return r.mode==="prescription"&&r.disposition==="HOLD"&&r.records[0].observation===null;});
+  test("prescription is the safe default and does not import actuals",()=>{const r=previewImport(h+"\na,2026-12-01,A,sprint,time,4,s,4.2,s,completed,");return r.mode==="prescription"&&r.disposition==="REVIEW_REQUIRED"&&r.records[0].observation===null&&r.records[0].issues.some(x=>x.code==="HISTORY_OUTSIDE_SELECTED_MODE");});
   test("rest weight unit rejected",()=>codes(p("id,day,exercise,rest,rest unit\na,Mon,sprint,3,kg")).includes("FIELD_UNIT_MISMATCH"));
   test("metric dimension mismatch held",()=>codes(p(h+"\na,2026-12-01,A,sprint,time,4,kg,4,kg,partial,")).includes("METRIC_UNIT_MISMATCH"));
   test("unknown metrics not guessed",()=>codes(p(h+"\na,2026-12-01,A,sprint,custom,4,s,4,s,partial,")).includes("METRIC_REQUIRES_REVIEW"));
