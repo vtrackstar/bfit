@@ -189,6 +189,62 @@ try {
   assert.ok(washedResult.assembled.draft.sessions[1].movements[0].source.some(x=>x.header==="Purpose"));
   assert.ok(washedResult.assembled.draft.sessions[1].movements[0].source.some(x=>x.header==="Order"));
   console.log("PASS real Washed Training Plan layout: explicit section labels group same-day rows; unstructured 40/20 prescription and original cue/purpose cells remain visible for review");
+
+  // End-to-end XLSX fixture exercises the actual browser reader's formula representation
+  // (OOXML <f> text has no leading "=") and the dedicated two-table interpreter bridge.
+  const trainingStrings=[];
+  const shared=value=>{const text=String(value);let index=trainingStrings.indexOf(text);if(index<0){index=trainingStrings.length;trainingStrings.push(text);}return index;};
+  const rowCellsByNumber=new Map();
+  const addXmlCell=(rowNumber,column,xml)=>{
+    if(!rowCellsByNumber.has(rowNumber))rowCellsByNumber.set(rowNumber,[]);
+    rowCellsByNumber.get(rowNumber).push({column,xml});
+  };
+  const colName=n=>{let out="";while(n){const rem=(n-1)%26;out=String.fromCharCode(65+rem)+out;n=Math.floor((n-1)/26);}return out;};
+  const addText=(r,c,v)=>addXmlCell(r,c,'<c r="'+colName(c)+r+'" t="s"><v>'+shared(v)+'</v></c>');
+  const addNumber=(r,c,v)=>addXmlCell(r,c,'<c r="'+colName(c)+r+'"><v>'+v+'</v></c>');
+  const addFormula=(r,c,offset)=>addXmlCell(r,c,'<c r="'+colName(c)+r+'"><f>\'Training Plan\'!$S$2+'+offset+'</f><v></v></c>');
+  addText(2,19,"2026-11-23");
+  ["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"].forEach((v,i)=>addText(4,i+1,v));
+  ["Date","Order","Section","Exercise / Drill","Prescription","Key cue","Purpose","Lookup key"].forEach((v,i)=>addText(4,i+10,v));
+  let detailRow=5;
+  for(let day=0;day<56;day++){
+    const masterRow=5+day;
+    addFormula(masterRow,1,day);addText(masterRow,2,"Day "+(day+1));addNumber(masterRow,3,Math.floor(day/7)+1);
+    addText(masterRow,4,"Phase "+(Math.floor(day/14)+1));addText(masterRow,5,"Strength");
+    addText(masterRow,6,"Mobility");addText(masterRow,7,"Study");addText(masterRow,8,"Guardrail");
+    const count=day<32?11:10;
+    for(let order=1;order<=count;order++,detailRow++){
+      addFormula(detailRow,10,day);addNumber(detailRow,11,order);
+      if(order===1){
+        addText(detailRow,12,"Focus");addText(detailRow,13,"Session focus");
+        addText(detailRow,16,"Main session focus");addNumber(detailRow,17,7000000+detailRow);
+      }else{
+        addText(detailRow,12,"Main");addText(detailRow,13,"Squat");addText(detailRow,14,"3×5");
+        addText(detailRow,15,"Brace");addText(detailRow,16,"Strength");addNumber(detailRow,17,7000000+detailRow);
+      }
+    }
+  }
+  const sheetRows=[...rowCellsByNumber.entries()].sort((a,b)=>a[0]-b[0]).map(([number,cells])=>'<row r="'+number+'">'+cells.sort((a,b)=>a.column-b.column).map(x=>x.xml).join("")+'</row>').join("");
+  const trainingPlanZip=zipStored({
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Training Plan" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    "xl/sharedStrings.xml":'<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+trainingStrings.map(v=>'<si><t>'+v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</t></si>').join("")+'</sst>',
+    "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sheetRows+'</sheetData></worksheet>'
+  });
+  const trainingPlanResult=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"training-plan.xlsx"));
+  },trainingPlanZip.toString("base64"));
+  const specialized=trainingPlanResult.specializedReview??trainingPlanResult.details?.specializedReview;
+  assert.equal(specialized?.status,"REVIEW_REQUIRED",JSON.stringify(trainingPlanResult).slice(0,2000));
+  assert.equal(specialized.masterSchedule.length,56);
+  assert.equal(specialized.dailyDetails.length,592);
+  assert.equal(specialized.dailyDetails[1].date,"2026-11-23");
+  assert.equal(specialized.dailyDetails[1].prescriptionText,"3×5");
+  assert.equal(specialized.authority,"none");
+  console.log("PASS real browser XLSX reader → Training Plan interpreter bridge: 56 dates, 592 details, OOXML formula text without '=' and no save/execution authority");
+
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
