@@ -2,7 +2,7 @@ import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { prepareSavedPersonalSession, restoreActivePersonalSession } from "../shared/workout-import/saved-program-runner.mjs";
-import { startSessionRun, recordSet, skipCurrentSet, finishSessionRun } from "../shared/workout-import/native-session-runner-candidate.mjs";
+import { startSessionRun, recordSet, skipCurrentSet, finishCurrentMovement, finishSessionRun } from "../shared/workout-import/native-session-runner-candidate.mjs";
 
 const store=createPersonalLocalStore({inspectAuthority,mutateAuthority});
 const library=document.querySelector("#library");
@@ -158,12 +158,17 @@ function renderRunner(){
     }catch(error){status(String(error?.message??error));}
   });
   panel.append(save);
-  const reasonLabel=el("label","Reason for skipping this set (required)");
+  const reasonLabel=el("label","Reason for skipping or finishing early (required)");
   const reason=document.createElement("input");reason.id="skip-reason";reason.maxLength=240;reason.placeholder="e.g. Ran out of time or stopped due to discomfort";
   reasonLabel.append(reason);panel.append(reasonLabel);
   panel.append(button("Skip this set",async()=>{
     if(!reason.value.trim()){status("Enter a reason before skipping a set.");reason.focus();return;}
     try{const next=skipCurrentSet(current.state,current.plan,reason.value,{recordedAt:now()});await persistState(next);}
+    catch(error){status(String(error?.message??error));}
+  },true));
+  panel.append(button("Finish this movement",async()=>{
+    if(!reason.value.trim()){status("Enter a reason before finishing a movement early.");reason.focus();return;}
+    try{const next=finishCurrentMovement(current.state,current.plan,reason.value,{recordedAt:now()});await persistState(next);}
     catch(error){status(String(error?.message??error));}
   },true));
   panel.append(button("End session and save remaining work as incomplete",()=>void endSession(),true));
