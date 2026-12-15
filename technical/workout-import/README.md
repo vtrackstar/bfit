@@ -5,7 +5,7 @@ This is the shared, review-first intake layer for Personal now and Coach/Team la
 ## Current verified slice
 
 - **CSV and TSV:** bounded parser, explicit header aliases, source-row/column provenance, separate prescription/history/combined modes, typed scalar or ranged sets/reps/load and separate load/side bases, movement role/kind, distance/rest/hold/effort, plus preserved blank/rest/incomplete source rows and row-level hold issues.
-- **XLSX and DOCX:** bounded, read-only OOXML inventory for worksheets, formulas, hidden rows/columns, merged cells, Word paragraphs and tables. It preserves source structure; it does not yet convert these files into executable BFit programs.
+- **XLSX:** bounded, read-only OOXML inventory plus a review-only header-row discovery helper for visible sheets when a mapping profile is supplied. It does not infer table ends, dates, sessions or identities, and it does not yet normalize workbook rows into executable programs. **DOCX:** bounded, read-only inventory of paragraphs and tables; no workout normalization yet.
 - A separate source-session assembler groups rows by explicit phase/week/day/date/session, preserves AM/PM and movement order, keeps blank source rows and non-training day markers, and refuses to invent missing session boundaries.
 - Every successful parse/assembly returns a review draft with no persistence, assignment, publish, execution or record-writing authority.
 - Personal import defaults to prescription-only. Actual/history fields require an explicit mode choice. Missing source IDs are allowed; BFit IDs must be allocated by the native save adapter after review, while source row/cell locations remain provenance.
