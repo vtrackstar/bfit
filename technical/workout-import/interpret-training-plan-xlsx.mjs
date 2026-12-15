@@ -12,7 +12,10 @@ const dateOnly = (value, rawType = null) => {
   if (value instanceof Date && Number.isFinite(value.valueOf())) return value.toISOString().slice(0, 10);
   const serial = typeof value === "number" ? value : rawType === "n" && typeof value === "string" && /^\d{1,6}(?:\.0+)?$/.test(value) ? Number(value) : null;
   if (Number.isSafeInteger(serial) && serial >= 1 && serial <= 2958465) return new Date(Date.UTC(1899, 11, 30) + serial * 86400000).toISOString().slice(0, 10);
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {\n    const parsed = new Date(value + "T00:00:00.000Z");\n    if (Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value) return value;\n  }
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const parsed = new Date(value + "T00:00:00.000Z");
+    if (Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value) return value;
+  }
   return null;
 };
 const addDays = (iso, offset) => {
