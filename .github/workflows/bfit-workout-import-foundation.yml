@@ -12,6 +12,9 @@ on:
   pull_request:
     paths:
       - technical/workout-import/**
+      - technical/combined-qualification/**
+      - app/import.html
+      - app/import.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
 permissions:
   contents: read
