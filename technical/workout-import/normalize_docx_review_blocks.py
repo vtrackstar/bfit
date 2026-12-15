@@ -43,7 +43,7 @@ def normalize_docx_review_blocks(document):
                 source=[]; fields={}; issues=[]
                 for ci,cell in enumerate(row):
                     raw=cell.get("text","")
-                    source.append({"row":ri,"column":ci,"text":raw,"paragraphs":cell.get("paragraphs",[]),"span":cell.get("span","1"),"vertical_merge":cell.get("vertical_merge")})
+                    source.append({"sourceBlock":block.get("index"),"sourceTableRow":ri,"row":ri,"column":ci+1,"header":mapped.get(ci),"raw":raw,"text":raw,"paragraphs":cell.get("paragraphs",[]),"span":cell.get("span","1"),"vertical_merge":cell.get("vertical_merge"),"nested_table":bool(cell.get("nested_table"))})
                     if not raw.strip(): continue
                     key=mapped.get(ci)
                     if key is None:
