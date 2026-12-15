@@ -23,7 +23,7 @@ let id=0;
 const program=candidate.status==="REVIEW_REQUIRED"?createPersonalProgramRecord(candidate,{
  name:"PDF Imported Plan",createdAt:"2026-12-15T17:30:00.000Z",
  idFactory:()=>"bfit-pdf-"+String(++id).padStart(8,"0"),
- executionMetricBySourceRow:{100002:"repetitions"}
+ executionMetricBySourceRow:{"2":"repetitions"}
 }):null;
 const checks=[
  ["explicit PDF lines assemble into shared AM/PM sessions",()=>result.status==="REVIEW_REQUIRED"&&result.draft.sourceKind==="pdf"&&result.draft.sessions.length===2&&result.draft.sessions[0].movements[0].exercise==="Back squat"&&result.draft.sessions[1].movements[0].exercise==="Tempo run"],
