@@ -34,7 +34,7 @@ function cellKind(cell) {
   return "literal";
 }
 
-export function normalizeBrowserXlsxSheet(sheet) {
+export function normalizeBrowserXlsxSheet(sheet, options = {}) {
   const held = reason => ({ disposition:"HOLD", reason, rows:[], authority:"none" });
   if (!sheet || sheet.hidden || !Array.isArray(sheet.rows)) return held("sheet-not-visible-or-invalid");
   const cells = new Map();
@@ -68,7 +68,8 @@ export function normalizeBrowserXlsxSheet(sheet) {
     if (invalid) continue;
     const keys = new Set(mapped.values());
     if ((keys.has("exercise")||keys.has("dayType")) &&
-        ["day","date","week","phase","session"].some(k=>keys.has(k))) headerCandidates.push({row,mapped});
+        (["day","date","week","phase","session"].some(k=>keys.has(k)) ||
+         (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) headerCandidates.push({row,mapped});
   }
   if (headerCandidates.length !== 1) return held("header-row-ambiguous-or-missing");
   const {row:headerRow,mapped} = headerCandidates[0];
@@ -133,7 +134,7 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
   }
   const sheet = typeof requested === "string" ? workbook.sheets.find(s=>s.name===requested) : workbook.sheets[0];
   if (!sheet) return hold("selected worksheet does not exist", { workbook });
-  const normalized = normalizeBrowserXlsxSheet(sheet);
+  const normalized = normalizeBrowserXlsxSheet(sheet, options);
   if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized });
   const assembly = assembleXlsxReviewDraft(normalized, options);
   return {
