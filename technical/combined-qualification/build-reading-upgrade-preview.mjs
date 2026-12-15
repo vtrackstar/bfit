@@ -8,19 +8,18 @@ const root="combined-visual-preview",dir=root+"/candidate",out="combined-reading
 assert(!existsSync(out));const raw=readFileSync(join(dir,manifest)),review=JSON.parse(readFileSync(root+"/review.json"));
 assert.equal(hash(raw),review.candidateSeal);assert.equal(review.releaseAdmission,false);
 const files=new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(join(dir,e.path));assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
-const v1=JSON.parse(files.get("offline/reading-cohort-manifest.json")).manifest,v2=JSON.parse(readFileSync(root+"/reading-successor-draft-manifest.json")).manifest;
-assert.equal(v1.id,"app-reading-1");
-const existingReadingIds=[...files.keys()].map(p=>p.match(/^offline\/releases\/(app-reading-(\d+))\//)).filter(Boolean).map(m=>Number(m[2]));
-const expectedSeq=Math.max(v1.seq,...existingReadingIds)+1;
-assert.equal(v2.id,"app-reading-"+expectedSeq);assert.equal(v2.seq,expectedSeq);
-assert.deepEqual(v1.packs,v2.packs);assert.deepEqual(v1.queryPages,v2.queryPages);
-const list=JSON.stringify([v1,v2]),oldList=JSON.stringify([v1]);
+const readingState=JSON.parse(files.get("offline/reading-cohort-manifest.json"));
+const v1=readingState.manifest,v2=readingState.successor,v3=JSON.parse(readFileSync(root+"/reading-successor-draft-manifest.json")).nextSuccessor;
+assert.equal(v1.id,"app-reading-1");assert.equal(v2.id,"app-reading-2");assert.equal(v3.id,"app-reading-3");
+assert.equal(v3.seq,v2.seq+1);assert.deepEqual(v1.packs,v2.packs);assert.deepEqual(v2.packs,v3.packs);
+assert.deepEqual(v1.queryPages,v2.queryPages);assert.deepEqual(v2.queryPages,v3.queryPages);
+const list=JSON.stringify([v1,v2,v3]),oldList=JSON.stringify([v1,v2]);
 const once=(s,a,b)=>{assert.equal(s.split(a).length,2,"Reading upgrade anchor: "+a.slice(0,100));return s.replace(a,()=>b);};
 const original=new Map(files),edits=new Set();
 const put=(p,b)=>{files.set(p,Buffer.isBuffer(b)?b:Buffer.from(b));edits.add(p);};
-for(const [p,e] of Object.entries(v2.files)){
+for(const [p,e] of Object.entries(v3.files)){
  const b=readFileSync(join(root,"reading-successor-draft",p));assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);
- assert(!files.has("offline/releases/"+v2.id+"/"+p));put("offline/releases/"+v2.id+"/"+p,b);
+ assert(!files.has("offline/releases/"+v3.id+"/"+p));put("offline/releases/"+v3.id+"/"+p,b);
 }
 let ui=files.get("offline/pilot-ui.js").toString("utf8"),worker=files.get("offline/advanced-worker.js").toString("utf8");
 ui=once(ui,"const pilotDownloadManifests="+oldList+";","const pilotDownloadManifests="+list+";");
@@ -38,7 +37,7 @@ assert.equal([...worker.matchAll(/const shellIdentity="[^"]+";/g)].length,1);
 assert.equal([...worker.matchAll(/const shellFiles=\{[^\n]+\};/g)].length,1);
 worker=worker.replace(/const shellIdentity="[^"]+";/,"const shellIdentity="+JSON.stringify(shellID)+";").replace(/const shellFiles=\{[^\n]+\};/,"const shellFiles="+JSON.stringify(shell)+";");
 put("offline/advanced-worker.js",worker);
-put("offline/reading-cohort-manifest.json",JSON.stringify({manifest:v1,successor:v2,scope:"isolated reading upgrade preview",releaseAdmission:false},null,2));
+put("offline/reading-cohort-manifest.json",JSON.stringify({manifest:v1,successor:v2,nextSuccessor:v3,scope:"isolated reading upgrade preview",releaseAdmission:false},null,2));
 for(const [p,b] of original)if(!edits.has(p)||p.startsWith("offline/releases/")||!p.startsWith("offline/"))assert.deepEqual(files.get(p),b,p);
 for(const [p,b] of files){const target=join(dest,p);mkdirSync(dirname(target),{recursive:true});writeFileSync(target,b,{flag:"wx"});if(p.endsWith(".js")&&edits.has(p))execFileSync(process.execPath,["--check",target],{stdio:"inherit"});}
 const entries=[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)})),stats={files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0)};
