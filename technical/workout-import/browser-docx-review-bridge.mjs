@@ -43,8 +43,31 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
              (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) candidates.push({row:ri,mapped});
       }
       if (candidates.length!==1) {
-        output.push({kind:"table-review",sourceBlock:block.order,disposition:"HOLD",
-          reason:"header-row-ambiguous-or-missing",sourceRows:rows});
+        const normalized=[];
+        const headerCells=rows[0]?.cells??[];
+        for(let ri=1;ri<rows.length;ri++){
+          const row=rows[ri],rowLabel=String(row.cells[0]?.text??"").trim();
+          for(let ci=1;ci<row.cells.length;ci++){
+            const cell=row.cells[ci],raw=String(cell.text??"");
+            if(!raw.trim())continue;
+            const header=String(headerCells[ci]?.text??"").trim()||("Column "+(ci+1));
+            const sourceCells=[
+              {sourceBlock:block.order,sourceTableRow:0,row:0,column:ci+1,header:"Column heading",raw:header,text:header,paragraphs:headerCells[ci]?.paragraphs??[],span:String(headerCells[ci]?.gridSpan??1),vertical_merge:headerCells[ci]?.verticalMerge??null,nested_table:headerCells[ci]?.hasNestedTable===true},
+              {sourceBlock:block.order,sourceTableRow:ri,row:ri,column:ci+1,header,raw,text:raw,paragraphs:cell.paragraphs??[],span:String(cell.gridSpan??1),vertical_merge:cell.verticalMerge??null,nested_table:cell.hasNestedTable===true}
+            ];
+            const fields={day:header,dayType:"incomplete",protocol:raw};
+            if(rowLabel)fields.notes="Original row label: "+rowLabel;
+            normalized.push({sourceRow:normalized.length+2,disposition:"REVIEW_REQUIRED",fields,sourceCells,issues:[{code:"MANUAL_COLUMN_MAPPING_REQUIRED",row:ri,column:ci}]});
+          }
+        }
+        if(!normalized.length){
+          output.push({kind:"table-review",sourceBlock:block.order,disposition:"HOLD",reason:"header-row-ambiguous-or-missing",sourceRows:rows});
+          issues.push("DOCX_TABLE_HEADER_REQUIRES_REVIEW");
+          continue;
+        }
+        const headings=headerCells.map(cell=>String(cell.text??"").trim()).filter(Boolean);
+        if(headings.length)output.push({kind:"paragraph-note",sourceBlock:block.order,style:"Table headings",text:"Unmapped table headings: "+headings.join(" | "),disposition:"REVIEW_REQUIRED",paragraphIndex:null,numbering:null,breaks:[]});
+        output.push({kind:"table-review",sourceBlock:block.order,headerRow:0,rows:normalized,disposition:"REVIEW_REQUIRED",manualMappingRequired:true});
         issues.push("DOCX_TABLE_HEADER_REQUIRES_REVIEW");
         continue;
       }
@@ -72,7 +95,7 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
           rowIssues.push({code:"MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE",row:ri});
         }
         normalized.push({
-          sourceRow:ri,disposition:rowIssues.length?"HOLD":"REVIEW_REQUIRED",
+          sourceRow:ri,disposition:"REVIEW_REQUIRED",
           fields,sourceCells,issues:rowIssues
         });
         issues.push(...rowIssues.map(x=>x.code));
@@ -87,7 +110,7 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
     }
   }
   if (!output.length) return {disposition:"HOLD",reason:"no-reviewable-content",blocks:[],authority:"none"};
-  return {disposition:issues.length?"HOLD":"REVIEW_REQUIRED",blocks:output,issues,authority:"none"};
+  return {disposition:output.some(block=>block.disposition==="HOLD")?"HOLD":"REVIEW_REQUIRED",blocks:output,issues,authority:"none"};
 }
 
 export async function assembleBrowserDocxReviewDraft(file, options = {}) {
