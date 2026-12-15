@@ -9,7 +9,8 @@ const root=process.argv[2];assert(root?.includes("bfit-private-integration-"));
 const inv=JSON.parse(readFileSync(join(root,"app/package-inventory.json")));
 const files=new Map(inv.entries.map(e=>[e.path,readFileSync(join(root,e.path))]));
 assert.equal(files.size,176);
-const originalShell=files.get("app/shell.mjs").toString(),originalIndex=files.get("app/index.html").toString();\nfiles.set("runtime/common-transaction.fixture.mjs",Buffer.from(athleteFirstCleanGuestAuthority(files.get("runtime/common-transaction.fixture.mjs").toString())));
+const originalShell=files.get("app/shell.mjs").toString(),originalIndex=files.get("app/index.html").toString();
+files.set("runtime/common-transaction.fixture.mjs",Buffer.from(athleteFirstCleanGuestAuthority(files.get("runtime/common-transaction.fixture.mjs").toString())));
 const evidenceDir="artifacts/athlete-first-shell/source";mkdirSync(evidenceDir,{recursive:true});
 for(const p of ["app/shell.mjs","app/index.html","app/training-dashboard.mjs","shared/focused-workout.mjs","shared/focused-workout.css"]){assert(files.has(p));writeFileSync(evidenceDir+"/"+p.replaceAll("/","__"),files.get(p));}
 console.log("BFIT_EXACT_NAVIGATION_SOURCE "+JSON.stringify(originalShell.split("\n").filter(l=>/markTab|data-tab|nav\b|tabs\.(?:filter|forEach|map)|hidden/.test(l)).map(l=>l.slice(0,1800))));
