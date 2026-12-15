@@ -183,7 +183,6 @@ function renderTrainingPlanMappingReview(candidateResult){
       reject.addEventListener("click",()=>{if(trainingPlanMappingConfirmed)return;trainingPlanMappingItems=rejectReviewItem(trainingPlanMappingItems,row.id);refresh();});
       rowActions.append(accept,reject);card.append(rowActions);
       const state=element("p","Pending category review","muted");state.dataset.trainingPlanMappingStatus=row.sourceRow+"-"+row.kind;card.append(state);
-      if(row.blockers.length)card.append(element("p","Held: "+row.blockers.join(", "),"muted"));
       group.append(card);
     }
     panel.append(group);
