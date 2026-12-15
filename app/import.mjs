@@ -132,8 +132,9 @@ async function reviewSelectedFile(){
       const labels={};for(const [key,input] of sessionInputs)if(input.value.trim())labels[key]=input.value.trim();
       result=await assembleBrowserDocxReviewDraft(selectedFile,{...opts,sessionLabelByBlock:labels});
     }else{status("Unsupported file type.");return;}
-    if(result.details?.specializedReview?.status==="REVIEW_REQUIRED"){
-      renderTrainingPlanSourceReview(result.details.specializedReview);
+    const trainingPlanReview=result.specializedReview??result.details?.specializedReview;
+    if(trainingPlanReview?.status==="REVIEW_REQUIRED"){
+      renderTrainingPlanSourceReview(trainingPlanReview);
       return;
     }
     const view=draftForDisplay(result,ext);
