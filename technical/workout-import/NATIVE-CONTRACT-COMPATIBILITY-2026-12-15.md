@@ -1,0 +1,51 @@
+# Native workout compatibility review — December 15, 2026
+
+## Why this review exists
+
+The import preview is intentionally not a workout writer. Before it can save and run imported workouts, its reviewed draft must map to the same native BFit definition, occurrence, recorder and progress authority used by the live Personal app. This note records the current compatibility gaps so the importer does not flatten or guess data.
+
+## Evidence and status
+
+The reviewed custom-workout candidate is on the separate, highly diverged `integration/personal-custom-workout-2026-12-14` branch. The relevant files are `technical/combined-qualification/personal-today.fixture.mjs`, `personal-shared-transaction.fixture.mjs`, and `technical/advanced-tracking/workout-ledger.fixture.mjs`. The source explicitly marks this as private integration/fixture work with no production training admission. It is evidence for a possible shape, not an approved live writer or a reason to merge that branch wholesale.
+
+The live guest app remains unchanged. PR #168 only completed Personal guest navigation/UX cleanup. PR #170 currently adds parser and review-only assembly foundation; it does not add an upload screen or storage.
+
+## Candidate custom-workout contract observed
+
+- Movement metrics: repetitions, loaded repetitions in kg/lb, hold seconds, distance, timed distance, duration, mobility duration, flat/hill/sled sprint.
+- A definition contains a name and ordered movements with metric, side basis, and optional targets or per-set targets.
+- A scheduled session contains a date, same-day order, kind, and ordered lines with kind, basis, protocol identity and bout count.
+- The candidate side basis is limited to `total`, `left`, or `right`.
+- The candidate accepts kg/lb display units and canonicalizes measured load internally, but its definition does not carry an explicit combined-versus-per-implement load basis.
+- Its timer UI has separate stopwatch/countdown/rest/work-rest interval controls. Rest is not represented as an imported per-movement prescription in the observed definition shape.
+- The candidate includes a repeating-week schedule UI and supports more than one session on a day, but this remains fixture-only.
+
+## Import fields that do not yet map losslessly
+
+| Imported source field | Candidate status | Required handling |
+| --- | --- | --- |
+| Exercise name, order, scalar sets/reps | Partially representable | Explicit metric and movement review; preserve order; map sets to bouts only after validation. |
+| kg/lb load | Unit representable | Preserve unit; do not discard load basis. |
+| Combined vs per-implement load basis | Not represented | Hold until native definition schema is extended or user explicitly resolves a lossless supported mapping. |
+| Total/left/right side basis | Representable | Explicitly map only supported values. |
+| Per-side/per-leg/per-arm basis | Not directly representable | Hold; never collapse into total or one side. |
+| Hold seconds, distance, duration, sprint metric | Metric candidates exist | Require explicit metric/protocol review; unsupported combinations stay held. |
+| Rest/recovery prescriptions | Separate timer only | Preserve source; do not silently turn exercise rest into a session timer. |
+| Planned RPE | No equivalent prescription field found | Hold or retain as review-only source metadata; do not convert to percent. |
+| Role (warmup/main/supplemental/cooldown/recovery) | Not in observed movement definition | Preserve and hold for schema decision; do not discard. |
+| Surface, equipment, source protocol text, notes | Not in observed definition | Preserve provenance; add an explicit compatible metadata field before executable import. |
+| Phase/week/day without calendar date | Template metadata only in research | Require explicit schedule/template mapping; never invent dates. |
+| Set/rep ranges | Current preview preserves scalar values only | Add range support before claiming ranged prescription import. |
+| Rest, blank and incomplete day markers | Review-only assembly preserves them | Define native template representation before save. |
+
+## Safe integration sequence
+
+1. Keep the shared parser and review assembler read-only.
+2. Identify the actual production-admissible local training authority and writer in the released guest package. Do not treat fixture storage, synthetic IDs, loopback HTTP, or a test grant as production.
+3. Define an additive, versioned native template/session contract that preserves supported load basis, side basis, movement role, rest/recovery, notes/equipment/protocol, ranges and phase/week/day provenance.
+4. Adapt the existing approved focused workout runner and progress read model to that contract; do not create a parallel runner or second record writer.
+5. Build Personal import review and save as a vertical slice. Allocate native IDs only after the user confirms the reviewed draft. Keep completed history immutable.
+6. Reuse the exact same parser and normalized draft for Coach/Team later; keep coach publish and athlete/team assignment as separate actions.
+7. Qualify offline save/reload, existing guest history/safety/nutrition preservation, mobile UI, source file retention/export and rollback before any release.
+
+No live app, Worker, account, cloud, service-worker or production storage changes are authorized by this review.
