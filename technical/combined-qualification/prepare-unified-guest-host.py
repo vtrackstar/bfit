@@ -61,11 +61,26 @@ headers={
  "X-Robots-Tag":"noindex, nofollow"
 }
 (out/"assets"/"_headers").write_text("/bfit/app/*\n"+"".join("  "+k+": "+v+"\n" for k,v in headers.items())+"\n/bfit/app/install-worker.js\n  Service-Worker-Allowed: /bfit/app/\n")
-worker_source="""export default {async fetch(req,env){const p=new URL(req.url).pathname;
-if(p.startsWith("/bfit/api/"))return new Response(null,{status:503,headers:{"cache-control":"no-store"}});
-return env.ASSETS.fetch(req);}};"""
+worker_source=r"""// Guest-only BFit Worker candidate. Match the production path and Nutrition frame policy.
+const NO_STORE_HEADERS = {"cache-control":"no-store","content-type":"application/json; charset=utf-8","x-content-type-options":"nosniff"};
+function unavailable(){return new Response(JSON.stringify({error:"Account and connected services are not available in this beta."}),{status:503,headers:NO_STORE_HEADERS});}
+export default {async fetch(request,env){
+ const url=new URL(request.url);let decodedPath=url.pathname;
+ try{for(let i=0;i<4;i++){const nextPath=decodeURIComponent(decodedPath);if(nextPath===decodedPath)break;decodedPath=nextPath;}}catch{return unavailable();}
+ decodedPath=decodedPath.replaceAll("\\\\","/");
+ const lowerPath=decodedPath.toLowerCase();
+ if(lowerPath==="/bfit/api"||lowerPath.startsWith("/bfit/api/"))return unavailable();
+ if(!env?.ASSETS||typeof env.ASSETS.fetch!=="function")return new Response("Service unavailable",{status:503,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
+ const response=await env.ASSETS.fetch(request);
+ const isNutritionDocument=url.pathname.startsWith("/bfit/app/nutrition/")&&url.pathname.endsWith(".html")&&response.ok;
+ if(!isNutritionDocument)return response;
+ const headers=new Headers(response.headers),policy=headers.get("content-security-policy");
+ if(!policy||!policy.includes("frame-ancestors 'none'"))return new Response(null,{status:503,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
+ headers.set("content-security-policy",policy.replace("frame-ancestors 'none'","frame-ancestors 'self'"));
+ return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+}};"""
 (out/"worker.mjs").write_text(worker_source)
-config={"name":"bfit-host-rehearsal","main":"worker.mjs","compatibility_date":"2026-12-08","workers_dev":True,"preview_urls":False,"assets":{"directory":"./assets","binding":"ASSETS","html_handling":"none","not_found_handling":"none","run_worker_first":["/bfit/api/*"]}}
+config={"name":"bfit-host-rehearsal","main":"worker.mjs","compatibility_date":"2026-12-08","workers_dev":True,"preview_urls":False,"assets":{"directory":"./assets","binding":"ASSETS","html_handling":"none","not_found_handling":"none","run_worker_first":["/bfit/api/*","/bfit/app/nutrition/*"]}}
 (out/"wrangler.jsonc").write_text(json.dumps(config,indent=2)+"\n")
 receipt={"status":"host-layout-staged-only","candidateSeal":review["candidateSeal"],"parentSeal":review["parentSeal"],"files":len(entries),"offlineAssets":121,"protectedSourceParity":True,"primaryTabs":["Today","Train","Progress","More"],"nutritionWorkspace":True,"accountSync":False,"apiDenied":True,"releaseAdmission":False,"deploy":False,"productionChanged":False}
 (out/"host-layout-review.json").write_text(json.dumps(receipt,indent=2)+"\n")
