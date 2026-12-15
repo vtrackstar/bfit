@@ -56,7 +56,7 @@ assert base_config["name"]=="bfit-host-rehearsal"
 assert base_config["main"]=="worker.mjs"
 assert base_config["assets"]["directory"]=="./assets"
 assert base_config["assets"]["binding"]=="ASSETS"
-assert base_config["assets"]["run_worker_first"]==["/bfit/api/*","/bfit/app/nutrition/*"]
+assert base_config["assets"]["run_worker_first"]==["/bfit/api/*"]
 assert base_config["workers_dev"] is True and base_config["preview_urls"] is False
 assert (HOST/"worker.mjs").is_file()
 
