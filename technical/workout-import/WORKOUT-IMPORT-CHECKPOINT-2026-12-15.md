@@ -1,3 +1,12 @@
+## December 15 — shared runner candidate slice
+
+- Branch: `phase-2/personal-shared-runner-candidate-2026-12-15`, based on PR #171 head `2ad9834b7c45e4cb050fe741fd17601f3a07adda`.
+- Added `native-session-runner-candidate.mjs`, a pure, review-only state machine for explicit repetition and loaded-repetition prescriptions. It records per-set actuals, preserves units/load basis/side basis, carries rest and tempo, requires a reason for skips, supports early exit only after the minimum completed sets, and marks incomplete movements rather than treating them as clean completion.
+- Unsupported movement types (including sprint/distance and timed/hold prescriptions) are held. The candidate allocates no IDs and has no storage, local-authority, UI, assignment or production execution authority.
+- Added 15 synthetic state-machine assertions and wired the module into the focused import workflow. The local equivalent test run passed before commit; exact-branch CI is the required verification and must be read back.
+- Latest branch commit at checkpoint update: `452d4f6ca1fcba15632645f33360aef6f92027e0`. No live Worker, public asset, account, cloud or customer-record change is intended by this candidate.
+- Next: run exact-head CI; then build the actual local-authority adapter and UI only after the production source/build pipeline and release boundary are reconciled. Do not present this candidate as the app's workout runner or as user-facing input.
+
 # Workout import foundation checkpoint — December 15, 2026
 
 ## Work completed in this candidate
