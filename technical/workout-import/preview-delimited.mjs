@@ -49,7 +49,6 @@ function previewImport(input, options={}) {
     if(dayType&&!["training","rest","blank","incomplete"].includes(dayType))check("dayType","UNKNOWN_DAY_TYPE");
     if(!v.exercise&&!["rest","blank","incomplete"].includes(dayType))check("exercise","MISSING_EXERCISE");
     if(v.date&&!dateOK(v.date))check("date","INVALID_OR_AMBIGUOUS_DATE");
-    if(!v.date&&!v.day&&!v.session&&!options.defaultSessionLabel)check("day","MISSING_DAY_OR_DATE");
     if(v.id){if(seen.has(v.id))check("id","DUPLICATE_SOURCE_ID");seen.add(v.id);}
     // Missing source IDs are normal for personal spreadsheets. The native save adapter
     // allocates BFit IDs only after explicit review; sourceRow remains the provenance locator.
@@ -117,6 +116,7 @@ function runTests(previewImport){
   test("oversize rejected",()=>{try{p("x".repeat(500001));return false;}catch{return true;}});
   test("selected mode cannot silently discard actual",()=>codes(p(sample,{mode:"prescription"})).includes("HISTORY_OUTSIDE_SELECTED_MODE"));
   test("no records held",()=>p("id,day,exercise\n").disposition==="HOLD");
+  test("missing day and session are preserved for manual session review",()=>{const r=p("exercise,sets,reps\nSquat,3,5");return r.disposition==="REVIEW_REQUIRED"&&r.issues.length===0&&r.records[0].day===null&&r.records[0].session===null&&r.records[0].exercise==="Squat";});
   test("no authority even when no issues",()=>p(sample).authority==="none");
   test("input unchanged and deterministic",()=>JSON.stringify(p(sample))===JSON.stringify(p(sample)));
   test("effort, hold, rest, terrain, equipment",()=>{const r=p("id,day,exercise,protocol,surface,equipment,hold,hold unit,effort,effort unit,rest,rest unit\na,Mon,isometric,overcoming,flat,bar,6,s,95,%,3,min");return r.records[0].prescription.effort.value===95&&r.records[0].prescription.hold.unit==="s"&&r.records[0].prescription.rest.value===3;});
