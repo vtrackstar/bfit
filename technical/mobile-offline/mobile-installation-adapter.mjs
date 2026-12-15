@@ -1,8 +1,8 @@
 // Reuse the reviewed diagnostic worker and manager. Build-only adapter.
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
-import {scope,entry,assets} from "../app-integration/pwa-installation-contract.mjs";
-const source="../native-reliability/";
+import {scope,entry,assets} from "../combined-qualification/fixtures/pwa-installation-contract.mjs";
+const source="../combined-qualification/fixtures/";
 const pin=(path,sha)=>{
  const b=readFileSync(new URL(source+path,import.meta.url));
  const actual=createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");
