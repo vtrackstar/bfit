@@ -22,7 +22,8 @@ function hold(reason, details = {}) {
     draft: null,
     authority: "none",
     saveAuthorized: false,
-    executionAuthorized: false
+    executionAuthorized: false,
+    diagnostic: typeof details.error === "string" ? details.error : null
   };
 }
 
@@ -32,6 +33,7 @@ function fileExtension(name) {
 }
 
 export async function readDelimitedWorkoutFile(file, options = {}) {
+  let stage = "file validation";
   try {
     if (!file || typeof file !== "object" ||
         typeof file.name !== "string" || typeof file.size !== "number" ||
@@ -45,12 +47,16 @@ export async function readDelimitedWorkoutFile(file, options = {}) {
       return hold("File is empty or exceeds the 500 KB import limit", {
         source: { name: file.name, extension, size: file.size }
       });
+    stage = "file read";
     const bytes = await file.arrayBuffer();
     if (!(bytes instanceof ArrayBuffer) || bytes.byteLength !== file.size ||
         bytes.byteLength > BFitImportLimits.maxBytes) return hold("File changed or exceeded the import limit");
+    stage = "UTF-8 decoding";
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     if (!text.trim()) return hold("File has no workout content");
+    stage = "workout preview";
     const preview = previewImport(text, { mode: "prescription", delimiter });
+    stage = "session assembly";
     const draft = assembleReviewDraft(preview, options);
     return {
       status: draft.status,
@@ -68,8 +74,8 @@ export async function readDelimitedWorkoutFile(file, options = {}) {
       executionAuthorized: false
     };
   } catch (error) {
-    return hold(error instanceof TypeError ? "File is not valid UTF-8 text" : "File could not be safely reviewed", {
-      error: String(error?.message ?? error).slice(0, 240)
+    return hold(error instanceof TypeError && stage === "UTF-8 decoding" ? "File is not valid UTF-8 text" : "File could not be safely reviewed", {
+      error: stage + ": " + String(error?.message ?? error).slice(0, 200)
     });
   }
 }
