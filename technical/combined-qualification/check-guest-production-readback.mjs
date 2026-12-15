@@ -45,7 +45,7 @@ assert(start>=0&&end>start);
 const nav=html.slice(start,end+6);
 for(const tab of ["Today","Train","Progress","More"])assert(nav.includes('data-tab="'+tab+'"'),"missing primary tab "+tab);
 assert.equal((nav.match(/data-tab=/g)||[]).length,4);
-for(const path of ["/bfit/api","/bfit/api/guest-release-check","/bfit/api/account-sync","/bfit/api/anything"]){
+for(const path of ["/bfit/api/","/bfit/api/guest-release-check","/bfit/api/account-sync","/bfit/api/anything"]){
  const api=await fetch(origin+path,{cache:"no-store"});
  assert.equal(api.status,503,"all account API paths remain denied: "+path);
 }
