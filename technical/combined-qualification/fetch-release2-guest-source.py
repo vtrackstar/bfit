@@ -3,7 +3,7 @@ No deployment, secrets, user records or provider mutation. Reject changed source
 """
 import concurrent.futures,hashlib,json,pathlib,urllib.request,urllib.error,http.client,time,ssl
 BASE="https://bfit-app.trainwithbfit.workers.dev/bfit/app/"
-SEAL="b2a083d0b52b1794d534d1e40021d163b26bf464d6e8736e0f13c435d20fa564"
+SEAL="dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054"
 root=pathlib.Path("combined-guest-release2-source")
 def get(p):
     assert isinstance(p,str) and all(x and x not in (".","..") for x in p.split("/")) and "\\" not in p and "?" not in p and "#" not in p
@@ -32,7 +32,7 @@ def run():
     manifest="app/package-inventory.json"
     raw=get(manifest);assert sha(raw)==SEAL,"Public guest package changed; review new source before proceeding"
     entries=json.loads(raw)["entries"]
-    assert len(entries)==95 and len({e["path"] for e in entries})==95
+    assert len(entries)==176 and len({e["path"] for e in entries})==176
     assert manifest not in {e["path"] for e in entries}
     write(manifest,raw)
     def check(e):
