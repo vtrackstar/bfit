@@ -130,5 +130,6 @@ jobs:
             combined-mobile-candidate/
             combined-visual-preview/
             combined-reading-upgrade-preview/
+            visual-review-screenshots/
           retention-days: 7
           if-no-files-found: error
