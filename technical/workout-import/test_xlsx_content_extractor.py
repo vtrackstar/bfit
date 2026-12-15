@@ -81,6 +81,27 @@ class XlsxExtractionTests(unittest.TestCase):
         self.assertEqual(result["external_parts"], 1)
         self.assertEqual(result["authority"], "none")
 
+
+    def test_external_relationships_are_counted_without_following(self):
+        rels = RELS.replace(
+            "</Relationships>",
+            '<Relationship Id="external1" Target="https://example.invalid/book.xlsx" TargetMode="External" Type="externalLink"/></Relationships>',
+        )
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, "w") as z:
+            for name, value in {
+                "xl/workbook.xml": WORKBOOK,
+                "xl/_rels/workbook.xml.rels": rels,
+                "xl/sharedStrings.xml": SHARED,
+                "xl/worksheets/sheet1.xml": SHEET1,
+                "xl/worksheets/sheet2.xml": SHEET2,
+            }.items():
+                z.writestr(name, value)
+        stream.seek(0)
+        result = extract_xlsx(stream)
+        self.assertEqual(result["external_parts"], 1)
+        self.assertEqual(result["authority"], "none")
+
     def test_unsafe_relationship_target_is_rejected(self):
         bad = RELS.replace("worksheets/sheet1.xml", "../../outside.xml")
         stream = workbook_bytes()
