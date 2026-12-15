@@ -257,7 +257,7 @@ try{
  assert.match(await sixth.locator("#status").textContent(),/591 rows approved and 1 rejected/);
  assert.equal(await sixth.locator("button").filter({hasText:"Approve source row for preservation"}).first().isDisabled(),true);
  assert.match(await sixth.locator("#review-content").textContent(),/Candidate mapping review/);
- assert.equal(await sixth.locator("#review-content .training-plan-mapping-group").count(),2);
+ assert.equal(await sixth.locator("#review-content .training-plan-mapping-group:not(.training-plan-unclassified-group)").count(),2);
  const exerciseMappings=sixth.locator("#review-content .training-plan-mapping-group").filter({hasText:"Exercise candidates"});
  const mobilityMappings=sixth.locator("#review-content .training-plan-mapping-group").filter({hasText:"Mobility candidates"});
  assert.ok(await exerciseMappings.locator("article.movement").count()>0);
