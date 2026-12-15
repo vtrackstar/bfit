@@ -89,10 +89,11 @@ try{
     await p.locator("#sessionOutcome").selectOption("normal");await idle();
     await focus.getByRole("button",{name:"Start workout",exact:true}).click();
     for(let i=0;i<3;i++){
-     const card=p.locator("#cards > article:not(.bfit-focus-hidden)").first();await card.waitFor();
-     const weight=card.getByLabel("Weight",{exact:true});
-     const setOne=card.getByLabel("Set 1 reps",{exact:true});
-     const setTwo=card.getByLabel("Set 2 reps",{exact:true});
+     const card=p.locator("#cards > article:visible").first();await card.waitFor();
+     const rows=card.locator("fieldset .row");assert.equal(await rows.count(),2);
+     const weight=rows.nth(0).locator("input:visible");
+     const setOne=rows.nth(1).locator("input:visible").nth(0);
+     const setTwo=rows.nth(1).locator("input:visible").nth(1);
      assert.equal(await weight.count(),1);assert.equal(await setOne.count(),1);assert.equal(await setTwo.count(),1);
      const prescribedReps=i===2?"12":"8";
      await weight.fill("10");await setOne.fill(prescribedReps);await setTwo.fill(prescribedReps);await idle();
