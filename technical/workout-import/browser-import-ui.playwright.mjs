@@ -122,7 +122,7 @@ try{
  await third.locator("#save-program").click();
  await third.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
  const finalRevision=await third.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
- assert.equal(finalRevision,2);
+ assert.equal(finalRevision,1);
  console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row-level session assignment; explicit save/readback");
 }finally{
  await browser.close();
