@@ -154,7 +154,7 @@ export function skipCurrentSet(state, plan, reason, { recordedAt } = {}) {
     reason: reason.trim(),
     recordedAt
   });
-  advance(next, plan);
+  advance(next, plan, recordedAt);
   return next;
 }
 
