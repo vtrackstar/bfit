@@ -56,6 +56,7 @@ async function main(){
  const loaded=await store.read(null);
  results.push(check("DOCX program saves and reloads through Personal local-store adapter",()=>saved.ok&&saved.revision===1&&loaded.status==="ready"&&loaded.programs[0].source.kind==="docx"));
  results.push(check("reloaded DOCX program retains notes and blank rows",()=>loaded.programs[0].source.notes[0].text==="Complete the warm-up before lifting."&&loaded.programs[0].source.blankRows[0].sourceRow===3));
+ results.push(check("Personal record validator rejects malformed DOCX table provenance",()=>{const bad=JSON.parse(JSON.stringify(program));bad.sessions[0].sourceRows[0].cells[0].sourceBlock=-1;try{validatePersonalProgramRecord(bad);return false;}catch{return true;}}));
  console.log(JSON.stringify({results,stages:{draft:draftResult.status,candidate:candidate.status,sourceKind:program?.source.kind,store:loaded.status}},null,2));
  if(results.some(x=>!x.pass))process.exitCode=1;
 }
