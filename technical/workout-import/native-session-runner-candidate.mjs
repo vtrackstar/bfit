@@ -95,7 +95,7 @@ function current(state, plan) {
   return movement;
 }
 
-function advance(state, plan) {
+function advance(state, plan, completedAt) {
   const movement = plan.movements[state.activeMovementIndex];
   const nextSet = state.activeSetIndex + 1;
   if (nextSet < movement.target.sets.max) {
@@ -104,7 +104,7 @@ function advance(state, plan) {
   }
   state.activeMovementIndex += 1;
   state.activeSetIndex = 0;
-  if (state.activeMovementIndex >= plan.movements.length) state.status = "completed";
+  if (state.activeMovementIndex >= plan.movements.length) { state.status = "completed"; state.completedAt = completedAt; }
 }
 
 export function recordSet(state, plan, actual, { recordedAt } = {}) {
@@ -137,7 +137,7 @@ export function recordSet(state, plan, actual, { recordedAt } = {}) {
   }
   const next = clone(state);
   next.entries.push(entry);
-  advance(next, plan);
+  advance(next, plan, recordedAt);
   return next;
 }
 
@@ -177,7 +177,7 @@ export function finishCurrentMovement(state, plan, reason, { recordedAt } = {}) 
   }
   next.activeMovementIndex += 1;
   next.activeSetIndex = 0;
-  if (next.activeMovementIndex >= plan.movements.length) next.status = "completed";
+  if (next.activeMovementIndex >= plan.movements.length) { next.status = "completed"; next.completedAt = recordedAt; }
   return next;
 }
 
@@ -222,6 +222,7 @@ function runTests() {
   test("holds blank and rest sessions as executable workouts", () => prepareNativeSession({ dayType: "rest", movements: [] }).status === "HOLD");
   test("starts an in-memory run without IDs or persistence authority", () => { const state = startSessionRun(plan, { startedAt: t1 }); return state.status === "active" && state.entries.length === 0 && !("id" in state); });
   test("records a set and advances within the movement", () => { const next = recordSet(startSessionRun(plan, { startedAt: t1 }), plan, loaded, { recordedAt: t1 }); return next.entries.length === 1 && next.activeMovementIndex === 0 && next.activeSetIndex === 1; });
+  test("records a completion timestamp when the final prescribed set is saved", () => { let done=startSessionRun(plan,{startedAt:t1}); done=recordSet(done,plan,loaded,{recordedAt:t1}); done=recordSet(done,plan,loaded,{recordedAt:t2}); done=recordSet(done,plan,{reps:8},{recordedAt:t1}); done=recordSet(done,plan,{reps:8},{recordedAt:t2}); return done.status==="completed"&&done.completedAt===t2&&done.activeMovementIndex===plan.movements.length; });
   test("rejects load basis or unit changes at record time", () => { try { recordSet(startSessionRun(plan, { startedAt: t1 }), plan, { ...loaded, loadBasis: "per-implement" }, { recordedAt: t1 }); return false; } catch { return true; } });
   test("requires a reason when skipping a set", () => { try { skipCurrentSet(startSessionRun(plan, { startedAt: t1 }), plan, "", { recordedAt: t1 }); return false; } catch { return true; } });
   test("allows early exit from a set range only after its minimum", () => { let state = startSessionRun(plan, { startedAt: t1 }); state = recordSet(state, plan, loaded, { recordedAt: t1 }); state = recordSet(state, plan, loaded, { recordedAt: t1 }); state = recordSet(state, plan, { reps: 8 }, { recordedAt: t1 }); state = finishCurrentMovement(state, plan, "Time", { recordedAt: t2 }); return state.status === "completed" && state.skipped.length === 1; });
