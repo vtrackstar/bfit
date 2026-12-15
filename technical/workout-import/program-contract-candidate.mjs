@@ -1,3 +1,5 @@
+import { previewImport } from "./preview-delimited.mjs";
+import { assembleReviewDraft } from "./assemble-review-draft.mjs";
 // Contract-only adapter for reviewed Personal imports.
 // It preserves source meaning and emits no production IDs, storage writes, assignments or runner commands.
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -228,6 +230,27 @@ function runTests() {
     const result = create(draft);
     return result.status === "REVIEW_REQUIRED" && result.candidate.sessions[0].dayType === "rest" &&
       result.candidate.sessions[0].movements.length === 0;
+  });
+  test("real CSV parser to assembler to program candidate preserves workout meaning", () => {
+    const csv = "phase,week,day,date,session,exercise,sets,reps,load,load unit,load basis,side basis,role,kind,rest,rest unit,tempo,distance,distance unit\\n" +
+      "Prep,1,Monday,2027-01-04,AM,Back squat,3,5,100,lb,combined,total,main,strength,2,min,3-1-X-0,,\\n" +
+      "Prep,1,Monday,2027-01-04,AM,DB row,3,8,,,,,supplemental,strength,,,,,,\\n" +
+      "Prep,1,Monday,2027-01-04,PM,Hill sprint,,,,,,,,sprint,,,20,m";
+    const preview = previewImport(csv);
+    const assembled = assembleReviewDraft(preview);
+    const result = createProgramContractCandidate(assembled.draft, { name: "Imported track plan" });
+    if (preview.disposition !== "REVIEW_REQUIRED" || assembled.status !== "REVIEW_REQUIRED" ||
+        result.status !== "REVIEW_REQUIRED") return false;
+    const [am, pm] = result.candidate.sessions;
+    return result.candidate.sessions.length === 2 &&
+      am.sourceSessionLabel === "AM" && pm.sourceSessionLabel === "PM" &&
+      am.movements[0].prescription.loadBasis === "combined" &&
+      am.movements[0].prescription.load.unit === "lb" &&
+      am.movements[0].prescription.rest.value === 2 &&
+      am.movements[0].prescription.tempo === "3-1-X-0" &&
+      pm.movements[0].name === "Hill sprint" &&
+      pm.movements[0].prescription.distance.value === 20 &&
+      pm.movements[0].prescription.distance.unit === "m";
   });
   test("input remains unchanged and output deterministic", () => {
     const before = JSON.stringify(base);
