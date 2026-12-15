@@ -3,7 +3,7 @@
   "release": {
     "status": "available",
     "url": "https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html",
-    "approvedRevision": "da1a29353e74fb2bc42bf51a2705b3a416030c0a",
+    "approvedRevision": "d698171d5b2d622e0bf6f463d9cb97149e883ee1",
     "ownerApproval": "Owner instructed completion of the guest-only visual guide and milestone update, retaining local/guest access and deferring account sync, cloud restore, Coach/Team and paid roles.",
     "hostVerification": "{\"providerVersion\":\"d4ffb789-2e6a-4f14-9424-68bcdce9e32c\",\"seal\":\"dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054\",\"public\":\"https://github.com/vtrackstar/bfit/actions/runs/49210251042 — 177 files, disabled account endpoints.\"}",
     "installVerification": null,
@@ -26,7 +26,7 @@
     "accessMode": "browser-offline-beta",
     "browserVerification": "https://github.com/vtrackstar/bfit/actions/runs/49210251042 — Guest upgrade, offline workouts and nutrition, export and rollback in Chromium, Firefox and WebKit."
   },
-  "reviewedCandidate": "da1a29353e74fb2bc42bf51a2705b3a416030c0a",
+  "reviewedCandidate": "d698171d5b2d622e0bf6f463d9cb97149e883ee1",
   "features": [
     {
       "id": "today",
