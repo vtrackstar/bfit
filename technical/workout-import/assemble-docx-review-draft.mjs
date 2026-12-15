@@ -34,7 +34,7 @@ export function assembleDocxReviewDraft(normalized,options={}) {
     }
     const fields={...(row.fields??{})};
     if(!Object.hasOwn(fields,"session")) {
-      const assigned=options.sessionLabelByBlock?.[String(table.sourceBlock)];
+      const assigned=options.sessionLabelByBlock?.[String(table.sourceBlock)]??options.defaultSessionLabel;
       if(!validLabel(assigned))return hold("each DOCX table needs an explicit session label or a session column");
       fields.session=assigned.trim();
       notes.push({sourceBlock:table.sourceBlock,style:"User mapping",text:"User-selected session label: "+assigned.trim(),paragraphIndex:null,numbering:null,breaks:[]});
