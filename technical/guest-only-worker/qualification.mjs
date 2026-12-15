@@ -27,6 +27,9 @@ for (const [path, method] of [
   ["/bfit/api/anything-else", "OPTIONS"],
   ["/bfit/api%2Faccount-sync", "GET"],
   ["/bfit/%61pi/account-sync", "PUT"],
+  ["/bfit/%2561pi/account-sync", "GET"],
+  ["/bfit/api%252Faccount-sync", "GET"],
+  ["/bfit%5Capi%5Caccount-sync", "GET"],
   ["/bfit/API/account-sync", "GET"]
 ]) {
   const response = await worker.fetch(new Request("https://bfit.test" + path, {
