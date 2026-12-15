@@ -31,6 +31,15 @@ const movementOK = m => keys(m,["id","sourceRow","order","name","sourceMetric","
   idOK(m.id) && (m.sourceRow === null || integer(m.sourceRow,2)) && integer(m.order,0,99) &&
   text(m.name,120) && (m.sourceMetric === null || text(m.sourceMetric,80)) &&
   ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
+const sourceNoteOK = note => keys(note,["sourceBlock","style","text"]) &&
+  integer(note.sourceBlock,0,100000) && (note.style === null || text(note.style,120)) && text(note.text,8192);
+const sourceMetadataOK = source => obj(source) &&
+  ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
+  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes"].includes(key)) &&
+  ["manual","delimited-text","xlsx","docx"].includes(source.kind) &&
+  integer(source.sourceRowCount,0,5000) &&
+  (source.blankRows === undefined || Array.isArray(source.blankRows) && source.blankRows.length <= 5000 && source.blankRows.every(row=>sourceRowOK(row))) &&
+  (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK));
 const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) &&
   idOK(s.id) && integer(s.order,0,499) && contextOK(s.sourceContext) &&
   (s.sourceSessionLabel === null || text(s.sourceSessionLabel,120)) &&
@@ -43,11 +52,8 @@ export function validatePersonalProgramRecord(record) {
   if (!keys(record,["schema","id","name","createdAt","updatedAt","source","sessions"]) ||
       record.schema !== 1 || !idOK(record.id) || !text(record.name,100) ||
       !timeOK(record.createdAt) || !timeOK(record.updatedAt) || Date.parse(record.updatedAt) < Date.parse(record.createdAt) ||
-      !(keys(record.source,["kind","sourceRowCount"]) || keys(record.source,["kind","sourceRowCount","blankRows"])) ||
-      !["manual","delimited-text","xlsx","docx"].includes(record.source.kind) ||
-      !integer(record.source.sourceRowCount,0,5000) ||
-      (record.source.blankRows !== undefined && (!Array.isArray(record.source.blankRows) || record.source.blankRows.length > 5000 || !record.source.blankRows.every(row=>sourceRowOK({...row,dayType:"blank"})))) ||
-      !Array.isArray(record.sessions) || record.sessions.length < 1 || record.sessions.length > 500 || !record.sessions.every(sessionOK)) {
+      !sourceMetadataOK(record.source) || !Array.isArray(record.sessions) ||
+      record.sessions.length < 1 || record.sessions.length > 500 || !record.sessions.every(sessionOK)) {
     throw new Error("Invalid Personal program record");
   }
   const ids = [record.id,...record.sessions.flatMap(s => [s.id,...s.movements.map(m => m.id)])];
@@ -180,7 +186,7 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
   });
   const record={
     schema:1,id:idFactory(),name:name.trim(),createdAt,updatedAt:createdAt,
-    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows},sessions
+    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[])},sessions
   };
   validatePersonalProgramRecord(record);
   return record;
