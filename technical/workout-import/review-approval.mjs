@@ -61,7 +61,8 @@ export function rejectSelectedReviewItems(items, ids) {
 
 // Final review confirmation freezes only the approved subset. The caller must still
 // perform the separate explicit Save action through the existing Personal local store.
-export function confirmApprovedReviewSelection(items, { purpose = "save" } = {}) {\n  if (!["save", "source"].includes(purpose)) throw new Error("invalid confirmation purpose");
+export function confirmApprovedReviewSelection(items, { purpose = "save" } = {}) {
+  if (!["save", "source"].includes(purpose)) throw new Error("invalid confirmation purpose");
   const normalized = normalize(items);
   const unresolved = normalized.filter(x => x.status === "pending");
   const approved = normalized.filter(x => x.status === "approved");
@@ -84,7 +85,8 @@ function tests() {
   test("a previously approved item cannot retain approval after a blocker appears",()=>{const approved=approveReviewItem(base,"row-2");const changed=approved.map(x=>x.id==="row-2"?{...x,blockers:["tracking mapping removed"]}:x);const r=confirmApprovedReviewSelection(changed);return r.status==="BLOCKED"&&!r.saveAuthorized&&!r.executionAuthorized;});
   test("individual and bulk approvals can be combined before final confirmation",()=>{const r=approveReviewItem(approveSelectedReviewItems(base,["row-2"]),"row-3");const c=confirmApprovedReviewSelection(rejectReviewItem(r,"row-4"));return c.status==="CONFIRMED_FOR_SAVE"&&c.approvedIds.join(",")==="row-2,row-3"&&c.rejectedIds[0]==="row-4"&&!c.saveAuthorized&&!c.executionAuthorized;});
   test("nothing is confirmed when no item is approved",()=>confirmApprovedReviewSelection(rejectReviewItem(base,"row-2")).status==="BLOCKED");
-  test("source-preservation confirmation is distinct from save confirmation",()=>{const items=approveReviewItem(base,"row-2");const r=confirmApprovedReviewSelection(rejectReviewItem(approveReviewItem(approveReviewItem(items,"row-3"),"row-4"),"row-4"),{purpose:"source"});return r.status==="CONFIRMED_FOR_REVIEW"&&!r.saveAuthorized&&!r.executionAuthorized;});\n
+  test("source-preservation confirmation is distinct from save confirmation",()=>{const items=approveReviewItem(base,"row-2");const r=confirmApprovedReviewSelection(rejectReviewItem(approveReviewItem(approveReviewItem(items,"row-3"),"row-4"),"row-4"),{purpose:"source"});return r.status==="CONFIRMED_FOR_REVIEW"&&!r.saveAuthorized&&!r.executionAuthorized;});
+
   test("malformed blocker data is rejected instead of silently approved",()=>{try{approveReviewItem([{id:"unsafe",blockers:"ambiguous load unit"}],"unsafe");return false;}catch{return true;}});
   test("unknown ids are rejected",()=>{try{approveReviewItem(base,"missing");return false;}catch{return true;}});
   test("duplicate ids are rejected",()=>{try{approveSelectedReviewItems(base,["row-2","row-2"]);return false;}catch{return true;}});
