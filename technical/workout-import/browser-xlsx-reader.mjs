@@ -225,10 +225,24 @@ export async function readBrowserXlsxFile(file, options = {}) {
       };
     }
 
-    if (requestedSheet === null && metadata.sheets.length > 1) {
-      fail("choose a worksheet explicitly; sheets are never selected silently");
+    if (requestedSheet === null) {
+      const fullNames=[...metadataNames,"xl/sharedStrings.xml",...metadata.sheets.map(sheet=>sheet.path)];
+      const fullZip=await readSafeZip(bytes, undefined, { includeNames:fullNames });
+      const sharedStrings=readSharedStrings(fullZip);
+      let totalCells=0;
+      const sheets=metadata.sheets.map(descriptor=>{
+        const parsed=readSheet(fullZip,descriptor.path,sharedStrings,descriptor.name,descriptor.state,totalCells);
+        totalCells+=parsed.cellCount;
+        return {...descriptor,...parsed};
+      });
+      return {
+        status:"REVIEW_REQUIRED",sourceKind,
+        file:{name:file.name,bytes:raw.byteLength},
+        sheets,warnings:workbookWarnings(sheets,flags,true),workbookFlags:flags,
+        inventoryOnly:false,authority:"none",saveAuthorized:false,executionAuthorized:false
+      };
     }
-    const selected = requestedSheet === null ? metadata.sheets[0] : metadata.sheets.find(sheet=>sheet.name===requestedSheet);
+    const selected = metadata.sheets.find(sheet=>sheet.name===requestedSheet);
     if (!selected) fail("selected worksheet does not exist");
     if (selected.hidden) fail("selected worksheet is hidden or very hidden; hidden worksheets require an explicit visibility decision");
 
