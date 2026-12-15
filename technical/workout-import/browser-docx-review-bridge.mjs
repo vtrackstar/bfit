@@ -13,7 +13,7 @@ const ALIASES = Object.freeze({
 });
 const cleanLabel = value => String(value ?? "").trim().toLowerCase().replace(/[_-]/g," ").split(/\s+/).filter(Boolean).join(" ");
 
-export function normalizeBrowserDocxReviewBlocks(document) {
+export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
   if (!document || document.sourceKind !== "docx" || !Array.isArray(document.blocks)) {
     return { disposition:"HOLD", reason:"invalid-docx-inventory", blocks:[], authority:"none" };
   }
@@ -38,7 +38,8 @@ export function normalizeBrowserDocxReviewBlocks(document) {
         }
         const keys=new Set(mapped.values());
         if (!invalid && (keys.has("exercise")||keys.has("dayType")) &&
-            ["day","date","week","phase","session"].some(k=>keys.has(k))) candidates.push({row:ri,mapped});
+            (["day","date","week","phase","session"].some(k=>keys.has(k)) ||
+             (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) candidates.push({row:ri,mapped});
       }
       if (candidates.length!==1) {
         output.push({kind:"table-review",sourceBlock:block.order,disposition:"HOLD",
@@ -94,7 +95,7 @@ export async function assembleBrowserDocxReviewDraft(file, options = {}) {
     status:"HOLD",reason:document.reason??"DOCX extraction failed",document,normalized:null,draft:null,
     authority:"none",saveAuthorized:false,executionAuthorized:false
   };
-  const normalized=normalizeBrowserDocxReviewBlocks(document);
+  const normalized=normalizeBrowserDocxReviewBlocks(document,options);
   if (normalized.disposition!=="REVIEW_REQUIRED") return {
     status:"HOLD",reason:normalized.reason??"DOCX content needs review",document,normalized,draft:null,
     authority:"none",saveAuthorized:false,executionAuthorized:false
