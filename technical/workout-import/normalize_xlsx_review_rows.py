@@ -96,7 +96,7 @@ def normalize_xlsx_sheet(sheet, max_header_rows=25):
     for row_num in range(header_row+1,last_row+1):
         row_cells={c:v for (r,c),v in cells.items() if r==row_num}
         if _hidden(row_num,hidden_rows):
-            rows.append({"sourceRow":row_num,"disposition":"HIDDEN_SOURCE_ROW","fields":{},"sourceCells":[{"address":v["address"],"column":col,"header":mapped.get(col),"raw":v.get("value"),"kind":v.get("kind"),"formula":v.get("formula")} for col,v in sorted(row_cells.items())]})
+            rows.append({"sourceRow":row_num,"disposition":"HIDDEN_SOURCE_ROW","fields":{},"sourceCells":[{"address":v["address"],"column":col,"header":mapped.get(col),"raw":v.get("value"),"kind":v.get("kind"),"cellType":v.get("type"),"formula":v.get("formula")} for col,v in sorted(row_cells.items())]})
             continue
         source=[{"address":v["address"],"column":col,"header":mapped.get(col),"raw":v.get("value"),"kind":v.get("kind"),"formula":v.get("formula")} for col,v in sorted(row_cells.items())]
         populated=[v for v in row_cells.values() if v.get("value") not in (None,"") or v.get("kind")=="formula"]
