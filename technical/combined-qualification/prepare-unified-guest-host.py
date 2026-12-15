@@ -67,7 +67,7 @@ function unavailable(){return new Response(JSON.stringify({error:"Account and co
 export default {async fetch(request,env){
  const url=new URL(request.url);let decodedPath=url.pathname;
  try{for(let i=0;i<4;i++){const nextPath=decodeURIComponent(decodedPath);if(nextPath===decodedPath)break;decodedPath=nextPath;}}catch{return unavailable();}
- decodedPath=decodedPath.replaceAll("\\\\","/");
+ decodedPath=decodedPath.replaceAll("\\","/");
  const lowerPath=decodedPath.toLowerCase();
  if(lowerPath==="/bfit/api"||lowerPath.startsWith("/bfit/api/"))return unavailable();
  if(!env?.ASSETS||typeof env.ASSETS.fetch!=="function")return new Response("Service unavailable",{status:503,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
