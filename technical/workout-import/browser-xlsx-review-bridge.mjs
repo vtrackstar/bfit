@@ -94,7 +94,12 @@ function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,opt
       if(category)context.push("Category: "+String(category).trim());
       if(muscle?.value)context.push("Muscle group: "+String(muscle.value).trim());
       if(context.length)fields.notes=[fields.notes,context.join("; ")].filter(Boolean).join(" | ");
-      if(sessionLabel)fields.session=sessionLabel;
+      if(sessionLabel){
+        const existingSession=String(fields.session??"").trim();
+        const titleKey=cleanLabel(sessionLabel),sessionKey=cleanLabel(existingSession);
+        fields.session=!existingSession||titleKey.includes(sessionKey)?sessionLabel:
+          sessionKey.includes(titleKey)?existingSession:sessionLabel+" "+existingSession;
+      }
       else if(options.sessionBySourceRow?.[String(sourceRow)])fields.session=String(options.sessionBySourceRow[String(sourceRow)]);
       else if(typeof options.defaultSessionLabel==="string"&&options.defaultSessionLabel.trim())fields.session=options.defaultSessionLabel.trim();
       if(!fields.exercise)rowIssues.push({code:"MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE",address:null});
