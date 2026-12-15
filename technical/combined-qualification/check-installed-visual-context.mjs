@@ -38,7 +38,7 @@ const active=[
  ["bone","guides/50-plus/index.html",'svg[aria-labelledby="bone-title bone-desc"]',1],
  ["bone-example","guides/50-plus/example-week.html#learn",'svg[aria-labelledby="bone-title bone-desc"]',1]
 ];
-const successor=reading?JSON.parse(readFileSync(dir+"/offline/reading-cohort-manifest.json","utf8")).successor:null;
+const readingState=reading?JSON.parse(readFileSync(dir+"/offline/reading-cohort-manifest.json","utf8")):null;\nconst successor=reading?(readingState.nextSuccessor||readingState.successor):null;
 const successorId=successor?.id;
 if(reading)assert(/^app-reading-\d+$/.test(successorId||""));
 const specs=reading?active.filter(x=>["hinge","hips","overhead","chair","bone-example"].includes(x[0])).map(([n,p,s,c])=>[n,"offline/releases/"+successorId+"/"+p,s,c]):active;
