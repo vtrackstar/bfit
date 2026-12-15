@@ -42,6 +42,7 @@ function rowCells(sheet, rowNumber, start, end, rowIndex = null) {
 export function interpretTrainingPlanWorkbookSheet(sheet) {
   if (!sheet || sheet.hidden || !Array.isArray(sheet.rows)) return hold("visible Training Plan worksheet required");
   if (sheet.rows.some(row => row.hidden)) return hold("hidden source rows require an explicit include or exclude decision");
+  if (sheet.dateSystem === "1904") return hold("1904 date system requires a dedicated date-conversion profile");
   const rowIndex = new Map(sheet.rows.map(row => [row.row, row]));
   const headers = rowCells(sheet, 4, 1, 8, rowIndex).map(cell => text(cell.value));
   const detailHeaders = rowCells(sheet, 4, 10, 17, rowIndex).map(cell => text(cell.value));
@@ -242,6 +243,10 @@ export function trainingPlanInterpreterTests() {
     const sheet=makeSheet();
     for(const row of sheet.rows) for(const cell of row.cells) if(typeof cell.formula==="string") cell.formula=cell.formula.replace(/^=/,"");
     return interpretTrainingPlanWorkbookSheet(sheet).status==="REVIEW_REQUIRED";
+  });
+  check("1904 date system is held for explicit conversion review", () => {
+    const sheet=makeSheet();sheet.dateSystem="1904";
+    return interpretTrainingPlanWorkbookSheet(sheet).status==="HOLD";
   });
   check("hidden source rows require explicit review", () => {
     const sheet=makeSheet();sheet.rows.find(row=>row.row===6).hidden=true;
