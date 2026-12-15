@@ -124,6 +124,31 @@ try{
  await third.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
  const finalRevision=await third.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(finalRevision,1);
+ const fourth=await browser.newPage();
+ await fourth.goto(base+"/app/import.html");
+ await fourth.locator("#program-name").fill("Mixed Quality Plan");
+ await fourth.locator("#workout-file").setInputFiles({
+  name:"mixed-quality.csv",mimeType:"text/csv",
+  buffer:Buffer.from("day,session,exercise,sets,reps\\nMonday,AM,Squat,three,5\\nMonday,AM,Push-up,2,8")
+ });
+ await fourth.locator("#review-file").click();
+ await fourth.locator("#review-panel").waitFor({state:"visible"});
+ assert.match(await fourth.locator("#review-content").textContent(),/AMBIGUOUS_NUMBER/);
+ await fourth.locator('select[data-source-row="3"]').selectOption("repetitions");
+ await fourth.locator("#review-content button").filter({hasText:"Approve this movement"}).first().click();
+ assert.match(await fourth.locator("#review-content").textContent(),/Review status: pending/);
+ await fourth.locator("#review-content button").filter({hasText:"Approve all eligible rows"}).click();
+ await fourth.locator("#review-content button").filter({hasText:"Reject this movement"}).first().click();
+ await fourth.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ assert.equal(await fourth.locator("#prepare-program").isDisabled(),false);
+ await fourth.locator("#prepare-program").click();
+ await fourth.locator("#save-panel").waitFor({state:"visible"});
+ assert.match(await fourth.locator("#prepared-summary").textContent(),/1 session/);
+ await fourth.locator("#save-program").click();
+ await fourth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const mixedRevision=await fourth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(mixedRevision,1);
+ console.log("PASS row-level recovery: one malformed prescription is visible and blocked; a clean row can be approved, the bad row rejected, and the approved row saved");
  console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row-level session assignment; explicit save/readback");
 }finally{
  await browser.close();
