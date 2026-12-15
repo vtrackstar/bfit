@@ -3,3 +3,4 @@ Candidate host seal: b56b7550f1039f3aea59a316911dd964c025f9b72b9f8fd5f8f30501399
 Main package workflow run: 49535515304
 Non-deploying host staging workflow run: 49535592673
 This commit triggers the separate bfit-host-rehearsal Worker build. It does not authorize or trigger bfit-app production deployment.
+Build inputs and host asset base-path validation are pinned and rechecked before the staging deployment.
