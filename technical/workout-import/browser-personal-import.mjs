@@ -16,7 +16,7 @@ export async function prepareBrowserPersonalImport(file, {
   now = new Date().toISOString(),
   idFactory
 } = {}) {
-  const extension = typeof file?.name === "string" ? file.name.toLowerCase().match(/(\\.[a-z0-9]+)$/)?.[1] : "";
+  const extension = typeof file?.name === "string" ? file.name.toLowerCase().match(/(\.[a-z0-9]+)$/)?.[1] : "";
   let intake, reviewDraft;
   if (extension === ".csv" || extension === ".tsv") {
     intake = await readDelimitedWorkoutFile(file, { defaultSessionLabel });
