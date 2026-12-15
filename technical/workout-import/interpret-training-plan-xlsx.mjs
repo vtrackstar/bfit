@@ -8,9 +8,9 @@ const cellAt = (sheet, row, column, rowIndex = null) => {
   return sourceRow?.cells.find(cell => cell.column === column) ?? null;
 };
 const text = value => typeof value === "string" ? value.trim() : value == null ? "" : String(value);
-const dateOnly = value => {
+const dateOnly = (value, rawType = null) => {
   if (value instanceof Date && Number.isFinite(value.valueOf())) return value.toISOString().slice(0, 10);
-  const serial = typeof value === "number" ? value : typeof value === "string" && /^\d{1,6}(?:\.0+)?$/.test(value) ? Number(value) : null;
+  const serial = typeof value === "number" ? value : rawType === "n" && typeof value === "string" && /^\d{1,6}(?:\.0+)?$/.test(value) ? Number(value) : null;
   if (Number.isSafeInteger(serial) && serial >= 1 && serial <= 2958465) return new Date(Date.UTC(1899, 11, 30) + serial * 86400000).toISOString().slice(0, 10);
   if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   return null;
@@ -35,7 +35,7 @@ function resolvePlanDate(formula, anchorDate, sheetName) {
 function rowCells(sheet, rowNumber, start, end, rowIndex = null) {
   return Array.from({ length: end - start + 1 }, (_, index) => {
     const column = start + index, cell = cellAt(sheet, rowNumber, column, rowIndex);
-    return { column, address: cell?.address ?? null, value: cell?.value ?? null, formula: cell?.formula ?? null, kind: cell?.formula != null ? "formula" : cell?.rawType === "e" ? "error" : "literal" };
+    return { column, address: cell?.address ?? null, value: cell?.value ?? null, rawType: cell?.rawType ?? null, formula: cell?.formula ?? null, kind: cell?.formula != null ? "formula" : cell?.rawType === "e" ? "error" : "literal" };
   });
 }
 
@@ -63,14 +63,14 @@ export function interpretTrainingPlanWorkbookSheet(sheet) {
   const firstMasterDateCell = cellAt(sheet, 5, 1, rowIndex);
   const dateMode = firstMasterDateCell?.formula != null ? "formula" : "literal";
   const anchorCell = cellAt(sheet, 2, 19, rowIndex);
-  const anchorDate = dateMode === "formula" ? dateOnly(anchorCell?.value) : dateOnly(firstMasterDateCell?.value);
+  const anchorDate = dateMode === "formula" ? dateOnly(anchorCell?.value, anchorCell?.rawType) : dateOnly(firstMasterDateCell?.value, firstMasterDateCell?.rawType);
   if (!anchorDate) return hold(dateMode === "formula" ? "literal start date is missing or invalid at S2" : "literal first master schedule date is missing or invalid at A5");
 
   const resolveCellDate = cell => {
     if (!cell || cell.kind === "error") return null;
     if (dateMode === "formula") return resolvePlanDate(cell.formula, anchorDate, sheet.name);
     if (cell.formula != null) return null;
-    return dateOnly(cell.value);
+    return dateOnly(cell.value, cell.rawType);
   };
 
   const master = [];
