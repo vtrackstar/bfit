@@ -238,7 +238,7 @@ function runTests() {
       ["Prep", "1", "Monday", "2027-01-04", "AM", "DB row", "3", "8", "", "", "", "", "supplemental", "strength", "", "", "", "", ""],
       ["Prep", "1", "Monday", "2027-01-04", "PM", "Hill sprint", "", "", "", "", "", "", "", "sprint", "", "", "", "20", "m"]
     ];
-    const csv = [headers, ...rows].map(row => row.join(",")).join("\\n");
+    const csv = [headers, ...rows].map(row => row.join(",")).join("\n");
     const preview = previewImport(csv);
     const assembled = assembleReviewDraft(preview);
     const result = createProgramContractCandidate(assembled.draft, { name: "Imported track plan" });
