@@ -82,10 +82,17 @@ async function persistState(nextState){
     }
     const readback=await store.read(indexedDB);
     const savedAttempt=readback.status==="ready"?readback.attempts.find(item=>item.id===current.attemptId&&item.programId===current.program.id):null;
-    if(readback.status!=="ready"||!savedAttempt||savedAttempt.status!==attempt.status||
-       savedAttempt.entries.length!==attempt.entries.length||savedAttempt.skipped.length!==attempt.skipped.length||
-       JSON.stringify(savedAttempt.remainingMovementIds)!==JSON.stringify(attempt.remainingMovementIds)){
-      status("The saved set did not match the validated readback. Keep the current records unchanged and refresh.");
+    const readbackProblems=[];
+    if(readback.status!=="ready")readbackProblems.push("local record validation failed");
+    else if(!savedAttempt)readbackProblems.push("attempt missing after save");
+    else {
+      if(savedAttempt.status!==attempt.status)readbackProblems.push("status "+savedAttempt.status+" != "+attempt.status);
+      if(savedAttempt.entries.length!==attempt.entries.length)readbackProblems.push("sets "+savedAttempt.entries.length+" != "+attempt.entries.length);
+      if(savedAttempt.skipped.length!==attempt.skipped.length)readbackProblems.push("skips "+savedAttempt.skipped.length+" != "+attempt.skipped.length);
+      if(JSON.stringify(savedAttempt.remainingMovementIds)!==JSON.stringify(attempt.remainingMovementIds))readbackProblems.push("remaining movement list differs");
+    }
+    if(readbackProblems.length){
+      status("The saved set did not match local readback. Keep the current records unchanged and refresh. ("+readbackProblems.join("; ")+")");
       return false;
     }
     current.revision=readback.revision;
