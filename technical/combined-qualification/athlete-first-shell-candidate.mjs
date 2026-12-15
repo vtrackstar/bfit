@@ -203,3 +203,68 @@ export const athleteNativeOtherCSS=`
  [data-bfit-keep-moving-focus]~#weekPlan article.day{font-size:18px;line-height:1.5}
 }
 `;
+
+export function athleteFirstCleanGuestAuthority(source){
+ let s=source;
+ const exact=(a,b)=>{assert.equal(s.split(a).length,2,"Authority seam changed: "+a.slice(0,70));s=s.replace(a,b);};
+ exact('const DB="bfit-local-public-authority-v1",STORE="authority",KEY="snapshot";','const DB="bfit-guest-records-v1",STORE="authority",KEY="snapshot";');
+ exact('const REHEARSAL=true;\nconst PUBLIC_WRITE_ADMITTED=false;','const REHEARSAL=false;\nconst PUBLIC_WRITE_ADMITTED=true;');
+ exact(' if(create&&!REHEARSAL&&!PUBLIC_WRITE_ADMITTED)fail("Production cutover not admitted");','');
+ exact(' if(write&&!REHEARSAL&&!PUBLIC_WRITE_ADMITTED)fail("Production cutover not admitted");','');
+ exact('return {...result,ok:result.ok&&!quarantined,revision:next.revision,quarantined,trainingAuthorized:false};','return {...result,ok:result.ok&&!quarantined,revision:next.revision,quarantined,trainingAuthorized:result.ok&&!quarantined};');
+ exact('return run(idb,(current,os)=>{if(current!==undefined)fail("Existing diagnostic authority");os.add(seed,KEY);return true;});','return run(idb,(current,os)=>{if(current!==undefined)fail("Guest records already exist");os.add(seed,KEY);return true;},{bootstrap:true});');
+ const start=s.indexOf('async function inspectObservedShell(idb){');
+ const end=s.indexOf('const EXACT_FRESH_ROWS=',start);
+ assert(start>=0&&end>start,"Legacy observer block not found");
+ s=s.slice(0,start)+s.slice(end);
+ const vstart=s.indexOf(' function verifyAdmission(s,a,conflict){');
+ const vend=s.indexOf(' export async function admitFreshFixture',vstart);
+ assert(vstart>=0&&vend>vstart,"Admission policy seam not found");
+ s=s.slice(0,vstart)+String.raw` function verifyAdmission(s,a,conflict){
+  if(!s||!a||Object.keys(a).sort().join(",")!=="destinationObservation,kind,releaseAdmission,version"||a.version!==1||a.kind!=="fresh-local"||a.releaseAdmission!==false||!/^[a-f0-9]{64}$/.test(a.destinationObservation))fail("Guest record authority unavailable");
+  if(conflict!==undefined&&(!s.quarantined||conflict.version!==1||conflict.kind!=="later-known-source-evidence"||typeof conflict.raw!=="string"||!/^[a-f0-9]{64}$/.test(conflict.digest)))fail("Guest record conflict requires review");
+ }
+`+s.slice(vend);
+ const tail=s.indexOf(' export async function admitFreshFixture');
+ assert(tail>=0,"Admission implementation missing");
+ s=s.slice(0,tail)+String.raw` export async function inspectAuthority(idb){return inspectUnwrapped(idb);}
+ export async function inspectShellFixture(idb){
+  const result=await inspectUnwrapped(idb);
+  if(!result.snapshot)return {status:result.status,projection:null};
+  try{return {status:result.status,projection:projectShellRows(result.snapshot)};}
+  catch{return {status:"invalid",projection:null};}
+ }
+ export async function initializeAuthority(idb,confirmed,rows=[]){
+  if(confirmed!==true)fail("Explicit device setup required");
+  if(!Array.isArray(rows))fail("Invalid starting records");
+  const seed=valid({schema:1,revision:0,quarantined:false,rows:structuredClone(rows)});
+  const observation=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("bfit-guest-records-v1|"+location.origin+"|"+location.pathname));
+  const destinationObservation=Array.from(new Uint8Array(observation),x=>x.toString(16).padStart(2,"0")).join("");
+  const admission={version:1,kind:"fresh-local",destinationObservation,releaseAdmission:false};
+  return run(idb,(current,os,a,c)=>{if(current!==undefined||a!==undefined||c!==undefined)fail("Guest records already exist");os.add(admission,ADMISSION);os.add(seed,KEY);return true;},{bootstrap:true});
+ }
+ export async function mutateAuthority(idb,options){
+  if(!options||typeof options.decide!=="function")fail("Native decision required");
+  return mutateUnwrapped(idb,options);
+ }
+ export async function stageQuarantinedAuthority(idb,snapshot,options){return stageUnwrapped(idb,snapshot,options);}
+ export {initializeAuthority as initializeFixture,mutateAuthority as mutateFixture,inspectAuthority as inspectFixture,exportAuthority as exportFixture,stageQuarantinedAuthority as stageQuarantinedFixture};
+ export async function admitFreshFixture(idb,{confirmed=true,initialRows=EXACT_FRESH_ROWS}={}){
+  if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");
+  if(confirmed!==true||!Array.isArray(initialRows)||JSON.stringify(initialRows)!==JSON.stringify(EXACT_FRESH_ROWS))fail("Invalid guest starting records");
+  const seed=valid({schema:1,revision:0,quarantined:false,rows:structuredClone(initialRows)});
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("bfit-guest-records-v1|"+location.origin+"|"+location.pathname));
+  const destinationObservation=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
+  const admission={version:1,kind:"fresh-local",destinationObservation,releaseAdmission:false};
+  await run(idb,(current,os,a,c)=>{if(current!==undefined||a!==undefined||c!==undefined)fail("Guest records already exist");os.add(admission,ADMISSION);os.add(seed,KEY);},{bootstrap:true});
+  const saved=await inspectUnwrapped(idb);
+  if(saved.status!=="ready"||JSON.stringify(saved.snapshot)!==JSON.stringify(seed))fail("Guest record initialization readback failed");
+  return {status:"fresh-guest-ready",trainingAuthorized:true,restoreAuthorized:false,releaseAdmission:false};
+ }
+ export async function inspectAdmissionFixture(idb){try{return await run(idb,(s,os,a,c)=>({snapshot:s??null,admission:a??null,conflict:c??null}),{write:false});}catch{return null;}}
+ export async function reportLaterSourceFixture(){return {status:"not-applicable",trainingAuthorized:true,restoreAuthorized:false,releaseAdmission:false};}
+ export async function stopForEarlierRecords(){return {status:"not-required",trainingAuthorized:true,releaseAdmission:false};}
+ export async function stageProtectedArchive(){fail("Archive restore is not part of the guest beta");}
+`;
+ return s;
+}
