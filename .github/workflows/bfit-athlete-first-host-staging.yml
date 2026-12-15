@@ -1,4 +1,4 @@
-name: BFit athlete-first guest host staging (no deployment)
+name: BFit athlete-first guest host staging (no deployment) # pinned candidate 16843820564
 on:
   push:
     branches: [release/athlete-first-guest-2026-12-15]
