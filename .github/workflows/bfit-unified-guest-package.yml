@@ -1,4 +1,4 @@
-name: BFit unified guest sealed rebuild and offline qualification # checks exact clean main-based integration branch; neutral source fetch helper
+name: BFit unified guest sealed rebuild and offline qualification # checks current main; neutral source fetch helper
 on:
   push:
     branches: [main]
