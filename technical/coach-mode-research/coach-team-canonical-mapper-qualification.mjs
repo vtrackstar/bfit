@@ -55,6 +55,16 @@ assert.equal(accepted.historyPublished, false);
 assert.equal(accepted.payload.entries[0].prescription.sledLoadKg, 20);
 assert.equal(accepted.provenance[0].ordinal, 1);
 assert.equal(validateCoachTeamWorkoutPayloadV1(accepted.payload), true);
+const sprintWithoutRest = {
+  ...accepted.payload,
+  entries: [{...entry(30), prescription: {distanceMeters: 10, resistanceMode: "flat", surface: "track", repetitions: 4}}]
+};
+assert.equal(validateCoachTeamWorkoutPayloadV1(sprintWithoutRest), true,
+  "sprint restSeconds is optional in the canonical v1 schema");
+assert.equal(validateCoachTeamWorkoutPayloadV1({
+  ...sprintWithoutRest,
+  entries: [{...sprintWithoutRest.entries[0], prescription: {...sprintWithoutRest.entries[0].prescription, restSeconds: 7201}}]
+}), false, "optional sprint restSeconds still has the schema maximum");
 assert.equal(validateCoachTeamWorkoutPayloadV1({...accepted.payload, unrecognized: true}), false);
 const runningPayload = {
   ...accepted.payload,
