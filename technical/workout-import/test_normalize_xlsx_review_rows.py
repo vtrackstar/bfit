@@ -86,5 +86,15 @@ class NormalizeXlsxReviewRowsTests(unittest.TestCase):
         self.assertEqual(result["authority"],"none")
         self.assertEqual(result["rows"][0]["disposition"],"REVIEW_REQUIRED")
 
+
+    def test_merged_title_band_above_header_does_not_block_table(self):
+        result=normalize_xlsx_sheet(sheet([
+            cell("A1","Training plan"),cell("A2","Day"),cell("B2","Exercise"),
+            cell("A3","Monday"),cell("B3","Squat")
+        ],merges=["A1:B1"]))
+        self.assertEqual(result["disposition"],"REVIEW_REQUIRED")
+        self.assertEqual(result["sheetName"],"Training")
+        self.assertEqual(result["rows"][0]["fields"]["exercise"],"Squat")
+
 if __name__=="__main__":
     unittest.main()
