@@ -1,7 +1,7 @@
 # BFit unified product architecture and simplification decisions
 
 **Decision record:** December 15, 2026  
-**Status:** target architecture for review; not production authorization  
+**Status:** target architecture; local-only guest beta deployed; connected-service release remains gated  
 **Scope:** public guest app now, optional accounts and role-based workspaces later
 
 ## Product outcome
@@ -95,28 +95,25 @@ The current four-tab candidate (Today, Train, Progress, More), nine training fam
 
 ## Required order of work
 
-1. Freeze production writes and deployment while the current fixture, origin mismatch and legacy handoff remain unresolved.
-2. Select and document the permanent public app origin; establish one canonical config consumed by all runtime/build/test paths.
-3. Reconcile current source versions and program registry; record per-family schema, engine, safety, metric and offline contracts.
-4. Design the production local authority and safety/event model; prove atomicity, concurrency, crash recovery, idempotency, quota handling and fail-closed behavior.
-5. Design and test source-specific legacy migration from every origin; preserve unknown evidence and old-reader/old-writer behavior.
-6. Reconcile Nutrition as a separately qualified local domain.
-7. Rebuild the integrated candidate from current source, verify offline asset allowlist and user-record preservation, and test real native workout journeys.
-8. Run responsive, accessibility, physical-device, offline/reconnect, upgrade/rollback and privacy checks against the exact release artifact.
-9. Obtain owner acceptance and explicit release admission. Only then deploy the guest app.
-10. Add accounts/sync and Coach/Team as separate later milestones without making guest training depend on them.
+1. Keep the deployed local-only guest beta functional while connected-service admission stays closed.
+2. Finish the Personal experience: first visit, Today-to-workout discovery, nine-family routes, beginner language, responsive behavior and accessibility.
+3. Complete owner physical-device acceptance, including iPhone home-screen installation, first use, offline use and record retention.
+4. Reconcile pinned main/paid/5K source families deliberately; refresh hashes and program data without blind replacement.
+5. Clean up and rename the local guest authority consistently. Preserve its current origin, local record semantics, atomic writes, fail-closed behavior and offline cohort while testing quota, crash/restart, concurrency and recovery.
+6. Qualify Nutrition's reference-food provenance, local persistence, export, deletion, privacy and offline behavior.
+7. Build Coach and Team as role-gated workspaces in the same app, sharing the native training foundation. Coach Mode should prioritize workbook upload, automated interpretation and exception-only human review.
+8. Add accounts/cloud sync and paid entitlements only as separate, explicitly approved milestones after guest records and recovery are stable.
 
-## Non-goals for this release
+## Non-goals for the guest beta
 
-No account requirement, cloud sync, subscription paywall, Coach/Team activation, private coaching workflow, video review entitlement, automatic migration, forced origin cutover, silent reset, or new paid infrastructure.
+No account requirement, cloud sync, subscription paywall, Coach/Team activation, private coaching workflow, video review entitlement, cloud restore, automatic legacy migration, forced origin cutover, silent reset or new paid infrastructure.
 
-## Current blockers
+## Current blockers and limitations
 
-- The shared IndexedDB implementation in the private candidate is a diagnostic fixture, not an admitted production writer.
-- The production authority intake and production-writer builder currently disagree on the permanent origin.
-- The candidate source pins predate current main and need deliberate reconciliation.
-- Existing records live on distinct origins and use different schemas/semantics.
-- The current Nutrition route is a local diagnostic prototype, not a production-approved diary.
-- Old cached pages/open tabs can remain writers until a source-specific cutover is proven.
+- Physical iPhone installation and first-use acceptance remain outstanding.
+- Source pins predate current main/paid/5K heads and need deliberate reconciliation.
+- The deployed local authority still carries the historical `common-transaction.fixture.mjs` name and diagnostic wording; rename it consistently in a reviewed follow-up.
+- Nutrition works as a local diary/habit tracker, but its 125 reference-food candidates remain explicitly diagnostic and are not a fully qualified nutrient database.
+- Accounts, cloud sync, restore, Coach/Team, paid entitlements and video review remain disabled by design.
 
-These blockers are release gates, not reasons to abandon the unified product direction. Keep the app private and the current guest service intact until they are resolved.
+These are gates for expanding the product, not reasons to abandon or hide the deployed local-only guest beta. Keep connected services and role activation disabled until their own data, authorization, recovery and device acceptance checks pass.
