@@ -229,8 +229,8 @@ try{
  assert.match(await sixth.locator("#review-content").textContent(),/592 daily detail rows/);
  assert.equal(await sixth.locator("#review-content article.movement").count(),592);
 
- await sixth.locator("button").filter({hasText:"Accept source row"}).first().click();
- await sixth.locator("button").filter({hasText:"Accept all eligible source rows"}).click();
+ await sixth.locator("button").filter({hasText:"Approve source row for preservation"}).first().click();
+ await sixth.locator("button").filter({hasText:"Approve all eligible source rows for preservation"}).click();
  await sixth.locator('[data-training-plan-review-select="6"]').check();
  await sixth.locator("button").filter({hasText:"Reject selected source rows"}).click();
  await sixth.locator("button").filter({hasText:"Confirm source review"}).click();
