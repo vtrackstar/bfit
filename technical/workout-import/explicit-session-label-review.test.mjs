@@ -71,7 +71,7 @@ const hiddenColumnSideBySide=JSON.parse(JSON.stringify(sideBySide));hiddenColumn
 assert.equal(normalizeBrowserXlsxSheet(hiddenColumnSideBySide).disposition,"HOLD");
 const mergedSideBySide=JSON.parse(JSON.stringify(sideBySide));mergedSideBySide.mergedRanges=["D2:E2"];
 assert.equal(normalizeBrowserXlsxSheet(mergedSideBySide).disposition,"HOLD");
-const formulaSideBySide=JSON.parse(JSON.stringify(sideBySide));formulaSideBySide.rows[2].cells.find(cell=>cell.address==="E3").formula="SUM(E4:E6)";
+const formulaSideBySide=JSON.parse(JSON.stringify(sideBySide));formulaSideBySide.rows[2].cells.find(cell=>cell.address==="E3").formula="SUM(E4:E6)";formulaSideBySide.rows[2].cells.find(cell=>cell.address==="E3").value=null;
 const formulaNormalized=normalizeBrowserXlsxSheet(formulaSideBySide);
 assert.equal(formulaNormalized.disposition,"REVIEW_REQUIRED");
 assert.ok(formulaNormalized.rows.some(row=>row.issues?.some(issue=>issue.code==="FORMULA_OR_ERROR_REQUIRES_REVIEW")));
