@@ -8,3 +8,4 @@ Chromium install uses the prebuilt browser package without apt/sudo.
 The Cloudflare build now re-creates the exact pinned package without privileged browser installation; full browser/offline qualification remains the successful main CI artifact.
 Live readback probes now match the Worker run_worker_first API route pattern.
 Release build uses the exact host-preparation commit that produced the qualified non-deploying host layout.
+Corrected release provenance source metadata line endings.
