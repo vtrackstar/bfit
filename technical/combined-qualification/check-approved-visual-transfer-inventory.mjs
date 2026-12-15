@@ -58,7 +58,7 @@ for(const source of plan.sources){
    const exists=map.has(target)||target.startsWith("offline/releases/app-reading-3/");
    const b=exists?extract(readTarget(target).toString("utf8"),selector):[];
    assert(b.length<=1,"duplicate candidate figure "+target+" "+selector.name);
-   const status=!exists?"route-not-packaged":b.length===0?"missing":b[0]===a[0]?"exact":"different";
+   const accepted=b[0]&&selector.acceptedExistingSha256===sha(Buffer.from(b[0]));\n   const status=!exists?"route-not-packaged":b.length===0?"missing":b[0]===a[0]?"exact":accepted?"accepted-existing":"different";
    observations.push({target,selector:selector.name,approvedSha256:sha(a[0]),approvedBytes:Buffer.byteLength(a[0]),candidateSha256:b[0]?sha(b[0]):null,status,reading:target.startsWith("offline/"),trainingCohort:review.cohort.entries.some(e=>e.path===target)});
   }
  }
