@@ -35,7 +35,7 @@ for(const guide of ["first-push-up","first-pull-up"]){
 // Typography-only correction is idempotent: keep already-correct geometry,
 // otherwise change only the viewBox, background height and two label baselines.
 function spaceBoneLabels(buffer){
- const old=buffer.toString("utf8"),re=/<svg role="img" aria-labelledby="bone-title bone-desc"[^>]*>[\\s\\S]*?<\\/svg>/g;
+ const old=buffer.toString("utf8"),re=/<svg role="img" aria-labelledby="bone-title bone-desc"[^>]*>[\s\S]*?<\/svg>/g;
  const matches=[...old.matchAll(re)];assert.equal(matches.length,1,"one bone illustration");
  const svg=matches[0][0],already=svg.includes('viewBox="0 0 320 160"')&&svg.includes('<rect width="320" height="160" fill="#f6f9f3"/>')&&["87.5","232.5"].every(x=>svg.includes('<text x="'+x+'" y="142">spaced</text>'));
  if(already)return buffer;
