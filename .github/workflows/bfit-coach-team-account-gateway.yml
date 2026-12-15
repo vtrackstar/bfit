@@ -5,6 +5,10 @@ on:
     paths:
       - technical/coach-mode-research/coach-team-account-gateway.mjs
       - technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
+      - technical/coach-mode-research/coach-team-canonical-mapper.mjs
+      - technical/coach-mode-research/coach-team-canonical-mapper-qualification.mjs
+      - technical/coach-mode-research/live-practice-store.mjs
+      - technical/production/coach_team_workout_payload_v1.schema.json
       - technical/provider-sandbox/account-sync-client.mjs
       - technical/provider-sandbox/account-sync-client-qualification.mjs
       - technical/provider-sandbox/local-authority-account-bridge.mjs
@@ -39,6 +43,7 @@ jobs:
       - name: Qualify fail-closed Coach/Team gateway contract; bearer snapshot transport remains a dormant migration candidate
         run: |
           node technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
+          node technical/coach-mode-research/coach-team-canonical-mapper-qualification.mjs
           node technical/provider-sandbox/account-sync-client-qualification.mjs
           node technical/provider-sandbox/local-authority-account-bridge-qualification.mjs
           node technical/provider-sandbox/mixed-initial-link-server-review-qualification.mjs
