@@ -87,8 +87,8 @@ export function interpretTrainingPlanWorkbookSheet(sheet) {
     // Section is retained as source semantics. "Main" rows with no prescription/cue/purpose
     // are not automatically treated as exercises; they remain ambiguous review content.
     const rowKind = section === "Focus" ? "session-focus"
-      : section === "Hip / PM" ? "mobility-or-session-content"
-      : movement && (prescription || cue || purpose) ? "exercise-candidate"
+      : section === "Hip / PM" && movement && (prescription || cue) ? "mobility-candidate"
+      : section === "Main" && movement && (prescription || cue) ? "exercise-candidate"
       : "unclassified-session-content";
     details.push({
       sourceRow: row, date, day: masterDay.day, trainingWeek: masterDay.trainingWeek, phase: masterDay.phase,
@@ -109,6 +109,7 @@ export function interpretTrainingPlanWorkbookSheet(sheet) {
       masterDays: master.length, detailRows: details.length,
       sections: details.reduce((counts, item) => ({ ...counts, [item.section]: (counts[item.section] ?? 0) + 1 }), {}),
       exerciseCandidates: details.filter(item => item.rowKind === "exercise-candidate").length,
+      mobilityCandidates: details.filter(item => item.rowKind === "mobility-candidate").length,
       sessionFocusRows: details.filter(item => item.rowKind === "session-focus").length,
       unclassifiedRows: details.filter(item => item.requiresHumanClassification).length
     },
