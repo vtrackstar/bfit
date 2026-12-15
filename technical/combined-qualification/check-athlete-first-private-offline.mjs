@@ -30,7 +30,7 @@ try{
  const readSnapshot=()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);});
  const routine=()=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
  const tabs=async()=>{await p.locator('nav[aria-label="App navigation"] button').first().waitFor();ck(JSON.stringify(await p.locator('nav[aria-label="App navigation"] button:visible').allTextContents())===JSON.stringify(["Today","Train","Progress","More"]),"four actual tabs");};
- await goto("app/index.html#today");await tabs();await p.getByRole("checkbox",{name:/starting fresh/i}).check();await btn("Start saving workouts on this device").click();await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
+ await goto("app/index.html#today");await tabs();await btn("Start saving workouts on this device").click();await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();
  ck(await p.evaluate(async()=>!(await navigator.serviceWorker.getRegistration())&&(await caches.keys()).length===0),"no automatic download on admission");
  await goto("guides/build-your-glutes/index.html");await routine();await p.locator("#week").selectOption("4");await routine();await p.locator("#day").selectOption("B");await routine();await p.locator("#note").fill("Fictional offline visual record");await p.locator("#note").blur();await routine();
  const saved=(await readSnapshot()).snapshot;ck(saved.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional offline visual record")),"original native writer confirms predownload record");
