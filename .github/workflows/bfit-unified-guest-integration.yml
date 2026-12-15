@@ -1,0 +1,24 @@
+name: BFit unified guest integration source checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'technical/combined-qualification/athlete-first-shell-candidate.mjs'
+      - '.github/workflows/bfit-unified-guest-integration.yml'
+  push:
+    branches: [integration/unified-guest-app-clean-2026-12-15]
+permissions:
+  contents: read
+jobs:
+  source-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check transform module syntax
+        run: node --check technical/combined-qualification/athlete-first-shell-candidate.mjs
+      - name: Verify expected transform exports and four-tab navigation
+        run: node technical/combined-qualification/check-unified-guest-source.mjs
