@@ -6,6 +6,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const FIXTURE_ID = /^fixture-[a-z0-9-]{1,80}$/;
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value ?? {}, key);
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const onlyKeys = (value, allowed) => Object.keys(value).every(key => allowed.includes(key));
 const fail = (code, detail) => ({ status: "HELD", code, detail, proposal: null, writeAuthorized: false });
 const finite = (v, min, max, exclusive = false) =>
   typeof v === "number" && Number.isFinite(v) && (exclusive ? v > min : v >= min) && v <= max;
@@ -13,30 +14,35 @@ const boundedText = (v, max = 100) => typeof v === "string" && v.trim().length >
 
 function validPrescription(category, p) {
   if (!object(p)) return false;
-  if (category === "sprint") return finite(p.distanceMeters, 0, 10000, true) &&
+  if (category === "sprint") return onlyKeys(p, ["distanceMeters", "resistanceMode", "surface", "sledLoadKg", "repetitions", "restSeconds"]) && finite(p.distanceMeters, 0, 10000, true) &&
     ["flat", "hill", "sled"].includes(p.resistanceMode) &&
     ["track", "grass", "turf", "road", "court", "indoor", "other"].includes(p.surface) &&
     Number.isSafeInteger(p.repetitions) && p.repetitions >= 1 && p.repetitions <= 200 &&
     (p.restSeconds === null || finite(p.restSeconds, 0, 7200)) &&
-    (p.resistanceMode === "sled" ? finite(p.sledLoadKg, 0, 1000) : p.sledLoadKg === null);
-  if (category === "isometric") return finite(p.targetIntensityPercent, 0, 100, true) &&
+    (p.resistanceMode === "sled" ? finite(p.sledLoadKg, 0, 1000) : p.sledLoadKg === undefined || p.sledLoadKg === null);
+  if (category === "isometric") return onlyKeys(p, ["targetIntensityPercent", "holdSeconds", "sets", "implement", "externalLoadKg"]) && finite(p.targetIntensityPercent, 0, 100, true) &&
     finite(p.holdSeconds, 0, 600, true) && Number.isSafeInteger(p.sets) && p.sets >= 1 && p.sets <= 50 &&
     boundedText(p.implement) && (p.externalLoadKg === undefined || p.externalLoadKg === null || finite(p.externalLoadKg, 0, 1000));
-  if (category === "running") return ["continuous", "tempo", "interval", "repetition", "fartlek", "hill", "recovery", "other"].includes(p.workoutType) &&
+  if (category === "running") return onlyKeys(p, ["workoutType", "terrain", "distanceMeters", "repetitions", "workSeconds", "restSeconds", "restMode"]) && ["continuous", "tempo", "interval", "repetition", "fartlek", "hill", "recovery", "other"].includes(p.workoutType) &&
     ["track", "grass", "turf", "road", "trail", "treadmill", "indoor", "mixed", "other"].includes(p.terrain) &&
     finite(p.distanceMeters, 0, 100000, true) && Number.isSafeInteger(p.repetitions) && p.repetitions >= 1 && p.repetitions <= 500 &&
     (p.workSeconds === null || p.workSeconds === undefined || finite(p.workSeconds, 0, 7200, true)) &&
     (p.restSeconds === null || finite(p.restSeconds, 0, 7200));
-  if (category === "resistance") return Number.isSafeInteger(p.sets) && p.sets >= 1 && p.sets <= 50 &&
+  if (category === "resistance") return onlyKeys(p, ["sets", "repetitions", "loadKg", "restSeconds", "tempo"]) && Number.isSafeInteger(p.sets) && p.sets >= 1 && p.sets <= 50 &&
     Number.isSafeInteger(p.repetitions) && p.repetitions >= 1 && p.repetitions <= 500 &&
     (p.loadKg === null || finite(p.loadKg, 0, 2000)) && (p.restSeconds === null || finite(p.restSeconds, 0, 7200));
-  if (["plyometric", "skill", "other"].includes(category)) return Number.isSafeInteger(p.sets) && p.sets >= 1 && p.sets <= 50 &&
-    Number.isSafeInteger(p.repetitions) && p.repetitions >= 1 && p.repetitions <= 1000;
+  if (["plyometric", "skill", "other"].includes(category)) return onlyKeys(p, ["sets", "repetitions", "durationSeconds", "distanceMeters", "loadKg", "restSeconds", "details"]) && Number.isSafeInteger(p.sets) && p.sets >= 1 && p.sets <= 50 &&
+    Number.isSafeInteger(p.repetitions) && p.repetitions >= 1 && p.repetitions <= 1000 &&
+    (p.durationSeconds === undefined || p.durationSeconds === null || finite(p.durationSeconds, 0, 86400, true)) &&
+    (p.distanceMeters === undefined || p.distanceMeters === null || finite(p.distanceMeters, 0, 100000, true)) &&
+    (p.loadKg === undefined || p.loadKg === null || finite(p.loadKg, 0, 2000)) &&
+    (p.restSeconds === undefined || p.restSeconds === null || finite(p.restSeconds, 0, 7200)) &&
+    (p.details === undefined || typeof p.details === "string" && p.details.length <= 500);
   return false;
 }
 
 function validEntry(entry) {
-  if (!object(entry) || !UUID.test(entry.entryId ?? "") || !boundedText(entry.exerciseId) ||
+  if (!object(entry) || !onlyKeys(entry, ["entryId", "exerciseId", "category", "completion", "effortRpe", "prescription"]) || !UUID.test(entry.entryId ?? "") || !boundedText(entry.exerciseId) ||
       !["sprint", "isometric", "running", "resistance", "plyometric", "skill", "other"].includes(entry.category) ||
       !["planned", "completed", "modified", "skipped"].includes(entry.completion) ||
       !(entry.effortRpe === undefined || entry.effortRpe === null || finite(entry.effortRpe, 0, 10)) ||
