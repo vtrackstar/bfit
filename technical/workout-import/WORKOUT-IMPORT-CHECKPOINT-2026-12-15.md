@@ -22,6 +22,8 @@ The focused exact-branch CI passed the parser, session assembler and 11 XLSX/DOC
 
 A compatibility review of the private custom-workout candidate found important gaps: it does not yet represent combined/per-implement load basis, per-side/per-leg/per-arm basis, per-movement rest, RPE, role, equipment/surface/notes, and full phase/week/day template metadata in its observed definition shape. That candidate is fixture-only, not a production writer. See `NATIVE-CONTRACT-COMPATIBILITY-2026-12-15.md`. Its source capture also pins an older guest seal/cohort than the current deployed package, so the old candidate's IndexedDB seam and local writer must be recaptured against the current live package before porting.
 
+The current 176-asset guest package was successfully captured and inspected. It confirms an existing local IndexedDB snapshot authority (`bfit-guest-records-v1` / `authority` / `snapshot`) with strict transactions and revision checks, but the allowed row keys and progress read model are fixed to the nine guide programs plus safety/nutrition. The current guide controllers remain separate; the focused-workout module is presentation only. There is no generic custom-program writer or single shared runner in the live package yet. The next integration must extend the existing snapshot (not create a second database), add a validated program library/session-history contract, and build one generic runner that imported workouts and later existing programs can share. Details are in `NATIVE-CONTRACT-COMPATIBILITY-2026-12-15.md`.
+
 ## Next steps
 
 1. Run the exact-branch CI and fix failures without weakening assertions.
