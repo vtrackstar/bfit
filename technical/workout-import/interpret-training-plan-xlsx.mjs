@@ -10,6 +10,7 @@ const cellAt = (sheet, row, column) => {
 const text = value => typeof value === "string" ? value.trim() : value == null ? "" : String(value);
 const dateOnly = value => {
   if (value instanceof Date && Number.isFinite(value.valueOf())) return value.toISOString().slice(0, 10);
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 1 && value <= 2958465) return new Date(Date.UTC(1899, 11, 30) + value * 86400000).toISOString().slice(0, 10);
   if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   return null;
 };
@@ -45,7 +46,7 @@ export function interpretTrainingPlanWorkbookSheet(sheet) {
   if (JSON.stringify(headers) !== JSON.stringify(expectedMaster) || JSON.stringify(detailHeaders) !== JSON.stringify(expectedDetail)) {
     return hold("workbook does not match the recognized two-table Training Plan layout");
   }
-  const anchorCell = cellAt(sheet, 1, 19);
+  const anchorCell = cellAt(sheet, 2, 19);
   const anchorDate = dateOnly(anchorCell?.value);
   if (!anchorDate) return hold("literal start date is missing or invalid at S1");
   const master = [];
@@ -125,13 +126,17 @@ export function trainingPlanInterpreterTests() {
     };
     ["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"].forEach((v,i)=>put(4,i+1,v));
     ["Date","Order","Section","Exercise / Drill","Prescription","Key cue","Purpose","Lookup key"].forEach((v,i)=>put(4,i+10,v));
-    put(1,19,"2026-11-23");
+    put(2,19,"2026-11-23");
+    let detailRow=5;
     for(let i=0;i<56;i++){
       const r=5+i, f="='Training Plan'!$S$2+"+i;
       put(r,1,null,f); ["Monday","Week 1","Phase","Main","Hip","Study","Guardrail"].forEach((v,j)=>put(r,j+2,v));
-      const d=5+i*2;
-      put(d,10,null,f);put(d,11,1);put(d,12,"Focus");put(d,13,"Session focus");
-      put(d+1,10,null,f);put(d+1,11,2);put(d+1,12,"Main");put(d+1,13,"Squat");put(d+1,14,"3×5");put(d+1,15,"Brace");put(d+1,16,"Strength");
+      const count=i<32?11:10;
+      for(let order=1;order<=count;order++,detailRow++){
+        put(detailRow,10,null,f);put(detailRow,11,order);
+        if(order===1){put(detailRow,12,"Focus");put(detailRow,13,"Session focus");}
+        else {put(detailRow,12,"Main");put(detailRow,13,"Squat");put(detailRow,14,"3×5");put(detailRow,15,"Brace");put(detailRow,16,"Strength");}
+      }
     }
     return { name:"Training Plan", hidden:false, rows };
   };
