@@ -18,8 +18,8 @@ _fetch = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_fetch)
 get, sha = _fetch.get, _fetch.sha
 
-SEAL = "dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054"
-COHORT = "c05e0e6c1ce59576f7fd654fe233a5f9b1ce9a2f07899ec0c5687d290efcf43d"
+SEAL = "ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42"
+COHORT = "ac4daf2fc2ff70ed8d0462bd5b4e6ff026167cd1aea3a97bb4bd8b2a6bba5614"
 INVENTORY = "app/package-inventory.json"
 SEAMS = (
     "app/index.html", "app/shell.mjs", "app/training-dashboard.mjs",
