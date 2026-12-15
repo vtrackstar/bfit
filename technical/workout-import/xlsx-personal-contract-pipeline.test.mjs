@@ -1,6 +1,7 @@
 import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
 import { createPersonalProgramRecord, validatePersonalProgramRecord } from "./personal-records-candidate.mjs";
+import { createPersonalLocalStore } from "./personal-store-adapter-candidate.mjs";
 
 const check=(name,fn)=>{try{if(!fn())throw new Error("assertion");return {name,pass:true};}catch(error){return {name,pass:false,error:String(error)};}};
 const cells=[
@@ -24,8 +25,9 @@ let next=0;
 const program=candidate.status==="REVIEW_REQUIRED"
  ? createPersonalProgramRecord(candidate,{name:"Imported XLSX Plan",createdAt:"2026-12-15T17:00:00.000Z",idFactory:()=>"bfit-xlsx-"+String(++next).padStart(8,"0"),executionMetricBySourceRow:{"2":"loaded-repetitions"}})
  : null;
-const results=[
- check("XLSX review rows assemble into the shared BFit session draft",()=>draftResult.status==="REVIEW_REQUIRED"&&draftResult.draft.sourceKind==="xlsx"&&draftResult.draft.sessions[0].movements[0].exercise==="Back squat"),
+async function main(){
+ const results=[
+  check("XLSX review rows assemble into the shared BFit session draft",()=>draftResult.status==="REVIEW_REQUIRED"&&draftResult.draft.sourceKind==="xlsx"&&draftResult.draft.sessions[0].movements[0].exercise==="Back squat"),
  check("program contract retains XLSX as the source kind",()=>candidate.status==="REVIEW_REQUIRED"&&candidate.candidate.source.kind==="xlsx"),
  check("Personal program record accepts XLSX source provenance",()=>program?.source.kind==="xlsx"&&validatePersonalProgramRecord(program)===program),
  check("original cell address and typed value survive into the saved record",()=>program?.sessions[0].sourceRows[0].cells.some(c=>c.address==="H2"&&c.raw==="100"&&c.rawValue==="100"&&c.rawType==="n"&&c.cellType==="n")),
@@ -33,4 +35,29 @@ const results=[
  check("candidate and record remain review-only until explicit save",()=>draftResult.authority==="none"&&draftResult.saveAuthorized===false&&draftResult.executionAuthorized===false&&candidate.authority==="none")
 ];
 console.log(JSON.stringify({results,stages:{draft:draftResult.status,candidate:candidate.status,sourceKind:program?.source.kind}},null,2));
-if(results.some(x=>!x.pass))process.exitCode=1;
+if(results.some(x=>!x.pass))process.exitCode=1
+ ];
+ let snapshot={schema:1,revision:0,quarantined:false,rows:[]};
+ const authority={
+  inspectAuthority:async()=>({status:"ready",snapshot:JSON.parse(JSON.stringify(snapshot))}),
+  mutateAuthority:async(_idb,{expectedRevision,decide})=>{
+   if(expectedRevision!==snapshot.revision)return {ok:false,revision:snapshot.revision,error:"stale"};
+   const map=new Map(snapshot.rows);
+   const storage={getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(String(key),String(value)),removeItem:key=>map.delete(key)};
+   const decision=decide(storage);
+   if(!decision?.ok)return {...decision,revision:snapshot.revision};
+   snapshot={schema:1,revision:snapshot.revision+1,quarantined:false,rows:[...map]};
+   return {...decision,revision:snapshot.revision};
+  }
+ };
+ const store=createPersonalLocalStore(authority);
+ const initial=await store.read(null);
+ const saved=await store.saveProgram(null,program,{expectedRevision:initial.revision});
+ const reloaded=await store.read(null);
+ results.push(check("reviewed XLSX program saves through the existing Personal authority adapter",()=>initial.status==="ready"&&saved.ok&&saved.revision===1));
+ results.push(check("Personal library reload retains XLSX program and source-cell provenance",()=>reloaded.status==="ready"&&reloaded.programs.length===1&&reloaded.programs[0].source.kind==="xlsx"&&reloaded.programs[0].sessions[0].sourceRows[0].cells.some(x=>x.address==="H2")));
+ results.push(check("save is revisioned and does not grant workout execution by import",()=>reloaded.revision===1&&draftResult.executionAuthorized===false&&candidate.executionAuthorized===false));
+ console.log(JSON.stringify({results,stages:{draft:draftResult.status,candidate:candidate.status,sourceKind:program?.source.kind,store:reloaded.status}},null,2));
+ if(results.some(x=>!x.pass))process.exitCode=1;
+}
+await main();
