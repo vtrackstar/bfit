@@ -44,6 +44,8 @@ function previewImport(input, options={}) {
     const check=(k,code)=>issue(n,mapped.indexOf(k)+1||null,code);
     const num=(key,integer=false)=>{if(v[key]===undefined)return null;if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(v[key])){check(key,"AMBIGUOUS_NUMBER");return null;}const x=Number(v[key]);if(!Number.isFinite(x)||(integer&&!Number.isInteger(x))){check(key,"INVALID_NUMBER");return null;}return x;};
     const quantity=(key,unitKey)=>{const value=num(key);const unit=v[unitKey]??null;if(value===null&&unit===null)return null;if(value===null||!units.has(unit)){check(key,"VALUE_OR_UNIT_UNRESOLVED");}return {value,unit};};
+    const dayType=v.dayType?.toLowerCase()??null;
+    if(dayType&&!["training","rest","blank","incomplete"].includes(dayType))check("dayType","UNKNOWN_DAY_TYPE");
     if(!v.exercise&&!["rest","blank","incomplete"].includes(dayType))check("exercise","MISSING_EXERCISE");
     if(v.date&&!dateOK(v.date))check("date","INVALID_OR_AMBIGUOUS_DATE");
     if(!v.date&&!v.day)check("day","MISSING_DAY_OR_DATE");
@@ -59,8 +61,6 @@ function previewImport(input, options={}) {
     }
     const canonicalUnit=u=>u==="sec"?"s":u;
     const status=v.status?.toLowerCase()??null;
-    const dayType=v.dayType?.toLowerCase()??null;
-    if(dayType&&!["training","rest","blank","incomplete"].includes(dayType))check("dayType","UNKNOWN_DAY_TYPE");
     if(status&&!["completed","partial","skipped","not-started","unknown"].includes(status))check("status","UNKNOWN_STATUS");
     if(actual&&!v.metric)check("metric","MISSING_ACTUAL_METRIC");
     if(target&&!v.metric)check("metric","MISSING_TARGET_METRIC");
