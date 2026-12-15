@@ -1,0 +1,177 @@
+import {
+  validatePersonalProgramRecord,
+  validatePersonalProgramsRow,
+  validatePersonalHistoryRow,
+  validatePersonalHistoryRecord
+} from "./personal-records-candidate.mjs";
+
+const PROGRAM_KEY = "bfit-personal-programs-v1";
+const HISTORY_KEY = "bfit-personal-session-history-v1";
+const clone = value => JSON.parse(JSON.stringify(value));
+const emptyPrograms = () => ({ schema: 1, programs: [] });
+const emptyHistory = () => ({ schema: 1, attempts: [] });
+
+function decodeRows(snapshot) {
+  if (!snapshot || snapshot.quarantined !== false || !Array.isArray(snapshot.rows)) {
+    throw new Error("Personal local records require a ready, non-quarantined authority");
+  }
+  const rows = new Map(snapshot.rows);
+  const programs = validatePersonalProgramsRow(PROGRAM_KEY, rows.get(PROGRAM_KEY) ?? JSON.stringify(emptyPrograms()));
+  const history = validatePersonalHistoryRow(HISTORY_KEY, rows.get(HISTORY_KEY) ?? JSON.stringify(emptyHistory()), programs);
+  return { programs, history };
+}
+
+export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) {
+  if (typeof inspectAuthority !== "function" || typeof mutateAuthority !== "function") {
+    throw new Error("The existing BFit local authority adapters are required");
+  }
+  async function read(idb) {
+    const inspected = await inspectAuthority(idb);
+    if (inspected?.status !== "ready" || !inspected.snapshot) {
+      return { status: inspected?.status ?? "unavailable", revision: null, programs: [], attempts: [] };
+    }
+    try {
+      const { programs, history } = decodeRows(inspected.snapshot);
+      return { status: "ready", revision: inspected.snapshot.revision, programs: clone(programs.programs), attempts: clone(history.attempts) };
+    } catch {
+      return { status: "review-required", revision: inspected.snapshot.revision, programs: [], attempts: [] };
+    }
+  }
+  async function saveProgram(idb, program, { expectedRevision } = {}) {
+    validatePersonalProgramRecord(program);
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error("Expected local revision is required");
+    return mutateAuthority(idb, {
+      expectedRevision,
+      decide(storage) {
+        const programs = validatePersonalProgramsRow(PROGRAM_KEY, storage.getItem(PROGRAM_KEY) ?? JSON.stringify(emptyPrograms()));
+        validatePersonalHistoryRow(HISTORY_KEY, storage.getItem(HISTORY_KEY) ?? JSON.stringify(emptyHistory()), programs);
+        if (programs.programs.some(item => item.id === program.id)) return { ok: false, error: "Program ID already exists" };
+        programs.programs.push(clone(program));
+        validatePersonalProgramsRow(PROGRAM_KEY, JSON.stringify(programs));
+        storage.setItem(PROGRAM_KEY, JSON.stringify(programs));
+        if (storage.getItem(HISTORY_KEY) === null) storage.setItem(HISTORY_KEY, JSON.stringify(emptyHistory()));
+        return { ok: true, programId: program.id };
+      }
+    });
+  }
+  async function saveAttempt(idb, attempt, { expectedRevision } = {}) {
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error("Expected local revision is required");
+    return mutateAuthority(idb, {
+      expectedRevision,
+      decide(storage) {
+        const programs = validatePersonalProgramsRow(PROGRAM_KEY, storage.getItem(PROGRAM_KEY) ?? JSON.stringify(emptyPrograms()));
+        const history = validatePersonalHistoryRow(HISTORY_KEY, storage.getItem(HISTORY_KEY) ?? JSON.stringify(emptyHistory()), programs);
+        const next = { schema: 1, attempts: history.attempts.filter(item => item.id !== attempt.id) };
+        next.attempts.push(clone(attempt));
+        validatePersonalHistoryRecord(next, programs);
+        storage.setItem(HISTORY_KEY, JSON.stringify(next));
+        return { ok: true, attemptId: attempt.id, attemptStatus: attempt.status };
+      }
+    });
+  }
+  return Object.freeze({ read, saveProgram, saveAttempt });
+}
+
+function tests() {
+  const results = [];
+  const test = (name, fn) => {
+    try { if (!fn()) throw new Error("assertion failed"); results.push({ name, pass: true }); }
+    catch (error) { results.push({ name, pass: false, error: String(error) }); }
+  };
+  const cloneState = x => JSON.parse(JSON.stringify(x));
+  function memoryAuthority() {
+    let snapshot = { schema: 1, revision: 0, quarantined: false, rows: [] };
+    return {
+      inspectAuthority: async () => ({ status: "ready", snapshot: cloneState(snapshot) }),
+      mutateAuthority: async (_idb, { expectedRevision, decide }) => {
+        if (expectedRevision !== snapshot.revision) return { ok: false, revision: snapshot.revision, error: "Record changed; review again" };
+        const map = new Map(snapshot.rows);
+        const storage = {
+          getItem: key => map.get(key) ?? null,
+          setItem: (key, value) => map.set(String(key), String(value)),
+          removeItem: key => map.delete(key)
+        };
+        const result = decide(storage);
+        if (!result || typeof result.ok !== "boolean" || !result.ok) return { ...result, revision: snapshot.revision };
+        const rows = [...map];
+        // Simulate the same strict snapshot allowlist after the adapter has staged its write.
+        for (const [key, value] of rows) {
+          if (key === PROGRAM_KEY) validatePersonalProgramsRow(key, value);
+          else if (key === HISTORY_KEY) {
+            const programs = validatePersonalProgramsRow(PROGRAM_KEY, map.get(PROGRAM_KEY) ?? JSON.stringify(emptyPrograms()));
+            validatePersonalHistoryRow(key, value, programs);
+          } else if (!/^(bfit-nutrition-v1:|bfit-safety-v1:)/.test(key) &&
+              !["bfit-50plus-v1","bfit-weekend-warrior-v1","bfit.conditioning.public.v1","bfit-mobility-draft-v1","bfit-glutes-v1","bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1"].includes(key)) {
+            throw new Error("Unknown local authority key");
+          }
+        }
+        snapshot = { schema: 1, revision: snapshot.revision + 1, quarantined: false, rows };
+        return { ...result, revision: snapshot.revision };
+      }
+    };
+  }
+  let id = 0;
+  const idFactory = () => "bfit-store-" + String(++id).padStart(8, "0");
+  const now = "2026-12-15T16:00:00.000Z";
+  const csv = [
+    "phase,week,day,date,session,exercise,sets,reps,load,load unit,load basis,side basis,rest,rest unit",
+    "Prep,1,Monday,2027-01-04,AM,Back squat,2,5,100,lb,combined,total,2,min",
+    "Prep,1,Monday,2027-01-04,AM,Push-up,2,8,,,,,,"
+  ].join(String.fromCharCode(10));
+  const parsed = previewImport(csv);
+  const assembled = assembleReviewDraft(parsed);
+  const candidate = createProgramContractCandidate(assembled.draft, { name: "My Personal Plan" });
+  const program = createPersonalProgramRecord(candidate, {
+    name: "My Personal Plan", createdAt: now, idFactory,
+    executionMetricBySourceRow: { "2": "loaded-repetitions", "3": "repetitions" }
+  });
+  const authority = memoryAuthority();
+  const store = createPersonalLocalStore(authority);
+  test("requires the existing authority adapters; no second database is accepted", () => {
+    try { createPersonalLocalStore({}); return false; } catch { return true; }
+  });
+  test("reads an empty personal library from the existing local authority", async () => (await store.read(null)).status === "ready");
+  const read0 = store.read(null);
+  return read0.then(async initial => {
+    test("empty library exposes current snapshot revision", () => initial.revision === 0 && initial.programs.length === 0);
+    const saved = await store.saveProgram(null, program, { expectedRevision: initial.revision });
+    test("saves a reviewed program using the existing authority revision", () => saved.ok && saved.revision === 1);
+    const loaded = await store.read(null);
+    test("reload returns the saved program and preserves the original snapshot", () => loaded.status === "ready" && loaded.programs[0].id === program.id && loaded.revision === 1);
+    const duplicate = await store.saveProgram(null, program, { expectedRevision: loaded.revision });
+    test("duplicate program IDs are refused without a revision increment", () => duplicate.ok === false && duplicate.revision === 1);
+    const stale = await store.saveProgram(null, { ...program, id: idFactory(), name: "Stale copy" }, { expectedRevision: 0 });
+    test("stale writes are rejected by optimistic revision control", () => stale.ok === false && stale.revision === 1);
+    const session = program.sessions[0];
+    const plan = prepareNativeSession(candidate.candidate.sessions[0], {
+      executionMetricBySourceRow: { "2": "loaded-repetitions", "3": "repetitions" }
+    }).plan;
+    let state = startSessionRun(plan, { startedAt: now });
+    state = recordSet(state, plan, { reps: 5, load: 100, loadUnit: "lb", loadBasis: "combined", sideBasis: "total" }, { recordedAt: now });
+    const attempt = createPersonalAttemptRecord(program, session.id, state, { attemptId: idFactory(), idFactory });
+    const attemptSave = await store.saveAttempt(null, attempt, { expectedRevision: loaded.revision });
+    test("saves set history through the same revisioned local authority", () => attemptSave.ok && attemptSave.revision === 2);
+    const withAttempt = await store.read(null);
+    test("reload returns the attempt mapped to the saved movement ID", () => withAttempt.attempts.length === 1 && withAttempt.attempts[0].entries[0].movementId === session.movements[0].id);
+    const changedAttempt = { ...attempt, status: "completed-with-skips", completedAt: "2026-12-15T16:10:00.000Z", remainingMovementIds: session.movements.map(m => m.id) };
+    const update = await store.saveAttempt(null, changedAttempt, { expectedRevision: withAttempt.revision });
+    test("updates an in-progress attempt by stable attempt ID instead of duplicating it", () => update.ok && update.revision === 3);
+    const afterUpdate = await store.read(null);
+    test("attempt updates replace the same history record", () => afterUpdate.attempts.length === 1 && afterUpdate.attempts[0].status === "completed-with-skips");
+    const conflict = await store.saveAttempt(null, attempt, { expectedRevision: 0 });
+    test("stale attempt saves are rejected", () => conflict.ok === false && conflict.revision === 3);
+    const invalid = { ...attempt, programId: "unknown-program" };
+    try { await store.saveAttempt(null, invalid, { expectedRevision: afterUpdate.revision }); test("unknown program references are refused", () => false); }
+    catch { test("unknown program references are refused", () => true); }
+    return results;
+  });
+}
+export { tests as runTests };
+import { previewImport } from "./preview-delimited.mjs";
+import { assembleReviewDraft } from "./assemble-review-draft.mjs";
+import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
+import { createPersonalProgramRecord, createPersonalAttemptRecord } from "./personal-records-candidate.mjs";
+import { prepareNativeSession, startSessionRun, recordSet } from "./native-session-runner-candidate.mjs";
+if (typeof process !== "undefined" && process.argv[1] && new URL(import.meta.url).pathname.endsWith("/" + process.argv[1].split("/").pop())) {
+  runTests().then(results => { console.log(JSON.stringify(results, null, 2)); if (results.some(x => !x.pass)) process.exitCode = 1; });
+}
