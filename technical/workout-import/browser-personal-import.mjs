@@ -13,6 +13,7 @@ export async function prepareBrowserPersonalImport(file, {
   sheetName,
   sessionLabelByBlock,
   executionMetricBySourceRow,
+  approvedSourceRows,
   now = new Date().toISOString(),
   idFactory
 } = {}) {
@@ -40,6 +41,22 @@ export async function prepareBrowserPersonalImport(file, {
       intake, program: null, authority: "none", saveAuthorized: false, executionAuthorized: false
     };
   }
+  if (!Array.isArray(approvedSourceRows) || !approvedSourceRows.length ||
+      approvedSourceRows.some(row => !Number.isSafeInteger(row) || row < 2) ||
+      new Set(approvedSourceRows).size !== approvedSourceRows.length) {
+    return { status:"HOLD", reason:"An explicitly confirmed set of source rows is required", intake, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  const approved = new Set(approvedSourceRows);
+  const filteredSessions = reviewDraft.sessions.map(session => ({
+    ...session,
+    sourceRows:(session.sourceRows??[]).filter(row => approved.has(row.sourceRow)),
+    movements:(session.movements??[]).filter(row => approved.has(row.sourceRow))
+  })).filter(session => session.movements.length || session.dayType === "rest");
+  const found = filteredSessions.flatMap(session => session.movements.map(row => row.sourceRow));
+  if (found.length !== approved.size || approvedSourceRows.some(row => !found.includes(row))) {
+    return { status:"HOLD", reason:"Confirmed rows do not match the reviewed source movements", intake, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  reviewDraft = { ...reviewDraft, sessions:filteredSessions };
   if (!executionMetricBySourceRow || typeof executionMetricBySourceRow !== "object" ||
       Array.isArray(executionMetricBySourceRow)) {
     return {
