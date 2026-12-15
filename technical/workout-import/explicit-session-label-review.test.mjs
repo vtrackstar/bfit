@@ -73,7 +73,7 @@ const mergedSideBySide=JSON.parse(JSON.stringify(sideBySide));mergedSideBySide.m
 assert.equal(normalizeBrowserXlsxSheet(mergedSideBySide).disposition,"HOLD");
 const formulaSideBySide=JSON.parse(JSON.stringify(sideBySide));formulaSideBySide.rows[2].cells.find(cell=>cell.address==="E3").formula="SUM(E4:E6)";formulaSideBySide.rows[2].cells.find(cell=>cell.address==="E3").value=null;
 const formulaNormalized=normalizeBrowserXlsxSheet(formulaSideBySide);
-assert.equal(formulaNormalized.disposition,"REVIEW_REQUIRED");
+assert.equal(formulaNormalized.disposition,"HOLD");
 assert.ok(formulaNormalized.rows.some(row=>row.issues?.some(issue=>issue.code==="FORMULA_OR_ERROR_REQUIRES_REVIEW")));
 
 const docx={sourceKind:"docx",blocks:[{kind:"table",order:0,table:{rows:[
