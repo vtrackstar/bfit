@@ -68,12 +68,13 @@ function readRelationships(zip) {
   const bytes = zip.get("xl/_rels/workbook.xml.rels");
   if (!bytes) fail("workbook relationships are missing");
   const doc = xmlDocument(bytes, "workbook relationships");
-  const map = new Map();
+  const map = new Map(), seenIds = new Set();
   let externalCount = 0;
   for (const rel of elements(doc, "Relationship", PKG_REL_NS)) {
     const id = attr(rel, "Id"), target = attr(rel, "Target"), type = attr(rel, "Type");
+    if (!id || !target || !type || seenIds.has(id)) fail("invalid or duplicate workbook relationship");
+    seenIds.add(id);
     if (attr(rel, "TargetMode") === "External") { externalCount++; continue; }
-    if (!id || !target || !type || map.has(id)) fail("invalid workbook relationship");
     map.set(id, { target, type });
   }
   return { map, externalCount };
