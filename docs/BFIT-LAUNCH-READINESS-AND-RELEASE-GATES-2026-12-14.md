@@ -99,3 +99,7 @@ This reconciliation explains why the fingerprint changed without silently treati
 ## Current interpretation
 
 The guest-only app candidate already has prior browser/offline qualification evidence and an owner-approved no-account scope. That evidence predates the subsequent guide/milestone source edits now detected by the source-fingerprint guard. The correct remaining work is to review and requalify those exact changes, not to build account sync before launch and not to bypass the guard.
+
+### Live Worker source comparison — 2026-12-14
+
+The current Worker script content was read directly from the Cloudflare account. Version 12 proxies only the exact `/bfit/api/account-sync` path to the Supabase function; other `/bfit/api/*` paths return 503, while static requests pass through the asset binding. The guest-only candidate removes that single proxy route and closes the entire `/bfit/api` namespace, including encoded path variants, before static asset handling. It preserves the existing nutrition CSP transformation and fails closed if the expected source CSP is absent. Focused mocked qualification now covers literal, encoded, case-variant and malformed API paths. This is a source-level comparison and mock qualification only; the candidate remains unuploaded and non-deployed.
