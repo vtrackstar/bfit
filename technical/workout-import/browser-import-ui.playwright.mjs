@@ -77,6 +77,7 @@ const paths=[
 "technical/workout-import/assemble-review-draft.mjs",
 "technical/workout-import/assemble-xlsx-review-draft.mjs",
 "technical/workout-import/assemble-docx-review-draft.mjs",
+"technical/workout-import/training-plan-program-candidate.mjs",
 "technical/workout-import/program-contract-candidate.mjs",
 "technical/workout-import/personal-records-candidate.mjs",
 "technical/workout-import/personal-store-adapter-candidate.mjs",
