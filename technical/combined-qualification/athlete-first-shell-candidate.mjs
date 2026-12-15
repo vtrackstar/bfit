@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 const unique=(source,anchor,replacement)=>{assert.equal(source.split(anchor).length,2,"Unexpected shell seam: "+anchor);return source.replace(anchor,()=>replacement);};
 export function athleteFirstShell(source){
  const routes='const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];';
- // A guest app should open on the actionable daily overview, not require a welcome-screen tap.
- const defaultRoute='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===location.hash)||"Home"):(location.hash==="#learn"?"Learn":"Today");';
- s=unique(source,defaultRoute,defaultRoute.replace('||"Home"','||"Today"'));
  // Preserve all original routes and old hashes. Only the primary navigation changes.
  let s=unique(source,routes,routes);
+ // A guest app should open on the actionable daily overview, not require a welcome-screen tap.
+ const defaultRoute='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===location.hash)||"Home"):(location.hash==="#learn"?"Learn":"Today");';
+ s=unique(s,defaultRoute,defaultRoute.replace('||"Home"','||"Today"'));
  const homeIntro='intro.append(el("h1","Welcome to BFit"),el("p","Choose how you use BFit."));';
  s=unique(s,homeIntro,'intro.append(el("h1","Welcome to BFit"),el("p","Your training starts here."));');
  const deferredRoles=` for(const [title,description] of [["Client","Your coach's personalized program and check-ins."],["Athlete","Assigned training and performance."],["Coach","Programming and athlete reviews."],["Team","Group training and attendance."]]){
