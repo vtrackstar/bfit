@@ -96,7 +96,7 @@ function syncTrainingPlanMappingBlockers(){
   if(!trainingPlanMappingItems.length)return;
   trainingPlanMappingItems=trainingPlanMappingItems.map(row=>{
     const source=trainingPlanReviewItems.find(item=>item.sourceRow===row.sourceRow);
-    if(source?.status==="rejected")return {...row,blockers:[],status:"rejected",sourceExcluded:true};
+    if(source?.status==="rejected")return {...row,blockers:["Source row rejected from preservation; mapping excluded"],status:"rejected",sourceExcluded:true};
     if(source?.status==="approved")return {...row,blockers:[],status:row.sourceExcluded?"pending":row.status,sourceExcluded:false};
     return {...row,blockers:["Approve the source row for preservation first"],status:row.sourceExcluded?"pending":row.status,sourceExcluded:false};
   });
@@ -129,7 +129,7 @@ function renderTrainingPlanMappingReview(candidateResult){
     counts.textContent="Mapping candidates: "+trainingPlanMappingItems.length+" · Approved: "+approved+" · Rejected: "+rejected+" · Pending: "+pending;
     for(const row of trainingPlanMappingItems){
       const node=panel.querySelector('[data-training-plan-mapping-status="'+row.sourceRow+'-'+row.kind+'"]');
-      if(node)node.textContent=row.status==="approved"?"Category approved for review":row.status==="rejected"?"Candidate rejected":"Pending category review";
+      if(node)node.textContent=row.sourceExcluded?"Excluded because source row was rejected":row.status==="approved"?"Category approved for review":row.status==="rejected"?"Candidate rejected":"Pending category review";
     }
     for(const row of trainingPlanMappingItems){const node=panel.querySelector('[data-training-plan-mapping-status="'+row.sourceRow+"-"+row.kind+'"]');if(node&&row.blockers.length)node.textContent="Blocked: "+row.blockers.join(", ");}
     if(trainingPlanMappingConfirmed)for(const control of panel.querySelectorAll("[data-training-plan-mapping-control]"))control.disabled=true;
