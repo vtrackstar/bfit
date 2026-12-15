@@ -11,6 +11,15 @@ const files = new Map([
   ["/technical/workout-import/assemble-docx-review-draft.mjs", "technical/workout-import/assemble-docx-review-draft.mjs"],
   ["/technical/workout-import/preview-delimited.mjs", "technical/workout-import/preview-delimited.mjs"],
   ["/technical/workout-import/assemble-review-draft.mjs", "technical/workout-import/assemble-review-draft.mjs"],
+  ["/technical/workout-import/browser-personal-import.mjs", "technical/workout-import/browser-personal-import.mjs"],
+  ["/technical/workout-import/browser-file-intake.mjs", "technical/workout-import/browser-file-intake.mjs"],
+  ["/technical/workout-import/browser-xlsx-review-bridge.mjs", "technical/workout-import/browser-xlsx-review-bridge.mjs"],
+  ["/technical/workout-import/browser-xlsx-reader.mjs", "technical/workout-import/browser-xlsx-reader.mjs"],
+  ["/technical/workout-import/assemble-xlsx-review-draft.mjs", "technical/workout-import/assemble-xlsx-review-draft.mjs"],
+  ["/technical/workout-import/personal-store-adapter-candidate.mjs", "technical/workout-import/personal-store-adapter-candidate.mjs"],
+  ["/technical/workout-import/program-contract-candidate.mjs", "technical/workout-import/program-contract-candidate.mjs"],
+  ["/technical/workout-import/personal-records-candidate.mjs", "technical/workout-import/personal-records-candidate.mjs"],
+  ["/technical/workout-import/native-session-runner-candidate.mjs", "technical/workout-import/native-session-runner-candidate.mjs"],
   ["/technical/workout-import/program-contract-candidate.mjs", "technical/workout-import/program-contract-candidate.mjs"],
   ["/technical/workout-import/personal-records-candidate.mjs", "technical/workout-import/personal-records-candidate.mjs"],
   ["/technical/workout-import/native-session-runner-candidate.mjs", "technical/workout-import/native-session-runner-candidate.mjs"],
@@ -94,6 +103,29 @@ try {
   assert.deepEqual(sourceNote.numbering, { id: "4", level: "0" });
   assert.deepEqual(sourceNote.breaks, [{ type: "page" }]);
   console.log("PASS browser DOCX review bridge: explicit session mapping, paragraph provenance, Personal record validation and shared session assembly");
+  const personalResult = await page.evaluate(async base64 => {
+    const { prepareBrowserPersonalImport } = await import("/technical/workout-import/browser-personal-import.mjs");
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const file = new File([bytes], "personal-plan.docx");
+    let id=0;
+    return await prepareBrowserPersonalImport(file, {
+      name:"Imported DOCX Program", sessionLabelByBlock:{"1":"Monday AM"},
+      executionMetricBySourceRow:{"2":"repetitions","3":"repetitions"},
+      now:"2026-12-15T18:00:00.000Z",
+      idFactory:()=> "bfitdocx" + String(++id).padStart(8,"0")
+    });
+  }, simpleBase64);
+  assert.equal(personalResult.status, "READY_FOR_EXPLICIT_SAVE", JSON.stringify(personalResult));
+  assert.equal(personalResult.program.source.kind, "docx");
+  assert.equal(personalResult.program.sessions.length, 1);
+  assert.equal(personalResult.program.sessions[0].movements.length, 2);
+  const preservedNote = personalResult.program.source.notes.find(note => note.text === "Program notes");
+  assert.equal(preservedNote.paragraphIndex, 0);
+  assert.deepEqual(preservedNote.numbering, { id: "4", level: "0" });
+  assert.deepEqual(preservedNote.breaks, [{ type: "page" }]);
+  assert.equal(personalResult.saveAuthorized, false);
+  assert.equal(personalResult.executionAuthorized, false);
+  console.log("PASS browser DOCX-to-Personal pipeline: session mapping, source note provenance and validated record preparation");
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
