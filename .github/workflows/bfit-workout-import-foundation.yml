@@ -41,6 +41,8 @@ jobs:
         run: node technical/workout-import/assemble-review-draft.mjs
       - name: Qualify XLSX-to-shared-session review assembly
         run: node technical/workout-import/assemble-xlsx-review-draft.test.mjs
+      - name: Qualify explicit session labels for flat XLSX and DOCX tables
+        run: node technical/workout-import/explicit-session-label-review.test.mjs
       - name: Qualify XLSX-to-Personal program contract pipeline
         run: node technical/workout-import/xlsx-personal-contract-pipeline.test.mjs
       - name: Qualify DOCX-to-Personal program contract pipeline
