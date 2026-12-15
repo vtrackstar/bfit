@@ -152,7 +152,7 @@ function renderDraft(draft){
     if(movement.prescription&&Object.keys(movement.prescription).length)item.append(element("div",JSON.stringify(movement.prescription),"source"));
     if(requiresSession){
       const label=element("label","Assign this row to a session");
-      const input=element("input");input.type="text";input.maxLength=120;input.placeholder="e.g. Monday AM";
+      const input=element("input");input.type="text";input.maxLength=120;input.placeholder="e.g. Monday AM";input.dataset.sessionSourceRow=String(sourceRow);
       if(previousSessionLabels.has(String(sourceRow)))input.value=previousSessionLabels.get(String(sourceRow));
       rowSessionInputs.set(String(sourceRow),input);
       input.addEventListener("input",()=>invalidateReviewConfirmation("Session grouping changed. Confirm the reviewed selection again."));
