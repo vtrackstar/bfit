@@ -5,16 +5,16 @@ const ALIASES = Object.freeze({
   id:"sourceId", "row id":"sourceId", "source id":"sourceId",
   date:"date", day:"day", week:"week", phase:"phase",
   session:"session", "session name":"session",
-  exercise:"exercise", "exercise name":"exercise", movement:"exercise",
+  exercise:"exercise", "exercise / drill":"exercise", "exercise name":"exercise", movement:"exercise",
   "movement name":"exercise", activity:"exercise",
   sets:"sets", "sets min":"setsMin", "sets max":"setsMax",
-  reps:"reps", "reps min":"repsMin", "reps max":"repsMax",
+  reps:"reps", "reps total":"reps", "reps (total)":"reps", "repetitions total":"reps", "reps min":"repsMin", "reps max":"repsMax",
   load:"load", weight:"load", "load unit":"loadUnit", "weight unit":"loadUnit",
   "load basis":"loadBasis", "weight basis":"loadBasis",
   "side basis":"sideBasis", rest:"rest", "rest unit":"restUnit", tempo:"tempo",
   superset:"group", "superset group":"group", pairing:"group",
   "exercise group":"group", group:"group", equipment:"equipment",
-  surface:"surface", protocol:"protocol", notes:"notes",
+  surface:"surface", protocol:"protocol", prescription:"protocol", "key cue":"notes", notes:"notes",
   "day type":"dayType", role:"role", "training role":"role",
   kind:"kind", "movement kind":"kind"
 });
@@ -59,21 +59,19 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
     for (const [key,cell] of rowCells) {
       if (cell.kind !== "literal") { invalid=true; break; }
       const label = cleanLabel(cell.value), field = ALIASES[label];
-      if (field) {
-        const col = Number(key.split(":")[1]);
-        if ([...mapped.values()].includes(field)) { invalid=true; break; }
-        mapped.set(col,field);
-      }
+      if (field) mapped.set(Number(key.split(":")[1]),field);
     }
     if (invalid) continue;
     const keys = new Set(mapped.values());
+    const duplicateFields = new Set([...mapped.values()].filter((field,index,all)=>all.indexOf(field)!==index));
     const hasPrescriptionField=["sets","setsMin","setsMax","reps","repsMin","repsMax","load","rest","tempo","role","kind","group"].some(k=>keys.has(k));
     if ((keys.has("exercise")||keys.has("dayType")) &&
         (["day","date","week","phase","session"].some(k=>keys.has(k)) || hasPrescriptionField ||
-         (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) headerCandidates.push({row,mapped});
+         (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) headerCandidates.push({row,mapped,multiBlock:duplicateFields.size>0});
   }
   if (headerCandidates.length !== 1) return held("header-row-ambiguous-or-missing");
-  const {row:headerRow,mapped} = headerCandidates[0];
+  const {row:headerRow,mapped,multiBlock} = headerCandidates[0];
+  if(multiBlock)return normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,options);
   const mappedColumns = [...mapped.keys()];
   const isHidden = (index,ranges) => ranges.some(([a,b])=>index>=a&&index<=b);
   if (mappedColumns.some(col=>isHidden(col,hiddenColumns.map(x=>[x.min,x.max])))) return held("mapped-column-hidden");
