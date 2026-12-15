@@ -139,6 +139,7 @@ export function buildCoachTeamOutboxProposal({ historyDraft, identity, resolveEn
   } catch {
     return fail("MAPPER_ERROR", "The supplied record mapper failed; no partial proposal was retained.");
   }
+  if (own(identity, "coachNote") && (typeof identity.coachNote !== "string" || identity.coachNote.length > 500)) return fail("COACH_NOTE", "A supplied coach note must be text of at most 500 characters.");
   const payload = {
     schemaVersion: 1,
     macrocycle: identity.macrocycle,
@@ -151,7 +152,7 @@ export function buildCoachTeamOutboxProposal({ historyDraft, identity, resolveEn
       occurredAt: identity.occurredAt
     },
     athleteId: identity.athleteId,
-    ...(typeof identity.coachNote === "string" && identity.coachNote.length <= 500 ? { coachNote: identity.coachNote } : {}),
+    ...(own(identity, "coachNote") ? { coachNote: identity.coachNote } : {}),
     entries
   };
   return {
