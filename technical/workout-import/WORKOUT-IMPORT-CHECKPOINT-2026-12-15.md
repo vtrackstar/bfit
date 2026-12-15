@@ -1,0 +1,28 @@
+# Workout import foundation checkpoint — December 15, 2026
+
+## Work completed in this candidate
+
+- Started a clean branch from the post-PR-168 main commit, not from the highly diverged Coach/Team research branch.
+- Ported the bounded CSV/TSV parser from the isolated import research prototype into `technical/workout-import/preview-delimited.mjs`.
+- Changed the safe default to prescription-only; actual/history fields require an explicit mode.
+- Removed the research migration prototype's requirement that users add source IDs to their own files. Missing IDs remain valid; native BFit IDs must be allocated only by a future reviewed save adapter, while source row/cell references remain provenance.
+- Added explicit typed load, unit and load-basis handling. Unknown or missing basis is held for review.
+- Ported the read-only bounded XLSX/DOCX OOXML inventory and its synthetic tests. This inspects source structure, formulas, hidden rows/columns and merged cells; it does not yet normalize XLSX/DOCX into executable workouts.
+- Added a focused CI workflow for the parser and inventory tests.
+
+## Boundaries
+
+This is not yet a live upload screen or an app integration. No workout records are written, no program is published or assigned, no workout history is changed, and no Worker deployment or service activation is part of this work. Google Sheets and PDF remain unsupported. XLSX/DOCX currently have inventory-only capability in this candidate.
+
+## Verification state
+
+The parser and inventory tests are authored and wired into GitHub Actions. Their first exact-branch CI result is pending. Prior isolated prototype results are historical evidence only and are not substituted for this branch's CI.
+
+## Next steps
+
+1. Run the exact-branch CI and fix failures without weakening assertions.
+2. Reconcile the import output with the existing native workout definition/occurrence contract and the actual released app's Today/Train navigation.
+3. Add a review screen that maps source rows into one or more sessions and ordered movements, preserving same-day AM/PM sessions, units, load basis, recovery, timed holds, notes, blanks and source provenance.
+4. Add a native save adapter using the existing local authority and workout runner. Allocate native IDs only after explicit review; never create a second writer or second workout engine.
+5. Add Personal optional entry first; reuse the same parser/normalizer for later Coach/Team review, publish and separate assignment.
+6. Keep all account/cloud/Coach/Team service gates and production deployment unchanged until separately qualified and approved.
