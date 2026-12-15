@@ -34,7 +34,7 @@ def _column(letters):
 def _hidden(index, ranges):
     return any(start <= index <= end for start,end in ranges)
 
-def normalize_xlsx_sheet(sheet, max_header_rows=25):
+def normalize_xlsx_sheet(sheet, max_header_rows=25, default_session_label=None):
     """Return source-located review rows; never guesses a program or session."""
     if not isinstance(sheet,dict) or sheet.get("state","visible")!="visible":
         return {"disposition":"HOLD","reason":"sheet-not-visible","rows":[],"authority":"none"}
@@ -70,7 +70,8 @@ def normalize_xlsx_sheet(sheet, max_header_rows=25):
                 mapped[col]=key
         if invalid: continue
         keys=set(mapped.values())
-        if keys.intersection({"exercise","dayType"}) and keys.intersection({"day","date","week","phase","session"}):
+        if keys.intersection({"exercise","dayType"}) and (keys.intersection({"day","date","week","phase","session"}) or
+                isinstance(default_session_label,str) and default_session_label.strip()):
             header_candidates.append((row,mapped))
     if len(header_candidates)!=1:
         return {"disposition":"HOLD","reason":"header-row-ambiguous-or-missing","rows":[],"authority":"none"}
