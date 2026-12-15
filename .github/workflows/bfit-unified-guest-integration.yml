@@ -1,0 +1,28 @@
+name: BFit unified guest integration source checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'technical/combined-qualification/athlete-first-shell-candidate.mjs'
+      - 'technical/combined-qualification/unify-guest-app-navigation.mjs'
+      - '.github/workflows/bfit-unified-guest-integration.yml'
+  push:
+    branches: [integration/unified-guest-app-main-2026-12-15]
+permissions:
+  contents: read
+jobs:
+  source-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check transform module syntax
+        run: node --check technical/combined-qualification/athlete-first-shell-candidate.mjs
+      - name: Check nutrition navigation transform syntax
+        run: node --check technical/combined-qualification/unify-guest-app-navigation.mjs
+      - name: Verify expected transform exports
+        run: |
+          node --input-type=module -e 'import * as m from "./technical/combined-qualification/athlete-first-shell-candidate.mjs"; for (const k of ["athleteFirstShell","athleteFirstIndex","athleteFirstDashboard","athleteFirstNativeCSS","athleteFirstNativeRunner"]) if (typeof m[k] !== "function") throw new Error("Missing transform: "+k); if (typeof m.athleteNativeDetailCSS !== "string") throw new Error("Missing native detail CSS"); console.log("PASS unified guest transform exports")'
