@@ -73,7 +73,7 @@ def normalize_xlsx_sheet(sheet, max_header_rows=25):
                 mapped[col]=key
         if invalid: continue
         keys=set(mapped.values())
-        if "exercise" in keys and keys.intersection({"day","date","week","phase","session"}):
+        if keys.intersection({"exercise","dayType"}) and keys.intersection({"day","date","week","phase","session"}):
             header_candidates.append((row,mapped))
     if len(header_candidates)!=1:
         return {"disposition":"HOLD","reason":"header-row-ambiguous-or-missing","rows":[],"authority":"none"}
