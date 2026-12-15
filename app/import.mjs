@@ -69,8 +69,9 @@ async function inspectSelectedFile(){
         if(sheet.hidden)option.textContent += " (hidden)";
         sheetSelect.append(option);
       }
-      if(workbook.sheets.length>1){sheetSelect.value="";status("Choose the worksheet you want to review. No sheet is selected automatically.");}
-      else {sheetSelect.value=workbook.sheets[0]?.name??"";status("Workbook loaded. Press Review file to inspect its contents.");}
+      const safetyNotes=workbook.warnings?.join(" ")??"";
+      if(workbook.sheets.length>1){sheetSelect.value="";status("Choose the worksheet you want to review. No sheet is selected automatically. "+safetyNotes);}
+      else {sheetSelect.value=workbook.sheets[0]?.name??"";status("Workbook loaded. Press Review file to inspect its contents. "+safetyNotes);}
       reviewButton.disabled=false;
     }else if(ext===".docx"){
       documentInventory=await readBrowserDocxFile(selectedFile);
