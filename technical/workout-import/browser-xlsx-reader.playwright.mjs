@@ -7,6 +7,10 @@ import { chromium } from "playwright";
 const root = process.cwd();
 const files = new Map([
   ["/technical/workout-import/browser-xlsx-reader.mjs", "technical/workout-import/browser-xlsx-reader.mjs"],
+  ["/technical/workout-import/browser-xlsx-review-bridge.mjs", "technical/workout-import/browser-xlsx-review-bridge.mjs"],
+  ["/technical/workout-import/assemble-xlsx-review-draft.mjs", "technical/workout-import/assemble-xlsx-review-draft.mjs"],
+  ["/technical/workout-import/preview-delimited.mjs", "technical/workout-import/preview-delimited.mjs"],
+  ["/technical/workout-import/assemble-review-draft.mjs", "technical/workout-import/assemble-review-draft.mjs"],
   ["/technical/workout-import/browser-zip-reader.mjs", "technical/workout-import/browser-zip-reader.mjs"]
 ]);
 const server = createServer((req, res) => {
@@ -45,7 +49,23 @@ try {
   assert.equal(result.sheets[1].hidden, true);
   assert.equal(result.saveAuthorized, false);
   assert.equal(result.executionAuthorized, false);
-  console.log("PASS browser XLSX parser: multi-sheet order, shared/rich strings, cell provenance, formula cache, hidden rows/columns/sheets and merged cells");
+
+  const simpleBase64 = "UEsDBBQAAAAIAG+Nj12aI1FXoQAAAPsAAAAPAAAAeGwvd29ya2Jvb2sueG1sjY87EoMwDESv4tEBMKRIwRho0qTLFRwQwYNteSTnc/x4IPSp9NnR064ZPsGrF7I4ih00VQ1Db97E651oVUWM0sGSc2q1lnHBYKWihLEoM3GwuYz80JIY7SQLYg5en+r6rIN1EXZCy/8waJ7diBcanwFj3iGM3uZiTRaXBHqzfZBfVdEG7OBW3FO0HtS2vU4lByhuXWn4OjWge6OPQ31k679QSwMEFAAAAAgAb42PXW026XSaAAAABgEAABoAAAB4bC9fcmVscy93b3JrYm9vay54bWwucmVsc43POw7CMAwG4KtEPkDdMjCgpl1YWBEXiFK3qdo8FJvX7YkYEJUYmCz/tj7Lbf/wq7pR5jkGDU1VQ9+1Z1qNlIDdnFiVjcAanEg6ILJ15A1XMVEokzFmb6S0ecJk7GImwl1d7zF/G7A11WnQkE9DA+ryTPSPHcdxtnSM9uopyI8TeI95YUckBTV5ItHwiRjfpamKCti1uPmwewFQSwMEFAAAAAgAb42PXfhF/WyZAAAAIAEAABQAAAB4bC9zaGFyZWRTdHJpbmdzLnhtbGXQzwrCMAwG8FeR3l2mBw/SdQh6HIg+QdmiLax/bDKZb2+HB2E9fr+ELxDZzm7cvDGRDb4Ru6oWrZJEvMnuqRGGOR4BqDfoNFUhos+TR0hOc47pCRQT6oEMIrsR9nV9AKetF7nGKsnqrD8SWElY4o/uSMu9NV9mTL0lLNeZ1nbDWFgX/FAeO3VF32vSvMbrRGY7xT9D/oL6AlBLAwQUAAAACABvjY9dxIj9488AAABQAgAAGAAAAHhsL3dvcmtzaGVldHMvc2hlZXQxLnhtbH2SbQ7CIAyGr7JwALuBXzEMo86DkInOOMYCZPP4ojGkEOM/+j4lfVLg+6fui0lZdzdDTapFSfaCz8Y+XKeULwIdXE0678cdgGs7paVbmFENgVyN1dKH0t7AjVbJy+eS7oGW5Rq0vA9E8E/WSC8Ft2YubJgS0vZ9OFSk8DVxoZ5EyWESHNovO2JWpeyEGU1ZgxlL2RmzZWQQvKIcjXIUNa8yOczWmRxmm0yO/tSi2YxEiEUh9keI/RHCbJsJsV87PLOsNxFaEggJelaI/0W8AFBLAQIUAxQAAAAIAG+Nj12aI1FXoQAAAPsAAAAPAAAAAAAAAAAAAACAAQAAAAB4bC93b3JrYm9vay54bWxQSwECFAMUAAAACABvjY9dbTbpdJoAAAAGAQAAGgAAAAAAAAAAAAAAgAHOAAAAeGwvX3Jels/w==";
+  const reviewResult = await page.evaluate(async base64 => {
+    const { assembleBrowserXlsxReviewDraft } = await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const file = new File([bytes], "personal.xlsx");
+    return await assembleBrowserXlsxReviewDraft(file, { sheetName: "Personal" });
+  }, simpleBase64);
+  assert.equal(reviewResult.status, "REVIEW_REQUIRED", JSON.stringify(reviewResult));
+  assert.equal(reviewResult.draft.sourceKind, "xlsx");
+  assert.equal(reviewResult.draft.sourceSheet, "Personal");
+  assert.equal(reviewResult.draft.sessions.length, 1);
+  assert.equal(reviewResult.draft.sessions[0].movements.length, 2);
+  assert.equal(reviewResult.draft.sourceRowCount, 3);
+  assert.equal(reviewResult.saveAuthorized, false);
+  assert.equal(reviewResult.executionAuthorized, false);
+  console.log("PASS browser XLSX review bridge: explicit sheet selection, shared session assembly and source-row retention");
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
