@@ -112,9 +112,15 @@ def extract_xlsx(source):
         rels_root = _xml(zf, "xl/_rels/workbook.xml.rels")
         relationships = {}
         external_relationships = 0
+        for rel_name in names:
+            if rel_name.endswith(".rels"):
+                rel_root = _xml(zf, rel_name)
+                external_relationships += sum(
+                    1 for rel in rel_root.findall("p:Relationship", NS)
+                    if rel.get("TargetMode") == "External"
+                )
         for rel in rels_root.findall("p:Relationship", NS):
             if rel.get("TargetMode") == "External":
-                external_relationships += 1
                 continue
             relationships[rel.get("Id")] = _resolve_part("xl/workbook.xml", rel.get("Target"))
 
