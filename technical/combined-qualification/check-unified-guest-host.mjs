@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+const origin="http://127.0.0.1:8787",base=origin+"/bfit/app/";
+const candidate="athlete-first-package/candidate";
+const inventory=JSON.parse(readFileSync(candidate+"/app/package-inventory.json","utf8"));
+assert.equal(inventory.entries.length,176);
+const hash=b=>createHash("sha256").update(b).digest("hex");
+const get=async(path)=>fetch(base+path,{redirect:"manual",cache:"no-store"});
+const indexResponse=await get("app/index.html");
+assert.equal(indexResponse.status,200);
+const index=await indexResponse.text();
+const start=index.indexOf('<nav class="navigation"'),end=index.indexOf("</nav>",start);
+assert(start>=0&&end>=0,"primary navigation missing from hosted index");
+const nav=index.slice(start,end+6);
+assert.equal((nav.match(/data-tab=/g)||[]).length,4);
+for(const tab of ["Today","Train","Progress","More"])assert(nav.includes('data-tab="'+tab+'"'),"missing "+tab);
+assert(!["Home","Personal","Learn"].some(tab=>nav.includes('data-tab="'+tab+'"')),"secondary route leaked into primary tabs");
+assert(index.toLowerCase().includes("nutrition")&&index.toLowerCase().includes("offline"),"nutrition/offline utilities missing");
+const worker=await get("install-worker.js");
+assert.equal(worker.status,200);
+assert.equal(worker.headers.get("service-worker-allowed"),"/bfit/app/");
+assert(worker.headers.get("content-security-policy"),"CSP header missing");
+assert((await get("app/shell.mjs")).status===200,"app shell module missing");
+const api=await fetch(origin+"/bfit/api/guest-release-check",{cache:"no-store"});
+assert.equal(api.status,503,"guest API must remain denied");
+const missing=await get("this-path-must-not-exist.txt");
+assert.equal(missing.status,404,"unknown static path must not resolve");
+let verified=0;
+for(let i=0;i<inventory.entries.length;i+=12){
+ const batch=inventory.entries.slice(i,i+12);
+ const rows=await Promise.all(batch.map(async e=>{
+  const r=await get(e.path);assert.equal(r.status,200,"missing hosted asset "+e.path);
+  const b=Buffer.from(await r.arrayBuffer());assert.equal(b.length,e.bytes,"hosted byte count "+e.path);
+  assert.equal(hash(b),e.sha256,"hosted SHA-256 "+e.path);return e.path;
+ }));
+ verified+=rows.length;
+}
+const first=readFileSync(candidate+"/install-worker.js","utf8").split("\n",1)[0];
+const cohort=JSON.parse(first.slice("const COHORT=".length,-1));
+assert.equal(cohort.entries.length,121);
+console.log("BFIT_UNIFIED_GUEST_HOST_RUNTIME_PASS "+JSON.stringify({files:verified,offlineAssets:cohort.entries.length,primaryTabs:["Today","Train","Progress","More"],nutrition:true,apiDenied:true,unknownPath404:true,releaseAdmission:false,deploy:false}));
