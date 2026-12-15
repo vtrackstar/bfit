@@ -1,4 +1,4 @@
-name: Coach and Team gateway and dormant transport contract qualification
+name: Coach/Team gateway, canonical workout payload, and dormant account transport qualification
 on:
   push:
     branches: [integration/coach-team-account-authority-2026-12-14]
@@ -44,7 +44,7 @@ jobs:
         with:
           node-version: '22.16.0'
           package-manager-cache: false
-      - name: Qualify fail-closed Coach/Team gateway contract; bearer snapshot transport remains a dormant migration candidate
+      - name: Qualify fail-closed Coach/Team gateway and v1 workout proposal contract; bearer snapshot transport remains dormant
         run: |
           node technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
           node technical/coach-mode-research/coach-team-canonical-mapper-qualification.mjs
