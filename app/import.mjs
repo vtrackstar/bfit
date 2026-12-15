@@ -15,7 +15,7 @@ const reviewButton=byId("review-file"), prepareButton=byId("prepare-program"), s
 const reviewPanel=byId("review-panel"), savePanel=byId("save-panel");
 const reviewContent=byId("review-content"), statusNode=byId("status"), preparedSummary=byId("prepared-summary");
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
-let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
+let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
 
 function status(message){statusNode.textContent=String(message??"");}
 function element(tag,text,className){
@@ -30,7 +30,7 @@ function optionsFor(file){
   return ext===".csv"||ext===".tsv"?500_000:2_000_000;
 }
 function clearReview(){
-  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];
+  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];
   reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");
   reviewContent.replaceChildren();
 }
@@ -119,8 +119,12 @@ function movementCanUse(movement){
 }
 function syncReviewItems(){
   reviewItems=reviewItems.map(item=>{
-    const blockers=(item.sourceIssues??[]).map(issue=>"Resolve source issue: "+issue.code);
-    if(item.requiresMetricMapping&& !metricInputs.get(String(item.sourceRow))?.value)blockers.push("Choose a supported BFit tracking method");
+    const exerciseInput=exerciseNameInputs.get(String(item.sourceRow));
+    const exerciseCorrected=!!exerciseInput?.value.trim();
+    const sourceIssues=(item.sourceIssues??[]).filter(issue=>!(item.requiresExercise&&exerciseCorrected&&issue.code==="MISSING_EXERCISE"));
+    const blockers=sourceIssues.map(issue=>"Resolve source issue: "+issue.code);
+    if(item.requiresExercise&&!exerciseCorrected)blockers.push("Enter an exercise name");
+    if(item.requiresMetricMapping&&!metricInputs.get(String(item.sourceRow))?.value)blockers.push("Choose a supported BFit tracking method");
     const sessionInput=rowSessionInputs.get(String(item.sourceRow));
     if(sessionInput&&!sessionInput.value.trim())blockers.push("Assign a session label");
     if(Number.isInteger(item.sessionIndex)&&!sessionLabelInputs.get(String(item.sessionIndex))?.value.trim())blockers.push("Enter a session label for this session");
@@ -136,19 +140,20 @@ function invalidateReviewConfirmation(message){
 }
 function renderDraft(draft){
   const previousMappings=new Map([...metricInputs].map(([row,select])=>[row,select.value]));
+  const previousExerciseNames=new Map([...exerciseNameInputs].map(([row,input])=>[row,input.value]));
   const previousStatuses=new Map(reviewItems.map(item=>[item.id,item.status]));
   const previousSessionLabels=new Map([...rowSessionInputs].map(([row,input])=>[row,input.value]));
   const previousSessionGroupLabels=new Map([...sessionLabelInputs].map(([index,input])=>[index,input.value]));
-  reviewContent.replaceChildren();sessionLabelInputs=new Map();metricInputs=new Map();rowSessionInputs=new Map();reviewItems=[];selectedReviewRows=new Set();
+  reviewContent.replaceChildren();sessionLabelInputs=new Map();metricInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();reviewItems=[];selectedReviewRows=new Set();
   if(draft.sourceNotes?.length){
     const notes=element("div");notes.append(element("strong","Source notes"));
     for(const note of draft.sourceNotes)notes.append(element("p",note.text,"source"));
     reviewContent.append(notes);
   }
-  const renderRow=(movement,container,{requiresSession=false,requiresMetric=true,contextText="",sessionIndex=null}={})=>{
+  const renderRow=(movement,container,{requiresSession=false,requiresMetric=true,requiresExercise=false,contextText="",sessionIndex=null}={})=>{
     const sourceRow=movement.sourceRow,rowId="row-"+sourceRow;
     const item=element("div","","movement");
-    const title=movement.exercise??movement.name??(movement.dayType==="rest"?"Rest day":movement.dayType==="incomplete"?"Incomplete session row":"Unassigned source row");
+    const title=movement.exercise??movement.name??(requiresExercise?"Movement name needed":movement.dayType==="rest"?"Rest day":movement.dayType==="incomplete"?"Incomplete session row":"Unassigned source row");
     item.append(element("strong",title));
     item.append(element("div","Source row "+sourceRow+" · "+(movement.metric??movement.dayType??"metric not specified")+(contextText?" · "+contextText:""),"source"));
     if(movement.prescription&&Object.keys(movement.prescription).length)item.append(element("div",JSON.stringify(movement.prescription),"source"));
@@ -161,6 +166,14 @@ function renderDraft(draft){
       if(previousSessionLabels.has(String(sourceRow)))input.value=previousSessionLabels.get(String(sourceRow));
       rowSessionInputs.set(String(sourceRow),input);
       input.addEventListener("input",()=>invalidateReviewConfirmation("Session grouping changed. Confirm the reviewed selection again."));
+      label.append(input);item.append(label);
+    }
+    if(requiresExercise){
+      const label=element("label","Exercise name");
+      const input=element("input");input.type="text";input.maxLength=120;input.placeholder="Enter the movement name";input.dataset.exerciseSourceRow=String(sourceRow);
+      if(previousExerciseNames.has(String(sourceRow)))input.value=previousExerciseNames.get(String(sourceRow));
+      exerciseNameInputs.set(String(sourceRow),input);
+      input.addEventListener("input",()=>invalidateReviewConfirmation("Exercise correction changed. Confirm the reviewed selection again."));
       label.append(input);item.append(label);
     }
     if(requiresMetric){
@@ -195,7 +208,7 @@ function renderDraft(draft){
     const blockers=[];
     if(requiresMetric)blockers.push("Choose a supported BFit tracking method");
     if(requiresSession)blockers.push("Assign a session label");
-    reviewItems.push({id:rowId,sourceRow,sessionIndex,requiresMetricMapping:requiresMetric,sourceIssues:movement.reviewIssues??[],blockers,status:previousStatuses.get(rowId)??"pending"});
+    reviewItems.push({id:rowId,sourceRow,sessionIndex,requiresExercise,requiresMetricMapping:requiresMetric,sourceIssues:movement.reviewIssues??[],blockers,status:previousStatuses.get(rowId)??"pending"});
   };
   for(const [sessionIndex,session] of draft.sessions.entries()){
     const section=element("section","","panel");
@@ -223,7 +236,8 @@ function renderDraft(draft){
     for(const row of session.sourceRows??[]){
       if(movementRows.has(row.sourceRow))continue;
       const raw=(row.cells??row.source??[]).map(cell=>(cell.header??("Column "+cell.column))+": "+String(cell.raw??"")).join(" · ");
-      renderRow({sourceRow:row.sourceRow,dayType:row.dayType,source:row.cells??[],prescription:{}},section,{requiresMetric:false,contextText:raw,sessionIndex});
+      const needsExercise=row.dayType==="incomplete"||(row.reviewIssues??[]).some(issue=>issue.code==="MISSING_EXERCISE");
+      renderRow({...row,source:row.source??row.cells??[]},section,{requiresMetric:needsExercise,requiresExercise:needsExercise,contextText:raw,sessionIndex});
     }
     reviewContent.append(section);
   }
@@ -277,6 +291,7 @@ async function prepareProgram(){
     name:programName.value.trim(),defaultSessionLabel:defaultSession.value.trim()||undefined,
     sheetName:ext===".xlsx"?sheetSelect.value:undefined,
     sessionLabelByBlock:ext===".docx"?Object.fromEntries([...sessionInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])):undefined,
+    exerciseBySourceRow:Object.fromEntries([...exerciseNameInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])),
     sessionBySourceRow:(()=>{
       const mapping=Object.fromEntries([...rowSessionInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()]));
       for(const [index,input] of sessionLabelInputs){
