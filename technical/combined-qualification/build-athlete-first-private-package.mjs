@@ -10,25 +10,19 @@ const root=process.argv[2];assert(root?.includes("bfit-private-integration-"));a
 const out="artifacts/athlete-first-package",dest=join(out,"candidate");assert(!existsSync(dest));
 const inv="app/package-inventory.json",hash=b=>createHash("sha256").update(b).digest("hex");
 const raw=read(join(root,inv)),parentSeal=hash(raw),old=JSON.parse(raw);
-assert.equal(parentSeal,"dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054");
+assert.equal(parentSeal,"ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42");
 assert.equal(old.releaseAdmission,false);assert.equal(old.entries.length,176);
 const files=new Map(old.entries.map(e=>{const b=read(join(root,e.path));assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
 assert.equal(files.size,176);
 const worker=files.get("install-worker.js").toString(),first=worker.split("\n")[0];
 assert(first.startsWith("const COHORT=")&&first.endsWith(";"));
 const parent=JSON.parse(first.slice("const COHORT=".length,-1));
-assert.equal(parent.id,"c05e0e6c1ce59576f7fd654fe233a5f9b1ce9a2f07899ec0c5687d290efcf43d");
+assert.equal(parent.id,"ac4daf2fc2ff70ed8d0462bd5b4e6ff026167cd1aea3a97bb4bd8b2a6bba5614");
 assert.equal(parent.entries.length,121);assert.equal(hash(JSON.stringify(parent.entries)),parent.id);
 const paths=parent.entries.map(e=>e.path);
 for(const e of parent.entries){const b=files.get(e.path);assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);}
 const edits={
- "app/index.html":athleteFirstIndex,
- "app/shell.mjs":athleteFirstShell,
- "app/training-dashboard.mjs":athleteFirstDashboard,
- "shared/focused-workout.css":s=>athleteFirstNativeCSS(s)+athleteNativeDetailCSS+athleteNativeOtherCSS,
- "shared/focused-workout.mjs":athleteFirstNativeRunner,
- "runtime/common-transaction.fixture.mjs":athleteFirstCleanGuestAuthority,
- "nutrition/full-session-preview.mjs":athleteFirstNutritionRefs
+ "app/shell.mjs":athleteFirstShell
 };
 for(const [p,fn] of Object.entries(edits)){assert(paths.includes(p));const before=files.get(p).toString(),after=fn(before);assert.notEqual(before,after);files.set(p,Buffer.from(after));}
 const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}));
@@ -39,7 +33,7 @@ assert(!paths.includes("install-worker.js")&&!paths.includes("install/download-i
 files.set("install-worker.js",Buffer.from("const COHORT="+JSON.stringify({id:cohort.id,entries:cohort.entries})+";"+worker.slice(first.length)));
 files.set("install/download-info.json",Buffer.from(JSON.stringify({files:121,bytes:cohort.bytes,releaseAdmission:false})));
 const final=entries(),changed=final.filter(e=>e.sha256!==old.entries.find(o=>o.path===e.path).sha256);
-assert.deepEqual(changed.map(e=>e.path).sort(),[...Object.keys(edits),"install-worker.js","install/download-info.json"].sort());
+assert.deepEqual(changed.map(e=>e.path).sort(),["app/shell.mjs","install-worker.js","install/download-info.json"].sort());
 const stats={files:176,bytes:final.reduce((n,e)=>n+e.bytes,0)},next=Buffer.from(JSON.stringify({...old,stats,entries:final},null,2));
 const review={kind:"private-visual-candidate",parentSeal,candidateSeal:hash(next),parentCohort:parent.id,cohort,stats,changed,origin:"https://bfit-app.trainwithbfit.workers.dev",basePath:"/bfit/app/",releaseAdmission:false,deploy:false,accountSync:false,booksIncluded:false};
 for(const [p,b] of files){const path=join(dest,p);mkdirSync(dirname(path),{recursive:true});write(path,b);}

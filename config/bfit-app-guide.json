@@ -2,15 +2,20 @@
   "schema": 1,
   "release": {
     "status": "available",
-    "url": "https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html",
-    "approvedRevision": "ed966c4385848ae1ce8f651d63c6fa4c0442656c",
+    "url": "https://bfit-app.trainwithbfit.workers.dev/bfit/app/",
+    "approvedRevision": "85aca142f77d7f37c881376b4b523d9977ca6948",
     "ownerApproval": "Owner instructed completion of the guest-only visual guide and milestone update, retaining local/guest access and deferring account sync, cloud restore, Coach/Team and paid roles.",
-    "hostVerification": "{\"providerVersion\":\"d4ffb789-2e6a-4f14-9424-68bcdce9e32c\",\"seal\":\"dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054\",\"public\":\"https://github.com/vtrackstar/bfit/actions/runs/49210251042 — 177 files, disabled account endpoints.\"}",
+    "hostVerification": "Production Worker bfit-app version e332d613-0f39-4277-9417-c56dd062e40a at 100% traffic. Live readback matched all 176 pinned candidate assets; Today/Train/Progress/More present; account API routes returned 503; unknown paths returned 404. Candidate seal ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42.",
     "installVerification": null,
     "sourceFingerprint": "386acc167f2832e89a5de7c237ef5e77669d2e2e566f01ae6403c6d8b1efa1e4",
-    "privacyVerification": "https://github.com/vtrackstar/bfit/actions/runs/49210251042 — Local-only saves and export, disabled account routes. Exports are unencrypted.",
+    "privacyVerification": "Guest records are local to the browser/home-screen app on this device. No account sync, cloud sync or restore. Export records from More → Your records. QA/test data was not migrated.",
     "supportVerification": "Beta activation workflow requires reachable public Hub #connect and Instagram link; existing direct owner feedback route, no external message sent, no public posting of personal records.",
     "notes": [
+      {
+        "title": "December 15, 2026 · Guest app deployed",
+        "description": "The BFit guest app is live at the Worker app address. It starts with a fresh local record history and includes nine training families, Nutrition, Progress and offline support. Accounts, cloud sync and restore remain off. Export records from More → Your records. iPhone home-screen installation and first-use testing are still to be completed.",
+        "evidence": "https://github.com/vtrackstar/bfit/actions/runs/49537410244; https://github.com/vtrackstar/bfit/actions/runs/49546030679"
+      },
       {
         "title": "December 13, 2026 · Personal workouts",
         "description": "Select Enter Personal to explore nine free programs. Open a workout directly where available, log meals and habits, and review progress. Keep using the browser or home-screen icon where you saved your records. In More, check for a training download update before going offline. Accounts and cloud sync remain off.",
@@ -24,9 +29,9 @@
     ],
     "installScreenshots": [],
     "accessMode": "browser-offline-beta",
-    "browserVerification": "https://github.com/vtrackstar/bfit/actions/runs/49210251042 — Guest upgrade, offline workouts and nutrition, export and rollback in Chromium, Firefox and WebKit."
+    "browserVerification": "Exact sealed guest candidate qualification: workflow 49537410244 (offline and shell checks); post-merge public-site audit: workflow 49546030679 (purpose journeys, full site audit, and first-5K browser), all jobs passed. Automated evidence does not replace physical iPhone installation and first-use validation."
   },
-  "reviewedCandidate": "ed966c4385848ae1ce8f651d63c6fa4c0442656c",
+  "reviewedCandidate": "85aca142f77d7f37c881376b4b523d9977ca6948",
   "features": [
     {
       "id": "today",

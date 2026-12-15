@@ -33,7 +33,13 @@ try{
   const snap=async name=>{await p.waitForFunction(()=>!document.querySelector("#screen").hasAttribute("aria-busy"));await p.screenshot({path:out+"/"+width+"-"+name+".png"});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"overflow "+name);row.checks.push(name);};
   const read=()=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return await m.inspectFixture(indexedDB);});
   try{
-   await p.goto(base+"app/index.html#today");await checkTabs();await nav.getByText("Progress",{exact:true}).click();await screen.getByText("Your progress starts with your first saved workout",{exact:true}).waitFor();assert.equal((await read()).status,"missing");await nav.getByText("Today",{exact:true}).click();assert.equal((await read()).status,"missing");await snap("fresh");
+   // The canonical app entry should land on the actionable daily overview,
+   // not an extra welcome page that requires a second tap.
+   await p.goto(base+"app/index.html");await p.waitForFunction(()=>!document.querySelector("#screen").hasAttribute("aria-busy")&&document.querySelector("#screen h1")?.textContent==="Today");
+   assert.equal(new URL(p.url()).hash,"","Fresh app entry should not require a navigation hash");
+   assert.equal(await nav.locator("[aria-current=page]").textContent(),"Today");
+   row.checks.push("default-today-entry");
+   await p.goto(base+"app/index.html#today");await checkTabs();await nav.getByText("Progress",{exact:true}).click();await screen.getByText("Your progress starts with your first saved workout",{exact:true}).waitFor();assert.equal((await read()).status,"missing");assert.equal(await screen.getByRole("button",{name:"Check a previously saved file",exact:true}).count(),0,"empty Progress should not route new users into obsolete file review");await nav.getByText("Today",{exact:true}).click();assert.equal((await read()).status,"missing");await snap("fresh");await screen.getByRole("button",{name:"Browse educational resources",exact:true}).waitFor();assert.equal(await screen.getByRole("link",{name:"Review existing training records",exact:true}).count(),0);assert.equal(await screen.getByRole("button",{name:"Check a previously saved file",exact:true}).count(),0);await screen.getByText("Your workouts will be saved on this device. No account is needed.",{exact:true}).waitFor();
    // Existing explicit admission flow only; never bypass the record guard.
    await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();await p.getByRole("heading",{name:"Choose what to work on",exact:true}).waitFor();await checkTabs();await snap("today-empty");
    // Reuse the real native Glutes controller and writer to establish a nonempty record.
@@ -45,15 +51,36 @@ try{
    const originalVisible=await nav.locator("button:visible,a:visible").allTextContents();row.originalVisible=originalVisible;const expected=originalVisible.map(x=>x.trim()).filter(x=>["Today","Train","Progress","More"].includes(x));assert(expected.includes("Train")&&expected.includes("More"));baseline=false;await p.reload();await checkTabs();await nav.getByText("Today",{exact:true}).click();await p.waitForFunction(()=>!document.querySelector("#screen").hasAttribute("aria-busy"));assert.equal(await nav.locator("[aria-current=page]").textContent(),"Today");await snap("today-record");
    const before=(await read()).snapshot;assert(before.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional shell navigation record")));
    assert.equal(await screen.locator(".home-back").count(),0);const refresh=screen.locator(".athlete-dashboard-tools");await refresh.waitFor();assert.equal(await refresh.evaluate(e=>e.open),false);await refresh.locator("summary").click();await refresh.getByRole("button",{name:"Refresh saved training",exact:true}).click();await p.waitForFunction(()=>!document.querySelector("#screen").hasAttribute("aria-busy"));
-   await nav.getByText("More",{exact:true}).click();await screen.getByText("Learn & resources",{exact:true}).waitFor();assert.equal(await screen.getByRole("link",{name:"Account settings",exact:true}).count(),0,"account settings stay out of guest navigation");await checkTabs();await snap("more");
+   await nav.getByText("More",{exact:true}).click();await screen.getByText("Learn & resources",{exact:true}).waitFor();assert.equal(await screen.getByRole("link",{name:"Account settings",exact:true}).count(),0,"account settings stay out of guest navigation");assert.equal(await screen.getByRole("button",{name:"Home",exact:true}).count(),0,"single guest workspace should not expose a redundant Home detour");await screen.getByRole("button",{name:"Personal overview",exact:true}).click();await screen.getByRole("heading",{name:"Personal",exact:true}).waitFor();assert.equal(await screen.getByRole("button",{name:"Switch mode",exact:true}).count(),0,"unavailable roles should not create a mode-switch detour");await snap("personal");await nav.getByText("More",{exact:true}).click();await screen.getByText("Learn & resources",{exact:true}).waitFor();await checkTabs();await snap("more");
    await screen.getByRole("button",{name:"Open learning resources",exact:true}).click();await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).waitFor();await checkTabs();
    assert.equal(await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).getAttribute("href"),"https://vtrackstar.github.io/bfit/");
    await screen.getByText("Manage educational downloads",{exact:false}).first().waitFor();await snap("learn");
-   await nav.getByText("Train",{exact:true}).click();await checkTabs();await snap("train");
+   await p.goto(base+"app/index.html#train");await checkTabs();await snap("train");
    await nav.getByText("Progress",{exact:true}).click();await checkTabs();await snap("progress");
    await p.goto(base+"app/index.html#learn");await screen.getByRole("link",{name:"Visit BFit Training Hub (website)",exact:true}).waitFor();await checkTabs();
    await p.goto(base+"app/index.html#personal");await checkTabs();await p.goto(base+"app/index.html#home");await checkTabs();for(const role of ["Client","Athlete","Coach","Team"])assert.equal(await screen.getByText(role,{exact:true}).count(),0,role+" role stays out of guest landing");assert.equal(await screen.getByRole("link",{name:"Account settings",exact:true}).count(),0);
    assert.deepEqual((await read()).snapshot,before,"read-only navigation must preserve exact native snapshot");
+   // Route-by-route first-load audit for all nine training families.
+   const programRoutes=[
+    ["milestones/first-push-up/index.html","BFit • Your First Push-Up"],
+    ["milestones/first-pull-up/index.html","Your First Pull-Up · BFit"],
+    ["milestones/first-pistol-squat/index.html","Your First Pistol Squat — BFit"],
+    ["milestones/first-5k/index.html","Your First 5K | BFit"],
+    ["guides/build-your-glutes/index.html","Build Your Glutes · BFit"],
+    ["guides/build-your-mobility/index.html","Your First Mobility Routine · BFit"],
+    ["guides/build-your-conditioning/index.html","Your First Conditioning Workout · BFit"],
+    ["guides/50-plus/activities/index.html","Choose Your Activities | BFit Keep Moving"],
+    ["guides/weekend-warrior/index.html","Weekend Warrior · BFit"]
+   ];
+   for(const [path,title] of programRoutes){
+    await p.goto(base+path);await p.waitForFunction(()=>document.readyState==="complete");
+    assert.equal(await p.title(),title,"Unexpected title for "+path);
+    assert(await p.locator("body").evaluate(e=>e.innerText.trim().length>80),"Route content missing for "+path);
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Horizontal overflow on "+path);
+    row.checks.push("route:"+path);
+   }
+
+   await p.goto(base+"app/index.html#train");await checkTabs();
    // Exercise the actual existing native adapter, not the standalone guide HTML.
    await p.goto(base+"guides/build-your-glutes/index.html#bfit-start-workout");await idle();const focus=p.locator("[data-bfit-card-focus]");await focus.waitFor();if(!(await focus.getAttribute("data-bfit-active-view"))){await focus.getByRole("button",{name:"Start workout",exact:true}).click();}await p.locator("[data-bfit-card-focus][data-bfit-active-view]").waitFor();const current=p.locator("#cards > article:visible");assert.equal(await current.count(),1);assert(await current.locator("fieldset input[type=number]:visible").count()>0);assert(await current.locator("h3").evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=22));const detail=current.locator("details.athlete-movement-instructions");assert.equal(await detail.count(),1);assert.equal(await detail.evaluate(e=>e.open),false);assert.match(await current.locator(".athlete-prescribed-dose").textContent(),/\d+–\d+ reps/);const originalCue=await detail.locator(".cue").textContent();await detail.locator("summary").click();assert(await detail.locator(".cue").isVisible());await detail.locator("summary").click();const bounds=await current.locator("fieldset").boundingBox(),nextAction=p.locator(".athlete-current-actions").getByRole("button",{name:"Next exercise",exact:true}),nextBounds=await nextAction.boundingBox();assert(bounds&&nextBounds&&nextBounds.y>=bounds.y+bounds.height,"Next exercise must follow actual fields");await p.evaluate(()=>document.querySelector("[data-bfit-card-focus]").scrollIntoView({block:"start"}));await p.screenshot({path:out+"/"+width+"-native-active.png"});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));row.checks.push("native-active");const nativeBefore=(await read()).snapshot.rows.find(([k])=>k==="bfit-glutes-v1");await focus.getByRole("button",{name:"Show workout overview",exact:true}).click();await idle();assert.equal(await focus.getAttribute("data-bfit-active-view"),null);assert.equal(await p.locator("details.athlete-movement-instructions").count(),0);assert.equal(await p.locator("#cards > article").first().locator(":scope > .cue").textContent(),originalCue);assert.deepEqual((await read()).snapshot.rows.find(([k])=>k==="bfit-glutes-v1"),nativeBefore,"presentation navigation cannot change native workout record");
    // One 390px end-to-end run completes a real native routine session in the
@@ -62,12 +89,23 @@ try{
     await p.locator("#sessionOutcome").selectOption("normal");await idle();
     await focus.getByRole("button",{name:"Start workout",exact:true}).click();
     for(let i=0;i<3;i++){
-     const card=p.locator("#cards > article:not(.bfit-focus-hidden)").first();await card.waitFor();
-     const nums=card.locator("fieldset input[type=number]");assert.equal(await nums.count(),3);
-     const prescribedReps=i===2?"12":"8";
-     await nums.nth(0).fill("10");await nums.nth(1).fill(prescribedReps);
+     const card=p.locator("#cards > article:visible").first();await card.waitFor();
+     // Use the routine's explicit accessible field names. Set 2 is
+     // intentionally revealed by the native Next set control on mobile.
+     const weight=card.locator('input[aria-label$=": Weight"]');
+     const firstSet=card.locator('input[aria-label$=": Set 1 reps"]');
+     const secondSet=card.locator('input[aria-label$=": Set 2 reps"]');
+     assert.equal(await weight.count(),1,"exercise weight field must be unique");
+     assert.equal(await firstSet.count(),1,"first set field must be unique");
+     assert.equal(await secondSet.count(),1,"second set field must be unique");
+     await weight.fill("10");await idle();
+     await firstSet.fill(i===2?"12":"8");await idle();
      await card.locator("[data-bfit-set-navigation]").getByRole("button",{name:"Next set",exact:true}).click();await idle();
-     await nums.nth(2).fill(prescribedReps);await idle();
+     await secondSet.fill(i===2?"12":"8");await idle();
+     const saved=await read(),row=saved.snapshot.rows.find(([k])=>k==="bfit-glutes-v1");
+     assert(row,"native workout record must exist after each exercise");
+     const visit=JSON.parse(row[1]).records["4B"],move=visit?.moves[visit?.selected?.[i]];
+     assert(move&&move.weight==="10"&&move.reps.every(x=>Number(x)>0),"exercise fields must save before advancing: "+JSON.stringify({index:i,move}));
      await p.locator(".athlete-current-actions").getByRole("button",{name:i===2?"Review workout":"Next exercise",exact:true}).click();await idle();
     }
     assert.equal((await p.locator("#finish").textContent()).trim(),"Finish workout");
