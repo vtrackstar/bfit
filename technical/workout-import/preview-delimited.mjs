@@ -21,7 +21,7 @@ function previewImport(input, options={}) {
   if(quoted)throw Error("unterminated quoted field");
   if(row.length||cell.length||started||closed)line();
   if(!table.length)throw Error("missing header");
-  const aliases={id:"id","row id":"id","source id":"id",date:"date",day:"day",week:"week",phase:"phase",session:"session",exercise:"exercise",activity:"exercise",protocol:"protocol",surface:"surface",equipment:"equipment",sets:"sets",reps:"reps",distance:"distance", "distance unit":"distanceUnit",load:"load",weight:"load","load unit":"loadUnit","weight unit":"loadUnit","load basis":"loadBasis","weight basis":"loadBasis","side basis":"sideBasis",role:"role","training role":"role",kind:"kind","movement kind":"kind","exercise kind":"kind","day type":"dayType",rest:"rest","rest unit":"restUnit","hold":"hold","hold unit":"holdUnit",effort:"effort","effort unit":"effortUnit","target":"target","target unit":"targetUnit","actual":"actual","actual unit":"actualUnit",metric:"metric",status:"status",notes:"notes"};
+  const aliases={id:"id","row id":"id","source id":"id",date:"date",day:"day",week:"week",phase:"phase",session:"session",exercise:"exercise",activity:"exercise",protocol:"protocol",surface:"surface",equipment:"equipment",sets:"sets","sets min":"setsMin","sets max":"setsMax",reps:"reps","reps min":"repsMin","reps max":"repsMax",distance:"distance", "distance unit":"distanceUnit",load:"load",weight:"load","load unit":"loadUnit","weight unit":"loadUnit","load basis":"loadBasis","weight basis":"loadBasis","load min":"loadMin","load max":"loadMax","weight min":"loadMin","weight max":"loadMax","side basis":"sideBasis",role:"role","training role":"role",kind:"kind","movement kind":"kind","exercise kind":"kind","day type":"dayType",rest:"rest","rest unit":"restUnit","hold":"hold","hold unit":"holdUnit",effort:"effort","effort unit":"effortUnit","target":"target","target unit":"targetUnit","actual":"actual","actual unit":"actualUnit",metric:"metric",status:"status",notes:"notes"};
   const head=table[0].map(h=>h.trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," "));
   const mapped=head.map(h=>Object.hasOwn(aliases,h)?aliases[h]:null);
   if(!mapped.includes("exercise")&&!mapped.includes("dayType"))throw Error("exercise or explicit day-type header required");
@@ -44,6 +44,7 @@ function previewImport(input, options={}) {
     const check=(k,code)=>issue(n,mapped.indexOf(k)+1||null,code);
     const num=(key,integer=false)=>{if(v[key]===undefined)return null;if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(v[key])){check(key,"AMBIGUOUS_NUMBER");return null;}const x=Number(v[key]);if(!Number.isFinite(x)||(integer&&!Number.isInteger(x))){check(key,"INVALID_NUMBER");return null;}return x;};
     const quantity=(key,unitKey)=>{const value=num(key);const unit=v[unitKey]??null;if(value===null&&unit===null)return null;if(value===null||!units.has(unit)){check(key,"VALUE_OR_UNIT_UNRESOLVED");}return {value,unit};};
+    const numericRange=(single,min,max,integer=false)=>{const hasSingle=v[single]!==undefined,hasMin=v[min]!==undefined,hasMax=v[max]!==undefined;if(hasSingle&&(hasMin||hasMax)){check(single,"CONFLICTING_SCALAR_AND_RANGE");return null;}if(!hasSingle&&!hasMin&&!hasMax)return null;if(!hasSingle&&hasMin!==hasMax){check(min,"INCOMPLETE_RANGE");return null;}const low=num(hasSingle?single:min,integer),high=num(hasSingle?single:max,integer);if(low===null||high===null)return null;if(low>high){check(max,"REVERSED_RANGE");return null;}return [low,high];};
     const dayType=v.dayType?.toLowerCase()??null;
     if(dayType&&!["training","rest","blank","incomplete"].includes(dayType))check("dayType","UNKNOWN_DAY_TYPE");
     if(!v.exercise&&!["rest","blank","incomplete"].includes(dayType))check("exercise","MISSING_EXERCISE");
@@ -69,14 +70,17 @@ function previewImport(input, options={}) {
     if((mode==="history"||mode==="combined")&&actual&&!v.date)check("date","ACTUAL_DATE_REQUIRED");
     if(mode==="prescription"&&(actual||status))check("actual","HISTORY_OUTSIDE_SELECTED_MODE");
     if(mode==="history"&&(!actual&&!status))check("actual","NO_EXPLICIT_HISTORY");
-    const prescription={sets:num("sets",true),reps:num("reps",true),load:quantity("load","loadUnit"),loadBasis:v.loadBasis?.toLowerCase()??null,sideBasis:v.sideBasis?.toLowerCase()??null,role:v.role?.toLowerCase()??null,kind:v.kind?.toLowerCase()??null,distance:quantity("distance","distanceUnit"),rest:quantity("rest","restUnit"),hold:quantity("hold","holdUnit"),effort:quantity("effort","effortUnit"),target,protocol:v.protocol??null,surface:v.surface??null,equipment:v.equipment??null,notes:v.notes??null};
+    const setsRange=numericRange("sets","setsMin","setsMax",true),repsRange=numericRange("reps","repsMin","repsMax",true),loadRange=numericRange("load","loadMin","loadMax");
+    const load=loadRange&&((v.loadMin!==undefined)||(v.loadMax!==undefined))?{value:null,unit:v.loadUnit??null}:quantity("load","loadUnit");
+    if(loadRange&&(!load?.unit||!units.has(load.unit)))check("loadUnit","VALUE_OR_UNIT_UNRESOLVED");
+    const prescription={sets:num("sets",true),setsRange,reps:num("reps",true),repsRange,load,loadRange,loadBasis:v.loadBasis?.toLowerCase()??null,sideBasis:v.sideBasis?.toLowerCase()??null,role:v.role?.toLowerCase()??null,kind:v.kind?.toLowerCase()??null,distance:quantity("distance","distanceUnit"),rest:quantity("rest","restUnit"),hold:quantity("hold","holdUnit"),effort:quantity("effort","effortUnit"),target,protocol:v.protocol??null,surface:v.surface??null,equipment:v.equipment??null,notes:v.notes??null};
     for(const [name,allowed] of [["distance",dimensions.distance],["load",dimensions.load],["rest",dimensions.time],["hold",dimensions.time],["effort",dimensions.effort]]){
       const q=prescription[name];if(q&&!allowed.includes(q.unit))check(name,"FIELD_UNIT_MISMATCH");
       if(q&&q.value===0&&(name==="distance"||name==="hold"))check(name,"ZERO_PRESCRIPTION_REQUIRES_REVIEW");
     }
     if(prescription.effort&&((prescription.effort.unit==="%"&&prescription.effort.value>100)||(prescription.effort.unit==="rpe"&&prescription.effort.value>10)))check("effort","EFFORT_OUT_OF_RANGE");
-    for(const k of ["sets","reps"])if(prescription[k]===0)check(k,"ZERO_PRESCRIPTION_REQUIRES_REVIEW");
-    if(prescription.load&&prescription.load.value!==null&&!prescription.loadBasis)check("loadBasis","LOAD_BASIS_REQUIRES_REVIEW");
+    for(const k of ["sets","reps"])if(prescription[k]===0||prescription[k+"Range"]?.some(x=>x===0))check(k,"ZERO_PRESCRIPTION_REQUIRES_REVIEW");
+    if(prescription.loadRange!==null&&!prescription.loadBasis)check("loadBasis","LOAD_BASIS_REQUIRES_REVIEW");
     if(prescription.loadBasis&&!["combined","per-implement"].includes(prescription.loadBasis))check("loadBasis","UNSUPPORTED_LOAD_BASIS");
     if(prescription.sideBasis&&!["total","per-side","per-leg","per-arm"].includes(prescription.sideBasis))check("sideBasis","UNSUPPORTED_SIDE_BASIS");
     if(prescription.role&&!["warmup","main","supplemental","cooldown","recovery"].includes(prescription.role))check("role","UNSUPPORTED_EXERCISE_ROLE");
@@ -117,6 +121,12 @@ function runTests(previewImport){
   test("input unchanged and deterministic",()=>JSON.stringify(p(sample))===JSON.stringify(p(sample)));
   test("effort, hold, rest, terrain, equipment",()=>{const r=p("id,day,exercise,protocol,surface,equipment,hold,hold unit,effort,effort unit,rest,rest unit\na,Mon,isometric,overcoming,flat,bar,6,s,95,%,3,min");return r.records[0].prescription.effort.value===95&&r.records[0].prescription.hold.unit==="s"&&r.records[0].prescription.rest.value===3;});
   test("typed load, unit and basis preserved",()=>{const r=p("day,session,exercise,sets,reps,load,load unit,load basis,side basis\nMonday,AM,squat,3,5,100,lb,combined,per-side");const q=r.records[0].prescription;return q.load.value===100&&q.load.unit==="lb"&&q.loadBasis==="combined"&&q.sideBasis==="per-side";});
+  test("scalar sets and reps become exact ranges",()=>{const q=p("day,session,exercise,sets,reps\nMonday,AM,squat,3,8").records[0].prescription;return q.setsRange.join(",")==="3,3"&&q.repsRange.join(",")==="8,8";});
+  test("sets and reps ranges preserved",()=>{const q=p("day,session,exercise,sets min,sets max,reps min,reps max\nMonday,AM,squat,3,4,8,12").records[0].prescription;return q.sets===null&&q.reps===null&&q.setsRange.join(",")==="3,4"&&q.repsRange.join(",")==="8,12";});
+  test("incomplete rep range held",()=>codes(p("day,session,exercise,reps min\nMonday,AM,squat,8")).includes("INCOMPLETE_RANGE"));
+  test("reversed set range held",()=>codes(p("day,session,exercise,sets min,sets max\nMonday,AM,squat,4,2")).includes("REVERSED_RANGE"));
+  test("scalar and range collision held",()=>codes(p("day,session,exercise,reps,reps min,reps max\nMonday,AM,squat,8,8,12")).includes("CONFLICTING_SCALAR_AND_RANGE"));
+  test("load range preserved",()=>{const q=p("day,session,exercise,load min,load max,load unit,load basis\nMonday,AM,squat,100,110,lb,per-implement").records[0].prescription;return q.loadRange.join(",")==="100,110"&&q.load.value===null&&q.load.unit==="lb"&&q.loadBasis==="per-implement";});
   test("load without unit held",()=>codes(p("day,session,exercise,load\nMonday,AM,squat,100")).includes("VALUE_OR_UNIT_UNRESOLVED"));
   test("load without basis held for review",()=>{const r=p("day,session,exercise,load,load unit\nMonday,AM,squat,100,lb");return r.records[0].prescription.load.value===100&&r.issues.some(x=>x.code==="LOAD_BASIS_REQUIRES_REVIEW");});
   test("unsupported load basis held",()=>codes(p("day,session,exercise,load,load unit,load basis\nMonday,AM,squat,100,lb,estimated")).includes("UNSUPPORTED_LOAD_BASIS"));
