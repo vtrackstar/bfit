@@ -134,7 +134,7 @@ try{
   const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
   return {revision:inspected.snapshot.revision,attempts:history.attempts};
  });
- assert.equal(activeReadback.revision,2);
+ assert.equal(activeReadback.revision,3);
  assert.equal(activeReadback.attempts.length,1);
  assert.equal(activeReadback.attempts[0].status,"active");
  assert.equal(activeReadback.attempts[0].entries.length,1);
