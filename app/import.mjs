@@ -154,7 +154,7 @@ function renderDraft(draft){
     const sourceRow=movement.sourceRow,rowId="row-"+sourceRow;
     const item=element("div","","movement");
     const title=movement.exercise??movement.name??(requiresExercise?"Movement name needed":movement.dayType==="rest"?"Rest day":movement.dayType==="incomplete"?"Incomplete session row":"Unassigned source row");
-    item.append(element("strong",title));
+    const titleNode=element("strong",title);item.append(titleNode);
     item.append(element("div","Source row "+sourceRow+" · "+(movement.metric??movement.dayType??"metric not specified")+(contextText?" · "+contextText:""),"source"));
     if(movement.prescription&&Object.keys(movement.prescription).length)item.append(element("div",JSON.stringify(movement.prescription),"source"));
     const sourceCells=movement.source??[];const sourceSummary=sourceCells.map(cell=>{const locator=cell.address??(Number.isInteger(cell.sourceTableRow)?"Table "+(Number.isInteger(cell.sourceBlock)?cell.sourceBlock+1:"")+" row "+cell.sourceTableRow+" col "+cell.column:"Column "+cell.column);return locator+" · "+(cell.header||"Source")+": "+String(cell.raw??"");}).filter(x=>!x.endsWith(": ")).join(" · ");
@@ -173,7 +173,7 @@ function renderDraft(draft){
       const input=element("input");input.type="text";input.maxLength=120;input.placeholder="Enter the movement name";input.dataset.exerciseSourceRow=String(sourceRow);
       if(previousExerciseNames.has(String(sourceRow)))input.value=previousExerciseNames.get(String(sourceRow));
       exerciseNameInputs.set(String(sourceRow),input);
-      input.addEventListener("input",()=>invalidateReviewConfirmation("Exercise correction changed. Confirm the reviewed selection again."));
+      input.addEventListener("input",()=>{titleNode.textContent=input.value.trim()||"Movement name needed";invalidateReviewConfirmation("Exercise correction changed. Confirm the reviewed selection again.");});
       label.append(input);item.append(label);
     }
     if(requiresMetric){
