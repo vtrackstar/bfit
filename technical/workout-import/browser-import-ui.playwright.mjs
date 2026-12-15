@@ -37,6 +37,8 @@ function trainingPlanFixture(extended=false){
    for(let order=1;order<=count;order++,detail++){
     formulaCell(detail,10,day);numberCell(detail,11,order);
     if(order===1){textCell(detail,12,"Focus");textCell(detail,13,"Session focus");textCell(detail,16,"Main session focus");numberCell(detail,17,7000000+detail);}
+    else if(day===0&&order===2){textCell(detail,12,"Main");textCell(detail,13,"Mixed field instruction");textCell(detail,16,"Requires coach classification");numberCell(detail,17,7000000+detail);}
+    else if(day<51&&order===count){textCell(detail,12,"Hip / PM");textCell(detail,13,"Hip flow");textCell(detail,14,"2×30 sec");textCell(detail,15,"Controlled range");textCell(detail,16,"Mobility");numberCell(detail,17,7000000+detail);}
     else{textCell(detail,12,"Main");textCell(detail,13,"Squat");textCell(detail,14,"3×5");textCell(detail,15,"Brace");textCell(detail,16,"Strength");numberCell(detail,17,7000000+detail);}
    }
   }else{
@@ -249,7 +251,7 @@ try{
  assert.equal(await sixth.locator("#review-content article.movement").count(),592);
  await sixth.locator("button").filter({hasText:"Approve source row for preservation"}).first().click();
  await sixth.locator("button").filter({hasText:"Approve all eligible source rows for preservation"}).click();
- await sixth.locator('[data-training-plan-review-select="6"]').check();
+ await sixth.locator('[data-training-plan-review-select="7"]').check();
  await sixth.locator("button").filter({hasText:"Reject selected source rows"}).click();
  await sixth.locator("button").filter({hasText:"Confirm source review"}).click();
  assert.match(await sixth.locator("#status").textContent(),/591 rows approved and 1 rejected/);
@@ -260,12 +262,17 @@ try{
  const mobilityMappings=sixth.locator("#review-content .training-plan-mapping-group").filter({hasText:"Mobility candidates"});
  assert.ok(await exerciseMappings.locator("article.movement").count()>0);
  assert.ok(await mobilityMappings.locator("article.movement").count()>0);
- assert.match(await sixth.locator('[data-training-plan-mapping-status="6-exercise"]').textContent(),/Excluded because source row was rejected/);
+ const unclassifiedMappings=sixth.locator("#review-content .training-plan-unclassified-group");
+ assert.equal(await unclassifiedMappings.locator("article.movement").count(),1);
+ await unclassifiedMappings.locator("input[data-training-plan-mapping-select]").check();
+ await sixth.locator("button").filter({hasText:"Keep selected unclassified rows"}).click();
+ assert.match(await sixth.locator('[data-training-plan-mapping-status="6-unclassified"]').textContent(),/Confirmed to keep unclassified/);
+ assert.match(await sixth.locator('[data-training-plan-mapping-status="7-exercise"]').textContent(),/Excluded because source row was rejected/);
  await exerciseMappings.locator("button").filter({hasText:"Approve category"}).nth(1).click();
  await mobilityMappings.locator("input[data-training-plan-mapping-select]").first().check();
  await sixth.locator("button").filter({hasText:"Approve selected mappings"}).click();
  await sixth.locator("button").filter({hasText:"Approve all eligible mappings"}).click();
- assert.match(await sixth.locator('[data-training-plan-mapping-status="6-exercise"]').textContent(),/Excluded because source row was rejected/);
+ assert.match(await sixth.locator('[data-training-plan-mapping-status="7-exercise"]').textContent(),/Excluded because source row was rejected/);
  await sixth.locator("button").filter({hasText:"Confirm mapping review"}).click();
  assert.match(await sixth.locator("#status").textContent(),/category mappings approved.*does not authorize saving/i);
 
