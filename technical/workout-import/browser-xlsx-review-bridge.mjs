@@ -34,6 +34,75 @@ function cellKind(cell) {
   return "literal";
 }
 
+function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,options={}){
+  const columns=[...mapped.keys()].sort((a,b)=>a-b),blocks=[];
+  for(const column of columns){
+    let block=blocks[blocks.length-1];
+    if(!block||column-block.columns[block.columns.length-1]>3){block={columns:[]};blocks.push(block);}
+    block.columns.push(column);
+  }
+  if(blocks.length<2)return {disposition:"HOLD",reason:"repeated-header-layout-requires-explicit-review",rows:[],authority:"none"};
+  const rows=[],sourceNotes=[];
+  let sourceRow=2;
+  for(const [blockIndex,block] of blocks.entries()){
+    const blockColumns=block.columns,first=Math.min(...blockColumns),last=Math.max(...blockColumns);
+    const titleCandidates=[];
+    for(let col=Math.max(1,first-1);col<=last;col++){
+      const cell=cells.get((headerRow-1)+":"+col);
+      if(cell?.value!==null&&cell?.value!==undefined&&String(cell.value).trim())titleCandidates.push(String(cell.value).trim());
+    }
+    const sessionLabel=titleCandidates.sort((a,b)=>b.length-a.length)[0]??null;
+    if(sessionLabel)sourceNotes.push({sourceBlock:blockIndex,style:"Worksheet block title",text:sessionLabel});
+    const fieldColumns=blockColumns.map(column=>({column,field:mapped.get(column)}));
+    const exerciseColumn=fieldColumns.find(x=>x.field==="exercise")?.column;
+    if(!exerciseColumn)return {disposition:"HOLD",reason:"repeated-table-block-missing-exercise-column",rows:[],authority:"none"};
+    for(let rowNumber=headerRow+1;rowNumber<=lastRow;rowNumber++){
+      const sourceCells=[];
+      for(let col=Math.max(1,first-1);col<=last;col++){
+        const cell=cells.get(rowNumber+":"+col);
+        if(!cell)continue;
+        sourceCells.push({
+          address:cell.address,column:col,
+          header:mapped.get(col)??(col===first-1?"Pairing code":col===first+1?"Muscle group":null),
+          raw:cell.value,kind:cellKind(cell),cellType:cell.rawType,formula:cell.formula,
+          sourceBlock:blockIndex
+        });
+      }
+      if(!sourceCells.some(cell=>cell.raw!==null&&cell.raw!==""&&cell.raw!==undefined))continue;
+      const fields={},rowIssues=[];
+      for(const {column,field} of fieldColumns){
+        const cell=cells.get(rowNumber+":"+column);
+        if(!cell||cell.value===null||cell.value==="")continue;
+        if(cellKind(cell)!=="literal"){rowIssues.push({code:"FORMULA_OR_ERROR_REQUIRES_REVIEW",address:cell.address});continue;}
+        fields[field]=String(cell.value).trim();
+      }
+      const pairingCell=cells.get(rowNumber+":"+(first-1));
+      const pairing=String(pairingCell?.value??"").trim();
+      if(pairing.length>=2&&/^[A-Z][0-9]+$/i.test(pairing))fields.group=pairing;
+      const categoryColumn=fieldColumns.find(x=>x.field==="group")?.column;
+      const category=categoryColumn?cells.get(rowNumber+":"+categoryColumn)?.value:null;
+      const muscle=categoryColumn?cells.get(rowNumber+":"+(categoryColumn+1)):null;
+      const context=[];
+      if(category)context.push("Category: "+String(category).trim());
+      if(muscle?.value)context.push("Muscle group: "+String(muscle.value).trim());
+      if(context.length)fields.notes=[fields.notes,context.join("; ")].filter(Boolean).join(" | ");
+      if(sessionLabel)fields.session=sessionLabel;
+      else if(options.sessionBySourceRow?.[String(sourceRow)])fields.session=String(options.sessionBySourceRow[String(sourceRow)]);
+      else if(typeof options.defaultSessionLabel==="string"&&options.defaultSessionLabel.trim())fields.session=options.defaultSessionLabel.trim();
+      if(!fields.exercise)rowIssues.push({code:"MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE",address:null});
+      rows.push({sourceRow,disposition:"REVIEW_REQUIRED",fields,sourceCells,issues:rowIssues,sourceWorksheetRow:rowNumber,sourceBlock:blockIndex});
+      sourceRow++;
+    }
+  }
+  if(!rows.length)return {disposition:"HOLD",reason:"repeated-table-layout-has-no-data-rows",rows:[],authority:"none"};
+  return {
+    disposition:"REVIEW_REQUIRED",sheetName:sheet.name,headerRow,
+    headerMap:columns.map(column=>({column,field:mapped.get(column),address:cells.get(headerRow+":"+column)?.address})),
+    rows,issues:rows.flatMap(row=>row.issues.map(issue=>({row:row.sourceRow,column:null,code:issue.code,severity:"hold"}))),
+    sourceNotes,blockCount:blocks.length,authority:"none"
+  };
+}
+
 export function normalizeBrowserXlsxSheet(sheet, options = {}) {
   const held = reason => ({ disposition:"HOLD", reason, rows:[], authority:"none" });
   if (!sheet || sheet.hidden || !Array.isArray(sheet.rows)) return held("sheet-not-visible-or-invalid");
