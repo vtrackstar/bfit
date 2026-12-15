@@ -39,6 +39,14 @@ jobs:
         run: |
           python3 technical/combined-qualification/prepare-athlete-first-host.py
           test "$(python3 -c 'import json;print(json.load(open("local-beta-host/host-layout-review.json"))["deploy"])')" = False
+      - name: Verify unified guest navigation includes the existing nutrition workspace
+        run: |
+          set -euo pipefail
+          test "$(grep -o 'data-tab="Nutrition"' local-beta-host/assets/bfit/app/app/index.html | wc -l)" -eq 1
+          grep -Fq 'const tabs=["Home","Personal","Today","Train","Nutrition","Progress","Learn","More"];' local-beta-host/assets/bfit/app/app/shell.mjs
+          grep -Fq 'location.assign("../nutrition/full-session-preview.html")' local-beta-host/assets/bfit/app/app/shell.mjs
+          test "$(grep -o 'data-tab="[^"]*"' local-beta-host/assets/bfit/app/app/index.html | wc -l)" -eq 5
+          node --check local-beta-host/assets/bfit/app/app/shell.mjs
       - name: Install pinned Wrangler
         env:
           WRANGLER_SEND_METRICS: 'false'
