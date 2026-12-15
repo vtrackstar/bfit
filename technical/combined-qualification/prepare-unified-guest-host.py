@@ -15,7 +15,8 @@ assert review["releaseAdmission"] is False and review["deploy"] is False and rev
 expected_changed={
     "app/index.html","app/shell.mjs","app/training-dashboard.mjs",
     "install-worker.js","install/download-info.json",
-    "shared/focused-workout.css","shared/focused-workout.mjs",\n    "runtime/common-transaction.fixture.mjs","nutrition/full-session-preview.mjs"
+    "shared/focused-workout.css","shared/focused-workout.mjs",
+    "runtime/common-transaction.fixture.mjs","nutrition/full-session-preview.mjs"
 }
 assert {e["path"] for e in review["changed"]}==expected_changed
 assert len(review["changed"])==len(expected_changed)
