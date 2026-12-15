@@ -1,9 +1,12 @@
-name: BFit unified guest sealed rebuild and offline qualification # checks exact clean main-based integration branch; neutral source fetch helper
+name: BFit unified guest sealed rebuild and offline qualification # checks current main; neutral source fetch helper
 on:
   push:
     branches: [main]
     paths:
       - '.github/workflows/bfit-unified-guest-package.yml'
+      - 'technical/combined-qualification/**'
+      - '.github/qa-locks/app/package.json'
+      - '.github/qa-locks/app/package-lock.json'
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: integration/unified-guest-app-clean-2026-12-15
+          ref: main
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
