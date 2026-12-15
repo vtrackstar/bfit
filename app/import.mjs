@@ -124,6 +124,13 @@ function syncReviewItems(){
     return {...item,blockers:hasMapping?[]:["Choose a supported BFit tracking method"]};
   });
 }
+function invalidateReviewConfirmation(message){
+  currentApprovedRows=[];
+  currentPrepared=null;
+  savePanel.classList.add("hidden");
+  prepareButton.disabled=true;
+  if(message)status(message);
+}
 function renderDraft(draft){
   const previousMappings=new Map([...metricInputs].map(([row,select])=>[row,select.value]));
   const previousStatuses=new Map(reviewItems.map(item=>[item.id,item.status]));
@@ -143,6 +150,7 @@ function renderDraft(draft){
       syncReviewItems();
       const ids=reviewItems.filter(x=>session.movements.some(m=>m.sourceRow===x.sourceRow)&&!x.blockers.length).map(x=>x.id);
       if(ids.length)reviewItems=approveSelectedReviewItems(reviewItems,ids);
+      invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");
       renderDraft(currentDraft);
     });
     sessionActions.append(approveSession);section.append(sessionActions);
@@ -163,16 +171,17 @@ function renderDraft(draft){
       }
       if(previousMappings.has(String(movement.sourceRow)))select.value=previousMappings.get(String(movement.sourceRow));
       metricInputs.set(String(movement.sourceRow),select);
+      select.addEventListener("change",()=>invalidateReviewConfirmation("Tracking method changed. Confirm the reviewed selection again before preparing the program."));
       const mappingLabel=element("label","BFIT tracking method");mappingLabel.append(select);item.append(mappingLabel);
       item.append(element("div","Review status: "+(previousStatuses.get("row-"+movement.sourceRow)??"pending"),"source"));
       const rowActions=element("div","","actions");
       const approve=element("button","Approve this movement");approve.type="button";
       approve.addEventListener("click",()=>{
-        syncReviewItems();reviewItems=approveReviewItem(reviewItems,"row-"+movement.sourceRow);renderDraft(currentDraft);
+        syncReviewItems();reviewItems=approveReviewItem(reviewItems,"row-"+movement.sourceRow);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);
       });
       const reject=element("button","Reject this movement");reject.type="button";reject.className="secondary";
       reject.addEventListener("click",()=>{
-        syncReviewItems();reviewItems=rejectReviewItem(reviewItems,"row-"+movement.sourceRow);renderDraft(currentDraft);
+        syncReviewItems();reviewItems=rejectReviewItem(reviewItems,"row-"+movement.sourceRow);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);
       });
       rowActions.append(approve,reject);item.append(rowActions);
       const selection=element("label","Select for bulk action");const check=element("input");check.type="checkbox";check.dataset.reviewSelect=String(movement.sourceRow);
@@ -196,16 +205,18 @@ function renderDraft(draft){
   approveSelected.addEventListener("click",()=>{
     syncReviewItems();const ids=reviewItems.filter(x=>selectedReviewRows.has(x.sourceRow)).map(x=>x.id);
     if(ids.length)reviewItems=approveSelectedReviewItems(reviewItems,ids);
+    invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");
     renderDraft(currentDraft);
   });
   const rejectSelected=element("button","Reject selected movements");rejectSelected.type="button";rejectSelected.className="secondary";
   rejectSelected.addEventListener("click",()=>{
     syncReviewItems();const ids=reviewItems.filter(x=>selectedReviewRows.has(x.sourceRow)).map(x=>x.id);
     if(ids.length)reviewItems=rejectSelectedReviewItems(reviewItems,ids);
+    invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");
     renderDraft(currentDraft);
   });
   const approveAll=element("button","Approve all eligible movements");approveAll.type="button";
-  approveAll.addEventListener("click",()=>{syncReviewItems();reviewItems=approveAllEligibleReviewItems(reviewItems);renderDraft(currentDraft);});
+  approveAll.addEventListener("click",()=>{syncReviewItems();reviewItems=approveAllEligibleReviewItems(reviewItems);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);});
   bulk.append(approveSelected,rejectSelected,approveAll);reviewContent.append(bulk);
   if(draft.blankRows?.length)reviewContent.append(element("p",draft.blankRows.length+" blank source row(s) retained in provenance.","muted"));
   if(draft.unassignedRows?.length)reviewContent.append(element("p",draft.unassignedRows.length+" row(s) still need a session boundary.","muted"));
