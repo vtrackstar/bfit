@@ -1,4 +1,4 @@
-name: BFit unified guest host staging (no deployment) # enforce exact seven-file source parity
+name: BFit unified guest host staging (no deployment) # enforce exact seven-file source parity against current main
 on:
   workflow_run:
     workflows: ["BFit unified guest sealed rebuild and offline qualification"]
