@@ -6,6 +6,16 @@ export function athleteFirstShell(source){
  const routes='const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];';
  // Preserve all original routes and old hashes. Only the primary navigation changes.
  let s=unique(source,routes,routes);
+ const homeIntro='intro.append(el("h1","Welcome to BFit"),el("p","Choose how you use BFit."));';
+ s=unique(s,homeIntro,'intro.append(el("h1","Welcome to BFit"),el("p","Your training starts here."));');
+ const deferredRoles=` for(const [title,description] of [["Client","Your coach's personalized program and check-ins."],["Athlete","Assigned training and performance."],["Coach","Programming and athlete reviews."],["Team","Group training and attendance."]]){
+  const q=el("section");q.append(el("h2",title),el("p",description),el("p","Not available yet"));group.append(q);
+ }`;
+ s=unique(s,deferredRoles," // Connected roles are intentionally absent from the guest release.");
+ const accountCard='const a=card("Account access","Account sign-in is not available yet. Local records work without an account.");external(a,"Account settings","./account.html");';
+ s=unique(s,accountCard,"");
+ const accountNotice='card("Accounts and saving across devices · Coming soon","No account is needed for the free app. For now, your workouts stay in this browser. Saving across devices is not available yet.");';
+ s=unique(s,accountNotice,"");
  // The original renderer owns all navigation actions. Decoration filters the
  // actual navigation, not the route registry or safety/record state.
  const anchor='if(selected==="Learn"){';
