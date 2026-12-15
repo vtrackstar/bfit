@@ -1,9 +1,9 @@
-import { readDelimitedWorkoutFile } from "../technical/workout-import/browser-file-intake.mjs";
-import { readBrowserXlsxFile } from "../technical/workout-import/browser-xlsx-reader.mjs";
-import { assembleBrowserXlsxReviewDraft } from "../technical/workout-import/browser-xlsx-review-bridge.mjs";
-import { readBrowserDocxFile } from "../technical/workout-import/browser-docx-reader.mjs";
-import { assembleBrowserDocxReviewDraft } from "../technical/workout-import/browser-docx-review-bridge.mjs";
-import { prepareBrowserPersonalImport, savePreparedBrowserPersonalImport } from "../technical/workout-import/browser-personal-import.mjs";
+import { readDelimitedWorkoutFile } from "../shared/workout-import/browser-file-intake.mjs";
+import { readBrowserXlsxFile } from "../shared/workout-import/browser-xlsx-reader.mjs";
+import { assembleBrowserXlsxReviewDraft } from "../shared/workout-import/browser-xlsx-review-bridge.mjs";
+import { readBrowserDocxFile } from "../shared/workout-import/browser-docx-reader.mjs";
+import { assembleBrowserDocxReviewDraft } from "../shared/workout-import/browser-docx-review-bridge.mjs";
+import { prepareBrowserPersonalImport, savePreparedBrowserPersonalImport } from "../shared/workout-import/browser-personal-import.mjs";
 import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
 
 const byId = id => document.getElementById(id);
