@@ -3,7 +3,7 @@ import {createCoachTeamAccountGateway} from "./coach-team-account-gateway.mjs";
 
 const ORIGIN="https://bfit.example";
 const calls=[];
-let sessionActive=true, membershipActive=true, serviceActive=true, membershipEpoch=2, writeCount=0;
+let sessionActive=true, membershipActive=true, serviceActive=true, membershipEpoch=2, writeCount=0, sessionExpiryOffset=60, authorityOverride={};
 const tx={marker:"one-transaction"};
 const gateway=createCoachTeamAccountGateway({
  origin:ORIGIN,
@@ -12,7 +12,7 @@ const gateway=createCoachTeamAccountGateway({
   assert.equal(transaction,tx);
   return sessionActive?{
    accountSubject:"auth-user-1",accountId:"account-1",sessionId:"session-1",
-   active:true,expiresAt:now+60
+   active:true,expiresAt:now+sessionExpiryOffset
   }:null;
  },
  authorizeWorkspaceAction:async(transaction,request)=>{
@@ -70,11 +70,31 @@ response=await gateway(request(read));
 assert.equal(response.status,403,"inactive trusted session is denied");
 sessionActive=true;
 
+// Current-session expiry and each authorization binding are independently fail-closed.
+sessionExpiryOffset=0;
+response=await gateway(request(read));
+assert.equal(response.status,403,"expired session is denied at request time");
+sessionExpiryOffset=60;
+for (const [field,value,label] of [
+ ["actor","other-user","actor mismatch"],
+ ["workspace","other-workspace","workspace mismatch"],
+ ["occurrence","other-occurrence","occurrence mismatch"],
+ ["subject","other-athlete","subject mismatch"],
+ ["action","attendance","action mismatch"],
+ ["subjectEpoch",0,"stale subject epoch"]
+]) {
+ authorityOverride={ [field]:value };
+ response=await gateway(request(read));
+ assert.equal(response.status,403,label+" is denied");
+}
+authorityOverride={};
+
 const write={operation:"record-attendance",workspace:"workspace-1",occurrence:"practice-1",
  subject:"athlete-1",command:{id:"attendance-op-1",state:"present"}};
 response=await gateway(request(write));
 assert.equal(response.status,200);assert.equal(writeCount,1);
 assert.equal(calls.at(-1).action,"attendance");
+assert.equal(response.headers.get("cache-control"),"private, no-store");
 response=await gateway(request({...write,actor:"spoofed"}));
 assert.equal(response.status,403);assert.equal(writeCount,1,"spoofed retry never reaches canonical writer");
 
@@ -92,4 +112,4 @@ response=await gateway(new Request(ORIGIN+"/bfit/api/coach-team",{method:"POST",
 assert.equal(response.status,403,"oversized body denied");
 
 assert.throws(()=>createCoachTeamAccountGateway({origin:ORIGIN}), /requires existing trusted host dependencies/);
-console.log(JSON.stringify({checks:16,scope:"injected host-contract qualification; no real session provider, membership DB, or canonical store attached",releaseAdmission:false}));
+console.log(JSON.stringify({checks:23,scope:"injected host-contract qualification; no real session provider, membership DB, or canonical store attached",releaseAdmission:false}));
