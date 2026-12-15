@@ -326,3 +326,36 @@ export function athleteFirstNutritionRefs(source){
  const next='foodRefs:referenceFoods?referenceFoods.map(({id,version})=>({id,version})):[]';
  return unique(source,old,next);
 }
+
+// Private candidate: extend the existing guest authority with strictly validated
+// Personal program/history rows. This transform does not change release admission.
+export function athleteFirstPersonalAuthority(source) {
+  const programKey = "bfit-personal-programs-v1";
+  const historyKey = "bfit-personal-session-history-v1";
+  if (source.includes(programKey) && source.includes(historyKey) &&
+      source.includes("validatePersonalProgramsRow") && source.includes("validatePersonalHistoryRow")) return source;
+  let next = source;
+  const exact = (before, after) => {
+    assert.equal(next.split(before).length, 2, "Personal authority seam changed: " + before.slice(0, 80));
+    next = next.replace(before, after);
+  };
+  exact(
+    'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";',
+    'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\\nimport {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../technical/workout-import/personal-records-candidate.mjs";'
+  );
+  const allowed = '"bfit-fixture-5k-attempt","bfit-fixture-cutover-baseline-v1"';
+  exact(allowed, allowed + ',"bfit-personal-programs-v1","bfit-personal-session-history-v1"' );
+  const validStart = next.indexOf("function valid(s){");
+  const validEnd = next.indexOf("\\n return s;\\n}", validStart);
+  assert(validStart >= 0 && validEnd > validStart, "Personal authority validator body not found");
+  const insert = `
+ const personalRows=new Map(s.rows);
+ const personalPrograms=validatePersonalProgramsRow("bfit-personal-programs-v1",personalRows.get("bfit-personal-programs-v1")??JSON.stringify({schema:1,programs:[]}));
+ if(personalRows.has("bfit-personal-session-history-v1"))validatePersonalHistoryRow("bfit-personal-session-history-v1",personalRows.get("bfit-personal-session-history-v1"),personalPrograms);
+`;
+  next = next.slice(0, validEnd) + insert + next.slice(validEnd);
+  const shellKeys = 'const shellKeys=new Set(["bfit-first-pushup-v1"';
+  exact(shellKeys, 'const shellKeys=new Set(["bfit-personal-programs-v1","bfit-personal-session-history-v1","bfit-first-pushup-v1"');
+  return next;
+}
+}
