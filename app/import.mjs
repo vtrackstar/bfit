@@ -108,9 +108,9 @@ function renderTrainingPlanSourceReview(review){
   reviewContent.append(schedule);
   const details=element("section","","panel");details.append(element("h3","Daily detail source rows"));
   const actions=element("div","","source-review-actions");
-  const acceptSelected=element("button","Accept selected source rows");acceptSelected.type="button";acceptSelected.dataset.trainingPlanReviewControl="true";
+  const acceptSelected=element("button","Approve selected source rows for preservation");acceptSelected.type="button";acceptSelected.dataset.trainingPlanReviewControl="true";
   const rejectSelected=element("button","Reject selected source rows");rejectSelected.type="button";rejectSelected.dataset.trainingPlanReviewControl="true";
-  const acceptAll=element("button","Accept all eligible source rows");acceptAll.type="button";acceptAll.dataset.trainingPlanReviewControl="true";
+  const acceptAll=element("button","Approve all eligible source rows for preservation");acceptAll.type="button";acceptAll.dataset.trainingPlanReviewControl="true";
   const confirm=element("button","Confirm source review");confirm.type="button";confirm.dataset.trainingPlanReviewControl="true";
   actions.append(acceptSelected,rejectSelected,acceptAll,confirm);details.append(actions);
   const rowsById=new Map(trainingPlanReviewItems.map(item=>[item.id,item]));
@@ -121,7 +121,7 @@ function renderTrainingPlanSourceReview(review){
     reviewCounts.textContent="Source rows: "+trainingPlanReviewItems.length+" · Accepted: "+accepted+" · Rejected: "+rejected+" · Pending: "+pending;
     for(const item of trainingPlanReviewItems){
       const node=reviewContent.querySelector('[data-training-plan-status="'+item.sourceRow+'"]');
-      if(node)node.textContent=item.status==="approved"?"Accepted for source preservation":item.status==="rejected"?"Rejected from source preservation":"Pending source review";
+      if(node)node.textContent=item.status==="approved"?"Approved for source preservation":item.status==="rejected"?"Rejected from source preservation":"Pending source review";
     }
     if(trainingPlanReviewConfirmed){
       for(const control of reviewContent.querySelectorAll("[data-training-plan-review-control]"))control.disabled=true;
@@ -129,7 +129,7 @@ function renderTrainingPlanSourceReview(review){
   };
   const selectedIds=()=>[...reviewContent.querySelectorAll("[data-training-plan-review-select]:checked")].map(input=>rowsById.get("training-plan-row-"+input.dataset.trainingPlanReviewSelect)?.id).filter(Boolean);
   acceptSelected.addEventListener("click",()=>{
-    try{const ids=selectedIds();trainingPlanReviewItems=approveSelectedReviewItems(trainingPlanReviewItems,ids);updateReviewDisplay();status("Selected rows accepted for source preservation only. They are not approved for workout execution.");}
+    try{const ids=selectedIds();trainingPlanReviewItems=approveSelectedReviewItems(trainingPlanReviewItems,ids);updateReviewDisplay();status("Selected rows approved for source preservation only. They are not approved for workout execution.");}
     catch(error){status("Select one or more source rows first: "+String(error?.message??error));}
   });
   rejectSelected.addEventListener("click",()=>{
@@ -138,13 +138,13 @@ function renderTrainingPlanSourceReview(review){
   });
   acceptAll.addEventListener("click",()=>{
     trainingPlanReviewItems=approveAllEligibleReviewItems(trainingPlanReviewItems);updateReviewDisplay();
-    status("All eligible source rows accepted for preservation. Review each row or reject unwanted rows before confirmation.");
+    status("All eligible source rows approved for preservation. Review each row or reject unwanted rows before confirmation.");
   });
   confirm.addEventListener("click",()=>{
     const result=confirmApprovedReviewSelection(trainingPlanReviewItems);
     if(result.status!=="CONFIRMED_FOR_SAVE"){status("Source review is not confirmed: "+result.reason+". Resolve every pending row and accept at least one row.");return;}
     trainingPlanReviewConfirmed=true;updateReviewDisplay();
-    status("Source review confirmed: "+result.approvedIds.length+" rows accepted and "+result.rejectedIds.length+" rejected. This confirms source preservation only; workout mapping, local save and execution remain disabled.");
+    status("Source review confirmed: "+result.approvedIds.length+" rows approved and "+result.rejectedIds.length+" rejected. This confirms source preservation only; workout mapping, local save and execution remain disabled.");
   });
   for(const row of review.dailyDetails??[]){
     const item=element("article","","movement");
@@ -156,7 +156,7 @@ function renderTrainingPlanSourceReview(review){
     if(row.lookupKey)item.append(element("p","Lookup key: "+row.lookupKey,"source"));
     const rowActions=element("div","","source-review-row-actions");
     const select=element("input");select.type="checkbox";select.dataset.trainingPlanReviewSelect=String(row.sourceRow);select.dataset.trainingPlanReviewControl="true";
-    const accept=element("button","Accept source row");accept.type="button";accept.dataset.trainingPlanReviewControl="true";
+    const accept=element("button","Approve source row for preservation");accept.type="button";accept.dataset.trainingPlanReviewControl="true";
     const reject=element("button","Reject source row");reject.type="button";reject.dataset.trainingPlanReviewControl="true";
     const state=element("p","Pending source review","muted");state.dataset.trainingPlanStatus=String(row.sourceRow);
     const id="training-plan-row-"+row.sourceRow;
