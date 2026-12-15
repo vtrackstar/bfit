@@ -54,6 +54,8 @@ files.set("runtime/common-transaction.fixture.mjs",Buffer.from(authorityAfter));
 const additions=[
   "app/import.html",
   "app/import.mjs",
+  "app/programs.html",
+  "app/programs.mjs",
   "shared/workout-import/browser-personal-import.mjs",
   "shared/workout-import/browser-file-intake.mjs",
   "shared/workout-import/browser-xlsx-reader.mjs",
@@ -69,7 +71,8 @@ const additions=[
   "shared/workout-import/personal-records-candidate.mjs",
   "shared/workout-import/personal-store-adapter-candidate.mjs",
   "shared/workout-import/review-approval.mjs",
-  "shared/workout-import/native-session-runner-candidate.mjs"
+  "shared/workout-import/native-session-runner-candidate.mjs",
+  "shared/workout-import/saved-program-runner.mjs"
 ];
 for(const path of additions){
   assert(!files.has(path),"candidate addition already exists in parent inventory: "+path);
