@@ -11,7 +11,7 @@ export function assembleDocxReviewDraft(normalized,options={}) {
  try {
   if(!normalized||normalized.authority!=="none"||normalized.disposition!=="REVIEW_REQUIRED"||!Array.isArray(normalized.blocks))return hold("DOCX content is not cleared for review assembly");
   const tables=normalized.blocks.filter(b=>b.kind==="table-review");
-  const notes=normalized.blocks.filter(b=>b.kind==="paragraph-note").map(b=>({sourceBlock:b.sourceBlock,style:b.style??null,text:b.text}));
+  const notes=normalized.blocks.filter(b=>b.kind==="paragraph-note").map(b=>({sourceBlock:b.sourceBlock,style:b.style??null,text:b.text,paragraphIndex:b.paragraphIndex??null,numbering:b.numbering??null,breaks:b.breaks??[]}));
   if(!tables.length||tables.some(b=>b.disposition!=="REVIEW_REQUIRED"))return hold("DOCX tables need correction before assembly");
   if(notes.some(n=>!Number.isSafeInteger(n.sourceBlock)||typeof n.text!=="string"||n.text.length>8192))return hold("DOCX paragraph provenance is invalid");
   const sourceRows=[],blankRows=[],fieldsByRow=[];
@@ -37,7 +37,7 @@ export function assembleDocxReviewDraft(normalized,options={}) {
       const assigned=options.sessionLabelByBlock?.[String(table.sourceBlock)];
       if(!validLabel(assigned))return hold("each DOCX table needs an explicit session label or a session column");
       fields.session=assigned.trim();
-      notes.push({sourceBlock:table.sourceBlock,style:"User mapping",text:"User-selected session label: "+assigned.trim()});
+      notes.push({sourceBlock:table.sourceBlock,style:"User mapping",text:"User-selected session label: "+assigned.trim(),paragraphIndex:null,numbering:null,breaks:[]});
     }
     sourceRows.push({sourceRow,fields,source:canonicalSource,sourceBlock:table.sourceBlock,sourceTableRow:row.sourceRow});
   }
