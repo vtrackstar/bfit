@@ -97,19 +97,22 @@ try{
  const registration=await page.evaluate(async()=>{
   const timeout=ms=>new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service worker registration exceeded "+ms+"ms")),ms));
   const r=await Promise.race([navigator.serviceWorker.register("/bfit/app/install-worker.js"),timeout(20000)]);
-  const state=()=>({scope:r.scope,installing:r.installing?.state??null,waiting:r.waiting?.state??null,active:r.active?.state??null});
-  if(r.active?.state==="activated") return state();
-  await Promise.race([new Promise(resolve=>{
-    const worker=r.installing??r.waiting??r.active;
-    if(!worker) return resolve();
-    worker.addEventListener("statechange",()=>{ if(["activated","redundant"].includes(worker.state)) resolve(); });
-  }),timeout(20000)]).catch(error=>{throw new Error(error.message+"; state="+JSON.stringify(state()));});
   const worker=r.installing??r.waiting??r.active;
+  const state=()=>({scope:r.scope,workerState:worker?.state??null,installing:r.installing?.state??null,waiting:r.waiting?.state??null,active:r.active?.state??null});
   if(worker) worker.addEventListener("statechange",()=>console.log("SERVICE_WORKER_STATE "+worker.state));
+  if(r.active?.state!=="activated") {
+   await Promise.race([new Promise((resolve,reject)=>{
+    if(!worker) return reject(new Error("No installing, waiting, or active worker"));
+    const changed=()=>{if(worker.state==="activated")resolve();else if(worker.state==="redundant")reject(new Error("Worker became redundant"));};
+    worker.addEventListener("statechange",changed);
+    changed();
+   }),timeout(60000)]).catch(error=>{throw new Error(error.message+"; state="+JSON.stringify(state()));});
+  }
   return state();
  });
  console.log("SERVICE_WORKER_REGISTRATION "+JSON.stringify(registration));
  assert.ok(registration.scope.endsWith("/bfit/app/"));
+ assert.equal(registration.active,"activated","Service worker did not reach activated state: "+JSON.stringify(registration));
  stage("reload and confirm service-worker control");
  await page.reload();
  try {
