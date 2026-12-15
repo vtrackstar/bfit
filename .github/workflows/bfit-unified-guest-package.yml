@@ -1,4 +1,4 @@
-name: BFit unified guest sealed rebuild and offline qualification # checks exact main-based integration branch
+name: BFit unified guest sealed rebuild and offline qualification # checks exact main-based integration branch; retries after fixture repair
 on:
   push:
     branches: [main]
