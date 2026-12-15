@@ -34,10 +34,12 @@ export function assembleDocxReviewDraft(normalized,options={}) {
     }
     const fields={...(row.fields??{})};
     if(!Object.hasOwn(fields,"session")) {
-      const assigned=options.sessionLabelByBlock?.[String(table.sourceBlock)]??options.defaultSessionLabel;
-      if(!validLabel(assigned))return hold("each DOCX table needs an explicit session label or a session column");
-      fields.session=assigned.trim();
-      notes.push({sourceBlock:table.sourceBlock,style:"User mapping",text:"User-selected session label: "+assigned.trim(),paragraphIndex:null,numbering:null,breaks:[]});
+      const assigned=options.sessionBySourceRow?.[String(sourceRow)]??options.sessionLabelByBlock?.[String(table.sourceBlock)]??options.defaultSessionLabel;
+      if(assigned!==undefined&&assigned!==null&&String(assigned).trim()!=="") {
+        if(!validLabel(assigned))return hold("invalid DOCX session label");
+        fields.session=assigned.trim();
+        notes.push({sourceBlock:table.sourceBlock,style:"User mapping",text:"User-selected session label for source row "+sourceRow+": "+assigned.trim(),paragraphIndex:null,numbering:null,breaks:[]});
+      }
     }
     sourceRows.push({sourceRow,fields,source:canonicalSource,sourceBlock:table.sourceBlock,sourceTableRow:row.sourceRow});
   }
