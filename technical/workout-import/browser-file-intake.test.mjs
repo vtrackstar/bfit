@@ -44,7 +44,7 @@ const rows = [
   }],
   ["browser file review converts to a validated Personal program record", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("personal.csv",
-      "id,day,session,exercise,sets,reps\\na,Monday,AM,Squat,3,5"));
+      "id,day,session,exercise,sets,reps\na,Monday,AM,Squat,3,5"));
     if (r.status !== "REVIEW_REQUIRED" || !r.draft?.draft) return false;
     const candidate = createProgramContractCandidate(r.draft.draft, { name: "Imported Personal Plan" });
     let id = 0;
