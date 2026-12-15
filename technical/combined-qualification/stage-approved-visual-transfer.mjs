@@ -75,7 +75,8 @@ for(const source of plan.sources){
    const next=fragment(approved,selector),prior=fragment(old,selector),observed=fragment(s,selector);
    assert(next,"Missing approved fragment "+selector.name);
    if(observed===next){placements.push({target,name:selector.name,status:"already-exact",sha256:hash(next)});continue;}
-   if(selector.acceptedExistingSha256&&observed&&hash(Buffer.from(observed))===selector.acceptedExistingSha256){
+   const acceptedStageHash=selector.acceptedExistingStageSha256||selector.acceptedExistingSha256;
+   if(acceptedStageHash&&observed&&hash(Buffer.from(observed))===acceptedStageHash){
     placements.push({target,name:selector.name,status:"accepted-existing",sha256:hash(observed),approvedSha256:hash(next)});continue;
    }
    if(prior){
