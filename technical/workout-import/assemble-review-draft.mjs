@@ -23,13 +23,14 @@ export function assembleReviewDraft(preview,options={}){
    const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise:r.exercise??null,role:r.prescription?.role??null,kind:r.prescription?.kind??null,prescription:clone(r.prescription),dayType:r.dayType??null};
    if(!label){unassigned.push({sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},item,requiresSessionBoundaryReview:true});continue;}
    const key=JSON.stringify([r.phase??null,r.week??null,r.day??null,r.date??null,label]);
-   if(!grouped.has(key))grouped.set(key,{sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},sourceSessionLabel:label,firstSourceRow:r.sourceRow,dayType:r.dayType??"training",movements:[]});
+   if(!grouped.has(key))grouped.set(key,{sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},sourceSessionLabel:label,firstSourceRow:r.sourceRow,dayType:r.dayType??"training",sourceRows:[],movements:[]});
    const group=grouped.get(key);
    if(group.dayType!== (r.dayType??"training") && (group.dayType!=="training"||r.dayType!=="training"))return hold("conflicting day types in one source session");
-   group.movements.push(item);
+   group.sourceRows.push(item);
+   if((r.dayType??"training")==="training")group.movements.push(item);
   }
   const sessions=[...grouped.values()].sort((a,b)=>a.firstSourceRow-b.firstSourceRow);
-  for(const s of sessions)s.movements.sort((a,b)=>a.sourceRow-b.sourceRow);
+  for(const s of sessions)s.sourceRows.sort((a,b)=>a.sourceRow-b.sourceRow);s.movements.sort((a,b)=>a.sourceRow-b.sourceRow);
   unassigned.sort((a,b)=>a.item.sourceRow-b.item.sourceRow);
   const gaps=[...preview.blankRows].map(x=>clone(x)).sort((a,b)=>a.sourceRow-b.sourceRow);
   const draft={version:"bfit-import-draft-v1",sourceKind:"delimited-text",sessions,unassignedRows:unassigned,blankRows:gaps,sourceRowCount:preview.records.length+gaps.length,requiresReview:true,requiresSessionBoundaryReview:unassigned.length>0};
@@ -52,8 +53,8 @@ function tests(){
  test("missing session labels are not guessed or merged",()=>{const p=clone(base);p.records[0].session=null;p.records[1].session=null;const r=run(p);return r.draft.sessions.length===1&&r.draft.unassignedRows.length===2&&r.draft.requiresSessionBoundaryReview;});
  test("explicit default session label groups missing labels",()=>{const p=clone(base);p.records[0].session=null;p.records[1].session=null;const r=run(p,{defaultSessionLabel:"Workout 1"});return r.draft.sessions.some(s=>s.sourceSessionLabel==="Workout 1"&&s.movements.length===2)&&r.draft.unassignedRows.length===0;});
  test("per-row session mapping retained",()=>{const p=clone(base);p.records[0].session=null;p.records[1].session=null;const r=run(p,{sessionBySourceRow:{"2":"AM","3":"PM"}});return r.draft.sessions.length===3;});
- test("rest day kept without a movement",()=>{const p=clone(base);p.records=[{...p.records[0],day:"Tuesday",date:"2027-01-05",session:"Rest",dayType:"rest",exercise:null,prescription:null}];const r=run(p);return r.draft.sessions[0].dayType==="rest"&&r.draft.sessions[0].movements.length===1&&r.draft.sessions[0].movements[0].exercise===null;});
- test("incomplete slot retained for review",()=>{const p=clone(base);p.records=[{...p.records[0],dayType:"incomplete",exercise:null}];return run(p).draft.sessions[0].movements[0].dayType==="incomplete";});
+ test("rest day kept without a movement",()=>{const p=clone(base);p.records=[{...p.records[0],day:"Tuesday",date:"2027-01-05",session:"Rest",dayType:"rest",exercise:null,prescription:null}];const r=run(p);return r.draft.sessions[0].dayType==="rest"&&r.draft.sessions[0].movements.length===0&&r.draft.sessions[0].sourceRows.length===1;});
+ test("incomplete slot retained for review",()=>{const p=clone(base);p.records=[{...p.records[0],dayType:"incomplete",exercise:null}];return run(p).draft.sessions[0].sourceRows[0].dayType==="incomplete"&&run(p).draft.sessions[0].movements.length===0;});
  test("hold issues block assembly",()=>{const p=clone(base);p.issues=[{row:2,code:"AMBIGUOUS_NUMBER",severity:"hold"}];return run(p).status==="HOLD"&&run(p).draft===null;});
  test("history mode never enters prescription assembler",()=>{const p=clone(base);p.mode="combined";return run(p).status==="HOLD";});
  test("actual history never silently becomes prescription",()=>{const p=clone(base);p.records[0].observation={actual:{value:0,unit:"reps"}};return run(p).status==="HOLD";});
