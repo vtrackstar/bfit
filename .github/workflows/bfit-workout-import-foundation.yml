@@ -26,3 +26,14 @@ jobs:
         run: node technical/workout-import/assemble-review-draft.mjs
       - name: Qualify read-only XLSX and DOCX inventory
         run: python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
+      - name: Syntax-check and verify the current guest source capture
+        run: |
+          python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py
+          python3 technical/workout-import/capture-current-guest-source.py
+      - name: Retain selected current guest source for reconciliation
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-current-guest-source-readback
+          path: bfit-current-guest-source.zip
+          if-no-files-found: error
+          retention-days: 1
