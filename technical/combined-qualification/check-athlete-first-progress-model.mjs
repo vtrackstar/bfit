@@ -7,7 +7,8 @@ import {pathToFileURL} from "node:url";
 
 const root=resolve("artifacts/athlete-first-package/candidate");
 assert(existsSync(resolve(root,"app/training-read-model.mjs")),"candidate package must be built first");
-const {registry,deriveTrainingView,metricText}=await import(pathToFileURL(resolve(root,"app/training-read-model.mjs")).href);
+const {registry,deriveTrainingView}=await import(pathToFileURL(resolve(root,"app/training-read-model.mjs")).href);
+const {metricText}=await import(pathToFileURL(resolve(root,"app/training-display-copy.mjs")).href);
 const expected=[
  ["first-push-up","milestone","milestones/first-push-up/index.html"],
  ["first-pull-up","milestone","milestones/first-pull-up/index.html"],
