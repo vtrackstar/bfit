@@ -10,6 +10,18 @@ The reviewed custom-workout candidate is on the separate, highly diverged `integ
 
 The live guest app remains unchanged. PR #168 only completed Personal guest navigation/UX cleanup. PR #170 currently adds parser and review-only assembly foundation; it does not add an upload screen or storage.
 
+## Exact released-app execution seam inspected
+
+The private package artifact built from the exact released 176-asset guest package was inspected locally; its parent inventory seal matches the deployed guest package. This was read-only inspection, not a deployment or runtime change.
+
+- `app/shell.mjs` owns navigation and loads `training-dashboard.mjs` for Train/Progress. It does not expose a generic imported-program library or workout-definition runner.
+- `app/training-dashboard.mjs` is a read model and route selector. Its Personal training entries point to the existing guide-specific workout pages.
+- `shared/focused-workout.mjs` is a presentation adapter over an existing native HTML form. It controls focused navigation and visibility; native guide forms still own validation, safety, timers, and saving. It cannot accept a new imported workout definition by itself.
+- The deployed local authority is a shared IndexedDB transaction with an explicit allowlist of known guide records. A new imported-program record type requires an intentional schema/allowlist and projection change, not an arbitrary key write.
+- A separate custom-workout prototype exists on the diverged private integration branch. It uses loopback-only guards, synthetic fixture IDs and a fixture-only candidate ledger. It is useful design evidence but is not the production writer or a merge-ready implementation.
+
+**Conclusion:** the missing piece is a reusable native workout definition/occurrence/recording contract that the existing local authority and one workout runner can consume. Adding only an import button, parser or new route would create an inert feature or a second workout engine. Build and qualify that shared runtime first, then attach Personal import to it.
+
 ## Candidate custom-workout contract observed
 
 - Movement metrics: repetitions, loaded repetitions in kg/lb, hold seconds, distance, timed distance, duration, mobility duration, flat/hill/sled sprint.
