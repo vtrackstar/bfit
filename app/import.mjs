@@ -97,7 +97,7 @@ function renderTrainingPlanSourceReview(review){
   overview.append(element("h3","Training Plan source interpretation"));
   overview.append(element("p",review.anchorDate+" start date · "+summary.masterDays+" schedule days · "+summary.detailRows+" daily detail rows","source"));
   overview.append(element("p","This stage approves or rejects source rows for preservation only. It does not classify a row as an executable exercise or convert prescriptions into sets, reps, loads, or runner targets. Local save and workout execution remain disabled.","muted"));
-  const counts=element("p","Focus: "+(summary.sessionFocusRows??0)+" · Exercise candidates: "+(summary.exerciseCandidates??0)+" · Mobility candidates: "+(summary.mobilityCandidates??0)+" · Unclassified: "+(summary.unclassifiedRows??0),"source");
+  const counts=element("p","Focus: "+(summary.sessionFocusRows??0)+" · Guardrails: "+(summary.guardrailRows??0)+" · Exercise candidates: "+(summary.exerciseCandidates??0)+" · Mobility candidates: "+(summary.mobilityCandidates??0)+" · Unclassified: "+(summary.unclassifiedRows??0)+" · Contact-summary rows: "+(summary.contactSummaryRows??0),"source");
   overview.append(counts);
   const reviewCounts=element("p","Source rows: "+trainingPlanReviewItems.length+" · Accepted: 0 · Rejected: 0 · Pending: "+trainingPlanReviewItems.length,"source");
   overview.append(reviewCounts);reviewContent.append(overview);
@@ -155,6 +155,7 @@ function renderTrainingPlanSourceReview(review){
     if(row.keyCue)item.append(element("p","Key cue: "+row.keyCue,"source"));
     if(row.purpose)item.append(element("p","Purpose: "+row.purpose,"source"));
     if(row.lookupKey)item.append(element("p","Lookup key: "+row.lookupKey,"source"));
+    if(row.plyometricPrescription)item.append(element("p","Plyometric prescription: "+row.plyometricPrescription,"source"));\n    if(row.contactCounts&&Object.values(row.contactCounts).some(value=>value!=null))item.append(element("p","Contacts · primer/low: "+(row.contactCounts.primerLow??"—")+" · development: "+(row.contactCounts.development??"—")+" · bilateral: "+(row.contactCounts.bilateral??"—")+" · unilateral: "+(row.contactCounts.unilateral??"—")+" · moderate+: "+(row.contactCounts.moderatePlus??"—")+" · total: "+(row.contactCounts.total??"—"),"source"));
     const rowActions=element("div","","source-review-row-actions");
     const select=element("input");select.type="checkbox";select.dataset.trainingPlanReviewSelect=String(row.sourceRow);select.dataset.trainingPlanReviewControl="true";
     const accept=element("button","Approve source row for preservation");accept.type="button";accept.dataset.trainingPlanReviewControl="true";
