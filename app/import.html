@@ -35,8 +35,8 @@
     <label for="program-name">Program name</label>
     <input id="program-name" maxlength="100" placeholder="e.g. Off-season strength plan">
     <label for="workout-file">Workout file</label>
-    <input id="workout-file" type="file" accept=".csv,.tsv,.xlsx,.docx">
-    <p class="muted">Accepted in this build: CSV, TSV, XLSX and DOCX. CSV/TSV up to 500 KB; XLSX/DOCX up to 2 MB. Excel and Google Sheets exports are supported as XLSX. PDF is not enabled in this browser flow yet.</p>
+    <input id="workout-file" type="file" accept=".csv,.tsv,.xlsx,.xlsm,.docx">
+    <p class="muted">Accepted in this build: CSV, TSV, XLSX, XLSM and DOCX. CSV/TSV up to 500 KB; XLSX/XLSM up to 5 MB; DOCX up to 2 MB. XLSM is read as static worksheet data only: macros are never run and external links are never followed. PDF is not enabled in this browser flow yet.</p>
     <div id="sheet-controls" class="hidden">
       <label for="sheet-name">Worksheet</label>
       <select id="sheet-name"></select>
