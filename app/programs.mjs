@@ -1,0 +1,179 @@
+import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
+import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
+import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
+import { prepareSavedPersonalSession, restoreActivePersonalSession } from "../shared/workout-import/saved-program-runner.mjs";
+import { startSessionRun, recordSet, skipCurrentSet, finishSessionRun } from "../shared/workout-import/native-session-runner-candidate.mjs";
+
+const store=createPersonalLocalStore({inspectAuthority,mutateAuthority});
+const library=document.querySelector("#library");
+const runner=document.querySelector("#runner");
+const historyContent=document.querySelector("#history-content");
+const statusNode=document.querySelector("#status");
+let current=null;
+const makeId=prefix=>prefix+"_"+crypto.randomUUID();
+const now=()=>new Date().toISOString();
+const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(className)node.className=className;return node;};
+const button=(text,handler,secondary=false)=>{const node=el("button",text,secondary?"secondary":"");node.type="button";node.addEventListener("click",handler);return node;};
+const status=text=>{statusNode.textContent=text;};
+const range=value=>value.min===value.max?String(value.min):value.min+"–"+value.max;
+const formatDate=value=>{try{return new Date(value).toLocaleString();}catch{return value;}};
+
+function renderHistory(attempts){
+  historyContent.replaceChildren();
+  if(!attempts.length){historyContent.append(el("p","No imported workout sessions recorded yet.","muted"));return;}
+  for(const attempt of [...attempts].sort((a,b)=>b.startedAt.localeCompare(a.startedAt)).slice(0,20)){
+    const row=el("div","","history-row");
+    const label=attempt.status==="active"?"In progress":attempt.status==="completed"?"Completed":"Completed with skips";
+    row.append(el("strong",label),el("p",formatDate(attempt.startedAt)+" · "+attempt.entries.length+" set(s) saved · "+attempt.skipped.length+" skipped","muted"));
+    historyContent.append(row);
+  }
+}
+function renderLibrary(data){
+  library.replaceChildren();
+  if(!data.programs.length){
+    const empty=el("section","","panel");
+    empty.append(el("h2","No imported programs yet"),el("p","Import a CSV, TSV, Excel or Word workout file, review it, and save it to this device."));
+    const link=el("a","Import a workout");link.href="./import.html";link.className="action";empty.append(link);
+    library.append(empty);return;
+  }
+  for(const program of data.programs){
+    const panel=el("section","","panel");
+    panel.append(el("h2",program.name),el("p",program.sessions.length+" saved session(s) · Imported "+formatDate(program.createdAt),"muted"));
+    for(const session of [...program.sessions].sort((a,b)=>a.order-b.order)){
+      const section=el("div","","movement");
+      const title=session.sourceSessionLabel??("Session "+(session.order+1));
+      section.append(el("h3",title));
+      section.append(el("p",session.sourceContext?.day??session.sourceContext?.date??session.dayType,"muted"));
+      if(session.dayType!=="training"||!session.movements.length){
+        section.append(el("p","This is a rest or non-executable day. No workout was created for it.","muted"));
+      }else{
+        const attempts=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id);
+        const active=attempts.filter(a=>a.status==="active");
+        const action=button(active.length===1?"Resume session":active.length>1?"Review active attempts":"Start session",()=>void startSession(program,session,data));
+        if(active.length>1)action.disabled=true;
+        section.append(el("p",attempts.length?attempts.length+" attempt(s) · "+attempts.filter(a=>a.status==="completed").length+" completed":"No sessions recorded yet","muted"),action);
+      }
+      panel.append(section);
+    }
+    library.append(panel);
+  }
+}
+async function loadLibrary(){
+  const data=await store.read(indexedDB);
+  if(data.status!=="ready"){
+    library.replaceChildren(el("p","Your saved programs need a local-record check before they can be opened.","muted"));
+    historyContent.replaceChildren(el("p","Workout history is unavailable until the local records are checked.","muted"));
+    status("Saved Personal records could not be validated. No changes were made.");
+    return;
+  }
+  renderLibrary(data);
+  renderHistory(data.attempts);
+  status(data.programs.length+" imported program(s) available on this device.");
+}
+async function persistState(nextState){
+  if(!current)return false;
+  try{
+    const attempt=createPersonalAttemptRecord(current.program,current.session.id,nextState,{attemptId:current.attemptId,idFactory:()=>makeId("bfit_attempt")});
+    const saved=await store.saveAttempt(indexedDB,attempt,{expectedRevision:current.revision});
+    if(saved?.ok!==true){
+      status(saved?.error??"Your records changed. Refresh and review the session before continuing.");
+      return false;
+    }
+    const readback=await store.read(indexedDB);
+    if(readback.status!=="ready"||!readback.attempts.some(item=>item.id===current.attemptId&&item.programId===current.program.id)){
+      status("The saved set could not be confirmed by readback. Keep the current records unchanged and refresh.");
+      return false;
+    }
+    current.revision=readback.revision;
+    current.state=nextState;
+    renderHistory(readback.attempts);
+    renderRunner();
+    status("Set saved to this device. Your session history is up to date.");
+    return true;
+  }catch(error){
+    status("The set was not saved: "+String(error?.message??error));
+    return false;
+  }
+}
+async function startSession(program,session,data){
+  const prepared=prepareSavedPersonalSession(program,session.id);
+  if(prepared.status!=="READY_FOR_RUNNER_REVIEW"){status(prepared.reason??"This session cannot be started safely.");return;}
+  const active=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id&&a.status==="active");
+  if(active.length>1){status("More than one unfinished attempt exists. Review your saved history before starting another.");return;}
+  const currentRevision=data.revision;
+  if(active.length===1){
+    try{
+      current={program,session,plan:prepared.plan,state:restoreActivePersonalSession(session,prepared.plan,active[0]),attemptId:active[0].id,revision:currentRevision};
+      renderRunner();status("Resumed your saved session.");
+    }catch(error){current=null;status("This saved session needs review before it can resume: "+String(error?.message??error));}
+    return;
+  }
+  const attemptId=makeId("bfit_attempt");
+  const state=startSessionRun(prepared.plan,{startedAt:now()});
+  current={program,session,plan:prepared.plan,state,attemptId,revision:currentRevision};
+  if(await persistState(state))status("Session started. Your progress is saved as you record each set.");
+  else current=null;
+}
+function renderRunner(){
+  runner.replaceChildren();
+  if(!current){runner.classList.add("hidden");return;}
+  runner.classList.remove("hidden");
+  const panel=el("section","","panel");
+  panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  if(current.state.status!=="active"){
+    panel.append(el("p",current.state.status==="completed"?"Session completed and saved.":"Session ended with work remaining. Your completed sets and skips are saved."));
+    panel.append(button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
+    runner.append(panel);return;
+  }
+  const movement=current.plan.movements[current.state.activeMovementIndex];
+  if(!movement){
+    panel.append(el("p","No active movement remains. End the session to save its final status."));
+    panel.append(button("Finish session",()=>void endSession(),true));
+    runner.append(panel);return;
+  }
+  const target=movement.target;
+  panel.append(el("h3",movement.name));
+  panel.append(el("p","Set "+(current.state.activeSetIndex+1)+" of "+target.sets.max,"muted"));
+  panel.append(el("p","Target: "+range(target.reps)+" reps","target"));
+  if(target.metric==="loaded-repetitions"){
+    panel.append(el("p","Target load: "+target.load.value+" "+target.load.unit+" · "+target.loadBasis+" · "+target.sideBasis,"muted"));
+  }
+  if(target.rest)panel.append(el("p","Rest: "+target.rest.value+" "+target.rest.unit,"muted"));
+  if(target.tempo)panel.append(el("p","Tempo: "+target.tempo,"muted"));
+  const repsLabel=el("label","Reps completed");
+  const reps=document.createElement("input");reps.id="actual-reps";reps.type="number";reps.min="1";reps.step="1";reps.required=true;reps.inputMode="numeric";
+  repsLabel.append(reps);panel.append(repsLabel);
+  let load=null;
+  if(target.metric==="loaded-repetitions"){
+    const loadLabel=el("label","Actual load ("+target.load.unit+")");
+    load=document.createElement("input");load.id="actual-load";load.type="number";load.min="0";load.step="0.1";load.required=true;load.inputMode="decimal";
+    loadLabel.append(load);panel.append(loadLabel);
+  }
+  const save=button("Save set",async()=>{
+    const actual={reps:Number(reps.value)};
+    if(load){actual.load=Number(load.value);actual.loadUnit=target.load.unit;actual.loadBasis=target.loadBasis;actual.sideBasis=target.sideBasis;}
+    try{
+      const next=recordSet(current.state,current.plan,actual,{recordedAt:now()});
+      await persistState(next);
+    }catch(error){status(String(error?.message??error));}
+  });
+  panel.append(save);
+  const reasonLabel=el("label","Reason for skipping this set (required)");
+  const reason=document.createElement("input");reason.id="skip-reason";reason.maxLength=240;reason.placeholder="e.g. Ran out of time or stopped due to discomfort";
+  reasonLabel.append(reason);panel.append(reasonLabel);
+  panel.append(button("Skip this set",async()=>{
+    if(!reason.value.trim()){status("Enter a reason before skipping a set.");reason.focus();return;}
+    try{const next=skipCurrentSet(current.state,current.plan,reason.value,{recordedAt:now()});await persistState(next);}
+    catch(error){status(String(error?.message??error));}
+  },true));
+  panel.append(button("End session and save remaining work as incomplete",()=>void endSession(),true));
+  runner.append(panel);
+}
+async function endSession(){
+  if(!current||current.state.status!=="active")return;
+  try{
+    const next=finishSessionRun(current.state,current.plan,now());
+    await persistState(next);
+  }catch(error){status(String(error?.message??error));}
+}
+void loadLibrary();
