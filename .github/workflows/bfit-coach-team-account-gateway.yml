@@ -1,12 +1,13 @@
 name: Coach/Team gateway, canonical workout payload, and dormant account transport qualification
 on:
   push:
-    branches: [integration/coach-team-account-authority-2026-12-14]
+    branches: [integration/bfit-connected-account-coach-team-seams-2026-12-14]
     paths:
       - technical/coach-mode-research/coach-team-account-gateway.mjs
       - technical/coach-mode-research/coach-team-account-gateway-qualification.mjs
       - technical/coach-mode-research/coach-team-canonical-mapper.mjs
       - technical/coach-mode-research/coach-team-canonical-mapper-qualification.mjs
+      - docs/COACH-TEAM-LOCAL-CANONICAL-MAPPING.md
       - technical/coach-mode-research/live-practice-store.mjs
       - technical/production/coach_team_workout_payload_v1.schema.json
       - technical/provider-sandbox/account-sync-client.mjs
