@@ -37,7 +37,7 @@ headers={
  "X-Content-Type-Options":"nosniff",
  "X-Robots-Tag":"noindex, nofollow"
 }
-(out/"assets"/"_headers").write_text("/bfit/app/*\\n"+"".join("  "+k+": "+v+"\\n" for k,v in headers.items())+"\\n/bfit/app/install-worker.js\\n  Service-Worker-Allowed: /bfit/app/\\n")
+(out/"assets"/"_headers").write_text("/bfit/app/*\n"+"".join("  "+k+": "+v+"\n" for k,v in headers.items())+"\n/bfit/app/install-worker.js\n  Service-Worker-Allowed: /bfit/app/\n")
 worker_source="""export default {async fetch(req,env){const p=new URL(req.url).pathname;
 if(p.startsWith("/bfit/api/"))return new Response(null,{status:503,headers:{"cache-control":"no-store"}});
 const r=await env.ASSETS.fetch(req);
@@ -45,7 +45,7 @@ if(p.startsWith("/bfit/app/nutrition/")&&p.endsWith(".html")&&r.ok){const h=new 
 return r;}};"""
 (out/"worker.mjs").write_text(worker_source)
 config={"name":"bfit-app","main":"worker.mjs","compatibility_date":"2026-12-08","workers_dev":True,"preview_urls":False,"assets":{"directory":"./assets","binding":"ASSETS","html_handling":"none","not_found_handling":"none","run_worker_first":["/bfit/api/*","/bfit/app/nutrition/*"]}}
-(out/"wrangler.jsonc").write_text(json.dumps(config,indent=2)+"\\n")
+(out/"wrangler.jsonc").write_text(json.dumps(config,indent=2)+"\n")
 receipt={"status":"host-layout-staged-only","candidateSeal":review["candidateSeal"],"parentSeal":review["parentSeal"],"files":len(entries),"offlineAssets":121,"accountSync":False,"apiDenied":True,"releaseAdmission":False,"deploy":False,"productionChanged":False}
-(out/"host-layout-review.json").write_text(json.dumps(receipt,indent=2)+"\\n")
+(out/"host-layout-review.json").write_text(json.dumps(receipt,indent=2)+"\n")
 print("BFIT_ATHLETE_FIRST_HOST_LAYOUT_READY",json.dumps(receipt))
