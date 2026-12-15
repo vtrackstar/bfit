@@ -120,7 +120,7 @@ function tests() {
     const csv = [
       "day,session,exercise,sets,reps,load,load unit,load basis,side basis,group,role,kind",
       "Monday,AM,Squat,2,5,100,lb,combined,total,A1,main,strength",
-      "Monday,AM,Push-up,2,8,,,,,A1,supplemental,strength"
+      "Monday,AM,Push-up,2,8,,,,,A2,supplemental,strength"
     ].join("\n");
     const assembled = assembleReviewDraft(previewImport(csv));
     const candidate = createProgramContractCandidate(assembled.draft, { name: "Runner test" });
@@ -131,7 +131,7 @@ function tests() {
     const session = program.sessions[0];
     const prepared = prepareSavedPersonalSession(program, session.id);
     test("prepares a saved session from the validated Personal program record", () => prepared.status === "READY_FOR_RUNNER_REVIEW" && prepared.plan.movements.length === 2);
-    test("preserves superset group and movement role after save and runner preparation", () => prepared.plan.movements[0].sourceMovement.group==="A1"&&prepared.plan.movements[0].sourceMovement.role==="main"&&prepared.plan.movements[1].sourceMovement.group==="A1");
+    test("preserves superset group and movement role after save and runner preparation", () => prepared.plan.movements[0].sourceMovement.group==="A1"&&prepared.plan.movements[0].sourceMovement.role==="main"&&prepared.plan.movements[1].sourceMovement.group==="A2");
     test("preserves reviewed load basis, unit and repetition targets", () => {
       const target = prepared.plan.movements[0].target;
       return target.metric === "loaded-repetitions" && target.load.value === 100 && target.load.unit === "lb" && target.loadBasis === "combined" && target.sideBasis === "total" && target.sets.max === 2 && target.reps.min === 5;
