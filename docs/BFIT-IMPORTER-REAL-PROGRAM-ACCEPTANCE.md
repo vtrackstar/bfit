@@ -4,7 +4,7 @@ Owner direction: December 15, 2026. Keep the active importer scope narrow. The g
 
 ## Immediate work only
 
-1. Finish the existing CSV/XLSX/DOCX review path and fix exact-head browser failures.
+1. Keep the now-qualified CSV/XLSX/DOCX review path stable; fix regressions without expanding scope.
 2. Prove the complete journey: select file → inspect parsed sessions/exercises → edit → approve individually or in bulk → confirm → save locally → reload → open and complete a session → verify saved history/progress.
 3. Verify edits revoke affected approvals and unresolved/rejected content cannot enter the saved program.
 4. The exact-head private browser run now passes the end-to-end synthetic journey, including approval invalidation, Personal navigation, local save/readback, runner resume/completion, and offline reopen. Next: run real-program acceptance below before expanding importer features.
