@@ -7,7 +7,7 @@ review=json.loads((root/"review.json").read_text())
 inventory_raw=(candidate/"app/package-inventory.json").read_bytes()
 sha=lambda b:hashlib.sha256(b).hexdigest()
 assert review["kind"]=="private-visual-candidate"
-assert review["candidateSeal"]==sha(inventory_raw)=="d1b477116b84a67d95c7827720e100394048b55bab9b59571b922c46889fcfd0"
+assert review["candidateSeal"]==sha(inventory_raw)=="17c2f00ee50fa0b8c692de0e6485f92e33d71df8769b2e2f8a7f7ae9bdc2f908"
 assert review["parentSeal"]=="dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054"
 assert review["origin"]=="https://bfit-app.trainwithbfit.workers.dev"
 assert review["releaseAdmission"] is False and review["deploy"] is False
