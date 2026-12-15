@@ -82,7 +82,7 @@ function previewImport(input, options={}) {
     for(const k of ["sets","reps"])if(prescription[k]===0||prescription[k+"Range"]?.some(x=>x===0))check(k,"ZERO_PRESCRIPTION_REQUIRES_REVIEW");
     if(prescription.loadRange!==null&&!prescription.loadBasis)check("loadBasis","LOAD_BASIS_REQUIRES_REVIEW");
     if(prescription.loadBasis&&!["combined","per-implement"].includes(prescription.loadBasis))check("loadBasis","UNSUPPORTED_LOAD_BASIS");
-    if(prescription.sideBasis&&!["total","per-side","per-leg","per-arm"].includes(prescription.sideBasis))check("sideBasis","UNSUPPORTED_SIDE_BASIS");
+    if(prescription.sideBasis&&!["total","left","right","per-side","per-leg","per-arm"].includes(prescription.sideBasis))check("sideBasis","UNSUPPORTED_SIDE_BASIS");
     if(prescription.role&&!["warmup","main","supplemental","cooldown","recovery"].includes(prescription.role))check("role","UNSUPPORTED_EXERCISE_ROLE");
     if(prescription.kind&&!["strength","sprint","endurance","jump","plyometric","mobility","isometric","throw","skill","circuit","agility","other"].includes(prescription.kind))check("kind","UNSUPPORTED_MOVEMENT_KIND");
     if(metricKey==="time"&&actual?.value===0)check("actual","ZERO_TIME_REQUIRES_REVIEW");
