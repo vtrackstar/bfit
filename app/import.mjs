@@ -57,13 +57,16 @@ async function inspectSelectedFile(){
       workbook=await readBrowserXlsxFile(selectedFile);
       if(workbook.status!=="REVIEW_REQUIRED"){status(workbook.reason??"Workbook could not be reviewed.");return;}
       sheetControls.classList.remove("hidden");
+      if(workbook.sheets.length>1){
+        const placeholder=element("option","Choose a worksheet");placeholder.value="";sheetSelect.append(placeholder);
+      }
       for(const sheet of workbook.sheets){
         const option=element("option",sheet.name);option.value=sheet.name;
         if(sheet.hidden)option.textContent += " (hidden)";
         sheetSelect.append(option);
       }
-      if(workbook.sheets.length>1)status("Choose the worksheet you want to review. Hidden sheets are disclosed and require deliberate selection.");
-      else status("Workbook loaded. Press Review file to inspect its contents.");
+      if(workbook.sheets.length>1){sheetSelect.value="";status("Choose the worksheet you want to review. No sheet is selected automatically.");}
+      else {sheetSelect.value=workbook.sheets[0]?.name??"";status("Workbook loaded. Press Review file to inspect its contents.");}
     }else if(ext===".docx"){
       documentInventory=await readBrowserDocxFile(selectedFile);
       if(documentInventory.status!=="REVIEW_REQUIRED"){status(documentInventory.reason??"Document could not be reviewed.");return;}
@@ -88,7 +91,10 @@ async function reviewSelectedFile(){
   try{
     let result;
     if(ext===".csv"||ext===".tsv")result=await readDelimitedWorkoutFile(selectedFile,opts);
-    else if(ext===".xlsx")result=await assembleBrowserXlsxReviewDraft(selectedFile,{...opts,sheetName:sheetSelect.value||undefined});
+    else if(ext===".xlsx"){
+      if(workbook?.sheets?.length>1&&!sheetSelect.value){status("Choose a worksheet before continuing.");return;}
+      result=await assembleBrowserXlsxReviewDraft(selectedFile,{...opts,sheetName:sheetSelect.value||undefined});
+    }
     else if(ext===".docx"){
       const labels={};for(const [key,input] of sessionInputs)if(input.value.trim())labels[key]=input.value.trim();
       result=await assembleBrowserDocxReviewDraft(selectedFile,{...opts,sessionLabelByBlock:labels});
