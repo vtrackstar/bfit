@@ -16,7 +16,10 @@ assert.match(authority,/restoreAuthorized:false/,"fixture must never authorize r
 assert.match(authority,/releaseAdmission:false/,"fixture must never grant release admission");
 const shell=read("app/shell.mjs");
 assert.match(shell,/common-transaction\.fixture\.mjs/,"shell must disclose its fixture dependency");
-assert.match(shell,/admitFreshFixture/,"fresh initialization must use the guest authority");\nassert.match(authority,/bfit-guest-records-v1/,"guest records must use a new database namespace");\nassert.doesNotMatch(authority,/localStorage|scanLegacy|legacyEpoch|BASELINE/,"guest authority must not inspect or change old QA browser storage");\nassert.match(authority,/kind:"fresh-local"/,"fresh guest database must carry a local admission record");
+assert.match(shell,/admitFreshFixture/,"fresh initialization must use the guest authority");
+assert.match(authority,/bfit-guest-records-v1/,"guest records must use a new database namespace");
+assert.doesNotMatch(authority,/localStorage|scanLegacy|legacyEpoch|BASELINE/,"guest authority must not inspect or change old QA browser storage");
+assert.match(authority,/kind:"fresh-local"/,"fresh guest database must carry a local admission record");
 assert.doesNotMatch(shell,/existingRecordsDeclaration|starting fresh/i,"guest setup must not ask users to declare QA history");
 const dashboard=read("app/training-dashboard.mjs");
 assert.match(dashboard,/common-transaction\.fixture\.mjs/,"dashboard must disclose fixture reads");
