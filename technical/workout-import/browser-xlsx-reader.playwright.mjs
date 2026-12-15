@@ -244,7 +244,15 @@ try {
   assert.equal(specialized.dailyDetails[1].date,"2026-11-23");
   assert.equal(specialized.dailyDetails[1].prescriptionText,"3×5");
   assert.equal(specialized.authority,"none");
-  console.log("PASS real browser XLSX reader → Training Plan interpreter bridge: 56 dates, 592 details, OOXML formula text without '=' and no save/execution authority");
+  const programCandidate=trainingPlanResult.programCandidate;
+  assert.equal(programCandidate?.status,"REVIEW_REQUIRED",JSON.stringify(trainingPlanResult).slice(0,2000));
+  assert.equal(programCandidate.authority,"none");
+  assert.equal(programCandidate.saveAuthorized,false);
+  assert.equal(programCandidate.executionAuthorized,false);
+  assert.equal(programCandidate.candidate.schedule.length,56);
+  assert.equal(programCandidate.candidate.days.length,56);
+  assert.equal(programCandidate.candidate.scheduleSemantics,"planned-prescription-only");
+  console.log("PASS browser XLSX reader → Training Plan interpreter and mapping candidate: 56 dates, 592 details, review-only, no save/execution authority");
 
 } finally {
   await browser.close();
