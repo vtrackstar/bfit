@@ -6,7 +6,7 @@ on:
       - 'technical/combined-qualification/athlete-first-shell-candidate.mjs'
       - '.github/workflows/bfit-unified-guest-integration.yml'
   push:
-    branches: [integration/unified-guest-app-main-2026-12-15]
+    branches: [integration/unified-guest-app-clean-2026-12-15]
 permissions:
   contents: read
 jobs:
