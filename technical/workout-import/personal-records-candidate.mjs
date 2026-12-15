@@ -66,9 +66,16 @@ const movementOK = m => keys(m,["id","sourceRow","order","name","sourceMetric","
   idOK(m.id) && (m.sourceRow === null || integer(m.sourceRow,2)) && integer(m.order,0,99) &&
   text(m.name,120) && (m.sourceMetric === null || text(m.sourceMetric,80)) &&
   ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
-const sourceNoteOK = note => keys(note,["sourceBlock","style","text"]) &&
+const sourceNoteOK = note => obj(note) &&
+  ["sourceBlock","style","text"].every(k=>Object.hasOwn(note,k)) &&
+  Object.keys(note).every(k=>["sourceBlock","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
   integer(note.sourceBlock,0,100000) && (note.style === null || text(note.style,120)) &&
-  typeof note.text === "string" && note.text.trim().length > 0 && note.text.length <= 8192 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note.text);
+  typeof note.text === "string" && note.text.trim().length > 0 && note.text.length <= 8192 && !/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/.test(note.text) &&
+  (note.paragraphIndex === undefined || note.paragraphIndex === null || integer(note.paragraphIndex,0,10000)) &&
+  (note.numbering === undefined || note.numbering === null || keys(note.numbering,["id","level"]) &&
+    [note.numbering.id,note.numbering.level].every(v=>v===null||text(v,32))) &&
+  (note.breaks === undefined || Array.isArray(note.breaks) && note.breaks.length<=100 &&
+    note.breaks.every(b=>keys(b,["type"])&&["page","column","line"].includes(b.type)));
 const sourceMetadataOK = source => obj(source) &&
   ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
   Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes"].includes(key)) &&
