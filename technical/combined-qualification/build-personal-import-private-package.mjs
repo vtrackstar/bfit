@@ -93,6 +93,7 @@ const cohort=buildMobileCohort({
   readBytes:path=>files.get(path)
 });
 assert.equal(cohort.entries.length,parent.entries.length+additions.length);
+assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-training-plan-xlsx.mjs"),"Training Plan interpreter must be included in offline cohort");
 assert.deepEqual(cohort.entries.map(e=>e.path).sort(),paths);
 assert.notEqual(cohort.id,parent.id);
 assert(!paths.includes("install-worker.js")&&!paths.includes("install/download-info.json"));
