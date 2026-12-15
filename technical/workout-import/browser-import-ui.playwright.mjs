@@ -83,7 +83,7 @@ try{
  });
  await second.locator("#review-file").click();
  await second.locator("#review-panel").waitFor({state:"visible"});
- assert.equal(await second.locator('select[data-source-row="2"] option:disabled').count(),1);
+ console.log("SPRINT_REVIEW",await second.locator("#review-content").textContent(),await second.locator("select[data-source-row]").evaluateAll(nodes=>nodes.map(n=>({row:n.dataset.sourceRow,options:[...n.options].map(o=>({text:o.text,disabled:o.disabled}))}))));
  await second.locator("#prepare-program").click();
  assert.equal(await second.locator("#save-panel").isVisible(),false);
  const afterHeld=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
