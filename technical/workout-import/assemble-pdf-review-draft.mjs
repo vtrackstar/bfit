@@ -39,6 +39,7 @@ export function assemblePdfReviewDraft(extracted, mappings, options={}) {
    if(!mapping||!Number.isSafeInteger(mapping.page)||!Number.isSafeInteger(mapping.line))return hold("each mapped PDF line needs a page and line number");
    const key=mapping.page+":"+mapping.line;
    if(!lineMap.has(key)||seen.has(key))return hold("mapped PDF line is missing or duplicated");
+   if(lineMap.get(key).length>8192)return hold("mapped PDF line exceeds the Personal source-cell limit");
    if(!mapping.fields||typeof mapping.fields!=="object"||Array.isArray(mapping.fields))return hold("mapped PDF line needs explicit field values");
    const fields={};
    for(const [name,value] of Object.entries(mapping.fields)) {
