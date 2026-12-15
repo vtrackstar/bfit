@@ -247,19 +247,6 @@ try{
  assert.match(await sixth.locator("#review-content").textContent(),/56-day master schedule/);
  assert.match(await sixth.locator("#review-content").textContent(),/592 daily detail rows/);
  assert.equal(await sixth.locator("#review-content article.movement").count(),592);
- assert.match(await sixth.locator("#review-content").textContent(),/Candidate mapping review/);
- assert.equal(await sixth.locator("#review-content .training-plan-mapping-group").count(),2);
- const exerciseMappings=sixth.locator("#review-content .training-plan-mapping-group").filter({hasText:"Exercise candidates"});
- const mobilityMappings=sixth.locator("#review-content .training-plan-mapping-group").filter({hasText:"Mobility candidates"});
- assert.ok(await exerciseMappings.locator("article.movement").count()>0);
- assert.ok(await mobilityMappings.locator("article.movement").count()>0);
- await exerciseMappings.locator("button").filter({hasText:"Approve category"}).first().click();
- await mobilityMappings.locator("input[data-training-plan-mapping-select]").first().check();
- await sixth.locator("button").filter({hasText:"Approve selected mappings"}).click();
- await sixth.locator("button").filter({hasText:"Approve all eligible mappings"}).click();
- await sixth.locator("button").filter({hasText:"Confirm mapping review"}).click();
- assert.match(await sixth.locator("#status").textContent(),/category mappings approved.*does not authorize saving/i);
-
  await sixth.locator("button").filter({hasText:"Approve source row for preservation"}).first().click();
  await sixth.locator("button").filter({hasText:"Approve all eligible source rows for preservation"}).click();
  await sixth.locator('[data-training-plan-review-select="6"]').check();
@@ -267,6 +254,20 @@ try{
  await sixth.locator("button").filter({hasText:"Confirm source review"}).click();
  assert.match(await sixth.locator("#status").textContent(),/591 rows approved and 1 rejected/);
  assert.equal(await sixth.locator("button").filter({hasText:"Approve source row for preservation"}).first().isDisabled(),true);
+ assert.match(await sixth.locator("#review-content").textContent(),/Candidate mapping review/);
+ assert.equal(await sixth.locator("#review-content .training-plan-mapping-group").count(),2);
+ const exerciseMappings=sixth.locator("#review-content .training-plan-mapping-group").filter({hasText:"Exercise candidates"});
+ const mobilityMappings=sixth.locator("#review-content .training-plan-mapping-group").filter({hasText:"Mobility candidates"});
+ assert.ok(await exerciseMappings.locator("article.movement").count()>0);
+ assert.ok(await mobilityMappings.locator("article.movement").count()>0);
+ assert.match(await sixth.locator('[data-training-plan-mapping-status="6-exercise"]').textContent(),/Excluded because source row was rejected/);
+ await exerciseMappings.locator("button").filter({hasText:"Approve category"}).first().click();
+ await mobilityMappings.locator("input[data-training-plan-mapping-select]").first().check();
+ await sixth.locator("button").filter({hasText:"Approve selected mappings"}).click();
+ await sixth.locator("button").filter({hasText:"Approve all eligible mappings"}).click();
+ assert.match(await sixth.locator('[data-training-plan-mapping-status="6-exercise"]').textContent(),/Excluded because source row was rejected/);
+ await sixth.locator("button").filter({hasText:"Confirm mapping review"}).click();
+ assert.match(await sixth.locator("#status").textContent(),/category mappings approved.*does not authorize saving/i);
 
  assert.equal(await sixth.locator("#prepare-program").isDisabled(),true);
  assert.equal(await sixth.locator("#save-panel").isVisible(),false);
