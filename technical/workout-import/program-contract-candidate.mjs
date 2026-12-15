@@ -232,11 +232,11 @@ function runTests() {
       result.candidate.sessions[0].movements.length === 0;
   });
   test("real CSV parser to assembler to program candidate preserves workout meaning", () => {
-    const headers = ["phase", "week", "day", "date", "session", "exercise", "sets", "reps", "load", "load unit", "load basis", "side basis", "role", "kind", "rest", "rest unit", "tempo", "distance", "distance unit"];
+    const headers = ["phase", "week", "day", "date", "session", "exercise", "sets", "reps", "load", "load unit", "load basis", "side basis", "rest", "rest unit", "tempo", "distance", "distance unit"];
     const rows = [
-      ["Prep", "1", "Monday", "2027-01-04", "AM", "Back squat", "3", "5", "100", "lb", "combined", "total", "main", "strength", "2", "min", "3-1-X-0", "", ""],
-      ["Prep", "1", "Monday", "2027-01-04", "AM", "DB row", "3", "8", "", "", "", "", "supplemental", "strength", "", "", "", "", ""],
-      ["Prep", "1", "Monday", "2027-01-04", "PM", "Hill sprint", "", "", "", "", "", "", "", "sprint", "", "", "", "20", "m"]
+      ["Prep", "1", "Monday", "2027-01-04", "AM", "Back squat", "3", "5", "100", "lb", "combined", "total", "2", "min", "3-1-X-0", "", ""],
+      ["Prep", "1", "Monday", "2027-01-04", "AM", "DB row", "3", "8", "", "", "", "", "", "", "", "", ""],
+      ["Prep", "1", "Monday", "2027-01-04", "PM", "Hill sprint", "", "", "", "", "", "", "", "", "", "20", "m"]
     ];
     const csv = [headers, ...rows].map(row => row.join(",")).join("\n");
     const preview = previewImport(csv);
