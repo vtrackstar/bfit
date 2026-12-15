@@ -109,7 +109,7 @@ try{
  await third.locator("#program-name").fill("Flat Workout Plan");
  await third.locator("#workout-file").setInputFiles({
   name:"flat.csv",mimeType:"text/csv",
-  buffer:Buffer.from("exercise,sets,reps\\nSquat,3,5")
+  buffer:Buffer.from("exercise,sets,reps\nSquat,3,5")
  });
  await third.locator("#review-file").click();
  await third.locator("#review-panel").waitFor({state:"visible"});
