@@ -48,7 +48,7 @@ assert len(entries)==176 and len({e["path"] for e in entries})==176
 for entry in entries:
     path=Path(entry["path"])
     assert not path.is_absolute() and ".." not in path.parts and "\\" not in entry["path"]
-    raw=(HOST/"assets"/entry["path"]).read_bytes()
+    raw=(HOST/"assets"/"bfit"/"app"/entry["path"]).read_bytes()
     assert len(raw)==entry["bytes"] and sha(raw)==entry["sha256"],entry["path"]
 
 base_config=read_json(HOST/"wrangler.jsonc")
