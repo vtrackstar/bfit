@@ -65,8 +65,10 @@ export function confirmApprovedReviewSelection(items) {
   const normalized = normalize(items);
   const unresolved = normalized.filter(x => x.status === "pending");
   const approved = normalized.filter(x => x.status === "approved");
+  const blockedApproved = approved.filter(x => x.blockers.length);
   if (!approved.length) return { status: "BLOCKED", reason: "nothing approved", approvedIds: [], authority: "none", saveAuthorized: false, executionAuthorized: false };
   if (unresolved.length) return { status: "BLOCKED", reason: "review items remain unresolved", approvedIds: [], unresolvedIds: unresolved.map(x => x.id), authority: "none", saveAuthorized: false, executionAuthorized: false };
+  if (blockedApproved.length) return { status: "BLOCKED", reason: "approved items have unresolved blockers", approvedIds: [], blockedIds: blockedApproved.map(x => x.id), authority: "none", saveAuthorized: false, executionAuthorized: false };
   return { status: "CONFIRMED_FOR_SAVE", approvedIds: approved.map(x => x.id), rejectedIds: normalized.filter(x => x.status === "rejected").map(x => x.id), authority: "none", saveAuthorized: false, executionAuthorized: false };
 }
 
@@ -79,6 +81,7 @@ function tests() {
   test("blocked item cannot be individually approved",()=>approveReviewItem(base,"row-4")[2].status==="pending");
   test("bulk approval cannot bypass blockers",()=>approveSelectedReviewItems(base,["row-2","row-4"])[2].status==="pending");
   test("final confirmation waits for unresolved items",()=>{const r=confirmApprovedReviewSelection(approveAllEligibleReviewItems(base));return r.status==="BLOCKED"&&r.reason==="review items remain unresolved"&&!r.saveAuthorized;});
+  test("a previously approved item cannot retain approval after a blocker appears",()=>{const approved=approveReviewItem(base,"row-2");const changed=approved.map(x=>x.id==="row-2"?{...x,blockers:["tracking mapping removed"]}:x);const r=confirmApprovedReviewSelection(changed);return r.status==="BLOCKED"&&r.reason==="approved items have unresolved blockers"&&!r.saveAuthorized;});
   test("individual and bulk approvals can be combined before final confirmation",()=>{const r=approveReviewItem(approveSelectedReviewItems(base,["row-2"]),"row-3");const c=confirmApprovedReviewSelection(rejectReviewItem(r,"row-4"));return c.status==="CONFIRMED_FOR_SAVE"&&c.approvedIds.join(",")==="row-2,row-3"&&c.rejectedIds[0]==="row-4"&&!c.saveAuthorized&&!c.executionAuthorized;});
   test("nothing is confirmed when no item is approved",()=>confirmApprovedReviewSelection(rejectReviewItem(base,"row-2")).status==="BLOCKED");
   test("malformed blocker data is rejected instead of silently approved",()=>{try{approveReviewItem([{id:"unsafe",blockers:"ambiguous load unit"}],"unsafe");return false;}catch{return true;}});
