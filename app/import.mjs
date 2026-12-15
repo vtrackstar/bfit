@@ -15,7 +15,7 @@ const reviewButton=byId("review-file"), prepareButton=byId("prepare-program"), s
 const reviewPanel=byId("review-panel"), savePanel=byId("save-panel");
 const reviewContent=byId("review-content"), statusNode=byId("status"), preparedSummary=byId("prepared-summary");
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
-let sessionInputs=new Map(), rowSessionInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
+let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
 
 function status(message){statusNode.textContent=String(message??"");}
 function element(tag,text,className){
@@ -30,7 +30,7 @@ function optionsFor(file){
   return ext===".csv"||ext===".tsv"?500_000:2_000_000;
 }
 function clearReview(){
-  currentDraft=null;currentPrepared=null;rowSessionInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];
+  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];
   reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");
   reviewContent.replaceChildren();
 }
@@ -123,6 +123,7 @@ function syncReviewItems(){
     if(item.requiresMetricMapping&& !metricInputs.get(String(item.sourceRow))?.value)blockers.push("Choose a supported BFit tracking method");
     const sessionInput=rowSessionInputs.get(String(item.sourceRow));
     if(sessionInput&&!sessionInput.value.trim())blockers.push("Assign a session label");
+    if(Number.isInteger(item.sessionIndex)&&!sessionLabelInputs.get(String(item.sessionIndex))?.value.trim())blockers.push("Enter a session label for this session");
     return {...item,blockers};
   });
 }
@@ -137,13 +138,14 @@ function renderDraft(draft){
   const previousMappings=new Map([...metricInputs].map(([row,select])=>[row,select.value]));
   const previousStatuses=new Map(reviewItems.map(item=>[item.id,item.status]));
   const previousSessionLabels=new Map([...rowSessionInputs].map(([row,input])=>[row,input.value]));
-  reviewContent.replaceChildren();metricInputs=new Map();rowSessionInputs=new Map();reviewItems=[];selectedReviewRows=new Set();
+  const previousSessionGroupLabels=new Map([...sessionLabelInputs].map(([index,input])=>[index,input.value]));
+  reviewContent.replaceChildren();sessionLabelInputs=new Map();metricInputs=new Map();rowSessionInputs=new Map();reviewItems=[];selectedReviewRows=new Set();
   if(draft.sourceNotes?.length){
     const notes=element("div");notes.append(element("strong","Document notes"));
     for(const note of draft.sourceNotes)notes.append(element("p",note.text,"source"));
     reviewContent.append(notes);
   }
-  const renderRow=(movement,container,{requiresSession=false,requiresMetric=true,contextText=""}={})=>{
+  const renderRow=(movement,container,{requiresSession=false,requiresMetric=true,contextText="",sessionIndex=null}={})=>{
     const sourceRow=movement.sourceRow,rowId="row-"+sourceRow;
     const item=element("div","","movement");
     const title=movement.exercise??movement.name??(movement.dayType==="rest"?"Rest day":movement.dayType==="incomplete"?"Incomplete session row":"Unassigned source row");
@@ -193,12 +195,19 @@ function renderDraft(draft){
     const blockers=[];
     if(requiresMetric)blockers.push("Choose a supported BFit tracking method");
     if(requiresSession)blockers.push("Assign a session label");
-    reviewItems.push({id:rowId,sourceRow,requiresMetricMapping:requiresMetric,sourceIssues:movement.reviewIssues??[],blockers,status:previousStatuses.get(rowId)??"pending"});
+    reviewItems.push({id:rowId,sourceRow,sessionIndex,requiresMetricMapping:requiresMetric,sourceIssues:movement.reviewIssues??[],blockers,status:previousStatuses.get(rowId)??"pending"});
   };
   for(const [sessionIndex,session] of draft.sessions.entries()){
     const section=element("section","","panel");
     const heading=element("h3",session.sourceSessionLabel??("Session "+(sessionIndex+1)));
     section.append(heading);
+    const sessionLabel=element("label","Session label");
+    const sessionInput=element("input");sessionInput.type="text";sessionInput.maxLength=120;sessionInput.placeholder="e.g. Monday AM";
+    sessionInput.value=previousSessionGroupLabels.get(String(sessionIndex))??session.sourceSessionLabel??"";
+    sessionInput.dataset.sessionIndex=String(sessionIndex);
+    sessionLabelInputs.set(String(sessionIndex),sessionInput);
+    sessionInput.addEventListener("input",()=>{heading.textContent=sessionInput.value.trim()||("Session "+(sessionIndex+1));invalidateReviewConfirmation("Session label changed. Confirm the reviewed selection again.");});
+    sessionLabel.append(sessionInput);section.append(sessionLabel);
     const sessionActions=element("div","","actions");
     const approveSession=element("button","Approve eligible rows in this session");approveSession.type="button";
     approveSession.addEventListener("click",()=>{
@@ -210,11 +219,11 @@ function renderDraft(draft){
     });
     sessionActions.append(approveSession);section.append(sessionActions);
     const movementRows=new Set(session.movements.map(m=>m.sourceRow));
-    for(const movement of session.movements)renderRow(movement,section,{requiresMetric:true});
+    for(const movement of session.movements)renderRow(movement,section,{requiresMetric:true,sessionIndex});
     for(const row of session.sourceRows??[]){
       if(movementRows.has(row.sourceRow))continue;
       const raw=(row.cells??row.source??[]).map(cell=>(cell.header??("Column "+cell.column))+": "+String(cell.raw??"")).join(" · ");
-      renderRow({sourceRow:row.sourceRow,dayType:row.dayType,source:row.cells??[],prescription:{}},section,{requiresMetric:false,contextText:raw});
+      renderRow({sourceRow:row.sourceRow,dayType:row.dayType,source:row.cells??[],prescription:{}},section,{requiresMetric:false,contextText:raw,sessionIndex});
     }
     reviewContent.append(section);
   }
@@ -268,7 +277,14 @@ async function prepareProgram(){
     name:programName.value.trim(),defaultSessionLabel:defaultSession.value.trim()||undefined,
     sheetName:ext===".xlsx"?sheetSelect.value:undefined,
     sessionLabelByBlock:ext===".docx"?Object.fromEntries([...sessionInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])):undefined,
-    sessionBySourceRow:Object.fromEntries([...rowSessionInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])),
+    sessionBySourceRow:(()=>{
+      const mapping=Object.fromEntries([...rowSessionInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()]));
+      for(const [index,input] of sessionLabelInputs){
+        const label=input.value.trim(),session=currentDraft.sessions[Number(index)];
+        if(label&&session)for(const row of session.sourceRows??[])mapping[String(row.sourceRow)]=label;
+      }
+      return mapping;
+    })(),
     executionMetricBySourceRow,
     approvedSourceRows:currentApprovedRows,
     idFactory:()=> "bfit_import_"+crypto.randomUUID()
