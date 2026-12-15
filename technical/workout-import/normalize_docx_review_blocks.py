@@ -32,7 +32,7 @@ def normalize_docx_review_blocks(document):
                         if key in mapped.values():
                             mapped=None; break
                         mapped[ci]=key
-                if mapped is not None and "exercise" in mapped.values() and set(mapped.values()).intersection({"day","date","week","phase","session"}):
+                if mapped is not None and set(mapped.values()).intersection({"exercise","dayType"}) and set(mapped.values()).intersection({"day","date","week","phase","session"}):
                     candidates.append((ri,mapped))
             if len(candidates)!=1:
                 output.append({"kind":"table-review","sourceBlock":block.get("index"),"disposition":"HOLD","reason":"header-row-ambiguous-or-missing","sourceRows":rows})
