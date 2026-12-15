@@ -67,8 +67,9 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
     }
     if (invalid) continue;
     const keys = new Set(mapped.values());
+    const hasPrescriptionField=["sets","setsMin","setsMax","reps","repsMin","repsMax","load","rest","tempo","role","kind","group"].some(k=>keys.has(k));
     if ((keys.has("exercise")||keys.has("dayType")) &&
-        (["day","date","week","phase","session"].some(k=>keys.has(k)) ||
+        (["day","date","week","phase","session"].some(k=>keys.has(k)) || hasPrescriptionField ||
          (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) headerCandidates.push({row,mapped});
   }
   if (headerCandidates.length !== 1) return held("header-row-ambiguous-or-missing");
