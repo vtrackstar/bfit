@@ -113,7 +113,7 @@ if(process.argv.includes('--check')){
  const offlineGuest={...future,release:{...future.release,accessMode:"browser-offline-beta",browserVerification:"synthetic offline guest test",installVerification:null},features:future.features.map(f=>f.id==="offline"?{...f,status:"available",access:"free",evidence:"synthetic offline evidence"}:f)};
  validate(offlineGuest,"b".repeat(64));
  const offlineGuestPage=render(offlineGuest,...args);
- assert.match(offlineGuestPage,/No account needed\\. Accounts and cloud sync are not available yet\\./);
+ assert.match(offlineGuestPage,/No account needed\. Accounts and cloud sync are not available yet\./);
  assert.match(offlineGuestPage,/Download workouts and selected guides/);
  assert.doesNotMatch(offlineGuestPage,/Create an account|Sign in to BFit|Enable account sync/i);
  assert.throws(()=>validate({...offlineGuest,features:[...offlineGuest.features,{...offlineGuest.features[0],id:"coach",status:"available",access:"free"}]},"b".repeat(64)));
