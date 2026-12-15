@@ -1,6 +1,6 @@
 import { prepareNativeSession } from "./native-session-runner-candidate.mjs";
 const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
-const text = (x, max=240) => typeof x === "string" && x.trim().length > 0 && x.length <= max && !/[\\u0000-\\u001f\\u007f]/.test(x);
+const text = (x, max=240) => typeof x === "string" && x.trim().length > 0 && x.length <= max && !/[\u0000-\u001f\u007f]/.test(x);
 const idOK = x => typeof x === "string" && /^[A-Za-z0-9_-]{8,80}$/.test(x);
 const timeOK = x => typeof x === "string" && Number.isFinite(Date.parse(x)) && x.length <= 40;
 const integer = (x,min=0,max=100000) => Number.isSafeInteger(x) && x >= min && x <= max;
@@ -9,7 +9,7 @@ const clone = x => JSON.parse(JSON.stringify(x));
 const rangeOK = x => keys(x,["min","max"]) && integer(x.min,1) && integer(x.max,x.min);
 const contextOK = x => keys(x,["phase","week","day","date"]) &&
   ["phase","week","day","date"].every(k => x[k] === null || text(x[k],120)) &&
-  (x.date === null || /^\\d{4}-\\d{2}-\\d{2}$/.test(x.date));
+  (x.date === null || /^\d{4}-\d{2}-\d{2}$/.test(x.date));
 const targetOK = t => {
   if (!keys(t,["sets","reps","metric","rest","tempo","load","loadBasis","sideBasis"])) return false;
   if (!rangeOK(t.sets) || !rangeOK(t.reps) || !["repetitions","loaded-repetitions"].includes(t.metric)) return false;
