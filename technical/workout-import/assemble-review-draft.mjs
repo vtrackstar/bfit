@@ -19,7 +19,7 @@ export function assembleReviewDraft(preview,options={}){
    if(!r||!Number.isSafeInteger(r.sourceRow)||r.sourceRow<2||seenRows.has(r.sourceRow)||!validDate(r.date??null)||!Array.isArray(r.source)||!r.source.length)return hold("invalid source provenance");
    seenRows.add(r.sourceRow);
    if(r.observation!==null)return hold("prescription import cannot include historical actuals");
-   let label=r.session??options.sessionBySourceRow?.[String(r.sourceRow)]??options.defaultSessionLabel??null;
+   let label=options.sessionBySourceRow?.[String(r.sourceRow)]??r.session??options.defaultSessionLabel??null;
    if(label!==null&&!validLabel(label))return hold("invalid session label");
    if(!r.prescription||typeof r.prescription!=="object"||Array.isArray(r.prescription))return hold("invalid prescription shape");
    const dayType=r.dayType??"training";
