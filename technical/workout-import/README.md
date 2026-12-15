@@ -1,0 +1,30 @@
+# BFit workout import foundation
+
+This is the shared, review-first intake layer for Personal now and Coach/Team later. It is deliberately separate from workout execution and record storage.
+
+## Current verified slice
+
+- **CSV and TSV:** bounded parser, explicit header aliases, source-row/column provenance, separate prescription/history/combined modes, typed sets/reps/load/distance/rest/hold/effort, and row-level hold issues.
+- **XLSX and DOCX:** bounded, read-only OOXML inventory for worksheets, formulas, hidden rows/columns, merged cells, Word paragraphs and tables. It preserves source structure; it does not yet convert these files into executable BFit programs.
+- Every successful parse returns a review draft with no persistence, assignment, publish, execution or record-writing authority.
+- Personal import defaults to prescription-only. Actual/history fields require an explicit mode choice. Missing source IDs are allowed; BFit IDs must be allocated by the native save adapter after review, while source row/cell locations remain provenance.
+- Unsupported columns, malformed input, ambiguous values, formula-like text, missing units and uncertain load basis are held for review. Nothing is silently discarded or guessed.
+
+## Not yet integrated or supported as a user-facing feature
+
+There is no upload screen in the live guest app yet, and these modules do not save or run workouts. XLSX/DOCX extraction is inventory-only; mapping, normalization and native program assembly remain a later adapter. Google Sheets and PDF are not supported. Do not advertise this foundation as a live import feature.
+
+## Architecture boundary
+
+One parser/normalizer feeds the same canonical BFit workout contract. Personal review/save and future Coach review/publish/assignment are separate workflows. The native workout runner, local authority, progress history and offline lifecycle remain the only execution and record systems. Import never mutates completed history or assigns a program automatically.
+
+## Qualification
+
+Run:
+
+```sh
+node technical/workout-import/preview-delimited.mjs
+python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
+```
+
+These are synthetic parser and file-structure tests, not user-file accuracy, browser upload, device, persistence or release qualification.
