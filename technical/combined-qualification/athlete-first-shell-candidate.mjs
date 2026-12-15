@@ -233,6 +233,7 @@ export function athleteFirstCleanGuestAuthority(source){
  exact(' if(create&&!REHEARSAL&&!PUBLIC_WRITE_ADMITTED)fail("Production cutover not admitted");','');
  exact(' if(write&&!REHEARSAL&&!PUBLIC_WRITE_ADMITTED)fail("Production cutover not admitted");','');
  exact('return {...result,ok:result.ok&&!quarantined,revision:next.revision,quarantined,trainingAuthorized:false};','return {...result,ok:result.ok&&!quarantined,revision:next.revision,quarantined,trainingAuthorized:result.ok&&!quarantined};');
+ exact('return run(idb,current=>({kind:"fictional-recovery-evidence",snapshot:structuredClone(valid(current)),trainingAuthorized:false}),{write:false});','return run(idb,current=>({kind:"bfit-local-training-records-v1",exportedAt:new Date().toISOString(),snapshot:structuredClone(valid(current))}),{write:false});');
  exact('return run(idb,(current,os)=>{if(current!==undefined)fail("Existing diagnostic authority");os.add(seed,KEY);return true;});','return run(idb,(current,os)=>{if(current!==undefined)fail("Guest records already exist");os.add(seed,KEY);return true;},{bootstrap:true});');
  const start=s.indexOf('async function inspectObservedShell(idb){');
  const end=s.indexOf('const EXACT_FRESH_ROWS=',start);
