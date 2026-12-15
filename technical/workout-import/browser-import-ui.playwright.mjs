@@ -64,6 +64,7 @@ try{
  });
  await page.locator("#review-file").click();
  await page.locator("#review-panel").waitFor({state:"visible"});
+ await page.locator('input[data-session-index="0"]').fill("Monday AM");
  await page.locator('select[data-source-row="2"]').selectOption("repetitions");
  await page.locator('select[data-source-row="3"]').selectOption("repetitions");
  await page.locator('button').filter({hasText:"Approve this movement"}).first().click();
