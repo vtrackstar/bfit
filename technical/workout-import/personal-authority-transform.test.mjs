@@ -16,7 +16,7 @@ const personalShellSource = [
   'const paid=homeCard("Personalized training · Coming to the app","The free training guides and interactive routines are available now. I\'m working on bringing purchased programs and individual coaching into the app.",true);',
   'paid.append(el("p","For now, explore programs and coaching options on the BFit services site. Purchases and delivery are separate from this app."));',
   'external(paid,"Explore personalized training","https://bfittraining.tiiny.site/");'
-].join("\\n");
+].join("\n");
 const personalShell = athleteFirstPersonalImportCard(personalShellSource);
 assert.ok(personalShell.includes('homeCard("Import a workout"'));
 assert.ok(personalShell.includes('"./import.html"'));
