@@ -30,6 +30,9 @@ out=pathlib.Path("local-beta-host")
 if out.exists(): shutil.rmtree(out)
 assets=out/"assets"/"bfit"/"app"
 shutil.copytree(candidate,assets)
+# One-app navigation: surface the existing local nutrition workspace as a primary destination.
+import subprocess
+subprocess.run(["node","technical/combined-qualification/unify-guest-app-navigation.mjs",str(out/"assets")],check=True)
 headers={
  "Cache-Control":"no-store",
  "Content-Security-Policy":"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
