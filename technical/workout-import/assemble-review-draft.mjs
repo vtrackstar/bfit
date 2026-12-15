@@ -21,7 +21,11 @@ export function assembleReviewDraft(preview,options={}){
    if(r.observation!==null)return hold("prescription import cannot include historical actuals");
    let label=r.session??options.sessionBySourceRow?.[String(r.sourceRow)]??options.defaultSessionLabel??null;
    if(label!==null&&!validLabel(label))return hold("invalid session label");
-   const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise:r.exercise??null,role:r.prescription?.role??null,kind:r.prescription?.kind??null,prescription:clone(r.prescription),dayType:r.dayType??null};
+   if(!r.prescription||typeof r.prescription!=="object"||Array.isArray(r.prescription))return hold("invalid prescription shape");
+   const dayType=r.dayType??"training";
+   if(!["training","rest","blank","incomplete"].includes(dayType))return hold("invalid day type");
+   if(dayType==="training"&&(!validLabel(r.exercise)||r.exercise.length>120))return hold("invalid movement label");
+   const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise:r.exercise??null,metric:r.metric??null,role:r.prescription.role??null,kind:r.prescription.kind??null,prescription:clone(r.prescription),dayType};
    if(!label){unassigned.push({sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},item,requiresSessionBoundaryReview:true});continue;}
    const key=JSON.stringify([r.phase??null,r.week??null,r.day??null,r.date??null,label]);
    if(!grouped.has(key))grouped.set(key,{sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},sourceSessionLabel:label,firstSourceRow:r.sourceRow,dayType:r.dayType??"training",sourceRows:[],movements:[]});
@@ -47,6 +51,7 @@ function tests(){
   {sourceRow:4,sourceId:null,source:[{column:1,header:"date",raw:"2027-01-04"}],phase:"Prep",week:"1",day:"Monday",date:"2027-01-04",session:"PM",dayType:null,exercise:"Sprint",prescription:{distance:{value:20,unit:"m"},role:"main",kind:"sprint"},observation:null}
  ]};
  const run=(p=base,o={})=>assembleReviewDraft(p,o);
+ test("source metric is retained in the assembled draft",()=>{const p=clone(base);p.records[0].metric="reps";const r=run(p);return r.draft.sessions[0].movements[0].metric==="reps";});
  test("actual CSV parser output assembles into ordered AM and PM sessions",()=>{const csv="id,phase,week,day,date,session,exercise,sets,reps,load,load unit,load basis,side basis,role,kind,distance,distance unit\n,Prep,1,Monday,2027-01-04,AM,Squat,3,5,100,lb,combined,total,main,strength,,\n,Prep,1,Monday,2027-01-04,PM,Sprint,,,,,,,main,sprint,20,m";const parsed=previewImport(csv);const r=run(parsed);const ok=parsed.mode==="prescription"&&parsed.issues.length===0&&r.status==="REVIEW_REQUIRED"&&r.draft.sessions.length===2&&r.draft.sessions[0].movements[0].exercise==="Squat"&&r.draft.sessions[1].movements[0].prescription.distance.value===20;if(!ok)throw Error(JSON.stringify({issues:parsed.issues,rows:parsed.records.map(x=>({row:x.sourceRow,session:x.session,exercise:x.exercise,kind:x.prescription?.kind,load:x.prescription?.load,distance:x.prescription?.distance})),status:r.status,reason:r.reason,sessions:r.draft?.sessions?.map(x=>({label:x.sourceSessionLabel,movements:x.movements.length}))}));return true;});
  test("real parser hold issues stop session assembly",()=>{const parsed=previewImport("day,session,exercise,load\nMonday,AM,Squat,100");return parsed.issues.length>0&&run(parsed).status==="HOLD";});
  test("real parser keeps blank row provenance through assembly",()=>{const parsed=previewImport("day,session,exercise\nMonday,AM,Squat\n\nTuesday,PM,Sprint");const r=run(parsed);return r.status==="REVIEW_REQUIRED"&&r.draft.blankRows.some(x=>x.sourceRow===3)&&r.draft.sourceRowCount===3;});
