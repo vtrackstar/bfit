@@ -8,6 +8,7 @@ function suggestPersonalWorkbookHeaders(input){
  const point=s=>{const m=typeof s==="string"&&/^([A-Z]{1,3})([1-9][0-9]{0,6})$/.exec(s);if(!m)return null;let c=0;for(const ch of m[1])c=c*26+ch.charCodeAt(0)-64;return +m[2]<=1048576&&c<=16384?[+m[2],c]:null;};
  const ranges=(a,max)=>Array.isArray(a)&&a.length<=5000&&a.every((x,i)=>Array.isArray(x)&&x.length===2&&x.every(Number.isSafeInteger)&&x[0]>=1&&x[0]<=x[1]&&x[1]<=max&&(i===0||a[i-1][1]<x[0]));
  const hidden=(a,n)=>a.some(([x,y])=>x<=n&&n<=y);
+ const intersectsHidden=(a,min,max)=>a.some(([x,y])=>x<=max&&y>=min);
  if(!exact(input,["inventory","profiles"])||!Array.isArray(input.profiles)||!input.profiles.length||input.profiles.length>20)return hold("bounded mapping profiles required");
  const inv=input.inventory;
  if(!exact(inv,["kind","sheets","authority","external_parts"])||inv.kind!=="xlsx"||inv.authority!=="none"||inv.external_parts!==0||!Array.isArray(inv.sheets)||!inv.sheets.length||inv.sheets.length>200)return hold("unsupported workbook inventory");
@@ -42,7 +43,7 @@ function suggestPersonalWorkbookHeaders(input){
     const columns=Object.values(profile.mapping).map(h=>byHeader.get(h)||[]);
     if(columns.some(c=>c.length!==1))continue;
     const left=Math.min(...columns.flat()),right=Math.max(...columns.flat());
-    if(right-left>=64||hidden(sheet.visibility.columns,left)||hidden(sheet.visibility.columns,right)||merges.some(m=>m[0]<=row&&m[2]>=row&&m[1]<=right&&m[3]>=left))continue;
+    if(right-left>=64||intersectsHidden(sheet.visibility.columns,left,right)||merges.some(m=>m[0]<=row&&m[2]>=row&&m[1]<=right&&m[3]>=left))continue;
     const found=entries.filter(e=>e.column>=left&&e.column<=right);
     if(found.length!==right-left+1||new Set(found.map(e=>e.key)).size!==found.length)continue;
     suggestions.push({sheet:si,headerRow:row,minimumColumn:left,maximumColumn:right,profileId:profile.profileId,profileRevision:profile.revision,unmappedWithinSpan:found.length-columns.length,requiresBoundaryReview:true,requiresSessionReview:true});
@@ -69,6 +70,7 @@ function discoveryTests(){
   ["incomplete header not guessed",()=>{const x=f();x.inventory.sheets[0].cells=row(5,headers.slice(0,4));return run(x).suggestions.length===0}],
   ["hidden header row excluded",()=>{const x=f();x.inventory.sheets[0].visibility.rows=[[3,3]];return run(x).suggestions.length===1}],
   ["hidden mapped column excluded",()=>{const x=f();x.inventory.sheets[0].visibility.columns=[[2,2]];return run(x).suggestions.length===0}],
+  ["hidden interior column excludes whole span",()=>{const x=f();x.inventory.sheets[0].cells=row(5,["Date","Session","Actual","Movement","Sets","Reps"],"ABCDEF");x.inventory.sheets[0].visibility.columns=[[3,3]];return run(x).suggestions.length===0}],
   ["merged header excluded",()=>{const x=f();x.inventory.sheets[0].merges=["A3:B3"];return run(x).suggestions.length===1}],
   ["formula header excluded",()=>{const x=f();x.inventory.sheets[0].cells[0].kind="formula";return run(x).suggestions.length===1}],
   ["competing profiles require explicit choice",()=>{const x=f();x.profiles=[profile,{...profile,profileId:"another"}];return run(x).suggestions.every(s=>s.competingProfiles)}],
