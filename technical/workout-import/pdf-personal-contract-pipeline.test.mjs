@@ -1,6 +1,7 @@
 import { assemblePdfReviewDraft } from "./assemble-pdf-review-draft.mjs";
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
 import { createPersonalProgramRecord, validatePersonalProgramRecord } from "./personal-records-candidate.mjs";
+import { createPersonalLocalStore } from "./personal-store-adapter-candidate.mjs";
 
 const extracted={
  kind:"pdf",authority:"none",review_required:true,
@@ -43,5 +44,28 @@ const checks=[
  ["PDF remains review-only before explicit save",()=>result.authority==="none"&&result.saveAuthorized===false&&candidate.authority==="none"]
 ];
 const results=checks.map(([name,fn])=>{try{return {name,pass:!!fn()};}catch(error){return {name,pass:false,error:String(error)};}});
-console.log(JSON.stringify({results,stages:{draft:result.status,reason:result.reason,supported:supported.status,supportedReason:supported.reason,candidate:candidate.status,supportedCandidate:supportedCandidate.status,supportedCandidateReason:supportedCandidate.reason,program:program?"created":"held",unsupportedRecordHeld:unsupportedHeld}},null,2));
+async function verifyStore(){
+ let snapshot={schema:1,revision:0,quarantined:false,rows:[]};
+ const authority={
+  inspectAuthority:async()=>({status:"ready",snapshot:JSON.parse(JSON.stringify(snapshot))}),
+  mutateAuthority:async(_idb,{expectedRevision,decide})=>{
+   if(expectedRevision!==snapshot.revision)return {ok:false,revision:snapshot.revision,error:"stale"};
+   const map=new Map(snapshot.rows);
+   const storage={getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(String(key),String(value)),removeItem:key=>map.delete(key)};
+   const decision=decide(storage);
+   if(!decision?.ok)return {...decision,revision:snapshot.revision};
+   snapshot={schema:1,revision:snapshot.revision+1,quarantined:false,rows:[...map]};
+   return {...decision,revision:snapshot.revision};
+  }
+ };
+ const store=createPersonalLocalStore(authority);
+ const initial=await store.read(null);
+ const saved=await store.saveProgram(null,program,{expectedRevision:initial.revision});
+ const loaded=await store.read(null);
+ return {initial,saved,loaded};
+}
+const store=program?await verifyStore():null;
+results.push({name:"supported PDF program saves and reloads through Personal local-store adapter",pass:!!store&&store.initial.status==="ready"&&store.saved.ok&&store.saved.revision===1&&store.loaded.status==="ready"&&store.loaded.programs[0].source.kind==="pdf"});
+results.push({name:"reloaded PDF program retains page notes and line provenance",pass:!!store&&store.loaded.programs[0].source.notes.length===2&&store.loaded.programs[0].sessions[0].sourceRows[0].cells[0].page===1&&store.loaded.programs[0].sessions[0].sourceRows[0].cells[0].line===2});
+console.log(JSON.stringify({results,stages:{draft:result.status,reason:result.reason,supported:supported.status,supportedReason:supported.reason,candidate:candidate.status,supportedCandidate:supportedCandidate.status,supportedCandidateReason:supportedCandidate.reason,program:program?"created":"held",store:store?.loaded.status,unsupportedRecordHeld:unsupportedHeld}},null,2));
 if(results.some(x=>!x.pass))process.exitCode=1;
