@@ -147,7 +147,7 @@ try {
   assert.equal(personalResult.program.source.kind, "docx");
   assert.equal(personalResult.program.sessions.length, 1);
   assert.equal(personalResult.program.sessions[0].movements.length, 2);
-  const preservedNote = personalResult.program.source.notes.find(note => note.text === "Program notes");
+  const preservedNote = personalResult.program.source.notes.find(note => note.text.trim() === "Program notes");
   assert.equal(preservedNote.paragraphIndex, 0);
   assert.deepEqual(preservedNote.numbering, { id: "4", level: "0" });
   assert.deepEqual(preservedNote.breaks, [{ type: "page" }]);
