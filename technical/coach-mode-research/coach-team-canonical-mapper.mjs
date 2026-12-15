@@ -28,7 +28,8 @@ function validPrescription(category, p) {
     ["track", "grass", "turf", "road", "trail", "treadmill", "indoor", "mixed", "other"].includes(p.terrain) &&
     finite(p.distanceMeters, 0, 100000, true) && Number.isSafeInteger(p.repetitions) && p.repetitions >= 1 && p.repetitions <= 500 &&
     (p.workSeconds === null || p.workSeconds === undefined || finite(p.workSeconds, 0, 7200, true)) &&
-    (p.restSeconds === null || finite(p.restSeconds, 0, 7200));
+    (p.restSeconds === null || finite(p.restSeconds, 0, 7200)) &&
+    (p.restMode === undefined || ["standing", "walking", "jogging", "passive", "other"].includes(p.restMode));
   if (category === "resistance") return onlyKeys(p, ["sets", "repetitions", "loadKg", "restSeconds", "tempo"]) && Number.isSafeInteger(p.sets) && p.sets >= 1 && p.sets <= 50 &&
     Number.isSafeInteger(p.repetitions) && p.repetitions >= 1 && p.repetitions <= 500 &&
     (p.loadKg === null || finite(p.loadKg, 0, 2000)) && (p.restSeconds === null || finite(p.restSeconds, 0, 7200)) &&\n    (p.tempo === undefined || typeof p.tempo === "string" && p.tempo.length <= 20);
