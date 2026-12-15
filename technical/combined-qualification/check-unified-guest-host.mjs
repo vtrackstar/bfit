@@ -22,8 +22,17 @@ assert.equal(worker.status,200);
 assert.equal(worker.headers.get("service-worker-allowed"),"/bfit/app/");
 assert(worker.headers.get("content-security-policy"),"CSP header missing");
 assert((await get("app/shell.mjs")).status===200,"app shell module missing");
+const nutrition=await get("nutrition/full-session-preview.html");
+assert.equal(nutrition.status,200,"Nutrition workspace must be served by the Worker");
+const nutritionCsp=nutrition.headers.get("content-security-policy")||"";
+assert(nutritionCsp.includes("frame-ancestors 'self'"),"Nutrition iframe must be allowed only from the same origin");
+assert(!nutritionCsp.includes("frame-ancestors 'none'"),"Nutrition document CSP must be rewritten by the Worker");
 const api=await fetch(origin+"/bfit/api/guest-release-check",{cache:"no-store"});
 assert.equal(api.status,503,"guest API must remain denied");
+assert((api.headers.get("content-type")||"").includes("application/json"),"denied API must return JSON");
+const encodedApi=await fetch(origin+"/bfit/%2561pi/guest-release-check",{cache:"no-store"});
+assert([404,503].includes(encodedApi.status),"encoded API path must never reach a public API");
+
 const missing=await get("this-path-must-not-exist.txt");
 assert.equal(missing.status,404,"unknown static path must not resolve");
 let verified=0;
@@ -39,4 +48,4 @@ for(let i=0;i<inventory.entries.length;i+=12){
 const first=readFileSync(candidate+"/install-worker.js","utf8").split("\n",1)[0];
 const cohort=JSON.parse(first.slice("const COHORT=".length,-1));
 assert.equal(cohort.entries.length,121);
-console.log("BFIT_UNIFIED_GUEST_HOST_RUNTIME_PASS "+JSON.stringify({files:verified,offlineAssets:cohort.entries.length,primaryTabs:["Today","Train","Progress","More"],nutrition:true,apiDenied:true,unknownPath404:true,releaseAdmission:false,deploy:false}));
+console.log("BFIT_UNIFIED_GUEST_HOST_RUNTIME_PASS "+JSON.stringify({files:verified,offlineAssets:cohort.entries.length,primaryTabs:["Today","Train","Progress","More"],nutrition:true,nutritionFrameRestrictedToSelf:true,apiDenied:true,encodedApiDenied:true,unknownPath404:true,releaseAdmission:false,deploy:false}));
