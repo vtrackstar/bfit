@@ -64,7 +64,8 @@ try{
   buffer:Buffer.from("id,day,session,exercise,sets,reps\na,Monday,AM,Squat,3,5\nb,Monday,AM,Push-up,2,8")
  });
  await page.locator("#review-file").click();
- await page.locator("#review-panel").waitFor({state:"visible"});
+ await page.waitForFunction(()=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message.startsWith("Review stopped safely:")||message.startsWith("This file needs more review");},{timeout:10000});
+ assert.equal(await page.locator("#review-panel").isVisible(),true,"Initial review panel did not open: "+await page.locator("#status").textContent());
  await page.locator('input[data-session-index="0"]').fill("Monday AM");
  await page.locator('select[data-source-row="2"]').selectOption("repetitions");
  await page.locator('select[data-source-row="3"]').selectOption("repetitions");
