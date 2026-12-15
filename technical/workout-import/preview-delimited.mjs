@@ -24,7 +24,7 @@ function previewImport(input, options={}) {
   const aliases={id:"id","row id":"id","source id":"id",date:"date",day:"day",week:"week",phase:"phase",session:"session",exercise:"exercise",activity:"exercise",protocol:"protocol",surface:"surface",equipment:"equipment",sets:"sets",reps:"reps",distance:"distance", "distance unit":"distanceUnit",load:"load",weight:"load","load unit":"loadUnit","weight unit":"loadUnit","load basis":"loadBasis","weight basis":"loadBasis","side basis":"sideBasis",role:"role","training role":"role",kind:"kind","movement kind":"kind","exercise kind":"kind","day type":"dayType",rest:"rest","rest unit":"restUnit","hold":"hold","hold unit":"holdUnit",effort:"effort","effort unit":"effortUnit","target":"target","target unit":"targetUnit","actual":"actual","actual unit":"actualUnit",metric:"metric",status:"status",notes:"notes"};
   const head=table[0].map(h=>h.trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," "));
   const mapped=head.map(h=>Object.hasOwn(aliases,h)?aliases[h]:null);
-  if(!mapped.includes("exercise"))throw Error("exercise header required in this prototype");
+  if(!mapped.includes("exercise")&&!mapped.includes("dayType"))throw Error("exercise or explicit day-type header required");
   if(new Set(mapped.filter(Boolean)).size!==mapped.filter(Boolean).length)throw Error("duplicate canonical header");
   const issues=[],records=[],blankRows=[],seen=new Set();
   const issue=(row,column,code)=>issues.push({row,column,code,severity:"hold"});
