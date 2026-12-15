@@ -60,6 +60,7 @@ assert.equal(sideBySideDraft.status,"REVIEW_REQUIRED");
 assert.equal(sideBySideDraft.draft.sessions.length,2);
 assert.equal(sideBySideDraft.draft.sessions[0].movements[0].exercise,"Back squat");
 assert.equal(sideBySideDraft.draft.sessions[1].movements[0].exercise,"Bench press");
+assert.deepEqual(sideBySideDraft.draft.sourceNotes.map(note=>note.text),["Monday AM","Monday PM"]);
 const hiddenSideBySide=JSON.parse(JSON.stringify(sideBySide));hiddenSideBySide.rows[2].hidden=true;
 assert.equal(normalizeBrowserXlsxSheet(hiddenSideBySide).disposition,"HOLD");
 const formulaSideBySide=JSON.parse(JSON.stringify(sideBySide));formulaSideBySide.rows[2].cells.find(cell=>cell.address==="E3").formula="SUM(E4:E6)";
