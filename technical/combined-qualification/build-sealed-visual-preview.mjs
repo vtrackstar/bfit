@@ -69,7 +69,9 @@ assert(readingChanged>=0&&readingChanged<=3);
 writeFileSync(out+"/reading-successor-draft-manifest.json",JSON.stringify({manifest:v1,successor:existingSuccessor,nextSuccessor:v3,releaseAdmission:false,workerAdmission:false,upgradeQualified:false},null,2)+"\n",{flag:"wx"});
 const staged=Buffer.from(JSON.stringify({releaseAdmission:false,entries:[...files].map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}))})),inventorySha256=hash(staged);
 const cohort=buildMobileCohort({inventory:staged,inventorySha256,review:{inventorySha256,releaseAdmission:false,paths:review.cohort.entries.map(e=>e.path)},readBytes:p=>files.get(p)});
-assert.notEqual(cohort.id,review.cohort.id);assert.equal(cohort.entries.length,review.cohort.entries.length);
+const changedTrainingFiles=[...changed].filter(p=>!files.get(p).equals(original.get(p)));
+if(changedTrainingFiles.length===0)assert.equal(cohort.id,review.cohort.id);else assert.notEqual(cohort.id,review.cohort.id);
+assert.equal(cohort.entries.length,review.cohort.entries.length);
 for(const [p,b] of mobileManager({origin:review.origin,cohort})){assert(original.has(p));files.set(p,b);changed.add(p);}
 for(const [p,b] of original){if(!changed.has(p)||p.startsWith("offline/")||p.startsWith("runtime/"))assert.deepEqual(files.get(p),b,p);}
 assert.equal(files.size,original.size);
@@ -77,7 +79,7 @@ for(const [p,b] of files){const target=join(dest,p);mkdirSync(dirname(target),{r
 const entries=[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)})),stats={files:entries.length,bytes:entries.reduce((s,e)=>s+e.bytes,0)};
 writeFileSync(join(dest,manifest),JSON.stringify({scope:"isolated approved visual preview; v1 reading preserved",releaseAdmission:false,stats,entries},null,2),{flag:"wx"});
 execFileSync(process.execPath,["technical/native-reliability/check-local-package-seal.mjs",dest],{stdio:"inherit"});
-const report={...review,scope:"isolated approved visual preview; reading v2 draft not admitted",parentSeal:review.candidateSeal,candidateSeal:hash(readFileSync(join(dest,manifest))),cohort,stats,readingBytes,readingUpdated:readingChanged,readingUpgradeRequired:readingChanged>0,readingSuccessorDraftId:v3.id,changed:[...changed].sort(),visualPreviewOnly:true,releaseAdmission:false,deploy:false,offlineTrainingAuthorized:false,physicalInstallationVerified:false};
+const report={...review,scope:"isolated approved visual preview; reading v2 draft not admitted",parentSeal:review.candidateSeal,candidateSeal:hash(readFileSync(join(dest,manifest))),cohort,stats,readingBytes,readingUpdated:readingChanged,readingUpgradeRequired:readingChanged>0,readingSuccessorDraftId:v3.id,changed:[...changed].sort(),changedTrainingFiles,visualsAlreadyPresent:changedTrainingFiles.length===0,visualPreviewOnly:true,releaseAdmission:false,deploy:false,offlineTrainingAuthorized:false,physicalInstallationVerified:false};
 writeFileSync(out+"/review.json",JSON.stringify(report,null,2)+"\n",{flag:"wx"});
 assert.equal(hash(readFileSync(join(dir,manifest))),review.candidateSeal);
-console.log(JSON.stringify({audit:"sealed-visual-preview-and-reading-successor-draft",parentSeal:review.candidateSeal,candidateSeal:report.candidateSeal,trainingBytes:cohort.bytes,trainingAssets:cohort.entries.length,readingBytes,readingUpdated:readingChanged,readingUpgradeRequired:readingChanged>0,oldReadingExact:true,readingUpgradeQualified:false,releaseAdmission:false}));
+console.log(JSON.stringify({audit:"sealed-visual-preview-and-reading-successor-draft",parentSeal:review.candidateSeal,candidateSeal:report.candidateSeal,trainingBytes:cohort.bytes,trainingAssets:cohort.entries.length,readingBytes,readingUpdated:readingChanged,readingUpgradeRequired:readingChanged>0,changedTrainingFiles:changedTrainingFiles.length,visualsAlreadyPresent:changedTrainingFiles.length===0,oldReadingExact:true,readingUpgradeQualified:false,releaseAdmission:false}));
