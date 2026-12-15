@@ -1,3 +1,11 @@
+## December 15 — Personal local-store adapter candidate
+
+- Branch: `phase-2/personal-local-store-adapter-2026-12-15`, based on the Personal record-contract candidate.
+- Added `personal-store-adapter-candidate.mjs`, which composes the strict program/history schemas with injected `inspectAuthority` and `mutateAuthority` functions.
+- Reads and saves Personal programs and attempts through the same revisioned snapshot abstraction; rejects duplicate program IDs, stale revisions, unknown session references and invalid attempt updates.
+- The candidate deliberately does not open IndexedDB or create a second database. It is not yet wired to the released app; the actual strict row allowlist and shell projection must be extended in the sealed package candidate before these writes can be admitted.
+- Added 13 simulated local-authority assertions and a focused CI step. Exact-head CI is required before this adapter is qualified.
+
 ## December 15 — Personal local record contract candidate
 
 - Branch: `phase-2/personal-local-record-contract-2026-12-15`, based on the qualified runner candidate branch.
