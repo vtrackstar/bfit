@@ -1,3 +1,4 @@
+import { previewImport } from "./preview-delimited.mjs";
 // Review-only assembly of parsed rows into source sessions.
 // It allocates no BFit IDs and has no persistence, publish, assignment or execution authority.
 const validLabel=x=>typeof x==="string"&&x.trim().length>0&&x.length<=120&&!/[\u0000-\u001f\u007f]/.test(x);
@@ -46,6 +47,9 @@ function tests(){
   {sourceRow:4,sourceId:null,source:[{column:1,header:"date",raw:"2027-01-04"}],phase:"Prep",week:"1",day:"Monday",date:"2027-01-04",session:"PM",dayType:null,exercise:"Sprint",prescription:{distance:{value:20,unit:"m"},role:"main",kind:"sprint"},observation:null}
  ]};
  const run=(p=base,o={})=>assembleReviewDraft(p,o);
+ test("actual CSV parser output assembles into ordered AM and PM sessions",()=>{const csv="id,phase,week,day,date,session,exercise,sets,reps,load,load unit,load basis,side basis,role,kind,distance,distance unit\\n,Prep,1,Monday,2027-01-04,AM,Squat,3,5,100,lb,combined,total,main,strength,,\\n,Prep,1,Monday,2027-01-04,PM,Sprint,,,,,,,,main,sprint,20,m";const parsed=previewImport(csv);const r=run(parsed);return parsed.mode==="prescription"&&parsed.issues.length===0&&r.status==="REVIEW_REQUIRED"&&r.draft.sessions.length===2&&r.draft.sessions[0].movements[0].exercise==="Squat"&&r.draft.sessions[1].movements[0].prescription.distance.value===20;});
+ test("real parser hold issues stop session assembly",()=>{const parsed=previewImport("day,session,exercise,load\\nMonday,AM,Squat,100");return parsed.issues.length>0&&run(parsed).status==="HOLD";});
+ test("real parser keeps blank row provenance through assembly",()=>{const parsed=previewImport("day,session,exercise\\nMonday,AM,Squat\\n\\nTuesday,PM,Sprint");const r=run(parsed);return r.status==="REVIEW_REQUIRED"&&r.draft.blankRows.some(x=>x.sourceRow===3)&&r.draft.sourceRowCount===3;});
  test("same-day AM and PM remain separate sessions",()=>{const r=run();return r.status==="REVIEW_REQUIRED"&&r.draft.sessions.length===2&&r.draft.sessions[0].sourceSessionLabel==="AM"&&r.draft.sessions[1].sourceSessionLabel==="PM";});
  test("exercise order and source rows preserved",()=>{const r=run();return r.draft.sessions[0].movements.map(x=>x.exercise).join(",")==="Squat,RDL"&&r.draft.sessions[0].movements.map(x=>x.sourceRow).join(",")==="2,3";});
  test("phase week day date and load provenance retained",()=>{const r=run(),s=r.draft.sessions[0];return s.sourceContext.phase==="Prep"&&s.sourceContext.week==="1"&&s.sourceContext.day==="Monday"&&s.sourceContext.date==="2027-01-04"&&s.movements[0].prescription.load.unit==="lb"&&s.movements[0].prescription.loadBasis==="combined";});
