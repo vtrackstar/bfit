@@ -10,7 +10,7 @@
 - Preserved fully blank CSV rows with their source-row coordinates and explicit rest/incomplete/blank day types instead of silently discarding those distinctions.
 - Ported the read-only bounded XLSX/DOCX OOXML inventory and its synthetic tests. This inspects source structure, formulas, hidden rows/columns and merged cells; it does not yet normalize XLSX/DOCX into executable workouts.
 - Added a review-only session assembler that preserves explicit phase/week/day/date/session boundaries, same-day AM/PM sessions, exercise order, blank source rows and rest/incomplete markers. Missing session labels are left unassigned until a user supplies a review choice; no session is inferred.
-- Added a focused CI workflow for the parser and inventory tests, plus a read-only integrity-checked capture of the current deployed guest app's key source assets for reconciliation. The capture creates a short-lived artifact; it does not deploy or modify the Worker.
+- Added a focused CI workflow for the parser and inventory tests, plus a read-only integrity-checked capture of the current deployed guest app's full 176-asset public package for reconciliation. The capture creates a short-lived artifact; it does not deploy or modify the Worker.
 
 ## Boundaries
 
