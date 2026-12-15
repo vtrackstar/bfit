@@ -14,7 +14,7 @@ const ALIASES = Object.freeze({
   "side basis":"sideBasis", rest:"rest", "rest unit":"restUnit", tempo:"tempo",
   superset:"group", "superset group":"group", pairing:"group",
   "exercise group":"group", group:"group", equipment:"equipment",
-  surface:"surface", protocol:"protocol", prescription:"protocol", "key cue":"notes", notes:"notes",
+  surface:"surface", protocol:"protocol", prescription:"protocol", "key cue":"notes", purpose:"notes", section:"session", "lookup key":"sourceId", notes:"notes",
   "day type":"dayType", role:"role", "training role":"role",
   kind:"kind", "movement kind":"kind"
 });
@@ -136,10 +136,11 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
     if (invalid) continue;
     const keys = new Set(mapped.values());
     const duplicateFields = new Set([...mapped.values()].filter((field,index,all)=>all.indexOf(field)!==index));
+    const multiBlock = ["exercise","sets","reps"].some(field=>duplicateFields.has(field));
     const hasPrescriptionField=["sets","setsMin","setsMax","reps","repsMin","repsMax","load","rest","tempo","role","kind","group","protocol"].some(k=>keys.has(k));
     if ((keys.has("exercise")||keys.has("dayType")) &&
         (["day","date","week","phase","session"].some(k=>keys.has(k)) || hasPrescriptionField ||
-         (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) headerCandidates.push({row,mapped,multiBlock:duplicateFields.size>0});
+         (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) headerCandidates.push({row,mapped,multiBlock});
   }
   if (headerCandidates.length !== 1) return held("header-row-ambiguous-or-missing");
   const {row:headerRow,mapped,multiBlock} = headerCandidates[0];
