@@ -91,7 +91,7 @@ try{
  await page.locator('select[data-source-row="3"]').selectOption("repetitions");
  await page.locator('button').filter({hasText:"Approve this movement"}).first().click();
  await page.locator('input[data-review-select="3"]').check();
- await page.locator("button").filter({hasText:"Approve selected eligible movements"}).click();
+ await page.locator("button").filter({hasText:"Approve selected eligible rows"}).click();
  await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  await page.locator("#prepare-program").click();
  await page.locator("#save-panel").waitFor({state:"visible"});
