@@ -28,6 +28,8 @@ jobs:
         run: node technical/workout-import/browser-personal-import.test.mjs
       - name: Qualify bounded browser ZIP reader for Office file containers
         run: node technical/workout-import/browser-zip-reader.test.mjs
+      - name: Qualify Personal local-authority allowlist and validator transform
+        run: node technical/workout-import/personal-authority-transform.test.mjs
       - name: Qualify source session assembly
         run: node technical/workout-import/assemble-review-draft.mjs
       - name: Qualify XLSX-to-shared-session review assembly
