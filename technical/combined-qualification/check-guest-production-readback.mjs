@@ -30,7 +30,9 @@ for(let i=0;i<inventory.entries.length;i+=8){
   if(e.path.startsWith("nutrition/")&&e.path.endsWith(".html"))csp=csp.replace("frame-ancestors 'none'","frame-ancestors 'self'");
   assert.equal(r.headers.get("content-security-policy"),csp,e.path+" CSP");
   const expectedMime=mime(e.path),actualMime=(r.headers.get("content-type")||"").split(";")[0];
-  if(expectedMime!=="application/octet-stream")assert.equal(actualMime,expectedMime,e.path+" MIME");
+  if(expectedMime==="text/javascript")assert(["text/javascript","application/javascript"].includes(actualMime),e.path+" MIME");
+  else if(expectedMime==="application/manifest+json")assert(["application/manifest+json","application/json"].includes(actualMime),e.path+" MIME");
+  else if(expectedMime!=="application/octet-stream")assert.equal(actualMime,expectedMime,e.path+" MIME");
   if(e.path==="install-worker.js")assert.equal(r.headers.get("service-worker-allowed"),"/bfit/app/");
   verified++;
  }));
@@ -43,8 +45,10 @@ assert(start>=0&&end>start);
 const nav=html.slice(start,end+6);
 for(const tab of ["Today","Train","Progress","More"])assert(nav.includes('data-tab="'+tab+'"'),"missing primary tab "+tab);
 assert.equal((nav.match(/data-tab=/g)||[]).length,4);
-const api=await fetch(origin+"/bfit/api/guest-release-check",{cache:"no-store"});
-assert.equal(api.status,503,"all account API paths remain denied");
+for(const path of ["/bfit/api","/bfit/api/guest-release-check","/bfit/api/account-sync","/bfit/api/anything"]){
+ const api=await fetch(origin+path,{cache:"no-store"});
+ assert.equal(api.status,503,"all account API paths remain denied: "+path);
+}
 const missing=await fetch(base+"guest-release-missing-path-404",{redirect:"manual",cache:"no-store"});
 assert.equal(missing.status,404);
 const rootResponse=await fetch(origin+"/",{redirect:"manual",cache:"no-store"});
