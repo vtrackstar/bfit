@@ -15,15 +15,31 @@ const root="combined-mobile-candidate",dir=root+"/candidate",raw=readFileSync(di
 assert.equal(review.candidateSeal,sha(raw));assert.equal(review.releaseAdmission,false);
 const inventory=JSON.parse(raw),map=new Map(inventory.entries.map(e=>[e.path,e]));
 const read=p=>{const e=map.get(p);assert(e,p);const b=readFileSync(join(dir,p));assert.equal(e.bytes,b.length,p);assert.equal(e.sha256,sha(b),p);return b;};
-const readManifest=JSON.parse(read("offline/reading-cohort-manifest.json")).manifest;
-assert.equal(readManifest.id,"app-reading-1");assert.equal(Object.keys(readManifest.packs).length,9);
-for(const [p,e] of Object.entries(readManifest.files)){
- const b=read("offline/releases/"+readManifest.id+"/"+p);assert.equal(e.bytes,b.length);assert.equal(e.sha256,sha(b));
+const readingState=JSON.parse(read("offline/reading-cohort-manifest.json"));
+const readManifest=readingState.manifest,existingSuccessor=readingState.successor;
+assert.equal(readManifest.id,"app-reading-1");assert.equal(existingSuccessor.id,"app-reading-2");assert.equal(existingSuccessor.seq,2);
+assert.equal(Object.keys(readManifest.packs).length,9);assert.deepEqual(readManifest.packs,existingSuccessor.packs);
+for(const manifest of [readManifest,existingSuccessor]){
+ for(const [p,e] of Object.entries(manifest.files)){
+  const b=read("offline/releases/"+manifest.id+"/"+p);assert.equal(e.bytes,b.length);assert.equal(e.sha256,sha(b));
+ }
 }
-// Both reading worker and UI must refer to the exact sealed reading manifest.
-const serialized=JSON.stringify([readManifest]);
+// Preserve both installed reading versions. The new visual successor is staged
+// from v2 separately and is not written over either existing offline pack.
+const serialized=JSON.stringify([readManifest,existingSuccessor]);
 assert(read("offline/advanced-worker.js").toString().includes("const manifests="+serialized+";"));
 assert(read("offline/pilot-ui.js").toString().includes("const pilotDownloadManifests="+serialized+";"));
+const readingParent="combined-mobile-candidate/reading-successor-parent";
+const readingParentMeta=JSON.parse(readFileSync(readingParent+".json"));
+assert.equal(readingParentMeta.sourceId,existingSuccessor.id);assert.equal(readingParentMeta.nextId,"app-reading-3");
+function readTarget(p){
+ const prefix="offline/releases/app-reading-3/";
+ if(p.startsWith(prefix)){
+  const rel=p.slice(prefix.length),e=existingSuccessor.files[rel];assert(e,p);
+  const b=readFileSync(join(readingParent,rel));assert.equal(b.length,e.bytes,p);assert.equal(sha(b),e.sha256,p);return b;
+ }
+ return read(p);
+}
 function extract(s,{kind,name}){
  if(kind==="function")return s.split("\n").filter(l=>l.startsWith("function "+name+"("));
  const tags=kind==="figure"?[...s.matchAll(/<figure\b[^>]*>[\s\S]*?<\/figure>/g)]:[...s.matchAll(/<svg\b[^>]*>[\s\S]*?<\/svg>/g)];
@@ -39,8 +55,8 @@ for(const source of plan.sources){
   assert(a[0].includes('role="img"')||a[0].includes('role=\\"img\\"'),"approved figure semantics");
   if(selector.kind==="svg-label")approvedBone.push(a[0]);
   for(const target of source.targets){
-   const exists=map.has(target);
-   const b=exists?extract(read(target).toString("utf8"),selector):[];
+   const exists=map.has(target)||target.startsWith("offline/releases/app-reading-3/");
+   const b=exists?extract(readTarget(target).toString("utf8"),selector):[];
    assert(b.length<=1,"duplicate candidate figure "+target+" "+selector.name);
    const status=!exists?"route-not-packaged":b.length===0?"missing":b[0]===a[0]?"exact":"different";
    observations.push({target,selector:selector.name,approvedSha256:sha(a[0]),approvedBytes:Buffer.byteLength(a[0]),candidateSha256:b[0]?sha(b[0]):null,status,reading:target.startsWith("offline/"),trainingCohort:review.cohort.entries.some(e=>e.path===target)});
@@ -48,7 +64,7 @@ for(const source of plan.sources){
  }
 }
 assert.equal(approvedBone.length,2);assert.equal(approvedBone[0],approvedBone[1]);
-for(const r of observations.filter(r=>r.reading)){assert(map.has(r.target));assert(!r.trainingCohort);assert(readManifest.files[r.target.split("/app-reading-1/")[1]]);}
+for(const r of observations.filter(r=>r.reading)){assert(r.target.startsWith("offline/releases/app-reading-3/"));assert(!r.trainingCohort);assert(existingSuccessor.files[r.target.split("/app-reading-3/")[1]]);}
 const counts=Object.fromEntries(["exact","different","missing","route-not-packaged"].map(s=>[s,observations.filter(o=>o.status===s).length]));
 console.log(JSON.stringify({audit:"approved-visual-transfer-inventory",approvedCommit:plan.approvedCommit,candidateSeal:review.candidateSeal,groups:7,additionalConceptualBone:true,counts,observations,releaseAdmission:false,visualTransferQualified:false}));
 // Inventory only, never marks visual transfer complete. Do not change output files.
