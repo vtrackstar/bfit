@@ -72,6 +72,15 @@ The legacy account-sync route and provider function are not part of this release
 
 A green synthetic account or Coach/Team contract is not a guest-release requirement. Conversely, passing the guest-only gates does not approve accounts, cloud sync, connected roles or production writes.
 
+## Cloudflare guest-only rollback reference
+
+Read-only inspection of the live Worker version history confirms the release boundary:
+- Version 10, `d4ffb789-2e6a-4f14-9424-68bcdce9e32c`, was deployed by the successful local-beta release run #49210251042. That run verified the guest package bytes, security headers, three closed customer-auth/service routes, and three browser engines. Its scope was explicitly local-only, with no accounts, sync or restore.
+- Version 11, `c3f5e544-3c74-43aa-9f30-98c303464359`, is annotated “Enable authenticated BFit account sync proxy to Supabase.”
+- Version 12, `acfc2902-e012-4d5f-8384-952bc40a41b5`, is annotated “Account sync proxy; preserve static assets binding and existing secrets,” and is the currently assigned production version.
+
+Therefore version 10 is the known guest-only rollback reference; versions 11 and 12 are account-proxy versions. Before a guest-only public launch, restore the guest-only Worker behavior or redeploy the exact guest package with all account API paths fail-closed, then recheck the package inventory, headers, asset readback, and API routes. Do not switch traffic as part of this preparation pass. The version-10 evidence did not explicitly test the legacy `/bfit/api/account-sync` path, so that exact path must be included in the rollback readback before calling the account API surface closed.
+
 ## Current interpretation
 
 The guest-only app candidate already has prior browser/offline qualification evidence and an owner-approved no-account scope. That evidence predates the subsequent guide/milestone source edits now detected by the source-fingerprint guard. The correct remaining work is to review and requalify those exact changes, not to build account sync before launch and not to bypass the guard.
