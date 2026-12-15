@@ -37,14 +37,14 @@ const makeCell=(address,column,value,rawType="inlineStr",formula=null)=>({addres
 const sideBySide={
  name:"Two sessions side by side",hidden:false,hiddenColumns:[],mergedRanges:[],
  rows:[
-  {row:1,hidden:false,cells:[makeCell("B1",2,"Monday AM"),makeCell("K1",11,"Monday PM")]},
+  {row:1,hidden:false,cells:[makeCell("B1",2,"Monday AM"),makeCell("H1",8,"Monday PM")]},
   {row:2,hidden:false,cells:[
    makeCell("B2",2,"Day"),makeCell("C2",3,"Session"),makeCell("D2",4,"Exercise"),makeCell("E2",5,"Sets"),makeCell("F2",6,"Reps"),
-   makeCell("K2",11,"Day"),makeCell("L2",12,"Session"),makeCell("M2",13,"Exercise"),makeCell("N2",14,"Sets"),makeCell("O2",15,"Reps")
+   makeCell("H2",8,"Day"),makeCell("I2",9,"Session"),makeCell("J2",10,"Exercise"),makeCell("K2",11,"Sets"),makeCell("L2",12,"Reps")
   ]},
   {row:3,hidden:false,cells:[
    makeCell("A3",1,"A1"),makeCell("B3",2,"Monday"),makeCell("C3",3,"AM"),makeCell("D3",4,"Back squat"),makeCell("E3",5,"3","n"),makeCell("F3",6,"5","n"),
-   makeCell("J3",10,"A2"),makeCell("K3",11,"Monday"),makeCell("L3",12,"PM"),makeCell("M3",13,"Bench press"),makeCell("N3",14,"3","n"),makeCell("O3",15,"5","n")
+   makeCell("G3",7,"A2"),makeCell("H3",8,"Monday"),makeCell("I3",9,"PM"),makeCell("J3",10,"Bench press"),makeCell("K3",11,"3","n"),makeCell("L3",12,"5","n")
   ]}
  ]
 };
