@@ -20,6 +20,8 @@ This is not yet a live upload screen or an app integration. No workout records a
 
 The first exact-branch CI run passed the initial 35 CSV/TSV assertions and 11 XLSX/DOCX inventory tests. Additional assertions for separate load/side basis, movement role/kind and blank/rest/incomplete preservation have since been added; their latest-head rerun is pending. Prior isolated prototype results are historical evidence only and are not substituted for this branch's CI.
 
+A compatibility review of the private custom-workout candidate found important gaps: it does not yet represent combined/per-implement load basis, per-side/per-leg/per-arm basis, per-movement rest, RPE, role, equipment/surface/notes, and full phase/week/day template metadata in its observed definition shape. That candidate is fixture-only, not a production writer. See `NATIVE-CONTRACT-COMPATIBILITY-2026-12-15.md`.
+
 ## Next steps
 
 1. Run the exact-branch CI and fix failures without weakening assertions.
