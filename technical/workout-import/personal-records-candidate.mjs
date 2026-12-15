@@ -219,7 +219,7 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
       name:movement.name,
       sourceMetric:movement.sourceMovement.metric??null,
       executionMetric:movement.target.metric,
-      group:movement.sourceMovement.group??null,
+      group:movement.sourceMovement.pairingGroup??movement.sourceMovement.group??null,
       role:movement.sourceMovement.role??null,
       kind:movement.sourceMovement.kind??null,
       target:{
