@@ -43,7 +43,7 @@ function showSessionInputs(blocks){
   for(const block of tables){
     const wrap=element("div");
     const label=element("label","Table "+(block.order+1)+" session label");
-    const input=element("input");input.type="text";input.maxLength=120;input.placeholder="e.g. Monday AM";input.dataset.sessionSourceRow=String(sourceRow);
+    const input=element("input");input.type="text";input.maxLength=120;input.placeholder="e.g. Monday AM";
     label.append(input);wrap.append(label);sessionControls.append(wrap);sessionInputs.set(String(block.order),input);
   }
 }
