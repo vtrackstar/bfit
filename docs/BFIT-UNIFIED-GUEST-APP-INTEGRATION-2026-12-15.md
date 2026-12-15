@@ -6,11 +6,11 @@ Ship the athlete-first interface as one guest app at the existing public Worker 
 ## Guest navigation
 - Today: daily overview and return to the current training task.
 - Train: nine existing program families and native workout execution.
-- Nutrition: existing local food and habit workspace.
+- Nutrition: the existing local food and habit workspace, linked as a prominent utility above the primary tabs.
 - Progress: saved training history.
 - More: learning resources, offline downloads, settings and secondary routes.
 
-The original workout controllers, record writer, safety/admission flow, local storage and download worker remain authoritative. The Nutrition route is an additive navigation entry to the existing local nutrition page; it does not create a second nutrition store or cloud transport.
+The original four primary tabs remain Today, Train, Progress and More. The existing Nutrition workspace and offline downloads remain prominent utility links above the tab bar, within the same Worker app and local-first release boundary. The original workout controllers, record writer, safety/admission flow, local storage and download worker remain authoritative. No second nutrition store or cloud transport is introduced.
 
 ## Later Coach and Team modes
 Coach and Team are intentionally not activated in the guest release. They are planned as role-gated workspaces within the same app shell, backed by the existing connected-service design only after its release gates are met. The eventual mode switch must preserve the guest/local experience and must not introduce a second identity/session path. Coach mode will own athlete assignment, programming and review; Team mode will own group rosters, attendance and shared practice operations. Neither is represented as live or enabled by this branch.
@@ -25,3 +25,8 @@ Coach and Team are intentionally not activated in the guest release. They are pl
 
 ## Verification status
 The source checks in this branch establish JavaScript syntax and the presence of the intended transform exports only. They do not establish browser behavior, offline compatibility, physical-device acceptance, release admission or deployment.
+
+
+## Fresh rebuild findings
+
+The first main-registered fresh capture verified the currently served package against parent seal `dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054` and rebuilt a private candidate from all 176 original entries, preserving the 121-path offline cohort. The candidate builder completed, but the offline qualification then exposed missing harness dependencies in the clean main-based branch. Those exact reviewed dependencies have now been ported and the workflow is being rerun. The first attempt is not considered an offline pass or release admission.
