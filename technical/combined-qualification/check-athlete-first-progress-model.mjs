@@ -48,10 +48,10 @@ const raw={
 const rows=registry.map(item=>[item.key,JSON.stringify(raw[item.key])]);
 const original=JSON.stringify(rows);
 const native={guides:[
- {guide:"first-push-up",status:"native-valid",interrupted:false},
- {guide:"first-pull-up",status:"native-valid",interrupted:false},
+ {guide:"first-push-up",status:"native-valid",interrupted:false,safety:"no-recorded-hold"},
+ {guide:"first-pull-up",status:"native-valid",interrupted:false,safety:"no-recorded-hold"},
  {guide:"first-pistol-squat",status:"native-valid",started:true,historyCount:3,interrupted:false,safety:"no-recorded-hold"},
- {guide:"first-5k",status:"native-valid",interrupted:false}
+ {guide:"first-5k",status:"native-valid",interrupted:false,safety:"no-recorded-hold"}
 ]};
 const routines={records:[
  {key:"bfit-glutes-v1",semanticStatus:"semantic-checks-passed",recoveryRequired:false},
