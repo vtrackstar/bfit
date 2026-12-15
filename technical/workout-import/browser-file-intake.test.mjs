@@ -1,0 +1,67 @@
+import { readDelimitedWorkoutFile, BFitImportLimits } from "./browser-file-intake.mjs";
+
+const makeFile = (name, value, override = {}) => {
+  const bytes = new TextEncoder().encode(value);
+  return {
+    name, size: bytes.byteLength,
+    async arrayBuffer() { return bytes.buffer.slice(0); },
+    ...override
+  };
+};
+const rows = [
+  ["CSV file enters shared preview and review assembler", async () => {
+    const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
+      "day,session,exercise,sets,reps,role,kind\nMonday,AM,Back squat,3,5,main,strength"));
+    return r.status === "REVIEW_REQUIRED" && r.preview.records.length === 1 &&
+      r.draft.sessions.length === 1 && r.draft.sessions[0].movements[0].exercise === "Back squat";
+  }],
+  ["TSV delimiter is selected from extension", async () => {
+    const r = await readDelimitedWorkoutFile(makeFile("plan.tsv",
+      "day\tsession\texercise\tsets\treps\trole\tkind\nMonday\tPM\tSplit squat\t3\t8\tmain\tstrength"));
+    return r.status === "REVIEW_REQUIRED" && r.preview.records[0].exercise === "Split squat";
+  }],
+  ["unassigned session stays held for user review", async () => {
+    const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
+      "day,exercise,sets,reps,role,kind\nMonday,Squat,3,5,main,strength"));
+    return r.status === "HOLD" && r.draft === null && r.saveAuthorized === false;
+  }],
+  ["explicit session label permits review draft, not save authority", async () => {
+    const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
+      "day,exercise,sets,reps,role,kind\nMonday,Squat,3,5,main,strength"),
+      { defaultSessionLabel: "Monday" });
+    return r.status === "REVIEW_REQUIRED" && r.draft.sessions.length === 1 &&
+      r.authority === "none" && r.saveAuthorized === false && r.executionAuthorized === false;
+  }],
+  ["unsupported formats are not misread as delimited text", async () => {
+    const r = await readDelimitedWorkoutFile(makeFile("plan.xlsx", "not a workbook"));
+    return r.status === "HOLD" && r.preview === null;
+  }],
+  ["size limit enforced before file read", async () => {
+    let read = false;
+    const r = await readDelimitedWorkoutFile({ name: "large.csv", size: BFitImportLimits.maxBytes + 1,
+      async arrayBuffer() { read = true; return new ArrayBuffer(0); } });
+    return r.status === "HOLD" && !read;
+  }],
+  ["invalid UTF-8 is held without replacement decoding", async () => {
+    const r = await readDelimitedWorkoutFile({ name: "bad.csv", size: 2,
+      async arrayBuffer() { return new Uint8Array([0xc3, 0x28]).buffer; } });
+    return r.status === "HOLD";
+  }],
+  ["changed file size is held", async () => {
+    const r = await readDelimitedWorkoutFile({ name: "changed.csv", size: 3,
+      async arrayBuffer() { return new Uint8Array([1,2]).buffer; } });
+    return r.status === "HOLD";
+  }],
+  ["no persistence or execution authority is exposed", async () => {
+    const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
+      "day,session,exercise,sets,reps,role,kind\nMonday,AM,Squat,3,5,main,strength"));
+    return r.authority === "none" && r.saveAuthorized === false && r.executionAuthorized === false;
+  }]
+];
+const results = [];
+for (const [name, test] of rows) {
+  try { results.push({ name, pass: !!(await test()) }); }
+  catch (error) { results.push({ name, pass: false, error: String(error) }); }
+}
+console.log(JSON.stringify({ limits: BFitImportLimits, results }, null, 2));
+if (results.some(x => !x.pass)) process.exitCode = 1;
