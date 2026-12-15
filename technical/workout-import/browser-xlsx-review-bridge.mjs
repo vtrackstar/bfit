@@ -174,7 +174,7 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
     const rowCells = [...cells.entries()].filter(([key])=>Number(key.split(":")[0])===rowNumber)
       .map(([key,cell])=>({column:Number(key.split(":")[1]),...cell})).sort((a,b)=>a.column-b.column);
     const sourceCells = rowCells.map(cell=>({
-      address:cell.address,column:cell.column,header:mapped.get(cell.column)??(String(cells.get(headerRow+":"+cell.column)?.value??"").trim()||null),
+      address:cell.address,column:cell.column,header:(String(cells.get(headerRow+":"+cell.column)?.value??"").trim()||null),field:mapped.get(cell.column)??null,
       raw:cell.value,kind:cell.kind,cellType:cell.rawType,formula:cell.formula
     }));
     if (isHidden(rowNumber,hiddenRows)) {
