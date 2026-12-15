@@ -21,7 +21,7 @@ assert.ok(transformed.includes('"bfit-personal-session-history-v1"'));
 assert.equal(athleteFirstPersonalAuthority(transformed), transformed);
 const importBlock = 'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\nimport {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../technical/workout-import/personal-records-candidate.mjs";';
 const stubs = 'const validateNutritionRow=()=>true;\nconst validatePersonalProgramsRow=(key,raw)=>{const v=JSON.parse(raw);if(v.schema!==1||!Array.isArray(v.programs))throw Error("bad programs");return v;};\nconst validatePersonalHistoryRow=(key,raw,programs)=>{const v=JSON.parse(raw);if(v.schema!==1||!Array.isArray(v.attempts)||!programs)throw Error("bad history");return v;};';
-const executable = transformed.replace(importBlock, stubs) + "\nexport { valid, projectShellRows };";
+const executable = transformed.replace(importBlock, stubs) + "\nexport { valid };;
 const module = await import("data:text/javascript;base64," + Buffer.from(executable).toString("base64"));
 const snapshot = {schema:1,revision:2,quarantined:false,rows:[["bfit-personal-programs-v1",JSON.stringify({schema:1,programs:[]})],["bfit-personal-session-history-v1",JSON.stringify({schema:1,attempts:[]})],["bfit-first-pushup-v1","{}"]]};
 assert.deepEqual(module.projectShellRows(snapshot).rows.map(x=>x[0]),["bfit-personal-programs-v1","bfit-personal-session-history-v1","bfit-first-pushup-v1"]);
