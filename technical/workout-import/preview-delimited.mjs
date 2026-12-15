@@ -82,7 +82,7 @@ function previewImport(input, options={}) {
     if(prescription.loadRange!==null&&!prescription.loadBasis)check("loadBasis","LOAD_BASIS_REQUIRES_REVIEW");
     if(prescription.loadBasis&&!["combined","per-implement"].includes(prescription.loadBasis))check("loadBasis","UNSUPPORTED_LOAD_BASIS");
     if(prescription.sideBasis&&!["total","left","right","per-side","per-leg","per-arm"].includes(prescription.sideBasis))check("sideBasis","UNSUPPORTED_SIDE_BASIS");
-    if(prescription.role&&!["warmup","main","supplemental","cooldown","recovery"].includes(prescription.role))check("role","UNSUPPORTED_EXERCISE_ROLE");
+    if(prescription.role&&!["warmup","main","supplemental","accessory","cooldown","recovery"].includes(prescription.role))check("role","UNSUPPORTED_EXERCISE_ROLE");
     if(prescription.kind&&!["strength","sprint","endurance","jump","plyometric","mobility","isometric","throw","skill","circuit","agility","other"].includes(prescription.kind))check("kind","UNSUPPORTED_MOVEMENT_KIND");
     if(metricKey==="time"&&actual?.value===0)check("actual","ZERO_TIME_REQUIRES_REVIEW");
     records.push({sourceRow:n,sourceId:v.id??null,source,phase:v.phase??null,week:v.week??null,day:v.day??null,date:v.date??null,session:v.session??null,dayType,exercise:v.exercise??null,metric:v.metric??null,prescription:mode==="history"?null:prescription,observation:mode==="prescription"?null:((actual||status)?{actual,status,provenance:"imported-unverified"}:null)});
@@ -132,6 +132,7 @@ function runTests(previewImport){
   test("unsupported load basis held",()=>codes(p("day,session,exercise,load,load unit,load basis\nMonday,AM,squat,100,lb,estimated")).includes("UNSUPPORTED_LOAD_BASIS"));
   test("unsupported side basis held",()=>codes(p("day,session,exercise,side basis\nMonday,AM,squat,each")).includes("UNSUPPORTED_SIDE_BASIS"));
   test("explicit exercise role and kind preserved",()=>{const r=p("day,session,exercise,training role,movement kind\nMonday,AM,squat,main,strength");return r.records[0].prescription.role==="main"&&r.records[0].prescription.kind==="strength";});
+  test("accessory remains a distinct supported role",()=>{const r=p("day,session,exercise,role\nMonday,AM,DB row,accessory");return r.disposition==="REVIEW_REQUIRED"&&r.records[0].prescription.role==="accessory";});
   test("common movement and superset headers preserve pairing and tempo",()=>{const r=p("day,session name,movement,superset group,tempo\nMonday,AM,Back squat,A1,3-1-X-0");const q=r.records[0].prescription;return r.records[0].session==="AM"&&r.records[0].exercise==="Back squat"&&q.group==="A1"&&q.tempo==="3-1-X-0";});
   test("blank source rows retained with row coordinates",()=>{const r=p("day,session,exercise\nMonday,AM,squat\n\nTuesday,PM,run");return r.blankRows.length===1&&r.blankRows[0].sourceRow===3&&r.records.length===2;});
   test("explicit rest day retained without exercise",()=>{const r=p("day,session,day type,notes\nMonday,AM,rest,recovery");return r.records[0].dayType==="rest"&&r.records[0].exercise===null&&!codes(r).includes("MISSING_EXERCISE");});
