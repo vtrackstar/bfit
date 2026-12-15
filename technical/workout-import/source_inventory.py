@@ -83,18 +83,51 @@ def inventory_xlsx(data):
             out.append({'name':s.get('name'),'state':s.get('state','visible'),'layout':classify(headers,s.get('name','')),'merges':merges,'cells':cells,'visibility':visibility,'review_required':True})
         return {'kind':'xlsx','sheets':out,'authority':'none','external_parts':sum('externalLinks/' in n for n in z.namelist())}
 
+def _docx_paragraph(paragraph, index):
+    ppr=paragraph.find(W+'pPr')
+    style=ppr.find(W+'pStyle') if ppr is not None else None
+    numpr=ppr.find(W+'numPr') if ppr is not None else None
+    num_id=numpr.find(W+'numId') if numpr is not None else None
+    ilvl=numpr.find(W+'ilvl') if numpr is not None else None
+    breaks=[]
+    for br in paragraph.iter(W+'br'):
+        if br.get(W+'type')=='page': breaks.append('page')
+        elif br.get(W+'type')=='column': breaks.append('column')
+        else: breaks.append('line')
+    if list(paragraph.iter(W+'lastRenderedPageBreak')): breaks.append('rendered-page')
+    return {
+        'index':index,
+        'text':text_content(paragraph,W+'t'),
+        'style':style.get(W+'val') if style is not None else None,
+        'numbering':{
+            'id':num_id.get(W+'val') if num_id is not None else None,
+            'level':ilvl.get(W+'val') if ilvl is not None else None,
+        } if numpr is not None else None,
+        'breaks':breaks,
+    }
+
 def inventory_docx(data):
     with open_package(data) as z:
         root=xml(z,'word/document.xml'); body=root.find(W+'body'); blocks=[]
+        if body is None: raise Hold('DOCX document body is missing')
         for idx,b in enumerate(body):
-            if b.tag==W+'p': blocks.append({'index':idx,'kind':'paragraph','text':text_content(b,W+'t')})
+            if b.tag==W+'p':
+                blocks.append({'index':idx,'kind':'paragraph',**_docx_paragraph(b,idx)})
             elif b.tag==W+'tbl':
                 rows=[]
-                for row in b.findall(W+'tr'):
+                for row_index,row in enumerate(b.findall(W+'tr')):
                     cells=[]
-                    for c in row.findall(W+'tc'):
+                    for cell_index,c in enumerate(row.findall(W+'tc')):
                         span=c.find(W+'tcPr/'+W+'gridSpan'); vm=c.find(W+'tcPr/'+W+'vMerge')
-                        cells.append({'text':'\n'.join(text_content(p,W+'t') for p in c.findall(W+'p')),'span':span.get(W+'val') if span is not None else '1','vertical_merge':vm.get(W+'val','continue') if vm is not None else None,'nested_table':c.find(W+'tbl') is not None})
+                        paragraphs=[_docx_paragraph(p,p_index) for p_index,p in enumerate(c.findall(W+'p'))]
+                        cells.append({
+                            'row':row_index,'column':cell_index,
+                            'text':'\n'.join(p['text'] for p in paragraphs),
+                            'paragraphs':paragraphs,
+                            'span':span.get(W+'val') if span is not None else '1',
+                            'vertical_merge':vm.get(W+'val','continue') if vm is not None else None,
+                            'nested_table':c.find(W+'tbl') is not None,
+                        })
                     rows.append(cells)
                 blocks.append({'index':idx,'kind':'table','rows':rows})
             else: blocks.append({'index':idx,'kind':'unsupported-review'})
