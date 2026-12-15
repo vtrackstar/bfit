@@ -28,7 +28,7 @@ The candidate's `runtime/common-transaction.fixture.mjs` identifies itself as a 
 
 The app's fresh-start path requires an explicit declaration that the user has no earlier records before creating an empty authority. The More page states that restoring workouts from a file is not available in this beta. The package can review/export some evidence but does not establish complete migration of every prior guide store. Do not enable production writes or initialize an empty authority for someone whose earlier records still need preserving.
 
-The candidate source manifest is pinned to older main/paid/5K source commits (`d0f04ab0...`, `d7a55643...`, `04660120...`). Its sealed package/source-parity checks qualify that exact artifact; they do not prove it has been rebuilt from current main.
+The candidate source manifest is pinned to older main/paid/5K source commits (`d0f04ab0...`, `d7a55643...`, `04660120...`). A GitHub compare shows the main-source pin is 321 commits behind current main with 92 changed files, including 21 guide/milestone pages; the paid and 5K pins have diverged histories and 159/154 changed files respectively. The exact sealed package/source-parity checks qualify that artifact, not freshness against current main. Reconcile each source family deliberately; do not blindly overwrite the package from current main or assume the old pinned program bytes are current.
 
 ## Original guide stores and semantics
 
@@ -61,7 +61,9 @@ Preserve both origins and their existing records. The production writer handoff 
 
 Read-only Cloudflare version inspection confirms the current 100%-traffic Worker deployment is version 13 (`8bb46069-22ff-412f-8078-14a4a5180dec`) under deployment `7a065c01-8fe9-4797-974e-2b1dbc1e323c`. Static assets are served directly, while `/bfit/api/*` and `/bfit/app/nutrition/*` are Worker-first routes. This metadata does not expose the Nutrition handler or prove its rendered data behavior.
 
-The private candidate's Nutrition preview uses the diagnostic common authority. Its reference-food catalog is marked `diagnostic-reference-candidates` and `releaseAdmission:false`. Inspect the actual live Worker route/source before changing the existing public Nutrition availability claim or replacing the live route with the candidate preview.
+The current deployed Worker source was retrieved read-only through Cloudflare's script-content endpoint. It does not implement Nutrition storage or API logic: it denies `/bfit/api/*`, forwards requests to the static `ASSETS` binding, and only adjusts Content-Security-Policy for successful HTML documents under `/bfit/app/nutrition/` so same-origin frames can load.
+
+The current candidate package's Nutrition HTML/modules are unchanged from the sealed parent package; that route uses `common-transaction.fixture.mjs`, a local IndexedDB diagnostic authority, and a food-reference catalog explicitly marked `diagnostic-reference-candidates` / `releaseAdmission:false`. It is a functional local diary prototype with user-entered entries and local export/delete controls, but not a production-approved nutrition authority. The app-guide manifest's "local food diary available" claim is not proof of production qualification. Keep Nutrition with accurate beta/diagnostic framing until its authority, food-reference provenance, backup, deletion and offline behavior are qualified.
 
 ## Implementation sequence
 
