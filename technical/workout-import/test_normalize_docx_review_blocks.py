@@ -17,7 +17,9 @@ class NormalizeDocxReviewBlocksTests(unittest.TestCase):
         self.assertEqual(result["disposition"],"REVIEW_REQUIRED")
         self.assertEqual(row["fields"]["exercise"],"Back squat")
         self.assertEqual(row["fields"]["session"],"AM")
-        self.assertEqual(row["sourceCells"][2]["column"],2)
+        self.assertEqual(row["sourceCells"][2]["column"],3)
+        self.assertEqual(row["sourceCells"][2]["header"],"exercise")
+        self.assertEqual(row["sourceCells"][2]["sourceBlock"],2)
         self.assertEqual(row["sourceCells"][2]["text"],"Back squat")
 
     def test_unknown_table_cell_is_preserved_and_held(self):
