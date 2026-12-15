@@ -21,7 +21,7 @@ function previewImport(input, options={}) {
   if(quoted)throw Error("unterminated quoted field");
   if(row.length||cell.length||started||closed)line();
   if(!table.length)throw Error("missing header");
-  const aliases={id:"id","row id":"id","source id":"id",date:"date",day:"day",week:"week",phase:"phase",session:"session",exercise:"exercise",activity:"exercise",protocol:"protocol",surface:"surface",equipment:"equipment",sets:"sets",reps:"reps",distance:"distance", "distance unit":"distanceUnit",load:"load",weight:"load","load unit":"loadUnit","weight unit":"loadUnit","load basis":"loadBasis","weight basis":"loadBasis",rest:"rest","rest unit":"restUnit","hold":"hold","hold unit":"holdUnit",effort:"effort","effort unit":"effortUnit","target":"target","target unit":"targetUnit","actual":"actual","actual unit":"actualUnit",metric:"metric",status:"status",notes:"notes"};
+  const aliases={id:"id","row id":"id","source id":"id",date:"date",day:"day",week:"week",phase:"phase",session:"session",exercise:"exercise",activity:"exercise",protocol:"protocol",surface:"surface",equipment:"equipment",sets:"sets",reps:"reps",distance:"distance", "distance unit":"distanceUnit",load:"load",weight:"load","load unit":"loadUnit","weight unit":"loadUnit","load basis":"loadBasis","weight basis":"loadBasis","side basis":"sideBasis",role:"role",kind:"kind",rest:"rest","rest unit":"restUnit","hold":"hold","hold unit":"holdUnit",effort:"effort","effort unit":"effortUnit","target":"target","target unit":"targetUnit","actual":"actual","actual unit":"actualUnit",metric:"metric",status:"status",notes:"notes"};
   const head=table[0].map(h=>h.trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," "));
   const mapped=head.map(h=>Object.hasOwn(aliases,h)?aliases[h]:null);
   if(!mapped.includes("exercise"))throw Error("exercise header required in this prototype");
@@ -67,7 +67,7 @@ function previewImport(input, options={}) {
     if((mode==="history"||mode==="combined")&&actual&&!v.date)check("date","ACTUAL_DATE_REQUIRED");
     if(mode==="prescription"&&(actual||status))check("actual","HISTORY_OUTSIDE_SELECTED_MODE");
     if(mode==="history"&&(!actual&&!status))check("actual","NO_EXPLICIT_HISTORY");
-    const prescription={sets:num("sets",true),reps:num("reps",true),load:quantity("load","loadUnit"),loadBasis:v.loadBasis?.toLowerCase()??null,distance:quantity("distance","distanceUnit"),rest:quantity("rest","restUnit"),hold:quantity("hold","holdUnit"),effort:quantity("effort","effortUnit"),target,protocol:v.protocol??null,surface:v.surface??null,equipment:v.equipment??null,notes:v.notes??null};
+    const prescription={sets:num("sets",true),reps:num("reps",true),load:quantity("load","loadUnit"),loadBasis:v.loadBasis?.toLowerCase()??null,sideBasis:v.sideBasis?.toLowerCase()??null,role:v.role?.toLowerCase()??null,kind:v.kind?.toLowerCase()??null,distance:quantity("distance","distanceUnit"),rest:quantity("rest","restUnit"),hold:quantity("hold","holdUnit"),effort:quantity("effort","effortUnit"),target,protocol:v.protocol??null,surface:v.surface??null,equipment:v.equipment??null,notes:v.notes??null};
     for(const [name,allowed] of [["distance",dimensions.distance],["load",dimensions.load],["rest",dimensions.time],["hold",dimensions.time],["effort",dimensions.effort]]){
       const q=prescription[name];if(q&&!allowed.includes(q.unit))check(name,"FIELD_UNIT_MISMATCH");
       if(q&&q.value===0&&(name==="distance"||name==="hold"))check(name,"ZERO_PRESCRIPTION_REQUIRES_REVIEW");
@@ -75,7 +75,8 @@ function previewImport(input, options={}) {
     if(prescription.effort&&((prescription.effort.unit==="%"&&prescription.effort.value>100)||(prescription.effort.unit==="rpe"&&prescription.effort.value>10)))check("effort","EFFORT_OUT_OF_RANGE");
     for(const k of ["sets","reps"])if(prescription[k]===0)check(k,"ZERO_PRESCRIPTION_REQUIRES_REVIEW");
     if(prescription.load&&prescription.load.value!==null&&!prescription.loadBasis)check("loadBasis","LOAD_BASIS_REQUIRES_REVIEW");
-    if(prescription.loadBasis&&!["total","per-side","left","right"].includes(prescription.loadBasis))check("loadBasis","UNSUPPORTED_LOAD_BASIS");
+    if(prescription.loadBasis&&!["combined","per-implement"].includes(prescription.loadBasis))check("loadBasis","UNSUPPORTED_LOAD_BASIS");
+    if(prescription.sideBasis&&!["total","per-side","per-leg","per-arm"].includes(prescription.sideBasis))check("sideBasis","UNSUPPORTED_SIDE_BASIS");
     if(metricKey==="time"&&actual?.value===0)check("actual","ZERO_TIME_REQUIRES_REVIEW");
     records.push({sourceRow:n,sourceId:v.id??null,source,phase:v.phase??null,week:v.week??null,day:v.day??null,date:v.date??null,session:v.session??null,exercise:v.exercise??null,metric:v.metric??null,prescription:mode==="history"?null:prescription,observation:mode==="prescription"?null:((actual||status)?{actual,status,provenance:"imported-unverified"}:null)});
   }
@@ -111,10 +112,11 @@ function runTests(previewImport){
   test("no authority even when no issues",()=>p(sample).authority==="none");
   test("input unchanged and deterministic",()=>JSON.stringify(p(sample))===JSON.stringify(p(sample)));
   test("effort, hold, rest, terrain, equipment",()=>{const r=p("id,day,exercise,protocol,surface,equipment,hold,hold unit,effort,effort unit,rest,rest unit\na,Mon,isometric,overcoming,flat,bar,6,s,95,%,3,min");return r.records[0].prescription.effort.value===95&&r.records[0].prescription.hold.unit==="s"&&r.records[0].prescription.rest.value===3;});
-  test("typed load, unit and basis preserved",()=>{const r=p("day,session,exercise,sets,reps,load,load unit,load basis\nMonday,AM,squat,3,5,100,lb,total");const q=r.records[0].prescription;return q.load.value===100&&q.load.unit==="lb"&&q.loadBasis==="total";});
+  test("typed load, unit and basis preserved",()=>{const r=p("day,session,exercise,sets,reps,load,load unit,load basis,side basis\nMonday,AM,squat,3,5,100,lb,combined,per-side");const q=r.records[0].prescription;return q.load.value===100&&q.load.unit==="lb"&&q.loadBasis==="combined"&&q.sideBasis==="per-side";});
   test("load without unit held",()=>codes(p("day,session,exercise,load\nMonday,AM,squat,100")).includes("VALUE_OR_UNIT_UNRESOLVED"));
   test("load without basis held for review",()=>{const r=p("day,session,exercise,load,load unit\nMonday,AM,squat,100,lb");return r.records[0].prescription.load.value===100&&r.issues.some(x=>x.code==="LOAD_BASIS_REQUIRES_REVIEW");});
   test("unsupported load basis held",()=>codes(p("day,session,exercise,load,load unit,load basis\nMonday,AM,squat,100,lb,estimated")).includes("UNSUPPORTED_LOAD_BASIS"));
+  test("unsupported side basis held",()=>codes(p("day,session,exercise,side basis\nMonday,AM,squat,each")).includes("UNSUPPORTED_SIDE_BASIS"));
   test("prescription is the safe default and does not import actuals",()=>{const r=previewImport(h+"\na,2026-12-01,A,sprint,time,4,s,4.2,s,completed,");return r.mode==="prescription"&&r.disposition==="HOLD"&&r.records[0].observation===null;});
   test("rest weight unit rejected",()=>codes(p("id,day,exercise,rest,rest unit\na,Mon,sprint,3,kg")).includes("FIELD_UNIT_MISMATCH"));
   test("metric dimension mismatch held",()=>codes(p(h+"\na,2026-12-01,A,sprint,time,4,kg,4,kg,partial,")).includes("METRIC_UNIT_MISMATCH"));
