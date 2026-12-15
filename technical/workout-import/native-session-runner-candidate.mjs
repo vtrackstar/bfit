@@ -1,7 +1,7 @@
 // Pure, review-only session runner candidate. No BFit IDs, storage, writes, assignment or UI authority.
 const clone = value => JSON.parse(JSON.stringify(value));
 const obj = value => !!value && typeof value === "object" && !Array.isArray(value);
-const textValue = (value, max = 160) => typeof value === "string" && value.trim().length > 0 && value.length <= max && !/[\\u0000-\\u001f\\u007f]/.test(value);
+const textValue = (value, max = 160) => typeof value === "string" && value.trim().length > 0 && value.length <= max && !/[\u0000-\u001f\u007f]/.test(value);
 const integer = (value, min = 1, max = 10000) => Number.isSafeInteger(value) && value >= min && value <= max;
 const range = value => Array.isArray(value) && value.length === 2 && integer(value[0]) && integer(value[1]) && value[0] <= value[1];
 const hold = (reason, details = []) => ({ status: "HOLD", reason, details, plan: null, runnerAuthorized: false, persistenceAuthorized: false });
