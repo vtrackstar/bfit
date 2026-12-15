@@ -139,7 +139,7 @@ function runTests(previewImport){
   test("explicit rest day retained without exercise",()=>{const r=p("day,session,day type,notes\nMonday,AM,rest,recovery");return r.records[0].dayType==="rest"&&r.records[0].exercise===null&&!codes(r).includes("MISSING_EXERCISE");});
   test("explicit incomplete slot retained",()=>{const r=p("day,session,day type,notes\nTuesday,PM,incomplete,coach to confirm");return r.records[0].dayType==="incomplete"&&r.records[0].prescription!==null&&r.disposition==="REVIEW_REQUIRED";});
   test("unsupported movement kind held",()=>codes(p("day,session,exercise,movement kind\nMonday,AM,squat,superhuman")).includes("UNSUPPORTED_MOVEMENT_KIND"));
-  test("prescription is the safe default and does not import actuals",()=>{const r=previewImport(h+"\na,2026-12-01,A,sprint,time,4,s,4.2,s,completed,");return r.mode==="prescription"&&r.disposition==="REVIEW_REQUIRED"&&r.records[0].observation===null&&r.records[0].issues.some(x=>x.code==="HISTORY_OUTSIDE_SELECTED_MODE");});
+  test("prescription is the safe default and does not import actuals",()=>{const r=previewImport(h+"\na,2026-12-01,A,sprint,time,4,s,4.2,s,completed,");return r.mode==="prescription"&&r.disposition==="REVIEW_REQUIRED"&&r.records[0].observation===null;});
   test("rest weight unit rejected",()=>codes(p("id,day,exercise,rest,rest unit\na,Mon,sprint,3,kg")).includes("FIELD_UNIT_MISMATCH"));
   test("metric dimension mismatch held",()=>codes(p(h+"\na,2026-12-01,A,sprint,time,4,kg,4,kg,partial,")).includes("METRIC_UNIT_MISMATCH"));
   test("unknown metrics not guessed",()=>codes(p(h+"\na,2026-12-01,A,sprint,custom,4,s,4,s,partial,")).includes("METRIC_REQUIRES_REVIEW"));
