@@ -43,17 +43,26 @@ export function validatePersonalProgramRecord(record) {
   if (!keys(record,["schema","id","name","createdAt","updatedAt","source","sessions"]) ||
       record.schema !== 1 || !idOK(record.id) || !text(record.name,100) ||
       !timeOK(record.createdAt) || !timeOK(record.updatedAt) || Date.parse(record.updatedAt) < Date.parse(record.createdAt) ||
-      !keys(record.source,["kind","sourceRowCount"]) || !["manual","delimited-text","xlsx","docx"].includes(record.source.kind) ||
-      !integer(record.source.sourceRowCount,0,5000) || !Array.isArray(record.sessions) ||
-      record.sessions.length < 1 || record.sessions.length > 500 || !record.sessions.every(sessionOK)) {
+      !(keys(record.source,["kind","sourceRowCount"]) || keys(record.source,["kind","sourceRowCount","blankRows"])) ||
+      !["manual","delimited-text","xlsx","docx"].includes(record.source.kind) ||
+      !integer(record.source.sourceRowCount,0,5000) ||
+      (record.source.blankRows !== undefined && (!Array.isArray(record.source.blankRows) || record.source.blankRows.length > 5000 || !record.source.blankRows.every(row=>sourceRowOK({...row,dayType:"blank"})))) ||
+      !Array.isArray(record.sessions) || record.sessions.length < 1 || record.sessions.length > 500 || !record.sessions.every(sessionOK)) {
     throw new Error("Invalid Personal program record");
   }
   const ids = [record.id,...record.sessions.flatMap(s => [s.id,...s.movements.map(m => m.id)])];
   if (new Set(ids).size !== ids.length) throw new Error("Duplicate Personal program/session/movement ID");
+  const sourceRowIds=[];
   for (const session of record.sessions) {
     if (session.movements.some((m,i) => m.order !== i)) throw new Error("Movement order is not contiguous");
     if (session.sourceRows.some((r,i) => i && r.sourceRow <= session.sourceRows[i-1].sourceRow)) throw new Error("Source rows are not in order");
+    sourceRowIds.push(...session.sourceRows.map(r=>r.sourceRow));
   }
+  const blankRows=record.source.blankRows??[];
+  if(blankRows.some((r,i)=>i&&r.sourceRow<=blankRows[i-1].sourceRow)) throw new Error("Blank source rows are not in order");
+  sourceRowIds.push(...blankRows.map(r=>r.sourceRow));
+  if(new Set(sourceRowIds).size!==sourceRowIds.length) throw new Error("Duplicate source row provenance");
+  if(record.source.sourceRowCount!==sourceRowIds.length) throw new Error("Source row count does not match retained provenance");
   return record;
 }
 export function validatePersonalHistoryRecord(record, programsRecord) {
@@ -132,7 +141,11 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
       !Array.isArray(programCandidate.candidate.sessions) || typeof idFactory !== "function" ||
       !text(name,100) || !timeOK(createdAt)) throw new Error("Reviewed candidate, name, timestamp and ID allocator are required");
   const candidate = programCandidate.candidate;
-  const sourceRows = candidate.sessions.reduce((n,s)=>n+(s.sourceRows?.length??0),0);
+  const sessionSourceRowCount = candidate.sessions.reduce((n,s)=>n+(s.sourceRows?.length??0),0);
+  const blankRows = (candidate.blankRows??[]).map(row=>({
+    sourceRow:row.sourceRow,sourceId:row.sourceId??null,cells:clone(row.cells??row.source??[]),dayType:"blank"
+  }));
+  const sourceRows = sessionSourceRowCount + blankRows.length;
   const sessions = candidate.sessions.map((session,sessionIndex)=>{
     const sessionId=idFactory();
     if (!idOK(sessionId)) throw new Error("ID allocator returned an invalid session ID");
@@ -167,7 +180,7 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
   });
   const record={
     schema:1,id:idFactory(),name:name.trim(),createdAt,updatedAt:createdAt,
-    source:{kind:candidate.source.kind,sourceRowCount:sourceRows},sessions
+    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows},sessions
   };
   validatePersonalProgramRecord(record);
   return record;
