@@ -1,5 +1,6 @@
 import { readBrowserXlsxFile } from "./browser-xlsx-reader.mjs";
 import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
+import { interpretTrainingPlanWorkbookSheet } from "./interpret-training-plan-xlsx.mjs";
 
 const ALIASES = Object.freeze({
   id:"sourceId", "row id":"sourceId", "source id":"sourceId",
@@ -228,12 +229,15 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
   }
   const sheet = typeof requested === "string" ? workbook.sheets.find(s=>s.name===requested) : workbook.sheets[0];
   if (!sheet) return hold("selected worksheet does not exist", { workbook });
+  const specializedReview = sheet.name === "Training Plan" ? interpretTrainingPlanWorkbookSheet(sheet) : null;
+  if (specializedReview?.status === "HOLD") return hold(specializedReview.reason, { workbook, specializedReview });
   const normalized = normalizeBrowserXlsxSheet(sheet, options);
   if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized });
   const assembly = assembleXlsxReviewDraft(normalized, options);
   return {
     status:assembly.status, reason:assembly.reason ?? null,
     workbook, normalized, assembly,
+    specializedReview: specializedReview ?? null,
     draft:assembly.draft ?? null,
     authority:"none",saveAuthorized:false,executionAuthorized:false
   };
