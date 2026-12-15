@@ -11,4 +11,5 @@ assert.ok(nav,"Primary navigation missing");
 assert.equal((nav.match(/data-tab=/g)||[]).length,4,"Expected four primary tabs");
 for(const tab of ["Today","Train","Progress","More"])assert.ok(nav.includes('data-tab="'+tab+'"'),"Missing tab "+tab);
 for(const tab of ["Home","Personal","Learn"])assert.ok(!nav.includes('data-tab="'+tab+'"'),"Secondary route leaked into primary navigation: "+tab);
-assert.equal(typeof m.athleteFirstCleanGuestAuthority,"function","Missing clean guest authority transform");\nconsole.log("PASS unified guest transform exports and four-tab navigation");
+assert.equal(typeof m.athleteFirstCleanGuestAuthority,"function","Missing clean guest authority transform");
+console.log("PASS unified guest transform exports and four-tab navigation");
