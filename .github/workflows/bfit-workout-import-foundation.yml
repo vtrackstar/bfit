@@ -89,3 +89,31 @@ jobs:
           path: bfit-current-guest-source.zip
           if-no-files-found: error
           retention-days: 1
+
+  personal-import-browser-qualification:
+    needs: bounded-import-parsers
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install verified browser qualification dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Download sealed private Personal import package
+        uses: actions/download-artifact@v4
+        with:
+          name: bfit-personal-import-private-package
+          path: artifacts/personal-import-package
+      - name: Qualify actual guest IndexedDB, save, reload and offline import
+        run: node technical/workout-import/personal-import-package.playwright.mjs
