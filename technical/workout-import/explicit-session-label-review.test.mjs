@@ -63,7 +63,9 @@ assert.equal(sideBySideDraft.draft.sessions[1].movements[0].exercise,"Bench pres
 const hiddenSideBySide=JSON.parse(JSON.stringify(sideBySide));hiddenSideBySide.rows[2].hidden=true;
 assert.equal(normalizeBrowserXlsxSheet(hiddenSideBySide).disposition,"HOLD");
 const formulaSideBySide=JSON.parse(JSON.stringify(sideBySide));formulaSideBySide.rows[2].cells.find(cell=>cell.address==="E3").formula="SUM(E4:E6)";
-assert.equal(normalizeBrowserXlsxSheet(formulaSideBySide).disposition,"HOLD");
+const formulaNormalized=normalizeBrowserXlsxSheet(formulaSideBySide);
+assert.equal(formulaNormalized.disposition,"REVIEW_REQUIRED");
+assert.ok(formulaNormalized.rows.some(row=>row.issues?.some(issue=>issue.code==="FORMULA_OR_ERROR_REQUIRES_REVIEW")));
 
 const docx={sourceKind:"docx",blocks:[{kind:"table",order:0,table:{rows:[
  {cells:[{text:"Exercise"},{text:"Sets"},{text:"Reps"}]},
