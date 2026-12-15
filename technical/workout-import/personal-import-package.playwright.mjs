@@ -43,7 +43,7 @@ const server=createServer((req,res)=>{
    const guard='if(prefix.href!=="https://bfit-app.trainwithbfit.workers.dev/bfit/app/")throw Error("Unreviewed worker scope");';
    assert.equal(source.split(guard).length,2,"Expected exact worker-scope guard");
    let patched=source.replace(guard,'if(!prefix.pathname.endsWith("/bfit/app/"))throw Error("Unreviewed worker scope");');
-   const lines=patched.split("\\n");
+   const lines=patched.split("\n");
    assert(lines[0].startsWith("const COHORT=")&&lines[0].endsWith(";"),"Expected static cohort manifest");
    const cohort=JSON.parse(lines[0].slice("const COHORT=".length,-1));
    const authorityEntry=cohort.entries.find(entry=>entry.path==="runtime/common-transaction.fixture.mjs");
@@ -53,11 +53,11 @@ const server=createServer((req,res)=>{
    authorityEntry.sha256=sha256(servedAuthority);
    cohort.id=sha256(Buffer.from(JSON.stringify(cohort.entries)));
    lines[0]="const COHORT="+JSON.stringify(cohort)+";";
-   bytes=Buffer.from(lines.join("\\n"));
+   bytes=Buffer.from(lines.join("\n"));
   }
   res.writeHead(200,{"Content-Type":contentType(file),"Cache-Control":"no-store","Access-Control-Allow-Origin":"*"});
   res.end(bytes);
- }catch{res.writeHead(404);res.end();}
+ }catch(error){console.error("TEST_SERVER_FILE_ERROR "+rel+" "+String(error?.stack??error));res.writeHead(404);res.end();}
 });
 await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
 const browser=await chromium.launch({headless:true,timeout:20000});
