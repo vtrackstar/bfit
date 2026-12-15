@@ -24,6 +24,14 @@ const targetOK = t => {
 };
 const sourceCellBaseOK = c => obj(c) && integer(c.column,1,64) &&
   (c.header === null || text(c.header,120)) && typeof c.raw === "string" && c.raw.length <= 8192;
+const docxParagraphOK = p => obj(p) &&
+  integer(p.index,0,10000) && typeof p.text === "string" && p.text.length <= 8192 &&
+  (p.style === null || p.style === undefined || text(p.style,120)) &&
+  (p.numbering === null || p.numbering === undefined || obj(p.numbering) &&
+    Object.keys(p.numbering).every(k=>["id","level"].includes(k)) &&
+    [p.numbering.id,p.numbering.level].every(v=>v===null||v===undefined||text(String(v),32))) &&
+  (p.breaks === undefined || Array.isArray(p.breaks) && p.breaks.length <= 100 &&
+    p.breaks.every(v=>["page","column","line","rendered-page"].includes(v)));
 const sourceCellOK = c => {
   if (!sourceCellBaseOK(c)) return false;
   if (Object.hasOwn(c,"page") || Object.hasOwn(c,"line") || c.kind === "pdf-line") {
@@ -42,8 +50,7 @@ const sourceCellOK = c => {
     return keys(c,["column","header","raw","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge","nestedTable"]) &&
       integer(c.sourceBlock,0,5000) && integer(c.sourceTableRow,0,5000) &&
       Array.isArray(c.cellParagraphs) && c.cellParagraphs.length <= 100 &&
-      c.cellParagraphs.every(p=>obj(p)&&typeof p.text==="string"&&p.text.length<=8192&&
-        (p.style===null||p.style===undefined||text(p.style,120))) &&
+      c.cellParagraphs.every(docxParagraphOK) &&
       typeof c.span === "string" && c.span.length <= 8 &&
       (c.verticalMerge === null || typeof c.verticalMerge === "string" && c.verticalMerge.length <= 16) &&
       typeof c.nestedTable === "boolean";
