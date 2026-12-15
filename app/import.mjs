@@ -164,6 +164,7 @@ function renderDraft(draft){
       if(previousMappings.has(String(movement.sourceRow)))select.value=previousMappings.get(String(movement.sourceRow));
       metricInputs.set(String(movement.sourceRow),select);
       const mappingLabel=element("label","BFIT tracking method");mappingLabel.append(select);item.append(mappingLabel);
+      item.append(element("div","Review status: "+(previousStatuses.get("row-"+movement.sourceRow)??"pending"),"source"));
       const rowActions=element("div","","actions");
       const approve=element("button","Approve this movement");approve.type="button";
       approve.addEventListener("click",()=>{
