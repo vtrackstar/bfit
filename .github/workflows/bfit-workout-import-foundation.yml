@@ -22,5 +22,7 @@ jobs:
           node-version: 22
       - name: Qualify CSV and TSV preview parser
         run: node technical/workout-import/preview-delimited.mjs
+      - name: Qualify source session assembly
+        run: node technical/workout-import/assemble-review-draft.mjs
       - name: Qualify read-only XLSX and DOCX inventory
         run: python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
