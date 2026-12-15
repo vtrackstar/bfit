@@ -22,7 +22,8 @@ export function prepareNativeSession(session, { executionMetricBySourceRow = {} 
       if (!obj(movement) || !textValue(movement.name) || !obj(movement.prescription)) {
         throw new Error("Movement " + (index + 1) + " is missing a name or typed prescription.");
       }
-      const p = movement.prescription;\n      const metric = movement.executionMetric ?? (Number.isSafeInteger(movement.sourceRow) ? executionMetricBySourceRow[String(movement.sourceRow)] : undefined);
+      const p = movement.prescription;
+      const metric = movement.executionMetric ?? (Number.isSafeInteger(movement.sourceRow) ? executionMetricBySourceRow[String(movement.sourceRow)] : undefined);
       if (!["repetitions", "loaded-repetitions"].includes(metric)) {
         throw new Error("Movement " + (index + 1) + " needs review: unsupported metric " + String(metric) + ".");
       }
