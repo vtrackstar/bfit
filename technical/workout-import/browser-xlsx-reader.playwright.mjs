@@ -112,6 +112,32 @@ try {
   assert.equal(result.saveAuthorized, false);
   assert.equal(result.executionAuthorized, false);
 
+  const metadataOnly=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"strength-plan.xlsx"),{inventoryOnly:true});
+  },base64);
+  assert.equal(metadataOnly.status,"REVIEW_REQUIRED");
+  assert.equal(metadataOnly.sheets.length,2);
+  assert.equal(metadataOnly.sheets[0].name,"Strength");
+  assert.equal(metadataOnly.sheets[0].rows,undefined);
+  assert.equal(metadataOnly.sheets[1].hidden,true);
+  const selectedOnly=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"strength-plan.xlsx"),{sheetName:"Strength"});
+  },base64);
+  assert.equal(selectedOnly.status,"REVIEW_REQUIRED");
+  assert.equal(selectedOnly.sheets.length,2);
+  assert.equal(selectedOnly.sheets[0].rows[1].cells[1].value,"Back squat");
+  assert.equal(selectedOnly.sheets[1].rows,undefined);
+  const hiddenSelected=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"strength-plan.xlsx"),{sheetName:"Recovery"});
+  },base64);
+  assert.equal(hiddenSelected.status,"HOLD");
+  console.log("PASS XLSX inventory/selection: metadata is available without worksheet rows; only selected visible sheet is parsed");
   const largeWorkbookZip=zipDeflated({
     "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Selected" sheetId="1" r:id="rId1"/><sheet name="Large" sheetId="2" r:id="rId2"/></sheets></workbook>',
     "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLink" Target="https://example.invalid/source.xlsx" TargetMode="External"/></Relationships>',
