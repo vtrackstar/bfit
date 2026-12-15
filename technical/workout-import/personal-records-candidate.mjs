@@ -33,7 +33,7 @@ const movementOK = m => keys(m,["id","sourceRow","order","name","sourceMetric","
   ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
 const sourceNoteOK = note => keys(note,["sourceBlock","style","text"]) &&
   integer(note.sourceBlock,0,100000) && (note.style === null || text(note.style,120)) &&
-  typeof note.text === "string" && note.text.trim().length > 0 && note.text.length <= 8192 && !/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/.test(note.text);
+  typeof note.text === "string" && note.text.trim().length > 0 && note.text.length <= 8192 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note.text);
 const sourceMetadataOK = source => obj(source) &&
   ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
   Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes"].includes(key)) &&
