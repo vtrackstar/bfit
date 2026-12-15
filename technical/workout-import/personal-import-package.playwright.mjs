@@ -226,6 +226,12 @@ try{
  assert.equal(offlineReadback.revision,7);
  assert.ok(offlineReadback.keys.includes("bfit-personal-programs-v1"));
  assert.ok(offlineReadback.keys.includes("bfit-personal-session-history-v1"));
+ const offlineTrainingPlanAdapter=await page.evaluate(async()=>{
+  const response=await fetch("/bfit/app/shared/workout-import/training-plan-program-candidate.mjs");
+  const module=await import("/bfit/app/shared/workout-import/training-plan-program-candidate.mjs");
+  return {status:response.status,hasFactory:typeof module.createTrainingPlanProgramCandidate==="function"};
+ });
+ assert.deepEqual(offlineTrainingPlanAdapter,{status:200,hasFactory:true});
  const offlineProgramPage=await page.goto(origin+basePath+"app/programs.html",{waitUntil:"domcontentloaded"});
  assert.equal(offlineProgramPage?.status(),200);
  assert.match(await page.title(),/My imported workouts/);
