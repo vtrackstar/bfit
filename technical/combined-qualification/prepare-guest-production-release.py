@@ -77,7 +77,9 @@ production["name"]="bfit-app"
 
 manifest={
     "kind":"bfit-unified-guest-production-candidate",
-    "sourceMainSha":PACKAGE_SOURCE_SHA,\n    "hostPrepSourceSha":HOST_PREP_SOURCE_SHA,\n    "releaseBranchBaseSha":RELEASE_BRANCH_BASE_SHA,
+    "sourceMainSha":PACKAGE_SOURCE_SHA,
+    "hostPrepSourceSha":HOST_PREP_SOURCE_SHA,
+    "releaseBranchBaseSha":RELEASE_BRANCH_BASE_SHA,
     "packageWorkflowRunId":PACKAGE_RUN_ID,
     "hostStagingWorkflowRunId":HOST_RUN_ID,
     "packageCandidateSeal":EXPECTED_PACKAGE_SEAL,
