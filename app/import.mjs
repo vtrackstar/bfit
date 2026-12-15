@@ -125,6 +125,8 @@ function syncReviewItems(){
   });
 }
 function renderDraft(draft){
+  const previousMappings=new Map([...metricInputs].map(([row,select])=>[row,select.value]));
+  const previousStatuses=new Map(reviewItems.map(item=>[item.id,item.status]));
   reviewContent.replaceChildren();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();
   if(draft.sourceNotes?.length){
     const notes=element("div");notes.append(element("strong","Document notes"));
@@ -159,6 +161,7 @@ function renderDraft(draft){
       }else{
         const option=element("option","Unsupported metric: held for later");option.value="";option.disabled=true;select.append(option);
       }
+      if(previousMappings.has(String(movement.sourceRow)))select.value=previousMappings.get(String(movement.sourceRow));
       metricInputs.set(String(movement.sourceRow),select);
       const mappingLabel=element("label","BFIT tracking method");mappingLabel.append(select);item.append(mappingLabel);
       const rowActions=element("div","","actions");
@@ -175,7 +178,7 @@ function renderDraft(draft){
       check.addEventListener("change",()=>{if(check.checked)selectedReviewRows.add(movement.sourceRow);else selectedReviewRows.delete(movement.sourceRow);});
       selection.append(check);item.append(selection);
       section.append(item);
-      reviewItems.push({id:"row-"+movement.sourceRow,sourceRow:movement.sourceRow,blockers:["Choose a supported BFit tracking method"]});
+      reviewItems.push({id:"row-"+movement.sourceRow,sourceRow:movement.sourceRow,blockers:["Choose a supported BFit tracking method"],status:previousStatuses.get("row-"+movement.sourceRow)??"pending"});
     }
     for(const row of session.sourceRows??[]){
       if(movementRows.has(row.sourceRow))continue;
