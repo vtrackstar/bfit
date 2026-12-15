@@ -209,6 +209,19 @@ try {
   assert.equal(oversizedSelected.status,"HOLD");
   console.log("PASS selective XLSX/XLSM reader: metadata-only inventory and one-sheet parse skip oversized unselected sheets, drawings, VBA and external links while selected-sheet limits remain enforced");
 
+  const date1904Zip=zipStored({
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr date1904="1"/><sheets><sheet name="Selected" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Schedule</t></is></c></row></sheetData></worksheet>'
+  });
+  const date1904Result=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"date1904.xlsx"),{sheetName:"Selected"});
+  },date1904Zip.toString("base64"));
+  assert.equal(date1904Result.status,"REVIEW_REQUIRED");
+  assert.equal(date1904Result.dateSystem,"1904");
+  assert.ok(date1904Result.warnings.some(x=>x.includes("1904 date system")));
   const simpleZip = zipStored({
     "xl/workbook.xml": '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/></sheets></workbook>',
     "xl/_rels/workbook.xml.rels": '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
