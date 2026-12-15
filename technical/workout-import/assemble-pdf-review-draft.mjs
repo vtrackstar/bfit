@@ -61,15 +61,14 @@ export function assemblePdfReviewDraft(extracted, mappings, options={}) {
   for(const record of parsed.records) {
    const source=sourceByRow.get(record.sourceRow);
    if(!source)return hold("PDF line-to-row provenance mapping failed");
-   record.sourceRow=source.page*100000+source.line;
-   record.source=[{kind:"pdf-line",page:source.page,line:source.line,raw:source.raw}];
+   record.source=[{column:1,header:"PDF page "+source.page+" line "+source.line,raw:source.raw,kind:"pdf-line",page:source.page,line:source.line}];
   }
   const assembled=assembleReviewDraft(parsed,options);
   if(assembled.status!=="REVIEW_REQUIRED")return assembled;
   const notes=[];
   for(const page of extracted.pages) {
    const chunks=page.text.match(/[\s\S]{1,8000}/g)??[];
-   chunks.forEach((chunk,index)=>notes.push({sourceBlock:page.page*1000+index,style:"PDF page "+page.page,text:chunk}));
+   chunks.forEach(chunk=>notes.push({sourceBlock:notes.length,style:"PDF page "+page.page,text:chunk}));
   }
   assembled.draft.sourceKind="pdf";
   assembled.draft.sourceNotes=notes;
