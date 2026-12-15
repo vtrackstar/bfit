@@ -12,7 +12,7 @@ A read-only inventory of the live Supabase project shows:
 - No Coach/Team workspace, membership, roster, practice occurrence, attendance, or canonical workout-command tables exist.
 - The current gateway requires a trusted session resolver, a fresh workspace authorization lookup, and canonical read/write adapters in one transaction. None is mounted to a hosted Coach/Team store.
 
-This document is a proposed model, not an assertion that these tables already exist.
+This document is a proposed model, not an assertion that these tables already exist. The companion artifacts are `technical/production/002_coach_team_schema_design_only.sql` (DDL with forced RLS and no application grants/policies) and `technical/production/coach_team_workout_payload_v1.schema.json` (strict version-1 workout payload contract). Both are design artifacts only and must not be applied to the live project.
 
 ## Design decisions
 
@@ -99,6 +99,12 @@ The gateway must not receive a generic service-role client and perform arbitrary
 - Offline queued commands are revalidated against current membership, roster, occurrence lifecycle, and base revision on reconnect.
 - Same-day multiple sessions and phase transitions preserve ordering and attribution.
 - Export/deletion and retention behavior is verified before production athlete data is admitted.
+
+## Workout payload contract details
+
+The version-1 JSON Schema constrains the stable workout envelope and typed prescription branches. Sprint entries distinguish flat, hill, and sled work; sled prescriptions require an explicit load. Isometric entries record target intensity percentage, hold duration, sets, implement, and optional external load. Running entries preserve workout type, terrain, distance, repetitions, work/rest intervals, and rest mode. Resistance entries preserve sets, repetitions, load, tempo, and rest. The payload intentionally excludes medical screening and diagnosis fields. Occurrence, athlete, coach, tenant, and permission scope are separately bound by the relational transaction and must not be trusted from the payload alone.
+
+The SQL draft uses composite workspace foreign keys to prevent accidental cross-tenant references, an immutable roster snapshot per occurrence, a mutable attendance projection tied to an idempotent command receipt, and an append-oriented workout command ledger. Sequence uniqueness is scoped per athlete, since different athletes can legitimately complete work at the same sequence position.
 
 ## Explicit non-actions
 
