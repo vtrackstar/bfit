@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFileSync, statSync } from "node:fs";
+import { resolve, sep } from "node:path";
+import { chromium } from "playwright";
+
+const root=resolve("artifacts/personal-import-package/candidate");
+const basePath="/bfit/app/";
+const contentType=path=>{
+ const ext=path.toLowerCase().split(".").pop();
+ return ({html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",js:"text/javascript; charset=utf-8",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})[ext]??"application/octet-stream";
+};
+const server=createServer((req,res)=>{
+ const pathname=new URL(req.url,"http://127.0.0.1").pathname;
+ if(!pathname.startsWith(basePath)){res.writeHead(404);res.end();return;}
+ const rel=decodeURIComponent(pathname.slice(basePath.length));
+ const file=resolve(root,rel);
+ if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403);res.end();return;}
+ try{
+  const stat=statSync(file);if(!stat.isFile()){res.writeHead(404);res.end();return;}
+  res.writeHead(200,{"Content-Type":contentType(file),"Cache-Control":"no-store","Access-Control-Allow-Origin":"*"});
+  res.end(readFileSync(file));
+ }catch{res.writeHead(404);res.end();}
+});
+await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
+const browser=await chromium.launch({headless:true});
+const context=await browser.newContext();
+try{
+ const page=await context.newPage();
+ const origin="http://127.0.0.1:"+server.address().port;
+ await page.goto(origin+basePath+"app/import.html");
+ const admission=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  return await runtime.admitFreshFixture(indexedDB);
+ });
+ assert.equal(admission.status,"fresh-guest-ready");
+ await page.locator("#program-name").fill("Personal Strength Plan");
+ await page.locator("#workout-file").setInputFiles({
+  name:"strength.csv",mimeType:"text/csv",
+  buffer:Buffer.from("id,day,session,exercise,sets,reps\na,Monday,AM,Squat,3,5\nb,Monday,AM,Push-up,2,8")
+ });
+ await page.locator("#review-file").click();
+ await page.locator("#review-panel").waitFor({state:"visible"});
+ await page.locator('select[data-source-row="2"]').selectOption("repetitions");
+ await page.locator('select[data-source-row="3"]').selectOption("repetitions");
+ await page.locator("#prepare-program").click();
+ await page.locator("#save-panel").waitFor({state:"visible"});
+ await page.locator("#save-program").click();
+ await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const readback=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB);
+  const rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  return {status:inspected.status,revision:inspected.snapshot.revision,programs:programs.programs,attempts:history.attempts};
+ });
+ assert.equal(readback.status,"ready");
+ assert.equal(readback.revision,2);
+ assert.equal(readback.programs.length,1);
+ assert.equal(readback.programs[0].source.kind,"delimited-text");
+ assert.equal(readback.programs[0].sessions[0].movements.length,2);
+ assert.equal(readback.attempts.length,0);
+
+ const registration=await page.evaluate(async()=>{
+  const r=await navigator.serviceWorker.register("/bfit/app/install-worker.js");
+  await navigator.serviceWorker.ready;
+  return {scope:r.scope,state:r.active?.state??null};
+ });
+ assert.ok(registration.scope.endsWith("/bfit/app/"));
+ await page.reload();
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await context.setOffline(true);
+ const response=await page.reload({waitUntil:"domcontentloaded"});
+ assert.equal(response?.status(),200);
+ assert.match(await page.title(),/Import a workout/);
+ const offlineReadback=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB);
+  return {status:inspected.status,revision:inspected.snapshot.revision,keys:inspected.snapshot.rows.map(row=>row[0])};
+ });
+ assert.equal(offlineReadback.status,"ready");
+ assert.equal(offlineReadback.revision,2);
+ assert.ok(offlineReadback.keys.includes("bfit-personal-programs-v1"));
+ assert.ok(offlineReadback.keys.includes("bfit-personal-session-history-v1"));
+ await context.setOffline(false);
+ console.log("PASS sealed Personal import package: actual guest IndexedDB initialization, import, save, validated readback, reload and offline reopening");
+}finally{
+ await context.setOffline(false).catch(()=>{});
+ await browser.close();
+ await new Promise(resolveClose=>server.close(resolveClose));
+}
