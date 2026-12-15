@@ -74,7 +74,22 @@ jobs:
           node technical/mobile-offline/build-mobile-offline-candidate.mjs
           node technical/mobile-offline/check-native-offline-journey.mjs
           python3 technical/combined-qualification/fetch-release2-guest-source.py
-          node technical/combined-qualification/build-combined-mobile-release2.mjs
+          python3 - <<'PY'
+          import json, pathlib
+          root=pathlib.Path("combined-guest-release2-source")
+          inventory=json.loads((root/"app/package-inventory.json").read_text())
+          paths=[e["path"] for e in inventory["entries"]]
+          report={"sourceEntries":len(paths),"installPaths":[p for p in paths if p.startswith("install/") or p=="install-worker.js"],"offlinePaths":[p for p in paths if p.startswith("offline/")],"manifestPaths":[p for p in paths if "manifest" in p or "cohort" in p or "download-info" in p]}
+          for p in ["install/download-info.json","offline/reading-cohort-manifest.json"]:
+              if p in paths:
+                  value=json.loads((root/p).read_text())
+                  if p.endswith("reading-cohort-manifest.json"):
+                      manifest=value.get("manifest",value)
+                      report["reading"]={"id":manifest.get("id"),"seq":manifest.get("seq"),"packs":list(manifest.get("packs",{})),"files":len(manifest.get("files",{}))}
+                  else:
+                      report["downloadInfo"]=value
+          print("CURRENT-GUEST-PACKAGE "+json.dumps(report,sort_keys=True))
+          PY
       - name: Verify approved visual source and inventory exact app placements
         run: |
           node --check technical/combined-qualification/check-approved-visual-transfer-inventory.mjs
