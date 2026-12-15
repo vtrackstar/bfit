@@ -1,5 +1,7 @@
 # BFit Training Hub
 
+**Developers and contractors:** [START HERE](START_HERE.md) — [developer handoff packet](docs/developer/README.md) and [living continuity document](docs/BFIT-CURRENT-STATE.md). Read before editing any part of BFit.
+
 **Owner start here:** [BFit in plain English — the owner's guide](OWNER-README.md). A map of the Hub, business systems, backend, quality standards and current readiness.
 
 I built these guides so you can choose a workout that fits your week, try it, and learn why you’re doing it. [Open the BFit hub](https://vtrackstar.github.io/bfit/)
