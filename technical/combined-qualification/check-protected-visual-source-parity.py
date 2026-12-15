@@ -6,7 +6,7 @@ HOST="5b6495c6e7403d3d1fbdef010694a0fc38bfa56a5be3c6f5f1d03b00f51edceb"
 GUEST="dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054"
 PROTECTED_COHORT="9a3b890ecf5dd649644a90f9daf1af1eb582951e33a0de1e71fed77aecec078c"
 GUEST_COHORT="c05e0e6c1ce59576f7fd654fe233a5f9b1ce9a2f07899ec0c5687d290efcf43d"
-CANDIDATE="67c559b0c40efe7cc2eb80f5015aa380dd3d8696a8657964d3e3e4ce8d92e42c"
+CANDIDATE="d1b477116b84a67d95c7827720e100394048b55bab9b59571b922c46889fcfd0"
 FILES=("app/index.html","app/shell.mjs","app/training-dashboard.mjs","shared/focused-workout.css","shared/focused-workout.mjs")
 BASE="assets/bfit/app/"
 def check_entries(entries,read):
