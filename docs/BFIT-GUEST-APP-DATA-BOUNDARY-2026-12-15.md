@@ -48,7 +48,14 @@ The candidate's read model correctly preserves these distinct units. Keep that t
 
 The public guide host `https://vtrackstar.github.io` and app Worker host `https://bfit-app.trainwithbfit.workers.dev` are different browser origins. LocalStorage and IndexedDB are origin-scoped. The Worker app cannot read GitHub Pages-origin records by querying its own storage. Copying a guide under the Worker origin creates a separate record space; it does not migrate the original record.
 
-Preserve both origins and their existing records. A production handoff needs source-specific, explicit migration/export/import or a deliberately separate legacy route. Preserve source bytes, provenance, partial/interrupted work and safety events. Never clear, overwrite, or claim that history followed the user. The candidate's empty-only fresh-start confirmation is not a substitute for migration.
+There is also a production-boundary mismatch in the source tree:
+- The diagnostic candidate and current Worker app use `https://bfit-app.trainwithbfit.workers.dev/bfit/app/`.
+- `technical/app-integration/production-authority-intake.mjs` proposes the Worker origin.
+- But `technical/app-integration/local-production-isolation.mjs`, imported by the existing `build-production-writer.mjs`, still sets the production boundary to `https://vtrackstar.github.io` at `/bfit/app/`.
+
+That writer builder targets a different browser origin from the current Worker app. Deploying it without reconciliation could create a separate IndexedDB namespace and strand Worker-origin records. Do not just change one origin string: select the permanent app origin and update the boundary, every writer builder, route guard, offline/service-worker path and rollback together.
+
+Preserve both origins and their existing records. The production writer handoff checklist says old cached pages and already-open tabs are not controlled by replacing HTML; an unchanged scan or service-worker update does not prove legacy writers are excluded. The handoff requires exact route/artifact behavior, old-tab and offline-cache exclusion, source-preserving migration, and rollback to the same authority or read-only maintenance. Where legacy writer exclusion cannot be proved, hold the integrated write release and preserve existing website training. A narrower navigation-only release requires explicit owner scope approval.
 
 ## Live Worker and Nutrition boundary
 
@@ -59,13 +66,14 @@ The private candidate's Nutrition preview uses the diagnostic common authority. 
 ## Implementation sequence
 
 1. Reconcile the exact candidate against current main, paid and 5K sources; refresh pins and protected-source hashes deliberately.
-2. Complete and review the production authority derived from the guarded writer candidate. Keep admission hard-disabled until transaction, legacy-event, quota, crash/restart, recovery and safety invariants pass.
-3. Define a real legacy handoff for each source store and origin. Preserve provenance, partial/interrupted work and safety events. Do not initialize an empty common authority when prior records need migration.
-4. Keep the candidate's read-only nine-family progress model and typed metrics; test each family's semantics and malformed/conflicting records. Never sum unlike metrics or award completion from a draft, interrupted session or check-in.
-5. Reconcile Nutrition's actual production Worker route with the candidate preview; qualify reference-food provenance, local persistence, deletion, export, privacy and offline behavior.
-6. Preserve the existing Worker origin/path and 121-file offline cohort; verify local records before/after update, disconnected workout completion, interrupted saves, reconnect, rollback and existing-profile behavior.
-7. Keep accounts/cloud sync, Coach/Team, paid entitlements, video review and coaching-service previews disabled for this guest release.
-8. Rebuild the exact candidate from current source, rerun native/safety/offline/browser/source-parity/local-Worker checks, inspect rendered screens, then complete owner physical-device acceptance and release admission.
+2. Select one permanent public app origin and update production-authority intake, local-production-isolation, every writer builder, route guard, offline/service-worker path and rollback together.
+3. Complete and review the production authority derived from the guarded writer candidate. Keep admission hard-disabled until transaction, legacy-event, quota, crash/restart, recovery and safety invariants pass.
+4. Define a real legacy handoff for each source store and origin. Preserve provenance, partial/interrupted work and safety events. Do not initialize an empty common authority when prior records need migration.
+5. Keep the candidate's read-only nine-family progress model and typed metrics; test each family's semantics and malformed/conflicting records. Never sum unlike metrics or award completion from a draft, interrupted session or check-in.
+6. Reconcile Nutrition's actual production Worker route with the candidate preview; qualify reference-food provenance, local persistence, deletion, export, privacy and offline behavior.
+7. Preserve the selected app origin and 121-file offline cohort; verify local records before/after update, disconnected workout completion, interrupted saves, reconnect, rollback and existing-profile behavior.
+8. Keep accounts/cloud sync, Coach/Team, paid entitlements, video review and coaching-service previews disabled for this guest release.
+9. Rebuild the exact candidate from current source, rerun native/safety/offline/browser/source-parity/local-Worker checks, inspect rendered screens, then complete owner physical-device acceptance and release admission.
 
 ## Qualification evidence and release boundary
 
