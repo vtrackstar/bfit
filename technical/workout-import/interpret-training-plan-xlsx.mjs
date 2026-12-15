@@ -186,6 +186,46 @@ export function trainingPlanInterpreterTests() {
     }
     return { name:"Training Plan", hidden:false, rows };
   };
+  const makeExtendedSheet = () => {
+    const rows = [];
+    const put = (row, column, value, formula = null) => {
+      let target = rows.find(item => item.row === row);
+      if (!target) rows.push(target = { row, hidden: false, cells: [] });
+      let letters = "", n = column;
+      while (n > 0) { const rem = (n - 1) % 26; letters = String.fromCharCode(65 + rem) + letters; n = Math.floor((n - 1) / 26); }
+      target.cells.push({ address: letters + row, row, column, value, formula, rawType: typeof value === "number" ? "n" : "inlineStr" });
+    };
+    const serial = iso => Math.round(Date.parse(iso + "T00:00:00.000Z") / 86400000 + 25569);
+    ["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"].forEach((v,i)=>put(4,i+1,v));
+    ["Date","Order","Section","Exercise / Drill","Prescription","Key cue","Purpose","Lookup key","Plyometric Prescription","Primer / Low Contacts","Development Contacts","Bilateral Contacts","Unilateral Contacts","Moderate+ Contacts","Total Contacts"].forEach((v,i)=>put(4,i+10,v));
+    let detailRow = 5;
+    for (let day = 0; day < 56; day++) {
+      const date = serial("2026-10-26") + day, masterRow = 5 + day;
+      put(masterRow,1,date);put(masterRow,2,"Day "+(day+1));put(masterRow,3,Math.floor(day/7)+1);
+      put(masterRow,4,"Phase "+(Math.floor(day/14)+1));put(masterRow,5,"Strength");put(masterRow,6,"Mobility");
+      put(masterRow,7,"Study");put(masterRow,8,"Guardrail");
+      let order = 1;
+      put(detailRow,10,date);put(detailRow,11,order++);put(detailRow,12,"Focus");put(detailRow,13,"Session focus");
+      put(detailRow,16,"Main session focus");put(detailRow,17,Number(String(date)+"01"));
+      put(detailRow,18,"Weekday elastic microdose");put(detailRow,19,32);put(detailRow,20,0);
+      put(detailRow,21,20);put(detailRow,22,12);put(detailRow,23,0);put(detailRow,24,32);detailRow++;
+      const mainCount = day < 28 ? 11 : 10;
+      for (let i = 0; i < mainCount; i++) {
+        put(detailRow,10,date);put(detailRow,11,order++);put(detailRow,12,"Main");
+        put(detailRow,13,"Composite training instruction "+day+"-"+i);
+        put(detailRow,16,"Session prescription");put(detailRow,17,Number(String(date)+String(order).padStart(2,"0")));detailRow++;
+      }
+      if (day < 51) {
+        put(detailRow,10,date);put(detailRow,11,order++);put(detailRow,12,"Hip / PM");
+        put(detailRow,13,"Hip / PM instruction");put(detailRow,16,"Mobility / tissue-control prescription");
+        put(detailRow,17,Number(String(date)+String(order).padStart(2,"0")));detailRow++;
+      }
+      put(detailRow,10,date);put(detailRow,11,order++);put(detailRow,12,"Guardrail");
+      put(detailRow,13,"Recovery / session guardrail");put(detailRow,16,"Session guardrail");
+      put(detailRow,17,Number(String(date)+String(order).padStart(2,"0")));detailRow++;
+    }
+    return { name:"Training Plan", hidden:false, rows };
+  };
   const tests = [];
   const check = (name, fn) => { try { tests.push({ name, pass: !!fn() }); } catch (error) { tests.push({ name, pass:false, error:String(error) }); } };
   check("recognizes two-table layout and resolves only safe date formulas", () => {
@@ -208,6 +248,22 @@ export function trainingPlanInterpreterTests() {
   check("ambiguous Main content remains unclassified", () => {
     const sheet=makeSheet();const row=sheet.rows.find(r=>r.row===6);row.cells.find(c=>c.column===14).value=null;row.cells.find(c=>c.column===15).value=null;row.cells.find(c=>c.column===16).value=null;
     return interpretTrainingPlanWorkbookSheet(sheet).dailyDetails[1].requiresHumanClassification;
+  });
+  check("recognizes literal-date extended Training Plan and preserves plyometric contact fields", () => {
+    const result=interpretTrainingPlanWorkbookSheet(makeExtendedSheet());
+    const focus=result.dailyDetails.find(item=>item.rowKind==="session-focus");
+    const guardrail=result.dailyDetails.find(item=>item.rowKind==="session-guardrail");
+    const main=result.dailyDetails.find(item=>item.section==="Main");
+    return result.status==="REVIEW_REQUIRED"&&result.profile==="training-plan-two-table-v2-extended"&&
+      result.masterSchedule.length===56&&result.dailyDetails.length===751&&
+      result.summary.guardrailRows===56&&result.summary.contactSummaryRows===56&&
+      focus.plyometricPrescription==="Weekday elastic microdose"&&focus.contactCounts.total===32&&
+      guardrail.rowKind==="session-guardrail"&&main.requiresHumanClassification&&
+      main.prescriptionText===null&&main.source.length===15;
+  });
+  check("blank rows inside extended detail table are held rather than silently skipped", () => {
+    const sheet=makeExtendedSheet();sheet.rows=sheet.rows.filter(row=>row.row!==6);
+    return interpretTrainingPlanWorkbookSheet(sheet).status==="HOLD";
   });
   check("no persistence or execution authority", () => {
     const result=interpretTrainingPlanWorkbookSheet(makeSheet());
