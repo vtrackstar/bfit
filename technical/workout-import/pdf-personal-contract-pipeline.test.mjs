@@ -43,5 +43,5 @@ const checks=[
  ["PDF remains review-only before explicit save",()=>result.authority==="none"&&result.saveAuthorized===false&&candidate.authority==="none"]
 ];
 const results=checks.map(([name,fn])=>{try{return {name,pass:!!fn()};}catch(error){return {name,pass:false,error:String(error)};}});
-console.log(JSON.stringify({results,stages:{draft:result.status,candidate:candidate.status,supportedRecord:program?"created":"held",unsupportedRecordHeld:unsupportedHeld}},null,2));
+console.log(JSON.stringify({results,stages:{draft:result.status,reason:result.reason,supported:supported.status,supportedReason:supported.reason,candidate:candidate.status,supportedCandidate:supportedCandidate.status,supportedCandidateReason:supportedCandidate.reason,program:program?"created":"held",unsupportedRecordHeld:unsupportedHeld}},null,2));
 if(results.some(x=>!x.pass))process.exitCode=1;
