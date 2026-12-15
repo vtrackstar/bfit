@@ -10,7 +10,7 @@
 - Preserved fully blank CSV rows with their source-row coordinates and explicit rest/incomplete/blank day types instead of silently discarding those distinctions.
 - Ported the read-only bounded XLSX/DOCX OOXML inventory and its synthetic tests. This inspects source structure, formulas, hidden rows/columns and merged cells; it does not yet normalize XLSX/DOCX into executable workouts.
 - Added a review-only session assembler that preserves explicit phase/week/day/date/session boundaries, same-day AM/PM sessions, exercise order, blank source rows and rest/incomplete markers. Missing session labels are left unassigned until a user supplies a review choice; no session is inferred.
-- Added a focused CI workflow for the parser and inventory tests.
+- Added a focused CI workflow for the parser and inventory tests, plus a read-only integrity-checked capture of the current deployed guest app's key source assets for reconciliation. The capture creates a short-lived artifact; it does not deploy or modify the Worker.
 
 ## Boundaries
 
@@ -18,7 +18,7 @@ This is not yet a live upload screen or an app integration. No workout records a
 
 ## Verification state
 
-The focused exact-branch CI passed the parser, session assembler and 11 XLSX/DOCX inventory tests on the prior parser code head. New scalar/range handling and left/right basis support were added afterward; rerun those latest code changes before merging. Prior isolated prototype results are historical evidence only and are not substituted for this branch's CI.
+The focused exact-branch CI passed the parser, session assembler and 11 XLSX/DOCX inventory tests, with 69 combined parser/assembly assertions on the latest tested code head. The exact-current-guest source capture is now part of the workflow and needs its first run; it is pinned to the approved live package seal and offline cohort. Prior isolated prototype results are historical evidence only and are not substituted for this branch's CI.
 
 A compatibility review of the private custom-workout candidate found important gaps: it does not yet represent combined/per-implement load basis, per-side/per-leg/per-arm basis, per-movement rest, RPE, role, equipment/surface/notes, and full phase/week/day template metadata in its observed definition shape. That candidate is fixture-only, not a production writer. See `NATIVE-CONTRACT-COMPATIBILITY-2026-12-15.md`. Its source capture also pins an older guest seal/cohort than the current deployed package, so the old candidate's IndexedDB seam and local writer must be recaptured against the current live package before porting.
 
