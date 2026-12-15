@@ -25,4 +25,6 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm audit --audit-level=high --registry=https://registry.npmjs.org
           npx --no-install playwright install --with-deps chromium
+      - name: Qualify browser XLSX extraction in Chromium
+        run: node technical/workout-import/browser-xlsx-reader.playwright.mjs
       - run: npx playwright test tests/coaching-redesign.spec.mjs --config=tests/coaching-redesign.config.mjs
