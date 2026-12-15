@@ -11,7 +11,7 @@ if(!review.readingUpgradeRequired){
  cpSync(dir,dest,{recursive:true});
  const candidateSeal=hash(readFileSync(join(dest,manifest)));
  const preserved={...review,scope:"visual preview with existing offline reading v1/v2 preserved",candidateSeal,readingUpgradePreview:false,readingUpgradeRequired:false,readingVersionPreserved:"app-reading-2",releaseAdmission:false,deploy:false};
- writeFileSync(out+"/review.json",JSON.stringify(preserved,null,2)+"\\n",{flag:"wx"});
+ writeFileSync(out+"/review.json",JSON.stringify(preserved,null,2)+"\n",{flag:"wx"});
  console.log(JSON.stringify({audit:"existing-reading-v2-preserved",candidateSeal,readingUpgradeRequired:false,readingVersion:"app-reading-2",releaseAdmission:false}));
  process.exit(0);
 }
