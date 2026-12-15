@@ -71,7 +71,7 @@
       ],
       "targets": [
         "guides/mobility/example-week.html",
-        "offline/releases/app-reading-1/guides/mobility/example-week.html"
+        "offline/releases/app-reading-3/guides/mobility/example-week.html"
       ]
     },
     {
@@ -88,7 +88,7 @@
       ],
       "targets": [
         "guides/foundation/example-week.html",
-        "offline/releases/app-reading-1/guides/foundation/example-week.html"
+        "offline/releases/app-reading-3/guides/foundation/example-week.html"
       ]
     },
     {
@@ -110,7 +110,7 @@
       ],
       "targets": [
         "guides/50-plus/example-week.html",
-        "offline/releases/app-reading-1/guides/50-plus/example-week.html"
+        "offline/releases/app-reading-3/guides/50-plus/example-week.html"
       ]
     },
     {
