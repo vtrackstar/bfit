@@ -216,6 +216,22 @@ try {
   assert.equal(xlsmReviewResult.status,"REVIEW_REQUIRED",JSON.stringify(xlsmReviewResult));
   assert.equal(xlsmReviewResult.draft.sourceKind,"xlsm");
   console.log("PASS browser XLSX review bridge: explicit sheet selection, shared session assembly and source-row retention");
+  const xlsmPersonalResult=await page.evaluate(async base64=>{
+    const {prepareBrowserPersonalImport}=await import("/technical/workout-import/browser-personal-import.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    let id=0;
+    return await prepareBrowserPersonalImport(new File([bytes],"personal.xlsm"),{
+      name:"Imported XLSM Program",sheetName:"Personal",
+      executionMetricBySourceRow:{"2":"repetitions","3":"repetitions"},
+      approvedSourceRows:[2,3],now:"2026-12-15T18:00:00.000Z",
+      idFactory:()=>"bfitxlsm"+String(++id).padStart(8,"0")
+    });
+  },simpleBase64);
+  assert.equal(xlsmPersonalResult.status,"READY_FOR_EXPLICIT_SAVE",JSON.stringify(xlsmPersonalResult));
+  assert.equal(xlsmPersonalResult.program.source.kind,"xlsm");
+  assert.equal(xlsmPersonalResult.saveAuthorized,false);
+  assert.equal(xlsmPersonalResult.executionAuthorized,false);
+  console.log("PASS XLSM-to-Personal pipeline: static selected-sheet content retains XLSM provenance and remains behind explicit save");
   const personalResult = await page.evaluate(async base64 => {
     const { prepareBrowserPersonalImport } = await import("/technical/workout-import/browser-personal-import.mjs");
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
