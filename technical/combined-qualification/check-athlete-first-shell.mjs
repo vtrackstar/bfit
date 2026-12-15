@@ -69,7 +69,7 @@ try{
      await p.locator(".athlete-current-actions").getByRole("button",{name:i===2?"Review workout":"Next exercise",exact:true}).click();
     }
     assert.equal((await p.locator("#finish").textContent()).trim(),"Finish workout");
-    await p.locator("#finish").click();await p.locator("#status").filter({hasText:"Workout complete."}).waitFor();
+    await p.locator("#finish").click();await p.locator("#status").filter({hasText:"Workout complete."}).waitFor();await idle();
     const completed=await read(),gluteRow=completed.snapshot.rows.find(([k])=>k==="bfit-glutes-v1");assert(gluteRow,"completed routine must persist to the shared authority");
     const completedVisit=JSON.parse(gluteRow[1]).records["4B"];assert.equal(completedVisit.done,true);assert.notEqual(completedVisit.shortened,true);assert.notEqual(completedVisit.interrupted,true);assert.notEqual(completedVisit.skipped,true);
     await p.reload();await idle();const reloaded=await read();assert.deepEqual(reloaded.snapshot,completed.snapshot,"completed native workout survives reload without changing its record");
