@@ -15,7 +15,7 @@ const reviewButton=byId("review-file"), prepareButton=byId("prepare-program"), s
 const reviewPanel=byId("review-panel"), savePanel=byId("save-panel");
 const reviewContent=byId("review-content"), statusNode=byId("status"), preparedSummary=byId("prepared-summary");
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
-let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
+let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];\nlet trainingPlanReviewItems=[], trainingPlanReviewConfirmed=false;
 
 function status(message){statusNode.textContent=String(message??"");}
 function element(tag,text,className){
@@ -30,7 +30,7 @@ function optionsFor(file){
   return ext===".csv"||ext===".tsv"?500_000:2_000_000;
 }
 function clearReview(){
-  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];
+  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;
   reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");
   reviewContent.replaceChildren();
 }
@@ -87,15 +87,19 @@ function draftForDisplay(result,ext){
 }
 
 function renderTrainingPlanSourceReview(review){
-  currentDraft=null;currentPrepared=null;reviewItems=[];selectedReviewRows=new Set();
+  currentDraft=null;currentPrepared=null;reviewItems=[];selectedReviewRows=new Set();currentApprovedRows=[];
+  trainingPlanReviewItems=(review.dailyDetails??[]).map(row=>({id:"training-plan-row-"+row.sourceRow,sourceRow:row.sourceRow,blockers:[],status:"pending"}));
+  trainingPlanReviewConfirmed=false;
   prepareButton.disabled=true;savePanel.classList.add("hidden");reviewContent.replaceChildren();
   const summary=review.summary??{};
   const overview=element("section","","panel");
   overview.append(element("h3","Training Plan source interpretation"));
   overview.append(element("p",review.anchorDate+" start date · "+summary.masterDays+" schedule days · "+summary.detailRows+" daily detail rows","source"));
-  overview.append(element("p","This is a source-preserving review preview. The workbook's prescriptions have not been converted into executable sets, reps, loads, or runner targets. Nothing can be saved or run from this preview.","muted"));
+  overview.append(element("p","This stage approves or rejects source rows for preservation only. It does not classify a row as an executable exercise or convert prescriptions into sets, reps, loads, or runner targets. Local save and workout execution remain disabled.","muted"));
   const counts=element("p","Focus: "+(summary.sessionFocusRows??0)+" · Exercise candidates: "+(summary.exerciseCandidates??0)+" · Mobility candidates: "+(summary.mobilityCandidates??0)+" · Unclassified: "+(summary.unclassifiedRows??0),"source");
-  overview.append(counts);reviewContent.append(overview);
+  overview.append(counts);
+  const reviewCounts=element("p","Source rows: "+trainingPlanReviewItems.length+" · Accepted: 0 · Rejected: 0 · Pending: "+trainingPlanReviewItems.length,"source");
+  overview.append(reviewCounts);reviewContent.append(overview);
   const schedule=element("section","","panel");schedule.append(element("h3","56-day master schedule"));
   for(const day of review.masterSchedule??[]){
     const line=[day.date,day.day,day.trainingWeek,day.phase,day.mainSession,day.hipPm,day.footballIq,day.guardrail].filter(Boolean).join(" · ");
@@ -103,6 +107,45 @@ function renderTrainingPlanSourceReview(review){
   }
   reviewContent.append(schedule);
   const details=element("section","","panel");details.append(element("h3","Daily detail source rows"));
+  const actions=element("div","","source-review-actions");
+  const acceptSelected=element("button","Accept selected source rows");acceptSelected.type="button";
+  const rejectSelected=element("button","Reject selected source rows");rejectSelected.type="button";
+  const acceptAll=element("button","Accept all eligible source rows");acceptAll.type="button";
+  const confirm=element("button","Confirm source review");confirm.type="button";
+  actions.append(acceptSelected,rejectSelected,acceptAll,confirm);details.append(actions);
+  const rowsById=new Map(trainingPlanReviewItems.map(item=>[item.id,item]));
+  const updateReviewDisplay=()=>{
+    const accepted=trainingPlanReviewItems.filter(item=>item.status==="approved").length;
+    const rejected=trainingPlanReviewItems.filter(item=>item.status==="rejected").length;
+    const pending=trainingPlanReviewItems.filter(item=>item.status==="pending").length;
+    reviewCounts.textContent="Source rows: "+trainingPlanReviewItems.length+" · Accepted: "+accepted+" · Rejected: "+rejected+" · Pending: "+pending;
+    for(const item of trainingPlanReviewItems){
+      const node=reviewContent.querySelector('[data-training-plan-status="'+item.sourceRow+'"]');
+      if(node)node.textContent=item.status==="approved"?"Accepted for source preservation":item.status==="rejected"?"Rejected from source preservation":"Pending source review";
+    }
+    if(trainingPlanReviewConfirmed){
+      for(const control of reviewContent.querySelectorAll("[data-training-plan-review-control]"))control.disabled=true;
+    }
+  };
+  const selectedIds=()=>[...reviewContent.querySelectorAll("[data-training-plan-review-select]:checked")].map(input=>rowsById.get("training-plan-row-"+input.dataset.trainingPlanReviewSelect)?.id).filter(Boolean);
+  acceptSelected.addEventListener("click",()=>{
+    try{const ids=selectedIds();trainingPlanReviewItems=approveSelectedReviewItems(trainingPlanReviewItems,ids);updateReviewDisplay();status("Selected rows accepted for source preservation only. They are not approved for workout execution.");}
+    catch(error){status("Select one or more source rows first: "+String(error?.message??error));}
+  });
+  rejectSelected.addEventListener("click",()=>{
+    try{const ids=selectedIds();trainingPlanReviewItems=rejectSelectedReviewItems(trainingPlanReviewItems,ids);updateReviewDisplay();status("Selected rows rejected from source preservation.");}
+    catch(error){status("Select one or more source rows first: "+String(error?.message??error));}
+  });
+  acceptAll.addEventListener("click",()=>{
+    trainingPlanReviewItems=approveAllEligibleReviewItems(trainingPlanReviewItems);updateReviewDisplay();
+    status("All eligible source rows accepted for preservation. Review each row or reject unwanted rows before confirmation.");
+  });
+  confirm.addEventListener("click",()=>{
+    const result=confirmApprovedReviewSelection(trainingPlanReviewItems);
+    if(result.status!=="CONFIRMED_FOR_SAVE"){status("Source review is not confirmed: "+result.reason+". Resolve every pending row and accept at least one row.");return;}
+    trainingPlanReviewConfirmed=true;updateReviewDisplay();
+    status("Source review confirmed: "+result.approvedIds.length+" rows accepted and "+result.rejectedIds.length+" rejected. This confirms source preservation only; workout mapping, local save and execution remain disabled.");
+  });
   for(const row of review.dailyDetails??[]){
     const item=element("article","","movement");
     item.append(element("strong",row.date+" · "+row.section+" · #"+row.order+" · "+(row.exerciseOrDrill??"No movement label")));
@@ -111,11 +154,20 @@ function renderTrainingPlanSourceReview(review){
     if(row.keyCue)item.append(element("p","Key cue: "+row.keyCue,"source"));
     if(row.purpose)item.append(element("p","Purpose: "+row.purpose,"source"));
     if(row.lookupKey)item.append(element("p","Lookup key: "+row.lookupKey,"source"));
-    item.append(element("p",row.requiresHumanClassification?"Classification required before workout mapping":"Candidate only; tracking and prescription mapping still require review","muted"));
+    const rowActions=element("div","","source-review-row-actions");
+    const select=element("input");select.type="checkbox";select.dataset.trainingPlanReviewSelect=String(row.sourceRow);select.dataset.trainingPlanReviewControl="true";
+    const accept=element("button","Accept source row");accept.type="button";accept.dataset.trainingPlanReviewControl="true";
+    const reject=element("button","Reject source row");reject.type="button";reject.dataset.trainingPlanReviewControl="true";
+    const state=element("p","Pending source review","muted");state.dataset.trainingPlanStatus=String(row.sourceRow);
+    const id="training-plan-row-"+row.sourceRow;
+    accept.addEventListener("click",()=>{if(trainingPlanReviewConfirmed)return;trainingPlanReviewItems=approveReviewItem(trainingPlanReviewItems,id);updateReviewDisplay();});
+    reject.addEventListener("click",()=>{if(trainingPlanReviewConfirmed)return;trainingPlanReviewItems=rejectReviewItem(trainingPlanReviewItems,id);updateReviewDisplay();});
+    rowActions.append(select,accept,reject);item.append(rowActions,state);
+    item.append(element("p",row.requiresHumanClassification?"Classification is still unresolved; accepting this row preserves it as source content only.":"Candidate only; tracking and prescription mapping still require a separate review.","muted"));
     details.append(item);
   }
   reviewContent.append(details);reviewPanel.classList.remove("hidden");
-  status("Training Plan source review loaded. All "+review.dailyDetails.length+" detail rows and 56 schedule rows are retained in this preview. Workout mapping, approval, local save and execution are not enabled for this specialized layout yet.");
+  status("Training Plan source review loaded. You can accept or reject rows individually or in bulk. Confirmation does not create a workout, save locally, or enable execution.");
 }
 async function reviewSelectedFile(){
   clearReview();
