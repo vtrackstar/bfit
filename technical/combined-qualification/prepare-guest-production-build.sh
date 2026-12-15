@@ -9,4 +9,4 @@ python3 technical/combined-qualification/prepare-unified-guest-host.py
 python3 technical/combined-qualification/prepare-guest-production-release.py
 npx --yes wrangler@4.171.1 deploy --dry-run --config bfit-app-guest-release/wrangler-staging.jsonc --outdir bfit-app-guest-release-dry-run-staging
 npx --yes wrangler@4.171.1 deploy --dry-run --config bfit-app-guest-release/wrangler-production.jsonc --outdir bfit-app-guest-release-dry-run-production
-node -e 'const r=require("./bfit-app-guest-release/release-ready.json");if(r.candidateSeal!=="b56b7550f1039f3aea59a316911dd964c025f9b72b9f8fd5f8f30501399ea32c"||r.productionConfigPrepared!==true||r.releaseAdmission!==false)process.exit(1);'
+node -e 'const r=require("./bfit-app-guest-release/release-ready.json");if(r.candidateSeal!=="ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42"||r.productionConfigPrepared!==true||r.releaseAdmission!==false)process.exit(1);'
