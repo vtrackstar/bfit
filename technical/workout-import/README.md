@@ -19,6 +19,8 @@ There is no upload screen in the live guest app yet, and these modules do not sa
 
 This parser and review-draft shape are the shared intake foundation. A native BFit contract adapter still needs to be built and qualified before imported drafts can be saved or run. Personal review/save and future Coach review/publish/assignment are separate workflows. The native workout runner, local authority, progress history and offline lifecycle remain the only execution and record systems. Import never mutates completed history or assigns a program automatically.
 
+Before any app integration, read [the native contract compatibility review](NATIVE-CONTRACT-COMPATIBILITY-2026-12-15.md). The private custom-workout candidate is not a production writer; load basis, side basis, rest, role, metadata and template/date mapping still need a lossless native contract.
+
 ## Qualification
 
 Run:
