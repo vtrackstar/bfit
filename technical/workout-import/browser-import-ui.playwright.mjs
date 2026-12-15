@@ -129,7 +129,7 @@ try{
  await fourth.locator("#program-name").fill("Mixed Quality Plan");
  await fourth.locator("#workout-file").setInputFiles({
   name:"mixed-quality.csv",mimeType:"text/csv",
-  buffer:Buffer.from("day,session,exercise,sets,reps\\nMonday,AM,Squat,three,5\\nMonday,AM,Push-up,2,8")
+  buffer:Buffer.from("day,session,exercise,sets,reps\nMonday,AM,Squat,three,5\nMonday,AM,Push-up,2,8")
  });
  await fourth.locator("#review-file").click();
  await fourth.locator("#review-panel").waitFor({state:"visible"});
