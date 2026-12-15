@@ -4,7 +4,7 @@ import { createPersonalProgramRecord, validatePersonalProgramRecord } from "./pe
 import { createPersonalLocalStore } from "./personal-store-adapter-candidate.mjs";
 
 const check=(name,fn)=>{try{if(!fn())throw new Error("assertion");return {name,pass:true};}catch(error){return {name,pass:false,error:String(error)};}};
-const mkCell=(column,header,raw,row=1)=>({sourceBlock:1,sourceTableRow:row,row,column,header,raw,text:raw,paragraphs:raw?[{text:raw,style:"Normal"}]:[],span:"1",vertical_merge:null,nested_table:false});
+const mkCell=(column,header,raw,row=1)=>({sourceBlock:1,sourceTableRow:row,row,column,header,raw,text:raw,paragraphs:raw?[{index:0,text:raw,style:"Normal",numbering:null,breaks:[]}]:[],span:"1",vertical_merge:null,nested_table:false});
 const normalized={
  disposition:"REVIEW_REQUIRED",authority:"none",
  blocks:[
