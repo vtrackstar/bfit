@@ -7,6 +7,10 @@ import { chromium } from "playwright";
 const root = process.cwd();
 const files = new Map([
   ["/technical/workout-import/browser-docx-reader.mjs", "technical/workout-import/browser-docx-reader.mjs"],
+  ["/technical/workout-import/browser-docx-review-bridge.mjs", "technical/workout-import/browser-docx-review-bridge.mjs"],
+  ["/technical/workout-import/assemble-docx-review-draft.mjs", "technical/workout-import/assemble-docx-review-draft.mjs"],
+  ["/technical/workout-import/preview-delimited.mjs", "technical/workout-import/preview-delimited.mjs"],
+  ["/technical/workout-import/assemble-review-draft.mjs", "technical/workout-import/assemble-review-draft.mjs"],
   ["/technical/workout-import/browser-zip-reader.mjs", "technical/workout-import/browser-zip-reader.mjs"]
 ]);
 const server = createServer((req, res) => {
@@ -46,7 +50,25 @@ try {
   assert.equal(result.paragraphCount, 7);
   assert.equal(result.saveAuthorized, false);
   assert.equal(result.executionAuthorized, false);
-  console.log("PASS browser DOCX parser: paragraph order/styles/lists/breaks, table coordinates, spans, vertical merges and nested tables");
+
+  const simpleBase64 = "UEsDBBQAAAAIAPCNj12aMv6cCQEAANcDAAARAAAAd29yZC9kb2N1bWVudC54bWy9k81uhCAUhfd9CsO+gzNNm8Yos5km3TQx9QkYvFUT+Slcx/Hti1i7mYkJm26Ayz3fgZNAfrzKPrmAdZ1WBdnvUnJk+ZjVWgwSFCa+rVw2FqRFNBmlTrQgudtpA8r3vrSVHH1pGzpqWxurBTjXqUb29JCmL1TyTpHZ8qzriT34hZkrU9owVTj1kIzZhfcFeQdee3RPKMvpnyYMyEqrG8tlojSCm9sYRHaRBmc898u8IIKtp/1anPh0C4YdcR94u4IVnYM4qgK8c8Et4hPMBkFDoq1gH1rVsdmq74FjHPIUJ3/+70jl4NrHwcRBhzj5a3QoeusXu7U60+WN+6YDgaVdFOFnzYv117IfUEsBAhQDFAAAAAgA8I2PXZoy/pwJAQAA1wMAABEAAAAAAAAAAAAAAIABAAAAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAABAAEAPwAAADgBAAAAAA==";
+  const reviewResult = await page.evaluate(async base64 => {
+    const { assembleBrowserDocxReviewDraft } = await import("/technical/workout-import/browser-docx-review-bridge.mjs");
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const file = new File([bytes], "personal-plan.docx");
+    return await assembleBrowserDocxReviewDraft(file, { sessionLabelByBlock: { "1": "Monday AM" } });
+  }, simpleBase64);
+  assert.equal(reviewResult.status, "REVIEW_REQUIRED", JSON.stringify(reviewResult));
+  assert.equal(reviewResult.draft.sourceKind, "docx");
+  assert.equal(reviewResult.draft.sessions.length, 1);
+  assert.equal(reviewResult.draft.sessions[0].sourceSessionLabel, "Monday AM");
+  assert.equal(reviewResult.draft.sessions[0].movements.length, 2);
+  assert.equal(reviewResult.draft.sourceRowCount, 3);
+  assert.ok(reviewResult.draft.sourceNotes.some(note => note.text.includes("Program notes")));
+  assert.ok(reviewResult.draft.sourceNotes.some(note => note.text.includes("User-selected session label")));
+  assert.equal(reviewResult.saveAuthorized, false);
+  assert.equal(reviewResult.executionAuthorized, false);
+  console.log("PASS browser DOCX review bridge: explicit session mapping, paragraph provenance and shared session assembly");
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
