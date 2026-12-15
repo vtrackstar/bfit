@@ -81,8 +81,11 @@ async function persistState(nextState){
       return false;
     }
     const readback=await store.read(indexedDB);
-    if(readback.status!=="ready"||!readback.attempts.some(item=>item.id===current.attemptId&&item.programId===current.program.id)){
-      status("The saved set could not be confirmed by readback. Keep the current records unchanged and refresh.");
+    const savedAttempt=readback.attempts.find(item=>item.id===current.attemptId&&item.programId===current.program.id);
+    if(readback.status!=="ready"||!savedAttempt||savedAttempt.status!==attempt.status||
+       savedAttempt.entries.length!==attempt.entries.length||savedAttempt.skipped.length!==attempt.skipped.length||
+       JSON.stringify(savedAttempt.remainingMovementIds)!==JSON.stringify(attempt.remainingMovementIds)){
+      status("The saved set did not match the validated readback. Keep the current records unchanged and refresh.");
       return false;
     }
     current.revision=readback.revision;
