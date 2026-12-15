@@ -240,7 +240,17 @@ function runTests() {
     const assembled = assembleReviewDraft(preview);
     const result = createProgramContractCandidate(assembled.draft, { name: "Imported track plan" });
     if (preview.disposition !== "REVIEW_REQUIRED" || assembled.status !== "REVIEW_REQUIRED" ||
-        result.status !== "REVIEW_REQUIRED") return false;
+        result.status !== "REVIEW_REQUIRED") {
+      throw new Error(JSON.stringify({
+        previewDisposition: preview.disposition,
+        previewIssues: preview.issues,
+        rowWidths: preview.records.map(row => ({ sourceRow: row.sourceRow, cells: row.source.length, session: row.session, exercise: row.exercise })),
+        assembledStatus: assembled.status,
+        assembledReason: assembled.reason,
+        resultStatus: result.status,
+        resultReason: result.reason
+      }));
+    }
     const [am, pm] = result.candidate.sessions;
     return result.candidate.sessions.length === 2 &&
       am.sourceSessionLabel === "AM" && pm.sourceSessionLabel === "PM" &&
