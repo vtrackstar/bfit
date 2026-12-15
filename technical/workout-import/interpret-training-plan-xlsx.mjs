@@ -39,7 +39,8 @@ function rowCells(sheet, rowNumber, start, end, rowIndex = null) {
 }
 
 export function interpretTrainingPlanWorkbookSheet(sheet) {
-  if (!sheet || sheet.hidden || !Array.isArray(sheet.rows)) return hold("visible Training Plan worksheet required");\n  if (sheet.rows.some(row => row.hidden)) return hold("hidden source rows require an explicit include or exclude decision");
+  if (!sheet || sheet.hidden || !Array.isArray(sheet.rows)) return hold("visible Training Plan worksheet required");
+  if (sheet.rows.some(row => row.hidden)) return hold("hidden source rows require an explicit include or exclude decision");
   const rowIndex = new Map(sheet.rows.map(row => [row.row, row]));
   const headers = rowCells(sheet, 4, 1, 8, rowIndex).map(cell => text(cell.value));
   const detailHeaders = rowCells(sheet, 4, 10, 17, rowIndex).map(cell => text(cell.value));
@@ -241,7 +242,11 @@ export function trainingPlanInterpreterTests() {
     for(const row of sheet.rows) for(const cell of row.cells) if(typeof cell.formula==="string") cell.formula=cell.formula.replace(/^=/,"");
     return interpretTrainingPlanWorkbookSheet(sheet).status==="REVIEW_REQUIRED";
   });
-  check("hidden source rows require explicit review", () => {\n    const sheet=makeSheet();sheet.rows.find(row=>row.row===6).hidden=true;\n    return interpretTrainingPlanWorkbookSheet(sheet).status==="HOLD";\n  });\n  check("formula outside exact grammar is held", () => {
+  check("hidden source rows require explicit review", () => {
+    const sheet=makeSheet();sheet.rows.find(row=>row.row===6).hidden=true;
+    return interpretTrainingPlanWorkbookSheet(sheet).status==="HOLD";
+  });
+  check("formula outside exact grammar is held", () => {
     const sheet=makeSheet();sheet.rows.find(r=>r.row===5).cells.find(c=>c.column===1).formula="=TODAY()";
     return interpretTrainingPlanWorkbookSheet(sheet).status==="HOLD";
   });
