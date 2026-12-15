@@ -7,7 +7,7 @@
     "ownerApproval": "Owner instructed completion of the guest-only visual guide and milestone update, retaining local/guest access and deferring account sync, cloud restore, Coach/Team and paid roles.",
     "hostVerification": "{\"providerVersion\":\"d4ffb789-2e6a-4f14-9424-68bcdce9e32c\",\"seal\":\"dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054\",\"public\":\"https://github.com/vtrackstar/bfit/actions/runs/49210251042 — 177 files, disabled account endpoints.\"}",
     "installVerification": null,
-    "sourceFingerprint": "8d1940c4a05306fe50b237d46f052c598d483d36e8543e8530ba34908c8ab64c",
+    "sourceFingerprint": "17bade0fac00ba5f65f35a9574f2dc72bf1bfe6570c1860243447bbfa9e43fc2",
     "privacyVerification": "https://github.com/vtrackstar/bfit/actions/runs/49210251042 — Local-only saves and export, disabled account routes. Exports are unencrypted.",
     "supportVerification": "Beta activation workflow requires reachable public Hub #connect and Instagram link; existing direct owner feedback route, no external message sent, no public posting of personal records.",
     "notes": [
