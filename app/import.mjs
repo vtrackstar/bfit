@@ -126,6 +126,7 @@ function renderDraft(draft){
   for(const [sessionIndex,session] of draft.sessions.entries()){
     const section=element("section","", "panel");
     section.append(element("h3",session.sourceSessionLabel??("Session "+(sessionIndex+1))));
+    const movementRows=new Set(session.movements.map(m=>m.sourceRow));
     for(const movement of session.movements){
       const item=element("div","","movement");
       item.append(element("strong",movement.exercise??movement.name??"Unnamed movement"));
@@ -142,6 +143,14 @@ function renderDraft(draft){
       metricInputs.set(String(movement.sourceRow),select);
       item.append(element("label","BFIT tracking method"));item.append(select);
       section.append(item);
+    }
+    for(const row of session.sourceRows??[]){
+      if(movementRows.has(row.sourceRow))continue;
+      const raw=(row.cells??[]).map(cell=>(cell.header??("Column "+cell.column))+": "+String(cell.raw??"")).join(" · ");
+      const held=element("div","","movement");
+      held.append(element("strong","Held source row "+row.sourceRow+" · "+row.dayType));
+      held.append(element("div",raw||"Source row retained; no executable movement was created.","source"));
+      section.append(held);
     }
     reviewContent.append(section);
   }
