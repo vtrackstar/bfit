@@ -44,4 +44,4 @@ const entries=[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({p
 writeFileSync(join(dest,manifest),JSON.stringify({scope:"isolated educational upgrade preview",releaseAdmission:false,stats,entries},null,2),{flag:"wx"});
 execFileSync(process.execPath,["technical/native-reliability/check-local-package-seal.mjs",dest],{stdio:"inherit"});
 writeFileSync(out+"/review.json",JSON.stringify({...review,parentSeal:review.candidateSeal,candidateSeal:hash(readFileSync(join(dest,manifest))),stats,readingUpgradePreview:true,releaseAdmission:false,deploy:false},null,2)+"\n",{flag:"wx"});
-console.log(JSON.stringify({audit:"reading-v2-upgrade-preview",v1Files:Object.keys(v1.files).length,v2Files:Object.keys(v2.files).length,packs:Object.keys(v2.packs).length,oldReadingExact:true,trainingCohortExact:true,releaseAdmission:false}));
+console.log(JSON.stringify({audit:"reading-v3-visual-upgrade-preview",v1Files:Object.keys(v1.files).length,v2Files:Object.keys(v2.files).length,v3Files:Object.keys(v3.files).length,packs:Object.keys(v2.packs).length,oldReadingExact:true,trainingCohortExact:true,releaseAdmission:false}));
