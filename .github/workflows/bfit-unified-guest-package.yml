@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/bfit-unified-guest-package.yml'
+      - 'technical/combined-qualification/**'
+      - '.github/qa-locks/app/package.json'
+      - '.github/qa-locks/app/package-lock.json'
   workflow_dispatch:
 permissions:
   contents: read
