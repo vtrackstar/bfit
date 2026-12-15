@@ -266,7 +266,7 @@ async function saveProgram(){
       idb:indexedDB,expectedRevision:authority.snapshot.revision,inspectAuthority,mutateAuthority
     });
     if(!saved.ok){status(saved.error??"The save could not be confirmed. Review the program and try again.");return;}
-    status("Saved to this device's Personal library. Revision "+saved.revision+". Imported-program activation and workout execution are still being integrated.");
+    status("Saved to this device's Personal library. Open My imported workouts in Personal to start a session and track your sets.");
     savePanel.classList.add("hidden");
   }catch(error){status("Save failed safely: "+String(error?.message??error));}
   finally{saveButton.disabled=false;}
