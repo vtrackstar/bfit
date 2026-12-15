@@ -59,16 +59,15 @@ For custom or unknown fields, store bounded typed extension data plus original r
 
 ## Format support policy and implementation priority
 
-The initial real-world source set is the training plans already maintained in Google Sheets and common editable documents. These are core requirements, not speculative future formats.
+Users provide files through BFit's import flow; BFit does not connect directly to Google Sheets or other document accounts. The file formats below are the intended import targets. A Google Sheets plan can be exported by the user to an accepted spreadsheet format and then uploaded.
 
-1. **Google Sheets (top priority):** support a user-authorized direct import of a selected spreadsheet and selected tabs/ranges where connector/API access is available. Also support user-exported XLSX and CSV/TSV. Preserve spreadsheet title, tab names/order, visible cell values, formulas' calculated/displayed values when available, merged-cell layout where relevant, row/column positions, blank rows, formatting cues used as structure, and source links/IDs as provenance. Never execute Apps Script or spreadsheet macros. If formula results are unavailable or stale, show that in review rather than guessing.
-2. **XLSX:** workbook/sheet/table extraction beyond the existing inventory and header-discovery candidates. Support explicit sheet selection, multi-row headers, merged cells, formula/display-value handling, hidden-sheet disclosure, and reviewed mapping. Never execute macros.
-3. **Word documents (DOCX):** extract actual workout content from tables and prose, with heading-aware sections, table structure, paragraph order, lists, page breaks where available, and paragraph/table/cell provenance. Do not stop at an inventory of paragraph and table counts.
-4. **PDF:** support text-based documents with page, paragraph and table provenance where extraction is reliable. Keep uncertain table structure visible for review.
-5. **CSV/TSV:** support direct upload and pasted tabular data, including delimiter/header mapping, quoted cells, blank rows, multi-row headers when reviewed, and source-row provenance. This remains a useful interchange path, not the only supported import route.
-6. **Manual builder:** always available as a reliable fallback and should produce the same native definition.
+1. **XLSX:** workbook/sheet/table extraction beyond the existing inventory and header-discovery candidates. Support explicit sheet selection, multi-row headers, merged cells, formula/display-value handling, hidden-sheet disclosure, and reviewed mapping. Never execute macros.
+2. **Word documents (DOCX):** extract actual workout content from tables and prose, with heading-aware sections, table structure, paragraph order, lists, page breaks where available, and paragraph/table/cell provenance. Do not stop at an inventory of paragraph and table counts.
+3. **PDF:** support text-based documents with page, paragraph and table provenance where extraction is reliable. Keep uncertain table structure visible for review.
+4. **CSV/TSV:** support file upload and pasted tabular data, including delimiter/header mapping, quoted cells, blank rows, multi-row headers when reviewed, and source-row provenance.
+5. **Manual builder:** always available as a reliable fallback and should produce the same native definition.
 
-Direct Google Sheets access must be explicitly authorized and limited to the selected file/tabs; do not assume a private sheet URL alone grants access. If direct access is unavailable, provide a clear export/import path using XLSX or CSV. Preserve the source and never overwrite the original sheet or document.
+The import screen must clearly list the accepted file types and size limits. Do not imply that every file type is supported until the upload, extraction, review, save/reload and offline tests pass. Preserve the original file and never modify it.
 
 Do not advertise a format as supported until a real fixture corpus, browser upload path, review UX, save/reload and offline tests pass for that format.
 
@@ -100,7 +99,7 @@ Imported/manual programs use a schedule-driven adapter by default. Adaptive BFit
 
 - Clean CSV/TSV, irregular headers, multi-row headers, blank rows, mixed units, AM/PM, phases/weeks, multiple sessions/day, supersets/circuits, rest days, notes and incomplete rows.
 - Messy coach fixtures: exercise names in merged cells, notes between movements, repeated headings, separate tabs per day, side-by-side AM/PM columns, sets/reps written as ranges or free text, coach abbreviations, missing units, multiple athletes, and nonstandard progression tables.
-- Google Sheets direct import and XLSX export fixtures with multiple tabs, selected ranges, formulas with cached/display values, merged cells, formatting cues, blank rows, hidden tabs, stale/missing formula results, and access-denied/reauthorization cases.
+- User-exported Google Sheets XLSX fixtures with multiple tabs, formulas with cached/display values, merged cells, formatting cues, blank rows and hidden tabs.
 - XLSX formulas, hidden sheets, merged cells, empty formatted ranges, malformed ZIP entries and oversized workbooks.
 - DOCX tables plus prose instructions, nested headings, lists, page breaks and mixed content, verifying extracted workout content rather than inventory alone.
 - PDF text extraction, tables, multi-column layouts, headers/footers and uncertain table structures.
@@ -113,6 +112,6 @@ Imported/manual programs use a schedule-driven adapter by default. Adaptive BFit
 
 ## Current status and next implementation
 
-The current import parser, session assembler, Personal record contract and local-store adapter are review-only candidates. The Personal schema currently supports only a narrow repetition/loaded-repetition runner candidate and manual/delimited source kinds. Google Sheets direct import, full XLSX extraction, DOCX content normalization and PDF extraction are not yet implemented. They are explicit next format targets, with Google Sheets and DOCX prioritized because they match the plans already in use. The current foundation is not yet the universal schema described here. Do not extend the live app by merely widening an allowlist: implement a versioned, modality-aware program/configuration/instance/history contract, deliberate authority projection and migrations, then qualify the exact sealed package in browser and offline tests.
+The current import parser, session assembler, Personal record contract and local-store adapter are review-only candidates. The Personal schema currently supports only a narrow repetition/loaded-repetition runner candidate and manual/delimited source kinds. File upload for XLSX, DOCX and PDF extraction is not yet implemented. The intended upload formats are XLSX, DOCX, text-based PDF and CSV/TSV. Google Sheets will be handled by user-exporting a workbook or CSV, not by direct account access. XLSX workbook extraction and DOCX workout-content normalization are the first priorities. The current foundation is not yet the universal schema described here. Do not extend the live app by merely widening an allowlist: implement a versioned, modality-aware program/configuration/instance/history contract, deliberate authority projection and migrations, then qualify the exact sealed package in browser and offline tests.
 
 No production deployment is authorized by this design document.
