@@ -99,7 +99,7 @@ try{
  await edu.close();
  console.log('PASS educational comparison arithmetic, accessible figure markup and saved-plan isolation');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'mobile horizontal overflow');
- await page.locator('#next-link').click();assert.equal(await page.evaluate(()=>document.activeElement.id),'workout');await begin(page,'manual');assert.equal(await page.locator('#hero-next').textContent(),'Resume workout');const state=await read(page);assert.equal(state.app.active.ticket.dose.minutes,5);
+ await page.locator('#next-link').click();assert.equal(await page.evaluate(()=>document.activeElement.id),'start-workout');await begin(page,'manual');assert.equal(await page.locator('#hero-next').textContent(),'Resume workout');const state=await read(page);assert.equal(state.app.active.ticket.dose.minutes,5);
  await page.locator('[name=completion]').selectOption('full');assert.equal(await page.locator('#manual-detail').isVisible(),false);await check(page,'Why this workout?');
  await page.locator('#feedback details summary').click();await page.locator('#feedback [name=unit]').selectOption('rpm');await page.locator('#feedback [name=output]').fill('80');await page.locator('#feedback [name=effort]').fill('3');await page.locator('#feedback [name=quality]').selectOption('true');await page.locator('#feedback [name=confirmed]').check();
  await page.getByRole('button',{name:'Save workout'}).click();await check(page,'Workout saved.');
@@ -123,7 +123,7 @@ try{
  if(width<=760){await nav.locator('#contents summary').click();await nav.locator('#contents a[href="#progress"]').click();assert.equal(await nav.locator('#contents').evaluate(el=>el.open),false);}
  else await nav.locator('#contents a[href="#progress"]').click();
  assert.equal(new URL(nav.url()).hash,'#progress');await nav.locator('header a[href="#top"]').click();assert.equal(new URL(nav.url()).hash,'#top');
- await nav.locator('#hero-next').click();assert.equal(await nav.evaluate(()=>document.activeElement.id),'plan');
+ await nav.locator('#hero-next').click();assert.equal(await nav.evaluate(()=>Boolean(document.activeElement.closest('#plan'))),true,'Plan navigation should move focus into the destination');
  await navContext.close();
  }
  console.log('PASS navigation, focus and horizontal overflow at 320, 390 and 1366 pixels');

@@ -22,8 +22,11 @@ await page.locator('#setup select[name=side]').selectOption('left');
 await page.locator('#setup button[type=submit]').click();
 assert.equal(await page.locator('#cards h3').count(),1);
 assert.match(await page.locator('#cards h3').innerText(),/left/);
+assert.equal(await page.locator('#main').getAttribute('data-focus-view'),'exercise');
+await page.locator('#focus-back').click();
 assert.equal(await page.locator('#saved-routine-link').isVisible(),true);
 assert.equal(await page.locator('#build-routine-link').innerText(),'Change my routine');
+await page.locator('#saved-routine-link').click();
 await page.locator('#cards select').selectOption('pain');
 assert.match(await page.locator('#cards').innerText(),/Workout stopped for pain or uncertainty/i);
 assert.equal(await page.locator('#cards button[type=submit]').count(),0,'No additional practice after symptom selection');
@@ -204,6 +207,7 @@ const {movements}=await import('../guides/build-your-mobility/engine.mjs');
 await integrated.goto(workout);
 await integrated.locator('#setup select[name=mode]').selectOption('targeted');
 await integrated.locator('#setup input[name=strength]').check();
+integrated.on('dialog',async d=>{if(d.type()==='confirm'&&d.message().startsWith('Update your routine?'))await d.accept();else await d.dismiss();});
 for(const m of movements){
  await integrated.locator('#setup select[name=area]').selectOption(m.area);
  await integrated.locator('#setup select[name=movement]').selectOption(m.key);
@@ -220,6 +224,8 @@ for(const m of movements){
  await lib.locator('#'+id).waitFor();
  assert.ok(await lib.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'library overflow '+id);
  await lib.close();
+ assert.equal(await integrated.locator('#main').getAttribute('data-focus-view'),'exercise');
+ await integrated.locator('#focus-back').click();
 }
 assert.deepEqual(integratedErrors,[]);
 await integrated.close();
