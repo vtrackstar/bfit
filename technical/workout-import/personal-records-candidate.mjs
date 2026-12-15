@@ -62,9 +62,14 @@ const sourceRowOK = r => keys(r,["sourceRow","sourceId","cells","dayType"]) &&
   integer(r.sourceRow,2) && (r.sourceId === null || text(r.sourceId,160)) &&
   Array.isArray(r.cells) && r.cells.length <= 64 && r.cells.every(sourceCellOK) &&
   ["training","rest","blank","incomplete"].includes(r.dayType);
-const movementOK = m => keys(m,["id","sourceRow","order","name","sourceMetric","executionMetric","target"]) &&
+const movementRequiredKeys=["id","sourceRow","order","name","sourceMetric","executionMetric","target"];
+const movementOptionalKeys=["group","role","kind"];
+const movementOK = m => obj(m) &&
+  movementRequiredKeys.every(key=>Object.hasOwn(m,key)) &&
+  Object.keys(m).every(key=>movementRequiredKeys.includes(key)||movementOptionalKeys.includes(key)) &&
   idOK(m.id) && (m.sourceRow === null || integer(m.sourceRow,2)) && integer(m.order,0,99) &&
   text(m.name,120) && (m.sourceMetric === null || text(m.sourceMetric,80)) &&
+  movementOptionalKeys.every(key=>m[key]===undefined||m[key]===null||text(m[key],80)) &&
   ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
 const sourceNoteOK = note => obj(note) &&
   ["sourceBlock","style","text"].every(k=>Object.hasOwn(note,k)) &&
@@ -214,6 +219,9 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
       name:movement.name,
       sourceMetric:movement.sourceMovement.metric??null,
       executionMetric:movement.target.metric,
+      group:movement.sourceMovement.group??null,
+      role:movement.sourceMovement.role??null,
+      kind:movement.sourceMovement.kind??null,
       target:{
         sets:movement.target.sets,reps:movement.target.reps,metric:movement.target.metric,
         rest:movement.target.rest,tempo:movement.target.tempo,
