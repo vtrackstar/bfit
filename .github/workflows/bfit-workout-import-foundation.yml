@@ -63,6 +63,8 @@ jobs:
         run: node technical/workout-import/saved-program-runner.mjs
       - name: Qualify Personal XLSX header discovery
         run: node technical/workout-import/suggest-xlsx-headers.mjs
+      - name: Qualify dedicated two-table Training Plan interpreter
+        run: node technical/workout-import/interpret-training-plan-xlsx.mjs
       - name: Install bounded PDF extraction and fixture dependencies
         run: python -m pip install 'pypdf>=5,<7' 'reportlab>=4,<5'
       - name: Qualify read-only XLSX and DOCX inventory
