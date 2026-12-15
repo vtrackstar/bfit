@@ -12,6 +12,15 @@ assert review["parentSeal"]=="dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202
 assert review["origin"]=="https://bfit-app.trainwithbfit.workers.dev"
 assert review["basePath"]=="/bfit/app/"
 assert review["releaseAdmission"] is False and review["deploy"] is False and review["accountSync"] is False
+expected_changed={
+    "app/index.html","app/shell.mjs","app/training-dashboard.mjs",
+    "install-worker.js","install/download-info.json",
+    "shared/focused-workout.css","shared/focused-workout.mjs"
+}
+assert {e["path"] for e in review["changed"]}==expected_changed
+assert len(review["changed"])==len(expected_changed)
+assert review["stats"]["files"]==176
+assert review["parentCohort"]=="c05e0e6c1ce59576f7fd654fe233a5f9b1ce9a2f07899ec0c5687d290efcf43d"
 inventory=json.loads(inventory_raw)
 entries=inventory["entries"]
 assert len(entries)==176 and len({e["path"] for e in entries})==176
@@ -57,6 +66,6 @@ return env.ASSETS.fetch(req);}};"""
 (out/"worker.mjs").write_text(worker_source)
 config={"name":"bfit-host-rehearsal","main":"worker.mjs","compatibility_date":"2026-12-08","workers_dev":True,"preview_urls":False,"assets":{"directory":"./assets","binding":"ASSETS","html_handling":"none","not_found_handling":"none","run_worker_first":["/bfit/api/*"]}}
 (out/"wrangler.jsonc").write_text(json.dumps(config,indent=2)+"\n")
-receipt={"status":"host-layout-staged-only","candidateSeal":review["candidateSeal"],"parentSeal":review["parentSeal"],"files":len(entries),"offlineAssets":121,"primaryTabs":["Today","Train","Progress","More"],"nutritionWorkspace":True,"accountSync":False,"apiDenied":True,"releaseAdmission":False,"deploy":False,"productionChanged":False}
+receipt={"status":"host-layout-staged-only","candidateSeal":review["candidateSeal"],"parentSeal":review["parentSeal"],"files":len(entries),"offlineAssets":121,"protectedSourceParity":True,"primaryTabs":["Today","Train","Progress","More"],"nutritionWorkspace":True,"accountSync":False,"apiDenied":True,"releaseAdmission":False,"deploy":False,"productionChanged":False}
 (out/"host-layout-review.json").write_text(json.dumps(receipt,indent=2)+"\n")
 print("BFIT_UNIFIED_GUEST_HOST_LAYOUT_READY",json.dumps(receipt))
