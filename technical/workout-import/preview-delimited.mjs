@@ -21,18 +21,18 @@ function previewImport(input, options={}) {
   if(quoted)throw Error("unterminated quoted field");
   if(row.length||cell.length||started||closed)line();
   if(!table.length)throw Error("missing header");
-  const aliases={id:"id","row id":"id","source id":"id",date:"date",day:"day",week:"week",phase:"phase",session:"session",exercise:"exercise",activity:"exercise",protocol:"protocol",surface:"surface",equipment:"equipment",sets:"sets",reps:"reps",distance:"distance", "distance unit":"distanceUnit",load:"load",weight:"load","load unit":"loadUnit","weight unit":"loadUnit","load basis":"loadBasis","weight basis":"loadBasis","side basis":"sideBasis",role:"role","training role":"role",kind:"kind","movement kind":"kind","exercise kind":"kind",rest:"rest","rest unit":"restUnit","hold":"hold","hold unit":"holdUnit",effort:"effort","effort unit":"effortUnit","target":"target","target unit":"targetUnit","actual":"actual","actual unit":"actualUnit",metric:"metric",status:"status",notes:"notes"};
+  const aliases={id:"id","row id":"id","source id":"id",date:"date",day:"day",week:"week",phase:"phase",session:"session",exercise:"exercise",activity:"exercise",protocol:"protocol",surface:"surface",equipment:"equipment",sets:"sets",reps:"reps",distance:"distance", "distance unit":"distanceUnit",load:"load",weight:"load","load unit":"loadUnit","weight unit":"loadUnit","load basis":"loadBasis","weight basis":"loadBasis","side basis":"sideBasis",role:"role","training role":"role",kind:"kind","movement kind":"kind","exercise kind":"kind","day type":"dayType",rest:"rest","rest unit":"restUnit","hold":"hold","hold unit":"holdUnit",effort:"effort","effort unit":"effortUnit","target":"target","target unit":"targetUnit","actual":"actual","actual unit":"actualUnit",metric:"metric",status:"status",notes:"notes"};
   const head=table[0].map(h=>h.trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," "));
   const mapped=head.map(h=>Object.hasOwn(aliases,h)?aliases[h]:null);
   if(!mapped.includes("exercise"))throw Error("exercise header required in this prototype");
   if(new Set(mapped.filter(Boolean)).size!==mapped.filter(Boolean).length)throw Error("duplicate canonical header");
-  const issues=[],records=[],seen=new Set();
+  const issues=[],records=[],blankRows=[],seen=new Set();
   const issue=(row,column,code)=>issues.push({row,column,code,severity:"hold"});
   const str=s=>s.trim();
   const units=new Set(["m","km","yd","ft","in","mi","s","sec","min","kg","lb","%","reps","count","cm","mm","h","rpe"]);
   const dateOK=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+"T00:00:00Z");return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===s;};
   for(let i=1;i<table.length;i++){
-    const row=table[i];if(row.every(x=>!str(x)))continue;
+    const row=table[i];if(row.every(x=>!str(x))){blankRows.push({sourceRow:i+1,source:row.map((raw,j)=>({column:j+1,header:table[0][j]??null,raw}))});continue;}
     const n=i+1,v=Object.create(null),source=[];
     if(row.length!==head.length)issue(n,null,"ROW_WIDTH");
     for(let j=0;j<Math.max(row.length,head.length);j++){
@@ -44,7 +44,7 @@ function previewImport(input, options={}) {
     const check=(k,code)=>issue(n,mapped.indexOf(k)+1||null,code);
     const num=(key,integer=false)=>{if(v[key]===undefined)return null;if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(v[key])){check(key,"AMBIGUOUS_NUMBER");return null;}const x=Number(v[key]);if(!Number.isFinite(x)||(integer&&!Number.isInteger(x))){check(key,"INVALID_NUMBER");return null;}return x;};
     const quantity=(key,unitKey)=>{const value=num(key);const unit=v[unitKey]??null;if(value===null&&unit===null)return null;if(value===null||!units.has(unit)){check(key,"VALUE_OR_UNIT_UNRESOLVED");}return {value,unit};};
-    if(!v.exercise)check("exercise","MISSING_EXERCISE");
+    if(!v.exercise&&!["rest","blank","incomplete"].includes(dayType))check("exercise","MISSING_EXERCISE");
     if(v.date&&!dateOK(v.date))check("date","INVALID_OR_AMBIGUOUS_DATE");
     if(!v.date&&!v.day)check("day","MISSING_DAY_OR_DATE");
     if(v.id){if(seen.has(v.id))check("id","DUPLICATE_SOURCE_ID");seen.add(v.id);}
@@ -59,6 +59,8 @@ function previewImport(input, options={}) {
     }
     const canonicalUnit=u=>u==="sec"?"s":u;
     const status=v.status?.toLowerCase()??null;
+    const dayType=v.dayType?.toLowerCase()??null;
+    if(dayType&&!["training","rest","blank","incomplete"].includes(dayType))check("dayType","UNKNOWN_DAY_TYPE");
     if(status&&!["completed","partial","skipped","not-started","unknown"].includes(status))check("status","UNKNOWN_STATUS");
     if(actual&&!v.metric)check("metric","MISSING_ACTUAL_METRIC");
     if(target&&!v.metric)check("metric","MISSING_TARGET_METRIC");
@@ -80,10 +82,10 @@ function previewImport(input, options={}) {
     if(prescription.role&&!["warmup","main","supplemental","cooldown","recovery"].includes(prescription.role))check("role","UNSUPPORTED_EXERCISE_ROLE");
     if(prescription.kind&&!["strength","sprint","endurance","jump","plyometric","mobility","isometric","throw","skill","circuit","agility","other"].includes(prescription.kind))check("kind","UNSUPPORTED_MOVEMENT_KIND");
     if(metricKey==="time"&&actual?.value===0)check("actual","ZERO_TIME_REQUIRES_REVIEW");
-    records.push({sourceRow:n,sourceId:v.id??null,source,phase:v.phase??null,week:v.week??null,day:v.day??null,date:v.date??null,session:v.session??null,exercise:v.exercise??null,metric:v.metric??null,prescription:mode==="history"?null:prescription,observation:mode==="prescription"?null:((actual||status)?{actual,status,provenance:"imported-unverified"}:null)});
+    records.push({sourceRow:n,sourceId:v.id??null,source,phase:v.phase??null,week:v.week??null,day:v.day??null,date:v.date??null,session:v.session??null,dayType,exercise:v.exercise??null,metric:v.metric??null,prescription:mode==="history"?null:prescription,observation:mode==="prescription"?null:((actual||status)?{actual,status,provenance:"imported-unverified"}:null)});
   }
   if(!records.length)issue(null,null,"NO_DATA_ROWS");
-  return {version:"bfit-import-preview-v1",mode,records,issues,disposition:issues.length?"HOLD":"REVIEW_REQUIRED",authority:"none"};
+  return {version:"bfit-import-preview-v1",mode,records,blankRows,issues,disposition:issues.length?"HOLD":"REVIEW_REQUIRED",authority:"none"};
 }
 
 function runTests(previewImport){
@@ -120,6 +122,9 @@ function runTests(previewImport){
   test("unsupported load basis held",()=>codes(p("day,session,exercise,load,load unit,load basis\nMonday,AM,squat,100,lb,estimated")).includes("UNSUPPORTED_LOAD_BASIS"));
   test("unsupported side basis held",()=>codes(p("day,session,exercise,side basis\nMonday,AM,squat,each")).includes("UNSUPPORTED_SIDE_BASIS"));
   test("explicit exercise role and kind preserved",()=>{const r=p("day,session,exercise,training role,movement kind\nMonday,AM,squat,main,strength");return r.records[0].prescription.role==="main"&&r.records[0].prescription.kind==="strength";});
+  test("blank source rows retained with row coordinates",()=>{const r=p("day,session,exercise\nMonday,AM,squat\n\nTuesday,PM,run");return r.blankRows.length===1&&r.blankRows[0].sourceRow===3&&r.records.length===2;});
+  test("explicit rest day retained without exercise",()=>{const r=p("day,session,day type,notes\nMonday,AM,rest,recovery");return r.records[0].dayType==="rest"&&r.records[0].exercise===null&&!codes(r).includes("MISSING_EXERCISE");});
+  test("explicit incomplete slot retained",()=>{const r=p("day,session,day type,notes\nTuesday,PM,incomplete,coach to confirm");return r.records[0].dayType==="incomplete"&&r.records[0].prescription!==null&&r.disposition==="REVIEW_REQUIRED";});
   test("unsupported movement kind held",()=>codes(p("day,session,exercise,movement kind\nMonday,AM,squat,superhuman")).includes("UNSUPPORTED_MOVEMENT_KIND"));
   test("prescription is the safe default and does not import actuals",()=>{const r=previewImport(h+"\na,2026-12-01,A,sprint,time,4,s,4.2,s,completed,");return r.mode==="prescription"&&r.disposition==="HOLD"&&r.records[0].observation===null;});
   test("rest weight unit rejected",()=>codes(p("id,day,exercise,rest,rest unit\na,Mon,sprint,3,kg")).includes("FIELD_UNIT_MISMATCH"));
