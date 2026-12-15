@@ -11,7 +11,7 @@ const makeFile = (name, value, override = {}) => {
 const rows = [
   ["CSV file enters shared preview and review assembler", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
-      "day,session,movement,sets,reps\nMonday,AM,Back squat,3,5"));
+      "id,day,session,exercise,sets,reps\na,Monday,AM,squat,3,5"));
     return r.status === "REVIEW_REQUIRED" && r.preview.records.length === 1 &&
       r.draft.sessions.length === 1 && r.draft.sessions[0].movements[0].exercise === "Back squat";
   }],
@@ -22,7 +22,7 @@ const rows = [
   }],
   ["unassigned session stays held for user review", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
-      "day,exercise,sets,reps\nMonday,Squat,3,5"));
+      "id,day,exercise,sets,reps\na,Monday,squat,3,5"));
     return r.status === "REVIEW_REQUIRED" && r.draft.unassignedRows.length === 1 &&
       r.draft.requiresSessionBoundaryReview && r.saveAuthorized === false;
   }],
@@ -56,7 +56,7 @@ const rows = [
   }],
   ["no persistence or execution authority is exposed", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
-      "day,session,exercise,sets,reps,role,kind\nMonday,AM,Squat,3,5,main,strength"));
+      "id,day,session,exercise,sets,reps\na,Monday,AM,squat,3,5"));
     return r.authority === "none" && r.saveAuthorized === false && r.executionAuthorized === false;
   }]
 ];
