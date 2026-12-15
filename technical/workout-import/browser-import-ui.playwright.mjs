@@ -294,6 +294,10 @@ try{
  assert.match(extendedText,/Plyometric prescription: Weekday elastic microdose/);
  assert.match(extendedText,/Contacts · primer\/low: 32/);
  assert.equal(await seventh.locator("#review-content section.panel").filter({hasText:"Daily detail source rows"}).locator("article.movement").count(),751);
+ const extendedUnclassified=seventh.locator("#review-content .training-plan-unclassified-group");
+ assert.ok(await extendedUnclassified.locator("article.movement").count()>0);
+ await extendedUnclassified.locator("button").filter({hasText:"Keep unclassified"}).first().click();
+ assert.match(await seventh.locator('[data-training-plan-mapping-status="6-unclassified"]').textContent(),/Confirmed to keep unclassified/);
  assert.equal(await seventh.locator("#prepare-program").isDisabled(),true);
  assert.equal(await seventh.locator("#save-panel").isVisible(),false);
  console.log("PASS extended Training Plan browser UI: 751 source rows and plyometric/contact metadata preserved; no execution authority");
