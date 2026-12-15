@@ -7,7 +7,7 @@ const root="5k-source",path="milestones/first-5k/workout.js",base="http://127.0.
 const git=(...a)=>execFileSync("git",a,{cwd:root,encoding:"utf8"}).trim();
 assert.equal(git("rev-parse","HEAD"),"a4b30303442bc12fdb6ec136cc63811466d9248a");assert.equal(git("hash-object",path),"05ac360fda5b02578879c5090623eb2eb16d3658");
 const original=readFileSync(root+"/"+path,"utf8"),candidate=readFileSync(path,"utf8");
-assert.equal(execFileSync("git",["hash-object",path],{encoding:"utf8"}).trim(),"85de9f5035ce7b5990439f45c0ce6d9a5242cb07");
+assert.equal(execFileSync("git",["hash-object",path],{encoding:"utf8"}).trim(),"17e41cb46aa3fc94cb7004422a4ea451b56a8c0b");
 const url=base+"/"+root+"/milestones/first-5k/index.html",fixed=new Date("2026-12-07T12:00:00Z");
 const read=p=>p.evaluate(k=>localStorage.getItem(k),key);
 const actual=s=>s.active?.actual.reduce((a,b)=>a+b,0)??0;

@@ -1,0 +1,45 @@
+name: Focused Athleticism execution qualification
+on:
+  push:
+    branches: [design/focused-guide-execution-2026-12-14]
+    paths:
+      - guides/athleticism/index.html
+      - scripts/bfit-focused-athleticism-browser.mjs
+      - assets/bfit-focused-workout.css
+      - .github/workflows/bfit-focused-athleticism-qualification.yml
+permissions:
+  contents: read
+concurrency:
+  group: focused-athleticism-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  athleticism:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify canonical embedded snapshots
+        run: node scripts/sync-bfit-design.mjs --check
+      - name: Install pinned browser tools
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify focused Athleticism execution and original records
+        run: node scripts/bfit-focused-athleticism-browser.mjs
+      - name: Original core regression
+        if: always()
+        run: node scripts/core-flows.mjs
+      - name: Retain rendered and behavioral evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: focused-athleticism-evidence
+          path: artifacts/focused-athleticism/
+          if-no-files-found: warn

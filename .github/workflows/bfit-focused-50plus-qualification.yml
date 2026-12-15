@@ -1,0 +1,42 @@
+name: Focused Keep Moving 50+ qualification
+on:
+  push:
+    branches: [design/focused-guide-execution-2026-12-14]
+    paths:
+      - guides/50-plus/**
+      - scripts/50plus-flows.mjs
+      - assets/bfit-focused-workout.css
+      - .github/workflows/bfit-focused-50plus-qualification.yml
+permissions:
+  contents: read
+concurrency:
+  group: focused-50plus-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  keep-moving:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify canonical embedded snapshots
+        run: node scripts/sync-bfit-design.mjs --check
+      - name: Install pinned browser tools
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify focused first strength and existing four-page plan
+        run: node scripts/50plus-flows.mjs
+      - name: Retain rendered evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: focused-50plus-evidence
+          path: artifacts/focused-50plus/
+          if-no-files-found: warn

@@ -115,7 +115,45 @@ function renderGoals(){
   return '<article class="goal-result"><h3>'+g.name+'</h3><p>'+g.why+'</p><p><strong>Try first:</strong> '+g.start+'</p><p class="tip"><strong>When ready:</strong> '+g.next+'</p></article>';
  }).join('')||'<p class="hint">Select a priority to see exercises that connect to everyday life.</p>';
 }
+// Presentation only: reuse the existing fall-risk, safety and stale-record gates.
+var keepFocusExit=null;
+function enterKeepFocus(){
+ if(reviewRequired())return false;
+ var main=el('main'),work=el('first-workout'),cards=Array.from(work.querySelectorAll('.move-card'));
+ if(keepFocusExit)keepFocusExit(false);
+ var bar=document.createElement('div');bar.className='bfit-focus-bar';bar.dataset.focusOnly='flex';bar.innerHTML='<button type="button" class="bfit-focus-back" id="focus-keep-overview">Overview</button><p id="focus-keep-context">Prepare</p>';
+ var chooser=document.createElement('div');chooser.id='focus-keep-choice';chooser.dataset.focusOnly='';chooser.innerHTML='<p class="bfit-focus-dose">Choose one or two movements for a short visit. Start with one set of 6–10 comfortable reps for strength, or a short supported balance hold. Rest as needed. Leave time for balance practice.</p><label for="focus-keep-movement">Choose a movement</label><select id="focus-keep-movement"></select>';
+ cards.forEach(function(card,i){var o=document.createElement('option');o.value=String(i);o.textContent=card.querySelector('h3').textContent.replace(/^\\d+\\.\\s*/,'');chooser.querySelector('select').append(o);});
+ var review=document.createElement('div');review.dataset.focusOnly='';review.dataset.keepStageOnly='review';review.innerHTML='<h3>Finish when you feel ready</h3><p>Rest and recover. A short visit or full rest is fine. This guide saves your routine choices, not individual exercise completion.</p><a class="btn primary" href="../progress/">Open my weekly check-in</a>';
+ var stop=document.createElement('div');stop.dataset.focusOnly='';stop.dataset.keepStageOnly='stop';stop.className='notice warn';stop.hidden=true;stop.innerHTML='<h3>Stop exercising now</h3><p>Stop for pain, dizziness or uncertainty. Seek emergency care for emergency symptoms. Recent or repeated falls or unexplained dizziness require professional guidance before new exercise. Seek appropriate advice before returning to affected exercise.</p><p>Review your starting-point answers; this screen does not create a completed workout record.</p><a class="btn" href="../activities/#start">Review my starting point</a>';
+ var nav=document.createElement('div');nav.className='bfit-focus-steps';nav.dataset.focusOnly='flex';nav.innerHTML='<button id="focus-keep-next" type="button" class="btn primary">Choose movements</button><button id="focus-keep-prepare" type="button" class="btn">Review warm-up</button><button id="focus-keep-stop" type="button" class="btn">Stop and review safety</button>';
+ work.prepend(bar);work.querySelector('.movement-cards').before(chooser);work.append(review,stop,nav);
+ var stage='prepare';
+ function paint(move){if(reviewRequired()){leave(false);return;}main.dataset.focusView=stage==='review'?'review':'exercise';work.dataset.keepStage=stage;el('focus-keep-context').textContent=stage==='prepare'?'Warm-up':stage==='exercise'?'Choose your movement':stage==='stop'?'Safety guidance':'Review';cards.forEach(function(card,i){card.toggleAttribute('data-focus-current',stage==='exercise'&&i===Number(el('focus-keep-movement').value));});stop.hidden=stage!=='stop';stop.style.display=stage==='stop'?'block':'';nav.hidden=stage==='stop';el('focus-keep-next').textContent=stage==='prepare'?'Choose movements':stage==='exercise'?'Finish and review':'Back to overview';el('focus-keep-prepare').hidden=stage==='prepare'||stage==='stop';if(move){work.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}}
+ function leave(move){delete main.dataset.focusView;delete work.dataset.keepStage;cards.forEach(function(card){delete card.dataset.focusCurrent;});[bar,chooser,review,stop,nav].forEach(function(node){node.remove();});keepFocusExit=null;if(move){var a=el('journey-plan-start');a.focus({preventScroll:true});a.scrollIntoView({block:'center'});}}
+ keepFocusExit=leave;el('focus-keep-overview').onclick=function(){leave(true);};el('focus-keep-movement').onchange=function(){paint(true);};el('focus-keep-next').onclick=function(){if(stage==='review'){leave(true);return;}stage=stage==='prepare'?'exercise':'review';paint(true);};el('focus-keep-prepare').onclick=function(){stage='prepare';paint(true);};el('focus-keep-stop').onclick=function(){stage='stop';paint(true);};paint(true);return true;
+}
+window.addEventListener('popstate',function(){if(keepFocusExit)keepFocusExit(false);});
+function refreshJourney(){
+ var a=el('journey-plan-start');if(!a)return;
+ if(reviewRequired()&&keepFocusExit)keepFocusExit(false);
+ var held=reviewRequired();
+ el('journey-plan-title').textContent=held?'Review safety before exercising':'Your first strength session';
+ el('journey-plan-summary').textContent=held?'Training paused. Follow professional guidance and review your saved safety information.':state.days+' activity days · About '+state.minutes+' minutes selected · Start with a comfortable warm-up';
+ a.textContent=held?'Review safety guidance':'Open first strength session';
+ a.href=held?'#build':'#first-workout';
+}
+document.addEventListener('click',function(e){
+ var a=e.target.closest('a[data-keep-moving-jump],#journey-plan-start');if(!a)return;
+ if(a.id==='journey-plan-start'){refreshJourney();}
+ if(!a.hash||a.pathname!==location.pathname)return;
+ var t=document.getElementById(a.hash.slice(1));if(!t)return;
+ e.preventDefault();if(location.hash!==a.hash)history.pushState(null,'',a.hash);
+ if(a.id==='journey-plan-start'&&a.hash==='#first-workout'&&enterKeepFocus())return;
+ t.focus({preventScroll:true});t.scrollIntoView({block:'start',behavior:'instant'});
+});
 function renderStrength(){
+ refreshJourney();
  if(!el('strengthRoutine'))return;
  var suggestion=el('firstMovementSuggestion');
  if(reviewRequired()){
