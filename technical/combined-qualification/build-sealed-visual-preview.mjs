@@ -65,11 +65,11 @@ let readingBytes=0;
 for(const [p,e] of Object.entries(v1.files)){
  const b=files.get("offline/releases/"+v1.id+"/"+p);assert(b);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);
  const n=readingEdits.get(p)||b;v2.files[p]={bytes:n.length,sha256:hash(n)};readingBytes+=n.length;
- const target=join(out,"reading-v2-draft",p);mkdirSync(dirname(target),{recursive:true});writeFileSync(target,n,{flag:"wx"});
+ const target=join(out,"reading-successor-draft",p);mkdirSync(dirname(target),{recursive:true});writeFileSync(target,n,{flag:"wx"});
 }
 assert(readingBytes<=15000000);assert.deepEqual(v2.packs,v1.packs);assert.deepEqual(v2.queryPages,v1.queryPages);
 assert.equal(Object.keys(v2.files).filter(p=>v2.files[p].sha256!==v1.files[p].sha256).length,3);
-writeFileSync(out+"/reading-v2-draft-manifest.json",JSON.stringify({manifest:v2,releaseAdmission:false,workerAdmission:false,upgradeQualified:false},null,2)+"\n",{flag:"wx"});
+writeFileSync(out+"/reading-successor-draft-manifest.json",JSON.stringify({manifest:v2,releaseAdmission:false,workerAdmission:false,upgradeQualified:false},null,2)+"\n",{flag:"wx"});
 const staged=Buffer.from(JSON.stringify({releaseAdmission:false,entries:[...files].map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}))})),inventorySha256=hash(staged);
 const cohort=buildMobileCohort({inventory:staged,inventorySha256,review:{inventorySha256,releaseAdmission:false,paths:review.cohort.entries.map(e=>e.path)},readBytes:p=>files.get(p)});
 assert.notEqual(cohort.id,review.cohort.id);assert.equal(cohort.entries.length,review.cohort.entries.length);
@@ -83,4 +83,4 @@ execFileSync(process.execPath,["technical/native-reliability/check-local-package
 const report={...review,scope:"isolated approved visual preview; reading v2 draft not admitted",parentSeal:review.candidateSeal,candidateSeal:hash(readFileSync(join(dest,manifest))),cohort,stats,changed:[...changed].sort(),visualPreviewOnly:true,releaseAdmission:false,deploy:false,offlineTrainingAuthorized:false,physicalInstallationVerified:false};
 writeFileSync(out+"/review.json",JSON.stringify(report,null,2)+"\n",{flag:"wx"});
 assert.equal(hash(readFileSync(join(dir,manifest))),review.candidateSeal);
-console.log(JSON.stringify({audit:"sealed-visual-preview-and-reading-v2-draft",parentSeal:review.candidateSeal,candidateSeal:report.candidateSeal,trainingBytes:cohort.bytes,trainingAssets:cohort.entries.length,readingBytes,readingUpdated:3,oldReadingExact:true,readingUpgradeQualified:false,releaseAdmission:false}));
+console.log(JSON.stringify({audit:"sealed-visual-preview-and-reading-successor-draft",parentSeal:review.candidateSeal,candidateSeal:report.candidateSeal,trainingBytes:cohort.bytes,trainingAssets:cohort.entries.length,readingBytes,readingUpdated:3,oldReadingExact:true,readingUpgradeQualified:false,releaseAdmission:false}));
