@@ -117,6 +117,7 @@ def run():
             subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-private-offline.mjs"))], check=True)
         elif sys.argv[1:] == ["--athlete-first-package-and-shell"]:
             subprocess.run(["node", str(pathlib.Path(__file__).with_name("build-athlete-first-private-package.mjs")), str(root)], check=True)
+            subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-release-boundary.mjs"))], check=True)
             subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-progress-model.mjs"))], check=True)
             subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-routine-review.mjs"))], check=True)
             subprocess.run(["node", str(pathlib.Path(__file__).with_name("check-athlete-first-private-offline.mjs"))], check=True)
