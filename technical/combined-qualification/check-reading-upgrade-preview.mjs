@@ -8,7 +8,7 @@ import {readingEntries} from "../native-reliability/assembled-reading-builder.mj
 const hash=b=>createHash("sha256").update(b).digest("hex"),prefix="/bfit/app/";
 function load(root){const dir=root+"/candidate",raw=readFileSync(dir+"/app/package-inventory.json"),r=JSON.parse(readFileSync(root+"/review.json"));assert.equal(hash(raw),r.candidateSeal);assert.equal(r.releaseAdmission,false);return new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(dir+"/"+e.path);assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);return [e.path,b];}));}
 const old=load("combined-visual-preview"),next=load("combined-reading-upgrade-preview");
-const successorId=JSON.parse(next.get("offline/reading-cohort-manifest.json")).successor.id;assert(/^app-reading-\\d+$/.test(successorId));
+const successorId=JSON.parse(next.get("offline/reading-cohort-manifest.json")).successor.id;assert(/^app-reading-\d+$/.test(successorId));
 let current=old,corrupt=false,offline=false;
 const server=createServer((q,r)=>{if(offline){q.socket.destroy();return;}const u=new URL(q.url,"http://127.0.0.1"),p=u.pathname.slice(prefix.length);let b=q.method==="GET"&&u.pathname.startsWith(prefix)&&!u.search?current.get(p):null;if(corrupt&&p==="offline/releases/"+successorId+"/guides/mobility/example-week.html"&&b)b=Buffer.concat([b,Buffer.from("bad")]);r.writeHead(b?200:404,{"Cache-Control":"no-store","Content-Type":p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":"application/octet-stream"});r.end(b||"Not found");});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
