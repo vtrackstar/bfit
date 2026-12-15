@@ -58,8 +58,6 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
         rawType:cell.cellType??(cell.raw===null||cell.raw===undefined?"null":typeof cell.raw),
         cellType:cell.cellType??null,
         address:cell.address,
-        sourceBlock:cell.sourceBlock??sourceRow.sourceBlock??null,
-        sourceWorksheetRow:sourceRow.sourceWorksheetRow??null,
         kind:cell.kind??"literal",
         formula:cell.formula??null
       }));
