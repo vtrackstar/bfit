@@ -29,10 +29,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(gh api repos/vtrackstar/bfit/actions/runs/49510080949 --jq '.conclusion')" = success
-          test "$(gh api repos/vtrackstar/bfit/actions/runs/49510080949 --jq '.head_sha')" = 106e559b7e2825639411f457586b04a8f00d6ac9
-          test "$(gh api repos/vtrackstar/bfit/actions/artifacts/16863638430 --jq '.workflow_run.id')" = 49510080949
-          gh run download 49510080949 --repo vtrackstar/bfit --name PRIVATE-ONLY-unified-guest-package -D candidate-archive
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/49513230843 --jq '.conclusion')" = success
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/49513230843 --jq '.head_sha')" = 391b84daccfb46b76c5ade37fdd0177f35c91bd5
+          test "$(gh api repos/vtrackstar/bfit/actions/artifacts/16864059282 --jq '.workflow_run.id')" = 49513230843
+          gh run download 49513230843 --repo vtrackstar/bfit --name PRIVATE-ONLY-unified-guest-package -D candidate-archive
           test -f candidate-archive/athlete-first-package/review.json
           cp -R candidate-archive/athlete-first-package ./athlete-first-package
       - name: Verify exact package and prepare unified guest host layout without deployment
