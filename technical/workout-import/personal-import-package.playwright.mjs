@@ -42,17 +42,23 @@ const server=createServer((req,res)=>{
  }catch{res.writeHead(404);res.end();}
 });
 await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,timeout:20000});
 const context=await browser.newContext();
 try{
  const page=await context.newPage();
+ page.setDefaultTimeout(15000);
+ page.setDefaultNavigationTimeout(20000);
+ const stage=name=>console.log("PERSONAL_IMPORT_STAGE "+name);
+ stage("open import page");
  const origin="http://127.0.0.1:"+server.address().port;
  await page.goto(origin+basePath+"app/import.html");
+ stage("initialize existing guest IndexedDB authority");
  const admission=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
   return await runtime.admitFreshFixture(indexedDB);
  });
  assert.equal(admission.status,"fresh-guest-ready");
+ stage("select and review CSV");
  await page.locator("#program-name").fill("Personal Strength Plan");
  await page.locator("#workout-file").setInputFiles({
   name:"strength.csv",mimeType:"text/csv",
@@ -64,8 +70,10 @@ try{
  await page.locator('select[data-source-row="3"]').selectOption("repetitions");
  await page.locator("#prepare-program").click();
  await page.locator("#save-panel").waitFor({state:"visible"});
+ stage("explicitly save reviewed program");
  await page.locator("#save-program").click();
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ stage("validate saved IndexedDB readback");
  const readback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
   const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
@@ -82,14 +90,17 @@ try{
  assert.equal(readback.programs[0].sessions[0].movements.length,2);
  assert.equal(readback.attempts.length,0);
 
+ stage("register offline worker");
  const registration=await page.evaluate(async()=>{
   const r=await navigator.serviceWorker.register("/bfit/app/install-worker.js");
   await navigator.serviceWorker.ready;
   return {scope:r.scope,state:r.active?.state??null};
  });
  assert.ok(registration.scope.endsWith("/bfit/app/"));
+ stage("reload and confirm service-worker control");
  await page.reload();
- await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{timeout:15000});
+ stage("reopen app offline and verify saved records");
  await context.setOffline(true);
  const response=await page.reload({waitUntil:"domcontentloaded"});
  assert.equal(response?.status(),200);
@@ -108,5 +119,6 @@ try{
 }finally{
  await context.setOffline(false).catch(()=>{});
  await browser.close();
+ server.closeAllConnections();
  await new Promise(resolveClose=>server.close(resolveClose));
 }
