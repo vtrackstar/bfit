@@ -68,7 +68,7 @@ try{
  await page.locator('select[data-source-row="3"]').selectOption("repetitions");
  await page.locator('button').filter({hasText:"Approve this movement"}).first().click();
  await page.locator('input[data-review-select="3"]').check();
- await page.locator("button").filter({hasText:"Approve selected eligible movements"}).click();
+ await page.locator("button").filter({hasText:"Approve selected eligible rows"}).click();
  await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  assert.equal(await page.locator("#prepare-program").isDisabled(),false);
  await page.locator("button").filter({hasText:"Reject this movement"}).first().click();
@@ -96,14 +96,34 @@ try{
  await second.locator("#review-panel").waitFor({state:"visible"});
  await second.locator('select[data-source-row="2"]').selectOption("repetitions");
  assert.equal(await second.locator('select[data-source-row="3"] option:disabled').count(),1);
- await second.locator("#review-content button").filter({hasText:"Approve all eligible movements"}).click();
+ await second.locator("#review-content button").filter({hasText:"Approve all eligible rows"}).click();
  await second.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  assert.equal(await second.locator("#prepare-program").isDisabled(),true);
  assert.equal(await second.locator("#save-panel").isVisible(),false);
  const afterHeld=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(afterHeld,0);
  assert.match(await second.locator("#status").textContent(),/unsupported|review/i);
- console.log("PASS browser import UI: upload, individual and selected bulk approval, explicit confirmation, prepare, save/readback and unsupported sprint hold");
+
+ const third=await browser.newPage();
+ await third.goto(base+"/app/import.html");
+ await third.locator("#program-name").fill("Flat Workout Plan");
+ await third.locator("#workout-file").setInputFiles({
+  name:"flat.csv",mimeType:"text/csv",
+  buffer:Buffer.from("exercise,sets,reps\\nSquat,3,5")
+ });
+ await third.locator("#review-file").click();
+ await third.locator("#review-panel").waitFor({state:"visible"});
+ await third.locator('input[data-session-source-row="2"]').fill("Monday AM");
+ await third.locator('select[data-source-row="2"]').selectOption("repetitions");
+ await third.locator("button").filter({hasText:"Approve this movement"}).first().click();
+ await third.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ await third.locator("#prepare-program").click();
+ await third.locator("#save-panel").waitFor({state:"visible"});
+ await third.locator("#save-program").click();
+ await third.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const finalRevision=await third.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(finalRevision,2);
+ console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row-level session assignment; explicit save/readback");
 }finally{
  await browser.close();
  await new Promise(resolveClose=>server.close(resolveClose));
