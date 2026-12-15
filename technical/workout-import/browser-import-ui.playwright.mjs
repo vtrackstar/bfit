@@ -261,7 +261,7 @@ try{
  assert.ok(await exerciseMappings.locator("article.movement").count()>0);
  assert.ok(await mobilityMappings.locator("article.movement").count()>0);
  assert.match(await sixth.locator('[data-training-plan-mapping-status="6-exercise"]').textContent(),/Excluded because source row was rejected/);
- await exerciseMappings.locator("button").filter({hasText:"Approve category"}).first().click();
+ await exerciseMappings.locator("button").filter({hasText:"Approve category"}).nth(1).click();
  await mobilityMappings.locator("input[data-training-plan-mapping-select]").first().check();
  await sixth.locator("button").filter({hasText:"Approve selected mappings"}).click();
  await sixth.locator("button").filter({hasText:"Approve all eligible mappings"}).click();
