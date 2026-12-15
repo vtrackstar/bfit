@@ -8,7 +8,7 @@ const root="combined-visual-preview",dir=root+"/candidate",out="combined-reading
 assert(!existsSync(out));const raw=readFileSync(join(dir,manifest)),review=JSON.parse(readFileSync(root+"/review.json"));
 assert.equal(hash(raw),review.candidateSeal);assert.equal(review.releaseAdmission,false);
 if(!review.readingUpgradeRequired){
- cpSync(dir,dest,{recursive:true});
+ mkdirSync(out,{recursive:true});cpSync(dir,dest,{recursive:true});
  const candidateSeal=hash(readFileSync(join(dest,manifest)));
  const preserved={...review,scope:"visual preview with existing offline reading v1/v2 preserved",candidateSeal,readingUpgradePreview:false,readingUpgradeRequired:false,readingVersionPreserved:"app-reading-2",releaseAdmission:false,deploy:false};
  writeFileSync(out+"/review.json",JSON.stringify(preserved,null,2)+"\n",{flag:"wx"});
