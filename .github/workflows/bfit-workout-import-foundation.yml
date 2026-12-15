@@ -125,6 +125,8 @@ jobs:
           path: artifacts/personal-import-package
       - name: Qualify real-program XLSX layouts in browser
         run: node technical/workout-import/browser-xlsx-reader.playwright.mjs
+      - name: Qualify real-program DOCX layouts in browser
+        run: node technical/workout-import/browser-docx-reader.playwright.mjs
       - name: Qualify import review controls and approval flow in browser
         run: node technical/workout-import/browser-import-ui.playwright.mjs
       - name: Qualify sealed candidate IndexedDB fixture, save, reload and offline import
