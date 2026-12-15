@@ -27,7 +27,7 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
     const sessions = [];
     for (const [sessionIndex, session] of reviewDraft.sessions.entries()) {
       if (!session || !session.sourceContext || !Array.isArray(session.sourceRows) ||
-          !Array.isArray(session.movements) || !label(session.sourceSessionLabel) ||
+          session.sourceRows.length === 0 || !Array.isArray(session.movements) || !label(session.sourceSessionLabel) ||
           !validDate(session.sourceContext.date ?? null) ||
           !["training", "rest", "blank", "incomplete"].includes(session.dayType)) {
         return hold("invalid source session structure", [{ sessionIndex }]);
@@ -90,6 +90,14 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
         movements
       });
     }
+    const blankRows = reviewDraft.blankRows.map(row => {
+      if (!row || !Number.isSafeInteger(row.sourceRow) || row.sourceRow < 2 ||
+          seenRows.has(row.sourceRow) || !Array.isArray(row.source)) {
+        throw new Error("invalid or duplicate blank-row provenance");
+      }
+      seenRows.add(row.sourceRow);
+      return clone(row);
+    });
     sessions.sort((a, b) => {
       const ar = Math.min(...a.sourceRows.map(row => row.sourceRow));
       const br = Math.min(...b.sourceRows.map(row => row.sourceRow));
@@ -105,7 +113,7 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
       },
       scheduleSemantics: "source-context-only",
       sessions,
-      blankRows: clone(reviewDraft.blankRows),
+      blankRows,
       requiresNativeCompatibilityReview: true,
       nativeIdsAllocated: false,
       assignment: null,
