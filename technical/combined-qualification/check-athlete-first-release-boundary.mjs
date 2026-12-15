@@ -21,6 +21,6 @@ const dashboard=read("app/training-dashboard.mjs");
 assert.match(dashboard,/common-transaction\.fixture\.mjs/,"dashboard must disclose fixture reads");
 const routines=read("runtime/routine-transaction-runtime.mjs");
 assert.match(routines,/common-transaction\.fixture\.mjs/,"routine controllers must disclose fixture writes");
-const nutrition=read("nutrition/nutrition-authority-bridge.mjs");
+const nutrition=read("nutrition/full-session-preview.mjs");
 assert.match(nutrition,/common-transaction\.fixture\.mjs/,"Nutrition must disclose fixture storage");
 console.log(JSON.stringify({checks:13,scope:manifest.scope,releaseAdmission:manifest.releaseAdmission,productionWrites:false,productionRestore:false,scopeNote:"candidate is diagnostic only; this guard is not a production admission test"}));
