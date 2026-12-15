@@ -81,7 +81,7 @@ async function persistState(nextState){
       return false;
     }
     const readback=await store.read(indexedDB);
-    const savedAttempt=readback.attempts.find(item=>item.id===current.attemptId&&item.programId===current.program.id);
+    const savedAttempt=readback.status==="ready"?readback.attempts.find(item=>item.id===current.attemptId&&item.programId===current.program.id):null;
     if(readback.status!=="ready"||!savedAttempt||savedAttempt.status!==attempt.status||
        savedAttempt.entries.length!==attempt.entries.length||savedAttempt.skipped.length!==attempt.skipped.length||
        JSON.stringify(savedAttempt.remainingMovementIds)!==JSON.stringify(attempt.remainingMovementIds)){
