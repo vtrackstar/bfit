@@ -293,7 +293,7 @@ try{
  assert.match(extendedText,/Contact-summary rows: 56/);
  assert.match(extendedText,/Plyometric prescription: Weekday elastic microdose/);
  assert.match(extendedText,/Contacts · primer\/low: 32/);
- assert.equal(await seventh.locator("#review-content article.movement").count(),751);
+ assert.equal(await seventh.locator("#review-content section.panel").filter({hasText:"Daily detail source rows"}).locator("article.movement").count(),751);
  assert.equal(await seventh.locator("#prepare-program").isDisabled(),true);
  assert.equal(await seventh.locator("#save-panel").isVisible(),false);
  console.log("PASS extended Training Plan browser UI: 751 source rows and plyometric/contact metadata preserved; no execution authority");
