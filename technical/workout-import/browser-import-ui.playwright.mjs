@@ -39,7 +39,8 @@ const runtimeMock=[
 ' snapshot={schema:1,revision:snapshot.revision+1,quarantined:false,rows:[...map]};',
 ' return {...result,revision:snapshot.revision};',
 '}',
-'export function mockRevision(){return snapshot.revision;}'
+'export function mockRevision(){return snapshot.revision;}',
+'export function mockSnapshot(){return clone(snapshot);}'
 ].join("\n");
 const server=createServer((req,res)=>{
  const path=new URL(req.url,"http://127.0.0.1").pathname;
@@ -148,8 +149,31 @@ try{
  await fourth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
  const mixedRevision=await fourth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(mixedRevision,1);
- console.log("PASS row-level recovery: one malformed prescription is visible and blocked; a clean row can be approved, the bad row rejected, and the approved row saved");
- console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row-level session assignment; explicit save/readback");
+
+ const fifth=await browser.newPage();
+ await fifth.goto(base+"/app/import.html");
+ await fifth.locator("#program-name").fill("Corrected Incomplete Plan");
+ await fifth.locator("#workout-file").setInputFiles({
+  name:"incomplete.csv",mimeType:"text/csv",
+  buffer:Buffer.from("day,session,exercise,sets,reps\nMonday,AM,,3,10")
+ });
+ await fifth.locator("#review-file").click();
+ await fifth.locator("#review-panel").waitFor({state:"visible"});
+ assert.match(await fifth.locator("#review-content").textContent(),/MISSING_EXERCISE/);
+ await fifth.locator('input[data-session-index="0"]').fill("Monday AM");
+ await fifth.locator('input[data-exercise-source-row="2"]').fill("Goblet squat");
+ await fifth.locator('select[data-source-row="2"]').selectOption("repetitions");
+ await fifth.locator("#review-content button").filter({hasText:"Approve this movement"}).click();
+ await fifth.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ await fifth.locator("#prepare-program").click();
+ await fifth.locator("#save-panel").waitFor({state:"visible"});
+ await fifth.locator("#save-program").click();
+ await fifth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const correctedRecord=await fifth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
+ assert.match(correctedRecord,/Goblet squat/);
+ assert.match(correctedRecord,/Monday AM/);
+ console.log("PASS incomplete source-row recovery: reviewer supplies movement name and session label, approves, and saves corrected program");
+ console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
 }finally{
  await browser.close();
  await new Promise(resolveClose=>server.close(resolveClose));
