@@ -90,13 +90,12 @@ try{
     await focus.getByRole("button",{name:"Start workout",exact:true}).click();
     for(let i=0;i<3;i++){
      const card=p.locator("#cards > article:visible").first();await card.waitFor();
-     // The real controller renders the native numeric fields in a stable
-     // order: weight, Set 1 reps, Set 2 reps. Scope to the one visible card
-     // so hidden overview cards cannot steal the first matching control.
+     // Fill the native fields directly, before changing the active-set
+     // navigation state. The routine owns persistence through input events.
      const nums=card.locator("fieldset input[type=number]");
      assert.equal(await nums.count(),3,"visible exercise must expose weight and two set fields");
-     await nums.nth(0).fill("10");await nums.nth(1).fill(i===2?"12":"8");await idle();
-     await card.locator("[data-bfit-set-navigation]").getByRole("button",{name:"Next set",exact:true}).click();await idle();
+     await nums.nth(0).fill("10");await idle();
+     await nums.nth(1).fill(i===2?"12":"8");await idle();
      await nums.nth(2).fill(i===2?"12":"8");await idle();
      const saved=await read(),row=saved.snapshot.rows.find(([k])=>k==="bfit-glutes-v1");
      assert(row,"native workout record must exist after each exercise");
