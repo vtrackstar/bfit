@@ -2,10 +2,7 @@
 set -euo pipefail
 python3 -m py_compile technical/combined-qualification/prepare-guest-production-release.py
 node --check technical/combined-qualification/check-guest-production-readback.mjs
-cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
-npm ci --ignore-scripts --no-audit --no-fund
-npx --no-install playwright install chromium
-python3 technical/combined-qualification/capture-personal-integration-baseline.py --athlete-first-package-and-shell
+python3 technical/combined-qualification/capture-personal-integration-baseline.py --athlete-first-package-build-only
 rm -rf athlete-first-package
 cp -R artifacts/athlete-first-package ./athlete-first-package
 python3 technical/combined-qualification/prepare-unified-guest-host.py
