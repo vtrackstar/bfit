@@ -13,7 +13,7 @@ const rows = [
     const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
       "id,day,session,exercise,sets,reps\na,Monday,AM,squat,3,5"));
     const pass = r.status === "REVIEW_REQUIRED" && r.preview?.records?.length === 1 &&
-      r.draft?.sessions?.length === 1 && r.draft.sessions[0].movements[0].exercise === "Back squat";
+      r.draft?.draft?.sessions?.length === 1 && r.draft.draft.sessions[0].movements[0].exercise === "Back squat";
     if (!pass) throw Error(JSON.stringify({status:r.status,reason:r.reason,diagnostic:r.diagnostic,issues:r.preview?.issues,draft:r.draft}));
     return true;
   }],
@@ -25,8 +25,8 @@ const rows = [
   ["unassigned session stays held for user review", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
       "id,day,exercise,sets,reps\na,Monday,squat,3,5"));
-    const pass = r.status === "REVIEW_REQUIRED" && r.draft?.unassignedRows?.length === 1 &&
-      r.draft.requiresSessionBoundaryReview && r.saveAuthorized === false;
+    const pass = r.status === "REVIEW_REQUIRED" && r.draft?.draft?.unassignedRows?.length === 1 &&
+      r.draft.draft.requiresSessionBoundaryReview && r.saveAuthorized === false;
     if (!pass) throw Error(JSON.stringify({status:r.status,reason:r.reason,diagnostic:r.diagnostic,issues:r.preview?.issues,draft:r.draft}));
     return true;
   }],
@@ -34,8 +34,8 @@ const rows = [
     const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
       "day,exercise,sets,reps\nMonday,Squat,3,5"),
       { defaultSessionLabel: "Monday AM" });
-    const pass = r.status === "REVIEW_REQUIRED" && r.draft?.sessions?.length === 1 &&
-      r.draft.sessions[0].sourceSessionLabel === "Monday AM" &&
+    const pass = r.status === "REVIEW_REQUIRED" && r.draft?.draft?.sessions?.length === 1 &&
+      r.draft.draft.sessions[0].sourceSessionLabel === "Monday AM" &&
       r.authority === "none" && r.saveAuthorized === false && r.executionAuthorized === false;
     if (!pass) throw Error(JSON.stringify({status:r.status,reason:r.reason,diagnostic:r.diagnostic,issues:r.preview?.issues,draft:r.draft}));
     return true;
@@ -45,7 +45,7 @@ const rows = [
     const file = new File(["id,day,exercise,sets,reps\na,Monday,Squat,3,5"], "native.csv", { type: "text/csv" });
     const r = await readDelimitedWorkoutFile(file);
     const pass = r.status === "REVIEW_REQUIRED" && r.source.bytes === file.size &&
-      r.draft?.sessions?.length === 1;
+      r.draft?.draft?.sessions?.length === 1;
     if (!pass) throw Error(JSON.stringify({status:r.status,reason:r.reason,diagnostic:r.diagnostic,issues:r.preview?.issues,draft:r.draft}));
     return true;
   }],
