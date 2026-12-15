@@ -10,7 +10,7 @@ export function assembleReviewDraft(preview,options={}){
  const hold=(reason,issues=[])=>({status:"HOLD",reason,issues:clone(issues),draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
  try{
   if(!preview||preview.version!=="bfit-import-preview-v1"||preview.authority!=="none"||preview.mode!=="prescription"||preview.disposition!=="REVIEW_REQUIRED"||!Array.isArray(preview.records)||!Array.isArray(preview.blankRows)||!Array.isArray(preview.issues))return hold("unsupported or unsafe preview",preview?.issues??[]);
-  if(preview.issues.length)return hold("source rows need correction before assembly",preview.issues);
+  if(preview.issues.some(issue=>!Number.isSafeInteger(issue.row)||!preview.records.some(record=>record.sourceRow===issue.row)))return hold("file-level or unlocatable source issue",preview.issues);
   if(preview.records.length>5000||preview.blankRows.length>5000)return hold("source row limit");
   if(options.defaultSessionLabel!==undefined&&!validLabel(options.defaultSessionLabel))return hold("invalid default session label");
   if(options.sessionBySourceRow!==undefined&&(!options.sessionBySourceRow||typeof options.sessionBySourceRow!=="object"||Array.isArray(options.sessionBySourceRow)))return hold("invalid session mapping");
@@ -25,7 +25,7 @@ export function assembleReviewDraft(preview,options={}){
    const dayType=r.dayType??"training";
    if(!["training","rest","blank","incomplete"].includes(dayType))return hold("invalid day type");
    if(dayType==="training"&&(!validLabel(r.exercise)||r.exercise.length>120))return hold("invalid movement label");
-   const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise:r.exercise??null,metric:r.metric??null,role:r.prescription.role??null,kind:r.prescription.kind??null,group:r.prescription.group??null,prescription:clone(r.prescription),dayType};
+   const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise:r.exercise??null,metric:r.metric??null,role:r.prescription.role??null,kind:r.prescription.kind??null,group:r.prescription.group??null,prescription:clone(r.prescription),dayType,reviewIssues:clone(r.issues??preview.issues.filter(issue=>issue.row===r.sourceRow))};
    if(!label){unassigned.push({sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},item,requiresSessionBoundaryReview:true});continue;}
    const key=JSON.stringify([r.phase??null,r.week??null,r.day??null,r.date??null,label]);
    if(!grouped.has(key))grouped.set(key,{sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},sourceSessionLabel:label,firstSourceRow:r.sourceRow,dayType:r.dayType??"training",sourceRows:[],movements:[]});
