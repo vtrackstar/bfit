@@ -106,7 +106,7 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
       return ar - br;
     });
     const sourceKind = reviewDraft.sourceKind ?? "delimited-text";
-    if (!["delimited-text", "xlsx", "docx", "pdf", "manual"].includes(sourceKind)) {
+    if (!["delimited-text", "xlsx", "xlsm", "docx", "pdf", "manual"].includes(sourceKind)) {
       return hold("unsupported import source kind");
     }
     const sourceNotes = reviewDraft.sourceNotes ?? [];
