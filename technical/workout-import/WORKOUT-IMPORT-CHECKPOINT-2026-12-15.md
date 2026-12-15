@@ -20,7 +20,7 @@ This is not yet a live upload screen or an app integration. No workout records a
 
 The focused exact-branch CI passed the parser, session assembler and 11 XLSX/DOCX inventory tests on the prior parser code head. New scalar/range handling and left/right basis support were added afterward; rerun those latest code changes before merging. Prior isolated prototype results are historical evidence only and are not substituted for this branch's CI.
 
-A compatibility review of the private custom-workout candidate found important gaps: it does not yet represent combined/per-implement load basis, per-side/per-leg/per-arm basis, per-movement rest, RPE, role, equipment/surface/notes, and full phase/week/day template metadata in its observed definition shape. That candidate is fixture-only, not a production writer. See `NATIVE-CONTRACT-COMPATIBILITY-2026-12-15.md`.
+A compatibility review of the private custom-workout candidate found important gaps: it does not yet represent combined/per-implement load basis, per-side/per-leg/per-arm basis, per-movement rest, RPE, role, equipment/surface/notes, and full phase/week/day template metadata in its observed definition shape. That candidate is fixture-only, not a production writer. See `NATIVE-CONTRACT-COMPATIBILITY-2026-12-15.md`. Its source capture also pins an older guest seal/cohort than the current deployed package, so the old candidate's IndexedDB seam and local writer must be recaptured against the current live package before porting.
 
 ## Next steps
 
