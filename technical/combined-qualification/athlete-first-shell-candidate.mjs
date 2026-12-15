@@ -362,10 +362,10 @@ export function athleteFirstPersonalAuthority(source) {
 // Private Personal-first navigation seam for the reviewable file-import page.
 export function athleteFirstPersonalImportCard(source) {
  if(source.includes('homeCard("Import a workout"'))return source;
- const old=`const paid=homeCard("Personalized training · Coming to the app","The free training guides and interactive routines are available now. I\'m working on bringing purchased programs and individual coaching into the app.",true);
-paid.append(el("p","For now, explore programs and coaching options on the BFit services site. Purchases and delivery are separate from this app."));
-external(paid,"Explore personalized training","https://bfittraining.tiiny.site/");`;
+ const pattern=/const paid=homeCard\("Personalized training · Coming to the app".*?external\(paid,"Explore personalized training","https:\/\/bfittraining\.tiiny\.site\/"\);/s;
+ const matches=source.match(pattern);
+ assert.equal(matches?.length,1,"Personal import navigation seam changed");
  const next=`const importCard=homeCard("Import a workout","Upload a CSV, TSV, Excel or Word workout file, review its contents, and save it to this device.",true);
 external(importCard,"Import a workout","./import.html");`;
- return unique(source,old,next);
+ return source.replace(pattern,next);
 }
