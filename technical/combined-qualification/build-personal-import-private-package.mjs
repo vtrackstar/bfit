@@ -60,6 +60,7 @@ const additions=[
   "shared/workout-import/browser-file-intake.mjs",
   "shared/workout-import/browser-xlsx-reader.mjs",
   "shared/workout-import/browser-xlsx-review-bridge.mjs",
+  "shared/workout-import/interpret-training-plan-xlsx.mjs",
   "shared/workout-import/browser-docx-reader.mjs",
   "shared/workout-import/browser-docx-review-bridge.mjs",
   "shared/workout-import/browser-zip-reader.mjs",
