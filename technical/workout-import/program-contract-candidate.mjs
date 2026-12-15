@@ -112,7 +112,7 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
     const sourceNotes = reviewDraft.sourceNotes ?? [];
     if (!Array.isArray(sourceNotes) || sourceNotes.length > 5000 || sourceNotes.some(note =>
       !note || !Number.isSafeInteger(note.sourceBlock) || note.sourceBlock < 0 ||
-      !(note.style === null || label(note.style)) || typeof note.text !== "string" || !note.text.trim() || note.text.length > 8192 || /[\u0000-\u001f\u007f]/.test(note.text)
+      !(note.style === null || label(note.style)) || typeof note.text !== "string" || !note.text.trim() || note.text.length > 8192 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note.text)
     )) return hold("source document notes require correction");
     const candidate = {
       version: "bfit-program-contract-candidate-v1",
