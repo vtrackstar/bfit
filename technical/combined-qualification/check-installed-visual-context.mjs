@@ -39,6 +39,7 @@ const active=[
  ["bone-example","guides/50-plus/example-week.html#learn",'svg[aria-labelledby="bone-title bone-desc"]',1]
 ];
 const specs=reading?active.filter(x=>["hinge","hips","overhead","chair","bone-example"].includes(x[0])).map(([n,p,s,c])=>[n,"offline/releases/app-reading-2/"+p,s,c]):active;
+const screenshotDir="visual-review-screenshots";mkdirSync(screenshotDir,{recursive:true});
 const server=await startInstalledConsentServer(),base=server.base;
 let renders=0;const metrics=[];
 try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
@@ -87,6 +88,7 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
       assert.equal(g.role,"img");assert(g.label&&g.labelTargets&&g.width>0&&g.height>0);
       assert(g.left>=-2&&g.right<=width+2&&g.scroll<=width+2,engine+" "+name+" "+width+" viewport "+JSON.stringify(g));
       assert.deepEqual(g.outside,[],engine+" "+name+" clipped labels");assert.deepEqual(g.overlap,[],engine+" "+name+" overlapping labels");assert.deepEqual(errors,[]);
+      if(engine==="chromium"&&width===390)await p.screenshot({path:join(screenshotDir,(reading?"reading-":"visual-")+name+".png"),fullPage:true});
       metrics.push({engine,name,width,renderWidth:Math.round(g.width),renderHeight:Math.round(g.height)});renders++;
      }
     }finally{p.off("pageerror",listener);}
