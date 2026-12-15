@@ -48,14 +48,18 @@ The candidate's read model correctly preserves these distinct units. Keep that t
 
 The public guide host `https://vtrackstar.github.io` and app Worker host `https://bfit-app.trainwithbfit.workers.dev` are different browser origins. LocalStorage and IndexedDB are origin-scoped. The Worker app cannot read GitHub Pages-origin records by querying its own storage. Copying a guide under the Worker origin creates a separate record space; it does not migrate the original record.
 
-There is also a production-boundary mismatch in the source tree:
-- The diagnostic candidate and current Worker app use `https://bfit-app.trainwithbfit.workers.dev/bfit/app/`.
-- `technical/app-integration/production-authority-intake.mjs` proposes the Worker origin.
+**Recommendation: keep `https://bfit-app.trainwithbfit.workers.dev/bfit/app/` as the canonical public app origin.** It is the current public app URL, the candidate is already built for that origin/path, and keeping it preserves the existing Worker-origin IndexedDB namespace. Do not move the production writer to GitHub Pages merely because an older isolation helper points there.
+
+Treat `https://vtrackstar.github.io/bfit/` as a legacy source origin for the older guide stores. Preserve those records on GitHub Pages and implement a user-authorized, source-specific export/import handoff into the Worker app: validate schema and provenance, include raw source hashes, retain partial/interrupted work and safety events, do not delete source records, and provide a review/rollback path. Do not silently claim those records migrated.
+
+There is a production-boundary mismatch in the source tree:
+- The diagnostic candidate and current Worker app use the Worker origin above.
+- `technical/app-integration/production-authority-intake.mjs` also proposes the Worker origin and identifies GitHub Pages as the source origin.
 - But `technical/app-integration/local-production-isolation.mjs`, imported by the existing `build-production-writer.mjs`, still sets the production boundary to `https://vtrackstar.github.io` at `/bfit/app/`.
 
-That writer builder targets a different browser origin from the current Worker app. Deploying it without reconciliation could create a separate IndexedDB namespace and strand Worker-origin records. Do not just change one origin string: select the permanent app origin and update the boundary, every writer builder, route guard, offline/service-worker path and rollback together.
+The writer builder therefore targets the wrong browser origin for the current app. Update the source-of-truth boundary, every builder/route guard/offline/service-worker/rollback path together, and add explicit source-origin transfer. Do not just flip one origin string or enable the writer before the cross-origin handoff is tested.
 
-Preserve both origins and their existing records. The production writer handoff checklist says old cached pages and already-open tabs are not controlled by replacing HTML; an unchanged scan or service-worker update does not prove legacy writers are excluded. The handoff requires exact route/artifact behavior, old-tab and offline-cache exclusion, source-preserving migration, and rollback to the same authority or read-only maintenance. Where legacy writer exclusion cannot be proved, hold the integrated write release and preserve existing website training. A narrower navigation-only release requires explicit owner scope approval.
+The production writer handoff checklist says old cached pages and already-open tabs are not controlled by replacing HTML; an unchanged scan or service-worker update does not prove legacy writer exclusion. If old GitHub Pages pages remain writable, treat them explicitly as a separate legacy origin; do not let them masquerade as the Worker app's canonical record source. A navigation-only fallback would be a scope change and is not the intended integrated product.
 
 ## Live Worker and Nutrition boundary
 
@@ -68,9 +72,9 @@ The current candidate package's Nutrition HTML/modules are unchanged from the se
 ## Implementation sequence
 
 1. Reconcile the exact candidate against current main, paid and 5K sources; refresh pins and protected-source hashes deliberately.
-2. Select one permanent public app origin and update production-authority intake, local-production-isolation, every writer builder, route guard, offline/service-worker path and rollback together.
-3. Complete and review the production authority derived from the guarded writer candidate. Keep admission hard-disabled until transaction, legacy-event, quota, crash/restart, recovery and safety invariants pass.
-4. Define a real legacy handoff for each source store and origin. Preserve provenance, partial/interrupted work and safety events. Do not initialize an empty common authority when prior records need migration.
+2. Make the Worker origin the single canonical app boundary in production-authority intake, local-production-isolation, every writer builder, route guard, offline/service-worker path and rollback.
+3. Implement the GitHub Pages-to-Worker user-authorized export/import handoff for each source store, preserving provenance, partial/interrupted work and safety events. Never initialize an empty common authority when prior records need migration.
+4. Complete and review the production authority derived from the guarded writer candidate. Keep admission hard-disabled until transaction, legacy-event, quota, crash/restart, recovery and safety invariants pass.
 5. Keep the candidate's read-only nine-family progress model and typed metrics; test each family's semantics and malformed/conflicting records. Never sum unlike metrics or award completion from a draft, interrupted session or check-in.
 6. Reconcile Nutrition's actual production Worker route with the candidate preview; qualify reference-food provenance, local persistence, deletion, export, privacy and offline behavior.
 7. Preserve the selected app origin and 121-file offline cohort; verify local records before/after update, disconnected workout completion, interrupted saves, reconnect, rollback and existing-profile behavior.
