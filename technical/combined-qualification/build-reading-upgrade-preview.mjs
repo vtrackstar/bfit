@@ -1,12 +1,20 @@
 // Private successor preview; no publication or runtime authority changes.
 import assert from "node:assert/strict";
-import {readFileSync,writeFileSync,mkdirSync,existsSync} from "node:fs";
+import {readFileSync,writeFileSync,mkdirSync,existsSync,cpSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 const root="combined-visual-preview",dir=root+"/candidate",out="combined-reading-upgrade-preview",dest=out+"/candidate",manifest="app/package-inventory.json",hash=b=>createHash("sha256").update(b).digest("hex");
 assert(!existsSync(out));const raw=readFileSync(join(dir,manifest)),review=JSON.parse(readFileSync(root+"/review.json"));
 assert.equal(hash(raw),review.candidateSeal);assert.equal(review.releaseAdmission,false);
+if(!review.readingUpgradeRequired){
+ cpSync(dir,dest,{recursive:true});
+ const candidateSeal=hash(readFileSync(join(dest,manifest)));
+ const preserved={...review,scope:"visual preview with existing offline reading v1/v2 preserved",candidateSeal,readingUpgradePreview:false,readingUpgradeRequired:false,readingVersionPreserved:"app-reading-2",releaseAdmission:false,deploy:false};
+ writeFileSync(out+"/review.json",JSON.stringify(preserved,null,2)+"\\n",{flag:"wx"});
+ console.log(JSON.stringify({audit:"existing-reading-v2-preserved",candidateSeal,readingUpgradeRequired:false,readingVersion:"app-reading-2",releaseAdmission:false}));
+ process.exit(0);
+}
 const files=new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(join(dir,e.path));assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
 const readingState=JSON.parse(files.get("offline/reading-cohort-manifest.json"));
 const v1=readingState.manifest,v2=readingState.successor,v3=JSON.parse(readFileSync(root+"/reading-successor-draft-manifest.json")).nextSuccessor;
