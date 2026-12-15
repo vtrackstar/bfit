@@ -31,7 +31,7 @@ Before app integration, read [the native contract compatibility review](NATIVE-C
 
 ## Qualification
 
-Run all five commands:
+Run the focused qualification commands:
 
 ```sh
 node technical/workout-import/preview-delimited.mjs
@@ -45,4 +45,4 @@ node technical/workout-import/personal-store-adapter-candidate.mjs
 python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
 ```
 
-The parser and assembler report 73 combined assertions; the contract-candidate module adds 13 assertions. The DOCX/XLSX source-inventory suite contains 13 tests; the PDF text-layer extractor has 3 focused tests; the PDF-to-Personal contract bridge has 8 focused integration assertions; the XLSX content extractor has 7 focused tests; the conservative XLSX review-row normalizer has 11 focused tests; the DOCX table review normalizer has 8 focused tests; the XLSX extraction-to-review pipeline has 3 end-to-end fixture tests; the XLSX-to-Personal contract path has 10 focused integration assertions, including revisioned local-store save/reload and retained blank-row provenance; the DOCX-to-Personal contract path has 10 focused integration assertions, including paragraph-note and table-row retention through simulated save/reload. The header discovery helper is a separate review-only utility. These are synthetic parser, session-assembly, contract-shape and file-structure checks, not user-file accuracy, browser upload, native save/run, device, persistence or release qualification.
+The parser and assembler report 73 combined assertions; the contract-candidate module adds 13 assertions. The DOCX/XLSX source-inventory suite contains 13 tests; the PDF text-layer extractor has 3 focused tests; the PDF-to-Personal contract bridge has 9 focused integration assertions; the XLSX content extractor has 7 focused tests; the conservative XLSX review-row normalizer has 11 focused tests; the DOCX table review normalizer has 8 focused tests; the XLSX extraction-to-review pipeline has 3 end-to-end fixture tests; the XLSX-to-Personal contract path has 10 focused integration assertions, including revisioned local-store save/reload and retained blank-row provenance; the DOCX-to-Personal contract path has 10 focused integration assertions, including paragraph-note and table-row retention through simulated save/reload. The header discovery helper is a separate review-only utility. These are synthetic parser, session-assembly, contract-shape and file-structure checks, not user-file accuracy, browser upload, native save/run, device, persistence or release qualification.
