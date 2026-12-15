@@ -16,8 +16,16 @@ const xlsx={name:"Strength",hidden:false,rows:[
   {address:"C2",column:3,value:"5",rawType:"n",formula:null}
  ]}
 ],hiddenColumns:[],mergedRanges:[]};
-const xlsxHeld=normalizeBrowserXlsxSheet(xlsx);
-assert.equal(xlsxHeld.disposition,"HOLD");
+const xlsxUnassigned=normalizeBrowserXlsxSheet(xlsx);
+assert.equal(xlsxUnassigned.disposition,"REVIEW_REQUIRED");
+const xlsxUnassignedDraft=assembleXlsxReviewDraft(xlsxUnassigned);
+assert.equal(xlsxUnassignedDraft.status,"REVIEW_REQUIRED");
+assert.equal(xlsxUnassignedDraft.draft.sessions.length,0);
+assert.equal(xlsxUnassignedDraft.draft.unassignedRows.length,1);
+assert.equal(xlsxUnassignedDraft.draft.requiresSessionBoundaryReview,true);
+const xlsxRowAssigned=assembleXlsxReviewDraft(xlsxUnassigned,{sessionBySourceRow:{"2":"Full Body A"}});
+assert.equal(xlsxRowAssigned.status,"REVIEW_REQUIRED");
+assert.equal(xlsxRowAssigned.draft.sessions[0].sourceSessionLabel,"Full Body A");
 const xlsxMapped=normalizeBrowserXlsxSheet(xlsx,{defaultSessionLabel:"Full Body A"});
 assert.equal(xlsxMapped.disposition,"REVIEW_REQUIRED");
 const xlsxDraft=assembleXlsxReviewDraft(xlsxMapped,{defaultSessionLabel:"Full Body A"});
@@ -29,8 +37,15 @@ const docx={sourceKind:"docx",blocks:[{kind:"table",order:0,table:{rows:[
  {cells:[{text:"Exercise"},{text:"Sets"},{text:"Reps"}]},
  {cells:[{text:"Goblet squat"},{text:"3"},{text:"10"}]}
 ]}}]};
-const docxHeld=normalizeBrowserDocxReviewBlocks(docx);
-assert.equal(docxHeld.disposition,"HOLD");
+const docxUnassigned=normalizeBrowserDocxReviewBlocks(docx);
+assert.equal(docxUnassigned.disposition,"REVIEW_REQUIRED");
+const docxUnassignedDraft=assembleDocxReviewDraft(docxUnassigned);
+assert.equal(docxUnassignedDraft.status,"REVIEW_REQUIRED");
+assert.equal(docxUnassignedDraft.draft.sessions.length,0);
+assert.equal(docxUnassignedDraft.draft.unassignedRows.length,1);
+const docxRowAssigned=assembleDocxReviewDraft(docxUnassigned,{sessionBySourceRow:{"2":"Wednesday"}});
+assert.equal(docxRowAssigned.status,"REVIEW_REQUIRED");
+assert.equal(docxRowAssigned.draft.sessions[0].sourceSessionLabel,"Wednesday");
 const docxMapped=normalizeBrowserDocxReviewBlocks(docx,{defaultSessionLabel:"Wednesday"});
 assert.equal(docxMapped.disposition,"REVIEW_REQUIRED");
 const docxDraft=assembleDocxReviewDraft(docxMapped,{defaultSessionLabel:"Wednesday"});
