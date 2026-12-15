@@ -63,8 +63,9 @@ try{
   name:"strength.csv",mimeType:"text/csv",
   buffer:Buffer.from("id,day,session,exercise,sets,reps\na,Monday,AM,Squat,3,5\nb,Monday,AM,Push-up,2,8")
  });
+ const initialStatus=await page.locator("#status").textContent();
  await page.locator("#review-file").click();
- await page.waitForFunction(()=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message.startsWith("Review stopped safely:")||message.startsWith("This file needs more review");},{timeout:10000});
+ await page.waitForFunction(before=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message!==before;},initialStatus,{timeout:10000});
  assert.equal(await page.locator("#review-panel").isVisible(),true,"Initial review panel did not open: "+await page.locator("#status").textContent());
  await page.locator('input[data-session-index="0"]').fill("Monday AM");
  await page.locator('select[data-source-row="2"]').selectOption("repetitions");
@@ -114,8 +115,9 @@ try{
   name:"flat.csv",mimeType:"text/csv",
   buffer:Buffer.from("exercise,sets,reps\nSquat,3,5")
  });
+ const thirdInitialStatus=await third.locator("#status").textContent();
  await third.locator("#review-file").click();
- await third.waitForFunction(()=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message.startsWith("Review stopped safely:")||message.startsWith("This file needs more review");},{timeout:10000});
+ await third.waitForFunction(before=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message!==before;},thirdInitialStatus,{timeout:10000});
  assert.equal(await third.locator("#review-panel").isVisible(),true,"Review panel did not open: "+await third.locator("#status").textContent());
  await third.locator('input[data-session-source-row="2"]').fill("Monday AM");
  await third.locator('select[data-source-row="2"]').selectOption("repetitions");
