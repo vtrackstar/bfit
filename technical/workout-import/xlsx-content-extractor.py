@@ -101,13 +101,6 @@ def extract_xlsx(source):
         if len(names) != len(infos) or any(n.startswith("/") or ".." in PurePosixPath(n).parts for n in names):
             raise XlsxImportError("unsafe or duplicate OOXML package paths")
 
-        external_parts = sum(
-            1 for name in names
-            if name.startswith(("xl/externalLinks/", "xl/embeddings/", "xl/activeX/"))
-            or name.endswith("vbaProject.bin")
-            or name == "xl/connections.xml"
-        ) + external_relationships
-
         workbook = _xml(zf, "xl/workbook.xml")
         rels_root = _xml(zf, "xl/_rels/workbook.xml.rels")
         relationships = {}
@@ -119,6 +112,12 @@ def extract_xlsx(source):
                     1 for rel in rel_root.findall("p:Relationship", NS)
                     if rel.get("TargetMode") == "External"
                 )
+        external_parts = sum(
+            1 for name in names
+            if name.startswith(("xl/externalLinks/", "xl/embeddings/", "xl/activeX/"))
+            or name.endswith("vbaProject.bin")
+            or name == "xl/connections.xml"
+        ) + external_relationships
         for rel in rels_root.findall("p:Relationship", NS):
             if rel.get("TargetMode") == "External":
                 continue
