@@ -11,6 +11,15 @@ const files = new Map([
   ["/technical/workout-import/assemble-xlsx-review-draft.mjs", "technical/workout-import/assemble-xlsx-review-draft.mjs"],
   ["/technical/workout-import/preview-delimited.mjs", "technical/workout-import/preview-delimited.mjs"],
   ["/technical/workout-import/assemble-review-draft.mjs", "technical/workout-import/assemble-review-draft.mjs"],
+  ["/technical/workout-import/browser-personal-import.mjs", "technical/workout-import/browser-personal-import.mjs"],
+  ["/technical/workout-import/browser-file-intake.mjs", "technical/workout-import/browser-file-intake.mjs"],
+  ["/technical/workout-import/browser-docx-review-bridge.mjs", "technical/workout-import/browser-docx-review-bridge.mjs"],
+  ["/technical/workout-import/browser-docx-reader.mjs", "technical/workout-import/browser-docx-reader.mjs"],
+  ["/technical/workout-import/assemble-docx-review-draft.mjs", "technical/workout-import/assemble-docx-review-draft.mjs"],
+  ["/technical/workout-import/personal-store-adapter-candidate.mjs", "technical/workout-import/personal-store-adapter-candidate.mjs"],
+  ["/technical/workout-import/program-contract-candidate.mjs", "technical/workout-import/program-contract-candidate.mjs"],
+  ["/technical/workout-import/personal-records-candidate.mjs", "technical/workout-import/personal-records-candidate.mjs"],
+  ["/technical/workout-import/native-session-runner-candidate.mjs", "technical/workout-import/native-session-runner-candidate.mjs"],
   ["/technical/workout-import/browser-zip-reader.mjs", "technical/workout-import/browser-zip-reader.mjs"]
 ]);
 const server = createServer((req, res) => {
@@ -66,6 +75,25 @@ try {
   assert.equal(reviewResult.saveAuthorized, false);
   assert.equal(reviewResult.executionAuthorized, false);
   console.log("PASS browser XLSX review bridge: explicit sheet selection, shared session assembly and source-row retention");
+  const personalResult = await page.evaluate(async base64 => {
+    const { prepareBrowserPersonalImport } = await import("/technical/workout-import/browser-personal-import.mjs");
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const file = new File([bytes], "personal.xlsx");
+    let id=0;
+    return await prepareBrowserPersonalImport(file, {
+      name:"Imported XLSX Program", sheetName:"Personal",
+      executionMetricBySourceRow:{"2":"repetitions","3":"repetitions"},
+      now:"2026-12-15T18:00:00.000Z",
+      idFactory:()=> "bfitxlsx" + String(++id).padStart(8,"0")
+    });
+  }, simpleBase64);
+  assert.equal(personalResult.status, "READY_FOR_EXPLICIT_SAVE", JSON.stringify(personalResult));
+  assert.equal(personalResult.program.source.kind, "xlsx");
+  assert.equal(personalResult.program.sessions.length, 1);
+  assert.equal(personalResult.program.sessions[0].movements.length, 2);
+  assert.equal(personalResult.saveAuthorized, false);
+  assert.equal(personalResult.executionAuthorized, false);
+  console.log("PASS browser XLSX-to-Personal pipeline: review assembly, metric mapping and validated record preparation");
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
