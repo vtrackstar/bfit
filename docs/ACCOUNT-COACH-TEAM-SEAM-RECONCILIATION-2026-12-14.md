@@ -8,7 +8,7 @@
 
 - Supabase email OTP/PKCE account-sync transport candidate with explicit-consent snapshot GET/PUT, bounded payload validation and revision-conflict handling.
 - Mocked account transport qualification (28 assertions).
-- Coach/Team trusted-session and membership gateway contract with injected host dependencies (16 assertions).
+- Coach/Team trusted-session and membership gateway contract with injected host dependencies (24 assertions).
 - Client/Athlete outbox, connected-authority fixture, Coach/Team practice/store research surfaces and the complete source-branch visual handoff selectively ported from PR #151.
 - This is a selective source port, not a merge of either experimental branch history.
 
@@ -18,9 +18,9 @@
 
 ## Current qualification and limits
 
-- Mocked gateway and account transport contracts passed (16 + 28 assertions). The local capture and server mixed-link review candidates passed 43 + 31 assertions. These do not use live credentials or customer data.
+- Mocked gateway and account transport contracts passed (24 + 28 assertions). The local capture and server mixed-link review candidates passed 43 + 31 assertions. These do not use live credentials or customer data.
 - Added `local-authority-account-bridge.mjs`: a read-only local capture adapter that calls the app authority's inspect/export/inspect sequence, requires byte-identical stable snapshots across the sequence, hashes the complete bounded snapshot, and builds a `review-mixed-initial` request without uploading, restoring, or mutating anything. Its qualification passed 43 assertions on the current PR head. It deliberately preserves every source row for server review; unsupported safety/legacy/unknown rows are not silently filtered. This is a local source adapter only, not an account session or upload path.
-- Backend, Python/SQL, coaching, First 5K browser and purpose-journey checks passed on the last observed integration head. Re-run CI on the current PR head before relying on those results.
+- All nine current-head checks passed on `1010c5a23e42712930388f3e17a1f9c218aa76e8`: both Cloudflare Worker build checks, gateway contract, purpose journeys, audit, coaching, synthetic backend, First 5K browser, and Python/SQL. These qualify candidate contracts and smoke tests only, not a live customer runtime.
 - PR #151 contains its own full research-parent visual environment and source-branch evidence. Its visual workflows are intentionally retained there; they are not copied into this clean main-based PR because their transitive fixture dependencies are not present here.
 - The generic repository audit has previously stopped at the app-guide source fingerprint guard. Do not refresh or bypass that seal without reviewing the actual app-source diff and guide evidence.
 - Cloudflare preview/rehearsal checks have documented configuration blockers. The production Worker deployment remains deliberately blocked. No production deployment was performed by this integration work.
@@ -34,6 +34,13 @@ The new local bridge only reads this exact interface and refuses if the authorit
 Added `mixed-initial-link-server-review.mjs`, a server-side semantic review candidate. It binds the verified subject/session/account and current consent epochs, checks the destination is still empty, validates the complete source digest, requires the native reviewer to return the exact native source rows without omissions, rekeys the nutrition owner to the authenticated account, verifies a lossless reverse mapping, and hashes the exact reviewed destination rows. Unsupported safety/unknown/legacy rows, stale or nonempty destinations, invalid nutrition, and changed source bytes all hold. Its 31-check qualification passed. This is review only: it does not call the database writer or authorize upload, restore, or release admission.
 
 A server-side `customer-runtime-composition.mjs` candidate already composes provider sign-in, server-owned cookie sessions, renewal, account status/control confirmations, and the mixed-history service. However, the only hosted entry (`customer-hosted-runtime-entry.ts`) is a five-lane read-only connection probe. It deliberately returns `releaseAdmission:false` and `trainingWrites:false`; it does not mount the customer routes. The deployed `bfit-app` Worker currently exposes only the account-sync proxy; its other customer-auth/customer-service routes are not mounted. Its current secret bindings are only the publishable key and proxy secret; the cookie runtime's DB lane credentials, vault/flow keys and CA binding are absent. Therefore the existing composition is a reusable candidate, not a live sign-in/sync service.
+
+
+## Coach/Team persistence audit — December 15, 2026
+
+A read-only inspection of all non-system database schemas confirms that the current Supabase project contains customer identity, customer runtime state, account-sync snapshots, and dormant training-candidate/review tables, but no Coach/Team workspace, membership, role-epoch, practice-occurrence, roster, attendance, or canonical workout-operation tables. The live project therefore cannot yet back the injected `authorizeWorkspaceAction` / `readCanonicalProjection` / `writeCanonicalCommand` dependencies. The local Coach/Team SQLite stores and browser demos remain research/qualification fixtures; they are not a hosted multi-tenant persistence layer.
+
+The gateway qualification now runs 24 injected-host assertions. It separately denies expired sessions and mismatches for actor, workspace, occurrence, subject, action, and subject epoch; it also checks service/membership revocation, caller-supplied role/grant rejection, write isolation, request-origin/body guards, and private no-store responses. The test's own output explicitly identifies the host dependencies as injected and the release admission as false. No Coach/Team schema migration was applied, and no customer data was written.
 
 ## Remaining launch gates — in order
 
