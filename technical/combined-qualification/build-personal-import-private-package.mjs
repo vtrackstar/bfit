@@ -119,7 +119,7 @@ const review={
   notes:[
     "Personal import page and browser parsers are included in the offline cohort.",
     "Guest authority accepts only validated Personal program/history records.",
-    "Imported programs can be saved locally but are not activated or executable in this candidate."
+    "Imported programs can be started in the Personal imported-workout runner; set history is saved through the same local authority."
   ]
 };
 for(const [path,bytes] of files){
