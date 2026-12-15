@@ -1,4 +1,4 @@
-name: BFit unified guest host staging (no deployment) # nutrition utility route verified from actual candidate shell
+name: BFit unified guest host staging (no deployment) # enforce exact seven-file source parity
 on:
   push:
     branches: [main]
