@@ -15,6 +15,16 @@ assert(!existsSync(out));
 const raw=readFileSync(dir+"/app/package-inventory.json"),review=JSON.parse(readFileSync(parent+"/review.json"));
 assert.equal(hash(raw),review.candidateSeal);assert.equal(review.releaseAdmission,false);
 const map=new Map(JSON.parse(raw).entries.map(e=>[e.path,e]));
+const readingPrefix="offline/releases/app-reading-3/",readingParent="combined-mobile-candidate/reading-successor-parent";
+const readingParentMeta=JSON.parse(readFileSync(readingParent+".json"));
+assert.equal(readingParentMeta.nextId,"app-reading-3");
+function originalTarget(target){
+ if(target.startsWith(readingPrefix)){
+  const rel=target.slice(readingPrefix.length),e=readingParentMeta.files[rel];assert(e,target);
+  const b=readFileSync(join(readingParent,rel));assert.equal(b.length,e.bytes,target);assert.equal(hash(b),e.sha256,target);return {entry:e,bytes:b};
+ }
+ const e=map.get(target);assert(e,target);const b=readFileSync(join(dir,target));assert.equal(b.length,e.bytes,target);assert.equal(hash(b),e.sha256,target);return {entry:e,bytes:b};
+}
 const oldPins={
  "milestones/first-push-up/index.html":"dc8ed026b9191034f28d6eaa20ffa62e96c96071",
  "milestones/first-pull-up/index.html":"782eed8f2415d09ad2e2a54d98227e1733bc9561",
@@ -57,8 +67,7 @@ for(const source of plan.sources){
  assert.equal(git("visual-source","hash-object",source.path),source.blob);
  assert.equal(git("main-source","hash-object",source.path),oldPins[source.path]);
  for(const target of source.targets){
-  const e=map.get(target);assert(e,target);const original=readFileSync(join(dir,target));
-  assert.equal(original.length,e.bytes);assert.equal(hash(original),e.sha256);
+  const {entry:e,bytes:original}=originalTarget(target);
   let s=stages.get(target)?.next??original.toString("utf8");
   const initial=s,operations=[];
   function replace(a,b,label){unique(s,a,label);s=s.replace(a,()=>b);operations.push([a,b]);}
@@ -110,7 +119,7 @@ assert.equal([...stages.values()].filter(x=>x.reading).length,3);
 for(const [target,record] of stages){
  const dest=join(out,"files",target);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,record.next,{flag:"wx"});
  if(target.endsWith(".js"))execFileSync(process.execPath,["--check",dest],{stdio:"inherit"});
- assert.equal(hash(readFileSync(join(dir,target))),record.originalSha,"Parent unchanged");
+ assert.equal(hash(originalTarget(target).bytes),record.originalSha,"Parent unchanged");
 }
 const report={scope:"isolated visual transfer fragments only; not an installable or publishable package",sourceCommit:plan.approvedCommit,parentSeal:review.candidateSeal,placements,files:[...stages].map(([path,v])=>({path,oldSha256:v.originalSha,newSha256:hash(v.next),oldBytes:v.original.length,newBytes:Buffer.byteLength(v.next),reading:v.reading})),releaseAdmission:false,deploy:false,readingReleaseRebuildRequired:true,trainingCohortRebuildRequired:true};
 writeFileSync(out+"/review.json",JSON.stringify(report,null,2)+"\n",{flag:"wx"});
