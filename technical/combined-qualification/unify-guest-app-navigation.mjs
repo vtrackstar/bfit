@@ -1,0 +1,31 @@
+// Add the existing local nutrition workspace as a first-class destination in the unified guest shell.
+// Run only against a freshly prepared, sealed Worker asset tree. No API, account, or storage changes.
+import fs from "node:fs";
+import path from "node:path";
+import assert from "node:assert/strict";
+const root=process.argv[2];
+if(!root) throw new Error("Usage: node unify-guest-app-navigation.mjs <worker-assets-root>");
+const app=path.join(root,"bfit/app/app");
+const indexPath=path.join(app,"index.html");
+const shellPath=path.join(app,"shell.mjs");
+let html=fs.readFileSync(indexPath,"utf8");
+let shell=fs.readFileSync(shellPath,"utf8");
+const oldNav='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
+const newNav='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Nutrition">Nutrition</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
+assert(html.includes(oldNav),"Expected four-tab guest navigation; refusing a fuzzy edit.");
+html=html.replace(oldNav,newNav);
+const nutritionAside=/<aside aria-label="Nutrition"><p><a href="\.\.\\/nutrition\\/full-session-preview\\.html">Open nutrition<\\/a><\\/p><p>Start saving workouts on this device before opening nutrition\\.<\\/p><\\/aside>/;
+assert(nutritionAside.test(html),"Expected legacy Nutrition shortcut; refusing a fuzzy edit.");
+html=html.replace(nutritionAside,"");
+const oldGrid="nav[data-athlete-primary]{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;";
+assert(html.includes(oldGrid),"Expected four-column primary navigation rule.");
+html=html.replace(oldGrid,"nav[data-athlete-primary]{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;");
+const oldTabs='const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];';
+assert(shell.includes(oldTabs),"Expected guest route registry.");
+shell=shell.replace(oldTabs,'const tabs=["Home","Personal","Today","Train","Nutrition","Progress","Learn","More"];');
+const anchor=' if(lean&&tab==="Learn"){evidence=null;rows=new Map();safetyKeys=[];if(reading===null){draw();await loadReading();}finish();return;}';
+assert(shell.includes(anchor),"Expected Learn route seam.");
+shell=shell.replace(anchor,anchor+'\n if(lean&&tab==="Nutrition"){location.assign("../nutrition/full-session-preview.html");return;}');
+fs.writeFileSync(indexPath,html);
+fs.writeFileSync(shellPath,shell);
+console.log("PASS unified guest navigation: Today, Train, Nutrition, Progress, More");
