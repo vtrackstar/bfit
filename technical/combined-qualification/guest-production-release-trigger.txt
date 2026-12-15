@@ -1,0 +1,9 @@
+BFit guest candidate host-staging release build trigger
+Candidate host seal: b56b7550f1039f3aea59a316911dd964c025f9b72b9f8fd5f8f30501399ea32c
+Main package workflow run: 49535515304
+Non-deploying host staging workflow run: 49535592673
+This commit triggers the separate bfit-host-rehearsal Worker build. It does not authorize or trigger bfit-app production deployment.
+Build inputs and host asset base-path validation are pinned and rechecked before the staging deployment.
+Chromium install uses the prebuilt browser package without apt/sudo.
+The Cloudflare build now re-creates the exact pinned package without privileged browser installation; full browser/offline qualification remains the successful main CI artifact.
+Live readback probes now match the Worker run_worker_first API route pattern.
