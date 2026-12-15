@@ -109,13 +109,19 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
     if (!["delimited-text", "xlsx", "docx", "manual"].includes(sourceKind)) {
       return hold("unsupported import source kind");
     }
+    const sourceNotes = reviewDraft.sourceNotes ?? [];
+    if (!Array.isArray(sourceNotes) || sourceNotes.length > 5000 || sourceNotes.some(note =>
+      !note || !Number.isSafeInteger(note.sourceBlock) || note.sourceBlock < 0 ||
+      !(note.style === null || label(note.style)) || !label(note.text) || note.text.length > 8192
+    )) return hold("source document notes require correction");
     const candidate = {
       version: "bfit-program-contract-candidate-v1",
       name: options.name.trim(),
       source: {
         kind: sourceKind,
         mode: "prescription",
-        provenance: "source-row-and-cell"
+        provenance: "source-row-and-cell",
+        notes: clone(sourceNotes)
       },
       scheduleSemantics: "source-context-only",
       sessions,
