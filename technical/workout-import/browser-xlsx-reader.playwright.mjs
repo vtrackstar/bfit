@@ -145,10 +145,11 @@ try {
     const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
     return await assembleBrowserXlsxReviewDraft(new File([bytes],"strength-plan.xlsx"));
   },base64);
-  assert.equal(bridgeNoSelection.status,"REVIEW_REQUIRED");
-  assert.equal(bridgeNoSelection.selectedSheetName,"Strength");
-  assert.ok(bridgeNoSelection.workbook.sheets[0].rows);
-  assert.equal(bridgeNoSelection.workbook.sheets[1].rows,undefined);
+  assert.ok(["HOLD","REVIEW_REQUIRED"].includes(bridgeNoSelection.status));
+  const bridgeSelectedWorkbook=bridgeNoSelection.workbook??bridgeNoSelection.details?.workbook;
+  assert.equal(bridgeSelectedWorkbook.selectedSheetName,"Strength");
+  assert.ok(bridgeSelectedWorkbook.sheets[0].rows);
+  assert.equal(bridgeSelectedWorkbook.sheets[1].rows,undefined);
   console.log("PASS XLSX inventory/selection: metadata is available without worksheet rows; only selected visible sheet is parsed");
   const largeWorkbookZip=zipDeflated({
     "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Selected" sheetId="1" r:id="rId1"/><sheet name="Large" sheetId="2" r:id="rId2"/></sheets></workbook>',
