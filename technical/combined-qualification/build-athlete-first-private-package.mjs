@@ -27,7 +27,8 @@ const edits={
  "app/training-dashboard.mjs":athleteFirstDashboard,
  "shared/focused-workout.css":s=>athleteFirstNativeCSS(s)+athleteNativeDetailCSS+athleteNativeOtherCSS,
  "shared/focused-workout.mjs":athleteFirstNativeRunner,
- "runtime/common-transaction.fixture.mjs":athleteFirstCleanGuestAuthority,\n "nutrition/full-session-preview.mjs":athleteFirstNutritionRefs
+ "runtime/common-transaction.fixture.mjs":athleteFirstCleanGuestAuthority,
+ "nutrition/full-session-preview.mjs":athleteFirstNutritionRefs
 };
 for(const [p,fn] of Object.entries(edits)){assert(paths.includes(p));const before=files.get(p).toString(),after=fn(before);assert.notEqual(before,after);files.set(p,Buffer.from(after));}
 const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}));
