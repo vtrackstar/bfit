@@ -37,8 +37,9 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
           }
         }
         const keys=new Set(mapped.values());
+        const hasPrescriptionField=["sets","reps","load","rest","tempo","role","kind","group"].some(k=>keys.has(k));
         if (!invalid && (keys.has("exercise")||keys.has("dayType")) &&
-            (["day","date","week","phase","session"].some(k=>keys.has(k)) ||
+            (["day","date","week","phase","session"].some(k=>keys.has(k)) || hasPrescriptionField ||
              (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) candidates.push({row:ri,mapped});
       }
       if (candidates.length!==1) {
