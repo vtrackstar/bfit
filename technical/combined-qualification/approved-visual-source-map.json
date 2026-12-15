@@ -106,7 +106,8 @@
         {
           "kind": "svg-label",
           "name": "bone-title bone-desc",
-          "acceptedExistingSha256": "b3c8818d82ab059e42aacd4c5ef36d3920b5b09bb4045370161d9e8d79b6f800"
+          "acceptedExistingSha256": "b3c8818d82ab059e42aacd4c5ef36d3920b5b09bb4045370161d9e8d79b6f800",
+          "acceptedExistingStageSha256": "def912c31ed69667d05ab9abba75fe61d146fffacd2cc948fa5cc4626df4d448"
         }
       ],
       "targets": [
@@ -124,7 +125,8 @@
         {
           "kind": "svg-label",
           "name": "bone-title bone-desc",
-          "acceptedExistingSha256": "b3c8818d82ab059e42aacd4c5ef36d3920b5b09bb4045370161d9e8d79b6f800"
+          "acceptedExistingSha256": "b3c8818d82ab059e42aacd4c5ef36d3920b5b09bb4045370161d9e8d79b6f800",
+          "acceptedExistingStageSha256": "def912c31ed69667d05ab9abba75fe61d146fffacd2cc948fa5cc4626df4d448"
         }
       ],
       "targets": [
