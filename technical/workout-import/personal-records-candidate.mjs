@@ -43,7 +43,7 @@ export function validatePersonalProgramRecord(record) {
   if (!keys(record,["schema","id","name","createdAt","updatedAt","source","sessions"]) ||
       record.schema !== 1 || !idOK(record.id) || !text(record.name,100) ||
       !timeOK(record.createdAt) || !timeOK(record.updatedAt) || Date.parse(record.updatedAt) < Date.parse(record.createdAt) ||
-      !keys(record.source,["kind","sourceRowCount"]) || !["manual","delimited-text"].includes(record.source.kind) ||
+      !keys(record.source,["kind","sourceRowCount"]) || !["manual","delimited-text","xlsx","docx"].includes(record.source.kind) ||
       !integer(record.source.sourceRowCount,0,5000) || !Array.isArray(record.sessions) ||
       record.sessions.length < 1 || record.sessions.length > 500 || !record.sessions.every(sessionOK)) {
     throw new Error("Invalid Personal program record");
@@ -167,7 +167,7 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
   });
   const record={
     schema:1,id:idFactory(),name:name.trim(),createdAt,updatedAt:createdAt,
-    source:{kind:"delimited-text",sourceRowCount:sourceRows},sessions
+    source:{kind:candidate.source.kind,sourceRowCount:sourceRows},sessions
   };
   validatePersonalProgramRecord(record);
   return record;
