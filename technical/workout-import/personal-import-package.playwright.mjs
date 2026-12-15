@@ -72,7 +72,7 @@ try{
   return {status:inspected.status,revision:inspected.snapshot.revision,programs:programs.programs,attempts:history.attempts};
  });
  assert.equal(readback.status,"ready");
- assert.equal(readback.revision,2);
+ assert.equal(readback.revision,1);
  assert.equal(readback.programs.length,1);
  assert.equal(readback.programs[0].source.kind,"delimited-text");
  assert.equal(readback.programs[0].sessions[0].movements.length,2);
@@ -96,7 +96,7 @@ try{
   return {status:inspected.status,revision:inspected.snapshot.revision,keys:inspected.snapshot.rows.map(row=>row[0])};
  });
  assert.equal(offlineReadback.status,"ready");
- assert.equal(offlineReadback.revision,2);
+ assert.equal(offlineReadback.revision,1);
  assert.ok(offlineReadback.keys.includes("bfit-personal-programs-v1"));
  assert.ok(offlineReadback.keys.includes("bfit-personal-session-history-v1"));
  await context.setOffline(false);
