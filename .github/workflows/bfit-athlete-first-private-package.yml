@@ -4,6 +4,7 @@ on:
     branches: [design/app-shell-integration-2026-12-14]
     paths:
       - technical/combined-qualification/build-athlete-first-private-package.mjs
+      - technical/combined-qualification/athlete-first-shell-candidate.mjs
       - technical/combined-qualification/check-athlete-first-private-offline.mjs
       - .github/workflows/bfit-athlete-first-private-package.yml
 permissions:
