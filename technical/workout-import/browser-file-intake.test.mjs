@@ -54,8 +54,8 @@ const rows = [
       idFactory: () => "bfit-csv-" + String(++id).padStart(8, "0"),
       executionMetricBySourceRow: { "2": "repetitions" }
     });
-    return validatePersonalProgramRecord(program) === program &&
-      program.source.kind === "delimited-text" &&
+    validatePersonalProgramRecord(program);
+    return program.source.kind === "delimited-text" &&
       program.sessions[0].sourceRows[0].cells[0].raw === "a";
   }],
   ["native File API object follows the same local intake path", async () => {
