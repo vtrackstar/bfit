@@ -16,7 +16,8 @@ const prepared = await prepareBrowserPersonalImport(file, {
   name: "Imported Strength Plan",
   now: "2026-12-15T18:00:00.000Z",
   idFactory,
-  executionMetricBySourceRow: { "2": "repetitions", "3": "repetitions" }
+  executionMetricBySourceRow: { "2": "repetitions", "3": "repetitions" },
+  approvedSourceRows: [2, 3]
 });
 assert.equal(prepared.status, "READY_FOR_EXPLICIT_SAVE");
 assert.equal(prepared.saveAuthorized, false);
