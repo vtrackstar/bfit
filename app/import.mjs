@@ -132,7 +132,7 @@ function renderTrainingPlanMappingReview(candidateResult){
       const node=panel.querySelector('[data-training-plan-mapping-status="'+row.sourceRow+'-'+row.kind+'"]');
       if(node)node.textContent=row.sourceExcluded?"Excluded because source row was rejected":row.kind==="unclassified"&&row.status==="rejected"?"Confirmed to keep unclassified":row.status==="approved"?"Category approved for review":row.status==="rejected"?"Candidate rejected":"Pending category review";
     }
-    for(const row of trainingPlanMappingItems){const node=panel.querySelector('[data-training-plan-mapping-status="'+row.sourceRow+"-"+row.kind+'"]');if(node&&row.blockers.length&&!row.sourceExcluded)node.textContent="Blocked: "+row.blockers.join(", ");}
+    for(const row of trainingPlanMappingItems){const node=panel.querySelector('[data-training-plan-mapping-status="'+row.sourceRow+"-"+row.kind+'"]');if(node&&row.blockers.length&&row.status==="pending"&&!row.sourceExcluded)node.textContent="Blocked: "+row.blockers.join(", ");}
     if(trainingPlanMappingConfirmed)for(const control of panel.querySelectorAll("[data-training-plan-mapping-control]"))control.disabled=true;
   };
   refreshTrainingPlanMappingReview=refresh;
