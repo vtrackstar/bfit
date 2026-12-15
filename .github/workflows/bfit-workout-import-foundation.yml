@@ -29,6 +29,8 @@ jobs:
           node-version: 22
       - name: Qualify CSV and TSV preview parser
         run: node technical/workout-import/preview-delimited.mjs
+      - name: Qualify individual and bulk import review approvals
+        run: node technical/workout-import/review-approval.mjs
       - name: Qualify browser CSV and TSV file intake adapter
         run: node technical/workout-import/browser-file-intake.test.mjs
       - name: Qualify browser Personal import and explicit local save pipeline
