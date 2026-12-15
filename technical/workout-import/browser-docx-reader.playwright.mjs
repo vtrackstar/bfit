@@ -4,6 +4,31 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
 
+function zipStored(files) {
+  const crc32 = bytes => {
+    let crc=0xffffffff;
+    for(const byte of bytes){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}
+    return (crc^0xffffffff)>>>0;
+  };
+  const local=[],central=[];let offset=0;
+  for(const [name,value] of Object.entries(files)){
+    const n=Buffer.from(name,"utf8"),data=Buffer.from(value,"utf8"),crc=crc32(data);
+    const l=Buffer.alloc(30+n.length+data.length);
+    l.writeUInt32LE(0x04034b50,0);l.writeUInt16LE(20,4);l.writeUInt16LE(0x0800,6);
+    l.writeUInt16LE(0,8);l.writeUInt32LE(crc,14);l.writeUInt32LE(data.length,18);
+    l.writeUInt32LE(data.length,22);l.writeUInt16LE(n.length,26);n.copy(l,30);data.copy(l,30+n.length);
+    local.push(l);
+    const d=Buffer.alloc(46+n.length);
+    d.writeUInt32LE(0x02014b50,0);d.writeUInt16LE(20,4);d.writeUInt16LE(20,6);
+    d.writeUInt16LE(0x0800,8);d.writeUInt16LE(0,10);d.writeUInt32LE(crc,16);
+    d.writeUInt32LE(data.length,20);d.writeUInt32LE(data.length,24);d.writeUInt16LE(n.length,28);
+    d.writeUInt32LE(offset,42);n.copy(d,46);central.push(d);offset+=l.length;
+  }
+  const cd=Buffer.concat(central),end=Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(central.length,8);
+  end.writeUInt16LE(central.length,10);end.writeUInt32LE(cd.length,12);
+  end.writeUInt32LE(offset,16);return Buffer.concat([...local,cd,end]);
+}
 const root = process.cwd();
 const files = new Map([
   ["/technical/workout-import/browser-docx-reader.mjs", "technical/workout-import/browser-docx-reader.mjs"],
@@ -63,7 +88,10 @@ try {
   assert.equal(result.saveAuthorized, false);
   assert.equal(result.executionAuthorized, false);
 
-  const simpleBase64 = "UEsDBBQAAAAIAByOj13HGhakKwEAADEEAAARAAAAd29yZC9kb2N1bWVudC54bWy9lMtugzAURPf9CuR9Y5I+VKFANq3ULiqh8gWOuSVIftW+QPj7GhNSVa0ieZMNtu/MGRgJ2O6OUiQ9WNdqlZP1KiW7YjtkteadBIWJl5XLhpwcEE1GqeMHkMyttAHltU9tJUN/tA0dtK2N1Ryca1UjBd2k6SOVrFVkitzreixu/MZMJ1PasFQ4CkiGrGciJ6/Aao+uCZ001cnZ1IpeLJb0rL3Vy+x+mtEzQM/p4YJFaXVjmUyURnCTjMH0Y9lbH4WjgZwY1sAp7hQVnhn3Yl7nSF4sPU63eGbjr+AAhgn/H3g5guWtgziqAnRxxAeYCwQNjS4Ve9eqju1WfXUM45C7OPvDtSuVnTvcdiYO2sTZn6JL0b95saMlmc7vuBcdcCzt7Ajf7LRZ/gfFN1BLAQIUAxQAAAAIAByOj13HGhakKwEAADEEAAARAAAAAAAAAAAAAACAAQAAAAB3b3JkL2RvY3VtZW50LnhtbFBLBQYAAAAAAQABAD8AAABaAQAAAAA==";
+  const simpleZip = zipStored({
+    "word/document.xml": '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="4"/></w:numPr></w:pPr><w:r><w:t>Program notes</w:t></w:r><w:r><w:br w:type="page"/></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Day</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Exercise</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Sets</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Reps</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>Monday</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Squat</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>3</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>5</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>Monday</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Push-up</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>2</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>8</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p/></w:tc><w:tc><w:p/></w:tc><w:tc><w:p/></w:tc><w:tc><w:p/></w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>'
+  });
+  const simpleBase64 = simpleZip.toString("base64");
   const reviewResult = await page.evaluate(async base64 => {
     const { assembleBrowserDocxReviewDraft } = await import("/technical/workout-import/browser-docx-review-bridge.mjs");
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
