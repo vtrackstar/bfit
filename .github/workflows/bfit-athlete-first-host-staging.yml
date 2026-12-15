@@ -1,0 +1,53 @@
+name: BFit athlete-first guest host staging (no deployment)
+on:
+  push:
+    branches: [release/athlete-first-guest-2026-12-15]
+    paths:
+      - 'technical/combined-qualification/prepare-athlete-first-host.py'
+      - '.github/workflows/bfit-athlete-first-host-staging.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: bfit-athlete-first-host-staging
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Retrieve exact qualified private candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/49462161673 --jq '.conclusion')" = success
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/49462161673 --jq '.head_sha')" = 5b4b73041b6e7e3dda72dac82a0302e08e5ce63a
+          test "$(gh api repos/vtrackstar/bfit/actions/artifacts/16843820564 --jq '.workflow_run.id')" = 49462161673
+          gh run download 49462161673 --repo vtrackstar/bfit --name PRIVATE-ONLY-athlete-first-package -D candidate-archive
+          test -f candidate-archive/athlete-first-package/review.json
+          cp -R candidate-archive/athlete-first-package ./athlete-first-package
+      - name: Verify exact package and prepare Worker layout without deployment
+        run: |
+          python3 technical/combined-qualification/prepare-athlete-first-host.py
+          test "$(python3 -c 'import json;print(json.load(open("local-beta-host/host-layout-review.json"))["deploy"])')" = False
+      - name: Install pinned Wrangler
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-beta-dry-run
+      - name: Retain exact nondeployable host package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: PRIVATE-ONLY-athlete-first-host-layout
+          path: |
+            local-beta-host/
+            local-beta-dry-run/
+          if-no-files-found: error
+          retention-days: 14
