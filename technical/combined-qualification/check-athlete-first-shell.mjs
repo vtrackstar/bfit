@@ -28,7 +28,7 @@ try{
   await c.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
   const p=await c.newPage();p.setDefaultTimeout(10000);const row={width,errors:[],checks:[]};p.on("pageerror",e=>row.errors.push(e.message));
   const nav=p.locator('nav[aria-label="App navigation"]'),screen=p.locator("#screen");
-  const checkTabs=async(expected=["Today","Train","Progress","More"])=>{await nav.locator("button[data-tab=Today]").waitFor();await p.waitForFunction(expected=>JSON.stringify([...document.querySelectorAll('nav[aria-label="App navigation"] :is(button,a)')].filter(e=>e.getClientRects().length).map(e=>e.textContent.trim()))===JSON.stringify(expected),expected);};
+  const checkTabs=async(expected=["Today","Train","Progress","More"])=>{await nav.locator("button[data-tab=Today]").waitFor();await p.waitForFunction(expected=>JSON.stringify([...document.querySelectorAll('nav[aria-label="App navigation"] :is(button,a)')].filter(e=>e.getClientRects().length).map(e=>e.textContent.trim()))===JSON.stringify(expected),expected);assert.equal(await p.evaluate(()=>document.body.lastElementChild?.matches('nav[data-athlete-primary]')),true,"primary navigation must follow offline and nutrition utilities");};
   const snap=async name=>{await p.waitForFunction(()=>!document.querySelector("#screen").hasAttribute("aria-busy"));await p.screenshot({path:out+"/"+width+"-"+name+".png"});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"overflow "+name);row.checks.push(name);};
   const read=()=>p.evaluate(async()=>{const m=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return await m.inspectFixture(indexedDB);});
   try{
