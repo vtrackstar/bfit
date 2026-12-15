@@ -6,7 +6,7 @@
 - Ported the bounded CSV/TSV parser from the isolated import research prototype into `technical/workout-import/preview-delimited.mjs`.
 - Changed the safe default to prescription-only; actual/history fields require an explicit mode.
 - Removed the research migration prototype's requirement that users add source IDs to their own files. Missing IDs remain valid; native BFit IDs must be allocated only by a future reviewed save adapter, while source row/cell references remain provenance.
-- Added explicit typed load, unit and load-basis handling, separately from movement side basis. Unsupported or missing basis is held for review; movement role and kind are preserved and validated when supplied.
+- Added explicit scalar and ranged sets/reps/load values, typed units and load-basis handling, separately from movement side basis. Incomplete, reversed and conflicting ranges are held. Unsupported or missing basis is held for review; movement role and kind are preserved and validated when supplied.
 - Preserved fully blank CSV rows with their source-row coordinates and explicit rest/incomplete/blank day types instead of silently discarding those distinctions.
 - Ported the read-only bounded XLSX/DOCX OOXML inventory and its synthetic tests. This inspects source structure, formulas, hidden rows/columns and merged cells; it does not yet normalize XLSX/DOCX into executable workouts.
 - Added a review-only session assembler that preserves explicit phase/week/day/date/session boundaries, same-day AM/PM sessions, exercise order, blank source rows and rest/incomplete markers. Missing session labels are left unassigned until a user supplies a review choice; no session is inferred.
@@ -18,7 +18,7 @@ This is not yet a live upload screen or an app integration. No workout records a
 
 ## Verification state
 
-The first exact-branch CI run passed the initial 35 CSV/TSV assertions and 11 XLSX/DOCX inventory tests. Additional assertions for separate load/side basis, movement role/kind and blank/rest/incomplete preservation have since been added; their latest-head rerun is pending. Prior isolated prototype results are historical evidence only and are not substituted for this branch's CI.
+The focused exact-branch CI passed the parser, session assembler and 11 XLSX/DOCX inventory tests on the prior parser code head. New scalar/range handling and left/right basis support were added afterward; rerun those latest code changes before merging. Prior isolated prototype results are historical evidence only and are not substituted for this branch's CI.
 
 A compatibility review of the private custom-workout candidate found important gaps: it does not yet represent combined/per-implement load basis, per-side/per-leg/per-arm basis, per-movement rest, RPE, role, equipment/surface/notes, and full phase/week/day template metadata in its observed definition shape. That candidate is fixture-only, not a production writer. See `NATIVE-CONTRACT-COMPATIBILITY-2026-12-15.md`.
 
