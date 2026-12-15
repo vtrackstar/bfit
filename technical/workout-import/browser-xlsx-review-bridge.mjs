@@ -96,7 +96,7 @@ function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,opt
   }
   if(!rows.length)return {disposition:"HOLD",reason:"repeated-table-layout-has-no-data-rows",rows:[],authority:"none"};
   return {
-    disposition:issues.length?"HOLD":"REVIEW_REQUIRED",sheetName:sheet.name,headerRow,
+    disposition:rows.some(row=>row.disposition==="REVIEW_REQUIRED"||row.disposition==="HOLD")?"REVIEW_REQUIRED":"HOLD",sheetName:sheet.name,headerRow,
     headerMap:columns.map(column=>({column,field:mapped.get(column),address:cells.get(headerRow+":"+column)?.address})),
     rows,issues:rows.flatMap(row=>row.issues.map(issue=>({row:row.sourceRow,column:null,code:issue.code,severity:"hold"}))),
     sourceNotes,blockCount:blocks.length,authority:"none"
@@ -133,7 +133,7 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
     if (invalid) continue;
     const keys = new Set(mapped.values());
     const duplicateFields = new Set([...mapped.values()].filter((field,index,all)=>all.indexOf(field)!==index));
-    const hasPrescriptionField=["sets","setsMin","setsMax","reps","repsMin","repsMax","load","rest","tempo","role","kind","group"].some(k=>keys.has(k));
+    const hasPrescriptionField=["sets","setsMin","setsMax","reps","repsMin","repsMax","load","rest","tempo","role","kind","group","protocol"].some(k=>keys.has(k));
     if ((keys.has("exercise")||keys.has("dayType")) &&
         (["day","date","week","phase","session"].some(k=>keys.has(k)) || hasPrescriptionField ||
          (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) headerCandidates.push({row,mapped,multiBlock:duplicateFields.size>0});
@@ -170,7 +170,7 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
     const rowCells = [...cells.entries()].filter(([key])=>Number(key.split(":")[0])===rowNumber)
       .map(([key,cell])=>({column:Number(key.split(":")[1]),...cell})).sort((a,b)=>a.column-b.column);
     const sourceCells = rowCells.map(cell=>({
-      address:cell.address,column:cell.column,header:mapped.get(cell.column)??null,
+      address:cell.address,column:cell.column,header:mapped.get(cell.column)??String(cells.get(headerRow+":"+cell.column)?.value??"")||null,
       raw:cell.value,kind:cell.kind,cellType:cell.rawType,formula:cell.formula
     }));
     if (isHidden(rowNumber,hiddenRows)) {
@@ -187,7 +187,8 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
       if ((cell.value===null||cell.value==="")&&cell.kind!=="formula") continue;
       const field = mapped.get(cell.column);
       if (cell.kind!=="literal") rowIssues.push({code:"FORMULA_OR_ERROR_REQUIRES_REVIEW",address:cell.address});
-      else if (!field) rowIssues.push({code:"UNMAPPED_COLUMN_VALUE",address:cell.address});
+      else if (!field) { /* retained in sourceCells for explicit review; not silently mapped */ }
+      else if(field==="notes"&&fields.notes)fields.notes=String(fields.notes)+" | "+String(cell.value);
       else fields[field]=cell.value;
     }
     if (!fields.exercise && !["rest","blank","incomplete"].includes(String(fields.dayType??"").toLowerCase())) {
