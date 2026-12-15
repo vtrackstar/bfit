@@ -119,7 +119,7 @@ function movementCanUse(movement){
 }
 function syncReviewItems(){
   reviewItems=reviewItems.map(item=>{
-    const blockers=[];
+    const blockers=(item.sourceIssues??[]).map(issue=>"Resolve source issue: "+issue.code);
     if(item.requiresMetricMapping&& !metricInputs.get(String(item.sourceRow))?.value)blockers.push("Choose a supported BFit tracking method");
     const sessionInput=rowSessionInputs.get(String(item.sourceRow));
     if(sessionInput&&!sessionInput.value.trim())blockers.push("Assign a session label");
@@ -150,6 +150,7 @@ function renderDraft(draft){
     item.append(element("strong",title));
     item.append(element("div","Source row "+sourceRow+" · "+(movement.metric??movement.dayType??"metric not specified")+(contextText?" · "+contextText:""),"source"));
     if(movement.prescription&&Object.keys(movement.prescription).length)item.append(element("div",JSON.stringify(movement.prescription),"source"));
+    if(movement.reviewIssues?.length)item.append(element("div","Needs correction before approval: "+movement.reviewIssues.map(issue=>issue.code).join(", "),"source"));
     if(requiresSession){
       const label=element("label","Assign this row to a session");
       const input=element("input");input.type="text";input.maxLength=120;input.placeholder="e.g. Monday AM";input.dataset.sessionSourceRow=String(sourceRow);
@@ -190,7 +191,7 @@ function renderDraft(draft){
     const blockers=[];
     if(requiresMetric)blockers.push("Choose a supported BFit tracking method");
     if(requiresSession)blockers.push("Assign a session label");
-    reviewItems.push({id:rowId,sourceRow,requiresMetricMapping:requiresMetric,blockers,status:previousStatuses.get(rowId)??"pending"});
+    reviewItems.push({id:rowId,sourceRow,requiresMetricMapping:requiresMetric,sourceIssues:movement.reviewIssues??[],blockers,status:previousStatuses.get(rowId)??"pending"});
   };
   for(const [sessionIndex,session] of draft.sessions.entries()){
     const section=element("section","","panel");
