@@ -12,6 +12,7 @@ export async function prepareBrowserPersonalImport(file, {
   defaultSessionLabel,
   sheetName,
   sessionLabelByBlock,
+  sessionBySourceRow,
   executionMetricBySourceRow,
   approvedSourceRows,
   now = new Date().toISOString(),
@@ -20,13 +21,13 @@ export async function prepareBrowserPersonalImport(file, {
   const extension = typeof file?.name === "string" ? file.name.toLowerCase().match(/(\.[a-z0-9]+)$/)?.[1] : "";
   let intake, reviewDraft;
   if (extension === ".csv" || extension === ".tsv") {
-    intake = await readDelimitedWorkoutFile(file, { defaultSessionLabel });
+    intake = await readDelimitedWorkoutFile(file, { defaultSessionLabel, sessionBySourceRow });
     reviewDraft = intake.draft?.draft ?? null;
   } else if (extension === ".xlsx") {
-    intake = await assembleBrowserXlsxReviewDraft(file, { sheetName, defaultSessionLabel });
+    intake = await assembleBrowserXlsxReviewDraft(file, { sheetName, defaultSessionLabel, sessionBySourceRow });
     reviewDraft = intake.draft ?? null;
   } else if (extension === ".docx") {
-    intake = await assembleBrowserDocxReviewDraft(file, { sessionLabelByBlock, defaultSessionLabel });
+    intake = await assembleBrowserDocxReviewDraft(file, { sessionLabelByBlock, defaultSessionLabel, sessionBySourceRow });
     reviewDraft = intake.draft ?? null;
   } else {
     return {
@@ -51,12 +52,13 @@ export async function prepareBrowserPersonalImport(file, {
     ...session,
     sourceRows:(session.sourceRows??[]).filter(row => approved.has(row.sourceRow)),
     movements:(session.movements??[]).filter(row => approved.has(row.sourceRow))
-  })).filter(session => session.movements.length || session.dayType === "rest");
-  const found = filteredSessions.flatMap(session => session.movements.map(row => row.sourceRow));
+  })).filter(session => session.sourceRows.length > 0);
+  const filteredUnassignedRows = (reviewDraft.unassignedRows??[]).filter(row => approved.has(row.item?.sourceRow));
+  const found = filteredSessions.flatMap(session => session.sourceRows.map(row => row.sourceRow));
   if (found.length !== approved.size || approvedSourceRows.some(row => !found.includes(row))) {
     return { status:"HOLD", reason:"Confirmed rows do not match the reviewed source movements", intake, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
   }
-  reviewDraft = { ...reviewDraft, sessions:filteredSessions };
+  reviewDraft = { ...reviewDraft, sessions:filteredSessions, unassignedRows:filteredUnassignedRows, requiresSessionBoundaryReview:filteredUnassignedRows.length>0 };
   if (!executionMetricBySourceRow || typeof executionMetricBySourceRow !== "object" ||
       Array.isArray(executionMetricBySourceRow)) {
     return {
