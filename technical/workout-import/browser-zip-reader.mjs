@@ -55,6 +55,7 @@ export async function readSafeZip(input, limits = LIMITS, options = {}) {
       entryCount === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff ||
       centralOffset + centralSize > eocd) fail("multi-disk, ZIP64 or invalid central directory is unsupported");
   const entries = new Map(), seenNames = new Set(), localRanges = [], archiveNames = [];
+  if (options.includeNames != null && (!Array.isArray(options.includeNames) || options.includeNames.some(name => typeof name !== "string"))) fail("invalid ZIP include list");
   const includeNames = options.includeNames == null ? null : new Set(options.includeNames);
   let offset = centralOffset, total = 0;
   for (let index = 0; index < entryCount; index++) {
