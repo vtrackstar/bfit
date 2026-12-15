@@ -24,7 +24,10 @@ for (const [path, method] of [
   ["/bfit/api/customer-auth/confirm-control", "POST"],
   ["/bfit/api/customer-service", "POST"],
   ["/bfit/api/coach-team/workouts", "POST"],
-  ["/bfit/api/anything-else", "OPTIONS"]
+  ["/bfit/api/anything-else", "OPTIONS"],
+  ["/bfit/api%2Faccount-sync", "GET"],
+  ["/bfit/%61pi/account-sync", "PUT"],
+  ["/bfit/API/account-sync", "GET"]
 ]) {
   const response = await worker.fetch(new Request("https://bfit.test" + path, {
     method,
@@ -35,7 +38,12 @@ for (const [path, method] of [
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.match(response.headers.get("content-type"), /application\/json/);
 }
-assert.deepEqual(assetRequests, [], "API requests must never reach static assets");
+const malformedPath = await worker.fetch(
+  new Request("https://bfit.test/bfit/api/%E0%A4%A"),
+  env
+);
+assert.equal(malformedPath.status, 503, "malformed encoded paths must fail closed");
+assert.deepEqual(assetRequests, [], "API and malformed paths must never reach static assets");
 
 const app = await worker.fetch(new Request("https://bfit.test/bfit/app/app/index.html"), env);
 assert.equal(app.status, 200);
