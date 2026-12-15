@@ -234,7 +234,7 @@ try{
  await sixth.locator('[data-training-plan-review-select="6"]').check();
  await sixth.locator("button").filter({hasText:"Reject selected source rows"}).click();
  await sixth.locator("button").filter({hasText:"Confirm source review"}).click();
- assert.match(await sixth.locator("#status").textContent(),/591 rows accepted and 1 rejected/);
+ assert.match(await sixth.locator("#status").textContent(),/591 rows approved and 1 rejected/);
  assert.equal(await sixth.locator("button").filter({hasText:"Accept source row"}).first().isDisabled(),true);
 
  assert.equal(await sixth.locator("#prepare-program").isDisabled(),true);
