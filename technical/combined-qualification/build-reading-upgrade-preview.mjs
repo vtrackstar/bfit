@@ -8,14 +8,14 @@ const root="combined-visual-preview",dir=root+"/candidate",out="combined-reading
 assert(!existsSync(out));const raw=readFileSync(join(dir,manifest)),review=JSON.parse(readFileSync(root+"/review.json"));
 assert.equal(hash(raw),review.candidateSeal);assert.equal(review.releaseAdmission,false);
 const files=new Map(JSON.parse(raw).entries.map(e=>{const b=readFileSync(join(dir,e.path));assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
-const v1=JSON.parse(files.get("offline/reading-cohort-manifest.json")).manifest,v2=JSON.parse(readFileSync(root+"/reading-v2-draft-manifest.json")).manifest;
+const v1=JSON.parse(files.get("offline/reading-cohort-manifest.json")).manifest,v2=JSON.parse(readFileSync(root+"/reading-successor-draft-manifest.json")).manifest;
 assert.equal(v1.id,"app-reading-1");assert.equal(v2.id,"app-reading-2");assert.equal(v2.seq,v1.seq+1);assert.deepEqual(v1.packs,v2.packs);assert.deepEqual(v1.queryPages,v2.queryPages);
 const list=JSON.stringify([v1,v2]),oldList=JSON.stringify([v1]);
 const once=(s,a,b)=>{assert.equal(s.split(a).length,2,"Reading upgrade anchor: "+a.slice(0,100));return s.replace(a,()=>b);};
 const original=new Map(files),edits=new Set();
 const put=(p,b)=>{files.set(p,Buffer.isBuffer(b)?b:Buffer.from(b));edits.add(p);};
 for(const [p,e] of Object.entries(v2.files)){
- const b=readFileSync(join(root,"reading-v2-draft",p));assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);
+ const b=readFileSync(join(root,"reading-successor-draft",p));assert.equal(hash(b),e.sha256);assert.equal(b.length,e.bytes);
  assert(!files.has("offline/releases/"+v2.id+"/"+p));put("offline/releases/"+v2.id+"/"+p,b);
 }
 let ui=files.get("offline/pilot-ui.js").toString("utf8"),worker=files.get("offline/advanced-worker.js").toString("utf8");
