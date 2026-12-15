@@ -45,6 +45,15 @@ class PdfTextInventoryTests(unittest.TestCase):
         self.assertEqual(len(result["pages"]), 1)
         self.assertFalse(result["pages"][0]["has_text"])
 
+    def test_rejects_password_protected_pdf(self):
+        writer = PdfWriter()
+        writer.add_blank_page(width=612, height=792)
+        writer.encrypt("private")
+        stream = io.BytesIO()
+        writer.write(stream)
+        with self.assertRaises(PdfImportError):
+            extract_pdf(stream.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
