@@ -40,7 +40,7 @@ const active=[
 ];
 const successor=reading?JSON.parse(readFileSync(dir+"/offline/reading-cohort-manifest.json","utf8")).successor:null;
 const successorId=successor?.id;
-if(reading)assert(/^app-reading-\\d+$/.test(successorId||""));
+if(reading)assert(/^app-reading-\d+$/.test(successorId||""));
 const specs=reading?active.filter(x=>["hinge","hips","overhead","chair","bone-example"].includes(x[0])).map(([n,p,s,c])=>[n,"offline/releases/"+successorId+"/"+p,s,c]):active;
 const screenshotDir="visual-review-screenshots";mkdirSync(screenshotDir,{recursive:true});
 const server=await startInstalledConsentServer(),base=server.base;
@@ -56,7 +56,7 @@ try{for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    for(const id of ["foundation","mobility","keep-moving"])await p.locator("#resource-options input[value="+id+"]").check();
    await p.getByRole("button",{name:"Download selected",exact:true}).click();
    await p.getByRole("link",{name:"Open Mobility",exact:true}).waitFor();
-   assert((await p.getByRole("link",{name:"Open Mobility",exact:true}).getAttribute("href")).includes("app-reading-2"));
+   assert((await p.getByRole("link",{name:"Open Mobility",exact:true}).getAttribute("href")).includes(successorId));
   }
   await ctx.setOffline(true);server.disconnect(true);
   for(const [name,path,selector,count] of specs){
