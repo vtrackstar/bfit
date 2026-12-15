@@ -174,6 +174,28 @@ try{
  const correctedRecord=await fifth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
  assert.match(correctedRecord,/Goblet squat/);
  assert.match(correctedRecord,/Monday AM/);
+ const sixth=await browser.newPage();
+ await sixth.goto(base+"/app/import.html");
+ await sixth.locator("#program-name").fill("Approval Recheck Plan");
+ await sixth.locator("#workout-file").setInputFiles({
+  name:"approval-recheck.csv",mimeType:"text/csv",
+  buffer:Buffer.from("day,session,exercise,sets,reps\\nMonday,AM,Squat,3,5")
+ });
+ await sixth.locator("#review-file").click();
+ await sixth.locator("#review-panel").waitFor({state:"visible"});
+ await sixth.locator('select[data-source-row="2"]').selectOption("repetitions");
+ await sixth.locator('input[data-session-index="0"]').fill("Monday AM");
+ await sixth.locator("#review-content button").filter({hasText:"Approve this movement"}).click();
+ await sixth.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ assert.equal(await sixth.locator("#prepare-program").isDisabled(),false);
+ await sixth.locator('input[data-session-index="0"]').fill("Monday PM");
+ assert.match(await sixth.locator("#review-content").textContent(),/Review status: pending/);
+ assert.equal(await sixth.locator("#prepare-program").isDisabled(),true,"editing a session label must revoke prior approval");
+ await sixth.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ assert.equal(await sixth.locator("#prepare-program").isDisabled(),true,"edited content cannot be reconfirmed without approval");
+ await sixth.locator("#review-content button").filter({hasText:"Approve this movement"}).click();
+ await sixth.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ assert.equal(await sixth.locator("#prepare-program").isDisabled(),false,"reapproval should allow the reviewed content to proceed");
  console.log("PASS incomplete source-row recovery: reviewer supplies movement name and session label, approves, and saves corrected program");
  console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
 }finally{
