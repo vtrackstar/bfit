@@ -15,24 +15,43 @@ function zipStored(files) {
  }
  const cd=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(central.length,8);end.writeUInt16LE(central.length,10);end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);return Buffer.concat([...local,cd,end]);
 }
-function trainingPlanFixture(){
+function trainingPlanFixture(extended=false){
  const strings=[],shared=value=>{const text=String(value);let i=strings.indexOf(text);if(i<0){i=strings.length;strings.push(text);}return i;};
  const rows=new Map(),col=n=>{let s="";while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;};
  const put=(r,c,xml)=>{if(!rows.has(r))rows.set(r,[]);rows.get(r).push({c,xml});};
  const textCell=(r,c,v)=>put(r,c,'<c r="'+col(c)+r+'" t="s"><v>'+shared(v)+'</v></c>');
  const numberCell=(r,c,v)=>put(r,c,'<c r="'+col(c)+r+'"><v>'+v+'</v></c>');
  const formulaCell=(r,c,d)=>put(r,c,'<c r="'+col(c)+r+'"><f>\'Training Plan\'!$S$2+'+d+'</f><v></v></c>');
- textCell(2,19,"2026-11-23");
+ if(!extended)textCell(2,19,"2026-11-23");
  ["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"].forEach((v,i)=>textCell(4,i+1,v));
  ["Date","Order","Section","Exercise / Drill","Prescription","Key cue","Purpose","Lookup key"].forEach((v,i)=>textCell(4,i+10,v));
+ if(extended)["Plyometric Prescription","Primer / Low Contacts","Development Contacts","Bilateral Contacts","Unilateral Contacts","Moderate+ Contacts","Total Contacts"].forEach((v,i)=>textCell(4,i+18,v));
  let detail=5;
+ const baseSerial=46321;
  for(let day=0;day<56;day++){
-  const master=5+day;formulaCell(master,1,day);textCell(master,2,"Day "+(day+1));numberCell(master,3,Math.floor(day/7)+1);textCell(master,4,"Phase "+(Math.floor(day/14)+1));textCell(master,5,"Strength");textCell(master,6,"Mobility");textCell(master,7,"Study");textCell(master,8,"Guardrail");
-  const count=day<32?11:10;
-  for(let order=1;order<=count;order++,detail++){
-   formulaCell(detail,10,day);numberCell(detail,11,order);
-   if(order===1){textCell(detail,12,"Focus");textCell(detail,13,"Session focus");textCell(detail,16,"Main session focus");numberCell(detail,17,7000000+detail);}
-   else{textCell(detail,12,"Main");textCell(detail,13,"Squat");textCell(detail,14,"3×5");textCell(detail,15,"Brace");textCell(detail,16,"Strength");numberCell(detail,17,7000000+detail);}
+  const master=5+day,date=baseSerial+day;
+  if(extended)numberCell(master,1,date);else formulaCell(master,1,day);
+  textCell(master,2,"Day "+(day+1));numberCell(master,3,Math.floor(day/7)+1);textCell(master,4,"Phase "+(Math.floor(day/14)+1));textCell(master,5,"Strength");textCell(master,6,"Mobility");textCell(master,7,"Study");textCell(master,8,"Guardrail");
+  if(!extended){
+   const count=day<32?11:10;
+   for(let order=1;order<=count;order++,detail++){
+    formulaCell(detail,10,day);numberCell(detail,11,order);
+    if(order===1){textCell(detail,12,"Focus");textCell(detail,13,"Session focus");textCell(detail,16,"Main session focus");numberCell(detail,17,7000000+detail);}
+    else{textCell(detail,12,"Main");textCell(detail,13,"Squat");textCell(detail,14,"3×5");textCell(detail,15,"Brace");textCell(detail,16,"Strength");numberCell(detail,17,7000000+detail);}
+   }
+  }else{
+   let order=1;
+   const addDetail=(section,movement,purpose,focus=false)=>{
+    numberCell(detail,10,date);numberCell(detail,11,order++);textCell(detail,12,section);textCell(detail,13,movement);
+    textCell(detail,16,purpose);numberCell(detail,17,date*100+order);
+    if(focus){textCell(detail,18,"Weekday elastic microdose");numberCell(detail,19,32);numberCell(detail,20,0);numberCell(detail,21,20);numberCell(detail,22,12);numberCell(detail,23,0);numberCell(detail,24,32);}
+    detail++;
+   };
+   addDetail("Focus","Session focus","Main session focus",true);
+   const mainCount=day<28?11:10;
+   for(let i=0;i<mainCount;i++)addDetail("Main","Composite training instruction "+day+"-"+i,"Session prescription");
+   if(day<51)addDetail("Hip / PM","Hip / PM instruction","Mobility / tissue-control prescription");
+   addDetail("Guardrail","Recovery / session guardrail","Session guardrail");
   }
  }
  const sheet=[...rows.entries()].sort((a,b)=>a[0]-b[0]).map(([r,cells])=>'<row r="'+r+'">'+cells.sort((a,b)=>a.c-b.c).map(x=>x.xml).join("")+'</row>').join("");
@@ -43,7 +62,6 @@ function trainingPlanFixture(){
   "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sheet+'</sheetData></worksheet>'
  });
 }
-
 const root=process.cwd();
 const paths=[
 "app/import.html","app/import.mjs",
@@ -241,6 +259,23 @@ try{
  assert.equal(await sixth.locator("#save-panel").isVisible(),false);
  assert.match(await sixth.locator("#status").textContent(),/not enabled/);
  console.log("PASS Training Plan browser UI: full source preview renders all 56 schedule days and 592 detail rows; save and execution remain disabled");
+
+ const seventh=await browser.newPage();
+ await seventh.goto(base+"/app/import.html");
+ await seventh.locator("#program-name").fill("Training Plan Extended Source Preview");
+ await seventh.locator("#workout-file").setInputFiles({name:"training-plan-extended.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:trainingPlanFixture(true)});
+ await seventh.locator("#review-file").click();
+ await seventh.locator("#review-panel").waitFor({state:"visible"});
+ const extendedText=await seventh.locator("#review-content").textContent();
+ assert.match(extendedText,/751 daily detail rows/);
+ assert.match(extendedText,/Contact-summary rows: 56/);
+ assert.match(extendedText,/Plyometric prescription: Weekday elastic microdose/);
+ assert.match(extendedText,/Contacts · primer\/low: 32/);
+ assert.equal(await seventh.locator("#review-content article.movement").count(),751);
+ assert.equal(await seventh.locator("#prepare-program").isDisabled(),true);
+ assert.equal(await seventh.locator("#save-panel").isVisible(),false);
+ console.log("PASS extended Training Plan browser UI: 751 source rows and plyometric/contact metadata preserved; no execution authority");
+
 
  console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
 }finally{
