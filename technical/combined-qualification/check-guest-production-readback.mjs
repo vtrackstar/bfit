@@ -19,8 +19,11 @@ let verified=0;
 for(let i=0;i<inventory.entries.length;i+=8){
  const batch=inventory.entries.slice(i,i+8);
  await Promise.all(batch.map(async e=>{
-  const r=await fetch(base+e.path,{redirect:"manual",cache:"no-store",signal:AbortSignal.timeout(20000)});
+  const requested=new URL(base+e.path);
+  const r=await fetch(requested,{redirect:"follow",cache:"no-store",signal:AbortSignal.timeout(20000)});
   assert.equal(r.status,200,e.path);
+  assert.equal(new URL(r.url).origin,new URL(origin).origin,e.path+" must not redirect off this Worker origin");
+  if(r.url!==requested.href)console.log("BFIT_GUEST_ASSET_REDIRECT "+JSON.stringify({path:e.path,finalUrl:r.url}));
   assert(!r.headers.has("set-cookie"),e.path);
   const bytes=Buffer.from(await r.arrayBuffer());
   assert.equal(bytes.length,e.bytes,e.path+" byte length");
