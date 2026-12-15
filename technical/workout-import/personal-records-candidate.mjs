@@ -22,10 +22,38 @@ const targetOK = t => {
   } else if (t.load !== null || t.loadBasis !== null || t.sideBasis !== null) return false;
   return true;
 };
+const sourceCellBaseOK = c => obj(c) && integer(c.column,1,64) &&
+  (c.header === null || text(c.header,120)) && typeof c.raw === "string" && c.raw.length <= 8192;
+const sourceCellOK = c => {
+  if (!sourceCellBaseOK(c)) return false;
+  if (Object.hasOwn(c,"page") || Object.hasOwn(c,"line") || c.kind === "pdf-line") {
+    return keys(c,["column","header","raw","kind","page","line"]) && c.kind === "pdf-line" &&
+      integer(c.page,1,500) && integer(c.line,1,100000);
+  }
+  if (Object.hasOwn(c,"address") || Object.hasOwn(c,"cellType")) {
+    return keys(c,["column","header","raw","rawValue","rawType","cellType","address","kind","formula"]) &&
+      typeof c.address === "string" && /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(c.address) &&
+      ["literal","formula","error"].includes(c.kind) &&
+      (c.rawValue === null || typeof c.rawValue === "string" || typeof c.rawValue === "number") &&
+      (c.rawType === null || text(c.rawType,32)) && (c.cellType === null || text(c.cellType,32)) &&
+      (c.formula === null || typeof c.formula === "string" && c.formula.length <= 8192);
+  }
+  if (Object.hasOwn(c,"sourceBlock") || Object.hasOwn(c,"sourceTableRow")) {
+    return keys(c,["column","header","raw","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge","nestedTable"]) &&
+      integer(c.sourceBlock,0,5000) && integer(c.sourceTableRow,0,5000) &&
+      Array.isArray(c.cellParagraphs) && c.cellParagraphs.length <= 100 &&
+      c.cellParagraphs.every(p=>obj(p)&&typeof p.text==="string"&&p.text.length<=8192&&
+        (p.style===null||p.style===undefined||text(p.style,120))) &&
+      typeof c.span === "string" && c.span.length <= 8 &&
+      (c.verticalMerge === null || typeof c.verticalMerge === "string" && c.verticalMerge.length <= 16) &&
+      typeof c.nestedTable === "boolean";
+  }
+  return keys(c,["column","header","raw"]) || keys(c,["column","header","raw","key"]) &&
+    (c.key === undefined || c.key === null || text(c.key,120));
+};
 const sourceRowOK = r => keys(r,["sourceRow","sourceId","cells","dayType"]) &&
   integer(r.sourceRow,2) && (r.sourceId === null || text(r.sourceId,160)) &&
-  Array.isArray(r.cells) && r.cells.length <= 64 &&
-  r.cells.every(c => obj(c) && integer(c.column,1,64) && (c.header === null || text(c.header,120)) && typeof c.raw === "string" && c.raw.length <= 8192) &&
+  Array.isArray(r.cells) && r.cells.length <= 64 && r.cells.every(sourceCellOK) &&
   ["training","rest","blank","incomplete"].includes(r.dayType);
 const movementOK = m => keys(m,["id","sourceRow","order","name","sourceMetric","executionMetric","target"]) &&
   idOK(m.id) && (m.sourceRow === null || integer(m.sourceRow,2)) && integer(m.order,0,99) &&
