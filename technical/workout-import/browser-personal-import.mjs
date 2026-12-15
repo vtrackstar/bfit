@@ -54,6 +54,10 @@ export async function prepareBrowserPersonalImport(file, {
     movements:(session.movements??[]).filter(row => approved.has(row.sourceRow))
   })).filter(session => session.sourceRows.length > 0);
   const filteredUnassignedRows = (reviewDraft.unassignedRows??[]).filter(row => approved.has(row.item?.sourceRow));
+  const approvedRows = [...filteredSessions.flatMap(session => session.sourceRows??[]), ...filteredUnassignedRows.map(row => row.item)];
+  if (approvedRows.some(row => Array.isArray(row.reviewIssues) && row.reviewIssues.length)) {
+    return { status:"HOLD", reason:"A source row with unresolved parser issues cannot be approved for saving", intake, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
   const found = filteredSessions.flatMap(session => session.sourceRows.map(row => row.sourceRow));
   if (found.length !== approved.size || approvedSourceRows.some(row => !found.includes(row))) {
     return { status:"HOLD", reason:"Confirmed rows do not match the reviewed source movements", intake, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
