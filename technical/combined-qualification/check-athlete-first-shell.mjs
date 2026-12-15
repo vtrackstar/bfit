@@ -90,8 +90,8 @@ try{
     await focus.getByRole("button",{name:"Start workout",exact:true}).click();
     for(let i=0;i<3;i++){
      const card=p.locator("#cards > article:visible").first();await card.waitFor();
-     const nums=card.locator("fieldset input[type=number]:visible");
-     assert.equal(await nums.count(),3,"expected weight plus two set-rep fields; found "+await nums.count());
+     const nums=card.locator("fieldset input[type=number]");
+     assert.equal(await nums.count(),3,"expected weight plus two set-rep fields, including the intentionally hidden next set; found "+await nums.count());
      const prescribedReps=i===2?"12":"8";
      await nums.nth(0).fill("10");await nums.nth(1).fill(prescribedReps);
      await card.locator("[data-bfit-set-navigation]").getByRole("button",{name:"Next set",exact:true}).click();await idle();
