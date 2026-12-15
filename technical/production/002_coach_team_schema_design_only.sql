@@ -167,8 +167,14 @@ CREATE TABLE bfit_coach_team.workout_command (
     REFERENCES bfit_coach_team.practice_occurrence(workspace_id, occurrence_id),
   FOREIGN KEY (workspace_id, occurrence_id, athlete_id)
     REFERENCES bfit_coach_team.practice_roster(workspace_id, occurrence_id, athlete_id),
-  UNIQUE (workspace_id, occurrence_id, session_number, sequence_number)
+  UNIQUE (workspace_id, occurrence_id, athlete_id, session_number, sequence_number),
+  CHECK (command_kind <> 'attendance' OR athlete_id IS NOT NULL)
 );
+ALTER TABLE bfit_coach_team.attendance
+  ADD CONSTRAINT attendance_last_operation_fk
+  FOREIGN KEY (workspace_id, last_operation_id)
+  REFERENCES bfit_coach_team.workout_command(workspace_id, operation_id);
+
 CREATE INDEX workout_command_occurrence_idx
   ON bfit_coach_team.workout_command(workspace_id, occurrence_id, created_at, sequence_number);
 CREATE INDEX workout_command_athlete_idx
