@@ -63,4 +63,14 @@ class NormalizeDocxReviewBlocksTests(unittest.TestCase):
         doc={"kind":"docx","blocks":[{"index":0,"kind":"paragraph","text":"Week 1"}]}
         self.assertEqual(normalize_docx_review_blocks(doc)["authority"],"none")
 
+
+    def test_explicit_rest_day_table_does_not_require_exercise_column(self):
+        doc={"kind":"docx","blocks":[{"index":0,"kind":"table","rows":[
+            [c("Day"),c("Day Type"),c("Notes")],
+            [c("Sunday"),c("rest"),c("Recovery")]
+        ]}]}
+        result=normalize_docx_review_blocks(doc)
+        self.assertEqual(result["disposition"],"REVIEW_REQUIRED")
+        self.assertEqual(result["blocks"][0]["rows"][0]["fields"]["dayType"],"rest")
+
 if __name__=="__main__": unittest.main()
