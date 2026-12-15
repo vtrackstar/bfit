@@ -6,3 +6,4 @@ This commit triggers the separate bfit-host-rehearsal Worker build. It does not 
 Build inputs and host asset base-path validation are pinned and rechecked before the staging deployment.
 Chromium install uses the prebuilt browser package without apt/sudo.
 The Cloudflare build now re-creates the exact pinned package without privileged browser installation; full browser/offline qualification remains the successful main CI artifact.
+Live readback probes now match the Worker run_worker_first API route pattern.
