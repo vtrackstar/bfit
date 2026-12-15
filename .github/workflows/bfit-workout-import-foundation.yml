@@ -26,6 +26,8 @@ jobs:
         run: node technical/workout-import/assemble-review-draft.mjs
       - name: Qualify XLSX-to-shared-session review assembly
         run: node technical/workout-import/assemble-xlsx-review-draft.test.mjs
+      - name: Qualify XLSX-to-Personal program contract pipeline
+        run: node technical/workout-import/xlsx-personal-contract-pipeline.test.mjs
       - name: Qualify review-only Personal program contract candidate
         run: node technical/workout-import/program-contract-candidate.mjs
       - name: Qualify review-only native session runner candidate
