@@ -36,7 +36,7 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
       expanded.push(lines[i+1]);
       sourceIndex++;
     }
-    const parsed = previewImport(lines.join("\n"), {mode:"prescription"});
+    const parsed = previewImport(lines.join("\n"), {mode:"prescription",defaultSessionLabel:options.defaultSessionLabel});
     if (parsed.disposition !== "REVIEW_REQUIRED" || parsed.issues.length) return hold("shared parser held one or more XLSX rows");
     const sourceByParsedRow = new Map(parsed.records.map((record,index)=>[record.sourceRow,syntheticRows[index]]));
     for (const record of parsed.records) {
