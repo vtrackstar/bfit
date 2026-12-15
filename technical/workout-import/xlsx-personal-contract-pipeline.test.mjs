@@ -56,6 +56,7 @@ async function main(){
  results.push(check("reviewed XLSX program saves through the Personal local-store adapter",()=>initial.status==="ready"&&saved.ok&&saved.revision===1));
  results.push(check("Personal library reload retains XLSX source and cell provenance",()=>reloaded.status==="ready"&&reloaded.programs.length===1&&reloaded.programs[0].source.kind==="xlsx"&&reloaded.programs[0].sessions[0].sourceRows[0].cells.some(x=>x.address==="H2")));
  results.push(check("save is revisioned and import does not grant execution authority",()=>reloaded.revision===1&&draftResult.executionAuthorized===false&&candidate.executionAuthorized===false));
+ results.push(check("Personal record validator rejects malformed XLSX cell addresses",()=>{const bad=JSON.parse(JSON.stringify(program));bad.sessions[0].sourceRows[0].cells[0].address="H0";try{validatePersonalProgramRecord(bad);return false;}catch{return true;}}));
  console.log(JSON.stringify({results,stages:{draft:draftResult.status,candidate:candidate.status,sourceKind:program?.source.kind,store:reloaded.status}},null,2));
  if(results.some(x=>!x.pass))process.exitCode=1;
 }
