@@ -2,8 +2,8 @@
 
 - Branch: `phase-2/personal-shared-runner-rebased-2026-12-15`, based on current PR #171 head `37ab2080555f80e677ab0d497055645bb74175bb`.
 - Added `native-session-runner-candidate.mjs`, a pure, review-only state machine for explicitly reviewed BFit repetition and loaded-repetition metrics. Imported source metrics are retained separately and are never treated as BFit execution metrics. It records per-set actuals, preserves units/load basis/side basis, carries rest and tempo, requires reasons for skips, supports early exit only after the minimum completed sets, and marks unfinished movements as remaining.
-- Unsupported movement types (including sprint/distance and timed/hold prescriptions) are held. The candidate allocates no IDs and has no storage, local-authority, UI, assignment or production execution authority.
-- Added 16 synthetic state-machine assertions and wired the module into the focused import workflow. The initial exact-branch run exposed a control-character regex escaping bug in the test candidate; that was corrected and the corrected code is on this rebased branch. Exact-head CI is still required.
+- Unsupported movement types (including sprint/distance and timed/hold prescriptions) are held. An explicit per-source-row review map can set the BFit execution metric without reusing a source-file metric. The candidate allocates no IDs and has no storage, local-authority, UI, assignment or production execution authority.
+- Added 17 synthetic state-machine assertions and wired the module into the focused import workflow. The initial exact-branch run exposed a control-character regex escaping bug in the test candidate; that was corrected and the corrected code is on this rebased branch. Exact-head CI is still required.
 - No live Worker, public asset, account, cloud or customer-record change is intended by this candidate.
 - Next: qualify the exact head; then reconcile the production source/build pipeline and implement a validated custom-program row in the existing local authority, connected to a real Personal review/save/run/Progress journey.
 
