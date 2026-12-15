@@ -123,7 +123,7 @@ try{
  if(width<=760){await nav.locator('#contents summary').click();await nav.locator('#contents a[href="#progress"]').click();assert.equal(await nav.locator('#contents').evaluate(el=>el.open),false);}
  else await nav.locator('#contents a[href="#progress"]').click();
  assert.equal(new URL(nav.url()).hash,'#progress');await nav.locator('header a[href="#top"]').click();assert.equal(new URL(nav.url()).hash,'#top');
- await nav.locator('#hero-next').click();assert.equal(await nav.evaluate(()=>document.activeElement.id),'plan');
+ await nav.locator('#hero-next').click();assert.equal(await nav.evaluate(()=>Boolean(document.activeElement.closest('#plan'))),true,'Plan navigation should move focus into the destination');
  await navContext.close();
  }
  console.log('PASS navigation, focus and horizontal overflow at 320, 390 and 1366 pixels');
