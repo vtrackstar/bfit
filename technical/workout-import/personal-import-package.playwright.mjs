@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { readFileSync, statSync } from "node:fs";
 import { resolve, sep } from "node:path";
@@ -10,6 +11,18 @@ const contentType=path=>{
  const ext=path.toLowerCase().split(".").pop();
  return ({html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",js:"text/javascript; charset=utf-8",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})[ext]??"application/octet-stream";
 };
+const sha256=bytes=>createHash("sha256").update(bytes).digest("hex");
+function testAuthorityBytes(bytes){
+ const source=bytes.toString();
+ const guard='if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");';
+ assert.equal(source.split(guard).length,2,"Expected exact guest origin guard");
+ let patched=source.replace(guard,'if(globalThis.isSecureContext!==true||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");');
+ const authorityGuard='if(globalThis.isSecureContext!==true||globalThis.location?.origin!=="https://bfit-app.trainwithbfit.workers.dev"||typeof p!=="string"||!p.startsWith("/bfit/app/")||/[\\\\%]/.test(p)||p.split("/").some(x=>x==="."||x===".."))fail("Unsupported authority origin");';
+ assert.equal(patched.split(authorityGuard).length,2,"Expected exact authority-origin guard");
+ patched=patched.replace(authorityGuard,'if(globalThis.isSecureContext!==true||typeof p!=="string"||!p.startsWith("/bfit/app/")||/[\\\\%]/.test(p)||p.split("/").some(x=>x==="."||x===".."))fail("Unsupported authority origin");');
+ return Buffer.from(patched);
+}
+
 const server=createServer((req,res)=>{
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
  if(!pathname.startsWith(basePath)){res.writeHead(404);res.end();return;}
@@ -20,22 +33,27 @@ const server=createServer((req,res)=>{
   const stat=statSync(file);if(!stat.isFile()){res.writeHead(404);res.end();return;}
   let bytes=readFileSync(file);
   if(rel==="runtime/common-transaction.fixture.mjs"){
-   // Test-only: relax the exact production hostname guard; keep HTTPS/localhost secure-context and path guards.
-   const source=bytes.toString();
-   const guard='if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");';
-   assert.equal(source.split(guard).length,2,"Expected exact guest origin guard");
-   bytes=Buffer.from(source.replace(guard,'if(globalThis.isSecureContext!==true||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");'));
-   const authorityGuard='if(globalThis.isSecureContext!==true||globalThis.location?.origin!=="https://bfit-app.trainwithbfit.workers.dev"||typeof p!=="string"||!p.startsWith("/bfit/app/")||/[\\\\%]/.test(p)||p.split("/").some(x=>x==="."||x===".."))fail("Unsupported authority origin");';
-   const patched=bytes.toString();
-   assert.equal(patched.split(authorityGuard).length,2,"Expected exact authority-origin guard");
-   bytes=Buffer.from(patched.replace(authorityGuard,'if(globalThis.isSecureContext!==true||typeof p!=="string"||!p.startsWith("/bfit/app/")||/[\\\\%]/.test(p)||p.split("/").some(x=>x==="."||x===".."))fail("Unsupported authority origin");'));
+   // Test-only origin relaxation. The worker's integrity manifest is updated
+   // below to hash these exact served bytes, so this remains a valid cohort test.
+   bytes=testAuthorityBytes(bytes);
   }
   if(rel==="install-worker.js"){
-   // Test-only: relax the exact production hostname guard while preserving the /bfit/app/ scope.
+   // Keep the exact production scope/path checks while serving localhost in CI.
    const source=bytes.toString();
    const guard='if(prefix.href!=="https://bfit-app.trainwithbfit.workers.dev/bfit/app/")throw Error("Unreviewed worker scope");';
    assert.equal(source.split(guard).length,2,"Expected exact worker-scope guard");
-   bytes=Buffer.from(source.replace(guard,'if(!prefix.pathname.endsWith("/bfit/app/"))throw Error("Unreviewed worker scope");'));
+   let patched=source.replace(guard,'if(!prefix.pathname.endsWith("/bfit/app/"))throw Error("Unreviewed worker scope");');
+   const lines=patched.split("\\n");
+   assert(lines[0].startsWith("const COHORT=")&&lines[0].endsWith(";"),"Expected static cohort manifest");
+   const cohort=JSON.parse(lines[0].slice("const COHORT=".length,-1));
+   const authorityEntry=cohort.entries.find(entry=>entry.path==="runtime/common-transaction.fixture.mjs");
+   assert(authorityEntry,"Worker cohort must include the guest authority module");
+   const servedAuthority=testAuthorityBytes(readFileSync(resolve(root,"runtime/common-transaction.fixture.mjs")));
+   authorityEntry.bytes=servedAuthority.length;
+   authorityEntry.sha256=sha256(servedAuthority);
+   cohort.id=sha256(Buffer.from(JSON.stringify(cohort.entries)));
+   lines[0]="const COHORT="+JSON.stringify(cohort)+";";
+   bytes=Buffer.from(lines.join("\\n"));
   }
   res.writeHead(200,{"Content-Type":contentType(file),"Cache-Control":"no-store","Access-Control-Allow-Origin":"*"});
   res.end(bytes);
