@@ -10,8 +10,8 @@ function normalize(items) {
   return items.map(item => {
     if (!item || !validId(item.id) || seen.has(item.id)) throw new Error("invalid or duplicate review item id");
     seen.add(item.id);
-    const blockers = Array.isArray(item.blockers) ? item.blockers : [];
-    if (blockers.some(x => typeof x !== "string" || !x.trim())) throw new Error("invalid blockers");
+    const blockers = item.blockers === undefined ? [] : item.blockers;
+    if (!Array.isArray(blockers) || blockers.some(x => typeof x !== "string" || !x.trim())) throw new Error("invalid blockers");
     const status = ["pending", "approved", "rejected"].includes(item.status) ? item.status : "pending";
     return { ...clone(item), blockers: [...blockers], status };
   });
@@ -81,6 +81,7 @@ function tests() {
   test("final confirmation waits for unresolved items",()=>{const r=confirmApprovedReviewSelection(approveAllEligibleReviewItems(base));return r.status==="BLOCKED"&&r.reason==="review items remain unresolved"&&!r.saveAuthorized;});
   test("individual and bulk approvals can be combined before final confirmation",()=>{const r=approveReviewItem(approveSelectedReviewItems(base,["row-2"]),"row-3");const c=confirmApprovedReviewSelection(rejectReviewItem(r,"row-4"));return c.status==="CONFIRMED_FOR_SAVE"&&c.approvedIds.join(",")==="row-2,row-3"&&c.rejectedIds[0]==="row-4"&&!c.saveAuthorized&&!c.executionAuthorized;});
   test("nothing is confirmed when no item is approved",()=>confirmApprovedReviewSelection(rejectReviewItem(base,"row-2")).status==="BLOCKED");
+  test("malformed blocker data is rejected instead of silently approved",()=>{try{approveReviewItem([{id:"unsafe",blockers:"ambiguous load unit"}],"unsafe");return false;}catch{return true;}});
   test("unknown ids are rejected",()=>{try{approveReviewItem(base,"missing");return false;}catch{return true;}});
   test("duplicate ids are rejected",()=>{try{approveSelectedReviewItems(base,["row-2","row-2"]);return false;}catch{return true;}});
   test("source review data is not mutated",()=>{const before=JSON.stringify(base);approveAllEligibleReviewItems(base);return JSON.stringify(base)===before;});
