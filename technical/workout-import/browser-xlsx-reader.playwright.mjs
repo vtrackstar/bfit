@@ -208,6 +208,13 @@ try {
   assert.equal(reviewResult.draft.sourceRowCount, 3);
   assert.equal(reviewResult.saveAuthorized, false);
   assert.equal(reviewResult.executionAuthorized, false);
+  const xlsmReviewResult=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"personal.xlsm"),{sheetName:"Personal"});
+  },simpleBase64);
+  assert.equal(xlsmReviewResult.status,"REVIEW_REQUIRED",JSON.stringify(xlsmReviewResult));
+  assert.equal(xlsmReviewResult.draft.sourceKind,"xlsm");
   console.log("PASS browser XLSX review bridge: explicit sheet selection, shared session assembly and source-row retention");
   const personalResult = await page.evaluate(async base64 => {
     const { prepareBrowserPersonalImport } = await import("/technical/workout-import/browser-personal-import.mjs");
