@@ -152,7 +152,7 @@ try{
   await page.waitForFunction(({expected,previousStatus})=>{
    const message=document.querySelector("#status").textContent;
    const runnerText=document.querySelector("#runner").textContent;
-   return (runnerText.includes(expected)&&message.includes("Set saved to this device"))||message!==previousStatus;
+   return (runnerText.includes(expected)&&message.includes("Set saved to this device"))||(message!==previousStatus&&!message.includes("Saving set to this device"));
   },{expected:expectedRunnerStates[index],previousStatus});
   const runnerSaveStatus=await page.locator("#status").textContent();
   const runnerText=await page.locator("#runner").textContent();
