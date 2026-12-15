@@ -159,7 +159,7 @@ try{
  });
  await fifth.locator("#review-file").click();
  await fifth.locator("#review-panel").waitFor({state:"visible"});
- assert.match(await fifth.locator("#review-content").textContent(),/MISSING_EXERCISE/);
+ assert.match(await fifth.locator("#review-content").textContent(),/Movement name needed/);
  await fifth.locator('input[data-session-index="0"]').fill("Monday AM");
  await fifth.locator('input[data-exercise-source-row="2"]').fill("Goblet squat");
  await fifth.locator('select[data-source-row="2"]').selectOption("repetitions");
