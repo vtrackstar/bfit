@@ -17,6 +17,7 @@ const prepared = await prepareBrowserPersonalImport(file, {
   now: "2026-12-15T18:00:00.000Z",
   idFactory,
   executionMetricBySourceRow: { "2": "repetitions", "3": "repetitions" },
+  sessionBySourceRow: { "2": "Monday AM", "3": "Monday AM" },
   approvedSourceRows: [2, 3]
 });
 assert.equal(prepared.status, "READY_FOR_EXPLICIT_SAVE");
@@ -24,6 +25,7 @@ assert.equal(prepared.saveAuthorized, false);
 assert.equal(prepared.executionAuthorized, false);
 assert.equal(prepared.program.sessions.length, 1);
 assert.equal(prepared.program.sessions[0].movements.length, 2);
+assert.equal(prepared.program.sessions[0].sourceSessionLabel, "Monday AM");
 assert.equal(prepared.program.source.kind, "delimited-text");
 
 let snapshot = { schema: 1, revision: 0, quarantined: false, rows: [] };
