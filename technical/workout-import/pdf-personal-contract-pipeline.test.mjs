@@ -64,6 +64,7 @@ async function verifyStore(){
  const loaded=await store.read(null);
  return {initial,saved,loaded};
 }
+results.push({name:"Personal record validator rejects malformed PDF page/line coordinates",pass:(()=>{const bad=JSON.parse(JSON.stringify(program));bad.sessions[0].sourceRows[0].cells[0].line=0;try{validatePersonalProgramRecord(bad);return false;}catch{return true;}})()});
 const store=program?await verifyStore():null;
 results.push({name:"supported PDF program saves and reloads through Personal local-store adapter",pass:!!store&&store.initial.status==="ready"&&store.saved.ok&&store.saved.revision===1&&store.loaded.status==="ready"&&store.loaded.programs[0].source.kind==="pdf"});
 results.push({name:"reloaded PDF program retains page notes and line provenance",pass:!!store&&store.loaded.programs[0].source.notes.length===2&&store.loaded.programs[0].sessions[0].sourceRows[0].cells[0].page===1&&store.loaded.programs[0].sessions[0].sourceRows[0].cells[0].line===2});
