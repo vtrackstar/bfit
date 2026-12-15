@@ -265,6 +265,7 @@ async function prepareProgram(){
     name:programName.value.trim(),defaultSessionLabel:defaultSession.value.trim()||undefined,
     sheetName:ext===".xlsx"?sheetSelect.value:undefined,
     sessionLabelByBlock:ext===".docx"?Object.fromEntries([...sessionInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])):undefined,
+    sessionBySourceRow:Object.fromEntries([...rowSessionInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])),
     executionMetricBySourceRow,
     approvedSourceRows:currentApprovedRows,
     idFactory:()=> "bfit_import_"+crypto.randomUUID()
@@ -274,7 +275,7 @@ async function prepareProgram(){
     if(currentPrepared.status!=="READY_FOR_EXPLICIT_SAVE"){
       savePanel.classList.add("hidden");status(currentPrepared.reason??"This program still needs review. Unsupported movements have not been converted.");return;
     }
-    preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" session(s) · "+currentPrepared.program.sessions.reduce((n,s)=>n+s.movements.length,0)+" movement(s). Saving stores the reviewed program locally; it does not activate or start a workout.";
+    preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" session(s) · "+currentPrepared.program.sessions.reduce((n,s)=>n+s.movements.length,0)+" movement(s). After saving, open My imported workouts in Personal to start a session and track your sets.";
     savePanel.classList.remove("hidden");
     status("Personal program record validated. Nothing has been saved yet.");
   }catch(error){status("Program preparation stopped safely: "+String(error?.message??error));}
