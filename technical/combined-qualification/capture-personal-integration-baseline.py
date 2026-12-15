@@ -13,7 +13,7 @@ import re
 import tempfile
 from html.parser import HTMLParser
 import importlib.util
-_spec = importlib.util.spec_from_file_location("release_fetch", pathlib.Path(__file__).with_name("fetch-release2-guest-source.py"))
+_spec = importlib.util.spec_from_file_location("release_fetch", pathlib.Path(__file__).with_name("guest-source-fetch.py"))
 _fetch = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_fetch)
 get, sha = _fetch.get, _fetch.sha
