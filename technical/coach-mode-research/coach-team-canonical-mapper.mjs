@@ -7,6 +7,7 @@ const FIXTURE_ID = /^fixture-[a-z0-9-]{1,80}$/;
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value ?? {}, key);
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const onlyKeys = (value, allowed) => Object.keys(value).every(key => allowed.includes(key));
+const exactKeys = (value, allowed) => object(value) && Object.keys(value).length === allowed.length && allowed.every(key => own(value, key));
 const fail = (code, detail) => ({ status: "HELD", code, detail, proposal: null, writeAuthorized: false });
 const finite = (v, min, max, exclusive = false) =>
   typeof v === "number" && Number.isFinite(v) && (exclusive ? v > min : v >= min) && v <= max;
@@ -79,21 +80,21 @@ export function buildCoachTeamOutboxProposal({ historyDraft, identity, resolveEn
   if (!FIXTURE_ID.test(historyDraft.session ?? "") || !/^\d{4}-\d{2}-\d{2}$/.test(historyDraft.date ?? "") ||
       !Number.isSafeInteger(historyDraft.practiceRevision) || historyDraft.practiceRevision < 0)
     return fail("SOURCE_SNAPSHOT", "The source must be a versioned local practice snapshot.");
-  if (!UUID.test(identity.occurrenceId ?? "") || !UUID.test(identity.athleteId ?? "") ||
+  if (!onlyKeys(identity, ["occurrenceId", "athleteId", "sourceAthleteId", "sessionNumber", "sequenceNumber", "occurredAt", "macrocycle", "microcycle", "phase", "coachNote"]) || !UUID.test(identity.occurrenceId ?? "") || !UUID.test(identity.athleteId ?? "") ||
       !Number.isSafeInteger(identity.sessionNumber) || identity.sessionNumber < 1 || identity.sessionNumber > 20 ||
       !Number.isSafeInteger(identity.sequenceNumber) || identity.sequenceNumber < 1 ||
       typeof identity.occurredAt !== "string" || !Number.isFinite(Date.parse(identity.occurredAt)) ||
-      new Date(identity.occurredAt).toISOString() !== identity.occurredAt)
+      new Date(identity.occurredAt).toISOString() !== identity.occurredAt || identity.occurredAt.slice(0, 10) !== historyDraft.date)
     return fail("CANONICAL_IDENTITY", "Occurrence, athlete, session number, sequence number, and exact ISO timestamp must be supplied explicitly.");
   for (const key of ["macrocycle", "microcycle", "phase"]) {
     const ref = identity[key];
-    if (!object(ref) || !boundedText(ref.id) || !boundedText(ref.label)) return fail("PHASE_MAPPING", `Missing or invalid ${key} reference.`);
+    if (!exactKeys(ref, ["id", "label"]) || !boundedText(ref.id) || !boundedText(ref.label)) return fail("PHASE_MAPPING", `Missing, extra, or invalid ${key} reference fields.`);
   }
   if (historyDraft.athlete.athlete !== identity.sourceAthleteId ||
       !FIXTURE_ID.test(identity.sourceAthleteId ?? "")) return fail("ATHLETE_MAPPING", "The local athlete key must match the reviewed snapshot and be explicitly mapped to a canonical athlete UUID.");
   const records = historyDraft.athlete.records;
   if (records.length < 1 || records.length > 100) return fail("RECORD_COUNT", "A canonical workout requires 1–100 reviewed records.");
-  const entries = [], provenance = [], seen = new Set();
+  const entries = [], provenance = [], seen = new Set(), entryIds = new Set();
   try {
     for (const record of records) {
       const ref = sourceReference(record);
@@ -103,6 +104,8 @@ export function buildCoachTeamOutboxProposal({ historyDraft, identity, resolveEn
       seen.add(unique);
       const entry = resolveEntry(record, ref);
       if (!validEntry(entry)) return fail("LOSSY_OR_INVALID_MAPPING", "Every local record must be explicitly converted to a complete canonical entry; unknown or unmapped prescriptions are not discarded.");
+      if (entryIds.has(entry.entryId)) return fail("DUPLICATE_ENTRY", "Canonical entry IDs must be unique within the workout payload.");
+      entryIds.add(entry.entryId);
       entries.push(entry);
       provenance.push(ref);
     }
@@ -127,6 +130,7 @@ export function buildCoachTeamOutboxProposal({ historyDraft, identity, resolveEn
   return {
     status: "PROPOSAL_ONLY",
     source: { localSessionId: historyDraft.session, localDate: historyDraft.date, practiceRevision: historyDraft.practiceRevision },
+    proposalKey: JSON.stringify([historyDraft.session, historyDraft.practiceRevision, identity.occurrenceId, identity.athleteId, identity.sessionNumber, identity.sequenceNumber]),
     provenance,
     payload,
     authority: "none",
