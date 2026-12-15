@@ -290,3 +290,12 @@ export function athleteFirstCleanGuestAuthority(source){
 `;
  return s;
 }
+
+ 
+// Keep the nutrition mutation's admitted reference IDs aligned with the exact
+// catalog displayed by the food search. Never substitute sample IDs for USDA rows.
+export function athleteFirstNutritionRefs(source){
+ const old='foodRefs:["sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))';
+ const next='foodRefs:referenceFoods?referenceFoods.map(({id,version})=>({id,version})):["sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))';
+ return unique(source,old,next);
+}
