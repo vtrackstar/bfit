@@ -90,13 +90,12 @@ try{
     await focus.getByRole("button",{name:"Start workout",exact:true}).click();
     for(let i=0;i<3;i++){
      const card=p.locator("#cards > article:visible").first();await card.waitFor();
-     const rows=card.locator("fieldset .row");assert.equal(await rows.count(),2);
-     const weight=rows.nth(0).locator("input:visible");
-     const setOne=rows.nth(1).locator("input:visible").nth(0);
-     const setTwo=rows.nth(1).locator("input:visible").nth(1);
-     assert.equal(await weight.count(),1);assert.equal(await setOne.count(),1);assert.equal(await setTwo.count(),1);
+     const nums=card.locator("fieldset input[type=number]:visible");
+     assert.equal(await nums.count(),3,"expected weight plus two set-rep fields; found "+await nums.count());
      const prescribedReps=i===2?"12":"8";
-     await weight.fill("10");await setOne.fill(prescribedReps);await setTwo.fill(prescribedReps);await idle();
+     await nums.nth(0).fill("10");await nums.nth(1).fill(prescribedReps);
+     await card.locator("[data-bfit-set-navigation]").getByRole("button",{name:"Next set",exact:true}).click();await idle();
+     await nums.nth(2).fill(prescribedReps);await idle();
      const saved=await read(),row=saved.snapshot.rows.find(([k])=>k==="bfit-glutes-v1");
      assert(row,"native workout record must exist after each exercise");
      const visit=JSON.parse(row[1]).records["4B"],move=visit?.moves[visit?.selected?.[i]];
