@@ -245,7 +245,8 @@ export function trainingPlanInterpreterTests() {
     const sheet=makeSheet();
     sheet.rows.find(row=>row.row===2).cells.find(cell=>cell.column===19).value="2026-02-31";
     return interpretTrainingPlanWorkbookSheet(sheet).status==="HOLD";
-  });\n  check("accepts browser-reader formula text without a leading equals sign", () => {
+  });
+  check("accepts browser-reader formula text without a leading equals sign", () => {
     const sheet=makeSheet();
     for(const row of sheet.rows) for(const cell of row.cells) if(typeof cell.formula==="string") cell.formula=cell.formula.replace(/^=/,"");
     return interpretTrainingPlanWorkbookSheet(sheet).status==="REVIEW_REQUIRED";
