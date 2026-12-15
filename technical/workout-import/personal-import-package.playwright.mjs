@@ -147,7 +147,10 @@ try{
   await page.locator("#actual-reps").waitFor({state:"visible"});
   await page.locator("#actual-reps").fill(String(reps));
   await page.locator("#runner button").filter({hasText:"Save set"}).click();
-  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+  await page.waitForFunction(()=>!document.querySelector("#status").textContent.includes("Resumed your saved session"));
+  const runnerSaveStatus=await page.locator("#status").textContent();
+  console.log("RUNNER SAVE RESULT",runnerSaveStatus);
+  assert.match(runnerSaveStatus,/Set saved to this device/);
  }
  await page.locator("#runner").getByText("Session completed and saved.").waitFor();
  const completedReadback=await page.evaluate(async()=>{
