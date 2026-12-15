@@ -219,7 +219,7 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
 }
 
 export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
-  const workbook = await readBrowserXlsxFile(file);
+  const workbook = await readBrowserXlsxFile(file, typeof options.sheetName === "string" ? { sheetName:options.sheetName } : {});
   if (workbook.status !== "REVIEW_REQUIRED") return hold(workbook.reason ?? "workbook extraction failed", { workbook });
   const requested = options.sheetName;
   if (workbook.sheets.length > 1 && typeof requested !== "string") {
