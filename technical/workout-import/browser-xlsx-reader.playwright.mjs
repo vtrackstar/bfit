@@ -114,6 +114,7 @@ try {
     return await prepareBrowserPersonalImport(file, {
       name:"Imported XLSX Program", sheetName:"Personal",
       executionMetricBySourceRow:{"2":"repetitions","3":"repetitions"},
+      approvedSourceRows:[2,3],
       now:"2026-12-15T18:00:00.000Z",
       idFactory:()=> "bfitxlsx" + String(++id).padStart(8,"0")
     });
