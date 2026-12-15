@@ -22,6 +22,8 @@ jobs:
           node-version: 22
       - name: Qualify CSV and TSV preview parser
         run: node technical/workout-import/preview-delimited.mjs
+      - name: Qualify browser CSV and TSV file intake adapter
+        run: node technical/workout-import/browser-file-intake.test.mjs
       - name: Qualify source session assembly
         run: node technical/workout-import/assemble-review-draft.mjs
       - name: Qualify XLSX-to-shared-session review assembly
