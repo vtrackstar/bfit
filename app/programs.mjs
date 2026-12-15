@@ -43,7 +43,8 @@ function renderLibrary(data){
       const section=el("div","","movement");
       const title=session.sourceSessionLabel??("Session "+(session.order+1));
       section.append(el("h3",title));
-      section.append(el("p",session.sourceContext?.day??session.sourceContext?.date??session.dayType,"muted"));
+      const context=[session.sourceContext?.phase? "Phase "+session.sourceContext.phase:null,session.sourceContext?.week? "Week "+session.sourceContext.week:null,session.sourceContext?.day??session.sourceContext?.date??null].filter(Boolean).join(" · ");
+      section.append(el("p",context||session.dayType,"muted"));
       if(session.dayType!=="training"||!session.movements.length){
         section.append(el("p","This is a rest or non-executable day. No workout was created for it.","muted"));
       }else{
@@ -120,6 +121,8 @@ function renderRunner(){
   runner.classList.remove("hidden");
   const panel=el("section","","panel");
   panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const context=[current.session.sourceContext?.phase? "Phase "+current.session.sourceContext.phase:null,current.session.sourceContext?.week? "Week "+current.session.sourceContext.week:null,current.session.sourceContext?.day??current.session.sourceContext?.date??null].filter(Boolean).join(" · ");
+  if(context)panel.append(el("p",context,"muted"));
   if(current.state.status!=="active"){
     panel.append(el("p",current.state.status==="completed"?"Session completed and saved.":"Session ended with work remaining. Your completed sets and skips are saved."));
     panel.append(button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
