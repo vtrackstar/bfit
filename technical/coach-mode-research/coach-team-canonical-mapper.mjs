@@ -51,6 +51,33 @@ function validEntry(entry) {
   return true;
 }
 
+
+export function validateCoachTeamWorkoutPayloadV1(payload) {
+  if (!exactKeys(payload, ["schemaVersion", "macrocycle", "microcycle", "phase", "practice", "athleteId", "entries"]) &&
+      !(object(payload) && own(payload, "coachNote") &&
+        exactKeys(payload, ["schemaVersion", "macrocycle", "microcycle", "phase", "practice", "athleteId", "entries", "coachNote"]))) return false;
+  if (payload.schemaVersion !== 1 || !UUID.test(payload.athleteId ?? "") ||
+      !Array.isArray(payload.entries) || payload.entries.length < 1 || payload.entries.length > 100) return false;
+  for (const key of ["macrocycle", "microcycle", "phase"]) {
+    const ref = payload[key];
+    if (!exactKeys(ref, ["id", "label"]) || !boundedText(ref.id) || !boundedText(ref.label)) return false;
+  }
+  const practice = payload.practice;
+  if (!exactKeys(practice, ["occurrenceId", "sessionNumber", "sequenceNumber", "occurredAt"]) ||
+      !UUID.test(practice.occurrenceId ?? "") ||
+      !Number.isSafeInteger(practice.sessionNumber) || practice.sessionNumber < 1 || practice.sessionNumber > 20 ||
+      !Number.isSafeInteger(practice.sequenceNumber) || practice.sequenceNumber < 1 ||
+      typeof practice.occurredAt !== "string" || !Number.isFinite(Date.parse(practice.occurredAt)) ||
+      new Date(practice.occurredAt).toISOString() !== practice.occurredAt) return false;
+  if (own(payload, "coachNote") && (typeof payload.coachNote !== "string" || payload.coachNote.length > 500)) return false;
+  const ids = new Set();
+  for (const entry of payload.entries) {
+    if (!validEntry(entry) || ids.has(entry.entryId)) return false;
+    ids.add(entry.entryId);
+  }
+  return true;
+}
+
 function sourceReference(record) {
   if (!object(record) || !FIXTURE_ID.test(record.stream ?? "") || !FIXTURE_ID.test(record.id ?? "") ||
       !FIXTURE_ID.test(record.assignment ?? "") || !FIXTURE_ID.test(record.block ?? "") ||
