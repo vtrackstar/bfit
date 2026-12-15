@@ -1,0 +1,55 @@
+name: BFit unified guest host staging (no deployment)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/bfit-unified-guest-host-staging.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: bfit-unified-guest-host-staging
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: integration/unified-guest-app-main-2026-12-15
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Retrieve exact freshly qualified private candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/49510080949 --jq '.conclusion')" = success
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/49510080949 --jq '.head_sha')" = 106e559b7e2825639411f457586b04a8f00d6ac9
+          test "$(gh api repos/vtrackstar/bfit/actions/artifacts/16863638430 --jq '.workflow_run.id')" = 49510080949
+          gh run download 49510080949 --repo vtrackstar/bfit --name PRIVATE-ONLY-unified-guest-package -D candidate-archive
+          test -f candidate-archive/athlete-first-package/review.json
+          cp -R candidate-archive/athlete-first-package ./athlete-first-package
+      - name: Verify exact package and prepare unified guest host layout without deployment
+        run: |
+          python3 technical/combined-qualification/prepare-unified-guest-host.py
+          test "$(python3 -c 'import json;print(json.load(open("local-beta-host/host-layout-review.json"))["deploy"])')" = False
+          test "$(python3 -c 'import json;print(json.load(open("local-beta-host/host-layout-review.json"))["releaseAdmission"])')" = False
+      - name: Install pinned Wrangler and validate host layout only
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-beta-dry-run
+      - name: Retain exact nondeployable host package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: PRIVATE-ONLY-unified-guest-host-layout
+          path: |
+            local-beta-host/
+            local-beta-dry-run/
+          if-no-files-found: error
+          retention-days: 14
