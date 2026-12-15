@@ -7,7 +7,7 @@ const origin=process.argv[2];
 assert(["https://bfit-host-rehearsal.trainwithbfit.workers.dev","https://bfit-app.trainwithbfit.workers.dev"].includes(origin),"Unapproved Worker origin");
 const root="bfit-app-guest-release";
 const manifest=JSON.parse(readFileSync(root+"/release-manifest.json","utf8"));
-assert.equal(manifest.candidateSeal,"b56b7550f1039f3aea59a316911dd964c025f9b72b9f8fd5f8f30501399ea32c");
+assert.equal(manifest.candidateSeal,"ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42");
 assert.equal(manifest.releaseAdmission,false);
 const inventory=JSON.parse(readFileSync(root+"/assets/bfit/app/app/package-inventory.json","utf8"));
 assert.equal(inventory.entries.length,176);
