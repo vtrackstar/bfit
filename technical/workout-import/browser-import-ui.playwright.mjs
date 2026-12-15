@@ -21,6 +21,7 @@ const paths=[
 "technical/workout-import/program-contract-candidate.mjs",
 "technical/workout-import/personal-records-candidate.mjs",
 "technical/workout-import/personal-store-adapter-candidate.mjs",
+"technical/workout-import/review-approval.mjs",
 "technical/workout-import/native-session-runner-candidate.mjs"
 ];
 const files=new Map(paths.map(path=>["/"+path,path]));
@@ -65,6 +66,10 @@ try{
  await page.locator("#review-panel").waitFor({state:"visible"});
  await page.locator('select[data-source-row="2"]').selectOption("repetitions");
  await page.locator('select[data-source-row="3"]').selectOption("repetitions");
+ await page.locator('button').filter({hasText:"Approve this movement"}).first().click();
+ await page.locator('input[data-review-select="3"]').check();
+ await page.locator("button").filter({hasText:"Approve selected eligible movements"}).click();
+ await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  await page.locator("#prepare-program").click();
  await page.locator("#save-panel").waitFor({state:"visible"});
  assert.match(await page.locator("#status").textContent(),/Nothing has been saved yet|validated/);
@@ -90,7 +95,7 @@ try{
  const afterHeld=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(afterHeld,0);
  assert.match(await second.locator("#status").textContent(),/unsupported|review/i);
- console.log("PASS browser import UI: upload, review, explicit metric mapping, prepare, explicit save/readback and unsupported sprint hold");
+ console.log("PASS browser import UI: upload, individual and selected bulk approval, explicit confirmation, prepare, save/readback and unsupported sprint hold");
 }finally{
  await browser.close();
  await new Promise(resolveClose=>server.close(resolveClose));
