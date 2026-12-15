@@ -341,12 +341,12 @@ export function athleteFirstPersonalAuthority(source) {
   };
   exact(
     'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";',
-    'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\\nimport {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../technical/workout-import/personal-records-candidate.mjs";'
+    'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\nimport {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../technical/workout-import/personal-records-candidate.mjs";'
   );
   const allowed = '"bfit-fixture-5k-attempt","bfit-fixture-cutover-baseline-v1"';
   exact(allowed, allowed + ',"bfit-personal-programs-v1","bfit-personal-session-history-v1"' );
   const validStart = next.indexOf("function valid(s){");
-  const validEnd = next.indexOf("\\n return s;\\n}", validStart);
+  const validEnd = next.indexOf("\n return s;\n}", validStart);
   assert(validStart >= 0 && validEnd > validStart, "Personal authority validator body not found");
   const insert = `
  const personalRows=new Map(s.rows);
@@ -357,5 +357,4 @@ export function athleteFirstPersonalAuthority(source) {
   const shellKeys = 'const shellKeys=new Set(["bfit-first-pushup-v1"';
   exact(shellKeys, 'const shellKeys=new Set(["bfit-personal-programs-v1","bfit-personal-session-history-v1","bfit-first-pushup-v1"');
   return next;
-}
 }
