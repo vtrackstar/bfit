@@ -18,7 +18,7 @@ This is not yet a live upload screen or an app integration. No workout records a
 
 ## Verification state
 
-The focused exact-branch CI passed the parser, session assembler and 11 XLSX/DOCX inventory tests, with 69 combined parser/assembly assertions on the latest tested code head. The exact-current-guest source capture is now part of the workflow and needs its first run; it is pinned to the approved live package seal and offline cohort. Prior isolated prototype results are historical evidence only and are not substituted for this branch's CI.
+The focused exact-branch CI passed the parser, session assembler and 11 XLSX/DOCX inventory tests, with 72 combined parser/assembly assertions on the latest tested code head. The same run syntax-checked the read-only current-guest capture, verified the approved package seal and offline cohort, and retained the selected 176-asset source archive. The exact source artifact is available for reconciliation; it contains public app assets only, not user records. Prior isolated prototype results are historical evidence only and are not substituted for this branch's CI.
 
 A compatibility review of the private custom-workout candidate found important gaps: it does not yet represent combined/per-implement load basis, per-side/per-leg/per-arm basis, per-movement rest, RPE, role, equipment/surface/notes, and full phase/week/day template metadata in its observed definition shape. That candidate is fixture-only, not a production writer. See `NATIVE-CONTRACT-COMPATIBILITY-2026-12-15.md`. Its source capture also pins an older guest seal/cohort than the current deployed package, so the old candidate's IndexedDB seam and local writer must be recaptured against the current live package before porting.
 
