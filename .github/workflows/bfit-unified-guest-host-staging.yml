@@ -44,6 +44,21 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: 'false'
         run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-beta-dry-run
+      - name: Verify local Worker runtime and every hosted asset byte
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler dev --config local-beta-host/wrangler.jsonc --ip 127.0.0.1 --port 8787 --log-level error > /tmp/bfit-host-wrangler.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:8787/bfit/app/app/index.html -o /tmp/bfit-host-index.html; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          test -s /tmp/bfit-host-index.html
+          node technical/combined-qualification/check-unified-guest-host.mjs
       - name: Retain exact nondeployable host package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
