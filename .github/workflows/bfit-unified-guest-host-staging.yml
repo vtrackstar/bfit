@@ -1,10 +1,15 @@
 name: BFit unified guest host staging (no deployment) # enforce exact seven-file source parity
 on:
-  push:
+  workflow_run:
+    workflows: ["BFit unified guest sealed rebuild and offline qualification"]
+    types: [completed]
     branches: [main]
-    paths:
-      - '.github/workflows/bfit-unified-guest-host-staging.yml'
   workflow_dispatch:
+    inputs:
+      package_run_id:
+        description: "Successful sealed guest package workflow run ID"
+        required: true
+        type: string
 permissions:
   contents: read
   actions: read
@@ -13,6 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   stage:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -27,12 +33,13 @@ jobs:
       - name: Retrieve exact freshly qualified private candidate
         env:
           GH_TOKEN: ${{ github.token }}
+          PACKAGE_RUN_ID: ${{ github.event.workflow_run.id || inputs.package_run_id }}
         run: |
           set -euo pipefail
-          test "$(gh api repos/vtrackstar/bfit/actions/runs/49515507939 --jq '.conclusion')" = success
-          test "$(gh api repos/vtrackstar/bfit/actions/runs/49515507939 --jq '.head_sha')" = 6583a957115d928c1b5ce691daaafb495e5b0de5
-          test "$(gh api repos/vtrackstar/bfit/actions/artifacts/16865269893 --jq '.workflow_run.id')" = 49515507939
-          gh run download 49515507939 --repo vtrackstar/bfit --name PRIVATE-ONLY-unified-guest-package -D candidate-archive
+          test -n "$PACKAGE_RUN_ID"
+          test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.conclusion')" = success
+          test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.name')" = "BFit unified guest sealed rebuild and offline qualification"
+          gh run download "$PACKAGE_RUN_ID" --repo vtrackstar/bfit --name PRIVATE-ONLY-unified-guest-package -D candidate-archive
           test -f candidate-archive/athlete-first-package/review.json
           cp -R candidate-archive/athlete-first-package ./athlete-first-package
       - name: Verify exact package and prepare unified guest host layout without deployment
