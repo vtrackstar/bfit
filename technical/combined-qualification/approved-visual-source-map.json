@@ -105,7 +105,8 @@
         },
         {
           "kind": "svg-label",
-          "name": "bone-title bone-desc"
+          "name": "bone-title bone-desc",
+          "acceptedExistingSha256": "b3c8818d82ab059e42aacd4c5ef36d3920b5b09bb4045370161d9e8d79b6f800"
         }
       ],
       "targets": [
@@ -122,7 +123,8 @@
       "selectors": [
         {
           "kind": "svg-label",
-          "name": "bone-title bone-desc"
+          "name": "bone-title bone-desc",
+          "acceptedExistingSha256": "b3c8818d82ab059e42aacd4c5ef36d3920b5b09bb4045370161d9e8d79b6f800"
         }
       ],
       "targets": [
