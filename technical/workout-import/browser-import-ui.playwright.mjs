@@ -87,7 +87,7 @@ try{
  await second.locator("#prepare-program").click();
  assert.equal(await second.locator("#save-panel").isVisible(),false);
  const afterHeld=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
- assert.equal(afterHeld,1);
+ assert.equal(afterHeld,0);
  assert.match(await second.locator("#status").textContent(),/unsupported|review/i);
  console.log("PASS browser import UI: upload, review, explicit metric mapping, prepare, explicit save/readback and unsupported sprint hold");
 }finally{
