@@ -209,7 +209,7 @@ function renderDraft(draft){
   bulk.append(approveSelected,rejectSelected,approveAll);reviewContent.append(bulk);
   if(draft.blankRows?.length)reviewContent.append(element("p",draft.blankRows.length+" blank source row(s) retained in provenance.","muted"));
   if(draft.unassignedRows?.length)reviewContent.append(element("p",draft.unassignedRows.length+" row(s) still need a session boundary.","muted"));
-  confirmButton=element("button","Confirm reviewed selection");confirmButton.type="button";confirmButton.disabled=true;
+  confirmButton=element("button","Confirm reviewed selection");confirmButton.type="button";
   confirmButton.addEventListener("click",()=>{
     syncReviewItems();const result=confirmApprovedReviewSelection(reviewItems);
     if(result.status!=="CONFIRMED_FOR_SAVE"){status("Resolve every movement by approving or rejecting it. Items with unsupported or unmapped tracking remain blocked.");return;}
