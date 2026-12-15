@@ -54,8 +54,8 @@ def run():
     (output / INVENTORY).parent.mkdir(parents=True, exist_ok=True)
     (output / INVENTORY).write_bytes(raw)
 
-    def capture(path):
-        entry = by_path[path]
+    def capture(entry):
+        path = entry["path"]
         body = get(path)
         assert len(body) == entry["bytes"] and sha256(body) == entry["sha256"], path
         target = output / path
@@ -64,7 +64,7 @@ def run():
         return {"path": path, "bytes": len(body), "sha256": sha256(body)}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        captured = list(pool.map(capture, SELECTED))
+        captured = list(pool.map(capture, entries))
 
     worker = (output / "install-worker.js").read_text(encoding="utf-8")
     first = worker.splitlines()[0]
@@ -79,7 +79,7 @@ def run():
 
     archive = pathlib.Path("bfit-current-guest-source.zip")
     with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as z:
-        for path in [INVENTORY, *SELECTED]:
+        for path in [INVENTORY, *(entry["path"] for entry in entries)]:
             z.write(output / path, arcname=path)
     print("BFIT_CURRENT_GUEST_SOURCE_CAPTURE_PASS", SEAL, COHORT, len(entries), json.dumps(captured))
     print("Read-only selected source archive created:", archive, archive.stat().st_size)
