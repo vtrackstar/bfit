@@ -7,8 +7,8 @@
     "ownerApproval": "Owner authorized guest-only Personal publication after guest safety and integrity checks on December 13 ET. No connected or paid roles.",
     "hostVerification": "{\"providerVersion\":\"d4ffb789-2e6a-4f14-9424-68bcdce9e32c\",\"seal\":\"dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054\",\"public\":\"https://github.com/vtrackstar/bfit/actions/runs/49210251042 — 177 files, disabled account endpoints.\"}",
     "installVerification": null,
-    "sourceFingerprint": "cd001df0ffcf1e8c9900f4925ecba2a662be3b235a9055f4d9d0e472f880baa2",
-    "privacyVerification": "https://github.com/vtrackstar/bfit/actions/runs/49210251042 — Local-only saves and export, disabled account routes. Exports are unencrypted.",
+    "sourceFingerprint": "21321f643faaca5748bcf6e6268ddf6aa6da74562acf3974167788ff5e5ce8b7",
+    "privacyVerification": "https://github.com/vtrackstar/bfit/actions/runs/49210251042 — Local-only saves and export, disabled account routes. Exports are unencrypted. Source review at guest-only integration candidate: no changes to app/, guides/, milestones runtime pages, exercise-library/, shared/ or assets/ since the approved revision; only technical research artifacts and Coach/Team schema work changed.",
     "supportVerification": "Beta activation workflow requires reachable public Hub #connect and Instagram link; existing direct owner feedback route, no external message sent, no public posting of personal records.",
     "notes": [
       {
