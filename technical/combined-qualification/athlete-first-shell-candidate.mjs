@@ -25,7 +25,12 @@ export function athleteFirstShell(source){
  s=unique(s,more,more+`const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);action(resources,"Home",()=>navigate("Home"),true);`);
  // Keep old Learn route and offline resources. Add clearly identified canonical website link.
  s=unique(s,'const intro=card("Learn about your training","Read a guide or look up an exercise. Reading does not start a workout or change your saved records.");','const intro=card("Learn & resources","Read about your training. Reading does not start a workout or change your saved records.");external(intro,"Visit BFit Training Hub (website)","https://vtrackstar.github.io/bfit/");');
- // Home is still reachable from More; remove the redundant Today/Progress
+ // Remove the obsolete QA-record review destination; safety review remains.
+ const oldRecords='const records=card("Safety and saved workouts","Check a training pause or review a copy of earlier BFit workouts. You can check older records here, but cannot restore them in this beta.");external(records,"Review safety records","./safety-center.html");external(records,"Review existing training records","../destination-record-review.html");';
+ const newRecords='const records=card("Safety records","Review a training pause or safety concern saved in this browser.");external(records,"Review safety records","./safety-center.html");';
+ assert.equal(s.split(oldRecords).length,2,"old QA record link seam");s=s.replace(oldRecords,newRecords);
+ s=s.replace('return run(idb,current=>({kind:"fictional-recovery-evidence",snapshot:structuredClone(valid(current)),trainingAuthorized:false}),{write:false});','return run(idb,current=>({kind:"bfit-local-training-records-v1",exportedAt:new Date().toISOString(),snapshot:structuredClone(valid(current))}),{write:false});');
+  // Home is still reachable from More; remove the redundant Today/Progress
  // header action only. The routes and history handler remain intact.
  s=unique(s,'if(lean&&(selected==="Today"||selected==="Progress")){const back=el("button","Back to Home");back.type="button";back.className="home-back";back.onclick=()=>navigate("Home");screen.append(back);}','');
  // Remove the QA-history pause workflow from the public guest shell.
