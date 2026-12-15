@@ -143,14 +143,22 @@ try{
  await page.locator("#runner").getByText("Set 2 of 3").waitFor();
 
  stage("complete remaining sets through the saved Personal runner");
- for(const reps of [5,5,8,8]){
+ const expectedRunnerStates=["Set 3 of 3","Push-up","Set 2 of 2","Session completed and saved."];
+ for(const [index,reps] of [5,5,8,8].entries()){
   await page.locator("#actual-reps").waitFor({state:"visible"});
   await page.locator("#actual-reps").fill(String(reps));
+  const previousStatus=await page.locator("#status").textContent();
   await page.locator("#runner button").filter({hasText:"Save set"}).click();
-  await page.waitForFunction(()=>!document.querySelector("#status").textContent.includes("Resumed your saved session"));
+  await page.waitForFunction(({expected,previousStatus})=>{
+   const message=document.querySelector("#status").textContent;
+   const runnerText=document.querySelector("#runner").textContent;
+   return (runnerText.includes(expected)&&message.includes("Set saved to this device"))||message!==previousStatus;
+  },{expected:expectedRunnerStates[index],previousStatus});
   const runnerSaveStatus=await page.locator("#status").textContent();
-  console.log("RUNNER SAVE RESULT",runnerSaveStatus);
+  const runnerText=await page.locator("#runner").textContent();
+  console.log("RUNNER SAVE RESULT",index,runnerSaveStatus,runnerText.slice(-500));
   assert.match(runnerSaveStatus,/Set saved to this device/);
+  assert.ok(runnerText.includes(expectedRunnerStates[index]));
  }
  await page.locator("#runner").getByText("Session completed and saved.").waitFor();
  const completedReadback=await page.evaluate(async()=>{
