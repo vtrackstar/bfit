@@ -56,6 +56,31 @@ assert.equal(accepted.payload.entries[0].prescription.sledLoadKg, 20);
 assert.equal(accepted.provenance[0].ordinal, 1);
 assert.equal(validateCoachTeamWorkoutPayloadV1(accepted.payload), true);
 assert.equal(validateCoachTeamWorkoutPayloadV1({...accepted.payload, unrecognized: true}), false);
+const runningPayload = {
+  ...accepted.payload,
+  entries: [{
+    entryId: uuid(20), exerciseId: "tempo-run", category: "running", completion: "planned",
+    prescription: {workoutType: "tempo", terrain: "track", distanceMeters: 1600, repetitions: 1, workSeconds: 420, restSeconds: 0, restMode: "walking"}
+  }]
+};
+assert.equal(validateCoachTeamWorkoutPayloadV1(runningPayload), true);
+assert.equal(validateCoachTeamWorkoutPayloadV1({
+  ...runningPayload,
+  entries: [{...runningPayload.entries[0], prescription: {...runningPayload.entries[0].prescription, restMode: "teleport"}}]
+}), false, "running rest mode must match the version-1 schema enum");
+const resistancePayload = {
+  ...accepted.payload,
+  entries: [{
+    entryId: uuid(21), exerciseId: "squat", category: "resistance", completion: "planned",
+    prescription: {sets: 3, repetitions: 5, loadKg: 80, restSeconds: 120, tempo: "3-1-1"}
+  }]
+};
+assert.equal(validateCoachTeamWorkoutPayloadV1(resistancePayload), true);
+assert.equal(validateCoachTeamWorkoutPayloadV1({
+  ...resistancePayload,
+  entries: [{...resistancePayload.entries[0], prescription: {...resistancePayload.entries[0].prescription, tempo: "this-tempo-description-is-too-long"}}]
+}), false, "resistance tempo must respect the version-1 length bound");
+
 assert.equal(build(historyDraft, {...identity(), coachNote: 501}).status, "HELD",
   "invalid supplied notes must not be silently dropped");
 
