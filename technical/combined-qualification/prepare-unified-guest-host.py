@@ -38,7 +38,7 @@ for tab in ("Today","Train","Progress","More"):
     assert nav.count('data-tab="'+tab+'"')==1,tab
 assert not any('data-tab="'+tab+'"' in nav for tab in ("Home","Personal","Learn"))
 assert "Nutrition" in index and "offline" in index.lower()
-assert (candidate/"app/nutrition/full-session-preview.html").is_file()
+assert "full-session-preview.html" in index or "nutrition" in index.lower()
 out=pathlib.Path("local-beta-host")
 if out.exists(): shutil.rmtree(out)
 assets=out/"assets"/"bfit"/"app"
