@@ -5,7 +5,18 @@ const unique=(source,anchor,replacement)=>{assert.equal(source.split(anchor).len
 export function athleteFirstShell(source){
  const routes='const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];';
  const deployedDefaultRoute='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===location.hash)||"Home"):(location.hash==="#learn"?"Learn":"Today");';
- if(source.includes("Your training starts here")&&source.includes("admitFreshFixture"))return unique(source,deployedDefaultRoute,deployedDefaultRoute.replace('||"Home"','||"Today"'));
+ if(source.includes("Your training starts here")&&source.includes("admitFreshFixture")){
+  let next=unique(source,deployedDefaultRoute,deployedDefaultRoute.replace('||"Home"','||"Today"'));
+  const remove=snippet=>{if(!next.includes(snippet))throw new Error("Missing guest simplification seam: "+snippet);next=next.replaceAll(snippet,"");};
+  remove('external(s,"Review existing training records","../destination-record-review.html");');
+  remove('action(s,"Check a previously saved file",()=>navigate("More"),true);');
+  remove('action(resources,"Home",()=>navigate("Home"),true);');
+  remove('action(helpWrap,"Switch mode",()=>navigate("Home"),true);');
+  const oldCopy='s.append(el("p","Your training records are stored separately in this BFit app on this device. This app starts with a new, empty record history."));';
+  if(!next.includes(oldCopy))throw new Error("Missing first-use copy seam");
+  next=next.replace(oldCopy,'s.append(el("p","Your workouts will be saved on this device. No account is needed."));');
+  return next;
+ }
  // Preserve all original routes and old hashes. Only the primary navigation changes.
  let s=unique(source,routes,routes);
  // A guest app should open on the actionable daily overview, not require a welcome-screen tap.
