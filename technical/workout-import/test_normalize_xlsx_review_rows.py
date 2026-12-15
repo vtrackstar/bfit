@@ -20,7 +20,7 @@ class NormalizeXlsxReviewRowsTests(unittest.TestCase):
         self.assertEqual(row["fields"]["exercise"],"Back squat")
         self.assertEqual(row["fields"]["session"],"AM")
         self.assertEqual(row["fields"]["tempo"],"3-1-X-0")
-        self.assertIn({"address":"D2","raw":"Back squat","kind":"literal","formula":None},row["sourceCells"])
+        self.assertTrue(any(x["address"]=="D2" and x["raw"]=="Back squat" and x["column"]==4 and x["header"]=="exercise" for x in row["sourceCells"]))
 
     def test_blank_rows_and_hidden_rows_are_not_silently_dropped(self):
         result=normalize_xlsx_sheet(sheet([
