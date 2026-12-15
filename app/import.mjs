@@ -82,7 +82,7 @@ async function inspectSelectedFile(){
 }
 function draftForDisplay(result,ext){
   if(result.status!=="REVIEW_REQUIRED")return {draft:null,reason:result.reason??"File needs correction before it can be assembled."};
-  if(ext===".csv"||ext===".tsv")return {draft:result.draft??null,reason:result.reason};
+  if(ext===".csv"||ext===".tsv")return {draft:result.draft?.draft??null,reason:result.reason};
   return {draft:result.draft??null,reason:result.reason};
 }
 async function reviewSelectedFile(){
