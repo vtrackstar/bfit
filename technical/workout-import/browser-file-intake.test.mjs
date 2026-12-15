@@ -12,8 +12,10 @@ const rows = [
   ["CSV file enters shared preview and review assembler", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
       "id,day,session,exercise,sets,reps\na,Monday,AM,squat,3,5"));
-    return r.status === "REVIEW_REQUIRED" && r.preview.records.length === 1 &&
-      r.draft.sessions.length === 1 && r.draft.sessions[0].movements[0].exercise === "Back squat";
+    const pass = r.status === "REVIEW_REQUIRED" && r.preview?.records?.length === 1 &&
+      r.draft?.sessions?.length === 1 && r.draft.sessions[0].movements[0].exercise === "Back squat";
+    if (!pass) throw Error(JSON.stringify({status:r.status,reason:r.reason,diagnostic:r.diagnostic,issues:r.preview?.issues,draft:r.draft}));
+    return true;
   }],
   ["TSV delimiter is selected from extension", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("plan.tsv",
@@ -23,28 +25,36 @@ const rows = [
   ["unassigned session stays held for user review", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
       "id,day,exercise,sets,reps\na,Monday,squat,3,5"));
-    return r.status === "REVIEW_REQUIRED" && r.draft.unassignedRows.length === 1 &&
+    const pass = r.status === "REVIEW_REQUIRED" && r.draft?.unassignedRows?.length === 1 &&
       r.draft.requiresSessionBoundaryReview && r.saveAuthorized === false;
+    if (!pass) throw Error(JSON.stringify({status:r.status,reason:r.reason,diagnostic:r.diagnostic,issues:r.preview?.issues,draft:r.draft}));
+    return true;
   }],
   ["explicit session label permits review draft, not save authority", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
       "day,exercise,sets,reps\nMonday,Squat,3,5"),
       { defaultSessionLabel: "Monday AM" });
-    return r.status === "REVIEW_REQUIRED" && r.draft.sessions.length === 1 &&
+    const pass = r.status === "REVIEW_REQUIRED" && r.draft?.sessions?.length === 1 &&
       r.draft.sessions[0].sourceSessionLabel === "Monday AM" &&
       r.authority === "none" && r.saveAuthorized === false && r.executionAuthorized === false;
+    if (!pass) throw Error(JSON.stringify({status:r.status,reason:r.reason,diagnostic:r.diagnostic,issues:r.preview?.issues,draft:r.draft}));
+    return true;
   }],
   ["native File API object follows the same local intake path", async () => {
     if (typeof File !== "function") return true;
     const file = new File(["id,day,exercise,sets,reps\na,Monday,Squat,3,5"], "native.csv", { type: "text/csv" });
     const r = await readDelimitedWorkoutFile(file);
-    return r.status === "REVIEW_REQUIRED" && r.source.bytes === file.size &&
-      r.draft.sessions.length === 1;
+    const pass = r.status === "REVIEW_REQUIRED" && r.source.bytes === file.size &&
+      r.draft?.sessions?.length === 1;
+    if (!pass) throw Error(JSON.stringify({status:r.status,reason:r.reason,diagnostic:r.diagnostic,issues:r.preview?.issues,draft:r.draft}));
+    return true;
   }],
   ["UTF-8 byte-order mark is accepted without corrupting the first header", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("bom.csv",
       "\uFEFFid,day,exercise,sets,reps\na,Monday,Squat,3,5"));
-    return r.status === "REVIEW_REQUIRED" && r.preview.records.length === 1;
+    const pass = r.status === "REVIEW_REQUIRED" && r.preview?.records?.length === 1;
+    if (!pass) throw Error(JSON.stringify({status:r.status,reason:r.reason,diagnostic:r.diagnostic,issues:r.preview?.issues,draft:r.draft}));
+    return true;
   }],
   ["unsupported formats are not misread as delimited text", async () => {
     const r = await readDelimitedWorkoutFile(makeFile("plan.xlsx", "not a workbook"));
