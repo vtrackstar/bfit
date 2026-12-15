@@ -3,8 +3,8 @@
 // It never evaluates spreadsheet formulas and grants no save or execution authority.
 
 const hold = reason => ({ status: "HOLD", reason, authority: "none", saveAuthorized: false, executionAuthorized: false });
-const cellAt = (sheet, row, column) => {
-  const sourceRow = sheet.rows.find(item => item.row === row);
+const cellAt = (sheet, row, column, rowIndex = null) => {
+  const sourceRow = rowIndex?.get(row) ?? sheet.rows.find(item => item.row === row);
   return sourceRow?.cells.find(cell => cell.column === column) ?? null;
 };
 const text = value => typeof value === "string" ? value.trim() : value == null ? "" : String(value);
@@ -31,30 +31,51 @@ function resolvePlanDate(formula, anchorDate, sheetName) {
   return addDays(anchorDate, offset);
 }
 
-function rowCells(sheet, rowNumber, start, end) {
+function rowCells(sheet, rowNumber, start, end, rowIndex = null) {
   return Array.from({ length: end - start + 1 }, (_, index) => {
-    const column = start + index, cell = cellAt(sheet, rowNumber, column);
+    const column = start + index, cell = cellAt(sheet, rowNumber, column, rowIndex);
     return { column, address: cell?.address ?? null, value: cell?.value ?? null, formula: cell?.formula ?? null, kind: cell?.formula != null ? "formula" : cell?.rawType === "e" ? "error" : "literal" };
   });
 }
 
 export function interpretTrainingPlanWorkbookSheet(sheet) {
   if (!sheet || sheet.hidden || !Array.isArray(sheet.rows)) return hold("visible Training Plan worksheet required");
-  const headers = rowCells(sheet, 4, 1, 8).map(cell => text(cell.value));
-  const detailHeaders = rowCells(sheet, 4, 10, 17).map(cell => text(cell.value));
+  const rowIndex = new Map(sheet.rows.map(row => [row.row, row]));
+  const headers = rowCells(sheet, 4, 1, 8, rowIndex).map(cell => text(cell.value));
+  const detailHeaders = rowCells(sheet, 4, 10, 17, rowIndex).map(cell => text(cell.value));
   const expectedMaster = ["Date", "Day", "Training Week", "Phase", "Main Session", "Hip / PM", "Madden / Football IQ", "Guardrail"];
   const expectedDetail = ["Date", "Order", "Section", "Exercise / Drill", "Prescription", "Key cue", "Purpose", "Lookup key"];
+  const expectedExtended = ["Plyometric Prescription", "Primer / Low Contacts", "Development Contacts", "Bilateral Contacts", "Unilateral Contacts", "Moderate+ Contacts", "Total Contacts"];
   if (JSON.stringify(headers) !== JSON.stringify(expectedMaster) || JSON.stringify(detailHeaders) !== JSON.stringify(expectedDetail)) {
     return hold("workbook does not match the recognized two-table Training Plan layout");
   }
-  const anchorCell = cellAt(sheet, 2, 19);
-  const anchorDate = dateOnly(anchorCell?.value);
-  if (!anchorDate) return hold("literal start date is missing or invalid at S2");
+  const extendedHeaderCells = rowCells(sheet, 4, 18, 24, rowIndex);
+  const extendedHeaderValues = extendedHeaderCells.map(cell => text(cell.value));
+  const hasExtendedColumns = JSON.stringify(extendedHeaderValues) === JSON.stringify(expectedExtended);
+  const hasAnyExtendedHeader = extendedHeaderCells.some(cell => cell.value != null || cell.formula != null);
+  const hasExtendedData = sheet.rows.some(row => row.cells.some(cell => cell.column >= 18 && cell.column <= 24 && (cell.value != null || cell.formula != null)));
+  if (hasAnyExtendedHeader && !hasExtendedColumns) return hold("extended Training Plan columns do not match the recognized plyometric/contact schema");
+  if (hasExtendedData && !hasExtendedColumns) return hold("extended Training Plan data has no recognized column headers");
+  const detailEndColumn = hasExtendedColumns ? 24 : 17;
+
+  const firstMasterDateCell = cellAt(sheet, 5, 1, rowIndex);
+  const dateMode = firstMasterDateCell?.formula != null ? "formula" : "literal";
+  const anchorCell = cellAt(sheet, 2, 19, rowIndex);
+  const anchorDate = dateMode === "formula" ? dateOnly(anchorCell?.value) : dateOnly(firstMasterDateCell?.value);
+  if (!anchorDate) return hold(dateMode === "formula" ? "literal start date is missing or invalid at S2" : "literal first master schedule date is missing or invalid at A5");
+
+  const resolveCellDate = cell => {
+    if (!cell || cell.kind === "error") return null;
+    if (dateMode === "formula") return resolvePlanDate(cell.formula, anchorDate, sheet.name);
+    if (cell.formula != null) return null;
+    return dateOnly(cell.value);
+  };
+
   const master = [];
   for (let row = 5; row <= 60; row++) {
-    const values = rowCells(sheet, row, 1, 8);
-    const resolvedDate = resolvePlanDate(values[0].formula, anchorDate, sheet.name);
-    if (!resolvedDate) return hold("master schedule date formula is outside the supported safe grammar at row " + row);
+    const values = rowCells(sheet, row, 1, 8, rowIndex);
+    const resolvedDate = resolveCellDate(values[0]);
+    if (!resolvedDate) return hold("master schedule date is invalid or outside the supported safe date grammar at row " + row);
     if (values.slice(1).some(cell => cell.kind !== "literal")) return hold("master schedule contains formula/error content requiring review at row " + row);
     master.push({
       sourceRow: row, date: resolvedDate, day: text(values[1].value), trainingWeek: values[2].value,
@@ -65,54 +86,77 @@ export function interpretTrainingPlanWorkbookSheet(sheet) {
   }
   if (master.length !== 56 || new Set(master.map(day => day.date)).size !== 56) return hold("master schedule must contain 56 unique consecutive dates");
   for (let i = 1; i < master.length; i++) if (master[i].date !== addDays(master[i - 1].date, 1)) return hold("master schedule dates are not consecutive");
+  const masterByDate = new Map(master.map(day => [day.date, day]));
+
+  const detailSourceRows = sheet.rows
+    .filter(row => row.row >= 5 && row.cells.some(cell => cell.column >= 10 && cell.column <= detailEndColumn && (cell.value != null || cell.formula != null)))
+    .map(row => row.row).sort((a, b) => a - b);
+  if (!detailSourceRows.length || detailSourceRows[0] !== 5) return hold("daily-detail table must begin at row 5");
+  if (detailSourceRows.length > 1500) return hold("daily-detail table exceeds the bounded 1,500-row review limit");
+  const lastDetailRow = detailSourceRows[detailSourceRows.length - 1];
+  if (detailSourceRows.length !== lastDetailRow - 4) return hold("blank or missing source rows inside the daily-detail table require review");
 
   const details = [];
-  let lastOrderByDate = new Map();
-  for (let row = 5; row <= 596; row++) {
-    const values = rowCells(sheet, row, 10, 17);
-    if (values.every(cell => cell.value == null && cell.formula == null)) continue;
-    const date = resolvePlanDate(values[0].formula, anchorDate, sheet.name);
-    if (!date) return hold("daily-detail date formula is outside the supported safe grammar at row " + row);
-    const order = values[1].value;
-    if (!Number.isSafeInteger(Number(order)) || Number(order) < 1) return hold("daily-detail order is invalid at row " + row);
+  const lastOrderByDate = new Map();
+  for (let row = 5; row <= lastDetailRow; row++) {
+    const values = rowCells(sheet, row, 10, detailEndColumn, rowIndex);
+    if (values.every(cell => cell.value == null && cell.formula == null)) return hold("blank daily-detail source row requires review at row " + row);
+    const date = resolveCellDate(values[0]);
+    if (!date) return hold("daily-detail date is invalid or outside the supported safe date grammar at row " + row);
+    const order = Number(values[1].value);
+    if (!Number.isSafeInteger(order) || order < 1) return hold("daily-detail order is invalid at row " + row);
     const section = text(values[2].value);
-    if (!["Focus", "Main", "Hip / PM"].includes(section)) return hold("unrecognized daily-detail section at row " + row);
+    if (!["Focus", "Main", "Hip / PM", "Guardrail"].includes(section)) return hold("unrecognized daily-detail section at row " + row);
     const previousOrder = lastOrderByDate.get(date) ?? 0;
-    if (Number(order) <= previousOrder) return hold("daily-detail order is not strictly increasing within date at row " + row);
-    lastOrderByDate.set(date, Number(order));
-    const masterDay = master.find(day => day.date === date);
+    if (order <= previousOrder) return hold("daily-detail order is not strictly increasing within date at row " + row);
+    lastOrderByDate.set(date, order);
+    const masterDay = masterByDate.get(date);
     if (!masterDay) return hold("daily-detail row has no matching master schedule date at row " + row);
     if (values.slice(1).some(cell => cell.kind !== "literal")) return hold("formula/error in daily-detail content requires review at row " + row);
     const movement = text(values[3].value), prescription = text(values[4].value);
     const cue = text(values[5].value), purpose = text(values[6].value);
-    // Section is retained as source semantics. "Main" rows with no prescription/cue/purpose
-    // are not automatically treated as exercises; they remain ambiguous review content.
     const rowKind = section === "Focus" ? "session-focus"
+      : section === "Guardrail" ? "session-guardrail"
       : section === "Hip / PM" && movement && (prescription || cue) ? "mobility-candidate"
       : section === "Main" && movement && (prescription || cue) ? "exercise-candidate"
       : "unclassified-session-content";
+    const additionalFields = {};
+    if (hasExtendedColumns) {
+      for (let index = 8; index < values.length; index++) {
+        if (values[index].value != null) additionalFields[extendedHeaderValues[index - 8]] = values[index].value;
+      }
+    }
+    const contactCounts = hasExtendedColumns ? {
+      primerLow: values[9].value ?? null, development: values[10].value ?? null,
+      bilateral: values[11].value ?? null, unilateral: values[12].value ?? null,
+      moderatePlus: values[13].value ?? null, total: values[14].value ?? null
+    } : null;
     details.push({
       sourceRow: row, date, day: masterDay.day, trainingWeek: masterDay.trainingWeek, phase: masterDay.phase,
-      order: Number(order), section, rowKind, exerciseOrDrill: movement || null,
+      order, section, rowKind, exerciseOrDrill: movement || null,
       prescriptionText: prescription || null, keyCue: cue || null, purpose: purpose || null,
       lookupKey: text(values[7].value) || null,
+      plyometricPrescription: hasExtendedColumns ? text(values[8].value) || null : null,
+      contactCounts,
+      additionalFields,
       requiresHumanClassification: rowKind === "unclassified-session-content",
       source: values.map(cell => ({ address: cell.address, column: cell.column, raw: cell.value, formula: cell.formula, kind: cell.kind }))
     });
   }
-  if (details.length !== 592) return hold("daily-detail table row count differs from the recognized 592-row layout");
   const dates = new Set(details.map(item => item.date));
   if (dates.size !== 56 || master.some(day => !dates.has(day.date))) return hold("daily-detail coverage does not match all 56 master schedule dates");
   return {
-    status: "REVIEW_REQUIRED", profile: "training-plan-two-table-v1", sheetName: sheet.name,
-    anchorDate, masterSchedule: master, dailyDetails: details,
+    status: "REVIEW_REQUIRED", profile: hasExtendedColumns ? "training-plan-two-table-v2-extended" : dateMode === "formula" ? "training-plan-two-table-v1" : "training-plan-two-table-v2",
+    sheetName: sheet.name, anchorDate, masterSchedule: master, dailyDetails: details,
     summary: {
       masterDays: master.length, detailRows: details.length,
       sections: details.reduce((counts, item) => ({ ...counts, [item.section]: (counts[item.section] ?? 0) + 1 }), {}),
       exerciseCandidates: details.filter(item => item.rowKind === "exercise-candidate").length,
       mobilityCandidates: details.filter(item => item.rowKind === "mobility-candidate").length,
       sessionFocusRows: details.filter(item => item.rowKind === "session-focus").length,
-      unclassifiedRows: details.filter(item => item.requiresHumanClassification).length
+      guardrailRows: details.filter(item => item.rowKind === "session-guardrail").length,
+      unclassifiedRows: details.filter(item => item.requiresHumanClassification).length,
+      contactSummaryRows: details.filter(item => item.contactCounts && Object.values(item.contactCounts).some(value => value != null)).length
     },
     authority: "none", saveAuthorized: false, executionAuthorized: false
   };
