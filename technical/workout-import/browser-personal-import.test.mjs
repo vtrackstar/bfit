@@ -63,7 +63,8 @@ const noMetric = await prepareBrowserPersonalImport(file, {
   name: "No Metric",
   now: "2026-12-15T18:00:00.000Z",
   idFactory: (() => { let n=0; return () => "bfit-nometric-" + String(++n).padStart(8,"0"); })(),
-  executionMetricBySourceRow: {}
+  executionMetricBySourceRow: {},
+  approvedSourceRows: [2, 3]
 });
 assert.equal(noMetric.status, "HOLD");
 assert.equal(noMetric.program, null);
