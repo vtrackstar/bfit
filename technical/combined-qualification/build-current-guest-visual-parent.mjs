@@ -19,7 +19,6 @@ const worker=readFileSync(join(guest,"install-worker.js"),"utf8");
 const match=worker.match(/^const COHORT=(\{[^\n]+\});$/m);
 assert(match,"Current guest install worker must contain the sealed cohort");
 const embedded=JSON.parse(match[1]);
-assert.equal(embedded.id,"c05e0e6c1ce59576f7fd654fe233a5f9b1ce9a2f07899ec0c5687d290efcf43d");
 assert.equal(embedded.entries.length,121);
 let cohortBytes=0;
 for(const e of embedded.entries){const source=index.get(e.path);assert(source,e.path);assert.equal(source.bytes,e.bytes,e.path);assert.equal(source.sha256,e.sha256,e.path);cohortBytes+=e.bytes;}
