@@ -113,7 +113,7 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
     const sourceNoteOK = note => note && Number.isSafeInteger(note.sourceBlock) && note.sourceBlock >= 0 &&
       Object.keys(note).every(k=>["sourceBlock","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
       (note.style === null || label(note.style)) && typeof note.text === "string" && note.text.trim().length > 0 &&
-      note.text.length <= 8192 && !/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/.test(note.text) &&
+      note.text.length <= 8192 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note.text) &&
       (note.paragraphIndex === undefined || note.paragraphIndex === null || Number.isSafeInteger(note.paragraphIndex) && note.paragraphIndex >= 0 && note.paragraphIndex <= 10000) &&
       (note.numbering === undefined || note.numbering === null || note.numbering && typeof note.numbering === "object" &&
         !Array.isArray(note.numbering) && Object.keys(note.numbering).every(k=>["id","level"].includes(k)) &&
