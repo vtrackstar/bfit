@@ -1,4 +1,4 @@
-name: BFit unified guest host staging (no deployment) # corrected HTML parsing checks for four-tab layout
+name: BFit unified guest host staging (no deployment) # nutrition utility route verified from actual candidate shell
 on:
   push:
     branches: [main]
