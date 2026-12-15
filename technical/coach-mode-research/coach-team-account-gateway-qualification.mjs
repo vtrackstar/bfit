@@ -18,7 +18,7 @@ const gateway=createCoachTeamAccountGateway({
  authorizeWorkspaceAction:async(transaction,request)=>{
   assert.equal(transaction,tx);calls.push({...request});
   return membershipActive?{
-   allowed:true,tenant:"tenant-1",actor:request.accountSubject,
+   allowed:true,tenant:"tenant-1",actor:request.accountSubject,accountId:request.accountId,
    workspace:request.workspace,occurrence:request.occurrence,
    subject:request.subject,action:request.action,mode:"team",
    serviceActive, membershipEpoch,subjectEpoch:request.subject===null?null:4,
@@ -77,6 +77,7 @@ assert.equal(response.status,403,"expired session is denied at request time");
 sessionExpiryOffset=60;
 for (const [field,value,label] of [
  ["actor","other-user","actor mismatch"],
+ ["accountId","other-account","account-to-session mismatch"],
  ["workspace","other-workspace","workspace mismatch"],
  ["occurrence","other-occurrence","occurrence mismatch"],
  ["subject","other-athlete","subject mismatch"],
@@ -87,6 +88,9 @@ for (const [field,value,label] of [
  response=await gateway(request(read));
  assert.equal(response.status,403,label+" is denied");
 }
+authorityOverride={subjectEpoch:1};
+response=await gateway(request({...read,subject:null}));
+assert.equal(response.status,403,"subjectless authority cannot carry an athlete epoch");
 authorityOverride={};
 
 const write={operation:"record-attendance",workspace:"workspace-1",occurrence:"practice-1",
@@ -112,4 +116,4 @@ response=await gateway(new Request(ORIGIN+"/bfit/api/coach-team",{method:"POST",
 assert.equal(response.status,403,"oversized body denied");
 
 assert.throws(()=>createCoachTeamAccountGateway({origin:ORIGIN}), /requires existing trusted host dependencies/);
-console.log(JSON.stringify({checks:24,scope:"injected host-contract qualification; no real session provider, membership DB, or canonical store attached",releaseAdmission:false}));
+console.log(JSON.stringify({checks:26,scope:"injected host-contract qualification; no real session provider, membership DB, or canonical store attached",releaseAdmission:false}));
