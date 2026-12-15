@@ -1,7 +1,7 @@
 // Focused qualification for the new local-to-canonical proposal boundary.
 // Synthetic fixture data only; no database, network, or authorization is exercised.
 import assert from "node:assert/strict";
-import {buildCoachTeamOutboxProposal} from "./coach-team-canonical-mapper.mjs";
+import {buildCoachTeamOutboxProposal, validateCoachTeamWorkoutPayloadV1} from "./coach-team-canonical-mapper.mjs";
 
 const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const record = (id = "fixture-record-a") => ({
@@ -54,6 +54,10 @@ assert.equal(accepted.writeAuthorized, false);
 assert.equal(accepted.historyPublished, false);
 assert.equal(accepted.payload.entries[0].prescription.sledLoadKg, 20);
 assert.equal(accepted.provenance[0].ordinal, 1);
+assert.equal(validateCoachTeamWorkoutPayloadV1(accepted.payload), true);
+assert.equal(validateCoachTeamWorkoutPayloadV1({...accepted.payload, unrecognized: true}), false);
+assert.equal(build(historyDraft, {...identity(), coachNote: 501}).status, "HELD",
+  "invalid supplied notes must not be silently dropped");
 
 const secondSession = build(historyDraft, identity(2));
 assert.equal(secondSession.status, "PROPOSAL_ONLY");
