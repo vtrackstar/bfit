@@ -270,6 +270,7 @@ export function athleteFirstCleanGuestAuthority(source){
   return mutateUnwrapped(idb,options);
  }
  export async function stageQuarantinedAuthority(idb,snapshot,options){return stageUnwrapped(idb,snapshot,options);}
+ export async function exportAuthority(idb,confirmed){if(confirmed!==true)fail("Explicit local export required");return run(idb,current=>({kind:"bfit-local-training-records-v1",exportedAt:new Date().toISOString(),snapshot:structuredClone(valid(current))}),{write:false});}
  export {initializeAuthority as initializeFixture,mutateAuthority as mutateFixture,inspectAuthority as inspectFixture,exportAuthority as exportFixture,stageQuarantinedAuthority as stageQuarantinedFixture};
  export async function admitFreshFixture(idb,{confirmed=true,initialRows=EXACT_FRESH_ROWS}={}){
   if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");
