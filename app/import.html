@@ -30,7 +30,7 @@
 <main>
   <header><a href="./index.html">← BFIT Personal</a><span class="muted">Coach Bryan</span></header>
   <h1>Import a workout</h1>
-  <p>Upload a workout file, review how BFIT interpreted it, choose the supported tracking method for each movement, then save it to this device.</p>
+  <p>Upload a workout file, review the extracted rows, assign any missing session labels, approve or reject rows individually or in bulk, then save the confirmed program to this device.</p>
   <section class="panel">
     <label for="program-name">Program name</label>
     <input id="program-name" maxlength="100" placeholder="e.g. Off-season strength plan">
@@ -42,13 +42,13 @@
       <select id="sheet-name"></select>
     </div>
     <div id="session-controls" class="hidden"></div>
-    <label for="default-session">Default session label (only needed if the file has no session column)</label>
+    <label for="default-session">Default session label (optional; unassigned rows can also be grouped individually during review)</label>
     <input id="default-session" maxlength="120" placeholder="e.g. Monday AM">
     <button id="review-file" type="button">Review file</button>
   </section>
   <section id="review-panel" class="panel hidden">
     <h2>Review the workout</h2>
-    <p class="muted">Source rows stay attached to each movement. Unsupported prescriptions remain held rather than being converted into reps.</p>
+    <p class="muted">Source rows stay attached to the review. You can approve rows individually, by session, or in bulk. Unsupported prescriptions remain held rather than being converted into reps.</p>
     <div id="review-content"></div>
     <button id="prepare-program" type="button">Prepare Personal program</button>
   </section>
