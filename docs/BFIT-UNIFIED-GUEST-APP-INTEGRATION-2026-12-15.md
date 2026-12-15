@@ -30,3 +30,10 @@ The fresh sealed rebuild and offline/Chromium qualification passed on 2026-12-15
 ## Fresh rebuild findings
 
 The successful fresh qualification run is `49510080949` and its private-only artifact is `16863638430`. The first attempts correctly failed on missing diagnostic harness files; the missing fixture and dependencies were added before the successful run. The successful run is the first result counted as a pass. Its receipt still explicitly sets `releaseAdmission:false` and `deploy:false`.
+
+
+## Host staging result
+
+The exact freshly qualified artifact was staged in a separate non-deploying host layout by workflow run `49511384217`. The pinned Wrangler 4.171.1 dry-run succeeded. The host receipt confirms 176 inventory entries, 121 offline assets, primary tabs Today/Train/Progress/More, Nutrition workspace present, account sync disabled, API denied, and `releaseAdmission:false`, `deploy:false`, `productionChanged:false`. Private-only host artifact: `16864143348`.
+
+The production Worker deployment remains on the previously deployed guest-only version; no new Worker deployment was made by either qualification workflow.
