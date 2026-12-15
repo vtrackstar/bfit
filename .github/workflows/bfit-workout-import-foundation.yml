@@ -30,6 +30,8 @@ jobs:
         run: node technical/workout-import/native-session-runner-candidate.mjs
       - name: Qualify versioned Personal program and session-history record candidate
         run: node technical/workout-import/personal-records-candidate.mjs
+      - name: Qualify Personal local authority adapter candidate
+        run: node technical/workout-import/personal-store-adapter-candidate.mjs
       - name: Qualify Personal XLSX header discovery
         run: node technical/workout-import/suggest-xlsx-headers.mjs
       - name: Qualify read-only XLSX and DOCX inventory
