@@ -17,7 +17,7 @@ const reviewPanel=byId("review-panel"), savePanel=byId("save-panel");
 const reviewContent=byId("review-content"), statusNode=byId("status"), preparedSummary=byId("prepared-summary");
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
 let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
-let trainingPlanReviewItems=[], trainingPlanReviewConfirmed=false;
+let trainingPlanReviewItems=[], trainingPlanReviewConfirmed=false,trainingPlanMappingItems=[],trainingPlanMappingConfirmed=false,refreshTrainingPlanMappingReview=null;
 
 function status(message){statusNode.textContent=String(message??"");}
 function element(tag,text,className){
@@ -131,7 +131,7 @@ function renderTrainingPlanMappingReview(candidateResult){
       const node=panel.querySelector('[data-training-plan-mapping-status="'+row.sourceRow+'-'+row.kind+'"]');
       if(node)node.textContent=row.sourceExcluded?"Excluded because source row was rejected":row.status==="approved"?"Category approved for review":row.status==="rejected"?"Candidate rejected":"Pending category review";
     }
-    for(const row of trainingPlanMappingItems){const node=panel.querySelector('[data-training-plan-mapping-status="'+row.sourceRow+"-"+row.kind+'"]');if(node&&row.blockers.length)node.textContent="Blocked: "+row.blockers.join(", ");}
+    for(const row of trainingPlanMappingItems){const node=panel.querySelector('[data-training-plan-mapping-status="'+row.sourceRow+"-"+row.kind+'"]');if(node&&row.blockers.length&&!row.sourceExcluded)node.textContent="Blocked: "+row.blockers.join(", ");}
     if(trainingPlanMappingConfirmed)for(const control of panel.querySelectorAll("[data-training-plan-mapping-control]"))control.disabled=true;
   };
   refreshTrainingPlanMappingReview=refresh;
