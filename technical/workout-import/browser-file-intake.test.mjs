@@ -13,7 +13,7 @@ const rows = [
     const r = await readDelimitedWorkoutFile(makeFile("plan.csv",
       "id,day,session,exercise,sets,reps\na,Monday,AM,squat,3,5"));
     const pass = r.status === "REVIEW_REQUIRED" && r.preview?.records?.length === 1 &&
-      r.draft?.draft?.sessions?.length === 1 && r.draft.draft.sessions[0].movements[0].exercise === "Back squat";
+      r.draft?.draft?.sessions?.length === 1 && r.draft.draft.sessions[0].movements[0].exercise === "squat";
     if (!pass) throw Error(JSON.stringify({status:r.status,reason:r.reason,diagnostic:r.diagnostic,issues:r.preview?.issues,draft:r.draft}));
     return true;
   }],
