@@ -10,7 +10,8 @@ const cellAt = (sheet, row, column, rowIndex = null) => {
 const text = value => typeof value === "string" ? value.trim() : value == null ? "" : String(value);
 const dateOnly = value => {
   if (value instanceof Date && Number.isFinite(value.valueOf())) return value.toISOString().slice(0, 10);
-  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 1 && value <= 2958465) return new Date(Date.UTC(1899, 11, 30) + value * 86400000).toISOString().slice(0, 10);
+  const serial = typeof value === "number" ? value : typeof value === "string" && /^\d{1,6}(?:\.0+)?$/.test(value) ? Number(value) : null;
+  if (Number.isSafeInteger(serial) && serial >= 1 && serial <= 2958465) return new Date(Date.UTC(1899, 11, 30) + serial * 86400000).toISOString().slice(0, 10);
   if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   return null;
 };
@@ -166,7 +167,7 @@ export function interpretTrainingPlanWorkbookSheet(sheet) {
 export function trainingPlanInterpreterTests() {
   const makeSheet = () => {
     const rows = [];
-    const put = (row, column, value, formula = null) => {
+    const put = (row, column, value, formula = null, rawType = typeof value === "number" ? "n" : "inlineStr") => {
       let target = rows.find(item => item.row === row);
       if (!target) rows.push(target = { row, hidden: false, cells: [] });
       target.cells.push({ address: String.fromCharCode(64 + column) + row, row, column, value, formula, rawType: "inlineStr" });
@@ -194,7 +195,7 @@ export function trainingPlanInterpreterTests() {
       if (!target) rows.push(target = { row, hidden: false, cells: [] });
       let letters = "", n = column;
       while (n > 0) { const rem = (n - 1) % 26; letters = String.fromCharCode(65 + rem) + letters; n = Math.floor((n - 1) / 26); }
-      target.cells.push({ address: letters + row, row, column, value, formula, rawType: typeof value === "number" ? "n" : "inlineStr" });
+      target.cells.push({ address: letters + row, row, column, value, formula, rawType });
     };
     const serial = iso => Math.round(Date.parse(iso + "T00:00:00.000Z") / 86400000 + 25569);
     ["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"].forEach((v,i)=>put(4,i+1,v));
@@ -202,26 +203,26 @@ export function trainingPlanInterpreterTests() {
     let detailRow = 5;
     for (let day = 0; day < 56; day++) {
       const date = serial("2026-10-26") + day, masterRow = 5 + day;
-      put(masterRow,1,date);put(masterRow,2,"Day "+(day+1));put(masterRow,3,Math.floor(day/7)+1);
+      put(masterRow,1,String(date),null,"n");put(masterRow,2,"Day "+(day+1));put(masterRow,3,Math.floor(day/7)+1);
       put(masterRow,4,"Phase "+(Math.floor(day/14)+1));put(masterRow,5,"Strength");put(masterRow,6,"Mobility");
       put(masterRow,7,"Study");put(masterRow,8,"Guardrail");
       let order = 1;
-      put(detailRow,10,date);put(detailRow,11,order++);put(detailRow,12,"Focus");put(detailRow,13,"Session focus");
+      put(detailRow,10,String(date),null,"n");put(detailRow,11,order++);put(detailRow,12,"Focus");put(detailRow,13,"Session focus");
       put(detailRow,16,"Main session focus");put(detailRow,17,Number(String(date)+"01"));
       put(detailRow,18,"Weekday elastic microdose");put(detailRow,19,32);put(detailRow,20,0);
       put(detailRow,21,20);put(detailRow,22,12);put(detailRow,23,0);put(detailRow,24,32);detailRow++;
       const mainCount = day < 28 ? 11 : 10;
       for (let i = 0; i < mainCount; i++) {
-        put(detailRow,10,date);put(detailRow,11,order++);put(detailRow,12,"Main");
+        put(detailRow,10,String(date),null,"n");put(detailRow,11,order++);put(detailRow,12,"Main");
         put(detailRow,13,"Composite training instruction "+day+"-"+i);
         put(detailRow,16,"Session prescription");put(detailRow,17,Number(String(date)+String(order).padStart(2,"0")));detailRow++;
       }
       if (day < 51) {
-        put(detailRow,10,date);put(detailRow,11,order++);put(detailRow,12,"Hip / PM");
+        put(detailRow,10,String(date),null,"n");put(detailRow,11,order++);put(detailRow,12,"Hip / PM");
         put(detailRow,13,"Hip / PM instruction");put(detailRow,16,"Mobility / tissue-control prescription");
         put(detailRow,17,Number(String(date)+String(order).padStart(2,"0")));detailRow++;
       }
-      put(detailRow,10,date);put(detailRow,11,order++);put(detailRow,12,"Guardrail");
+      put(detailRow,10,String(date),null,"n");put(detailRow,11,order++);put(detailRow,12,"Guardrail");
       put(detailRow,13,"Recovery / session guardrail");put(detailRow,16,"Session guardrail");
       put(detailRow,17,Number(String(date)+String(order).padStart(2,"0")));detailRow++;
     }
