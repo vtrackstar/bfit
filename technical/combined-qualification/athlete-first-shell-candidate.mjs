@@ -1,0 +1,205 @@
+// Private presentation transform of the exact sealed guest shell.
+// No record writer, role grant, migration, service-worker or hosted deployment.
+import assert from "node:assert/strict";
+const unique=(source,anchor,replacement)=>{assert.equal(source.split(anchor).length,2,"Unexpected shell seam: "+anchor);return source.replace(anchor,()=>replacement);};
+export function athleteFirstShell(source){
+ const routes='const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];';
+ // Preserve all original routes and old hashes. Only the primary navigation changes.
+ let s=unique(source,routes,routes);
+ const homeIntro='intro.append(el("h1","Welcome to BFit"),el("p","Choose how you use BFit."));';
+ s=unique(s,homeIntro,'intro.append(el("h1","Welcome to BFit"),el("p","Your training starts here."));');
+ const deferredRoles=` for(const [title,description] of [["Client","Your coach's personalized program and check-ins."],["Athlete","Assigned training and performance."],["Coach","Programming and athlete reviews."],["Team","Group training and attendance."]]){
+  const q=el("section");q.append(el("h2",title),el("p",description),el("p","Not available yet"));group.append(q);
+ }`;
+ s=unique(s,deferredRoles," // Connected roles are intentionally absent from the guest release.");
+ const accountCard='const a=card("Account access","Account sign-in is not available yet. Local records work without an account.");external(a,"Account settings","./account.html");';
+ s=unique(s,accountCard,"");
+ const accountNotice='card("Accounts and saving across devices · Coming soon","No account is needed for the free app. For now, your workouts stay in this browser. Saving across devices is not available yet.");';
+ s=unique(s,accountNotice,"");
+ // The original renderer owns all navigation actions. Decoration filters the
+ // actual navigation, not the route registry or safety/record state.
+ const anchor='if(selected==="Learn"){';
+ assert.equal(s.split(anchor).length,2,"Learn route seam");
+ s=unique(s,anchor,'if(selected==="Learn"){');
+ const more='if(lean&&selected==="More"){';
+ s=unique(s,more,more+`const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);action(resources,"Home",()=>navigate("Home"),true);`);
+ // Keep old Learn route and offline resources. Add clearly identified canonical website link.
+ s=unique(s,'const intro=card("Learn about your training","Read a guide or look up an exercise. Reading does not start a workout or change your saved records.");','const intro=card("Learn & resources","Read about your training. Reading does not start a workout or change your saved records.");external(intro,"Visit BFit Training Hub (website)","https://vtrackstar.github.io/bfit/");');
+ // Home is still reachable from More; remove the redundant Today/Progress
+ // header action only. The routes and history handler remain intact.
+ s=unique(s,'if(lean&&(selected==="Today"||selected==="Progress")){const back=el("button","Back to Home");back.type="button";back.className="home-back";back.onclick=()=>navigate("Home");screen.append(back);}','');
+ // Static primary navigation is defined in the exact original index. The
+ // original data-tab handler and markTab own routing and selected state.
+ return s;
+}
+export const athleteShellCSS=`
+@media screen{
+ nav[data-athlete-primary]{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px;width:100%;max-width:760px;margin-inline:auto;box-sizing:border-box}
+ nav[data-athlete-primary] :is(a,button){min-width:0;min-height:48px;white-space:normal;font-size:14px}
+ #screen :is(button,a.button){min-height:44px}
+ html[data-bfit-launch="local-first"] header{padding:10px 16px}\n html[data-bfit-launch="local-first"] header p{margin:2px 0;font-size:14px}\n #screen>h1{margin:8px 0 12px;font-size:clamp(26px,5vw,30px)}\n #screen .home-back{min-height:44px}\n #screen .athlete-dashboard-tools{margin:12px 0;padding:8px 12px;border:1px solid var(--border);border-radius:12px}\n #screen .athlete-dashboard-tools summary{min-height:44px;padding:8px 0;cursor:pointer}
+ #screen{min-width:0;overflow-wrap:break-word}
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"],
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Nutrition"]{width:100%;max-width:760px;margin:8px auto;padding:0 16px;display:grid;gap:6px;box-sizing:border-box}
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"] p,
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Nutrition"] p{margin:0}
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"] a,
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Nutrition"] a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere;text-underline-offset:4px}
+}
+`;
+// Refine only the actual dashboard presentation. The same original alert,
+// route, refresh and preferences handlers are called in the same render.
+export function athleteFirstDashboard(source){
+ const refresh='if(tab==="Today"||tab==="Progress")button(host,"Refresh saved training",()=>controls.refresh());';
+ let out=unique(source,refresh,'if(tab==="Progress")button(host,"Refresh saved training",()=>controls.refresh());');
+ const manage='  manage(host,data,controls);return;';
+ assert.equal(out.split(manage).length,2,"Exact Today management seam");
+ out=unique(out,manage,'  manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;');
+ return out;
+}
+export function athleteFirstIndex(source){
+ const old='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
+ const next='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
+ let s=unique(source,old,next);
+ // Keep offline and nutrition destinations before the sticky primary navigation.
+ // This prevents short screens from placing utility links below the tab bar.
+ s=unique(s,next,"");
+ s=unique(s,"</body>",next+"</body>");
+ return unique(s,"</head>",'<style id="bfit-athlete-first-shell">'+athleteShellCSS+'</style></head>');
+}
+
+ // Shared native runner styles, scoped to active existing controller states.
+ // Do not hide native instructions, statuses, safety or fields.
+ export function athleteFirstNativeCSS(source){
+  assert(source.includes(".bfit-app-session-panel[data-bfit-active-view]"));
+  assert(source.includes("[data-bfit-set-navigation]"));
+  return source+`
+@media screen{
+ .bfit-app-session-panel[data-bfit-active-view]{padding:12px;margin:8px 0;border-radius:var(--bfit-radius,12px);background:var(--bfit-card,#1b2832)}
+ .bfit-app-session-panel[data-bfit-active-view] :is(h2,p){margin:4px 0;line-height:1.35}
+ .bfit-app-session-panel[data-bfit-active-view] [role=status]{font-size:clamp(18px,4.6vw,22px);line-height:1.25}
+ .bfit-app-session-panel[data-bfit-active-view] .bfit-app-session-label{font-size:12px!important}
+ .bfit-app-session-panel[data-bfit-active-view] .bfit-focused-actions{gap:6px;margin-top:8px}
+ .bfit-app-session-panel[data-bfit-active-view] .bfit-focused-actions button:not(.primary){font-size:14px;flex:1 1 auto}
+ .bfit-app-session-panel[data-bfit-active-view] .bfit-focused-target{font-size:clamp(30px,8vw,42px)}
+ [data-bfit-card-focus][data-bfit-active-view]~#cards>article:not(.bfit-focus-hidden){min-width:0;margin:8px 0;border-radius:var(--bfit-radius,12px);overflow-wrap:break-word}
+ [data-bfit-card-focus][data-bfit-active-view]~#cards>article:not(.bfit-focus-hidden) h3{font-size:clamp(22px,6vw,28px);line-height:1.25}
+ [data-bfit-card-focus][data-bfit-active-view]~#cards>article:not(.bfit-focus-hidden) :is(fieldset,input,select){min-width:0;max-width:100%}
+ [data-bfit-set-navigation] .primary{flex:1 1 100%}
+ .bfit-timed-active .timer-panel{margin:8px 0;padding:12px}
+ .bfit-timed-active #clock{font-size:clamp(42px,12vw,60px);line-height:1.2}
+}
+`;
+}
+
+ // Exact native exercise-card presentation change. Existing card nodes,
+ // input events, dose, guards, set validation and finish stay authoritative.
+ export function athleteFirstNativeRunner(source){
+  let s=unique(source,"let cards=readCards(),scope=identity(),active=false,index=0,setIndex=0;","let cards=readCards(),scope=identity(),active=false,index=0,setIndex=0;");
+  const head=" const clear=()=>{for(const n of [...cards,...overviewNodes])n.classList.remove(marked);for(const card of cards)";
+  s=unique(s,head,` const lowerActions=elem(host.parentElement,'div','');lowerActions.className='bfit-focused-actions athlete-current-actions';lowerActions.hidden=true;host.after(lowerActions);
+ const instructionMoves=[];
+ function restoreInstructions(){for(const {marker,node} of instructionMoves)if(marker.parentNode)marker.replaceWith(node);instructionMoves.length=0;for(const card of cards)for(const n of card.querySelectorAll('[data-athlete-instructions]'))n.remove();}
+ function compactStrength(card){
+  const cue=card.querySelector(':scope > .cue'),demo=card.querySelector(':scope > .demo'),field=card.querySelector(':scope > fieldset');
+  if(!cue||!demo||!field)return;
+  const match=/^(\\d+–\\d+ reps(?: per side)?\\.)/.exec(cue.textContent);
+  if(!match)return;
+  const dose=document.createElement('p');dose.className='athlete-prescribed-dose';dose.dataset.athleteInstructions='';dose.textContent=match[1]+(match[1].includes('per side')?' If you do 8 on one side and 7 on the other, enter 7.':'');
+  const info=document.createElement('details');info.className='athlete-movement-instructions';info.dataset.athleteInstructions='';elem(info,'summary','Review movement instructions before lifting');
+  for(const node of [cue,demo]){const marker=document.createComment('original movement guidance');node.before(marker);instructionMoves.push({marker,node});info.append(node);}
+  field.before(dose,info);
+ }
+ const clear=()=>{restoreInstructions();lowerActions.hidden=true;lowerActions.replaceChildren();for(const n of [...cards,...overviewNodes])n.classList.remove(marked);for(const card of cards)`);
+  s=unique(s,"  const current=cards[index];status.textContent=noun+' '+(index+1)+' of '+cards.length+' · '+current.querySelector('h3').textContent;","  const current=cards[index];status.textContent=noun+' '+(index+1)+' of '+cards.length+(setView?'':' · '+current.querySelector('h3').textContent);");
+  s=unique(s,"  if(setView){\n   const field=current.querySelector('fieldset')","  if(setView){\n   compactStrength(current);\n   const field=current.querySelector('fieldset')");
+  s=unique(s,"  if(index>0)button(actions,'Previous '+noun.toLowerCase(),()=>{index--;setIndex=0;paint(true);});\n  button(actions,index===cards.length-1?", "  const movementActions=setView?lowerActions:actions;if(setView)lowerActions.hidden=false;\n  if(index>0)button(movementActions,'Previous '+noun.toLowerCase(),()=>{index--;setIndex=0;paint(true);});\n  button(movementActions,index===cards.length-1?");
+  s=unique(s,"route.dispose();clear();entry?.remove();panel.remove();","route.dispose();clear();lowerActions.remove();entry?.remove();panel.remove();");
+  // Shared milestone runner: keep the original form and its validation,
+  // but place set navigation immediately after the actual current input.
+  s=unique(s," let current=-1;\n const touched=new Set();"," let current=-1;\n const setActions=elem(form,'div','');setActions.className='bfit-focused-actions athlete-milestone-actions';setActions.hidden=true;\n const touched=new Set();");
+  s=unique(s,"function clear(){for(const n of touched)n.classList.remove(marked);panel.removeAttribute('data-bfit-active-view');}","function clear(){for(const n of touched)n.classList.remove(marked);panel.removeAttribute('data-bfit-active-view');setActions.hidden=true;setActions.replaceChildren();}");
+  s=unique(s,"  if(current>startIndex)button(actions,'Previous set'","  const anchor=step.container.closest('table')||step.container;anchor.after(setActions);setActions.hidden=false;\n  if(current>startIndex)button(setActions,'Previous set'");
+  s=unique(s,"  button(actions,current+1===steps.length?'Review session':'Next set'","  const advance=button(setActions,current+1===steps.length?'Review session':'Next set'");
+  s=unique(s,"  }).className='primary';\n  button(actions,'Show full workout'","  });advance.className='primary';advance.dataset.diagnostic='true';for(const control of setActions.querySelectorAll('button'))control.dataset.diagnostic='true';\n  button(actions,'Show full workout'");
+  s=unique(s,"form.removeEventListener('keydown',preventEnter,true);panel.remove();","form.removeEventListener('keydown',preventEnter,true);setActions.remove();panel.remove();");
+  // Running overview uses the original Pause click; do not create a second timer.
+  s=unique(s,"const back=button(section,'Show workout overview',()=>restore(true));","const back=button(section,'Show workout overview',()=>{if(state.textContent==='Timer running'&&!pause.disabled){pause.click();if(state.textContent==='Timer running')return;}restore(true);});");
+  // Keep the native milestone form and every required/safety field. Bring
+  // its focus panel directly to the current actual field rather than before
+  // the legacy education blocks. Restore the original placement on exit.
+  s=unique(s,"setActions.hidden=true;setActions.replaceChildren();}","setActions.hidden=true;setActions.replaceChildren();if(form.firstElementChild!==panel)form.prepend(panel);}");
+  s=unique(s,"const anchor=step.container.closest('table')||step.container;anchor.after(setActions);","const anchor=step.container.closest('table')||step.container;anchor.before(panel);anchor.after(setActions);");
+  s=unique(s,"  button(actions,'Show full workout',()=>{current=-1;paint(true);});\n  if(focus)focusPrompt(status,panel);","  button(actions,'Show full workout',()=>{current=-1;paint(true);});\n  button(actions,'Preparation and rest',()=>{(form.closest('.card')||form).scrollIntoView({block:'start'});});\n  const symptom=[...form.querySelectorAll('input[name=logPainChoice],input[name=pain],#logPain')].find(n=>n.getClientRects().length&&!n.disabled);if(symptom)button(actions,'Report pain or uncertainty',()=>{symptom.focus({preventScroll:true});symptom.scrollIntoView({block:'center'});});\n  if(focus)focusPrompt(status,panel);");
+  s=unique(s," if(form.ownerDocument.location.hash==='#workout'&&guard())current=startIndex;\n paint();"," if(form.ownerDocument.location.hash==='#workout'&&guard())current=startIndex;\n paint(current>=0);");
+  // Mobility's original movement, dose, immediate symptom selector, and
+  // feedback form stay present. Only repetitive explanatory prose collapses.
+  s=unique(s," function compactStrength(card){",` function compactMobility(card){
+  const form=card.querySelector(':scope > form');if(!form)return;
+  const policy=[...card.querySelectorAll(':scope > p')].find(n=>n.textContent==='Pain pauses this routine. Uncertain symptoms also pause connected BFit guides in this browser. Your saved practice stays available.');
+  const feedback=[...form.querySelectorAll(':scope > p')].find(n=>n.textContent==='After practice: choose how it felt. Report pain or unusual instability even if you finished.');
+  if(!policy||!feedback)return;
+  const cue=document.createElement('p');cue.className='athlete-mobility-cue';cue.dataset.athleteInstructions='';cue.textContent='After practice, report how it felt. Select pain or uncertainty if symptoms occurred, even if you finished. Reporting symptoms pauses training.';
+  const info=document.createElement('details');info.className='athlete-movement-instructions';info.dataset.athleteInstructions='';elem(info,'summary','About symptom reporting');
+  for(const node of [policy,feedback]){const marker=document.createComment('original feedback guidance');node.before(marker);instructionMoves.push({marker,node});info.append(node);}
+  form.prepend(cue,info);
+ }
+ function compactStrength(card){`);
+  s=unique(s,"status.textContent=noun+' '+(index+1)+' of '+cards.length+(setView?'':' · '+current.querySelector('h3').textContent);","status.textContent=noun+' '+(index+1)+' of '+cards.length;");
+  s=unique(s,"  if(setView){\n   compactStrength(current);","  if(!setView)compactMobility(current);\n  if(setView){\n   compactStrength(current);");
+  s=unique(s,"const movementActions=setView?lowerActions:actions;if(setView)lowerActions.hidden=false;","const movementActions=lowerActions;lowerActions.hidden=false;");
+  // Compact only the reviewed home session preamble, preserving the exact
+  // original paragraphs in a disclosure and restoring them on exit/rerender.
+  s=unique(s," let active=null,scope=week.value,disposed=false,requested=null,pending=null;",` let active=null,scope=week.value,disposed=false,requested=null,pending=null;
+ const prepMoves=[];let prepDetails=null,prepCue=null;
+ function restoreWeekendPrep(){for(const {marker,node} of prepMoves)if(marker.parentNode)marker.replaceWith(node);prepMoves.length=0;prepDetails?.remove();prepCue?.remove();prepDetails=null;prepCue=null;}
+ function compactWeekendPrep(card){
+  if(card?.id!=='card0')return;
+  const body=card.querySelector('.panel .body'),list=body?.querySelector(':scope > ol');
+  if(!list)return;
+  const nodes=[...body.querySelectorAll(':scope > p')].filter(n=>n.compareDocumentPosition(list)&Node.DOCUMENT_POSITION_FOLLOWING);
+  if(nodes.length!==2||!nodes[0].textContent.startsWith('Your ')||!nodes[0].textContent.includes('minutes include getting set up')||!nodes[1].textContent.startsWith('Practice three easy reps of each exercise.'))return;
+  prepCue=doc.createElement('p');prepCue.className='athlete-weekend-prep';prepCue.textContent='Practice 3 easy reps. Do two rounds at the listed reps, resting as needed (about a minute after both). Both sides count as one set. Log only what you finish. Stop for pain or uncertainty and seek appropriate advice before returning.';
+  prepDetails=doc.createElement('details');prepDetails.className='athlete-movement-instructions';elem(prepDetails,'summary','Full preparation and rest instructions');
+  for(const node of nodes){const marker=doc.createComment('original session preparation');node.before(marker);prepMoves.push({marker,node});prepDetails.append(node);}
+  list.before(prepCue,prepDetails);
+ }`);
+  s=unique(s," function paint(){\n  const list=cards(),chosen=list.find(n=>n.id===active)"," function paint(){\n  restoreWeekendPrep();const list=cards(),chosen=list.find(n=>n.id===active)");
+  s=unique(s,"  if(active)route.enter();else route.exit();\n  for(const n of overviewNodes)","  if(active){route.enter();compactWeekendPrep(chosen);}else route.exit();\n  for(const n of overviewNodes)");
+  s=unique(s,"dispose(){disposed=true;route.dispose();obs.disconnect();doc.removeEventListener('click',beforeClick,true);","dispose(){disposed=true;route.dispose();obs.disconnect();restoreWeekendPrep();doc.removeEventListener('click',beforeClick,true);");
+  return s;
+ }
+ export const athleteNativeDetailCSS=`
+@media screen{
+ .athlete-current-actions[hidden]{display:none!important}
+ .athlete-current-actions{margin:8px 0 16px}
+ .athlete-current-actions button.primary{flex:1 1 100%;background:var(--bfit-action,#a7e3aa);color:var(--bfit-action-ink,#14251a);font-weight:700}
+ .bfit-app-session-panel[data-bfit-card-focus][data-bfit-active-view]:has(+ #cards article fieldset) .bfit-focused-actions button{min-height:44px!important;font-size:14px}
+ .bfit-app-session-panel[data-bfit-card-focus][data-bfit-active-view]:has(+ #cards article fieldset) .bfit-app-education{font-size:14px}
+ .athlete-prescribed-dose{font-weight:650;font-size:16px;line-height:1.35;margin:8px 0}
+ .athlete-movement-instructions{border:1px solid var(--bfit-line,#75938b);border-radius:var(--bfit-control-radius,10px);padding:4px 10px;margin:8px 0}
+ .athlete-movement-instructions summary{min-height:44px;font-size:14px;padding:8px 0;cursor:pointer}
+ .athlete-mobility-cue,.athlete-weekend-prep{font-size:15px;line-height:1.4;margin:8px 0}
+ [data-bfit-focused][data-bfit-active-view] .bfit-focused-actions{gap:4px}
+ [data-bfit-focused][data-bfit-active-view] .bfit-focused-actions button{min-height:44px;font-size:14px}
+ [data-bfit-focused][data-bfit-active-view] .bfit-app-education{font-size:14px}
+}
+`;
+
+export const athleteNativeOtherCSS=`
+@media screen{
+ .athlete-milestone-actions[hidden]{display:none!important}
+ .athlete-milestone-actions{margin:8px 0 12px}
+ .athlete-milestone-actions .primary{flex:1 1 100%}
+ .bfit-app-session-panel[data-bfit-focused][data-bfit-active-view] .bfit-focused-target{font-size:clamp(30px,8vw,42px);margin:4px 0}
+ .bfit-app-session-panel[data-bfit-focused][data-bfit-active-view] h2{font-size:20px}
+ .bfit-app-session-panel[data-bfit-pistol-focus][data-bfit-active-view]{padding:12px}
+ .bfit-app-session-panel[data-bfit-pistol-focus][data-bfit-active-view] [role=status]{font-size:16px}
+ .bfit-app-session-panel[data-bfit-weekend-focus][data-bfit-active-view]~#cards section:not(.bfit-focus-hidden) :is(h2,h3){font-size:clamp(22px,5vw,26px);line-height:1.25}
+ .bfit-app-session-panel[data-bfit-weekend-focus][data-bfit-active-view]~#cards #clock{font-size:clamp(42px,12vw,60px);font-variant-numeric:tabular-nums}
+ #workout-panel:has([data-bfit-conditioning-focus]) #clock{font-size:clamp(42px,12vw,60px);font-variant-numeric:tabular-nums}
+ #workout-panel:has([data-bfit-conditioning-focus]) [data-timer],#workout-panel:has([data-bfit-conditioning-focus]) [data-stop-warning]{min-height:48px}
+ [data-bfit-keep-moving-focus] button[data-bfit-focus-action]{min-height:52px!important;font-size:17px}
+ [data-bfit-keep-moving-focus]~#weekPlan article.day{font-size:18px;line-height:1.5}
+}
+`;
