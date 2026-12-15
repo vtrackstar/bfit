@@ -1,0 +1,49 @@
+name: BFit unified guest sealed rebuild and offline qualification
+on:
+  push:
+    branches: [integration/unified-guest-app-main-2026-12-15]
+    paths:
+      - 'technical/combined-qualification/**'
+      - 'technical/mobile-offline/build-mobile-cohort.mjs'
+      - '.github/workflows/bfit-unified-guest-package.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'technical/combined-qualification/**'
+      - 'technical/mobile-offline/build-mobile-cohort.mjs'
+      - '.github/workflows/bfit-unified-guest-package.yml'
+permissions:
+  contents: read
+concurrency:
+  group: bfit-unified-guest-package
+  cancel-in-progress: false
+jobs:
+  sealed-guest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install pinned browser tools
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Capture exact live guest package, rebuild shell and verify offline plus browser journeys
+        run: python3 technical/combined-qualification/capture-personal-integration-baseline.py --athlete-first-package-and-shell
+      - name: Retain private-only package and exact qualification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: PRIVATE-ONLY-unified-guest-package
+          path: |
+            artifacts/athlete-first-package/
+            artifacts/athlete-first-offline-evidence/
+            artifacts/athlete-first-shell/
+          if-no-files-found: warn
+          retention-days: 14
