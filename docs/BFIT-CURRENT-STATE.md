@@ -1,4 +1,7 @@
 # BFit current state — ECAS resume index
+
+**December 14 · Developer documentation packet adopted.** PR [#144](https://github.com/vtrackstar/bfit/pull/144) squash-merged as [406b6de13d7bb16a22eb2c267fe7a5f71eff703d](https://github.com/vtrackstar/bfit/commit/406b6de13d7bb16a22eb2c267fe7a5f71eff703d) after current-main reconciliation. Current-main readback confirms README discovery links, START_HERE.md, AGENTS.md, ECAS maintenance rule and seven-guide developer packet are present. Exact candidate `dea3322ddf5735081525488333f67601860983b2` had successful coaching and site-smoke workflows; site smoke included successful audit, first-5K-browser and purpose-journeys jobs. Post-merge coaching and site-smoke runs `49457565602` and `49457565684` were still in progress at this index update; verify their final conclusions separately. This is internal documentation adoption, not an app deployment or runtime qualification. Clean-room contractor execution and physical-device/human acceptance remain unverified. Existing app/recovery checkpoint below is preserved verbatim.
+
 Verified 2026-12-13. This is the canonical resume index, not a new release authority. Historical workstream checkpoints remain evidence, not competing current status. Recheck actual heads and workflow/provider evidence before acting; update this index on material change. Never record secrets or customer data.
 
 ## Resume first · Personal guest release live, hosted accounts held · December 13, 2026
