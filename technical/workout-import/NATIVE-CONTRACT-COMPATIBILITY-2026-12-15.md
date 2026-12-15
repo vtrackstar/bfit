@@ -22,6 +22,31 @@ The private package artifact built from the exact released 176-asset guest packa
 
 **Conclusion:** the missing piece is a reusable native workout definition/occurrence/recording contract that the existing local authority and one workout runner can consume. Adding only an import button, parser or new route would create an inert feature or a second workout engine. Build and qualify that shared runtime first, then attach Personal import to it.
 
+## Current live guest package readback
+
+The new CI source-capture step verified the current deployed package seal and offline cohort, then captured all 176 package assets. Inspection of that exact package shows:
+
+- `app/shell.mjs` imports `runtime/common-transaction.fixture.mjs` for first-use admission, shell projection and local record export.
+- The existing local guest record store is IndexedDB database `bfit-guest-records-v1`, object store `authority`, with one versioned `snapshot` row. Writes use strict-durability read/write transactions and a snapshot revision check.
+- The snapshot validator has a fixed allowlist for the nine existing guide record keys plus safety, nutrition and fixture receipts. There is no user-program library or imported-session key yet.
+- `projectShellRows()` and `app/training-read-model.mjs` also use a fixed nine-guide registry. The dashboard derives display status from those guide-specific records; it does not yet read custom programs.
+- The first-push-up/pull-up snapshot adapter, the routine adapter used by Glutes/Mobility/Conditioning/50+/Weekend Warrior, and the 5K/Pistol guide controllers remain separate domain-specific engines/controllers. They share the local snapshot and safety ledger, but they are not one generic workout runner.
+- `shared/focused-workout.mjs` is a focus/presentation adapter over existing guide pages, not the workout execution or record-writing engine. `app/training-focus-store.mjs` is a separate preference store only.
+- The live package still labels the shared authority and several controller modules as fixture/diagnostic, with release admission disabled. It is the current local guest beta record authority, but it is not yet a production-admitted generic program writer.
+
+This corrects the earlier uncertainty: there is an existing local snapshot authority to preserve and extend, but no generic user-program writer or one shared execution engine to plug an importer into.
+
+## Required architecture decision
+
+Do not create a second IndexedDB database or parallel record history for imports. The next candidate should:
+
+1. Preserve the current `bfit-guest-records-v1` database and snapshot/revision semantics so existing guide, safety and nutrition rows remain intact.
+2. Promote the shared local transaction boundary out of fixture-only naming/admission only after its strict validation, quarantine, safety, receipt and recovery guarantees are explicitly qualified.
+3. Add versioned, strictly validated personal program-library and workout-session-history row types to that same snapshot; update the shell projection, archive export and progress read model together.
+4. Define one generic session/movement contract that retains load basis, side basis, sets/reps/load ranges, rest, role, notes/equipment/surface/protocol, phase/week/day and source provenance.
+5. Build one generic runner and save adapter over that authority. Imported workouts must use it; the same contract should later replace the nine guide-specific runners incrementally.
+6. Keep Personal local-first and guest-only. Coach/Team will later reuse the same program and session model, with publish and assignment separate from local import/save.
+
 ## Candidate custom-workout contract observed
 
 - Movement metrics: repetitions, loaded repetitions in kg/lb, hold seconds, distance, timed distance, duration, mobility duration, flat/hill/sled sprint.
