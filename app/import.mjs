@@ -150,6 +150,8 @@ function renderDraft(draft){
     item.append(element("strong",title));
     item.append(element("div","Source row "+sourceRow+" · "+(movement.metric??movement.dayType??"metric not specified")+(contextText?" · "+contextText:""),"source"));
     if(movement.prescription&&Object.keys(movement.prescription).length)item.append(element("div",JSON.stringify(movement.prescription),"source"));
+    const sourceCells=movement.source??[];const sourceSummary=sourceCells.map(cell=>(cell.header||("Column "+cell.column))+": "+String(cell.raw??"")).filter(x=>!x.endsWith(": ")).join(" · ");
+    if(sourceSummary)item.append(element("div","Original cells: "+sourceSummary.slice(0,700),"source"));
     if(movement.reviewIssues?.length)item.append(element("div","Needs correction before approval: "+movement.reviewIssues.map(issue=>issue.code).join(", "),"source"));
     if(requiresSession){
       const label=element("label","Assign this row to a session");
