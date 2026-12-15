@@ -33,6 +33,38 @@ assert.equal(xlsxDraft.status,"REVIEW_REQUIRED");
 assert.equal(xlsxDraft.draft.sessions[0].sourceSessionLabel,"Full Body A");
 assert.equal(xlsxDraft.draft.sessions[0].movements[0].exercise,"Back squat");
 
+const makeCell=(address,column,value,rawType="inlineStr",formula=null)=>({address,column,value,rawType,formula});
+const sideBySide={
+ name:"Two sessions side by side",hidden:false,hiddenColumns:[],mergedRanges:[],
+ rows:[
+  {row:1,hidden:false,cells:[makeCell("B1",2,"Monday AM"),makeCell("K1",11,"Monday PM")]},
+  {row:2,hidden:false,cells:[
+   makeCell("B2",2,"Day"),makeCell("C2",3,"Session"),makeCell("D2",4,"Exercise"),makeCell("E2",5,"Sets"),makeCell("F2",6,"Reps"),
+   makeCell("K2",11,"Day"),makeCell("L2",12,"Session"),makeCell("M2",13,"Exercise"),makeCell("N2",14,"Sets"),makeCell("O2",15,"Reps")
+  ]},
+  {row:3,hidden:false,cells:[
+   makeCell("A3",1,"A1"),makeCell("B3",2,"Monday"),makeCell("C3",3,"AM"),makeCell("D3",4,"Back squat"),makeCell("E3",5,"3","n"),makeCell("F3",6,"5","n"),
+   makeCell("J3",10,"A2"),makeCell("K3",11,"Monday"),makeCell("L3",12,"PM"),makeCell("M3",13,"Bench press"),makeCell("N3",14,"3","n"),makeCell("O3",15,"5","n")
+  ]}
+ ]
+};
+const sideBySideNormalized=normalizeBrowserXlsxSheet(sideBySide);
+assert.equal(sideBySideNormalized.disposition,"REVIEW_REQUIRED");
+assert.equal(sideBySideNormalized.rows.length,2);
+assert.equal(sideBySideNormalized.rows[0].fields.session,"Monday AM");
+assert.equal(sideBySideNormalized.rows[1].fields.session,"Monday PM");
+assert.equal(sideBySideNormalized.rows[0].fields.group,"A1");
+assert.equal(sideBySideNormalized.rows[1].fields.group,"A2");
+const sideBySideDraft=assembleXlsxReviewDraft(sideBySideNormalized);
+assert.equal(sideBySideDraft.status,"REVIEW_REQUIRED");
+assert.equal(sideBySideDraft.draft.sessions.length,2);
+assert.equal(sideBySideDraft.draft.sessions[0].movements[0].exercise,"Back squat");
+assert.equal(sideBySideDraft.draft.sessions[1].movements[0].exercise,"Bench press");
+const hiddenSideBySide=JSON.parse(JSON.stringify(sideBySide));hiddenSideBySide.rows[2].hidden=true;
+assert.equal(normalizeBrowserXlsxSheet(hiddenSideBySide).disposition,"HOLD");
+const formulaSideBySide=JSON.parse(JSON.stringify(sideBySide));formulaSideBySide.rows[2].cells.find(cell=>cell.address==="E3").formula="SUM(E4:E6)";
+assert.equal(normalizeBrowserXlsxSheet(formulaSideBySide).disposition,"HOLD");
+
 const docx={sourceKind:"docx",blocks:[{kind:"table",order:0,table:{rows:[
  {cells:[{text:"Exercise"},{text:"Sets"},{text:"Reps"}]},
  {cells:[{text:"Goblet squat"},{text:"3"},{text:"10"}]}
@@ -53,4 +85,4 @@ assert.equal(docxDraft.status,"REVIEW_REQUIRED");
 assert.equal(docxDraft.draft.sessions[0].sourceSessionLabel,"Wednesday");
 assert.equal(docxDraft.draft.sessions[0].movements[0].exercise,"Goblet squat");
 
-console.log(JSON.stringify({xlsx:"pass",docx:"pass",explicitSessionBoundary:"pass",authority:"none"}));
+console.log(JSON.stringify({xlsx:"pass",docx:"pass",sideBySideXlsx:"pass",explicitSessionBoundary:"pass",authority:"none"}));
