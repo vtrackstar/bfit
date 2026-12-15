@@ -3,11 +3,11 @@
   "release": {
     "status": "available",
     "url": "https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html",
-    "approvedRevision": "422b448d59888e4f7f4db5693aa8d58ac008ecce",
-    "ownerApproval": "Owner authorized guest-only Personal publication after guest safety and integrity checks on December 13 ET. No connected or paid roles.",
+    "approvedRevision": "16af2507442fb56dbe75e2647f0aa1f3abbe50a3",
+    "ownerApproval": "Owner instructed completion of the guest-only visual guide and milestone update, retaining local/guest access and deferring account sync, cloud restore, Coach/Team and paid roles.",
     "hostVerification": "{\"providerVersion\":\"d4ffb789-2e6a-4f14-9424-68bcdce9e32c\",\"seal\":\"dc71fc51a28b023bb58866e816bd565dfa6b00c368c4406202168b2fe6819054\",\"public\":\"https://github.com/vtrackstar/bfit/actions/runs/49210251042 — 177 files, disabled account endpoints.\"}",
     "installVerification": null,
-    "sourceFingerprint": "cd001df0ffcf1e8c9900f4925ecba2a662be3b235a9055f4d9d0e472f880baa2",
+    "sourceFingerprint": "279d1eee6dcf11bab7f9d5e8759bb604e42b59b29f7bb683969b3904c1431a33",
     "privacyVerification": "https://github.com/vtrackstar/bfit/actions/runs/49210251042 — Local-only saves and export, disabled account routes. Exports are unencrypted.",
     "supportVerification": "Beta activation workflow requires reachable public Hub #connect and Instagram link; existing direct owner feedback route, no external message sent, no public posting of personal records.",
     "notes": [
@@ -26,7 +26,7 @@
     "accessMode": "browser-offline-beta",
     "browserVerification": "https://github.com/vtrackstar/bfit/actions/runs/49210251042 — Guest upgrade, offline workouts and nutrition, export and rollback in Chromium, Firefox and WebKit."
   },
-  "reviewedCandidate": "422b448d59888e4f7f4db5693aa8d58ac008ecce",
+  "reviewedCandidate": "16af2507442fb56dbe75e2647f0aa1f3abbe50a3",
   "features": [
     {
       "id": "today",
