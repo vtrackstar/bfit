@@ -20,6 +20,9 @@ export function prepareSavedPersonalSession(program, sessionId) {
       name: movement.name,
       metric: movement.sourceMetric,
       executionMetric: movement.executionMetric,
+      group: movement.group,
+      role: movement.role,
+      kind: movement.kind,
       prescription: {
         sets: [movement.target.sets.min, movement.target.sets.max],
         reps: [movement.target.reps.min, movement.target.reps.max],
