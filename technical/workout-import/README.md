@@ -24,7 +24,7 @@ The branch also contains a shared, format-neutral source intermediate representa
 
 The review projection exposes only explicitly mapped fields while retaining the complete source-cell inventory beside them. Duplicate target mappings, conflicting parent/child paths, malformed field paths, and malformed source IR are held rather than overwritten. Source-row notes and held-row reasons are validated as bounded text. These contracts grant no save or execution authority and do not invent sessions, days, or program structure from row order.
 
-The source IR and projection have passing focused CI qualification at the prior verified head; the latest source-note validation change is awaiting its exact-head workflow result. This IR is not yet wired into the live guest import UI or deployed app. The next integration step is a reviewed mapping bridge into the existing session/program candidate, retaining explicit session-boundary decisions and every original source locator.
+The exact current branch head `e24a289875d6883a09afc789b4f9eade65479250` passed both jobs in the importer workflow (bounded parser/IR contracts and full Personal browser qualification), plus coaching regression, backend and technical-foundation checks on December 16, 2026. The README update itself is included in that exact-head workflow. This IR is not yet wired into the live guest import UI or deployed app. The next integration step is a reviewed mapping bridge into the existing session/program candidate, retaining explicit session-boundary decisions and every original source locator.
 
 ## Private Personal candidate status
 
