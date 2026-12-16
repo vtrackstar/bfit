@@ -1,13 +1,19 @@
 import { readSafeZip } from "./browser-zip-reader.mjs";
 
 export const BrowserXlsxLimits = Object.freeze({
-  maxFileBytes: 2_000_000,
+  maxFileBytes: 25_000_000,
   maxSheets: 50,
   maxRowsPerSheet: 5_000,
   maxColumnsPerSheet: 256,
-  maxCellsPerWorkbook: 50_000,
+  maxCellsPerWorkbook: 100_000,
   maxXmlBytes: 4_000_000,
-  maxCellCharacters: 8_192
+  maxCellCharacters: 8_192,
+  maxZipEntries: 3_000,
+  maxDeclaredEntryBytes: 64_000_000,
+  maxDeclaredTotalBytes: 128_000_000,
+  maxSelectedEntryBytes: 4_000_000,
+  maxSelectedTotalBytes: 32_000_000,
+  maxCompressionRatio: 200
 });
 const fail = message => { throw new Error("Workbook held for review: " + message); };
 const MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -64,20 +70,24 @@ function readSharedStrings(zip) {
     return value;
   });
 }
-function readRelationships(zip) {
-  const bytes = zip.get("xl/_rels/workbook.xml.rels");
+async function readRelationships(zip) {
+  const bytes = await zip.get("xl/_rels/workbook.xml.rels");
   if (!bytes) fail("workbook relationships are missing");
   const doc = xmlDocument(bytes, "workbook relationships");
-  const map = new Map();
+  const map = new Map(), seen = new Set();
+  let externalCount = 0;
   for (const rel of elements(doc, "Relationship", PKG_REL_NS)) {
     const id = attr(rel, "Id"), target = attr(rel, "Target"), type = attr(rel, "Type");
-    if (!id || !target || !type || map.has(id) || attr(rel, "TargetMode") === "External") fail("invalid or external workbook relationship");
+    const targetMode = attr(rel, "TargetMode");
+    if (!id || !target || !type || seen.has(id) || (targetMode && targetMode !== "External" && targetMode !== "Internal")) fail("invalid workbook relationship");
+    seen.add(id);
+    if (targetMode === "External") { externalCount++; continue; }
     map.set(id, { target, type });
   }
-  return map;
+  return { map, externalCount };
 }
-function readSheet(zip, path, sharedStrings, name, state, globalCount) {
-  const bytes = zip.get(path);
+async function readSheet(zip, path, sharedStrings, name, state, globalCount) {
+  const bytes = await zip.get(path);
   if (!bytes) fail("worksheet part is missing: " + path);
   const doc = xmlDocument(bytes, "worksheet " + name);
   const sheetData = elements(doc, "sheetData")[0];
@@ -156,7 +166,7 @@ export async function readBrowserXlsxFile(file) {
   try {
     if (!file || typeof file.name !== "string" || !/\.xlsx$/i.test(file.name) ||
         typeof file.size !== "number" || typeof file.arrayBuffer !== "function") fail("a local .xlsx file is required");
-    if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > BrowserXlsxLimits.maxFileBytes) fail("file size is outside the 2 MB limit");
+    if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > BrowserXlsxLimits.maxFileBytes) fail("file size is outside the 25 MB limit");
     const raw = await file.arrayBuffer();
     if (!(raw instanceof ArrayBuffer) || raw.byteLength !== file.size || raw.byteLength > BrowserXlsxLimits.maxFileBytes) fail("file changed while being read");
     const zip = await readSafeZip(new Uint8Array(raw));
@@ -176,7 +186,7 @@ export async function readBrowserXlsxFile(file) {
       seenIds.add(id);
       const rel = relationships.get(id);
       if (!rel || !rel.type.endsWith("/worksheet")) fail("worksheet relationship is missing or invalid");
-      const parsed = readSheet(zip, partPath(rel.target), sharedStrings, name, attr(sheetNode, "state") || "visible", totalCells);
+      const parsed = await readSheet(zip, partPath(rel.target), sharedStrings, name, attr(sheetNode, "state") || "visible", totalCells);
       totalCells += parsed.cellCount;
       sheets.push({ order: sheets.length, ...parsed });
     }
@@ -189,7 +199,11 @@ export async function readBrowserXlsxFile(file) {
         ...(sheets.some(s => s.hidden) ? ["Workbook contains hidden or very-hidden sheets; review them before choosing import content."] : []),
         ...(sheets.some(s => s.hiddenColumns.length) ? ["Workbook contains hidden columns; their contents are preserved in the source inventory."] : []),
         ...(sheets.some(s => s.rows.some(r => r.hidden)) ? ["Workbook contains hidden rows; their contents are preserved in the source inventory."] : []),
-        ...(sheets.some(s => s.rows.some(r => r.cells.some(c => c.formula !== null))) ? ["Formula text and cached results are retained; formulas are never executed."] : [])
+        ...(sheets.some(s => s.rows.some(r => r.cells.some(c => c.formula !== null))) ? ["Formula text and cached results are retained; formulas are never executed."] : []),
+        ...(zip.has("xl/vbaProject.bin") ? ["VBA macro project detected; macros are not opened or executed."] : []),
+        ...(relationshipReview.externalCount || zip.names.some(name => name.startsWith("xl/externalLinks/")) ? ["External workbook links are detected; linked workbooks are not opened or refreshed."] : []),
+        ...(zip.names.some(name => name.startsWith("xl/embeddings/") || name.startsWith("xl/activeX/")) ? ["Embedded objects or ActiveX content are detected and are not opened or executed."] : []),
+        ...(zip.names.some(name => name === "xl/connections.xml" || name.startsWith("xl/queryTables/")) ? ["Workbook connections or query tables are detected; no external data refresh is performed."] : [])
       ],
       authority: "none",
       saveAuthorized: false,
