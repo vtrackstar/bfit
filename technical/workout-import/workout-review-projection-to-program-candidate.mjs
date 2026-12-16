@@ -50,16 +50,28 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
     const decisionIds=Object.keys(options.rowDecisions);
     if(decisionIds.length!==projectedIds.size||decisionIds.some(id=>!projectedIds.has(id)))
       return hold("row decisions must match the complete source inventory exactly");
+    const cellTotals={mapped:0,note:0,held:0,ignored:0};
     const actualCellCount=projection.rows.reduce((sum,row)=>sum+(Array.isArray(row?.cells)?row.cells.length:0),0);
     if(actualCellCount!==projection.accounting.sourceCells) return hold("source-cell accounting does not reconcile");
+    for(const row of projection.rows) for(const cell of row?.cells??[]) {
+      if(cell&&Object.hasOwn(cellTotals,cell.disposition)) cellTotals[cell.disposition]++;
+    }
+    if(projection.accounting.mappedCells!==cellTotals.mapped||
+      projection.accounting.noteCells!==cellTotals.note||
+      projection.accounting.heldCells!==cellTotals.held||
+      projection.accounting.ignoredCells!==cellTotals.ignored||
+      cellTotals.held!==0) return hold("source-cell disposition accounting does not reconcile");
     for(const [index,row] of projection.rows.entries()) {
       if(!object(row)||!label(row.id)||row.id.length>180||ids.has(row.id)||!Array.isArray(row.cells)||!object(row.fields))
         return hold("invalid or duplicate projected source row",[{index}]);
       ids.add(row.id);
       if(!object(row.locator)||Object.keys(row.locator).length===0||
+        !["row","cell","paragraph","table","sheet","page","block"].includes(row.kind)||
         !["mapped","note","ignored"].includes(row.disposition)||
+        !(row.reason===undefined||row.reason===null||typeof row.reason==="string"&&row.reason.length<=240)||
         !Array.isArray(row.notes)||row.notes.length>64||
-        row.notes.some(note=>typeof note!=="string"||note.length>8192))
+        row.notes.some(note=>typeof note!=="string"||note.length>8192)||
+        row.cells.length>64)
         return hold("projected row metadata or disposition is invalid",[{rowId:row.id}]);
       for(const cell of row.cells) {
         if(!object(cell)||!label(cell.id,220)||cellIds.has(cell.id)||
@@ -67,8 +79,16 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
           !(cell.header===undefined||cell.header===null||typeof cell.header==="string"&&cell.header.length<=240)||
           typeof cell.raw!=="string"||cell.raw.length>8192||
           !["string","number","boolean","date","formula","error","blank","unknown"].includes(cell.rawType)||
-          !["mapped","note","ignored"].includes(cell.disposition))
+          !["mapped","note","ignored"].includes(cell.disposition)||
+          !(cell.reason===undefined||cell.reason===null||typeof cell.reason==="string"&&cell.reason.length<=240)||
+          !(cell.field===undefined||cell.field===null||typeof cell.field==="string"&&cell.field.length<=120))
           return hold("projected source cell is invalid or duplicated",[{rowId:row.id}]);
+        if(cell.disposition==="mapped"&&(!label(cell.field,120)||
+          !(cell.value===null||typeof cell.value==="string"||typeof cell.value==="number"||
+            typeof cell.value==="boolean"||object(cell.value))))
+          return hold("mapped source cell lacks a valid field or typed value",[{rowId:row.id,cellId:cell.id}]);
+        if(cell.disposition!=="mapped"&&(cell.field!==undefined&&cell.field!==null||Object.hasOwn(cell,"value")&&cell.value!==null))
+          return hold("unmapped source cell cannot carry a target mapping",[{rowId:row.id,cellId:cell.id}]);
         cellIds.add(cell.id);
       }
       const decision=options.rowDecisions[row.id];
@@ -158,6 +178,7 @@ function runTests() {
   test("holds invalid dates",()=>{const o=clone(options);o.rowDecisions["Week 1:r2"].context.date="2027-02-30";return projectWorkoutReviewIntoProgramCandidate(projection,o).status==="HOLD";});
   test("holds duplicated source cell identities",()=>{const p=clone(projection);p.rows[1].cells[0].id="c1";return projectWorkoutReviewIntoProgramCandidate(p,options).status==="HOLD";});
   test("holds source-cell accounting mismatches",()=>{const p=clone(projection);p.accounting.sourceCells++;return projectWorkoutReviewIntoProgramCandidate(p,options).status==="HOLD";});
+  test("holds source-cell disposition accounting mismatches",()=>{const p=clone(projection);p.accounting.ignoredCells++;return projectWorkoutReviewIntoProgramCandidate(p,options).status==="HOLD";});
   test("does not grant save, execution, IDs or assignment authority",()=>{const r=projectWorkoutReviewIntoProgramCandidate(projection,options);return r.status==="REVIEW_REQUIRED"&&r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized&&!r.candidate.nativeIdsAllocated&&r.candidate.assignment===null&&r.candidate.execution===null;});
   return results;
 }
