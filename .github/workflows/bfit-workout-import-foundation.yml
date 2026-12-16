@@ -57,6 +57,8 @@ jobs:
         run: node technical/workout-import/personal-records-candidate.mjs
       - name: Qualify Personal local authority adapter candidate
         run: node technical/workout-import/personal-store-adapter-candidate.mjs
+      - name: Qualify saved Personal program to native runner and history bridge
+        run: node technical/workout-import/personal-workout-bridge-candidate.test.mjs
       - name: Qualify Personal XLSX header discovery
         run: node technical/workout-import/suggest-xlsx-headers.mjs
       - name: Qualify two-table Training Plan workbook interpretation
