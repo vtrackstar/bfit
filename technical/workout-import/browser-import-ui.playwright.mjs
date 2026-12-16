@@ -462,7 +462,8 @@ try{
  await universalPage.locator('input[data-row-session="Plan:r2"]').fill("Monday AM");
  await universalPage.locator('select[data-row-metric="Plan:r2"]').selectOption("repetitions");
  await universalPage.locator("#build-universal-candidate").click();
- await universalPage.locator("#prepare-universal-program").waitFor({state:"visible"});
+ await universalPage.waitForFunction(()=>document.querySelector("#prepare-universal-program")||document.querySelector("#status").textContent.startsWith("Candidate blocked:"),{timeout:10000});
+ assert.equal(await universalPage.locator("#prepare-universal-program").isVisible(),true,"Universal candidate blocked: "+await universalPage.locator("#status").textContent);
  await universalPage.locator("#prepare-universal-program").click();
  await universalPage.locator("#universal-save-panel").waitFor({state:"visible"});
  assert.match(await universalPage.locator("#universal-summary").textContent(),/1 session/);
@@ -532,7 +533,8 @@ try{
  await universalDocxPage.locator('input[data-row-session="block:1:row:2"]').fill("Monday AM");
  await universalDocxPage.locator('select[data-row-metric="block:1:row:2"]').selectOption("repetitions");
  await universalDocxPage.locator("#build-universal-candidate").click();
- await universalDocxPage.locator("#prepare-universal-program").waitFor({state:"visible"});
+ await universalDocxPage.waitForFunction(()=>document.querySelector("#prepare-universal-program")||document.querySelector("#status").textContent.startsWith("Candidate blocked:"),{timeout:10000});
+ assert.equal(await universalDocxPage.locator("#prepare-universal-program").isVisible(),true,"Universal DOCX candidate blocked: "+await universalDocxPage.locator("#status").textContent);
  await universalDocxPage.locator("#prepare-universal-program").click();
  await universalDocxPage.locator("#universal-save-panel").waitFor({state:"visible"});
  await universalDocxPage.locator("#universal-save").click();
