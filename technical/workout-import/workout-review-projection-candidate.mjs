@@ -62,14 +62,22 @@ export function projectWorkoutSourceIRForReview(ir) {
         };
         if (cell.disposition === "mapped") {
           const parts = cell.field.split(".");
+          if (parts.length < 2 || parts.length > 6 ||
+              parts.some(part => !/^[a-zA-Z][a-zA-Z0-9_]{0,47}$/.test(part))) {
+            return hold("mapped source field path is invalid", [{ rowIndex, cellIndex, field: cell.field }]);
+          }
           let cursor = fields;
           for (let i = 0; i < parts.length - 1; i++) {
-            if (!object(cursor[parts[i]])) cursor[parts[i]] = {};
-            cursor = cursor[parts[i]];
+            const part = parts[i];
+            if (Object.hasOwn(cursor, part) && !object(cursor[part])) {
+              return hold("mapped source fields have a parent/child path conflict", [{ rowIndex, cellIndex, field: cell.field }]);
+            }
+            if (!Object.hasOwn(cursor, part)) cursor[part] = {};
+            cursor = cursor[part];
           }
           const leaf = parts.at(-1);
           if (Object.hasOwn(cursor, leaf)) {
-            return hold("multiple source cells map to the same field in one row", [{ rowIndex, cellIndex, field: cell.field }]);
+            return hold("multiple source cells map to the same or conflicting field in one row", [{ rowIndex, cellIndex, field: cell.field }]);
           }
           cursor[leaf] = clone(cell.value);
           mappedFieldCounts[cell.field] = (mappedFieldCounts[cell.field] ?? 0) + 1;
@@ -185,6 +193,18 @@ function runTests() {
   test("holds duplicate mapped field targets instead of overwriting", () => {
     const row = clone(baseRow);
     row.cells.push({ ...clone(row.cells[0]), id: "c6", locator: { sheet: "Week 1", row: 2, column: 6, address: "F2" }, raw: "Squat", value: "Squat" });
+    return projectWorkoutSourceIRForReview(makeIR([row])).status === "HOLD";
+  });
+  test("holds parent/child field path collisions instead of replacing mapped values", () => {
+    const row = clone(baseRow);
+    row.cells[0].field = "movement";
+    row.cells[0].value = "Back squat";
+    row.cells[1].field = "movement.name";
+    return projectWorkoutSourceIRForReview(makeIR([row])).status === "HOLD";
+  });
+  test("rejects malformed mapped field paths", () => {
+    const row = clone(baseRow);
+    row.cells[0].field = "movement.__proto__.polluted";
     return projectWorkoutSourceIRForReview(makeIR([row])).status === "HOLD";
   });
   test("does not invent sessions or program structure from row order", () => {
