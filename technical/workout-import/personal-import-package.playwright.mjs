@@ -197,7 +197,7 @@ try{
  await page.goto(origin+basePath+"app/programs.html");
  await page.locator("#library").getByText("Sprint Test Plan").waitFor();
  await page.locator("#library button").filter({hasText:"Start session"}).last().click();
- await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+ await page.locator("#actual-distance").waitFor({state:"visible"});
  await page.locator("#actual-distance").fill("30");
  await page.locator("#actual-time").fill("4.01");
  await page.locator("#runner button").filter({hasText:"Save result"}).click();
