@@ -324,6 +324,33 @@ export function resolveWorkoutSourceIRReview(ir, decisions) {
   }
 }
 
+// Explicitly classify an entire source row as ignored, including cells that were
+// previously mapped by a header rule. Raw values and locators remain unchanged.
+export function ignoreWorkoutSourceIRRow(ir, rowId, reason) {
+  try {
+    validateWorkoutSourceIR(ir);
+    if (!label(rowId,180) || !label(reason,240)) return hold("an exact source row ID and explicit ignore reason are required");
+    if (!ir.rows.some(row=>row.id===rowId)) return hold("the source row to ignore does not exist");
+    const rows=ir.rows.map(row=>row.id!==rowId?clone(row):({
+      ...clone(row),
+      disposition:"ignored",
+      reason,
+      cells:row.cells.map(cell=>({
+        ...clone(cell),
+        disposition:"ignored",
+        reason,
+        field:undefined,
+        value:undefined
+      }))
+    }));
+    const rebuilt=createWorkoutSourceIR({source:ir.source,rows});
+    if (!rebuilt.ir) return hold("ignored source row failed canonical validation",rebuilt.details??[]);
+    return {...rebuilt,authority:"none",saveAuthorized:false,executionAuthorized:false};
+  } catch(error) {
+    return hold("source row could not be explicitly ignored",[{message:String(error?.message??error)}]);
+  }
+}
+
 export function validateWorkoutSourceIR(ir) {
   if (!object(ir) || ir.schema!=="bfit-workout-source-ir-v1" || ir.authority!=="none" ||
       ir.saveAuthorized!==false || ir.executionAuthorized!==false ||
@@ -539,6 +566,15 @@ function runTests() {
     return noted.status==="READY_FOR_REVIEW"&&noted.ir.rows[1].cells[0].raw==="STOP if knee pain"&&
       noted.ir.rows[1].cells[0].reason==="Coach instruction retained as context"&&
       ignored.status==="READY_FOR_REVIEW"&&ignored.ir.accounting.ignored===1;
+  });
+  test("explicitly ignores an already-mapped row without losing its raw source cells",()=>{
+    const initial=createWorkoutSourceIR({source,rows:[row("r2",2,"Squat")]});
+    const ignored=ignoreWorkoutSourceIRRow(initial.ir,"r2","Coach confirmed this row is a heading");
+    const sourceRow=ignored.ir?.rows[0];
+    return ignored.status==="READY_FOR_REVIEW"&&sourceRow.disposition==="ignored"&&
+      sourceRow.cells.every(cell=>cell.disposition==="ignored"&&cell.reason==="Coach confirmed this row is a heading")&&
+      sourceRow.cells[0].raw==="Squat"&&sourceRow.cells[0].locator.address==="A2"&&
+      ignored.ir.accounting.ignored===2&&ignored.saveAuthorized===false&&ignored.executionAuthorized===false;
   });
   test("requires exact held-cell decision coverage",()=>{
     const initial=createWorkoutSourceIR({source,rows:base});
