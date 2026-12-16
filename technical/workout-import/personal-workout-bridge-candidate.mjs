@@ -71,10 +71,6 @@ export function createPersonalWorkoutBridge({ store, idFactory }) {
     return { saved: true, revision: run.revision, status: attempt.status, attemptId: run.attemptId };
   }
 
-  function terminal(state, timestamp) {
-    return state.status === "completed" ? finishSessionRun(state, currentPlan, timestamp) : state;
-  }
-
   async function apply(run, transition, timestamp) {
     if (!run || !run.plan || !run.state) throw new Error("Start a Personal session before recording work.");
     const next = transition(run.state, run.plan);
