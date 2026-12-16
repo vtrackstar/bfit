@@ -27,7 +27,10 @@ function element(tag,text,className){
 function extension(file){return file.name.toLowerCase().match(/(\.[a-z0-9]+)$/)?.[1]??"";}
 function optionsFor(file){
   const ext=extension(file);
-  return ext===".csv"||ext===".tsv"?500_000:2_000_000;
+  if(ext===".csv"||ext===".tsv")return 500_000;
+  if(ext===".xlsx"||ext===".xlsm")return 25_000_000;
+  if(ext===".docx")return 2_000_000;
+  return 0;
 }
 function clearReview(){
   currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];
@@ -54,7 +57,7 @@ async function inspectSelectedFile(){
   if(selectedFile.size<1||selectedFile.size>optionsFor(selectedFile)){status("File is empty or exceeds the supported size limit.");return;}
   const ext=extension(selectedFile);
   try{
-    if(ext===".xlsx"){
+    if(ext===".xlsx"||ext===".xlsm"){
       workbook=await readBrowserXlsxFile(selectedFile);
       if(workbook.status!=="REVIEW_REQUIRED"){status(workbook.reason??"Workbook could not be reviewed.");return;}
       sheetControls.classList.remove("hidden");
@@ -76,7 +79,7 @@ async function inspectSelectedFile(){
     }else if(ext===".csv"||ext===".tsv"){
       status("File loaded. Press Review file to inspect its rows.");
     }else{
-      status("This browser import screen currently accepts CSV, TSV, XLSX and DOCX files.");
+      status("This browser import screen currently accepts CSV, TSV, XLSX, XLSM and DOCX files.");
     }
   }catch(error){status("File could not be reviewed: "+String(error?.message??error));}
 }
@@ -92,7 +95,7 @@ async function reviewSelectedFile(){
   try{
     let result;
     if(ext===".csv"||ext===".tsv")result=await readDelimitedWorkoutFile(selectedFile,opts);
-    else if(ext===".xlsx"){
+    else if(ext===".xlsx"||ext===".xlsm"){
       if(workbook?.sheets?.length>1&&!sheetSelect.value){status("Choose a worksheet before continuing.");return;}
       result=await assembleBrowserXlsxReviewDraft(selectedFile,{...opts,sheetName:sheetSelect.value||undefined});
     }
@@ -300,7 +303,7 @@ async function prepareProgram(){
   for(const [row,select] of metricInputs)if(select.value)executionMetricBySourceRow[row]=select.value;
   const ext=extension(selectedFile),opts={
     name:programName.value.trim(),defaultSessionLabel:defaultSession.value.trim()||undefined,
-    sheetName:ext===".xlsx"?sheetSelect.value:undefined,
+    sheetName:ext===".xlsx"||ext===".xlsm"?sheetSelect.value:undefined,
     sessionLabelByBlock:ext===".docx"?Object.fromEntries([...sessionInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])):undefined,
     exerciseBySourceRow:Object.fromEntries([...exerciseNameInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])),
     sessionBySourceRow:(()=>{
