@@ -45,7 +45,7 @@ export function prepareAthleticObservation({ metric, prescription, sourceRow = n
     if (protocol !== null && (!object(protocol) ||
         Object.keys(protocol).some(key => !["name", "surface", "device", "wind", "notes"].includes(key)) ||
         Object.values(protocol).some(value => value !== null &&
-          (typeof value !== "string" || value.trim().length === 0 || value.length > 240 || /[\\u0000-\\u001f\\u007f]/.test(value))))) {
+          (typeof value !== "string" || value.trim().length === 0 || value.length > 240 || /[\u0000-\u001f\u007f]/.test(value))))) {
       throw new Error("Protocol context contains unsupported fields or invalid text.");
     }
     const target = targetFor(metric, prescription);
