@@ -136,7 +136,7 @@ const universalCandidate={
     sessions:[{
       sourceContext:{phase:null,week:null,day:null,date:null},sourceSessionLabel:"Monday AM",dayType:"training",
       sourceRows:[{sourceRow:2,sourceId:"Week 1:r2",cells:[universalCell],dayType:"training"}],
-      movements:[{sourceRow:2,exercise:"Back squat",metric:null,role:null,kind:null,group:null,prescription:{sets:3,reps:5}}]
+      movements:[{sourceRow:2,name:"Back squat",metric:null,role:null,kind:null,group:null,prescription:{sets:3,reps:5}}]
     }]
   }
 };
@@ -145,7 +145,7 @@ const universalPrepared=prepareBrowserPersonalImportFromCandidate(universalCandi
   idFactory:(()=>{let n=0;return()=>"bfit-universal-"+String(++n).padStart(8,"0");})(),
   executionMetricBySourceRow:{"2":"repetitions"}
 });
-assert.equal(universalPrepared.status,"READY_FOR_EXPLICIT_SAVE");
+assert.equal(universalPrepared.status,"READY_FOR_EXPLICIT_SAVE",universalPrepared.reason??"universal candidate preparation failed");
 assert.equal(universalPrepared.saveAuthorized,false);
 assert.equal(universalPrepared.program.source.importProvenance.sha256,"a".repeat(64));
 assert.equal(universalPrepared.program.source.originalRows[0].id,"Week 1:r2");
