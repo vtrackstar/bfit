@@ -96,6 +96,81 @@ For the first useful pilot, request a minimized, authorized historical export wi
 
 Start with 600m/800m and short/full approach long jump as separate model families. Do not pool them into a generic “conversion engine.”
 
+
+## Priority reframing: training-to-performance analysis
+
+The coach's primary use case is broader than converting one test into another. The central workflow is to connect **practice outputs, repeated workout performance and competition outcomes**. Fly 10m conversion is one useful example within that larger system.
+
+### Core questions the dashboard should answer
+
+1. **Workout repeatability:** When the same workout or a comparable session is repeated, are times, distances, splits, rep-to-rep consistency or technical outputs changing?
+2. **Practice-to-race transfer:** Which practice tests and workout features are associated with later race performance, and over what time window?
+3. **Training response:** Does an athlete's performance in a repeated session change across a training phase, and does the change persist in subsequent sessions?
+4. **Individual response:** Do athletes with similar practice results translate them into competition results differently?
+5. **Context:** Were the sessions genuinely comparable in volume, intensity, recovery, surface, timing method, weather, workout order and training phase?
+
+### Initial analysis families
+
+| Family | Example | What BFit should show |
+|---|---|---|
+| Repeated workout tracking | 6 × 30m, 4 × 150m, repeated 300m sessions | Each rep, best/mean, drop-off, spread, rest and session-to-session trend |
+| Maximum-velocity marker | Flying 10m | Fly-zone distance, run-in distance, timing gates/device, best and mean, wind/surface, comparison over time |
+| Acceleration | 10m/20m/30m from standing or blocks | Start type, split profile, acceleration segment and comparable historical efforts |
+| Speed endurance / special endurance | 120m/150m/200m/300m/600m reps | Rep pattern, recovery, pace distribution and within-session maintenance |
+| Race outcome | 100m/200m/400m/800m race | Official/hand-timed status, wind where relevant, splits, meet/date and race context |
+| Field-event bridge | 6-step/short-approach and full-approach LJ | Approach length, takeoff/board context, wind, foul/legal status and paired attempts |
+
+### Repeated-workout comparison rules
+
+A workout name alone is not enough to define comparability. Store a structured workout prescription and a performed-session record separately.
+
+**Prescription fields:** workout/template ID and version; phase/microcycle; exercise or event; target rep count; target distance; target intensity or target time range; prescribed rest; order within session; surface; start type; and coaching notes.
+
+**Performed-session fields:** athlete ID; date/session ID; actual rep count and distances; each rep time/mark; actual rest where recorded; timing source/device; surface and conditions; modifications; completion status; and source/provenance.
+
+The dashboard should distinguish:
+- exact repeat (same prescription version and materially same context);
+- comparable variation (coach-approved equivalence with differences shown);
+- not comparable (different stimulus or missing critical context).
+
+Do not silently compare, for example, 6 × 30m with 4 × 30m, a flying 10m with a standing 10m, or 150m reps with different recovery and call it the same workout.
+
+### Practice-to-race relationship model
+
+Use a dated athlete timeline with separate training and competition observations. Candidate features can include:
+- best and mean rep performance;
+- rep-to-rep variability and late-rep maintenance;
+- flying-zone speed and acceleration splits;
+- session volume and density (work:rest);
+- recent exposure/frequency to the stimulus;
+- time between the practice observation and target race;
+- phase and race context.
+
+Start with descriptive paired views and transparent baselines. Only introduce regression or machine-learning projections after there are enough repeated, paired athlete histories. Validate by holding out athletes and/or later time periods; report error and bias. A high correlation alone does not establish useful prediction or that the workout caused the race result.
+
+### Fly 10m conversion
+
+Treat a flying 10m as a maximum-velocity indicator, not a universal 100m/200m conversion. The measured time depends on the fly-zone definition, run-in, gate placement, timing system, surface, wind and athlete's ability to reach and maintain maximum velocity. Store the protocol explicitly and compare only matching or deliberately calibrated protocols.
+
+Potential dashboard views:
+- flying 10m time and calculated velocity (10m ÷ time);
+- historical trend for the athlete;
+- relationship to 30m/60m/100m performance;
+- practice-to-race lag and paired observations;
+- uncertainty and sample size for any conversion.
+
+A velocity calculation is a direct unit conversion; a race prediction is a separate empirical model and must be validated.
+
+### Recommended dashboard navigation
+
+1. **Athlete overview:** season timeline, recent tests, workouts, races and trends.
+2. **Workout analysis:** choose a workout template, compare repeated sessions, inspect rep-level data and deviations from prescription.
+3. **Speed profile:** acceleration, flying sprint and maximum-velocity indicators.
+4. **Practice → competition:** view paired training markers and subsequent race outcomes with time windows and context.
+5. **Projections:** optional estimates with visible evidence tier, prediction interval, model version and calibration population.
+
+This order puts the coach's day-to-day question first. The projection page becomes a layer on top of sound tracking and comparable observations, not the center of the product.
+
 ## Important scope boundary
 
 This brief informs the private sprint-analysis prototype and its roadmap only. It does not mean projection code is implemented, that any heuristic is validated, or that real athlete data should be uploaded. The existing prototype remains an in-memory CSV preview/analysis tool. Real athlete data requires an approved, authenticated coach workspace, tenant isolation, retention/deletion policy and authorized sample data.
