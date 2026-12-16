@@ -31,17 +31,42 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
       projection.activationBlocked!==true||!object(projection.source)||!Array.isArray(projection.rows)||
       !object(options)||!object(options.rowDecisions)||!label(options.name)||options.name.length>100)
       return hold("valid review projection, program name and explicit row decisions are required");
-    if(projection.rows.length<1||projection.rows.length>5000) return hold("source row count is outside supported bounds");
+    if(projection.rows.length<1||projection.rows.length>5000||projection.reviewRequired!==false||
+      !label(projection.source.fileName)||projection.source.fileName.length>240||
+      typeof projection.source.sha256!=="string"||! /^[a-f0-9]{64}$/i.test(projection.source.sha256)||
+      typeof projection.source.importedAt!=="string"||!Number.isFinite(Date.parse(projection.source.importedAt))||
+      !label(projection.source.extractor)||projection.source.extractor.length>120||
+      !Number.isSafeInteger(projection.source.sizeBytes)||projection.source.sizeBytes<0||projection.source.sizeBytes>50000000||
+      !object(projection.accounting)||projection.accounting.sourceRows!==projection.rows.length||
+      !Number.isSafeInteger(projection.accounting.sourceCells)||projection.accounting.sourceCells<0)
+      return hold("source package metadata, accounting or unresolved review state is invalid");
     if(projection.rows.some(r=>r?.disposition==="held"||r?.cells?.some(c=>c.disposition==="held")))
       return hold("held source content must be resolved before program mapping");
     const kind=sourceKinds[projection.source.kind];
     if(!kind) return hold("source format is not supported by the existing program contract");
 
-    const groups=new Map(), ids=new Set();
+    const groups=new Map(), ids=new Set(), cellIds=new Set();
+    const actualCellCount=projection.rows.reduce((sum,row)=>sum+(Array.isArray(row?.cells)?row.cells.length:0),0);
+    if(actualCellCount!==projection.accounting.sourceCells) return hold("source-cell accounting does not reconcile");
     for(const [index,row] of projection.rows.entries()) {
       if(!object(row)||!label(row.id)||row.id.length>180||ids.has(row.id)||!Array.isArray(row.cells)||!object(row.fields))
         return hold("invalid or duplicate projected source row",[{index}]);
       ids.add(row.id);
+      if(!object(row.locator)||Object.keys(row.locator).length===0||
+        !["mapped","note","ignored"].includes(row.disposition)||
+        !Array.isArray(row.notes)||row.notes.length>64||
+        row.notes.some(note=>typeof note!=="string"||note.length>8192))
+        return hold("projected row metadata or disposition is invalid",[{rowId:row.id}]);
+      for(const cell of row.cells) {
+        if(!object(cell)||!label(cell.id,220)||cellIds.has(cell.id)||
+          !object(cell.locator)||Object.keys(cell.locator).length===0||
+          typeof cell.header!=="string"||cell.header.length>240||
+          typeof cell.raw!=="string"||cell.raw.length>8192||
+          !["string","number","boolean","date","formula","error","blank","unknown"].includes(cell.rawType)||
+          !["mapped","note","ignored"].includes(cell.disposition))
+          return hold("projected source cell is invalid or duplicated",[{rowId:row.id}]);
+        cellIds.add(cell.id);
+      }
       const decision=options.rowDecisions[row.id];
       if(!object(decision)||!["movement","rest"].includes(decision.type)||!label(decision.sessionLabel))
         return hold("every source row needs an explicit movement/rest classification and session label",[{rowId:row.id}]);
@@ -114,6 +139,8 @@ function runTests() {
   test("preserves sprint modality, distance, units, surface and equipment",()=>{const p=clone(projection);p.rows[0].fields={movement:{name:"Flying sprint",kind:"sprint"},prescription:{distance:{value:30,unit:"m"},surface:"grass",equipment:"sled",protocol:"fly 10"}};const r=projectWorkoutReviewIntoProgramCandidate(p,options);return r.status==="REVIEW_REQUIRED"&&r.candidate.sessions[0].movements[0].prescription.distance.unit==="m"&&r.candidate.sessions[0].movements[0].prescription.equipment==="sled";});
   test("does not infer session boundaries from source row order",()=>{const p=clone(projection);p.rows.reverse();const r=projectWorkoutReviewIntoProgramCandidate(p,options);return r.status==="REVIEW_REQUIRED"&&r.candidate.sessions.find(s=>s.sourceSessionLabel==="AM").movements[0].name==="Back squat";});
   test("holds invalid dates",()=>{const o=clone(options);o.rowDecisions["Week 1:r2"].context.date="2027-02-30";return projectWorkoutReviewIntoProgramCandidate(projection,o).status==="HOLD";});
+  test("holds duplicated source cell identities",()=>{const p=clone(projection);p.rows[1].cells[0].id="c1";return projectWorkoutReviewIntoProgramCandidate(p,options).status==="HOLD";});
+  test("holds source-cell accounting mismatches",()=>{const p=clone(projection);p.accounting.sourceCells++;return projectWorkoutReviewIntoProgramCandidate(p,options).status==="HOLD";});
   test("does not grant save, execution, IDs or assignment authority",()=>{const r=projectWorkoutReviewIntoProgramCandidate(projection,options);return r.status==="REVIEW_REQUIRED"&&r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized&&!r.candidate.nativeIdsAllocated&&r.candidate.assignment===null&&r.candidate.execution===null;});
   return results;
 }
