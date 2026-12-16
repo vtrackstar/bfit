@@ -360,7 +360,7 @@ try {
   });
   assert.equal(ethanCalendar.disposition,"HOLD",JSON.stringify(ethanCalendar));
   assert.equal(ethanCalendar.layout,"weekly-phase-calendar");
-  assert.match(ethanCalendar.reason,/merged phase\/microcycle spans/);
+  assert.match(ethanCalendar.reason,/Merged phase\/microcycle spans/);
   assert.ok(ethanCalendar.sourceEvidence.some(cell=>cell.address==="F3"&&cell.value.includes("Fly 10m")));
   console.log("PASS actual Ethan calendar structure: week/date/phase and merged daily cells are detected and held for schedule-aware review, not flattened into invented movements");
 
