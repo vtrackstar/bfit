@@ -349,6 +349,35 @@ function runTests(){
  test("marks an early-ended session as partial with remaining movement IDs",()=>completeAttempt.status==="completed-with-skips"&&completeAttempt.remainingMovementIds.length===2);
  test("rejects a clean completion that still has remaining movements",()=>{const bad={...completeAttempt,status:"completed",skipped:[],remainingMovementIds:[]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
  test("retains non-training day slots without fake executable movements",()=>{const restCandidate={...candidate,candidate:{...candidate.candidate,sessions:[{...candidate.candidate.sessions[0],dayType:"rest",movements:[],sourceRows:candidate.candidate.sessions[0].sourceRows.map(r=>({...r,dayType:"rest"}))}]}};try{const p=createPersonalProgramRecord(restCandidate,{name:"Rest slot",createdAt:now,idFactory});return p.sessions[0].dayType==="rest"&&p.sessions[0].movements.length===0;}catch{return false;}});
+ const athleticCandidate=clone(candidate);
+ const sourceSession=athleticCandidate.candidate.sessions[0];
+ athleticCandidate.candidate.sessions=[{
+   ...sourceSession,
+   movements:[{
+     ...sourceSession.movements[0],
+     metric:"time",
+     prescription:{
+       sets:2,
+       distance:{value:30,unit:"m"},
+       time:{min:3.8,max:4.2,unit:"s"},
+       protocol:{name:"fly 30",surface:"track",device:"timing gates",wind:null,notes:""}
+     }
+   }]
+ }];
+ const athleticProgram=createPersonalProgramRecord(athleticCandidate,{
+   name:"Sprint Testing",createdAt:now,idFactory,executionMetricBySourceRow:{[String(sourceSession.movements[0].sourceRow)]:"sprint-time"}
+ });
+ const athleticSession=athleticProgram.sessions[0];
+ const athleticPlan=prepareNativeSession(sourceSession,{
+   executionMetricBySourceRow:{[String(sourceSession.movements[0].sourceRow)]:"sprint-time"}
+ }).plan;
+ let athleticState=startSessionRun(athleticPlan,{startedAt:now});
+ athleticState=recordSet(athleticState,athleticPlan,{distance:{value:30,unit:"m"},time:{value:4.01,unit:"s"}},{recordedAt:now});
+ const athleticAttempt=createPersonalAttemptRecord(athleticProgram,athleticSession.id,athleticState,{attemptId:idFactory(),idFactory});
+ test("persists sprint prescriptions as typed distance plus time, not reps",()=>athleticSession.movements[0].executionMetric==="sprint-time"&&athleticSession.movements[0].target.athletic.distance.value===30&&athleticSession.movements[0].target.athletic.time.unit==="s");
+ test("records typed sprint actuals in Personal history with source protocol",()=>athleticAttempt.entries.length===1&&athleticAttempt.entries[0].metric==="sprint-time"&&athleticAttempt.entries[0].athleticResult.actual.time.value===4.01&&athleticAttempt.entries[0].athleticResult.protocol.device==="timing gates");
+ test("validates typed athletic program and history after JSON reload",()=>{const programsRecord=JSON.parse(JSON.stringify({schema:1,programs:[athleticProgram]}));const history=JSON.parse(JSON.stringify({schema:1,attempts:[athleticAttempt]}));return validatePersonalProgramsRow("bfit-personal-programs-v1",JSON.stringify(programsRecord)).programs.length===1&&validatePersonalHistoryRecord(history,programsRecord).attempts.length===1;});
+ test("rejects sprint actuals from a different distance before history save",()=>{try{recordSet(startSessionRun(athleticPlan,{startedAt:now}),athleticPlan,{distance:{value:40,unit:"m"},time:{value:4.01,unit:"s"}},{recordedAt:now});return false;}catch{return true;}});
  return results;
 }
 import { previewImport } from "./preview-delimited.mjs";
