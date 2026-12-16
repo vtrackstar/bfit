@@ -183,9 +183,10 @@ assert.equal(preparedWithIgnoredRow.program.sessions[0].movements.length,1);
 assert.equal(preparedWithIgnoredRow.program.source.originalRows.length,2);
 assert.equal(preparedWithIgnoredRow.program.source.originalRows[1].disposition,"ignored");
 assert.equal(preparedWithIgnoredRow.program.source.originalRows[1].locator.row,3);
-assert.equal(preparedWithIgnoredRow.program.blankRows.length,1);
-assert.equal(preparedWithIgnoredRow.program.blankRows[0].disposition,"ignored");
-assert.equal(preparedWithIgnoredRow.program.blankRows[0].source[0].raw,"WEEK ONE - LOWER BODY");
+assert.equal(preparedWithIgnoredRow.program.source.blankRows.length,1);
+assert.equal(preparedWithIgnoredRow.program.source.blankRows[0].dayType,"blank");
+assert.equal(preparedWithIgnoredRow.program.source.blankRows[0].cells[0].raw,"WEEK ONE - LOWER BODY");
+assert.equal(preparedWithIgnoredRow.program.source.blankRows[0].cells[0].disposition,"ignored");
 assert.equal(preparedWithIgnoredRow.saveAuthorized,false);
 assert.equal(preparedWithIgnoredRow.executionAuthorized,false);
 
