@@ -16,7 +16,8 @@ function safeName(name) {
       name.includes("\\") || /[\u0000-\u001f\u007f]/.test(name) ||
       /^[A-Za-z]:/.test(name)) return false;
   const parts = name.split("/");
-  return parts.every(part => part !== ".." && part !== ".");
+  const checked = name.endsWith("/") ? parts.slice(0, -1) : parts;
+  return checked.length > 0 && checked.every(part => part.length > 0 && part !== ".." && part !== ".");
 }
 function crc32(bytes) {
   let crc = 0xffffffff;
