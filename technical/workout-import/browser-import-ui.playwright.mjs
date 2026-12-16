@@ -150,6 +150,19 @@ try{
  assert.equal(sourceIntake.movement,"Recovery Squat");
  assert.equal(sourceIntake.authority,"none");
  assert.equal(sourceIntake.archive,"not-retained-by-this-adapter");
+ const xlsxHeaderWithoutMappings=await page.evaluate(async()=>{
+  const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
+  const result=await intake.readBrowserXlsxSourceIR(document.querySelector("#workout-file").files[0],{
+   sheetName:"Recovery",headerRow:1,fieldByHeader:{},importedAt:"2026-12-16T15:00:00.000Z"
+  });
+  return {status:result.status,headerDisposition:result.projection?.rows?.[0]?.cells?.[0]?.disposition,
+   dataDisposition:result.projection?.rows?.[1]?.cells?.[0]?.disposition,
+   dataRaw:result.projection?.rows?.[1]?.cells?.[0]?.raw};
+ });
+ assert.equal(xlsxHeaderWithoutMappings.status,"REVIEW_REQUIRED");
+ assert.equal(xlsxHeaderWithoutMappings.headerDisposition,"note");
+ assert.equal(xlsxHeaderWithoutMappings.dataDisposition,"held");
+ assert.equal(xlsxHeaderWithoutMappings.dataRaw,"Recovery Squat");
  assert.match(await page.locator("#status").textContent(),/Worksheet changed/);
  const docxMissingHeaderSelection=await page.evaluate(async base64=>{
   const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
