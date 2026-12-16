@@ -12,7 +12,7 @@ const statusNode=document.querySelector("#status");
 let current=null;
 let actionInProgress=false;
 const setRunnerBusy=busy=>{runner.setAttribute("aria-busy",String(busy));runner.querySelectorAll("button,input").forEach(control=>{control.disabled=busy;});};
-const focusRunnerHeading=()=>runner.querySelector("h3")?.focus({preventScroll:true})??runner.querySelector("h2")?.focus({preventScroll:true});
+const focusRunnerHeading=()=>{const heading=runner.querySelector("h3")??runner.querySelector("h2");heading?.focus({preventScroll:true});};
 const makeId=prefix=>prefix+"_"+crypto.randomUUID();
 const now=()=>new Date().toISOString();
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(className)node.className=className;return node;};
