@@ -123,6 +123,9 @@ try{
  await page.goto(origin+basePath+"app/programs.html");
  await page.locator("#library").getByText("Personal Strength Plan").waitFor();
  await page.locator("#library").getByText("Monday AM").waitFor();
+ await page.setViewportSize({width:390,height:844});
+ const mobileLibrary=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
+ assert.equal(mobileLibrary.scrollWidth,mobileLibrary.width,"Saved Personal library should not overflow a mobile viewport.");
  const importAnother=page.locator('#library a[href="./import.html"]');
  assert.equal(await importAnother.textContent(),"Import another workout");
  assert.equal(await importAnother.isVisible(),true);
