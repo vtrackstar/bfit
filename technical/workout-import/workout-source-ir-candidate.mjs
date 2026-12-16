@@ -149,10 +149,11 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={}}={}) {
         header:"",raw:"",rawType:"blank",disposition:"note"});
     }
     const held=cells.some(cell=>cell.disposition==="held");
+    const hasMapped=cells.some(cell=>cell.disposition==="mapped");
     rows.push({
       id:sheet.name+":r"+sourceRow.row,kind:"row",
       locator:{sheet:sheet.name,row:sourceRow.row},
-      disposition:held?"held":"mapped",
+      disposition:held?"held":hasMapped?"mapped":"note",
       ...(held?{reason:"One or more populated cells need explicit mapping or review"}:{}),
       cells
     });
