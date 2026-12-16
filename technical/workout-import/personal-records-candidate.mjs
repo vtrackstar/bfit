@@ -55,6 +55,27 @@ const docxParagraphOK = p => obj(p) &&
   (p.breaks === undefined || Array.isArray(p.breaks) && p.breaks.length <= 100 &&
     p.breaks.every(v=>["page","column","line","rendered-page"].includes(v)));
 const sourceCellOK = c => {
+  // Universal source-IR cells retain stable identity, native coordinates and explicit review disposition.
+  if (obj(c) && Object.hasOwn(c,"locator")) {
+    const locatorKeys=["sheet","row","column","address","sourceBlock","tableRow","paragraph","page","line","block"];
+    const locator=c.locator;
+    const locatorOK=obj(locator)&&Object.keys(locator).length>0&&Object.keys(locator).every(key=>locatorKeys.includes(key))&&
+      Object.entries(locator).every(([key,value])=>key==="sheet"||key==="address"?text(value,160)&&value.trim().length>0:Number.isSafeInteger(value)&&value>=(["row","column","tableRow","page","line"].includes(key)?1:0));
+    const dispositionOK=["mapped","note","held","ignored"].includes(c.disposition);
+    const common=keys(c,["id","locator","header","raw","rawType","disposition","reason","field","value"])||
+      keys(c,["id","locator","header","raw","rawType","disposition","reason","field","value","formula"])||
+      keys(c,["id","locator","header","raw","rawType","disposition","reason","field","value","formula","formulaCachedValue"])||
+      keys(c,["id","locator","header","raw","rawType","disposition","reason","field","value","formulaCachedValue"]);
+    if(!common||!text(c.id,220)||!locatorOK||!(c.header===null||text(c.header,240))||!text(c.raw,8192)||
+      !["string","number","boolean","date","formula","error","blank","unknown"].includes(c.rawType)||!dispositionOK||
+      !(c.reason===null||text(c.reason,240))||!(c.field===null||text(c.field,120))) return false;
+    if(c.disposition==="mapped") return c.field!==null&&Object.hasOwn(c,"value")&&
+      (c.value===null||typeof c.value==="string"||typeof c.value==="number"||typeof c.value==="boolean"||obj(c.value));
+    return c.field===null&&c.value===null&&
+      (c.disposition==="note"||text(c.reason,240))&&
+      (c.formula===undefined||c.rawType==="formula"&&text(c.formula,8192))&&
+      (c.formulaCachedValue===undefined||c.rawType==="formula"&&text(c.formulaCachedValue,8192));
+  }
   if (!sourceCellBaseOK(c)) return false;
   if (Object.hasOwn(c,"page") || Object.hasOwn(c,"line") || c.kind === "pdf-line") {
     return keys(c,["column","header","raw","kind","page","line"]) && c.kind === "pdf-line" &&
