@@ -102,7 +102,7 @@ async function reviewSelectedFile(){
     const view=draftForDisplay(result,ext);
     if(!view.draft){status(view.reason??"This file needs more review before it can be assembled.");return;}
     currentDraft=view.draft;
-    renderDraft(currentDraft);
+    renderDraft(currentDraft,result.workbook?.warnings??[]);
     reviewPanel.classList.remove("hidden");
     status("Review loaded. Confirm each movement's tracking method before preparing the Personal record.");
   }catch(error){status("Review stopped safely: "+String(error?.message??error));}
@@ -116,8 +116,9 @@ function movementCanUse(movement){
   if(!supported||!hasReps)return [];
   return [hasLoad?"loaded-repetitions":"repetitions"];
 }
-function renderDraft(draft){
+function renderDraft(draft,warnings=[]){
   reviewContent.replaceChildren();metricInputs=new Map();
+  if(warnings.length){const warningPanel=element("div","","panel");warningPanel.append(element("strong","Workbook safety notes"));for(const warning of warnings)warningPanel.append(element("p",warning,"source"));reviewContent.append(warningPanel);}
   if(draft.sourceNotes?.length){
     const notes=element("div");notes.append(element("strong","Document notes"));
     for(const note of draft.sourceNotes)notes.append(element("p",note.text,"source"));
