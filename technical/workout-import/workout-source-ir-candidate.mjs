@@ -137,7 +137,7 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:req
     if(!Number.isSafeInteger(requestedHeaderRow)||requestedHeaderRow<1) return hold("explicit XLSX header row is invalid");
     headerRow=sheet.rows.find(row=>row.row===requestedHeaderRow);
     const hasHeaderContent=headerRow&&Array.isArray(headerRow.cells)&&
-      headerRow.cells.some(cell=>rawString(cell.value).trim()||cell.formula!==null);
+      headerRow.cells.some(cell=>rawString(cell.value).trim()||(cell.formula!==null&&cell.formula!==undefined));
     if(!headerRow||headerRow.hidden||!hasHeaderContent) return hold("explicit XLSX header row is hidden, empty, or unavailable");
   } else {
     if(candidates.length!==1) return hold("XLSX header row is ambiguous; choose one explicitly");
