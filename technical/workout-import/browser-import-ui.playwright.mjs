@@ -445,12 +445,10 @@ try{
  await universalPage.locator('input[data-cell-value="Plan:r2:c3"]').fill("Squat");
  await cell("Plan:r2:c4").selectOption("mapped");
  await universalPage.locator('select[data-cell-field="Plan:r2:c4"]').selectOption("prescription.sets");
- await universalPage.locator('select[data-cell-disposition="Plan:r2:c4"]').locator("xpath=following-sibling::div").count().catch(()=>0);
  await cell("Plan:r2:c5").selectOption("mapped");
  await universalPage.locator('select[data-cell-field="Plan:r2:c5"]').selectOption("prescription.reps");
- const typeSelects=universalPage.locator("#universal-cells .movement select");
- await typeSelects.nth(3).selectOption("number");
- await typeSelects.nth(4).selectOption("number");
+ await universalPage.locator('select[data-cell-value-type="Plan:r2:c4"]').selectOption("number");
+ await universalPage.locator('select[data-cell-value-type="Plan:r2:c5"]').selectOption("number");
  await universalPage.locator("#resolve-universal-cells").click();
  await universalPage.locator("#build-universal-candidate").waitFor({state:"visible"});
  await universalPage.locator('select[data-row-type="Plan:r1"]').selectOption("ignore");
