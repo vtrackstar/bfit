@@ -98,8 +98,9 @@ try {
         }
         for (const card of metrics.cards) {
           assert.ok(card.width > 200 && card.height > 100, 'Unusable guide card size: '+card.name);
-          assert.ok(card.left >= -1 && card.right <= screen.width + 1, 'Guide card spills beyond viewport: '+card.name);
         }
+        const freeRowBox=await page.locator('#guides-content .cards').boundingBox();
+        assert.ok(freeRowBox && freeRowBox.x>=-1 && freeRowBox.x+freeRowBox.width<=screen.width+1,'Free guide carousel container must stay within the viewport');
         for (const fragment of ['guides','your-first','coaching','connect']) {
           const nav = page.locator('nav a[href="#'+fragment+'"]');
           assert.equal(await nav.count(), 1, 'Missing header navigation to #'+fragment);
@@ -126,7 +127,7 @@ try {
         assert.equal(await page.locator('#paid-program-disclosure .service-explanations h3:visible').count(),3);
         await page.locator('#paid-program-disclosure > summary').click();
         assert.equal(await page.locator('#paid-program-disclosure .service-explanations h3:visible').count(),0);
-        for (const id of ['your-first']) {
+        for (const id of ['guides','your-first']) {
           const disclosure=page.locator('#'+id);
           if (!(await disclosure.evaluate(el=>el.open))) await disclosure.locator(':scope > summary').click();
           const row=page.locator('#'+id+' .cards');
@@ -146,6 +147,16 @@ try {
             await previous.click();
             await page.waitForFunction(id=>document.querySelector('#'+id+' [data-scroll="-1"]').disabled,id);
             assert.ok(await next.isEnabled(),id+' next arrow unavailable after returning');
+            const viewAll=page.locator('#'+id+' .bfit-view-all');
+            assert.equal(await viewAll.isVisible(),true,id+' show-all control missing');
+            await viewAll.click();
+            assert.equal(await viewAll.getAttribute('aria-expanded'),'true',id+' show-all state not announced');
+            assert.equal((await viewAll.innerText()).trim(),'Show scrolling row',id+' show-all label did not change');
+            const expandedOverflow=await row.evaluate(el=>el.scrollWidth-el.clientWidth);
+            assert.ok(expandedOverflow<=1,id+' show-all did not expose the full collection');
+            await viewAll.click();
+            assert.equal(await viewAll.getAttribute('aria-expanded'),'false',id+' scrolling state not restored');
+            assert.equal((await viewAll.innerText()).trim(),id==='guides'?'Show all free guides':'Show all Your First guides');
           }
         }
         assert.equal(await page.locator('a[href*="twitch.tv/"]').count(),0);
@@ -189,26 +200,20 @@ try {
       }finally{await page.close()}
     });
   }
-  await check('Foundation stays first and spans both columns only for an odd guide count',async()=>{
+  await check('Foundation stays first and featured while all free-guide carousel cards keep equal widths',async()=>{
     const page=await browser.newPage({viewport:{width:1366,height:900}});
     try{
       await page.goto(host+'/');
-      const result=await page.locator('#guides-content .cards').evaluate(grid=>{
-        const cards=()=>[...grid.children];
-        const first=grid.firstElementChild;
-        const measure=()=>({count:cards().length,first:first.getAttribute('href'),width:first.getBoundingClientRect().width,other:cards()[1].getBoundingClientRect().width,span:getComputedStyle(first).gridColumn});
-        const original=measure();
-        const extra=cards().at(-1).cloneNode(true);
-        grid.append(extra);
-        const changed=measure();
-        extra.remove();
-        return [original,changed];
-      });
-      for(const m of result){
-        assert.equal(m.first,'guides/foundation/example-week.html');
-        if(m.count%2)assert.ok(m.width>m.other*1.8,'Odd count should span both columns');
-        else assert.ok(Math.abs(m.width-m.other)<=2,'Even count should have equal card widths');
-      }
+      const desktop=await page.locator('#guides-content .cards').evaluate(grid=>({
+        first:grid.firstElementChild.getAttribute('href'),
+        featured:grid.firstElementChild.classList.contains('card--featured'),
+        widths:[...grid.children].map(el=>el.getBoundingClientRect().width),
+        snap:getComputedStyle(grid).scrollSnapType
+      }));
+      assert.equal(desktop.first,'guides/foundation/example-week.html');
+      assert.equal(desktop.featured,true,'Foundation featured treatment must remain');
+      assert.ok(desktop.widths.every(w=>Math.abs(w-desktop.widths[0])<=2),'Desktop carousel cards should have equal widths');
+      assert.match(desktop.snap,/x/,'Desktop free-guide row should use horizontal scroll snapping');
       await page.setViewportSize({width:390,height:844});
       const mobile=await page.locator('#guides-content .cards').evaluate(grid=>[...grid.children].map(el=>el.getBoundingClientRect().width));
       assert.ok(mobile.every(w=>Math.abs(w-mobile[0])<=2),'Mobile cards should be equally wide');
