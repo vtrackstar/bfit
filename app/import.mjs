@@ -51,6 +51,7 @@ function showSessionInputs(blocks){
   }
 }
 async function inspectSelectedFile(){
+  reviewButton.disabled=true;
   selectedFile=fileInput.files?.[0]??null;workbook=null;documentInventory=null;clearReview();
   sheetControls.classList.add("hidden");sheetSelect.replaceChildren();sessionControls.classList.add("hidden");sessionControls.replaceChildren();
   if(!selectedFile){status("Choose a file to begin.");return;}
@@ -58,26 +59,38 @@ async function inspectSelectedFile(){
   const ext=extension(selectedFile);
   try{
     if(ext===".xlsx"||ext===".xlsm"){
-      workbook=await readBrowserXlsxFile(selectedFile);
+      workbook=await readBrowserXlsxFile(selectedFile,{inventoryOnly:true});
       if(workbook.status!=="REVIEW_REQUIRED"){status(workbook.reason??"Workbook could not be reviewed.");return;}
       sheetControls.classList.remove("hidden");
-      if(workbook.sheets.length>1){
-        const placeholder=element("option","Choose a worksheet");placeholder.value="";sheetSelect.append(placeholder);
-      }
+      const visibleSheets=workbook.sheets.filter(sheet=>!sheet.hidden);
+      if(visibleSheets.length>1){const placeholder=element("option","Choose a worksheet");placeholder.value="";sheetSelect.append(placeholder);}
       for(const sheet of workbook.sheets){
         const option=element("option",sheet.name);option.value=sheet.name;
-        if(sheet.hidden)option.textContent += " (hidden)";
+        if(sheet.hidden){option.textContent += " (hidden)";option.disabled=true;}
         sheetSelect.append(option);
       }
-      if(workbook.sheets.length>1){sheetSelect.value="";status("Choose the worksheet you want to review. No sheet is selected automatically.");}
-      else {sheetSelect.value=workbook.sheets[0]?.name??"";status("Workbook loaded. Press Review file to inspect its contents.");}
+      const safetyNotes=workbook.warnings?.join(" ")??"";
+      if(visibleSheets.length>1){
+        sheetSelect.value="";
+        status("Choose the worksheet you want to review. Hidden worksheets are not selected automatically. "+safetyNotes);
+        reviewButton.disabled=false;
+      }else if(visibleSheets.length===1){
+        sheetSelect.value=visibleSheets[0].name;
+        status("Workbook loaded. Press Review file to inspect its selected worksheet. "+safetyNotes);
+        reviewButton.disabled=false;
+      }else{
+        status("This workbook has no visible worksheets. Hidden worksheets are not imported automatically. "+safetyNotes);
+        reviewButton.disabled=true;
+      }
     }else if(ext===".docx"){
       documentInventory=await readBrowserDocxFile(selectedFile);
       if(documentInventory.status!=="REVIEW_REQUIRED"){status(documentInventory.reason??"Document could not be reviewed.");return;}
       showSessionInputs(documentInventory.blocks);
       status("Word document loaded. You can label whole tables now or assign ungrouped rows individually during review.");
+      reviewButton.disabled=false;
     }else if(ext===".csv"||ext===".tsv"){
       status("File loaded. Press Review file to inspect its rows.");
+      reviewButton.disabled=false;
     }else{
       status("This browser import screen currently accepts CSV, TSV, XLSX, XLSM and DOCX files.");
     }
