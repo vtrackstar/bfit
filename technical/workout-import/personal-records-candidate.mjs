@@ -12,7 +12,7 @@ const contextOK = x => keys(x,["phase","week","day","date"]) &&
   ["phase","week","day","date"].every(k => x[k] === null || text(x[k],120)) &&
   (x.date === null || /^\d{4}-\d{2}-\d{2}$/.test(x.date));
 const athleticMetrics = ["distance","elapsed-time","hold-duration","sprint-time"];
-const distanceUnits = ["m","cm","ft","in","yd"], timeUnits = ["ms","s","min"];
+const distanceUnits = ["m","km","cm","mm","ft","in","yd","mi"], timeUnits = ["ms","s","sec","min","h"];
 const numericRangeOK = (v,units) => keys(v,["min","max","unit"]) &&
   Number.isFinite(v.min) && v.min >= 0 && Number.isFinite(v.max) && v.max >= v.min && units.includes(v.unit);
 const quantityOK = (v,units) => keys(v,["value","unit"]) &&
