@@ -364,12 +364,13 @@ function runTests(){
      }
    }]
  }];
+ const athleticSourceSession=athleticCandidate.candidate.sessions[0];
  const athleticProgram=createPersonalProgramRecord(athleticCandidate,{
-   name:"Sprint Testing",createdAt:now,idFactory,executionMetricBySourceRow:{[String(sourceSession.movements[0].sourceRow)]:"sprint-time"}
+   name:"Sprint Testing",createdAt:now,idFactory,executionMetricBySourceRow:{[String(athleticSourceSession.movements[0].sourceRow)]:"sprint-time"}
  });
  const athleticSession=athleticProgram.sessions[0];
- const athleticPlan=prepareNativeSession(sourceSession,{
-   executionMetricBySourceRow:{[String(sourceSession.movements[0].sourceRow)]:"sprint-time"}
+ const athleticPlan=prepareNativeSession(athleticSourceSession,{
+   executionMetricBySourceRow:{[String(athleticSourceSession.movements[0].sourceRow)]:"sprint-time"}
  }).plan;
  let athleticState=startSessionRun(athleticPlan,{startedAt:now});
  athleticState=recordSet(athleticState,athleticPlan,{distance:{value:30,unit:"m"},time:{value:4.01,unit:"s"}},{recordedAt:now});
