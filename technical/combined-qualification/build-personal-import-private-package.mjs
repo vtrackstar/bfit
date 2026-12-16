@@ -54,6 +54,7 @@ files.set("runtime/common-transaction.fixture.mjs",Buffer.from(authorityAfter));
 const additions=[
   "app/import.html",
   "app/import.mjs",
+  "app/universal-import-review.mjs",
   "app/programs.html",
   "app/programs.mjs",
   "shared/workout-import/browser-personal-import.mjs",
