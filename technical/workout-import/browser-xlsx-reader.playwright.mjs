@@ -85,8 +85,8 @@ try {
   assert.equal(result.saveAuthorized, false);
   assert.equal(result.executionAuthorized, false);
 
-  const pattern=Buffer.alloc(1_000_000);let macroState=0x31415926;
-  for(let i=0;i<pattern.length;i++){macroState^=macroState<<13;macroState^=macroState>>>17;macroState^=macroState<<5;pattern[i]=macroState&255;}
+  const pattern=Buffer.alloc(32_000);let macroState=0x31415926;
+  for(let i=0;i<8_000;i++){macroState^=macroState<<13;macroState^=macroState>>>17;macroState^=macroState<<5;pattern[i]=macroState&255;}
   const macroBytes=Buffer.alloc(60_000_000),embeddedBytes=Buffer.alloc(5_000_000);
   for(let i=0;i<macroBytes.length;i+=pattern.length)pattern.copy(macroBytes,i);
   for(let i=0;i<embeddedBytes.length;i+=pattern.length)pattern.copy(embeddedBytes,i,0,Math.min(pattern.length,embeddedBytes.length-i));
