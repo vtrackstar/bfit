@@ -402,10 +402,11 @@ async function saveProgram(){
       idb:indexedDB,expectedRevision:authority.snapshot.revision,inspectAuthority,mutateAuthority
     });
     if(!saved.ok){status(saved.error??"The save could not be confirmed. Review the program and try again.");return;}
+    currentPrepared=null;currentApprovedRows=[];prepareButton.disabled=true;
     status("Saved to this device's Personal library. Open My imported workouts in Personal to start a session and track your sets.");
     savePanel.classList.add("hidden");
   }catch(error){status("Save failed safely: "+String(error?.message??error));}
-  finally{saveInProgress=false;setSourceControlsDisabled(false);saveButton.disabled=false;prepareButton.disabled=prepareWasDisabled;}
+  finally{saveInProgress=false;setSourceControlsDisabled(false);saveButton.disabled=false;prepareButton.disabled=currentPrepared?prepareWasDisabled:true;}
 }
 programName.addEventListener("input",()=>invalidatePreparedProgram("Program name changed. Prepare the reviewed program again before saving."));
 defaultSession.addEventListener("input",()=>invalidatePreparedProgram("Default session label changed. Prepare the reviewed program again before saving."));
