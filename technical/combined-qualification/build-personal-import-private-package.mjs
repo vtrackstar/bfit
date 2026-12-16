@@ -8,7 +8,8 @@ import { buildMobileCohort } from "../mobile-offline/build-mobile-cohort.mjs";
 import {
   athleteFirstShell,
   athleteFirstPersonalImportCard,
-  athleteFirstPersonalAuthority
+  athleteFirstPersonalAuthority,
+  athleteFirstPersonalRunner
 } from "./athlete-first-shell-candidate.mjs";
 
 const root=process.argv[2];
@@ -43,7 +44,7 @@ for(const entry of parent.entries){
   assert.equal(hash(bytes),entry.sha256);
 }
 const shellBefore=files.get("app/shell.mjs").toString();
-const shellAfter=athleteFirstPersonalImportCard(athleteFirstShell(shellBefore));
+const shellAfter=athleteFirstPersonalRunner(athleteFirstPersonalImportCard(athleteFirstShell(shellBefore)));
 assert.notEqual(shellBefore,shellAfter);
 files.set("app/shell.mjs",Buffer.from(shellAfter));
 const authorityBefore=files.get("runtime/common-transaction.fixture.mjs").toString();
@@ -116,7 +117,7 @@ const review={
   notes:[
     "Personal import page and browser parsers are included in the offline cohort.",
     "Guest authority accepts only validated Personal program/history records.",
-    "The Personal runner bridge is included as a private candidate, but the public Personal screen is not yet wired to it."
+    "The private Personal screen lists imported programs, runs reviewed rep-based sessions, persists each set through the existing guest authority, and replays saved active attempts after reload."
   ]
 };
 for(const [path,bytes] of files){
