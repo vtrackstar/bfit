@@ -95,7 +95,7 @@ export async function readBrowserDocxFile(file) {
     const raw = await file.arrayBuffer();
     if (!(raw instanceof ArrayBuffer) || raw.byteLength !== file.size || raw.byteLength > BrowserDocxLimits.maxFileBytes) fail("file changed while being read");
     const zip = await readSafeZip(new Uint8Array(raw));
-    const documentBytes = zip.get("word/document.xml");
+    const documentBytes = await zip.get("word/document.xml");
     if (!documentBytes) fail("word/document.xml is missing");
     const doc = parseXml(documentBytes);
     const body = descendants(doc, "body")[0];
