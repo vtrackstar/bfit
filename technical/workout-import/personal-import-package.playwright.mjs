@@ -205,6 +205,12 @@ try{
  stage("run all typed athletic modalities and save their actuals");
  await page.goto(origin+basePath+"app/programs.html");
  await page.locator("#library").getByText("Athletic Metrics Test Plan").waitFor();
+ const athleticPreview=await page.locator("#library").textContent();
+ assert.match(athleticPreview,/Standing Long Jump/);
+ assert.match(athleticPreview,/300m Tempo/);
+ assert.match(athleticPreview,/Split Squat ISO/);
+ assert.match(athleticPreview,/Fly 30/);
+ assert.match(athleticPreview,/30 m sprint/);
  await page.locator("#library button").filter({hasText:"Start session"}).last().click();
  await page.waitForFunction(()=>!document.querySelector("#runner").classList.contains("hidden")||
   document.querySelector("#status").textContent.includes("cannot be started safely")||
