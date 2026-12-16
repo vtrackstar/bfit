@@ -34,6 +34,7 @@ function optionsFor(file){
 }
 function clearReview(){
   currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];
+  prepareButton.disabled=true;saveButton.disabled=true;
   reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");
   reviewContent.replaceChildren();
 }
