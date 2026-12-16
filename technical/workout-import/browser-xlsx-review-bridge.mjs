@@ -230,7 +230,7 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
   if (!sheet) return hold("selected worksheet does not exist", { workbook });
   const normalized = normalizeBrowserXlsxSheet(sheet, options);
   if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized });
-  const assembly = assembleXlsxReviewDraft(normalized, options);
+  const assembly = assembleXlsxReviewDraft(normalized, { ...options, sourceKind:workbook.sourceKind });
   return {
     status:assembly.status, reason:assembly.reason ?? null,
     workbook, normalized, assembly,
