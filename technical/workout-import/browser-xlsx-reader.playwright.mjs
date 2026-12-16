@@ -290,6 +290,29 @@ try {
   assert.ok(medstarResult.assembled.draft.sessions[0].movements[0].prescription.notes.includes("Muscle group: Legs"));
   console.log("PASS real MedStar workbook layout: three side-by-side workout blocks become separate review sessions; ambiguous per-leg prescription remains blocked with cell provenance");
 
+  const medstarPopulationTiers=await page.evaluate(async()=>{
+    const {normalizeBrowserXlsxSheet}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const row=(number,entries)=>({row:number,hidden:false,cells:entries.map(([column,value])=>({column,address:String.fromCharCode(64+column)+number,value,formula:null,rawType:"s"}))});
+    return normalizeBrowserXlsxSheet({
+      name:"Ice Hockey",hidden:false,mergedRanges:[],hiddenColumns:[],
+      rows:[
+        row(4,[[1,"Youth"],[3,"Workout A - Full Body"],[11,"Workout B - Full Body"],[19,"Workout C - Full Body"]]),
+        row(5,[[2,"Group"],[4,"Exercise"],[5,"Sets"],[6,"Reps (Total)"],[10,"Group"],[12,"Exercise"],[13,"Sets"],[14,"Reps (Total)"],[18,"Group"],[20,"Exercise"],[21,"Sets"],[22,"Reps (Total)"]]),
+        row(6,[[1,"A1"],[2,"Explosive"],[3,"Legs"],[4,"Box Jumps"],[5,4],[6,5],[9,"A1"],[10,"Explosive"],[11,"Legs"],[12,"Broad Jumps"],[13,4],[14,4],[17,"A1"],[18,"Explosive"],[19,"Core"],[20,"Rotational Throw"],[21,3],[22,5]]),
+        row(17,[[1,"High School Senior"],[3,"Workout A - Full Body"],[11,"Workout B - Upper"],[19,"Workout C - Lower"]]),
+        row(18,[[2,"Group"],[4,"Exercise"],[5,"Sets"],[6,"Reps (Total)"],[10,"Group"],[12,"Exercise"],[13,"Sets"],[14,"Reps (Total)"],[18,"Group"],[20,"Exercise"],[21,"Sets"],[22,"Reps (Total)"]]),
+        row(19,[[1,"A1"],[2,"Explosive"],[3,"Legs"],[4,"Box Jumps"],[5,4],[6,5]]),
+        row(30,[[1,"Emerging Elite Pro"],[3,"Workout A - Full Body"],[11,"Workout B - Upper"],[19,"Workout C - Lower"]]),
+        row(31,[[2,"Group"],[4,"Exercise"],[5,"Sets"],[6,"Reps (Total)"],[10,"Group"],[12,"Exercise"],[13,"Sets"],[14,"Reps (Total)"],[18,"Group"],[20,"Exercise"],[21,"Sets"],[22,"Reps (Total)"]]),
+        row(32,[[1,"A1"],[2,"Explosive"],[3,"Legs"],[4,"Box Jumps"],[5,4],[6,5]])
+      ]
+    });
+  });
+  assert.equal(medstarPopulationTiers.disposition,"HOLD",JSON.stringify(medstarPopulationTiers));
+  assert.equal(medstarPopulationTiers.layout,"multi-population-repeated-workout-blocks");
+  assert.match(medstarPopulationTiers.reason,/review each population independently/);
+  console.log("PASS actual MedStar population structure: Youth, High School Senior and Emerging Elite Pro tiers are held separately instead of being blended");
+
   // Real-program fixture from the populated Washed to Worldclass Update workbook's Training Plan detail table.
   const washedResult=await page.evaluate(async()=>{
     const {normalizeBrowserXlsxSheet}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
