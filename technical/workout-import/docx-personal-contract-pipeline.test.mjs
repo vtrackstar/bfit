@@ -27,7 +27,11 @@ const program=candidate.status==="REVIEW_REQUIRED"?createPersonalProgramRecord(c
 }):null;
 
 async function main(){
+ const shiftedTable=JSON.parse(JSON.stringify(normalized.blocks[1]));
+ shiftedTable.rows.splice(1,0,{sourceRow:2,disposition:"HOLD",fields:{},issues:[{code:"UNMAPPED_DOCX_TABLE_CELL"}],sourceCells:[mkCell(1,"coach comment","STOP if knee pain",2)]});
+ const shiftedRows=assembleDocxReviewDraft({...normalized,blocks:[normalized.blocks[0],shiftedTable]});
  const results=[
+  check("DOCX comment-only row fails closed instead of shifting the next exercise provenance",()=>shiftedRows.status==="HOLD"&&/row identity/i.test(shiftedRows.reason)),
   check("DOCX table becomes the shared BFit session draft",()=>draftResult.status==="REVIEW_REQUIRED"&&draftResult.draft.sourceKind==="docx"&&draftResult.draft.sessions[0].movements[0].exercise==="Back squat"),
   check("table boundaries require explicit session labels when no session column exists",()=>{const table=JSON.parse(JSON.stringify(normalized.blocks[1]));for(const row of table.rows){delete row.fields.session;row.sourceCells=row.sourceCells.filter(cell=>cell.header!=="session");}const unassigned=assembleDocxReviewDraft({...normalized,blocks:[table]});return unassigned.status==="REVIEW_REQUIRED"&&unassigned.draft.unassignedRows.length===1&&unassigned.draft.requiresSessionBoundaryReview;}),
   check("user-selected DOCX table session labels are recorded as provenance",()=>{const table=JSON.parse(JSON.stringify(normalized.blocks[1]));for(const row of table.rows){delete row.fields.session;row.sourceCells=row.sourceCells.filter(cell=>cell.header!=="session");}const mapped=assembleDocxReviewDraft({...normalized,blocks:[table]},{sessionLabelByBlock:{"1":"AM"}});return mapped.status==="REVIEW_REQUIRED"&&mapped.draft.sourceNotes.some(note=>note.style==="User mapping"&&note.text==="User-selected session label for source row 2: AM");}),
