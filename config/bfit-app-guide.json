@@ -2,7 +2,7 @@
   "schema": 1,
   "release": {
     "status": "available",
-    "url": "https://bfit-app.trainwithbfit.workers.dev/bfit/app/",
+    "url": "https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html",
     "approvedRevision": "85aca142f77d7f37c881376b4b523d9977ca6948",
     "ownerApproval": "Owner instructed completion of the guest-only visual guide and milestone update, retaining local/guest access and deferring account sync, cloud restore, Coach/Team and paid roles.",
     "hostVerification": "Production Worker bfit-app version e332d613-0f39-4277-9417-c56dd062e40a at 100% traffic. Live readback matched all 176 pinned candidate assets; Today/Train/Progress/More present; account API routes returned 503; unknown paths returned 404. Candidate seal ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42.",
