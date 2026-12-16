@@ -12,3 +12,8 @@ Visible native BFit Hub return uses shared label and styling. Keep existing guid
 
 ## Release
 Require shared design contract, responsive and navigation checks, full smoke, mobility, conditioning and macros workflows at exact PR head. Review contrast, print and offline behavior, keyboard and mobile layouts. Physical devices and actual readers separately. No algorithm, storage schema, catalog content, coaching pricing or intake changes. Keep main public until release approved.
+
+
+## Brand identity and external design handoff — December 16, 2026
+
+This file defines the existing interface visual system; it is not a complete corporate brand identity. For an external identity project, use [the BFit graphic designer brief](docs/BFIT-GRAPHIC-DESIGNER-BRIEF.md) as the consolidated scope. Audit the current tokens and resource accents before proposing changes. A new logo, palette change, or ecosystem lockup requires owner approval and must be reconciled with the shared CSS, manifest, contrast, safety/status colors, responsive layouts, and offline snapshots before implementation.
