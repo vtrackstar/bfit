@@ -197,6 +197,11 @@ try{
  await page.goto(origin+basePath+"app/programs.html");
  await page.locator("#library").getByText("Sprint Test Plan").waitFor();
  await page.locator("#library button").filter({hasText:"Start session"}).last().click();
+ await page.waitForFunction(()=>!document.querySelector("#runner").classList.contains("hidden")||
+  document.querySelector("#status").textContent.includes("cannot be started safely")||
+  document.querySelector("#status").textContent.includes("needs review"),{},{timeout:10000});
+ const sprintStartState=await page.evaluate(()=>({status:document.querySelector("#status")?.textContent??null,runner:document.querySelector("#runner")?.textContent??null}));
+ assert.ok(!document.querySelector("#runner")?.classList.contains("hidden"),"Sprint session did not open: "+JSON.stringify(sprintStartState));
  await page.locator("#actual-distance").waitFor({state:"visible"});
  await page.locator("#actual-distance").fill("30");
  await page.locator("#actual-time").fill("4.01");
