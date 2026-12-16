@@ -19,6 +19,11 @@ let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new 
 let fileSelectionVersion=0, reviewRevision=0, reviewInProgress=false, prepareInProgress=false, saveInProgress=false;
 
 function status(message){statusNode.textContent=String(message??"");}
+function invalidatePreparedProgram(message){
+  if(!currentPrepared)return;
+  currentPrepared=null;savePanel.classList.add("hidden");prepareButton.disabled=!currentApprovedRows.length;
+  status(message);
+}
 function setSourceControlsDisabled(disabled){
   for(const control of [fileInput,programName,sheetSelect,defaultSession])control.disabled=disabled;
   for(const control of sessionControls.querySelectorAll("input,select,button"))control.disabled=disabled;
@@ -55,6 +60,7 @@ function showSessionInputs(blocks){
     const wrap=element("div");
     const label=element("label","Table "+(block.order+1)+" session label");
     const input=element("input");input.type="text";input.maxLength=120;input.placeholder="e.g. Monday AM";
+    input.addEventListener("input",()=>invalidateReviewConfirmation("Table session label changed. Review and confirm the selection again.",{resetApprovals:true}));
     label.append(input);wrap.append(label);sessionControls.append(wrap);sessionInputs.set(String(block.order),input);
   }
 }
@@ -347,6 +353,7 @@ async function prepareProgram(){
   if(!selectedFile||!currentDraft){status("Review a file before preparing it.");return;}
   if(!programName.value.trim()){status("Enter a program name first.");return;}
   const file=selectedFile,selectionVersion=fileSelectionVersion,revision=reviewRevision,name=programName.value.trim();
+  currentPrepared=null;savePanel.classList.add("hidden");
   prepareInProgress=true;prepareButton.disabled=true;setSourceControlsDisabled(true);
   const executionMetricBySourceRow={};
   for(const [row,select] of metricInputs)if(select.value)executionMetricBySourceRow[row]=select.value;
@@ -400,6 +407,8 @@ async function saveProgram(){
   }catch(error){status("Save failed safely: "+String(error?.message??error));}
   finally{saveInProgress=false;setSourceControlsDisabled(false);saveButton.disabled=false;prepareButton.disabled=prepareWasDisabled;}
 }
+programName.addEventListener("input",()=>invalidatePreparedProgram("Program name changed. Prepare the reviewed program again before saving."));
+defaultSession.addEventListener("input",()=>invalidatePreparedProgram("Default session label changed. Prepare the reviewed program again before saving."));
 fileInput.addEventListener("change",inspectSelectedFile);
 sheetSelect.addEventListener("change",()=>{
   fileSelectionVersion++;
