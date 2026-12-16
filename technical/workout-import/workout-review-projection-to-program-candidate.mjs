@@ -45,7 +45,7 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
     const kind=sourceKinds[projection.source.kind];
     if(!kind) return hold("source format is not supported by the existing program contract");
 
-    const groups=new Map(), ids=new Set(), cellIds=new Set();
+    const groups=new Map(), ids=new Set(), cellIds=new Set(), blankRows=[];
     const actualCellCount=projection.rows.reduce((sum,row)=>sum+(Array.isArray(row?.cells)?row.cells.length:0),0);
     if(actualCellCount!==projection.accounting.sourceCells) return hold("source-cell accounting does not reconcile");
     for(const [index,row] of projection.rows.entries()) {
@@ -68,14 +68,24 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
         cellIds.add(cell.id);
       }
       const decision=options.rowDecisions[row.id];
-      if(!object(decision)||!["movement","rest"].includes(decision.type)||!label(decision.sessionLabel))
-        return hold("every source row needs an explicit movement/rest classification and session label",[{rowId:row.id}]);
-      const context=contextFor(decision);
-      const key=JSON.stringify([context.phase,context.week,context.day,context.date,decision.sessionLabel.trim()]);
+      if(!object(decision)||!["movement","rest","incomplete","blank"].includes(decision.type))
+        return hold("every source row needs an explicit movement/rest/incomplete/blank classification",[{rowId:row.id}]);
       // The ordinal satisfies the legacy candidate's numeric provenance field. Original native
       // row/cell coordinates and stable IDs remain attached to every source cell and row.
       const sourceRow=index+2;
-      const source={sourceRow,sourceId:row.id,source:cellsFor(row),dayType:decision.type==="rest"?"rest":"training"};
+      const rowCells=cellsFor(row);
+      if(decision.type==="blank") {
+        if(rowCells.some(cell=>cell.raw!==""&&cell.raw!==null&&cell.raw!==undefined))
+          return hold("a source row containing content cannot be classified as blank",[{rowId:row.id}]);
+        blankRows.push({sourceRow,sourceId:row.id,source:rowCells,locator:clone(row.locator)});
+        continue;
+      }
+      if(!label(decision.sessionLabel))
+        return hold("every nonblank source row needs an explicit session label",[{rowId:row.id}]);
+      const context=contextFor(decision);
+      const key=JSON.stringify([context.phase,context.week,context.day,context.date,decision.sessionLabel.trim()]);
+      const dayType=decision.type==="movement"?"training":decision.type;
+      const source={sourceRow,sourceId:row.id,source:rowCells,dayType};
       let movement=null;
       if(decision.type==="movement") {
         const name=row.fields?.movement?.name, prescription=row.fields?.prescription??{};
@@ -85,18 +95,18 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
           role:row.fields?.movement?.role??prescription.role??null,
           kind:row.fields?.movement?.kind??prescription.kind??null,
           group:row.fields?.movement?.group??prescription.group??null,prescription:clone(prescription)};
-      } else if(row.fields?.movement?.name!==undefined) {
+      } else if(decision.type==="rest" && row.fields?.movement?.name!==undefined) {
         return hold("a row mapped as rest cannot also contain a movement",[{rowId:row.id}]);
       }
       if(!groups.has(key)) groups.set(key,{sourceContext:context,sourceSessionLabel:decision.sessionLabel.trim(),
-        dayType:source.dayType,sourceRows:[],movements:[]});
+        dayType,sourceRows:[],movements:[]});
       const group=groups.get(key);
-      if(group.dayType!==source.dayType) return hold("a session cannot mix rest and training rows",[{rowId:row.id}]);
+      if(group.dayType!==dayType) return hold("a session cannot mix training, rest and incomplete rows",[{rowId:row.id}]);
       group.sourceRows.push(source);
       if(movement) group.movements.push(movement);
     }
     const draft={version:"bfit-import-draft-v1",sourceKind:kind,requiresReview:true,
-      requiresSessionBoundaryReview:false,unassignedRows:[],blankRows:[],sourceNotes:[],sessions:[...groups.values()]};
+      requiresSessionBoundaryReview:false,unassignedRows:[],blankRows,sourceNotes:[],sessions:[...groups.values()]};
     const result=createProgramContractCandidate(draft,{name:options.name});
     if(result.status!=="REVIEW_REQUIRED") return hold("existing program contract rejected the mapped review",[{reason:result.reason,details:result.details}]);
     const s=result.candidate.source;
@@ -136,6 +146,8 @@ function runTests() {
   test("retains stable row IDs, original locators, raw values and dispositions",()=>{const r=projectWorkoutReviewIntoProgramCandidate(projection,options),row=r.candidate.source.originalRows[0];return row.id==="Week 1:r2"&&row.locator.row===2&&row.cells[0].raw==="Back squat"&&row.cells[3].disposition==="note"&&r.candidate.sessions[0].sourceRows[0].sourceId==="Week 1:r2";});
   test("holds unresolved source cells",()=>{const p=clone(projection);p.rows[0].cells[0].disposition="held";return projectWorkoutReviewIntoProgramCandidate(p,options).status==="HOLD";});
   test("holds rest rows that also contain a movement mapping",()=>{const o=clone(options);o.rowDecisions["Week 1:r2"].type="rest";return projectWorkoutReviewIntoProgramCandidate(projection,o).status==="HOLD";});
+  test("preserves explicitly classified incomplete note rows without making them executable",()=>{const p=clone(projection);p.rows[0].fields={};const o=clone(options);o.rowDecisions["Week 1:r2"]={type:"incomplete",sessionLabel:"Coach notes",context:{phase:"Prep",week:"1",day:"Monday"}};const r=projectWorkoutReviewIntoProgramCandidate(p,o);return r.status==="REVIEW_REQUIRED"&&r.candidate.sessions[0].dayType==="incomplete"&&r.candidate.sessions[0].movements.length===0&&r.candidate.sessions[0].sourceRows[0].cells[3].raw==="Use full range";});
+  test("preserves explicitly classified blank rows separately",()=>{const p=clone(projection);p.rows[0].cells.forEach(cell=>{cell.raw="";cell.rawType="blank";cell.disposition="ignored";});p.accounting.mappedCells=1;const o=clone(options);o.rowDecisions["Week 1:r2"]={type:"blank"};const r=projectWorkoutReviewIntoProgramCandidate(p,o);return r.status==="REVIEW_REQUIRED"&&r.candidate.blankRows.length===1&&r.candidate.blankRows[0].sourceId==="Week 1:r2";});
   test("preserves sprint modality, distance, units, surface and equipment",()=>{const p=clone(projection);p.rows[0].fields={movement:{name:"Flying sprint",kind:"sprint"},prescription:{distance:{value:30,unit:"m"},surface:"grass",equipment:"sled",protocol:"fly 10"}};const r=projectWorkoutReviewIntoProgramCandidate(p,options);return r.status==="REVIEW_REQUIRED"&&r.candidate.sessions[0].movements[0].prescription.distance.unit==="m"&&r.candidate.sessions[0].movements[0].prescription.equipment==="sled";});
   test("does not infer session boundaries from source row order",()=>{const p=clone(projection);p.rows.reverse();const r=projectWorkoutReviewIntoProgramCandidate(p,options);return r.status==="REVIEW_REQUIRED"&&r.candidate.sessions.find(s=>s.sourceSessionLabel==="AM").movements[0].name==="Back squat";});
   test("holds invalid dates",()=>{const o=clone(options);o.rowDecisions["Week 1:r2"].context.date="2027-02-30";return projectWorkoutReviewIntoProgramCandidate(projection,o).status==="HOLD";});
