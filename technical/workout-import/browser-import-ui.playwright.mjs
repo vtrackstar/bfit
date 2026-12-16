@@ -56,6 +56,9 @@ const root=process.cwd();
 const paths=[
 "app/import.html","app/import.mjs",
 "technical/workout-import/browser-personal-import.mjs",
+"technical/workout-import/workout-source-ir-candidate.mjs",
+"technical/workout-import/workout-review-projection-candidate.mjs",
+"technical/workout-import/browser-universal-source-intake.mjs",
 "technical/workout-import/browser-file-intake.mjs",
 "technical/workout-import/browser-xlsx-reader.mjs",
 "technical/workout-import/browser-xlsx-review-bridge.mjs",
@@ -116,7 +119,30 @@ try{
  await page.locator("#sheet-name").waitFor({state:"visible"});
  assert.equal(await page.locator("#sheet-name option").count(),3);
  assert.equal(await page.locator("#review-file").isDisabled(),false);
+ const ambiguousSource=await page.evaluate(async()=>{
+  const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
+  const result=await intake.readBrowserXlsxSourceIR(document.querySelector("#workout-file").files[0],{
+   fieldByHeader:{day:"schedule.day",session:"schedule.label",exercise:"movement.name",sets:"prescription.sets",reps:"prescription.reps"}
+  });
+  return {status:result.status,reason:result.reason,availableSheets:result.details?.availableSheets??result.details?.details?.availableSheets};
+ });
+ assert.equal(ambiguousSource.status,"HOLD","Multiple visible worksheets must require an explicit selection");
  await page.locator("#sheet-name").selectOption("Recovery");
+ const sourceIntake=await page.evaluate(async()=>{
+  const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
+  const result=await intake.readBrowserXlsxSourceIR(document.querySelector("#workout-file").files[0],{
+   sheetName:"Recovery",importedAt:"2026-12-16T15:00:00.000Z",
+   fieldByHeader:{day:"schedule.day",session:"schedule.label",exercise:"movement.name",sets:"prescription.sets",reps:"prescription.reps"}
+  });
+  return {status:result.status,selectedSheet:result.selectedSheet,hash:result.source?.sha256,
+   movement:result.projection?.rows?.[1]?.fields?.movement?.name,authority:result.authority,archive:result.sourceArchiveStatus};
+ });
+ assert.equal(sourceIntake.status,"READY_FOR_REVIEW");
+ assert.equal(sourceIntake.selectedSheet,"Recovery");
+ assert.equal(sourceIntake.hash?.length,64);
+ assert.equal(sourceIntake.movement,"Recovery Squat");
+ assert.equal(sourceIntake.authority,"none");
+ assert.equal(sourceIntake.archive,"not-retained-by-this-adapter");
  assert.match(await page.locator("#status").textContent(),/Worksheet changed/);
  await page.locator("#review-file").click();
  await page.locator("#review-panel").waitFor({state:"visible"});
