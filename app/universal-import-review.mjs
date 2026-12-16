@@ -19,6 +19,7 @@ const fieldOptions=[
  ["prescription.tempo","Tempo"],["prescription.surface","Surface"],["prescription.equipment","Equipment"],["prescription.protocol","Protocol"],["prescription.effort","Effort"]
 ];
 const metricOptions=["repetitions","loaded-repetitions","distance","elapsed-time","hold-duration","sprint-time"];
+const numericFields=new Set(["prescription.sets","prescription.reps","prescription.load.value","prescription.distance.value","prescription.target.value","prescription.hold.value","prescription.rest.value","prescription.effort"]);
 let file=null,inventory=null,doc=null,ir=null,prepared=null,headerControls=new Map(),cellControls=new Map(),rowControls=new Map(),busy=false;
 
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;}
@@ -37,10 +38,10 @@ function renderCellReview(){
   wrap.append(el("p","Original: "+(cell.raw===""?"[blank]":cell.raw)+" · "+cell.id,"source"));
   if(cell.formula)wrap.append(el("p","Formula (inert): "+cell.formula+(cell.formulaCachedValue?" · cached "+cell.formulaCachedValue:""),"source"));
   const disposition=el("select");disposition.dataset.cellDisposition=cell.id;for(const [v,t] of [["","Choose disposition"],["mapped","Map to a BFit field"],["note","Keep as coach note/context"],["ignored","Ignore this cell"]]){const o=el("option",t);o.value=v;disposition.append(o);}
-  if(cell.disposition==="note")disposition.value="note";
+  if(cell.disposition==="note")disposition.value="note";else if(cell.disposition==="mapped")disposition.value="mapped";
   const field=fieldSelect(cell.field??"");field.dataset.cellField=cell.id;
   const type=el("select");type.dataset.cellValueType=cell.id;for(const [v,t] of [["string","Text"],["number","Number"],["boolean","True/false"]]){const o=el("option",t);o.value=v;type.append(o);}
-  type.value=cell.rawType==="number"?"number":"string";
+  type.value=cell.rawType==="number"||numericFields.has(cell.field)?"number":"string";
   const value=el("input");value.dataset.cellValue=cell.id;value.type="text";value.value=cell.raw;value.maxLength=8192;
   const reason=el("input");reason.type="text";reason.maxLength=240;reason.placeholder="Reason for note/ignore";reason.value=cell.reason??(cell.disposition==="note"?"Retained as source context":"");
   const details=el("div");details.append(labelWrap("Disposition",disposition),labelWrap("BFit field",field),labelWrap("Value to map (editable; original remains preserved)",value),labelWrap("Value type",type),labelWrap("Note/ignore reason",reason));
@@ -71,6 +72,23 @@ function renderRowDecisions(){
   wrap.append(labelWrap("Classification",type),labelWrap("Session label",session),labelWrap("Phase",phase),labelWrap("Week",week),labelWrap("Day",day),labelWrap("Date",date),labelWrap("Execution metric (movement rows only)",metric));
   rowsNode.append(wrap);rowControls.set(row.id,{type,session,phase,week,day,date,metric,row});
  }
+}
+function renderHeaderMapping(headers,onBuild){
+ setup.replaceChildren();
+ setup.append(el("p","Map repeated column headings once. Unmapped columns stay held and can be resolved cell by cell. Numeric BFit fields are converted only after you explicitly choose the field.","muted"));
+ const unique=[...new Set(headers.map(value=>String(value??"").trim()).filter(Boolean))];
+ const mappings=new Map();
+ for(const header of unique){
+  const select=fieldSelect();select.dataset.headerField=header.toLowerCase();
+  setup.append(labelWrap("Column: "+header,select));mappings.set(header.toLowerCase(),select);
+ }
+ const build=el("button","Read source into Universal Review");build.type="button";
+ build.addEventListener("click",()=>{
+  const fieldByHeader={};
+  for(const [header,select] of mappings)if(select.value)fieldByHeader[header]=select.value;
+  onBuild(fieldByHeader);
+ });
+ setup.append(build);
 }
 async function setupSource(){
  if(busy)return;file=fileInput.files?.[0]??null;invalidatePrepared();panel.classList.remove("hidden");setup.replaceChildren();cellsNode.replaceChildren();rowsNode.replaceChildren();savePanel.classList.add("hidden");ir=null;
@@ -105,12 +123,12 @@ async function setupSource(){
  }catch(error){statusNode.textContent="Universal Review stopped safely: "+String(error?.message??error);}
  finally{busy=false;button.disabled=false;}
 }
-async function buildXlsx(sheetName,headerRow){
- const result=await readBrowserXlsxSourceIR(file,{sheetName,headerRow,fieldByHeader:{}});
+async function buildXlsx(sheetName,headerRow,fieldByHeader){
+ const result=await readBrowserXlsxSourceIR(file,{sheetName,headerRow,fieldByHeader});
  acceptIntake(result);
 }
-async function buildDocx(headerRowByBlock){
- const result=await readBrowserDocxSourceIR(file,{headerRowByBlock,fieldByHeader:{}});
+async function buildDocx(headerRowByBlock,fieldByHeader){
+ const result=await readBrowserDocxSourceIR(file,{headerRowByBlock,fieldByHeader});
  acceptIntake(result);
 }
 function acceptIntake(result){
