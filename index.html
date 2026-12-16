@@ -47,8 +47,8 @@ nav a:focus-visible,.card:focus-visible,.about a:focus-visible,.library-link a:f
 /* Foundation stays first; span both columns only when the main guide count is odd. */
 @media(min-width:681px){#guides-content > .cards > .card--featured:first-child:nth-last-child(odd){grid-column:1/-1;min-height:165px}}
 header h1, #guides-content > h2, #plans-title, #first-title, #upcoming-title, #coaching-title { color: #b8ddf2; }
-/* Specialty guides share one scrollable row in each collection. */
-#more-training-plans .cards, #your-first-content .cards {
+/* Free guides and milestone guides share the same touch-friendly scroll row. */
+#more-training-plans .cards, #your-first-content .cards, #guides-content .cards {
   grid-template-columns: none;
   grid-auto-flow: column;
   grid-auto-columns: calc((100% - 16px) / 2);
@@ -58,13 +58,15 @@ header h1, #guides-content > h2, #plans-title, #first-title, #upcoming-title, #c
   scroll-padding-inline: 4px;
   padding: 6px 4px 12px;
 }
-#more-training-plans .card, #your-first-content .card {
+#more-training-plans .card, #your-first-content .card, #guides-content .card {
   min-width: 0;
   scroll-snap-align: start;
 }
 @media (max-width: 680px) {
-  #more-training-plans .cards, #your-first-content .cards { grid-auto-columns: 86%; }
+  #more-training-plans .cards, #your-first-content .cards, #guides-content .cards { grid-auto-columns: 86%; }
 }
+/* In a horizontal row, Foundation remains featured but uses the same card width. */
+#guides-content .cards > .card--featured:first-child { grid-column: auto; }
 .hub-collection{margin:24px 0 0;border:1px solid #75938b;border-radius:16px;background:#182630;overflow:hidden}
 .hub-collection>summary{display:flex;align-items:center;min-height:64px;padding:16px 20px;cursor:pointer;color:#b8ddf2;font-size:1.2rem;font-weight:750;list-style-position:inside}
 .hub-collection>summary::marker{color:#a7e3aa}
@@ -161,7 +163,7 @@ html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
 <p>Choose what you’d like to learn:</p><div class="help-types"><p><strong><a href="#guides">Free Training Guides</a>:</strong> Learn how to train and use example workouts to build your own routine.</p><p><strong><a href="#your-first">Your First…</a>:</strong> Follow an adaptive routine toward a specific milestone, like your first pull-up or 5K.</p></div>
 </section>
 <details class="hub-collection" id="guides"><summary>Choose a Free Guide</summary>
-<section id="guides-content" aria-label="Training guides"><p>Learn how to train, try an example week that suits you, and see how to keep making progress. Read the lessons or go straight to the example. Working toward your first push-up, pull-up or 5K instead? <a href="#your-first">Explore the free Your First guides.</a></p><div class="cards">
+<section id="guides-content" aria-label="Training guides"><p>Learn how to train, try an example week that suits you, and see how to keep making progress. Read the lessons or go straight to the example. Working toward your first push-up, pull-up or 5K instead? <a href="#your-first">Explore the free Your First guides.</a></p><div class="row-tools" hidden><p class="scroll-hint">Swipe or use the arrows to see more free guides.</p><div class="row-buttons"><button type="button" data-scroll="-1" aria-label="Previous free guide cards">←</button><button type="button" data-scroll="1" aria-label="Next free guide cards">→</button></div><button type="button" class="bfit-view-all" aria-expanded="false">Show all free guides</button></div><div class="cards">
 <a class="card card--featured" href="guides/foundation/example-week.html" data-bfit-card="foundation"><div class="eyebrow">Start here for strength</div><h2>Foundation Training</h2><p>Learn how to choose exercises, organize your strength training and repeat a complete two-, three- or four-day example week.</p><span class="card-action">Explore strength training</span></a>
 <a class="card" href="guides/athleticism/example-week.html" data-bfit-card="athleticism"><div class="eyebrow">For speed, jumping and sports</div><h2>Athleticism</h2><p>Learn to develop speed, jumping, field and court skills or multisport athleticism. Choose a pathway and a complete example week that suits your experience.</p><span class="card-action">Explore athleticism</span></a>
 <a class="card" href="guides/gamer-fit/walkthrough.html" data-bfit-card="gamer-fit"><div class="eyebrow">For gaming and screen time</div><h2>Gamer Fit</h2><p>Learn about food, sleep, movement breaks and training habits that fit a screen-heavy day. Read the three books at your own pace.</p><span class="card-action">Explore Gamer Fit</span></a>
@@ -191,7 +193,7 @@ html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
 </section>
 <footer class="foot"><strong>BFit Training Hub</strong><p>Free training guides and fitness milestones. Learn on your own or explore personalized services.</p><a class="back-to-top" href="#main-content"><span aria-hidden="true">↑</span> Back to top</a></footer>
 </main><script>
-for (const row of document.querySelectorAll('#your-first .cards')) {
+for (const row of document.querySelectorAll('#guides-content .cards, #your-first-content .cards')) {
   const tools = row.previousElementSibling;
   const previous = tools.querySelector('[data-scroll="-1"]');
   const next = tools.querySelector('[data-scroll="1"]');
@@ -238,5 +240,5 @@ function forwardCoachingLink() {
 }
 forwardCoachingLink();
 window.addEventListener('hashchange', forwardCoachingLink);
-</script><script id="bfit-collection-view">document.querySelectorAll('.bfit-view-all').forEach(button=>{button.addEventListener('click',()=>{const section=button.closest('section');const expanded=section.classList.toggle('bfit-expanded');button.setAttribute('aria-expanded',String(expanded));button.textContent=expanded?'Show scrolling row':section.id==='your-first'?'Show all Your First guides':'Show all '+(section.querySelector('.hub-category-title, h3')?.textContent||'training')+' programs';if(!expanded){section.querySelector('.cards').scrollLeft=0;window.dispatchEvent(new Event('resize'));}})});</script>
+</script><script id="bfit-collection-view">document.querySelectorAll('.bfit-view-all').forEach(button=>{button.addEventListener('click',()=>{const section=button.closest('section');const expanded=section.classList.toggle('bfit-expanded');button.setAttribute('aria-expanded',String(expanded));button.textContent=expanded?'Show scrolling row':section.id==='your-first-content'?'Show all Your First guides':section.id==='guides-content'?'Show all free guides':'Show all '+(section.querySelector('.hub-category-title, h3')?.textContent||'training')+' programs';if(!expanded){section.querySelector('.cards').scrollLeft=0;window.dispatchEvent(new Event('resize'));}})});</script>
 <script id="hub-category-deep-links">function forwardServiceLink(){let id;try{id=decodeURIComponent(location.hash.slice(1))}catch{return}const destinations={"video-reviews":"services/#video-reviews","individual-coaching":"services/#individual-coaching"};for(const group of ["general-fitness","physical-development","athletic-development","sports-performance"]){destinations["hub-"+group]="https://bfittraining.tiiny.site/#group-"+group;destinations["hub-"+group+"-title"]=destinations["hub-"+group]}if(Object.prototype.hasOwnProperty.call(destinations,id))location.replace(destinations[id]);}window.addEventListener("hashchange",forwardServiceLink);forwardServiceLink();</script></body></html>
