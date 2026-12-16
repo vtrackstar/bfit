@@ -21,7 +21,7 @@ export async function prepareBrowserPersonalImport(file, {
   if (extension === ".csv" || extension === ".tsv") {
     intake = await readDelimitedWorkoutFile(file, { defaultSessionLabel });
     reviewDraft = intake.draft?.draft ?? null;
-  } else if (extension === ".xlsx") {
+  } else if (extension === ".xlsx" || extension === ".xlsm") {
     intake = await assembleBrowserXlsxReviewDraft(file, { sheetName, defaultSessionLabel });
     reviewDraft = intake.draft ?? null;
   } else if (extension === ".docx") {
