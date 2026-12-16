@@ -12,6 +12,8 @@ function cellsFor(row) {
   return row.cells.map(cell => ({
     id:cell.id, locator:clone(cell.locator), header:cell.header, raw:cell.raw,
     rawType:cell.rawType, disposition:cell.disposition, reason:cell.reason??null,
+    ...(cell.formula===undefined?{}:{formula:cell.formula}),
+    ...(cell.formulaCachedValue===undefined?{}:{formulaCachedValue:cell.formulaCachedValue}),
     field:cell.field??null, value:cell.disposition==="mapped"?clone(cell.value):null
   }));
 }
