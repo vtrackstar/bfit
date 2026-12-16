@@ -4,8 +4,8 @@ const object = value => !!value && typeof value === "object" && !Array.isArray(v
 const finite = value => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const stamp = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 const hold = reason => ({ status: "HOLD", reason, observation: null });
-const DISTANCE_UNITS = ["m", "cm", "ft", "in", "yd"];
-const TIME_UNITS = ["ms", "s", "min"];
+const DISTANCE_UNITS = ["m", "km", "cm", "mm", "ft", "in", "yd", "mi"];
+const TIME_UNITS = ["ms", "s", "sec", "min", "h"];
 
 function range(value, units, field) {
   if (!object(value) || !finite(value.min) || !finite(value.max) || value.min > value.max ||
@@ -42,8 +42,11 @@ export function prepareAthleticObservation({ metric, prescription, sourceRow = n
       throw new Error("Choose an explicit distance, elapsed-time, hold-duration or sprint-time metric.");
     }
     if (sourceRow !== null && (!Number.isSafeInteger(sourceRow) || sourceRow < 1)) throw new Error("Source row must be a positive integer.");
-    if (protocol !== null && (!object(protocol) || Object.keys(protocol).some(key => !["name", "surface", "device", "wind", "notes"].includes(key)))) {
-      throw new Error("Protocol context contains unsupported fields.");
+    if (protocol !== null && (!object(protocol) ||
+        Object.keys(protocol).some(key => !["name", "surface", "device", "wind", "notes"].includes(key)) ||
+        Object.values(protocol).some(value => value !== null &&
+          (typeof value !== "string" || value.trim().length === 0 || value.length > 240 || /[\\u0000-\\u001f\\u007f]/.test(value))))) {
+      throw new Error("Protocol context contains unsupported fields or invalid text.");
     }
     const target = targetFor(metric, prescription);
     return {
