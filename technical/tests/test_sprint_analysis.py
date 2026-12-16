@@ -3,7 +3,9 @@ from technical.bfit.sprint_analysis import preview_csv, analyze, export_csv
 
 HEADERS="athlete_id,test_date,protocol_id,protocol_version,distance_m,total_time_s,athlete_name,group,session_id,start_type,rep_number,split_distance_m,split_order,split_time_s,surface,context,source,source_device"
 def line(a="A1",day="2026-04-01",time="4.20",rep="1",split=""):
-    return f"{a},{day},10m,v1,10,{time},Athlete A,Varsity,S1,standing,{rep},{split},1,2.1,track,dry,manual,stopwatch"
+    order = "1" if split else ""
+    split_time = "2.1" if split else ""
+    return f"{a},{day},10m,v1,10,{time},Athlete A,Varsity,S1,standing,{rep},{split},{order},{split_time},track,dry,manual,stopwatch"
 
 class SprintAnalysisTests(unittest.TestCase):
     def csv(self,*rows): return HEADERS+"\n"+"\n".join(rows)+"\n"
@@ -25,7 +27,6 @@ class SprintAnalysisTests(unittest.TestCase):
         self.assertEqual(preview_csv("x"*5_000_001)["status"],"hold_invalid_or_oversized_csv")
     def test_protocol_incomparability_separates_profiles(self):
         rows=preview_csv(self.csv(line(),line("A1","2026-04-02","4.1","2")))
-        rows.accepted if False else None
         views=analyze(rows["accepted"])
         self.assertEqual(len(views["athletes"]["A1"]["protocol_profiles"]),1)
         self.assertEqual(views["athletes"]["A1"]["protocol_profiles"][0]["efforts"]["count"],2)
