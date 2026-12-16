@@ -1,0 +1,188 @@
+// Loss-aware, row-identity-preserving workout source intermediate representation.
+// This contract is review-only: it allocates no BFit IDs and grants no save/run authority.
+const object = value => !!value && typeof value === "object" && !Array.isArray(value);
+const text = (value, max=8192) => typeof value === "string" && value.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
+const label = (value, max=160) => text(value,max) && value.trim().length > 0;
+const integer = (value,min=0,max=1000000) => Number.isSafeInteger(value) && value >= min && value <= max;
+const clone = value => JSON.parse(JSON.stringify(value));
+const kinds = ["csv","tsv","xlsx","xlsm","docx","pdf","manual"];
+const elementKinds = ["row","cell","paragraph","table","sheet","page","block"];
+const dispositions = ["mapped","note","held","ignored"];
+const locatorKeys = ["sheet","row","column","address","sourceBlock","tableRow","paragraph","page","line","block"];
+const hold = (reason, details=[]) => ({
+  status:"HOLD", reason, details, ir:null, authority:"none",
+  saveAuthorized:false, executionAuthorized:false
+});
+
+function validLocator(locator) {
+  if (!object(locator) || Object.keys(locator).some(key=>!locatorKeys.includes(key))) return false;
+  if (Object.keys(locator).length===0) return false;
+  for (const [key,value] of Object.entries(locator)) {
+    if (key==="sheet" || key==="address") { if (!label(value,160)) return false; }
+    else if (!integer(value,key==="row"||key==="column"||key==="tableRow"||key==="page"||key==="line"?1:0)) return false;
+  }
+  return true;
+}
+
+export function createWorkoutSourceIR({source, rows}={}) {
+  try {
+    if (!object(source) || !kinds.includes(source.kind) ||
+        !label(source.fileName,240) ||
+        typeof source.sha256!=="string" || !/^[a-f0-9]{64}$/i.test(source.sha256) ||
+        !text(source.importedAt,40) || !Number.isFinite(Date.parse(source.importedAt)) ||
+        !label(source.extractor,120) ||
+        !integer(source.sizeBytes,0,50_000_000) ||
+        !Array.isArray(rows) || rows.length<1 || rows.length>5000) {
+      return hold("source package metadata or row inventory is invalid");
+    }
+    const seenRows=new Set(), seenCells=new Set(), normalizedRows=[];
+    let cellCount=0, heldCount=0, ignoredCount=0, noteCount=0, mappedCount=0;
+    for (const [rowIndex,row] of rows.entries()) {
+      if (!object(row) || !label(row.id,180) || seenRows.has(row.id) ||
+          !elementKinds.includes(row.kind) || !validLocator(row.locator) ||
+          !Array.isArray(row.cells) || row.cells.length>64 ||
+          !dispositions.includes(row.disposition)) {
+        return hold("source row identity, locator, or disposition is invalid",[{rowIndex}]);
+      }
+      seenRows.add(row.id);
+      const cells=[];
+      for (const [cellIndex,cell] of row.cells.entries()) {
+        if (!object(cell) || !label(cell.id,220) || seenCells.has(cell.id) ||
+            !validLocator(cell.locator) || !text(cell.header??"",240) ||
+            !text(cell.raw??"",8192) ||
+            !["string","number","boolean","date","formula","error","blank","unknown"].includes(cell.rawType) ||
+            !dispositions.includes(cell.disposition)) {
+          return hold("source cell identity, raw value, type, or disposition is invalid",[{rowIndex,cellIndex}]);
+        }
+        seenCells.add(cell.id); cellCount++;
+        if (cell.disposition==="mapped") {
+          if (!label(cell.field,120) || !Object.hasOwn(cell,"value") ||
+              !(cell.value===null || typeof cell.value==="string" || typeof cell.value==="number" ||
+                typeof cell.value==="boolean" || object(cell.value))) {
+            return hold("mapped source cell needs a typed target field and value",[{rowIndex,cellIndex}]);
+          }
+          mappedCount++;
+        } else {
+          if (cell.field!==undefined || cell.value!==undefined) {
+            return hold("unmapped source cell cannot carry a target field or value",[{rowIndex,cellIndex}]);
+          }
+          if (cell.disposition==="held" && !label(cell.reason,240)) return hold("held source cell needs a review reason",[{rowIndex,cellIndex}]);
+          if (cell.disposition==="ignored" && !label(cell.reason,240)) return hold("ignored source cell needs an explicit reason",[{rowIndex,cellIndex}]);
+          if (cell.disposition==="note") noteCount++;
+          if (cell.disposition==="held") heldCount++;
+          if (cell.disposition==="ignored") ignoredCount++;
+        }
+        cells.push(clone(cell));
+      }
+      if (row.disposition==="mapped" && !cells.some(cell=>cell.disposition==="mapped")) {
+        return hold("mapped source row has no mapped cells",[{rowIndex}]);
+      }
+      if (row.disposition==="held" && !label(row.reason,240)) return hold("held source row needs a review reason",[{rowIndex}]);
+      normalizedRows.push({
+        id:row.id,kind:row.kind,locator:clone(row.locator),
+        disposition:row.disposition,reason:row.reason??null,
+        cells,notes:Array.isArray(row.notes)?clone(row.notes):[]
+      });
+    }
+    const ir={
+      schema:"bfit-workout-source-ir-v1",
+      source:{
+        kind:source.kind,fileName:source.fileName,sha256:source.sha256.toLowerCase(),
+        importedAt:source.importedAt,extractor:source.extractor,sizeBytes:source.sizeBytes
+      },
+      rows:normalizedRows,
+      accounting:{rows:normalizedRows.length,cells:cellCount,mapped:mappedCount,notes:noteCount,held:heldCount,ignored:ignoredCount},
+      authority:"none",saveAuthorized:false,executionAuthorized:false
+    };
+    return {status:heldCount||normalizedRows.some(row=>row.disposition==="held")?"REVIEW_REQUIRED":"READY_FOR_REVIEW",
+      ir,authority:"none",saveAuthorized:false,executionAuthorized:false};
+  } catch (error) {
+    return hold("invalid workout source IR",[{message:String(error?.message??error)}]);
+  }
+}
+
+export function validateWorkoutSourceIR(ir) {
+  if (!object(ir) || ir.schema!=="bfit-workout-source-ir-v1" || ir.authority!=="none" ||
+      ir.saveAuthorized!==false || ir.executionAuthorized!==false ||
+      !object(ir.source) || !Array.isArray(ir.rows) || !object(ir.accounting)) {
+    throw new Error("invalid or authority-bearing workout source IR");
+  }
+  const rebuilt=createWorkoutSourceIR({source:ir.source,rows:ir.rows});
+  if (!rebuilt.ir || JSON.stringify(rebuilt.ir)!==JSON.stringify(ir)) {
+    throw new Error("workout source IR failed canonical validation");
+  }
+  return ir;
+}
+
+function runTests() {
+  const results=[];
+  const test=(name,fn)=>{try{if(!fn())throw new Error("assertion failed");results.push({name,pass:true});}catch(error){results.push({name,pass:false,error:String(error)});}};
+  const source={kind:"xlsx",fileName:"coach-plan.xlsx",sha256:"a".repeat(64),importedAt:"2026-12-16T10:00:00.000Z",extractor:"bfit-xlsx-reader-v1",sizeBytes:4096};
+  const row=(id,rowNumber,exercise)=>({
+    id,kind:"row",locator:{sheet:"Week 1",row:rowNumber},disposition:"mapped",
+    cells:[
+      {id:id+":exercise",locator:{sheet:"Week 1",row:rowNumber,column:1,address:"A"+rowNumber},header:"Exercise",raw:exercise,rawType:"string",disposition:"mapped",field:"movement.name",value:exercise},
+      {id:id+":sets",locator:{sheet:"Week 1",row:rowNumber,column:2,address:"B"+rowNumber},header:"Sets",raw:"4",rawType:"number",disposition:"mapped",field:"prescription.sets",value:4}
+    ]
+  });
+  const base=[
+    row("row-2",2,"Bench Press"),
+    {id:"row-3",kind:"row",locator:{sheet:"Week 1",row:3},disposition:"held",reason:"Comment-only source row needs coach review",cells:[
+      {id:"row-3:comment",locator:{sheet:"Week 1",row:3,column:17,address:"Q3"},header:"Coach comment",raw:"STOP if knee pain",rawType:"string",disposition:"held",reason:"Unmapped coach instruction"}
+    ]},
+    row("row-4",4,"Deadlift")
+  ];
+  test("preserves comment-only rows between exercises without shifting source identity",()=>{
+    const result=createWorkoutSourceIR({source,rows:base});
+    return result.status==="REVIEW_REQUIRED"&&result.ir.rows[0].id==="row-2"&&result.ir.rows[1].id==="row-3"&&
+      result.ir.rows[2].id==="row-4"&&result.ir.rows[2].cells[0].value==="Deadlift"&&result.ir.accounting.held===1;
+  });
+  test("retains every raw cell, locator and original unit text",()=>{
+    const rows=[{...row("r2",2,"Flying sprint"),cells:[
+      ...row("r2",2,"Flying sprint").cells,
+      {id:"r2:distance",locator:{sheet:"Week 1",row:2,column:3,address:"C2"},header:"Distance",raw:"30 m",rawType:"string",disposition:"held",reason:"Distance unit mapping needs explicit review"}
+    ]}];
+    const result=createWorkoutSourceIR({source,rows});
+    return result.ir.rows[0].cells[2].raw==="30 m"&&result.ir.rows[0].cells[2].locator.address==="C2";
+  });
+  test("requires explicit accounting for unknown populated cells",()=>{
+    const rows=[{...row("r2",2,"Squat"),cells:[...row("r2",2,"Squat").cells,
+      {id:"r2:unknown",locator:{sheet:"Week 1",row:2,column:9,address:"I2"},header:"Coach code",raw:"X9",rawType:"string",disposition:"held",reason:"Unknown column"}]}];
+    return createWorkoutSourceIR({source,rows}).ir.accounting.held===1;
+  });
+  test("rejects duplicate source row identities",()=>{
+    const duplicate=[row("same",2,"Squat"),row("same",3,"Deadlift")];
+    return createWorkoutSourceIR({source,rows:duplicate}).status==="HOLD";
+  });
+  test("rejects duplicate source cell identities",()=>{
+    const duplicate=row("r2",2,"Squat");duplicate.cells[1].id=duplicate.cells[0].id;
+    return createWorkoutSourceIR({source,rows:[duplicate]}).status==="HOLD";
+  });
+  test("requires a reason when source content is held or ignored",()=>{
+    const invalid=row("r2",2,"Squat");invalid.cells[1].disposition="ignored";
+    return createWorkoutSourceIR({source,rows:[invalid]}).status==="HOLD";
+  });
+  test("refuses implicit source unit conversion",()=>{
+    const rows=[{...row("r2",2,"Sprint"),cells:[
+      ...row("r2",2,"Sprint").cells,
+      {id:"r2:distance",locator:{sheet:"Week 1",row:2,column:3,address:"C2"},header:"Distance",raw:"30 yd",rawType:"string",disposition:"held",reason:"Do not convert without explicit mapping"}
+    ]}];
+    const result=createWorkoutSourceIR({source,rows});
+    return result.ir.rows[0].cells[2].raw==="30 yd"&&result.ir.accounting.held===1;
+  });
+  test("validates canonical round-trip and has no save or execution authority",()=>{
+    const result=createWorkoutSourceIR({source,rows:base});
+    return validateWorkoutSourceIR(result.ir)===result.ir&&result.ir.authority==="none"&&
+      result.ir.saveAuthorized===false&&result.ir.executionAuthorized===false;
+  });
+  test("rejects invalid source hashes",()=>{
+    return createWorkoutSourceIR({source:{...source,sha256:"not-a-hash"},rows:[row("r2",2,"Squat")]}).status==="HOLD";
+  });
+  return results;
+}
+export {runTests};
+if (typeof process!=="undefined" && process.argv[1] &&
+    new URL(import.meta.url).pathname.endsWith("/"+process.argv[1].split("/").pop())) {
+  const results=runTests();console.log(JSON.stringify(results,null,2));
+  if(results.some(result=>!result.pass))process.exitCode=1;
+}
