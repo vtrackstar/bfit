@@ -151,12 +151,24 @@ try{
  assert.equal(sourceIntake.authority,"none");
  assert.equal(sourceIntake.archive,"not-retained-by-this-adapter");
  assert.match(await page.locator("#status").textContent(),/Worksheet changed/);
+ const docxMissingHeaderSelection=await page.evaluate(async base64=>{
+  const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
+  const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+  const file=new File([bytes],"coach-plan-no-header-choice.docx");
+  const result=await intake.readBrowserDocxSourceIR(file,{
+   importedAt:"2026-12-16T15:00:00.000Z",
+   fieldByHeader:{day:"schedule.day",session:"schedule.label",exercise:"movement.name",sets:"prescription.sets",reps:"prescription.reps"}
+  });
+  return {status:result.status,reason:result.reason};
+ },minimalDocx().toString("base64"));
+ assert.equal(docxMissingHeaderSelection.status,"HOLD",
+  "Universal DOCX intake must not assume the first table row is a header");
  const docxSource=await page.evaluate(async base64=>{
   const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
   const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
   const file=new File([bytes],"coach-plan.docx");
   const result=await intake.readBrowserDocxSourceIR(file,{
-   importedAt:"2026-12-16T15:00:00.000Z",
+   importedAt:"2026-12-16T15:00:00.000Z",headerRowByBlock:{"1":1},
    fieldByHeader:{day:"schedule.day",session:"schedule.label",exercise:"movement.name",sets:"prescription.sets",reps:"prescription.reps"}
   });
   return {status:result.status,hash:result.source?.sha256,rows:result.projection?.rows,
