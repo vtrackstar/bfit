@@ -220,7 +220,7 @@ try{
   return {status:inspected.status,revision:inspected.snapshot.revision,keys:inspected.snapshot.rows.map(row=>row[0])};
  });
  assert.equal(offlineReadback.status,"ready");
- assert.equal(offlineReadback.revision,1);
+ assert.equal(offlineReadback.revision,executed.revision);
  assert.ok(offlineReadback.keys.includes("bfit-personal-programs-v1"));
  assert.ok(offlineReadback.keys.includes("bfit-personal-session-history-v1"));
  await context.setOffline(false);
