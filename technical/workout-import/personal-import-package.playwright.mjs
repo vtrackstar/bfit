@@ -123,10 +123,20 @@ try{
  await page.goto(origin+basePath+"app/programs.html");
  await page.locator("#library").getByText("Personal Strength Plan").waitFor();
  await page.locator("#library").getByText("Monday AM").waitFor();
- await page.locator("#library button").filter({hasText:"Start session"}).first().click();
+ await page.setViewportSize({width:390,height:844});
+ const mobileLibrary=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}));
+ assert.equal(mobileLibrary.scrollWidth,mobileLibrary.width,"Saved Personal library should not overflow a mobile viewport.");
+ const importAnother=page.locator('#library a[href="./import.html"]');
+ assert.equal(await importAnother.textContent(),"Import another workout");
+ assert.equal(await importAnother.isVisible(),true);
+ await page.locator("#library button").filter({hasText:"Start session"}).first().evaluate(button=>{
+  button.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+  button.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+ });
  await page.locator("#actual-reps").fill("5");
  await page.locator("#runner button").filter({hasText:"Save set"}).click();
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+ await page.locator("#library button").filter({hasText:"Resume session"}).first().waitFor();
 
  stage("reload and resume the saved session");
  const activeReadback=await page.evaluate(async()=>{
@@ -150,13 +160,12 @@ try{
  for(const [index,reps] of [5,5,8,8].entries()){
   await page.locator("#actual-reps").waitFor({state:"visible"});
   await page.locator("#actual-reps").fill(String(reps));
-  const previousStatus=await page.locator("#status").textContent();
   await page.locator("#runner button").filter({hasText:"Save set"}).click();
-  await page.waitForFunction(({expected,previousStatus})=>{
+  await page.waitForFunction(({expected})=>{
    const message=document.querySelector("#status").textContent;
    const runnerText=document.querySelector("#runner").textContent;
-   return (runnerText.includes(expected)&&message.includes("Set saved to this device"))||(message!==previousStatus&&!message.includes("Saving set to this device"));
-  },{expected:expectedRunnerStates[index],previousStatus});
+   return runnerText.includes(expected)&&message.includes("Set saved to this device");
+  },{expected:expectedRunnerStates[index]},{timeout:15000});
   const runnerSaveStatus=await page.locator("#status").textContent();
   const runnerText=await page.locator("#runner").textContent();
   console.log("RUNNER SAVE RESULT",index,runnerSaveStatus,runnerText.slice(-500));
@@ -178,6 +187,101 @@ try{
  assert.equal(completedReadback.attempts[0].status,"completed");
  assert.equal(completedReadback.attempts[0].entries.length,5);
 
+ stage("import an explicitly mapped sprint prescription");
+ await page.goto(origin+basePath+"app/import.html");
+ await page.locator("#program-name").fill("Athletic Metrics Test Plan");
+ await page.locator("#workout-file").setInputFiles({
+  name:"athletic-metrics.csv",mimeType:"text/csv",
+  buffer:Buffer.from([
+   "day,session,exercise,sets,metric,target,target unit,distance,distance unit,hold,hold unit,kind,protocol,surface",
+   "Monday,PM,Standing Long Jump,1,distance,2.4,m,,,,,jump,standing,track",
+   "Monday,PM,300m Tempo,1,time,48,s,,,,,endurance,300m,track",
+   "Monday,PM,Split Squat ISO,1,,,,,,30,s,isometric,split squat hold,track",
+   "Monday,PM,Fly 30,2,time,4,s,30,m,,,sprint,fly 30,track"
+  ].join("\n"))
+ });
+ await page.locator("#review-file").click();
+ await page.locator("#review-panel").waitFor({state:"visible"});
+ await page.locator('select[data-source-row="2"]').selectOption("distance");
+ await page.locator('select[data-source-row="3"]').selectOption("elapsed-time");
+ await page.locator('select[data-source-row="4"]').selectOption("hold-duration");
+ await page.locator('select[data-source-row="5"]').selectOption("sprint-time");
+ for(let i=0;i<4;i++)await page.locator("#review-content .movement").nth(i).locator("button").filter({hasText:"Approve this movement"}).click();
+ await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ await page.locator("#prepare-program").click();
+ await page.locator("#save-panel").waitFor({state:"visible"});
+ await page.locator("#save-program").click();
+ await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ stage("run all typed athletic modalities and save their actuals");
+ await page.goto(origin+basePath+"app/programs.html");
+ await page.locator("#library").getByText("Athletic Metrics Test Plan").waitFor();
+ const athleticPreview=await page.locator("#library").textContent();
+ assert.match(athleticPreview,/Standing Long Jump/);
+ assert.match(athleticPreview,/300m Tempo/);
+ assert.match(athleticPreview,/Split Squat ISO/);
+ assert.match(athleticPreview,/Fly 30/);
+ assert.match(athleticPreview,/30 m sprint/);
+ await page.locator("#library button").filter({hasText:"Start session"}).last().click();
+ await page.waitForFunction(()=>!document.querySelector("#runner").classList.contains("hidden")||
+  document.querySelector("#status").textContent.includes("cannot be started safely")||
+  document.querySelector("#status").textContent.includes("needs review"),{},{timeout:10000});
+ const athleticStartState=await page.evaluate(()=>({status:document.querySelector("#status")?.textContent??null,runner:document.querySelector("#runner")?.textContent??null}));
+ assert.ok(await page.locator("#runner").isVisible(),"Athletic session did not open: "+JSON.stringify(athleticStartState));
+ const saveAthletic=async(selector,value)=>{
+  await page.locator(selector).waitFor({state:"visible"});
+  await page.locator(selector).fill(String(value));
+  await page.locator("#runner button").filter({hasText:"Save result"}).click();
+  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"),{},{timeout:15000});
+  assert.equal(await page.locator("#runner").getAttribute("aria-busy"),"false");
+  assert.equal(await page.evaluate(()=>document.activeElement?.matches("#runner h2, #runner h3")??false),true,"Runner focus should remain on its heading after saving.");
+ };
+ await saveAthletic("#actual-distance",2.35);
+ await saveAthletic("#actual-time",49.2);
+ await saveAthletic("#actual-duration",28.5);
+ await page.locator("#actual-distance").waitFor({state:"visible"});
+ await page.locator("#actual-time").waitFor({state:"visible"});
+ await page.locator("#actual-distance").fill("30");
+ await page.locator("#actual-time").fill("4.01");
+ await page.locator("#runner button").filter({hasText:"Save result"}).click();
+ await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"),{},{timeout:15000});
+ const athleticReadback=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  const program=programs.programs.find(item=>item.name==="Athletic Metrics Test Plan");
+  const attempt=history.attempts.find(item=>item.programId===program?.id);
+  return {revision:inspected.snapshot.revision,program,attempt};
+ });
+ assert.deepEqual(athleticReadback.program.sessions[0].movements.map(m=>m.executionMetric),["distance","elapsed-time","hold-duration","sprint-time"]);
+ assert.equal(athleticReadback.attempt.entries.length,4);
+ assert.equal(athleticReadback.attempt.entries[0].athleticResult.actual.distance.value,2.35);
+ assert.equal(athleticReadback.attempt.entries[1].athleticResult.actual.time.value,49.2);
+ assert.equal(athleticReadback.attempt.entries[2].athleticResult.actual.duration.value,28.5);
+ assert.equal(athleticReadback.attempt.entries[3].athleticResult.actual.distance.value,30);
+ assert.equal(athleticReadback.attempt.entries[3].athleticResult.actual.time.value,4.01);
+ await page.reload();
+ await page.locator("#library button").filter({hasText:"Resume session"}).last().click();
+ await page.locator("#runner").getByText("Set 2 of 2").waitFor();
+ await page.locator("#actual-distance").fill("30");
+ await page.locator("#actual-time").fill("4.03");
+ await page.locator("#runner button").filter({hasText:"Save result"}).click();
+ await page.waitForFunction(()=>document.querySelector("#runner").textContent.includes("Session completed and saved."));
+ const athleticCompleted=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  const program=programs.programs.find(item=>item.name==="Athletic Metrics Test Plan");
+  const attempt=history.attempts.find(item=>item.programId===program?.id);
+  return {revision:inspected.snapshot.revision,attempt};
+ });
+ assert.equal(athleticCompleted.attempt.status,"completed");
+ assert.equal(athleticCompleted.attempt.entries.length,5);
+ assert.match(await page.locator("#history-content").textContent(),/Fly 30 \(Set 2\): 30 m in 4.03 s/);
+ assert.deepEqual(athleticCompleted.attempt.entries.map(entry=>entry.athleticResult.actual.time?.value??null),[null,49.2,null,4.01,4.03]);
  await page.goto(origin+basePath+"app/import.html");
  stage("register offline worker");
  const registration=await page.evaluate(async()=>{
@@ -223,15 +327,16 @@ try{
   return {status:inspected.status,revision:inspected.snapshot.revision,keys:inspected.snapshot.rows.map(row=>row[0])};
  });
  assert.equal(offlineReadback.status,"ready");
- assert.equal(offlineReadback.revision,7);
+ assert.equal(offlineReadback.revision,14);
  assert.ok(offlineReadback.keys.includes("bfit-personal-programs-v1"));
  assert.ok(offlineReadback.keys.includes("bfit-personal-session-history-v1"));
  const offlineProgramPage=await page.goto(origin+basePath+"app/programs.html",{waitUntil:"domcontentloaded"});
  assert.equal(offlineProgramPage?.status(),200);
  assert.match(await page.title(),/My imported workouts/);
+ assert.match(await page.locator("#library").textContent(),/Athletic Metrics Test Plan/);
  assert.match(await page.locator("#history-content").textContent(),/Completed/);
  await context.setOffline(false);
- console.log("PASS sealed Personal candidate: import review and approval, local save, Personal library, runner resume, set history, reload and offline reopening");
+ console.log("PASS sealed Personal candidate: strength and distance/time/hold/sprint import, approval, save/readback, runner execution, reload/resume and offline reopening");
 }finally{
  await context.setOffline(false).catch(()=>{});
  await browser.close();

@@ -34,6 +34,61 @@ function cellKind(cell) {
   return "literal";
 }
 
+function detectSpecialSourceLayout(cells,lastRow) {
+  const value=(row,column)=>String(cells.get(row+":"+column)?.value??"").trim();
+  const weekdays=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  const headers=row=>Array.from({length:30},(_,index)=>value(row,index+1).toLowerCase());
+  for(let row=1;row<=Math.min(lastRow,10);row++){
+    const h=headers(row);
+    const hasDays=weekdays.every(day=>h.includes(day.toLowerCase()));
+    if(!hasDays)continue;
+    if(["phase","microcycle","cycle week","week number","week of"].every(label=>h.includes(label))){
+      return {
+        layout:"weekly-phase-calendar",
+        reason:"Weekly calendar matrix detected. Merged phase/microcycle spans and merged day cells need schedule-aware review; free-text day cells will not be split into movements automatically."
+      };
+    }
+    const labels=[value(row+1,1).toLowerCase(),value(row+2,1).toLowerCase(),value(row+3,1).toLowerCase(),value(row+4,1).toLowerCase()];
+    if(labels.some(label=>label==="am workout")&&labels.some(label=>label==="pm workout")&&
+       labels.some(label=>label.includes("breakdown"))){
+      return {
+        layout:"weekly-am-pm-routine-matrix",
+        reason:"AM/PM weekly routine matrix detected. Day cells contain multi-activity breakdowns, so explicit session and movement boundaries are required before import."
+      };
+    }
+  }
+  const populationRows=[];
+  for(let row=1;row<lastRow;row++){
+    const population=value(row,1).toLowerCase();
+    if(!["youth","high school senior","emerging elite pro"].includes(population))continue;
+    const repeatedHeaders=value(row+1,2).toLowerCase()==="group"&&
+      value(row+1,4).toLowerCase()==="exercise"&&
+      value(row+1,12).toLowerCase()==="exercise"&&
+      value(row+1,20).toLowerCase()==="exercise";
+    if(repeatedHeaders)populationRows.push(row);
+  }
+  if(populationRows.length>1){
+    return {
+      layout:"multi-population-repeated-workout-blocks",
+      reason:"Multiple athlete-level workout tiers detected in one worksheet. Select and review each population independently; the importer will not combine Youth, High School Senior and Emerging Elite Pro rows into one program."
+    };
+  }
+  for(let row=1;row<=Math.min(lastRow,25);row++){
+    const h=headers(row);
+    const leftMaster=["date","day","training week","phase","main session","hip / pm","madden / football iq","guardrail"]
+      .every((label,index)=>value(row,index+1).toLowerCase()===label);
+    const rightDetail=["date","order","section","exercise / drill","prescription","key cue","purpose"]
+      .every((label,index)=>value(row,index+10).toLowerCase()===label);
+    if(leftMaster&&rightDetail){
+      return {
+        layout:"dual-table-daily-detail",
+        reason:"Two-table daily plan detected. Focus, Main, Hip / PM and Guardrail are within-day sections, not automatically separate sessions; the daily schedule and detail rows need a section-aware review before import."
+      };
+    }
+  }
+  return null;
+}
+
 function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,options={}){
   if(sheet.rows.some(row=>row.hidden))return {disposition:"HOLD",reason:"hidden source rows require an explicit include or exclude decision",rows:[],authority:"none"};
   const columns=[...mapped.keys()].sort((a,b)=>a-b);
@@ -131,6 +186,8 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
   }
   const hiddenRows = sheet.rows.filter(row => row.hidden).map(row => [row.row,row.row]);
   const hiddenColumns = sheet.hiddenColumns ?? [];
+  const specialLayout=detectSpecialSourceLayout(cells,lastRow);
+  if(specialLayout)return {disposition:"HOLD",...specialLayout,rows:[],sourceEvidence:[...cells.values()].filter(cell=>cell.value!==null&&cell.value!==undefined&&String(cell.value).trim()).slice(0,80).map(cell=>({address:cell.address,value:String(cell.value).slice(0,240)})),authority:"none"};
   const headerCandidates = [];
   for (let row = 1; row <= Math.min(lastRow,25); row++) {
     if (hiddenRows.some(([a,b])=>row>=a&&row<=b)) continue;
@@ -218,15 +275,23 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
 }
 
 export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
-  const workbook = await readBrowserXlsxFile(file);
-  if (workbook.status !== "REVIEW_REQUIRED") return hold(workbook.reason ?? "workbook extraction failed", { workbook });
-  const requested = options.sheetName;
-  if (workbook.sheets.length > 1 && typeof requested !== "string") {
-    return hold("choose a worksheet explicitly; sheets are never selected silently", {
-      workbook, availableSheets:workbook.sheets.map(s=>({name:s.name,state:s.state,order:s.order}))
-    });
+  let workbook, requested = options.sheetName;
+  if (typeof requested === "string") {
+    workbook = await readBrowserXlsxFile(file, { sheetName:requested });
+  } else {
+    const inventory = await readBrowserXlsxFile(file, { inventoryOnly:true });
+    if (inventory.status !== "REVIEW_REQUIRED") return hold(inventory.reason ?? "workbook inventory failed", { workbook:inventory });
+    const visible = inventory.sheets.filter(sheet=>!sheet.hidden);
+    if (visible.length !== 1) {
+      return hold(visible.length ? "choose a worksheet explicitly; sheets are never selected silently" : "workbook has no visible worksheets", {
+        workbook:inventory, availableSheets:inventory.sheets.map(s=>({name:s.name,state:s.state,order:s.order}))
+      });
+    }
+    requested = visible[0].name;
+    workbook = await readBrowserXlsxFile(file, { sheetName:requested });
   }
-  const sheet = typeof requested === "string" ? workbook.sheets.find(s=>s.name===requested) : workbook.sheets[0];
+  if (workbook.status !== "REVIEW_REQUIRED") return hold(workbook.reason ?? "workbook extraction failed", { workbook });
+  const sheet = workbook.sheets.find(s=>s.name===requested);
   if (!sheet) return hold("selected worksheet does not exist", { workbook });
   const normalized = normalizeBrowserXlsxSheet(sheet, options);
   if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized });

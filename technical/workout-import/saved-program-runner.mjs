@@ -15,24 +15,33 @@ export function prepareSavedPersonalSession(program, sessionId) {
     dayType: session.dayType,
     sourceSessionLabel: session.sourceSessionLabel,
     sourceContext: session.sourceContext,
-    movements: session.movements.map(movement => ({
-      sourceRow: movement.sourceRow,
-      name: movement.name,
-      metric: movement.sourceMetric,
-      executionMetric: movement.executionMetric,
-      group: movement.group,
-      role: movement.role,
-      kind: movement.kind,
-      prescription: {
-        sets: [movement.target.sets.min, movement.target.sets.max],
-        reps: [movement.target.reps.min, movement.target.reps.max],
-        load: movement.target.load,
-        loadBasis: movement.target.loadBasis,
-        sideBasis: movement.target.sideBasis,
-        rest: movement.target.rest,
-        tempo: movement.target.tempo
+    movements: session.movements.map(movement => {
+      const target=movement.target;
+      const athletic=["distance","elapsed-time","hold-duration","sprint-time"].includes(movement.executionMetric);
+      let prescription;
+      if(athletic){
+        prescription={sets:[target.sets.min,target.sets.max],protocol:target.protocol};
+        if(movement.executionMetric==="distance")prescription.distance=target.athletic.distance;
+        if(movement.executionMetric==="elapsed-time")prescription.time=target.athletic.time;
+        if(movement.executionMetric==="hold-duration")prescription.duration=target.athletic.duration;
+        if(movement.executionMetric==="sprint-time"){
+          prescription.distance=target.athletic.distance;
+          prescription.time=target.athletic.time;
+        }
+      }else{
+        prescription={
+          sets:[target.sets.min,target.sets.max],
+          reps:[target.reps.min,target.reps.max],
+          load:target.load,loadBasis:target.loadBasis,sideBasis:target.sideBasis,
+          rest:target.rest,tempo:target.tempo
+        };
       }
-    }))
+      return {
+        sourceRow:movement.sourceRow,name:movement.name,metric:movement.sourceMetric,
+        executionMetric:movement.executionMetric,group:movement.group,role:movement.role,
+        kind:movement.kind,prescription
+      };
+    })
   };
   const prepared = prepareNativeSession(sourceSession);
   if (prepared.status !== "READY_FOR_RUNNER_REVIEW") {
@@ -59,6 +68,15 @@ export function restoreActivePersonalSession(session, plan, attempt) {
     const key = movementIndex + ":" + entry.setIndex;
     if (observations.has(key)) fail("Saved attempt contains duplicate set observations.");
     observations.set(key, "entry");
+    if(entry.metric){
+      if(entry.metric!==session.movements[movementIndex].executionMetric||!object(entry.athleticResult)){
+        fail("Saved athletic observation does not match its movement prescription.");
+      }
+      return {
+        movementIndex,setIndex:entry.setIndex,movementName:session.movements[movementIndex].name,
+        metric:entry.metric,athleticResult:entry.athleticResult,recordedAt:entry.recordedAt
+      };
+    }
     return {
       movementIndex, setIndex: entry.setIndex,
       movementName: session.movements[movementIndex].name,
@@ -149,6 +167,24 @@ function tests() {
     test("rejects an active attempt with a mismatched remaining movement list", () => {
       try { restoreActivePersonalSession(session, prepared.plan, { ...attempt, remainingMovementIds: [] }); return false; } catch { return true; }
     });
+    const athleticCsv=[
+      "day,session,exercise,sets,metric,target,target unit,distance,distance unit,kind,protocol,surface",
+      "Monday,PM,Fly 30,2,time,4,s,30,m,sprint,fly 30,track"
+    ].join("\n");
+    const athleticDraft=assembleReviewDraft(previewImport(athleticCsv));
+    const athleticCandidate=createProgramContractCandidate(athleticDraft.draft,{name:"Sprint Runner Test"});
+    const athleticProgram=createPersonalProgramRecord(athleticCandidate,{
+      name:"Sprint Runner Test",createdAt:startedAt,idFactory,
+      executionMetricBySourceRow:{"2":"sprint-time"}
+    });
+    const athleticSession=athleticProgram.sessions[0];
+    const athleticPrepared=prepareSavedPersonalSession(athleticProgram,athleticSession.id);
+    test("prepares a saved sprint with exact distance and time targets",()=>athleticPrepared.status==="READY_FOR_RUNNER_REVIEW"&&athleticPrepared.plan.movements[0].target.metric==="sprint-time"&&athleticPrepared.plan.movements[0].target.athletic.distance.value===30&&athleticPrepared.plan.movements[0].target.athletic.time.max===4);
+    let athleticState=startSessionRun(athleticPrepared.plan,{startedAt});
+    athleticState=recordSet(athleticState,athleticPrepared.plan,{distance:{value:30,unit:"m"},time:{value:4.02,unit:"s"}},{recordedAt:startedAt});
+    const athleticAttempt=createPersonalAttemptRecord(athleticProgram,athleticSession.id,athleticState,{attemptId:idFactory(),idFactory});
+    const athleticRestored=restoreActivePersonalSession(athleticSession,athleticPrepared.plan,athleticAttempt);
+    test("restores typed sprint result and protocol after an active-session reload",()=>athleticRestored.entries.length===1&&athleticRestored.entries[0].metric==="sprint-time"&&athleticRestored.entries[0].athleticResult.actual.time.value===4.02&&athleticRestored.entries[0].athleticResult.protocol.name==="fly 30");
     return results;
   });
 }
