@@ -60,7 +60,7 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
       for(const cell of row.cells) {
         if(!object(cell)||!label(cell.id,220)||cellIds.has(cell.id)||
           !object(cell.locator)||Object.keys(cell.locator).length===0||
-          typeof cell.header!=="string"||cell.header.length>240||
+          !(cell.header===undefined||cell.header===null||typeof cell.header==="string"&&cell.header.length<=240)||
           typeof cell.raw!=="string"||cell.raw.length>8192||
           !["string","number","boolean","date","formula","error","blank","unknown"].includes(cell.rawType)||
           !["mapped","note","ignored"].includes(cell.disposition))
