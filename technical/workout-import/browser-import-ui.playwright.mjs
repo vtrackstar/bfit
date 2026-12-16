@@ -279,6 +279,17 @@ try{
  await sixth.locator("#review-content button").filter({hasText:"Approve this movement"}).click();
  await sixth.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  assert.equal(await sixth.locator("#prepare-program").isDisabled(),false,"reapproval should allow the reviewed content to proceed");
+ await sixth.locator("#prepare-program").click();
+ await sixth.locator("#save-panel").waitFor({state:"visible"});
+ await sixth.locator("#program-name").fill("Approval Recheck Plan Revised");
+ assert.equal(await sixth.locator("#save-panel").isVisible(),false,"changing the program name must invalidate a prepared save");
+ assert.equal(await sixth.locator("#prepare-program").isDisabled(),false,"approved rows can be prepared again under the new name");
+ await sixth.locator("#prepare-program").click();
+ await sixth.locator("#save-panel").waitFor({state:"visible"});
+ await sixth.locator("#save-program").click();
+ await sixth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ assert.equal(await sixth.locator("#prepare-program").isDisabled(),true,"a confirmed save must not leave a duplicate-save action enabled");
+ assert.equal(await sixth.locator("#save-panel").isVisible(),false);
  const xlsmPage=await browser.newPage();
  await xlsmPage.goto(base+"/app/import.html");
  await xlsmPage.locator("#program-name").fill("Macro Safe XLSM Plan");
