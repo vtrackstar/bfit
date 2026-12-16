@@ -324,6 +324,46 @@ export function resolveWorkoutSourceIRReview(ir, decisions) {
   }
 }
 
+// Revises an explicit subset of source cells, including cells that were already
+// mapped. This supports correcting a wrong header mapping without rebuilding or
+// discarding the source inventory. Every changed cell is addressed by stable ID.
+export function reviseWorkoutSourceIRCells(ir, decisions) {
+  try {
+    validateWorkoutSourceIR(ir);
+    if(!object(decisions)||Array.isArray(decisions)||Object.keys(decisions).length<1)
+      return hold("explicit source-cell revision decisions are required");
+    const byId=new Map(ir.rows.flatMap(row=>row.cells.map(cell=>[cell.id,cell])));
+    const ids=Object.keys(decisions);
+    if(ids.some(id=>!byId.has(id))) return hold("source-cell revision references an unknown cell ID");
+    const revise=(cell,decision)=>{
+      if(!object(decision)||!["mapped","note","ignored","held"].includes(decision.disposition))
+        throw new Error("each revised source cell needs an explicit mapped/note/ignored/held decision");
+      if(decision.disposition==="mapped") {
+        if(!label(decision.field,120)||!Object.hasOwn(decision,"value")||
+          !(decision.value===null||typeof decision.value==="string"||typeof decision.value==="number"||
+            typeof decision.value==="boolean"||object(decision.value)))
+          throw new Error("mapped cell revisions need a field and typed value");
+        return {...clone(cell),disposition:"mapped",field:decision.field,value:clone(decision.value),reason:undefined};
+      }
+      if(!label(decision.reason,240)) throw new Error("note, ignored and held revisions need a reason");
+      return {...clone(cell),disposition:decision.disposition,reason:decision.reason,field:undefined,value:undefined};
+    };
+    const rows=ir.rows.map(row=>{
+      const cells=row.cells.map(cell=>Object.hasOwn(decisions,cell.id)?revise(cell,decisions[cell.id]):clone(cell));
+      const hasHeld=cells.some(cell=>cell.disposition==="held");
+      const hasMapped=cells.some(cell=>cell.disposition==="mapped");
+      const hasNote=cells.some(cell=>cell.disposition==="note");
+      return {...clone(row),disposition:hasHeld?"held":hasMapped?"mapped":hasNote?"note":"ignored",
+        reason:hasHeld?"One or more source cells remain held for review":null,cells};
+    });
+    const rebuilt=createWorkoutSourceIR({source:ir.source,rows});
+    if(!rebuilt.ir) return hold("revised source cells failed canonical validation",rebuilt.details??[]);
+    return {...rebuilt,authority:"none",saveAuthorized:false,executionAuthorized:false};
+  } catch(error) {
+    return hold("invalid source-cell revision decisions",[{message:String(error?.message??error)}]);
+  }
+}
+
 // Explicitly classify an entire source row as ignored, including cells that were
 // previously mapped by a header rule. Raw values and locators remain unchanged.
 export function ignoreWorkoutSourceIRRow(ir, rowId, reason) {
@@ -566,6 +606,24 @@ function runTests() {
     return noted.status==="READY_FOR_REVIEW"&&noted.ir.rows[1].cells[0].raw==="STOP if knee pain"&&
       noted.ir.rows[1].cells[0].reason==="Coach instruction retained as context"&&
       ignored.status==="READY_FOR_REVIEW"&&ignored.ir.accounting.ignored===1;
+  });
+  test("revises an existing mapped cell without losing its source identity or raw value",()=>{
+    const initial=createWorkoutSourceIR({source,rows:[row("r2",2,"Squat")]});
+    const cell=initial.ir.rows[0].cells[0];
+    const revised=reviseWorkoutSourceIRCells(initial.ir,{[cell.id]:{
+      disposition:"mapped",field:"movement.name",value:"Front squat"
+    }});
+    const result=revised.ir?.rows[0].cells[0];
+    return revised.status==="READY_FOR_REVIEW"&&result.id===cell.id&&
+      result.raw===cell.raw&&result.locator.address===cell.locator.address&&
+      result.value==="Front squat"&&result.field==="movement.name"&&
+      revised.saveAuthorized===false&&revised.executionAuthorized===false;
+  });
+  test("rejects source-cell revisions that reference unknown identities",()=>{
+    const initial=createWorkoutSourceIR({source,rows:[row("r2",2,"Squat")]});
+    return reviseWorkoutSourceIRCells(initial.ir,{"unknown-cell":{
+      disposition:"ignored",reason:"Not part of this source"
+    }}).status==="HOLD";
   });
   test("explicitly ignores an already-mapped row without losing its raw source cells",()=>{
     const initial=createWorkoutSourceIR({source,rows:[row("r2",2,"Squat")]});
