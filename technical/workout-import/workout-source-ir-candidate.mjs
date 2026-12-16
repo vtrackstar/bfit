@@ -162,6 +162,82 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={}}={}) {
     hold("XLSX worksheet has no source rows after its header");
 }
 
+
+const docxCellRawType = "string";
+// Converts native DOCX blocks directly into the same source-row inventory.
+// Paragraphs, table rows, and individual cell coordinates remain distinct.
+export function docxBlocksToSourceRows(document, {fieldByHeader={}}={}) {
+  if(!object(document)||document.sourceKind!=="docx"||!Array.isArray(document.blocks)||document.blocks.length>10000) {
+    return hold("DOCX block inventory is missing or invalid");
+  }
+  const output=[];
+  for(const block of document.blocks) {
+    if(block.kind==="paragraph") {
+      const p=block.paragraph;
+      if(!p||typeof p.text!=="string") return hold("DOCX paragraph structure is invalid");
+      output.push({
+        id:"block:"+block.order+":paragraph:"+p.index,kind:"paragraph",
+        locator:{sourceBlock:block.order,paragraph:p.index},
+        disposition:p.text.trim()?"held":"note",
+        ...(p.text.trim()?{reason:"Paragraph content requires explicit classification as instruction, note, heading, or workout field"}:{}),
+        cells:[{
+          id:"block:"+block.order+":paragraph:"+p.index+":text",
+          locator:{sourceBlock:block.order,paragraph:p.index},header:p.style??"Paragraph",
+          raw:p.text,rawType:docxCellRawType,
+          ...(p.text.trim()?{disposition:"held",reason:"Unclassified DOCX paragraph"}:{disposition:"note"})
+        }]
+      });
+      continue;
+    }
+    if(block.kind!=="table"||!Array.isArray(block.table?.rows)) {
+      const raw=String(block.text??block.localName??"");
+      output.push({
+        id:"block:"+block.order+":unclassified",kind:"block",
+        locator:{sourceBlock:block.order},disposition:"held",
+        reason:"Unclassified DOCX source block",
+        cells:[{id:"block:"+block.order+":raw",locator:{sourceBlock:block.order},
+          header:"Unclassified block",raw,rawType:docxCellRawType,disposition:"held",
+          reason:"Source block type requires explicit review"}]
+      });
+      continue;
+    }
+    const tableRows=block.table.rows;
+    const headerCells=tableRows[0]?.cells??[];
+    const headers=headerCells.map(cell=>String(cell.text??"").trim());
+    for(let ri=0;ri<tableRows.length;ri++) {
+      const sourceRow=tableRows[ri],cells=[];
+      for(let ci=0;ci<sourceRow.cells.length;ci++) {
+        const cell=sourceRow.cells[ci],header=headers[ci]??"";
+        const raw=String(cell.text??"");
+        const field=ri===0?null:fieldByHeader[header.toLowerCase()];
+        const locator={sourceBlock:block.order,tableRow:ri+1,column:ci+1};
+        const complex=cell.hasNestedTable===true||cell.verticalMerge!==null&&cell.verticalMerge!==undefined||Number(cell.gridSpan??1)!==1;
+        const common={id:"block:"+block.order+":row:"+String(ri+1)+":cell:"+String(ci+1),
+          locator,header:ri===0?"Column heading":header||"Unlabeled column",raw,rawType:docxCellRawType};
+        if(!raw.trim()) cells.push({...common,disposition:"note"});
+        else if(complex) cells.push({...common,disposition:"held",reason:"Merged or nested DOCX table cell requires review"});
+        else if(field) cells.push({...common,disposition:"mapped",field,value:raw});
+        else cells.push({...common,disposition:"held",reason:ri===0?"DOCX header retained for explicit mapping":"Populated DOCX cell has no explicit field mapping"});
+      }
+      if(!cells.length) cells.push({
+        id:"block:"+block.order+":row:"+String(ri+1)+":empty",
+        locator:{sourceBlock:block.order,tableRow:ri+1},header:"",raw:"",rawType:"blank",disposition:"note"
+      });
+      const held=cells.some(cell=>cell.disposition==="held");
+      const mapped=cells.some(cell=>cell.disposition==="mapped");
+      output.push({
+        id:"block:"+block.order+":row:"+String(ri+1),kind:"row",
+        locator:{sourceBlock:block.order,tableRow:ri+1},
+        disposition:held?"held":mapped?"mapped":"note",
+        ...(held?{reason:"One or more DOCX table cells require explicit mapping or review"}:{}),
+        cells
+      });
+    }
+  }
+  return output.length?{status:"READY",rows:output,authority:"none"}:
+    hold("DOCX document contains no source blocks");
+}
+
 export function validateWorkoutSourceIR(ir) {
   if (!object(ir) || ir.schema!=="bfit-workout-source-ir-v1" || ir.authority!=="none" ||
       ir.saveAuthorized!==false || ir.executionAuthorized!==false ||
@@ -260,6 +336,27 @@ function runTests() {
     ]};
     const result=xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{exercise:"movement.name"}});
     return result.rows[0].disposition==="held"&&result.rows[0].cells[1].rawType==="formula";
+  });
+
+  test("DOCX native block adapter preserves prose and table-row identity",()=>{
+    const document={sourceKind:"docx",blocks:[
+      {order:0,kind:"paragraph",paragraph:{index:0,text:"Rest 3 minutes between sprints",style:"Normal"}},
+      {order:1,kind:"table",table:{rows:[
+        {cells:[{text:"Exercise"},{text:"Distance"}]},
+        {cells:[{text:"Flying Sprint"},{text:"30 m"}]},
+        {cells:[{text:"",},{text:""}]}
+      ]}}
+    ]};
+    const result=docxBlocksToSourceRows(document,{fieldByHeader:{exercise:"movement.name",distance:"prescription.distance"}});
+    return result.status==="READY"&&result.rows.length===4&&result.rows[0].kind==="paragraph"&&
+      result.rows[1].locator.tableRow===1&&result.rows[2].cells[0].value==="Flying Sprint"&&
+      result.rows[2].cells[1].value==="30 m"&&result.rows[3].disposition==="note";
+  });
+  test("DOCX unclassified prose is retained as held source, not discarded",()=>{
+    const result=docxBlocksToSourceRows({sourceKind:"docx",blocks:[
+      {order:7,kind:"paragraph",paragraph:{index:2,text:"Coach: stop if mechanics deteriorate",style:"Normal"}}
+    ]});
+    return result.rows[0].disposition==="held"&&result.rows[0].cells[0].raw==="Coach: stop if mechanics deteriorate";
   });
   test("rejects invalid source hashes",()=>{
     return createWorkoutSourceIR({source:{...source,sha256:"not-a-hash"},rows:[row("r2",2,"Squat")]}).status==="HOLD";
