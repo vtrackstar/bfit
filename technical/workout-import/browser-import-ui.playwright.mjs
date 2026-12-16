@@ -436,7 +436,11 @@ try{
  await universalPage.locator("#universal-review-panel").waitFor({state:"visible"});
  await universalPage.locator("#universal-setup select").nth(0).selectOption("Plan");
  await universalPage.locator("#universal-setup select").nth(1).selectOption("1");
- await universalPage.locator("#universal-setup button").filter({hasText:"Read worksheet into Universal Review"}).click();
+ await universalPage.locator("#universal-setup button").filter({hasText:"Choose column mappings"}).click();
+ await universalPage.locator('select[data-header-field="exercise"]').selectOption("movement.name");
+ await universalPage.locator('select[data-header-field="sets"]').selectOption("prescription.sets");
+ await universalPage.locator('select[data-header-field="reps"]').selectOption("prescription.reps");
+ await universalPage.locator("#universal-setup button").filter({hasText:"Read source into Universal Review"}).click();
  await universalPage.locator("#resolve-universal-cells").waitFor({state:"visible"});
  const cell=(id)=>universalPage.locator('select[data-cell-disposition="'+id+'"]');
  await cell("Plan:r2:c1").selectOption("note");
@@ -482,7 +486,11 @@ try{
  await universalDocxPage.locator("#universal-review").click();
  await universalDocxPage.locator("#universal-review-panel").waitFor({state:"visible"});
  await universalDocxPage.locator("#universal-setup select").nth(0).selectOption("1");
- await universalDocxPage.locator("#universal-setup button").filter({hasText:"Read document into Universal Review"}).click();
+ await universalDocxPage.locator("#universal-setup button").filter({hasText:"Choose column mappings"}).click();
+ await universalDocxPage.locator('select[data-header-field="exercise"]').selectOption("movement.name");
+ await universalDocxPage.locator('select[data-header-field="sets"]').selectOption("prescription.sets");
+ await universalDocxPage.locator('select[data-header-field="reps"]').selectOption("prescription.reps");
+ await universalDocxPage.locator("#universal-setup button").filter({hasText:"Read source into Universal Review"}).click();
  await universalDocxPage.locator("#resolve-universal-cells").waitFor({state:"visible"});
  await universalDocxPage.locator('select[data-cell-disposition="block:0:paragraph:0:text"]').selectOption("ignored");
  for(const id of ["block:1:row:2:cell:1","block:1:row:2:cell:2"]) {
