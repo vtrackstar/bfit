@@ -4,6 +4,8 @@ const object = value => !!value && typeof value === "object" && !Array.isArray(v
 const text = (value, max=8192) => typeof value === "string" && value.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
 const label = (value, max=160) => text(value,max) && value.trim().length > 0;
 const integer = (value,min=0,max=1000000) => Number.isSafeInteger(value) && value >= min && value <= max;
+const integerRange = value => Array.isArray(value) && value.length===2 && integer(value[0],1) && integer(value[1],1) && value[0]<=value[1];
+const typedValue = value => value===null || typeof value==="string" || typeof value==="number" || typeof value==="boolean" || object(value) || integerRange(value);
 const clone = value => JSON.parse(JSON.stringify(value));
 const kinds = ["csv","tsv","xlsx","xlsm","docx","pdf","manual"];
 const elementKinds = ["row","cell","paragraph","table","sheet","page","block"];
@@ -72,8 +74,7 @@ export function createWorkoutSourceIR({source, rows}={}) {
         seenCells.add(cell.id); cellCount++;
         if (cell.disposition==="mapped") {
           if (!label(cell.field,120) || !Object.hasOwn(cell,"value") ||
-              !(cell.value===null || typeof cell.value==="string" || typeof cell.value==="number" ||
-                typeof cell.value==="boolean" || object(cell.value))) {
+              !typedValue(cell.value)) {
             return hold("mapped source cell needs a typed target field and value",[{rowIndex,cellIndex}]);
           }
           mappedCount++;
@@ -308,8 +309,7 @@ export function resolveWorkoutSourceIRReview(ir, decisions) {
           throw new Error("each held cell needs an explicit mapped/note/ignored/held decision");
         if(decision.disposition==="mapped") {
           if(!label(decision.field,120)||!Object.hasOwn(decision,"value")||
-            !(decision.value===null||typeof decision.value==="string"||typeof decision.value==="number"||
-              typeof decision.value==="boolean"||object(decision.value)))
+            !typedValue(decision.value))
             throw new Error("mapped review decisions need a field and typed value");
           return {...cell,disposition:"mapped",field:decision.field,value:clone(decision.value),reason:undefined};
         }
@@ -346,8 +346,7 @@ export function reviseWorkoutSourceIRCells(ir, decisions) {
         throw new Error("each revised source cell needs an explicit mapped/note/ignored/held decision");
       if(decision.disposition==="mapped") {
         if(!label(decision.field,120)||!Object.hasOwn(decision,"value")||
-          !(decision.value===null||typeof decision.value==="string"||typeof decision.value==="number"||
-            typeof decision.value==="boolean"||object(decision.value)))
+          !typedValue(decision.value))
           throw new Error("mapped cell revisions need a field and typed value");
         return {...clone(cell),disposition:"mapped",field:decision.field,value:clone(decision.value),reason:undefined};
       }
