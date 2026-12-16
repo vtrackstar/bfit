@@ -37,6 +37,21 @@ function minimalXlsm() {
   "xl/worksheets/sheet1.xml":sheet
  });
 }
+function minimalMultiSheetXlsx() {
+ const inline=(address,value)=>'<c r="'+address+'" t="inlineStr"><is><t>'+value+'</t></is></c>';
+ const number=(address,value)=>'<c r="'+address+'" t="n"><v>'+value+'</v></c>';
+ const sheet=(name,exercise)=>'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+
+  '<row r="1">'+inline("A1","day")+inline("B1","session")+inline("C1","exercise")+inline("D1","sets")+inline("E1","reps")+'</row>'+
+  '<row r="2">'+inline("A2","Monday")+inline("B2",name)+inline("C2",exercise)+number("D2",3)+number("E2",5)+'</row>'+
+  '</sheetData></worksheet>';
+ return zipStored({
+  "[Content_Types].xml":'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/></Types>',
+  "xl/workbook.xml":'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Strength" sheetId="1" r:id="rId1"/><sheet name="Recovery" sheetId="2" r:id="rId2"/></sheets></workbook>',
+  "xl/_rels/workbook.xml.rels":'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>',
+  "xl/worksheets/sheet1.xml":sheet("Strength","Strength Squat"),
+  "xl/worksheets/sheet2.xml":sheet("Recovery","Recovery Squat")
+ });
+}
 const root=process.cwd();
 const paths=[
 "app/import.html","app/import.mjs",
@@ -93,6 +108,30 @@ try{
  const base="http://127.0.0.1:"+server.address().port;
  await page.goto(base+"/app/import.html");
  assert.match(await page.locator("#workout-file").getAttribute("accept"),/\.xlsm/);
+ await page.locator("#workout-file").setInputFiles({
+  name:"multi-sheet-plan.xlsx",
+  mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  buffer:minimalMultiSheetXlsx()
+ });
+ await page.locator("#sheet-name").waitFor({state:"visible"});
+ assert.equal(await page.locator("#sheet-name option").count(),3);
+ assert.equal(await page.locator("#review-file").isDisabled(),false);
+ await page.locator("#sheet-name").selectOption("Recovery");
+ assert.match(await page.locator("#status").textContent(),/Worksheet changed/);
+ await page.locator("#review-file").click();
+ await page.locator("#review-panel").waitFor({state:"visible"});
+ assert.match(await page.locator("#review-content").textContent(),/Recovery Squat/);
+ assert.doesNotMatch(await page.locator("#review-content").textContent(),/Strength Squat/);
+ await page.locator("#review-content button").filter({hasText:"Approve this movement"}).click();
+ await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ await page.locator("#sheet-name").selectOption("Strength");
+ assert.equal(await page.locator("#review-panel").isVisible(),false);
+ assert.equal(await page.locator("#prepare-program").isDisabled(),true);
+ await page.locator("#review-file").click();
+ await page.locator("#review-panel").waitFor({state:"visible"});
+ assert.match(await page.locator("#review-content").textContent(),/Strength Squat/);
+ assert.doesNotMatch(await page.locator("#review-content").textContent(),/Recovery Squat/);
+ console.log("PASS workbook UI: metadata-first visible-sheet choice, selected sheet review, and sheet changes invalidate prior approvals");
  await page.locator("#workout-file").setInputFiles({
   name:"large-review-check.xlsm",
   mimeType:"application/vnd.ms-excel.sheet.macroEnabled.12",
