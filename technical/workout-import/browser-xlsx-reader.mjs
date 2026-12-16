@@ -199,7 +199,7 @@ export async function readBrowserXlsxFile(file) {
     return {
       status: "REVIEW_REQUIRED",
       sourceKind: "xlsx",
-      file: { name: file.name, bytes: raw.byteLength, extension: file.name.toLowerCase().endsWith(".xlsm") ? ".xlsm" : ".xlsx" },
+      file: { name: file.name, bytes: raw.byteLength, extension: file.name.toLowerCase().endsWith(".xlsm") ? ".xlsm" : ".xlsx", declaredExpandedBytes: zip.declaredTotalBytes, extractedXmlBytes: zip.extractedBytes },
       sheets,
       warnings: [
         ...(sheets.some(s => s.hidden) ? ["Workbook contains hidden or very-hidden sheets; review them before choosing import content."] : []),
