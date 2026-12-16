@@ -164,7 +164,7 @@ async function readSheet(zip, path, sharedStrings, name, state, globalCount) {
 
 export async function readBrowserXlsxFile(file) {
   try {
-    if (!file || typeof file.name !== "string" || !/\\.(xlsx|xlsm)$/i.test(file.name) ||
+    if (!file || typeof file.name !== "string" || !/\.(xlsx|xlsm)$/i.test(file.name) ||
         typeof file.size !== "number" || typeof file.arrayBuffer !== "function") fail("a local XLSX or XLSM file is required");
     if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > BrowserXlsxLimits.maxFileBytes) fail("file size is outside the 25 MB limit");
     const raw = await file.arrayBuffer();
