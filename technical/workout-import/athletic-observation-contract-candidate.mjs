@@ -139,6 +139,7 @@ function runTests() {
   test("distinguishes an isometric hold from a timed run", () => recordAthleticObservation(holdPlan.observation, { duration: { value: 32, unit: "s" } }, { recordedAt: at }).metric === "hold-duration");
   test("rejects silent unit conversion", () => { try { recordAthleticObservation(jump.observation, { distance: { value: 20, unit: "ft" } }, { recordedAt: at }); return false; } catch { return true; } });
   test("holds unsupported or inferred metrics", () => prepareAthleticObservation({ metric: "sprint", prescription: { distance: { value: 20, unit: "m" } } }).status === "HOLD");
+  test("holds missing units instead of assuming a default", () => prepareAthleticObservation({ metric: "distance", prescription: { distance: { min: 5, max: 6 } } }).status === "HOLD");
   test("does not mutate the reviewed source contract", () => { const before = JSON.stringify(sprint.observation); recordAthleticObservation(sprint.observation, { distance: { value: 30, unit: "m" }, time: { value: 4.01, unit: "s" } }, { recordedAt: at }); return JSON.stringify(sprint.observation) === before; });
   return results;
 }
