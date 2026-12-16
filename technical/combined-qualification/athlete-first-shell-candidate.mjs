@@ -390,5 +390,7 @@ export function athleteFirstPersonalRunner(source){
   ' const homeCard=(title,description,featured=false)=>{const q=el("section");if(featured)q.className="home-feature";q.append(el("h2",title),el("p",description));group.append(q);return q;};\n drawImportedPersonalPrograms(group,homeCard);');
  exact('if(lean)for(const [id,title,path] of routineRoutes){const q=card(title,"Open this routine to review your saved entries.");external(q,"Open "+title,"../"+path);}',
   'if(lean)drawImportedPersonalProgress();\n  if(lean)for(const [id,title,path] of routineRoutes){const q=card(title,"Open this routine to review your saved entries.");external(q,"Open "+title,"../"+path);}');
+ exact('if(lean&&dashboard&&!unavailable&&["Today","Progress"].includes(selected)){const epoch=viewEpoch;dashboard.mod.renderDashboard(screen,selected,dashboard.data,{navigate,refresh:()=>refresh(),isCurrent:()=>epoch===viewEpoch,status});return;}',
+  'if(lean&&dashboard&&!unavailable&&["Today","Progress"].includes(selected)){const epoch=viewEpoch;dashboard.mod.renderDashboard(screen,selected,dashboard.data,{navigate,refresh:()=>refresh(),isCurrent:()=>epoch===viewEpoch,status});if(selected==="Progress")drawImportedPersonalProgress();return;}');
  return s;
 }
