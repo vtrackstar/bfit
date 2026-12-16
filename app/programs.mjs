@@ -49,6 +49,9 @@ function renderLibrary(data){
     const link=el("a","Import a workout");link.href="./import.html";link.className="action";empty.append(link);
     library.append(empty);return;
   }
+  const actions=el("div","","library-actions");
+  const importLink=el("a","Import another workout");importLink.href="./import.html";importLink.className="action";
+  actions.append(importLink);library.append(actions);
   for(const program of data.programs){
     const panel=el("section","","panel");
     panel.append(el("h2",program.name),el("p",program.sessions.length+" saved session(s) · Imported "+formatDate(program.createdAt),"muted"));
