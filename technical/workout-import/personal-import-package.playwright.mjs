@@ -308,7 +308,7 @@ try{
   return {status:inspected.status,revision:inspected.snapshot.revision,keys:inspected.snapshot.rows.map(row=>row[0])};
  });
  assert.equal(offlineReadback.status,"ready");
- assert.equal(offlineReadback.revision,11);
+ assert.equal(offlineReadback.revision,14);
  assert.ok(offlineReadback.keys.includes("bfit-personal-programs-v1"));
  assert.ok(offlineReadback.keys.includes("bfit-personal-session-history-v1"));
  const offlineProgramPage=await page.goto(origin+basePath+"app/programs.html",{waitUntil:"domcontentloaded"});
@@ -317,7 +317,7 @@ try{
  assert.match(await page.locator("#library").textContent(),/Athletic Metrics Test Plan/);
  assert.match(await page.locator("#history-content").textContent(),/Completed/);
  await context.setOffline(false);
- console.log("PASS sealed Personal candidate: strength and typed sprint import, approval, save/readback, runner execution, reload/resume and offline reopening");
+ console.log("PASS sealed Personal candidate: strength and distance/time/hold/sprint import, approval, save/readback, runner execution, reload/resume and offline reopening");
 }finally{
  await context.setOffline(false).catch(()=>{});
  await browser.close();
