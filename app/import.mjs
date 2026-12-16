@@ -16,8 +16,14 @@ const reviewPanel=byId("review-panel"), savePanel=byId("save-panel");
 const reviewContent=byId("review-content"), statusNode=byId("status"), preparedSummary=byId("prepared-summary");
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
 let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
+let fileSelectionVersion=0, reviewRevision=0, reviewInProgress=false, prepareInProgress=false, saveInProgress=false;
 
 function status(message){statusNode.textContent=String(message??"");}
+function setSourceControlsDisabled(disabled){
+  for(const control of [fileInput,programName,sheetSelect,defaultSession])control.disabled=disabled;
+  for(const control of sessionControls.querySelectorAll("input,select,button"))control.disabled=disabled;
+  for(const control of reviewContent.querySelectorAll("input,select,button"))control.disabled=disabled;
+}
 function element(tag,text,className){
   const node=document.createElement(tag);
   if(text!==undefined)node.textContent=String(text);
@@ -33,6 +39,7 @@ function optionsFor(file){
   return 0;
 }
 function clearReview(){
+  reviewRevision++;
   currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];
   prepareButton.disabled=true;saveButton.disabled=false;
   reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");
@@ -52,6 +59,7 @@ function showSessionInputs(blocks){
   }
 }
 async function inspectSelectedFile(){
+  const selectionVersion=++fileSelectionVersion;
   reviewButton.disabled=true;
   selectedFile=fileInput.files?.[0]??null;workbook=null;documentInventory=null;clearReview();
   sheetControls.classList.add("hidden");sheetSelect.replaceChildren();sessionControls.classList.add("hidden");sessionControls.replaceChildren();
@@ -60,7 +68,9 @@ async function inspectSelectedFile(){
   const ext=extension(selectedFile);
   try{
     if(ext===".xlsx"||ext===".xlsm"){
-      workbook=await readBrowserXlsxFile(selectedFile,{inventoryOnly:true});
+      const inspectedWorkbook=await readBrowserXlsxFile(selectedFile,{inventoryOnly:true});
+      if(selectionVersion!==fileSelectionVersion)return;
+      workbook=inspectedWorkbook;
       if(workbook.status!=="REVIEW_REQUIRED"){status(workbook.reason??"Workbook could not be reviewed.");return;}
       sheetControls.classList.remove("hidden");
       const visibleSheets=workbook.sheets.filter(sheet=>!sheet.hidden);
@@ -84,7 +94,9 @@ async function inspectSelectedFile(){
         reviewButton.disabled=true;
       }
     }else if(ext===".docx"){
-      documentInventory=await readBrowserDocxFile(selectedFile);
+      const inspectedDocument=await readBrowserDocxFile(selectedFile);
+      if(selectionVersion!==fileSelectionVersion)return;
+      documentInventory=inspectedDocument;
       if(documentInventory.status!=="REVIEW_REQUIRED"){status(documentInventory.reason??"Document could not be reviewed.");return;}
       showSessionInputs(documentInventory.blocks);
       status("Word document loaded. You can label whole tables now or assign ungrouped rows individually during review.");
@@ -95,7 +107,7 @@ async function inspectSelectedFile(){
     }else{
       status("This browser import screen currently accepts CSV, TSV, XLSX, XLSM and DOCX files.");
     }
-  }catch(error){status("File could not be reviewed: "+String(error?.message??error));}
+  }catch(error){if(selectionVersion===fileSelectionVersion)status("File could not be reviewed: "+String(error?.message??error));}
 }
 function draftForDisplay(result,ext){
   if(result.status!=="REVIEW_REQUIRED")return {draft:null,reason:result.reason??"File needs correction before it can be assembled."};
@@ -103,27 +115,35 @@ function draftForDisplay(result,ext){
   return {draft:result.draft??null,reason:result.reason};
 }
 async function reviewSelectedFile(){
+  if(reviewInProgress||prepareInProgress||saveInProgress)return;
   clearReview();
-  if(!selectedFile){status("Choose a workout file first.");return;}
-  const ext=extension(selectedFile),opts={defaultSessionLabel:defaultSession.value.trim()||undefined};
+  const file=selectedFile,selectionVersion=fileSelectionVersion,revision=reviewRevision;
+  if(!file){status("Choose a workout file first.");return;}
+  reviewInProgress=true;reviewButton.disabled=true;setSourceControlsDisabled(true);
+  const ext=extension(file),opts={defaultSessionLabel:defaultSession.value.trim()||undefined};
   try{
     let result;
-    if(ext===".csv"||ext===".tsv")result=await readDelimitedWorkoutFile(selectedFile,opts);
+    if(ext===".csv"||ext===".tsv")result=await readDelimitedWorkoutFile(file,opts);
     else if(ext===".xlsx"||ext===".xlsm"){
       if(workbook?.sheets?.length>1&&!sheetSelect.value){status("Choose a worksheet before continuing.");return;}
-      result=await assembleBrowserXlsxReviewDraft(selectedFile,{...opts,sheetName:sheetSelect.value||undefined});
+      result=await assembleBrowserXlsxReviewDraft(file,{...opts,sheetName:sheetSelect.value||undefined});
     }
     else if(ext===".docx"){
       const labels={};for(const [key,input] of sessionInputs)if(input.value.trim())labels[key]=input.value.trim();
-      result=await assembleBrowserDocxReviewDraft(selectedFile,{...opts,sessionLabelByBlock:labels});
+      result=await assembleBrowserDocxReviewDraft(file,{...opts,sessionLabelByBlock:labels});
     }else{status("Unsupported file type.");return;}
+    if(selectionVersion!==fileSelectionVersion||file!==selectedFile||revision!==reviewRevision)return;
     const view=draftForDisplay(result,ext);
     if(!view.draft){status(view.reason??"This file needs more review before it can be assembled.");return;}
     currentDraft=view.draft;
     renderDraft(currentDraft);
     reviewPanel.classList.remove("hidden");
     status("Review loaded. Assign missing session labels, confirm supported tracking methods, then approve or reject each source row.");
-  }catch(error){status("Review stopped safely: "+String(error?.message??error));}
+  }catch(error){if(selectionVersion===fileSelectionVersion&&file===selectedFile)status("Review stopped safely: "+String(error?.message??error));}
+  finally{
+    reviewInProgress=false;setSourceControlsDisabled(false);
+    if(selectionVersion===fileSelectionVersion&&file===selectedFile)reviewButton.disabled=false;
+  }
 }
 function movementCanUse(movement){
   const p=movement.prescription??{};
@@ -159,6 +179,7 @@ function syncReviewItems(){
   });
 }
 function invalidateReviewConfirmation(message,{resetApprovals=false,sourceRow=null,sessionIndex=null}={}){
+  reviewRevision++;
   currentApprovedRows=[];
   currentPrepared=null;
   savePanel.classList.add("hidden");
@@ -322,12 +343,15 @@ function renderDraft(draft){
   prepareButton.disabled=true;
 }
 async function prepareProgram(){
+  if(prepareInProgress||reviewInProgress||saveInProgress)return;
   if(!selectedFile||!currentDraft){status("Review a file before preparing it.");return;}
   if(!programName.value.trim()){status("Enter a program name first.");return;}
+  const file=selectedFile,selectionVersion=fileSelectionVersion,revision=reviewRevision,name=programName.value.trim();
+  prepareInProgress=true;prepareButton.disabled=true;setSourceControlsDisabled(true);
   const executionMetricBySourceRow={};
   for(const [row,select] of metricInputs)if(select.value)executionMetricBySourceRow[row]=select.value;
   const ext=extension(selectedFile),opts={
-    name:programName.value.trim(),defaultSessionLabel:defaultSession.value.trim()||undefined,
+    name,defaultSessionLabel:defaultSession.value.trim()||undefined,
     sheetName:ext===".xlsx"||ext===".xlsm"?sheetSelect.value:undefined,
     sessionLabelByBlock:ext===".docx"?Object.fromEntries([...sessionInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])):undefined,
     exerciseBySourceRow:Object.fromEntries([...exerciseNameInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])),
@@ -344,7 +368,11 @@ async function prepareProgram(){
     idFactory:()=> "bfit_import_"+crypto.randomUUID()
   };
   try{
-    currentPrepared=await prepareBrowserPersonalImport(selectedFile,opts);
+    const prepared=await prepareBrowserPersonalImport(file,opts);
+    if(selectionVersion!==fileSelectionVersion||file!==selectedFile||revision!==reviewRevision||name!==programName.value.trim()){
+      currentPrepared=null;savePanel.classList.add("hidden");status("Review inputs changed during preparation. Confirm the current review and prepare it again.");return;
+    }
+    currentPrepared=prepared;
     if(currentPrepared.status!=="READY_FOR_EXPLICIT_SAVE"){
       savePanel.classList.add("hidden");status(currentPrepared.reason??"This program still needs review. Unsupported movements have not been converted.");return;
     }
@@ -352,24 +380,29 @@ async function prepareProgram(){
     savePanel.classList.remove("hidden");
     status("Personal program record validated. Nothing has been saved yet.");
   }catch(error){status("Program preparation stopped safely: "+String(error?.message??error));}
+  finally{prepareInProgress=false;setSourceControlsDisabled(false);if(selectionVersion===fileSelectionVersion&&file===selectedFile&&revision===reviewRevision)prepareButton.disabled=!currentApprovedRows.length;}
 }
 async function saveProgram(){
+  if(saveInProgress||prepareInProgress||reviewInProgress)return;
   if(!currentPrepared||currentPrepared.status!=="READY_FOR_EXPLICIT_SAVE"){status("Prepare and review the program before saving.");return;}
-  saveButton.disabled=true;
+  const prepared=currentPrepared;
+  saveInProgress=true;saveButton.disabled=true;setSourceControlsDisabled(true);
+  const prepareWasDisabled=prepareButton.disabled;prepareButton.disabled=true;
   try{
     const authority=await inspectAuthority(indexedDB);
     if(authority.status!=="ready"||!authority.snapshot){status("Personal local storage is not ready. No program was saved.");return;}
-    const saved=await savePreparedBrowserPersonalImport(currentPrepared,{
+    const saved=await savePreparedBrowserPersonalImport(prepared,{
       idb:indexedDB,expectedRevision:authority.snapshot.revision,inspectAuthority,mutateAuthority
     });
     if(!saved.ok){status(saved.error??"The save could not be confirmed. Review the program and try again.");return;}
     status("Saved to this device's Personal library. Open My imported workouts in Personal to start a session and track your sets.");
     savePanel.classList.add("hidden");
   }catch(error){status("Save failed safely: "+String(error?.message??error));}
-  finally{saveButton.disabled=false;}
+  finally{saveInProgress=false;setSourceControlsDisabled(false);saveButton.disabled=false;prepareButton.disabled=prepareWasDisabled;}
 }
 fileInput.addEventListener("change",inspectSelectedFile);
 sheetSelect.addEventListener("change",()=>{
+  fileSelectionVersion++;
   clearReview();
   reviewButton.disabled=!sheetSelect.value;
   status(sheetSelect.value?"Worksheet changed. Press Review file to inspect this worksheet.":"Choose a worksheet before continuing.");
