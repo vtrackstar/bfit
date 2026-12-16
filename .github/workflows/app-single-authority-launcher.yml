@@ -1,0 +1,33 @@
+name: BFit optional single-authority launcher
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/*single-authority-launcher*'
+      - '.github/workflows/app-single-authority-launcher.yml'
+permissions:
+  contents: read
+jobs:
+  launcher:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/native-reliability/build-single-authority-launcher.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+          node technical/native-reliability/check-single-authority-launcher-browser.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: single-authority-launcher-preview
+          path: single-authority-launcher-preview/
+          retention-days: 7

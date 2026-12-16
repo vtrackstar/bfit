@@ -1,0 +1,40 @@
+name: BFit 5K native restore diagnostic
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/pinned-5k-restore-probe.mjs'
+      - '.github/workflows/app-5k-restore.yml'
+permissions:
+  contents: read
+jobs:
+  native-5k:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 542a2839086e41ae969405af0f440660d68329cf
+          path: 5k-source
+          persist-credentials: false
+      - name: Install browser diagnostics
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Reproduce native baseline and test candidate
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bfit-5k-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/5k-source/milestones/first-5k/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/5k-source/milestones/first-5k/index.html >/dev/null
+          node technical/native-reliability/pinned-5k-restore-probe.mjs

@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {reviewReceiptTransition as review} from "./training-sync-receipt-contract.mjs";
+const subject="fixture-owner",binding={subject,intent:"fixture-intent-a",baseDigest:"a".repeat(64),localDigest:"b".repeat(64),remoteDigest:"c".repeat(64)};
+const req={subject,binding,operation:"reserve"};
+const check=(patch,status)=>{const result=review({...req,...patch});assert.equal(result.status,status);assert.equal(result.writeAuthorized,false);assert.equal(result.applyAuthorized,false);return result;};
+const open=check({},"reservation-candidate").next;
+check({existing:open},"open-unconfirmed");
+check({operation:"readback"},"receipt-unknown");
+check({existing:open,operation:"readback"},"open-unconfirmed");
+const abandoned=check({existing:open,operation:"abandon"},"abandon-candidate").next;
+check({existing:abandoned},"already-abandoned");
+check({existing:{...open,state:"committed"}},"already-committed");
+check({existing:{...open,state:"committed"},operation:"abandon"},"already-committed");
+check({existing:open,binding:{...binding,localDigest:"d".repeat(64)}},"review-required");
+check({subject:"fixture-other"},"review-required");
+check({operation:"commit"},"review-required");
+check({existing:{...open,state:"invalid"}},"review-required");
+console.log(JSON.stringify({cases:12,scope:"pure receipt transition rules; durable atomic storage still required",releaseAdmission:false}));

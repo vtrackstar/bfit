@@ -1,0 +1,21 @@
+name: BFit coalesced draft queue diagnostics
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/coalesced-draft-queue*'
+      - '.github/workflows/app-coalesced-draft-queue.yml'
+permissions:
+  contents: read
+jobs:
+  queue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/native-reliability/coalesced-draft-queue.test.mjs
