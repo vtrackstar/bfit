@@ -24,7 +24,7 @@ function renderHistory(attempts){
   for(const attempt of [...attempts].sort((a,b)=>b.startedAt.localeCompare(a.startedAt)).slice(0,20)){
     const row=el("div","","history-row");
     const label=attempt.status==="active"?"In progress":attempt.status==="completed"?"Completed":"Completed with skips";
-    row.append(el("strong",label),el("p",formatDate(attempt.startedAt)+" · "+attempt.entries.length+" set(s) saved · "+attempt.skipped.length+" skipped","muted"));
+    row.append(el("strong",label),el("p",formatDate(attempt.startedAt)+" · "+attempt.entries.length+" result(s) saved · "+attempt.skipped.length+" skipped","muted"));
     historyContent.append(row);
   }
 }
@@ -87,7 +87,9 @@ async function persistState(nextState){
     else if(!savedAttempt)readbackProblems.push("attempt missing after save");
     else {
       if(savedAttempt.status!==attempt.status)readbackProblems.push("status "+savedAttempt.status+" != "+attempt.status);
-      if(savedAttempt.entries.length!==attempt.entries.length)readbackProblems.push("sets "+savedAttempt.entries.length+" != "+attempt.entries.length);
+      if(savedAttempt.entries.length!==attempt.entries.length)readbackProblems.push("results "+savedAttempt.entries.length+" != "+attempt.entries.length);
+      else if(JSON.stringify(savedAttempt.entries)!==JSON.stringify(attempt.entries))readbackProblems.push("saved result values differ");
+      if(JSON.stringify(savedAttempt.skipped)!==JSON.stringify(attempt.skipped))readbackProblems.push("saved skip details differ");
       if(savedAttempt.skipped.length!==attempt.skipped.length)readbackProblems.push("skips "+savedAttempt.skipped.length+" != "+attempt.skipped.length);
       if(JSON.stringify(savedAttempt.remainingMovementIds)!==JSON.stringify(attempt.remainingMovementIds))readbackProblems.push("remaining movement list differs");
     }
@@ -151,27 +153,60 @@ function renderRunner(){
   if(sourceMovement.role||sourceMovement.kind)panel.append(el("p",[sourceMovement.role,sourceMovement.kind].filter(Boolean).join(" · "),"muted"));
   panel.append(el("p","Target sets: "+range(target.sets),"muted"));
   panel.append(el("p","Set "+(current.state.activeSetIndex+1)+" of "+target.sets.max,"muted"));
-  panel.append(el("p","Target: "+range(target.reps)+" reps","target"));
-  if(target.metric==="loaded-repetitions"){
-    panel.append(el("p","Target load: "+target.load.value+" "+target.load.unit+" · "+target.loadBasis+" · "+target.sideBasis,"muted"));
+  const metric=target.metric;
+  const athletic=["distance","elapsed-time","hold-duration","sprint-time"].includes(metric);
+  const addNumberInput=(id,labelText,unit,step="0.01")=>{
+    const label=el("label",labelText+(unit?" ("+unit+")":""));
+    const input=document.createElement("input");input.id=id;input.type="number";input.min="0";input.step=step;input.required=true;input.inputMode="decimal";
+    label.append(input);panel.append(label);return input;
+  };
+  let reps=null,load=null,distance=null,time=null,duration=null;
+  if(athletic){
+    const a=target.athletic;
+    if(metric==="distance"){
+      panel.append(el("p","Target distance: "+range(a.distance)+" "+a.distance.unit,"target"));
+      distance=addNumberInput("actual-distance","Actual distance",a.distance.unit);
+    }else if(metric==="elapsed-time"){
+      panel.append(el("p","Target time: "+range(a.time)+" "+a.time.unit,"target"));
+      time=addNumberInput("actual-time","Actual elapsed time",a.time.unit);
+    }else if(metric==="hold-duration"){
+      panel.append(el("p","Target hold: "+range(a.duration)+" "+a.duration.unit,"target"));
+      duration=addNumberInput("actual-duration","Actual hold duration",a.duration.unit);
+    }else{
+      panel.append(el("p","Sprint distance: "+a.distance.value+" "+a.distance.unit,"target"));
+      panel.append(el("p","Target sprint time: "+range(a.time)+" "+a.time.unit,"muted"));
+      distance=addNumberInput("actual-distance","Actual measured distance",a.distance.unit);
+      time=addNumberInput("actual-time","Actual sprint time",a.time.unit);
+    }
+  }else{
+    panel.append(el("p","Target: "+range(target.reps)+" reps","target"));
+    if(metric==="loaded-repetitions"){
+      panel.append(el("p","Target load: "+target.load.value+" "+target.load.unit+" · "+target.loadBasis+" · "+target.sideBasis,"muted"));
+    }
+    if(target.rest)panel.append(el("p","Rest: "+target.rest.value+" "+target.rest.unit,"muted"));
+    if(target.tempo)panel.append(el("p","Tempo: "+target.tempo,"muted"));
+    const repsLabel=el("label","Reps completed");
+    reps=document.createElement("input");reps.id="actual-reps";reps.type="number";reps.min="1";reps.step="1";reps.required=true;reps.inputMode="numeric";
+    repsLabel.append(reps);panel.append(repsLabel);
+    if(metric==="loaded-repetitions"){
+      const loadLabel=el("label","Actual load ("+target.load.unit+")");
+      load=document.createElement("input");load.id="actual-load";load.type="number";load.min="0";load.step="0.1";load.required=true;load.inputMode="decimal";
+      loadLabel.append(load);panel.append(loadLabel);
+    }
   }
-  if(target.rest)panel.append(el("p","Rest: "+target.rest.value+" "+target.rest.unit,"muted"));
-  if(target.tempo)panel.append(el("p","Tempo: "+target.tempo,"muted"));
-  const repsLabel=el("label","Reps completed");
-  const reps=document.createElement("input");reps.id="actual-reps";reps.type="number";reps.min="1";reps.step="1";reps.required=true;reps.inputMode="numeric";
-  repsLabel.append(reps);panel.append(repsLabel);
-  let load=null;
-  if(target.metric==="loaded-repetitions"){
-    const loadLabel=el("label","Actual load ("+target.load.unit+")");
-    load=document.createElement("input");load.id="actual-load";load.type="number";load.min="0";load.step="0.1";load.required=true;load.inputMode="decimal";
-    loadLabel.append(load);panel.append(loadLabel);
-  }
-  const save=button("Save set",async()=>{
-    const actual={reps:Number(reps.value)};
-    if(load){actual.load=Number(load.value);actual.loadUnit=target.load.unit;actual.loadBasis=target.loadBasis;actual.sideBasis=target.sideBasis;}
+  const save=button(athletic?"Save result":"Save set",async()=>{
+    let actual;
+    if(metric==="distance")actual={distance:{value:Number(distance.value),unit:target.athletic.distance.unit}};
+    else if(metric==="elapsed-time")actual={time:{value:Number(time.value),unit:target.athletic.time.unit}};
+    else if(metric==="hold-duration")actual={duration:{value:Number(duration.value),unit:target.athletic.duration.unit}};
+    else if(metric==="sprint-time")actual={distance:{value:Number(distance.value),unit:target.athletic.distance.unit},time:{value:Number(time.value),unit:target.athletic.time.unit}};
+    else{
+      actual={reps:Number(reps.value)};
+      if(load){actual.load=Number(load.value);actual.loadUnit=target.load.unit;actual.loadBasis=target.loadBasis;actual.sideBasis=target.sideBasis;}
+    }
     try{
       const next=recordSet(current.state,current.plan,actual,{recordedAt:now()});
-      status("Saving set to this device…");
+      status("Saving result to this device…");
       await persistState(next);
     }catch(error){status(String(error?.message??error));}
   });
