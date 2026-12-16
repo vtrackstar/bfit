@@ -103,13 +103,25 @@ const sourceNoteOK = note => obj(note) &&
     [note.numbering.id,note.numbering.level].every(v=>v===null||text(v,32))) &&
   (note.breaks === undefined || Array.isArray(note.breaks) && note.breaks.length<=100 &&
     note.breaks.every(b=>keys(b,["type"])&&["page","column","line"].includes(b.type)));
+const importProvenanceOK = value => obj(value) &&
+  keys(value,["schema","fileName","sha256","importedAt","extractor","sizeBytes","reviewProjectionSchema","sourceCellAccounting"]) &&
+  value.schema === "bfit-workout-source-ir-v1" && text(value.fileName,240) &&
+  /^[a-f0-9]{64}$/.test(value.sha256) && timeOK(value.importedAt) && text(value.extractor,120) &&
+  integer(value.sizeBytes,1,50_000_000) && value.reviewProjectionSchema === "bfit-workout-review-projection-v1" &&
+  obj(value.sourceCellAccounting) &&
+  keys(value.sourceCellAccounting,["sourceRows","sourceCells","mappedCells","noteCells","heldCells","ignoredCells","mappedFieldCounts"]) &&
+  integer(value.sourceCellAccounting.sourceRows,1,5000) && integer(value.sourceCellAccounting.sourceCells,0,320000) &&
+  ["mappedCells","noteCells","heldCells","ignoredCells"].every(key=>integer(value.sourceCellAccounting[key],0,320000)) &&
+  value.sourceCellAccounting.mappedCells+value.sourceCellAccounting.noteCells+value.sourceCellAccounting.heldCells+value.sourceCellAccounting.ignoredCells===value.sourceCellAccounting.sourceCells &&
+  obj(value.sourceCellAccounting.mappedFieldCounts) && Object.entries(value.sourceCellAccounting.mappedFieldCounts).every(([key,count])=>text(key,120)&&integer(count,1,320000));
 const sourceMetadataOK = source => obj(source) &&
   ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
-  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes"].includes(key)) &&
+  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","importProvenance"].includes(key)) &&
   ["manual","delimited-text","xlsx","xlsm","docx","pdf"].includes(source.kind) &&
   integer(source.sourceRowCount,0,5000) &&
   (source.blankRows === undefined || Array.isArray(source.blankRows) && source.blankRows.length <= 5000 && source.blankRows.every(row=>sourceRowOK(row))) &&
-  (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK));
+  (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK)) &&
+  (source.importProvenance === undefined || importProvenanceOK(source.importProvenance));
 const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) &&
   idOK(s.id) && integer(s.order,0,499) && contextOK(s.sourceContext) &&
   (s.sourceSessionLabel === null || text(s.sourceSessionLabel,120)) &&
@@ -278,7 +290,7 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
   });
   const record={
     schema:1,id:idFactory(),name:name.trim(),createdAt,updatedAt:createdAt,
-    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[])},sessions
+    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[]),...(candidate.source.provenance==="source-ir-row-and-cell"?{importProvenance:{schema:candidate.source.sourceIrSchema,fileName:candidate.source.sourceFileName,sha256:candidate.source.sourceHash,importedAt:candidate.source.importedAt,extractor:candidate.source.extractor,sizeBytes:candidate.source.sizeBytes,reviewProjectionSchema:candidate.source.reviewProjectionSchema,sourceCellAccounting:clone(candidate.source.sourceCellAccounting)}}:{})},sessions
   };
   validatePersonalProgramRecord(record);
   return record;
