@@ -423,6 +423,56 @@ try{
  });
  assert.equal(xlsmSourceKind,"xlsm","The saved Personal program must retain the XLSM source kind");
 
+
+ const universalPage=await browser.newPage();
+ await universalPage.goto(base+"/app/import.html");
+ await universalPage.locator("#program-name").fill("Universal XLSM Plan");
+ await universalPage.locator("#workout-file").setInputFiles({
+  name:"universal-plan.xlsm",mimeType:"application/vnd.ms-excel.sheet.macroEnabled.12",buffer:minimalXlsm()
+ });
+ await universalPage.waitForFunction(()=>document.querySelector("#sheet-name")?.value==="Plan");
+ await universalPage.locator("#universal-review").click();
+ await universalPage.locator("#universal-review-panel").waitFor({state:"visible"});
+ await universalPage.locator("#universal-setup select").nth(0).selectOption("Plan");
+ await universalPage.locator("#universal-setup select").nth(1).selectOption("1");
+ await universalPage.locator("#universal-setup button").filter({hasText:"Read worksheet into Universal Review"}).click();
+ await universalPage.locator("#resolve-universal-cells").waitFor({state:"visible"});
+ const cell=(id)=>universalPage.locator('select[data-cell-disposition="'+id+'"]');
+ await cell("Plan:r2:c1").selectOption("note");
+ await cell("Plan:r2:c2").selectOption("note");
+ await cell("Plan:r2:c3").selectOption("mapped");
+ await universalPage.locator('select[data-cell-field="Plan:r2:c3"]').selectOption("movement.name");
+ await universalPage.locator('input[data-cell-value="Plan:r2:c3"]').fill("Squat");
+ await cell("Plan:r2:c4").selectOption("mapped");
+ await universalPage.locator('select[data-cell-field="Plan:r2:c4"]').selectOption("prescription.sets");
+ await universalPage.locator('select[data-cell-disposition="Plan:r2:c4"]').locator("xpath=following-sibling::div").count().catch(()=>0);
+ await cell("Plan:r2:c5").selectOption("mapped");
+ await universalPage.locator('select[data-cell-field="Plan:r2:c5"]').selectOption("prescription.reps");
+ const typeSelects=universalPage.locator("#universal-cells .movement select");
+ await typeSelects.nth(3).selectOption("number");
+ await typeSelects.nth(4).selectOption("number");
+ await universalPage.locator("#resolve-universal-cells").click();
+ await universalPage.locator("#build-universal-candidate").waitFor({state:"visible"});
+ await universalPage.locator('select[data-row-type="Plan:r1"]').selectOption("ignore");
+ await universalPage.locator('select[data-row-type="Plan:r2"]').selectOption("movement");
+ await universalPage.locator('input[data-row-session="Plan:r2"]').fill("Monday AM");
+ await universalPage.locator('select[data-row-metric="Plan:r2"]').selectOption("repetitions");
+ await universalPage.locator("#build-universal-candidate").click();
+ await universalPage.locator("#prepare-universal-program").waitFor({state:"visible"});
+ await universalPage.locator("#prepare-universal-program").click();
+ await universalPage.locator("#universal-save-panel").waitFor({state:"visible"});
+ assert.match(await universalPage.locator("#universal-summary").textContent(),/1 session/);
+ const universalBefore=await universalPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(universalBefore,0,"Universal Review preparation must not save automatically");
+ await universalPage.locator("#universal-save").click();
+ await universalPage.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const universalAfter=await universalPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(universalAfter,1,"Universal Review must use the explicit Personal local save path");
+ const universalRecord=await universalPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
+ assert.match(universalRecord,/Squat/);
+ assert.match(universalRecord,/source-ir-row-and-cell/);
+ console.log("PASS integrated Universal Review: explicit XLSM worksheet/header, cell mapping, row/session classification, Personal preparation, and separate save/readback");
+
  console.log("PASS macro-enabled XLSM file routes through safe OOXML review, explicit approval and Personal save");
  console.log("PASS incomplete source-row recovery: reviewer supplies movement name and session label, approves, and saves corrected program");
  console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
