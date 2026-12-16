@@ -1,8 +1,10 @@
 # BFit — Owner's start-here guide
 
+**Product/documentation addendum — December 16, 2026:** The Hub Free Guides carousel is merged and its GitHub Pages deployment workflow succeeded (PR [#192](https://github.com/vtrackstar/bfit/pull/192)). The public guest app's local-first deployment boundary is recorded in [the December 15 operational addendum](docs/BFIT-GUEST-APP-DATA-BOUNDARY-2026-12-15.md). Workout importer PRs [#190](https://github.com/vtrackstar/bfit/pull/190) and [#191](https://github.com/vtrackstar/bfit/pull/191), plus sprint-analysis PR [#188](https://github.com/vtrackstar/bfit/pull/188), remain draft work. This addendum does not re-verify commercial operations: Stripe links, forms, fulfilment, taxes, legal requirements, and insurance statements below retain their stated December 6 evidence date until rechecked. For current technical work and release boundaries, use [the living current state](docs/BFIT-CURRENT-STATE.md).
+
 **Read this first.** This is the plain-English map of BFit: what each part does, how the parts work together, what is ready, and what still needs to happen. You do not need to read the code to understand how the business operates.
 
-Last reviewed: December 6, 2026, through merged Work PR #91, SEO PR #88, the Google ownership verification file on main (03b60c6) and homepage release candidate PR #92 (corrected browser test; release checks pending). The major build is substantially complete; operational integration and launch verification remain separate from the code being ready. This is an orientation guide, not a legal approval or a new source of product terms. Check current records before taking action.
+Business/operations review: December 6, 2026, through merged Work PR #91, SEO PR #88, the Google ownership verification file on main (03b60c6) and homepage release candidate PR #92 (corrected browser test; release checks pending). The major build is substantially complete; operational integration and launch verification remain separate from the code being ready. This is an orientation guide, not a legal approval or a new source of product terms. Check current records before taking action.
 
 [Open the Hub](https://vtrackstar.github.io/bfit/) · [Open the storefront](https://bfittraining.tiiny.site/) · [Repository home](README.md)
 
