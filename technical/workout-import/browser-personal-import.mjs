@@ -29,7 +29,7 @@ export async function prepareBrowserPersonalImport(file, {
     reviewDraft = intake.draft ?? null;
   } else {
     return {
-      status: "HOLD", reason: "This browser import path currently accepts CSV, TSV, XLSX and DOCX files.",
+      status: "HOLD", reason: "This browser import path currently accepts CSV, TSV, XLSX, XLSM and DOCX files.",
       intake: null, program: null, authority: "none", saveAuthorized: false, executionAuthorized: false
     };
   }
