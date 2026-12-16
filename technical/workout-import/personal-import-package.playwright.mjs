@@ -273,6 +273,7 @@ try{
  });
  assert.equal(athleticCompleted.attempt.status,"completed");
  assert.equal(athleticCompleted.attempt.entries.length,5);
+ assert.match(await page.locator("#history-content").textContent(),/Fly 30: 30 m in 4.03 s/);
  assert.deepEqual(athleticCompleted.attempt.entries.map(entry=>entry.athleticResult.actual.time?.value??null),[null,49.2,null,4.01,4.03]);
  await page.goto(origin+basePath+"app/import.html");
  stage("register offline worker");
