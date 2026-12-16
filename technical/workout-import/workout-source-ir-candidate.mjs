@@ -205,9 +205,10 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:req
 const docxCellRawType = "string";
 // Converts native DOCX blocks directly into the same source-row inventory.
 // Paragraphs, table rows, and individual cell coordinates remain distinct.
-export function docxBlocksToSourceRows(document, {fieldByHeader={}}={}) {
-  if(!object(document)||document.sourceKind!=="docx"||!Array.isArray(document.blocks)||document.blocks.length>10000) {
-    return hold("DOCX block inventory is missing or invalid");
+export function docxBlocksToSourceRows(document, {fieldByHeader={},headerRowByBlock={}}={}) {
+  if(!object(document)||document.sourceKind!=="docx"||!Array.isArray(document.blocks)||document.blocks.length>10000||
+    !object(fieldByHeader)||Array.isArray(fieldByHeader)||!object(headerRowByBlock)||Array.isArray(headerRowByBlock)) {
+    return hold("DOCX block inventory or explicit header mapping is missing or invalid");
   }
   const output=[];
   for(const block of document.blocks) {
@@ -241,22 +242,27 @@ export function docxBlocksToSourceRows(document, {fieldByHeader={}}={}) {
       continue;
     }
     const tableRows=block.table.rows;
-    const headerCells=tableRows[0]?.cells??[];
-    const headers=headerCells.map(cell=>String(cell.text??"").trim());
+    const requested=headerRowByBlock[String(block.order)]??headerRowByBlock[block.order]??1;
+    if(!Number.isSafeInteger(requested)||requested<1||requested>tableRows.length)
+      return hold("explicit DOCX table header row is outside the source table",{block:block.order,headerRow:requested});
+    const headers=(tableRows[requested-1]?.cells??[]).map(cell=>String(cell.text??"").trim());
     for(let ri=0;ri<tableRows.length;ri++) {
       const sourceRow=tableRows[ri],cells=[];
       for(let ci=0;ci<sourceRow.cells.length;ci++) {
         const cell=sourceRow.cells[ci],header=headers[ci]??"";
         const raw=String(cell.text??"");
-        const field=ri===0?null:fieldByHeader[header.toLowerCase()];
+        const isHeader=ri+1===requested,isPreamble=ri+1<requested;
+        const field=!isHeader&&!isPreamble?fieldByHeader[header.toLowerCase()]:null;
         const locator={sourceBlock:block.order,tableRow:ri+1,column:ci+1};
         const complex=cell.hasNestedTable===true||cell.verticalMerge!==null&&cell.verticalMerge!==undefined||Number(cell.gridSpan??1)!==1;
         const common={id:"block:"+block.order+":row:"+String(ri+1)+":cell:"+String(ci+1),
-          locator,header:ri===0?"Column heading":header||"Unlabeled column",raw,rawType:docxCellRawType};
+          locator,header:isHeader?"Column heading":header||"Unlabeled column",raw,rawType:docxCellRawType};
         if(!raw.trim()) cells.push({...common,disposition:"note"});
         else if(complex) cells.push({...common,disposition:"held",reason:"Merged or nested DOCX table cell requires review"});
+        else if(isHeader) cells.push({...common,disposition:"note",reason:"Selected DOCX header retained as source context"});
+        else if(isPreamble) cells.push({...common,disposition:"held",reason:"DOCX table preamble needs explicit note or ignore classification"});
         else if(field) cells.push({...common,disposition:"mapped",field,value:raw});
-        else cells.push({...common,disposition:"held",reason:ri===0?"DOCX header retained for explicit mapping":"Populated DOCX cell has no explicit field mapping"});
+        else cells.push({...common,disposition:"held",reason:"Populated DOCX cell has no explicit field mapping"});
       }
       if(!cells.length) cells.push({
         id:"block:"+block.order+":row:"+String(ri+1)+":empty",
@@ -489,6 +495,25 @@ function runTests() {
     return result.status==="READY"&&result.rows.length===4&&result.rows[0].kind==="paragraph"&&
       result.rows[1].locator.tableRow===1&&result.rows[2].cells[0].value==="Flying Sprint"&&
       result.rows[2].cells[1].value==="30 m"&&result.rows[3].disposition==="note";
+  });
+  test("DOCX adapter supports an explicitly selected header row after a title preamble",()=>{
+    const document={sourceKind:"docx",blocks:[{order:4,kind:"table",table:{rows:[
+      {cells:[{text:"WEEK 1 STRENGTH PLAN"}]},
+      {cells:[{text:"Exercise"},{text:"Distance"}]},
+      {cells:[{text:"Flying Sprint"},{text:"30 m"}]}
+    ]}}]};
+    const result=docxBlocksToSourceRows(document,{
+      fieldByHeader:{exercise:"movement.name",distance:"prescription.distance"},
+      headerRowByBlock:{"4":2}
+    });
+    return result.status==="READY"&&result.rows.length===3&&
+      result.rows[0].disposition==="held"&&result.rows[0].cells[0].raw==="WEEK 1 STRENGTH PLAN"&&
+      result.rows[1].disposition==="note"&&result.rows[2].cells[0].value==="Flying Sprint"&&
+      result.rows[2].cells[1].value==="30 m";
+  });
+  test("DOCX adapter rejects invalid explicit header row selection",()=>{
+    const document={sourceKind:"docx",blocks:[{order:1,kind:"table",table:{rows:[{cells:[{text:"Exercise"}]}]}}]};
+    return docxBlocksToSourceRows(document,{headerRowByBlock:{"1":2}}).status==="HOLD";
   });
   test("DOCX unclassified prose is retained as held source, not discarded",()=>{
     const result=docxBlocksToSourceRows({sourceKind:"docx",blocks:[
