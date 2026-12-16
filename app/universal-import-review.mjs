@@ -102,10 +102,23 @@ async function setupSource(){
    if(inventory.status!=="REVIEW_REQUIRED")throw Error(inventory.reason??"Workbook inventory failed.");
    const sheets=inventory.sheets.filter(s=>!s.hidden),selected=sheetSelect.value|| (sheets.length===1?sheets[0].name:"");
    const sheet=el("select");for(const s of sheets){const o=el("option",s.name);o.value=s.name;sheet.append(o);}sheet.value=selected;
-   const full=await readBrowserXlsxFile(file,{sheetName:selected||sheets[0]?.name});
+   let full=await readBrowserXlsxFile(file,{sheetName:selected||sheets[0]?.name});
    if(full.status!=="REVIEW_REQUIRED")throw Error(full.reason??"Worksheet read failed.");
    const header=el("select");const blank=el("option","Choose header row");blank.value="";header.append(blank);
-   for(const r of full.sheets.find(s=>s.name===(selected||sheets[0]?.name))?.rows??[]){const o=el("option","Row "+r.row+" · "+r.cells.map(c=>String(c.value??"")).filter(Boolean).slice(0,5).join(" | ").slice(0,90));o.value=String(r.row);header.append(o);}
+   const populateHeaders=()=>{
+    header.replaceChildren(blank);
+    for(const row of full.sheets.find(s=>s.name===sheet.value)?.rows??[]){
+     const option=el("option","Row "+row.row+" · "+row.cells.map(cell=>String(cell.value??"")).filter(Boolean).slice(0,5).join(" | ").slice(0,90));
+     option.value=String(row.row);if(row.hidden)option.disabled=true;header.append(option);
+    }
+   };
+   populateHeaders();
+   sheet.addEventListener("change",async()=>{
+    if(!sheet.value)return;
+    const next=await readBrowserXlsxFile(file,{sheetName:sheet.value});
+    if(next.status!=="REVIEW_REQUIRED"){statusNode.textContent=next.reason??"Selected worksheet could not be read.";return;}
+    full=next;populateHeaders();
+   });
    setup.append(labelWrap("Visible worksheet",sheet),labelWrap("Explicit header row",header));
    const build=el("button","Choose column mappings");build.type="button";
    build.addEventListener("click",async()=>{
