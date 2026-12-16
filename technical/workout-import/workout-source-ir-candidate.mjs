@@ -64,6 +64,11 @@ export function createWorkoutSourceIR({source, rows}={}) {
             !dispositions.includes(cell.disposition)) {
           return hold("source cell identity, raw value, type, or disposition is invalid",[{rowIndex,cellIndex}]);
         }
+        if (cell.formula !== undefined && (cell.rawType!=="formula" || !text(cell.formula,8192)) ||
+            cell.formulaCachedValue !== undefined && (cell.rawType!=="formula" || !text(cell.formulaCachedValue,8192)) ||
+            cell.rawType==="formula" && typeof cell.formula!=="string") {
+          return hold("formula text or cached value provenance is invalid",[{rowIndex,cellIndex}]);
+        }
         seenCells.add(cell.id); cellCount++;
         if (cell.disposition==="mapped") {
           if (!label(cell.field,120) || !Object.hasOwn(cell,"value") ||
@@ -154,10 +159,11 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:req
       const header=mode==="header"?"Column heading":headerByColumn.get(cell.column)??"";
       const field=mode==="data"?fieldByHeader[header.toLowerCase()]:null;
       const populated=cell.rawValue!==null&&cell.rawValue!==""||cell.value!==null&&cell.value!=="";
-      const formula=cell.formula!==null,raw=rawString(cell.value??cell.rawValue);
+      const formula=cell.formula!==null,raw=formula?rawString(cell.formula):rawString(cell.value??cell.rawValue);
       const common={id:sheet.name+":r"+sourceRow.row+":c"+cell.column,
         locator:{sheet:sheet.name,row:sourceRow.row,column:cell.column,address:cell.address},
-        header,raw,rawType:rawTypeFor(cell)};
+        header,raw,rawType:rawTypeFor(cell),
+        ...(formula?{formula:raw,formulaCachedValue:rawString(cell.rawValue)}:{})};
       if(!populated&&!formula) cells.push({...common,disposition:"note"});
       else if(sourceRow.hidden) cells.push({...common,disposition:"held",reason:"Hidden source row requires an explicit include or exclude decision"});
       else if(isHiddenColumn(cell.column)) cells.push({...common,disposition:"held",reason:"Hidden source column requires an explicit include or exclude decision"});
@@ -174,8 +180,12 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:req
     });
     return cells;
   };
+  const rowByNumber=new Map(sheet.rows.map(row=>[row.row,row]));
+  const lastRow=Math.max(...sheet.rows.map(row=>row.row));
+  if(!Number.isSafeInteger(lastRow)||lastRow<1||lastRow>5000) return hold("XLSX source row range exceeds the bounded IR limit");
+  const orderedRows=Array.from({length:lastRow},(_,index)=>rowByNumber.get(index+1)??{row:index+1,hidden:false,cells:[]});
   const rows=[];
-  for(const sourceRow of sheet.rows) {
+  for(const sourceRow of orderedRows) {
     const mode=sourceRow.row<headerRow.row?"preamble":sourceRow.row===headerRow.row?"header":"data";
     const cells=sourceCellsFor(sourceRow,mode);
     const held=cells.some(cell=>cell.disposition==="held");
@@ -444,6 +454,17 @@ function runTests() {
     return result.status==="READY"&&result.rows[1].disposition==="held"&&
       result.rows[1].cells[0].disposition==="held"&&result.rows[2].cells[1].disposition==="held";
   });
+  test("XLSX native adapter synthesizes missing blank row coordinates between source rows",()=>{
+    const sheet={name:"Plan",hidden:false,rows:[
+      {row:1,cells:[{address:"A1",row:1,column:1,value:"Exercise",rawValue:"Exercise",rawType:"s",formula:null}]},
+      {row:2,cells:[{address:"A2",row:2,column:1,value:"Squat",rawValue:"Squat",rawType:"s",formula:null}]},
+      {row:4,cells:[{address:"A4",row:4,column:1,value:"Deadlift",rawValue:"Deadlift",rawType:"s",formula:null}]}
+    ]};
+    const result=xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{exercise:"movement.name"}});
+    return result.status==="READY"&&result.rows.length===4&&result.rows[2].locator.row===3&&
+      result.rows[2].disposition==="note"&&result.rows[3].locator.row===4&&
+      result.rows[3].cells[0].value==="Deadlift";
+  });
   test("XLSX native adapter holds formula cells and unmapped populated columns",()=>{
     const sheet={name:"Week 1",hidden:false,rows:[
       {row:1,cells:[{address:"A1",row:1,column:1,value:"Exercise",rawValue:"Exercise",rawType:"s",formula:null}]},
@@ -451,7 +472,8 @@ function runTests() {
         {address:"B2",row:2,column:2,value:30,rawValue:"30",rawType:"n",formula:"A1"}]}
     ]};
     const result=xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{exercise:"movement.name"}});
-    return result.rows[1].disposition==="held"&&result.rows[1].cells[1].rawType==="formula";
+    return result.rows[1].disposition==="held"&&result.rows[1].cells[1].rawType==="formula"&&
+      result.rows[1].cells[1].raw==="A1"&&result.rows[1].cells[1].formulaCachedValue==="30";
   });
 
   test("DOCX native block adapter preserves prose and table-row identity",()=>{
