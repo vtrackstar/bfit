@@ -128,7 +128,7 @@ html[data-bfit-resource="hub"] .card[data-bfit-card]{box-shadow:inset 0 4px 0 va
 html[data-bfit-resource="hub"] .card[data-bfit-card] .eyebrow{color:var(--bfit-resource-accent)}
 html[data-bfit-resource="hub"] .bfit-view-all{display:inline-flex;align-items:center;min-height:44px;padding:6px 10px;border-radius:10px;background:#1b2832;color:#b8ddf2;border:1px solid #75938b;font:650 14px/1.3 var(--bfit-font)}
 html[data-bfit-resource="hub"] .row-tools .bfit-view-all{margin-left:auto}
-html[data-bfit-resource="hub"] section.bfit-expanded .cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row!important;grid-auto-columns:initial!important;scroll-snap-type:none!important;overflow:visible!important}
+html[data-bfit-resource="hub"] section.bfit-expanded .cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible!important}
 html[data-bfit-resource="hub"] section.bfit-expanded .cards .card{width:auto!important;min-width:0!important;max-width:none!important}
 html[data-bfit-resource="hub"] section.bfit-expanded .row-tools{display:flex!important}
 html[data-bfit-resource="hub"] section.bfit-expanded .row-buttons,html[data-bfit-resource="hub"] section.bfit-expanded .scroll-hint{display:none!important}
@@ -137,6 +137,7 @@ html[data-bfit-resource="hub"] section.bfit-expanded .row-buttons,html[data-bfit
 @media print{html[data-bfit-resource] body{background:white!important;color:black!important}html[data-bfit-resource] :is(h1,h2,h3){color:black!important}html[data-bfit-resource] .bfit-common-hub,html[data-bfit-resource] .bfit-common-menu,html[data-bfit-resource] .bfit-common-top,html[data-bfit-resource] .bfit-view-all{display:none!important}}
 </style>
 <!-- BFIT DESIGN SNAPSHOT END -->
+<style id="hub-free-guides-expanded-grid">html[data-bfit-resource="hub"] section.bfit-expanded .cards{grid-auto-flow:row!important;grid-auto-columns:initial!important;scroll-snap-type:none!important}</style>
 <style id="bfit-interaction-pass2">
 /* BFit pass 2: interaction presentation only; no behavior or state changes. */
 @media screen{
