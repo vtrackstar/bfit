@@ -57,6 +57,8 @@ export function projectWorkoutSourceIRForReview(ir) {
           rawType: cell.rawType,
           disposition: cell.disposition,
           reason: cell.reason ?? null,
+          ...(cell.formula === undefined ? {} : {formula:cell.formula}),
+          ...(cell.formulaCachedValue === undefined ? {} : {formulaCachedValue:cell.formulaCachedValue}),
           field: cell.field ?? null,
           value: cell.disposition === "mapped" ? clone(cell.value) : null
         };
@@ -189,6 +191,16 @@ function runTests() {
       result.projection.accounting.ignoredCells === 1 &&
       result.projection.rows[0].cells[3].disposition === "note" &&
       result.projection.rows[0].cells[4].disposition === "ignored";
+  });
+  test("preserves formula text and cached display value as inert source provenance", () => {
+    const row=clone(baseRow);
+    row.cells.push({id:"formula-cell",locator:{sheet:"Week 1",row:2,column:10,address:"J2"},
+      header:"Calculated load",raw:"SUM(B2:C2)",rawType:"formula",disposition:"held",
+      reason:"Formula requires review",formula:"SUM(B2:C2)",formulaCachedValue:"185"});
+    const result=projectWorkoutSourceIRForReview(makeIR([row]));
+    const formula=result.projection?.rows?.[0]?.cells?.find(cell=>cell.id==="formula-cell");
+    return result.status==="REVIEW_REQUIRED"&&formula?.raw==="SUM(B2:C2)"&&
+      formula?.formula==="SUM(B2:C2)"&&formula?.formulaCachedValue==="185";
   });
   test("holds duplicate mapped field targets instead of overwriting", () => {
     const row = clone(baseRow);
