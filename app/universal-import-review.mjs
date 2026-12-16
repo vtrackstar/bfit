@@ -35,12 +35,12 @@ function renderCellReview(){
   wrap.append(el("strong",(cell.header||"Unlabeled cell")+" · "+sourceLabel(row)));
   wrap.append(el("p","Original: "+(cell.raw===""?"[blank]":cell.raw)+" · "+cell.id,"source"));
   if(cell.formula)wrap.append(el("p","Formula (inert): "+cell.formula+(cell.formulaCachedValue?" · cached "+cell.formulaCachedValue:""),"source"));
-  const disposition=el("select");for(const [v,t] of [["","Choose disposition"],["mapped","Map to a BFit field"],["note","Keep as coach note/context"],["ignored","Ignore this cell"]]){const o=el("option",t);o.value=v;disposition.append(o);}
+  const disposition=el("select");disposition.dataset.cellDisposition=cell.id;for(const [v,t] of [["","Choose disposition"],["mapped","Map to a BFit field"],["note","Keep as coach note/context"],["ignored","Ignore this cell"]]){const o=el("option",t);o.value=v;disposition.append(o);}
   if(cell.disposition==="note")disposition.value="note";
-  const field=fieldSelect(cell.field??"");
+  const field=fieldSelect(cell.field??"");field.dataset.cellField=cell.id;
   const type=el("select");for(const [v,t] of [["string","Text"],["number","Number"],["boolean","True/false"]]){const o=el("option",t);o.value=v;type.append(o);}
   type.value=cell.rawType==="number"?"number":"string";
-  const value=el("input");value.type="text";value.value=cell.raw;value.maxLength=8192;
+  const value=el("input");value.dataset.cellValue=cell.id;value.type="text";value.value=cell.raw;value.maxLength=8192;
   const reason=el("input");reason.type="text";reason.maxLength=240;reason.placeholder="Reason for note/ignore";reason.value=cell.reason??(cell.disposition==="note"?"Retained as source context":"");
   const details=el("div");details.append(labelWrap("Disposition",disposition),labelWrap("BFit field",field),labelWrap("Value to map (editable; original remains preserved)",value),labelWrap("Value type",type),labelWrap("Note/ignore reason",reason));
   const sync=()=>{const mapped=disposition.value==="mapped";field.disabled=!mapped;value.disabled=!mapped;type.disabled=!mapped;reason.disabled=mapped;};
