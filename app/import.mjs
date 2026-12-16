@@ -60,7 +60,7 @@ function showSessionInputs(blocks){
     const wrap=element("div");
     const label=element("label","Table "+(block.order+1)+" session label");
     const input=element("input");input.type="text";input.maxLength=120;input.placeholder="e.g. Monday AM";
-    input.addEventListener("input",()=>invalidateReviewConfirmation("Table session label changed. Review and confirm the selection again.",{resetApprovals:true}));
+    input.addEventListener("input",()=>{if(currentDraft||currentPrepared)invalidateReviewConfirmation("Table session label changed. Review and confirm the selection again.",{resetApprovals:true});});
     label.append(input);wrap.append(label);sessionControls.append(wrap);sessionInputs.set(String(block.order),input);
   }
 }
