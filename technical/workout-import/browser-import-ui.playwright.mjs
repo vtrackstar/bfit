@@ -453,7 +453,8 @@ try{
  await cell("Plan:r2:c5").selectOption("mapped");
  await universalPage.locator('select[data-cell-field="Plan:r2:c5"]').selectOption("prescription.reps");
  await universalPage.locator('select[data-cell-value-type="Plan:r2:c4"]').selectOption("number");
- await universalPage.locator('select[data-cell-value-type="Plan:r2:c5"]').selectOption("number");
+ await universalPage.locator('input[data-cell-value="Plan:r2:c5"]').fill("4-6");
+ await universalPage.locator('select[data-cell-value-type="Plan:r2:c5"]').selectOption("range");
  await universalPage.locator("#resolve-universal-cells").click();
  await universalPage.locator("#build-universal-candidate").waitFor({state:"visible"});
  await universalPage.locator('select[data-row-type="Plan:r1"]').selectOption("ignore");
@@ -474,6 +475,8 @@ try{
  const universalRecord=await universalPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
  assert.match(universalRecord,/Squat/);
  assert.match(universalRecord,/Plan:r2:c3/,"Saved Personal records must retain the original stable source-cell identity");
+ assert.match(universalRecord,/"reps":\{"min":4,"max":6\}/,"An explicitly selected integer range must become the typed Personal rep target");
+ assert.match(universalRecord,/"raw":"5","rawType":"number".*?"value":\[4,6\]/,"The corrected range must retain the original source value alongside the typed correction");
  console.log("PASS integrated Universal Review: explicit XLSM worksheet/header, cell mapping, row/session classification, Personal preparation, and separate save/readback");
 
 
