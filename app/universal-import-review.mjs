@@ -24,7 +24,7 @@ let file=null,inventory=null,doc=null,ir=null,prepared=null,headerControls=new M
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;}
 function fieldSelect(value=""){const s=el("select");const empty=el("option","Choose field");empty.value="";s.append(empty);for(const [v,label] of fieldOptions){const o=el("option",label);o.value=v;s.append(o);}s.value=value;return s;}
 function labelWrap(text,control){const l=el("label",text);l.append(control);return l;}
-function invalidatePrepared(){prepared=null;savePanel.classList.add("hidden");}
+function invalidatePrepared(){prepared=null;window.__bfitUniversalCandidate=null;savePanel.classList.add("hidden");$("prepare-universal-program")?.remove();}
 function sourceLabel(row){const p=row.locator??{};return p.sheet?String(p.sheet)+" · row "+p.row:p.sourceBlock!==undefined?"block "+(p.sourceBlock+1)+(p.tableRow?" · row "+p.tableRow:""):"source "+row.id;}
 function rawValue(cell,type){if(type==="number"){const n=Number(cell.valueInput.value.trim());if(!Number.isFinite(n))throw Error("A mapped numeric cell must contain a valid number.");return n;}if(type==="boolean"){const v=cell.valueInput.value.trim().toLowerCase();if(!["true","false"].includes(v))throw Error("A mapped boolean cell must be true or false.");return v==="true";}return cell.valueInput.value;}
 function renderCellReview(){
