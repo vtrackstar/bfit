@@ -12,6 +12,7 @@ const contentType=path=>{
  return ({html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",js:"text/javascript; charset=utf-8",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})[ext]??"application/octet-stream";
 };
 const sha256=bytes=>createHash("sha256").update(bytes).digest("hex");
+let workerInstallObserved=false;
 function testAuthorityBytes(bytes){
  const source=bytes.toString();
  const guard='if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");';
@@ -25,6 +26,7 @@ function testAuthorityBytes(bytes){
 
 const server=createServer((req,res)=>{
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
+ if(workerInstallObserved){console.log("WORKER_FETCH_REQUEST "+pathname);res.on("finish",()=>console.log("WORKER_FETCH_RESPONSE "+res.statusCode+" "+pathname));}
  if(!pathname.startsWith(basePath)){res.writeHead(404);res.end();return;}
  const rel=decodeURIComponent(pathname.slice(basePath.length));
  const file=resolve(root,rel);
@@ -112,7 +114,8 @@ try{
  assert.equal(readback.attempts.length,0);
 
  stage("register offline worker");
- const registration=await page.evaluate(async()=>{
+ workerInstallObserved=true;
+ const registration=await Promise.race([page.evaluate(async()=>{
   const timeout=ms=>new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service worker registration exceeded "+ms+"ms")),ms));
   const r=await Promise.race([navigator.serviceWorker.register("/bfit/app/install-worker.js"),timeout(20000)]);
   const worker=r.installing??r.waiting??r.active;
@@ -127,7 +130,7 @@ try{
    }),timeout(60000)]).catch(error=>{throw new Error(error.message+"; state="+JSON.stringify(state()));});
   }
   return state();
- });
+ }),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Node watchdog: service-worker install did not settle within 45s")),45000))]);
  console.log("SERVICE_WORKER_REGISTRATION "+JSON.stringify(registration));
  assert.ok(registration.scope.endsWith("/bfit/app/"));
  assert.equal(registration.active,"activated","Service worker did not reach activated state: "+JSON.stringify(registration));
