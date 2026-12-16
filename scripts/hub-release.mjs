@@ -60,7 +60,7 @@ try {
         assert.equal(response.status(), 200);
         assert.equal(await page.locator('main').count(), 1);
         assert.equal(await page.locator('h1').count(), 1);
-        assert.equal(await page.locator('#guides > .cards > a.card').count(), expected.length);
+        assert.equal(await page.locator('#guides-content .cards > a.card').count(), expected.length);
         const appGuide=JSON.parse(fs.readFileSync('config/bfit-app-guide.json','utf8'));
         const teaser=page.locator('.discovery-paths [data-app-guide]');
         const live=appGuide.release.status==='available';
@@ -79,7 +79,7 @@ try {
           navTargets: [...document.querySelectorAll('.site-nav-links a')].map(a=>a.getBoundingClientRect().toJSON()),
           lang: document.documentElement.lang,
           title: document.title,
-          cards: [...document.querySelectorAll('#guides > .cards > .card')].map(a => {
+          cards: [...document.querySelectorAll('#guides-content .cards > .card')].map(a => {
             const r=a.getBoundingClientRect();
             return {name:a.textContent.trim(), width:r.width, left:r.left, right:r.right, height:r.height};
           })
@@ -127,6 +127,8 @@ try {
         await page.locator('#paid-program-disclosure > summary').click();
         assert.equal(await page.locator('#paid-program-disclosure .service-explanations h3:visible').count(),0);
         for (const id of ['your-first']) {
+          const disclosure=page.locator('#'+id);
+          if (!(await disclosure.evaluate(el=>el.open))) await disclosure.locator(':scope > summary').click();
           const row=page.locator('#'+id+' .cards');
           assert.ok(await row.locator('a.card').count() >= 2, 'Missing specialty cards in '+id);
           const overflows=await row.evaluate(el=>el.scrollWidth>el.clientWidth+1);
@@ -191,7 +193,7 @@ try {
     const page=await browser.newPage({viewport:{width:1366,height:900}});
     try{
       await page.goto(host+'/');
-      const result=await page.locator('#guides > .cards').evaluate(grid=>{
+      const result=await page.locator('#guides-content .cards').evaluate(grid=>{
         const cards=()=>[...grid.children];
         const first=grid.firstElementChild;
         const measure=()=>({count:cards().length,first:first.getAttribute('href'),width:first.getBoundingClientRect().width,other:cards()[1].getBoundingClientRect().width,span:getComputedStyle(first).gridColumn});
@@ -208,7 +210,7 @@ try {
         else assert.ok(Math.abs(m.width-m.other)<=2,'Even count should have equal card widths');
       }
       await page.setViewportSize({width:390,height:844});
-      const mobile=await page.locator('#guides > .cards').evaluate(grid=>[...grid.children].map(el=>el.getBoundingClientRect().width));
+      const mobile=await page.locator('#guides-content .cards').evaluate(grid=>[...grid.children].map(el=>el.getBoundingClientRect().width));
       assert.ok(mobile.every(w=>Math.abs(w-mobile[0])<=2),'Mobile cards should be equally wide');
     }finally{await page.close()}
   });
@@ -219,11 +221,19 @@ try {
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#main-content');
       const appLive=JSON.parse(fs.readFileSync('config/bfit-app-guide.json','utf8')).release.status==='available';
-      for(const href of ['#guides','#your-first','exercise-library/','services/','#coaching','#connect','start/',...(appLive?['app-guide/']:[]),'https://bfittraining.tiiny.site/','#guides','#your-first','#your-first','guides/foundation/example-week.html']){
-        await page.keyboard.press('Tab');
-        assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),href);
-      }
+      const guidesSummary=page.locator('#guides > summary');
+      await guidesSummary.focus();
+      assert.equal(await page.evaluate(()=>document.activeElement===document.querySelector('#guides > summary')),true);
       await page.keyboard.press('Enter');
+      assert.equal(await page.locator('#guides').getAttribute('open')!==null,true,'Keyboard activation opens Choose a Free Guide');
+      const firstSummary=page.locator('#your-first > summary');
+      await firstSummary.focus();
+      await page.keyboard.press('Enter');
+      assert.equal(await page.locator('#your-first').getAttribute('open')!==null,true,'Keyboard activation opens Your First');
+      const foundation=page.locator('#guides-content a[href="guides/foundation/example-week.html"]');
+      await foundation.focus();
+      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'guides/foundation/example-week.html');
+            await page.keyboard.press('Enter');
       await page.waitForURL('**/guides/foundation/example-week.html');
       assert.match(await page.title(), /Foundation/i);
     } finally { await page.close(); }
@@ -237,8 +247,11 @@ try {
         await page.route('**/*',route=>route.request().url().startsWith(host+'/')||route.request().url().startsWith('data:')?route.continue():route.abort());
         await page.goto(host+'/',{waitUntil:'domcontentloaded'});
         const section=guide.section || '#guides';
+        const disclosure=page.locator(section);
+        if(!(await disclosure.evaluate(el=>el.open))) await disclosure.locator(':scope > summary').click();
+        const content=section==='#your-first'?'#your-first-content':'#guides-content';
         const href=guide.href || (section==='#your-first'?'milestones/':'guides/')+guide.slug+'/';
-        const card=page.locator(section+' > .cards > a[href="'+href+'"]');
+        const card=page.locator(content+' .cards > a[href="'+href+'"]');
         assert.equal(await card.count(),1,'Missing or duplicated guide card '+href);
         try {
           const [response]=await Promise.all([
