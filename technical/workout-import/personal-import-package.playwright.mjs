@@ -129,7 +129,10 @@ try{
  const importAnother=page.locator('#library a[href="./import.html"]');
  assert.equal(await importAnother.textContent(),"Import another workout");
  assert.equal(await importAnother.isVisible(),true);
- await page.locator("#library button").filter({hasText:"Start session"}).first().click();
+ await page.locator("#library button").filter({hasText:"Start session"}).first().evaluate(button=>{
+  button.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+  button.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+ });
  await page.locator("#actual-reps").fill("5");
  await page.locator("#runner button").filter({hasText:"Save set"}).click();
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
