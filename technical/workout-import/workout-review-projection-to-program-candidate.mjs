@@ -94,12 +94,20 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
         cellIds.add(cell.id);
       }
       const decision=options.rowDecisions[row.id];
-      if(!object(decision)||!["movement","rest","incomplete","blank"].includes(decision.type))
-        return hold("every source row needs an explicit movement/rest/incomplete/blank classification",[{rowId:row.id}]);
+      if(!object(decision)||!["movement","rest","incomplete","blank","ignore"].includes(decision.type))
+        return hold("every source row needs an explicit movement/rest/incomplete/blank/ignore classification",[{rowId:row.id}]);
       // The ordinal satisfies the legacy candidate's numeric provenance field. Original native
       // row/cell coordinates and stable IDs remain attached to every source cell and row.
       const sourceRow=index+2;
       const rowCells=cellsFor(row);
+      if(decision.type==="ignore") {
+        if(row.disposition!=="ignored"||row.cells.some(cell=>cell.disposition!=="ignored")||
+          rowCells.some(cell=>cell.disposition!=="ignored"||cell.field!==null&&cell.field!==undefined))
+          return hold("an ignored source row must have every cell explicitly marked ignored",[{rowId:row.id}]);
+        // Keep the original row in provenance without turning it into a program session.
+        blankRows.push({sourceRow,sourceId:row.id,source:rowCells,locator:clone(row.locator),disposition:"ignored"});
+        continue;
+      }
       if(decision.type==="blank") {
         if(rowCells.some(cell=>cell.raw!==""&&cell.raw!==null&&cell.raw!==undefined)||
           row.cells.some(cell=>cell.disposition==="mapped")||Object.keys(row.fields).length>0)
@@ -168,6 +176,7 @@ function runTests() {
   const options={name:"Imported coach plan",rowDecisions:{
     "Week 1:r2":{type:"movement",sessionLabel:"AM",context:{phase:"Prep",week:"1",day:"Monday",date:"2027-01-04"}},
     "Week 1:r3":{type:"movement",sessionLabel:"PM",context:{phase:"Prep",week:"1",day:"Monday",date:"2027-01-04"}}}};
+  test("retains explicitly ignored nonblank source rows without creating a program session",()=>{const p=clone(projection);p.rows.push({id:"Week 1:r1",kind:"row",locator:{sheet:"Week 1",row:1},disposition:"ignored",reason:null,fields:{},notes:[],cells:[{id:"c6",locator:{sheet:"Week 1",row:1,column:1,address:"A1"},header:"Heading",raw:"Exercise",rawType:"string",disposition:"ignored",reason:"Header row"}]});p.accounting.sourceRows=3;p.accounting.sourceCells=6;p.accounting.ignoredCells=1;const o=clone(options);o.rowDecisions["Week 1:r1"]={type:"ignore"};const r=projectWorkoutReviewIntoProgramCandidate(p,o);return r.status==="REVIEW_REQUIRED"&&r.candidate.sessions.length===2&&r.candidate.blankRows.some(row=>row.sourceId==="Week 1:r1"&&row.disposition==="ignored")&&r.candidate.source.originalRows.find(row=>row.id==="Week 1:r1").disposition==="ignored";});
   test("requires explicit decision for every source row",()=>projectWorkoutReviewIntoProgramCandidate(projection,{name:options.name,rowDecisions:{}}).status==="HOLD");
   test("rejects stale or extra row decisions instead of silently ignoring them",()=>{const o=clone(options);o.rowDecisions["not-in-source"]={type:"rest",sessionLabel:"AM"};return projectWorkoutReviewIntoProgramCandidate(projection,o).status==="HOLD";});
   test("maps explicit fields and keeps AM/PM sessions separate",()=>{const r=projectWorkoutReviewIntoProgramCandidate(projection,options);return r.status==="REVIEW_REQUIRED"&&r.candidate.sessions.length===2&&r.candidate.sessions[0].sourceSessionLabel==="AM"&&r.candidate.sessions[1].sourceSessionLabel==="PM"&&r.candidate.sessions[0].movements[0].prescription.load.unit==="lb";});
