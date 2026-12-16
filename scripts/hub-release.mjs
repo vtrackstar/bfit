@@ -74,6 +74,8 @@ try {
         assert.ok(await teaser.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'App entry must not overflow');
         assert.ok(await page.evaluate(()=>Boolean(document.getElementById('your-first').compareDocumentPosition(document.getElementById('more-training-plans')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Free Your First resources must precede paid programs');
         assert.equal(await page.locator('a[href="#coaching"]').count() > 0, true, 'Coaching must be easy to find from hub nav');
+        const freeDisclosure=page.locator('#guides');
+        if (!(await freeDisclosure.evaluate(el=>el.open))) await freeDisclosure.locator(':scope > summary').click();
         const metrics = await page.evaluate(() => ({
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           navTargets: [...document.querySelectorAll('.site-nav-links a')].map(a=>a.getBoundingClientRect().toJSON()),
@@ -204,6 +206,8 @@ try {
     const page=await browser.newPage({viewport:{width:1366,height:900}});
     try{
       await page.goto(host+'/');
+      const disclosure=page.locator('#guides');
+      if (!(await disclosure.evaluate(el=>el.open))) await disclosure.locator(':scope > summary').click();
       const desktop=await page.locator('#guides-content .cards').evaluate(grid=>({
         first:grid.firstElementChild.getAttribute('href'),
         featured:grid.firstElementChild.classList.contains('card--featured'),
