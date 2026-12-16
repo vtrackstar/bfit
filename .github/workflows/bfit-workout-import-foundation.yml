@@ -132,6 +132,6 @@ jobs:
         run: node technical/workout-import/browser-docx-reader.playwright.mjs
       - name: Qualify import review controls and approval flow in browser
         run: node technical/workout-import/browser-import-ui.playwright.mjs
-      - name: Qualify sealed candidate IndexedDB fixture, save, reload and offline import
+      - name: Qualify sealed Personal import, typed athletic runner, save, reload and offline recovery
         timeout-minutes: 5
         run: node technical/workout-import/personal-import-package.playwright.mjs
