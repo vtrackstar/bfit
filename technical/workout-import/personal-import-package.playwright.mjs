@@ -196,7 +196,7 @@ try{
  await page.locator('select[data-source-row="3"]').selectOption("elapsed-time");
  await page.locator('select[data-source-row="4"]').selectOption("hold-duration");
  await page.locator('select[data-source-row="5"]').selectOption("sprint-time");
- for(let i=0;i<4;i++)await page.locator("#review-content button").filter({hasText:"Approve this movement"}).first().click();
+ for(let i=0;i<4;i++)await page.locator("#review-content .movement").nth(i).locator("button").filter({hasText:"Approve this movement"}).click();
  await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  await page.locator("#prepare-program").click();
  await page.locator("#save-panel").waitFor({state:"visible"});
