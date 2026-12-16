@@ -1,0 +1,146 @@
+import { readBrowserXlsxFile } from "./browser-xlsx-reader.mjs";
+import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
+
+const ALIASES = Object.freeze({
+  id:"sourceId", "row id":"sourceId", "source id":"sourceId",
+  date:"date", day:"day", week:"week", phase:"phase",
+  session:"session", "session name":"session",
+  exercise:"exercise", "exercise name":"exercise", movement:"exercise",
+  "movement name":"exercise", activity:"exercise",
+  sets:"sets", "sets min":"setsMin", "sets max":"setsMax",
+  reps:"reps", "reps min":"repsMin", "reps max":"repsMax",
+  load:"load", weight:"load", "load unit":"loadUnit", "weight unit":"loadUnit",
+  "load basis":"loadBasis", "weight basis":"loadBasis",
+  "side basis":"sideBasis", rest:"rest", "rest unit":"restUnit", tempo:"tempo",
+  superset:"group", "superset group":"group", pairing:"group",
+  "exercise group":"group", group:"group", equipment:"equipment",
+  surface:"surface", protocol:"protocol", notes:"notes",
+  "day type":"dayType", role:"role", "training role":"role",
+  kind:"kind", "movement kind":"kind"
+});
+const hold = (reason, details = {}) => ({
+  status:"HOLD", reason, details, normalized:null, assembly:null,
+  authority:"none", saveAuthorized:false, executionAuthorized:false
+});
+const cleanLabel = value => String(value ?? "").trim().toLowerCase().replace(/[_-]/g," ").split(/\s+/).filter(Boolean).join(" ");
+function colLetters(n) {
+  let value = n, out = "";
+  while (value > 0) { const rem = (value - 1) % 26; out = String.fromCharCode(65 + rem) + out; value = Math.floor((value - 1) / 26); }
+  return out;
+}
+function cellKind(cell) {
+  if (cell.formula !== null) return "formula";
+  if (cell.rawType === "e") return "error";
+  return "literal";
+}
+
+export function normalizeBrowserXlsxSheet(sheet, options = {}) {
+  const held = reason => ({ disposition:"HOLD", reason, rows:[], authority:"none" });
+  if (!sheet || sheet.hidden || !Array.isArray(sheet.rows)) return held("sheet-not-visible-or-invalid");
+  const cells = new Map();
+  let lastRow = 0;
+  for (const row of sheet.rows) {
+    lastRow = Math.max(lastRow, row.row);
+    for (const cell of row.cells) {
+      const key = row.row + ":" + cell.column;
+      if (cells.has(key)) return held("duplicate-cell-coordinate");
+      cells.set(key, { ...cell, kind:cellKind(cell) });
+    }
+  }
+  const hiddenRows = sheet.rows.filter(row => row.hidden).map(row => [row.row,row.row]);
+  const hiddenColumns = sheet.hiddenColumns ?? [];
+  const headerCandidates = [];
+  for (let row = 1; row <= Math.min(lastRow,25); row++) {
+    if (hiddenRows.some(([a,b])=>row>=a&&row<=b)) continue;
+    const rowCells = [...cells.entries()].filter(([key,cell])=>Number(key.split(":")[0])===row && cell.value!==null && cell.value!=="");
+    if (!rowCells.length) continue;
+    const mapped = new Map();
+    let invalid = false;
+    for (const [key,cell] of rowCells) {
+      if (cell.kind !== "literal") { invalid=true; break; }
+      const label = cleanLabel(cell.value), field = ALIASES[label];
+      if (field) {
+        const col = Number(key.split(":")[1]);
+        if ([...mapped.values()].includes(field)) { invalid=true; break; }
+        mapped.set(col,field);
+      }
+    }
+    if (invalid) continue;
+    const keys = new Set(mapped.values());
+    if ((keys.has("exercise")||keys.has("dayType")) &&
+        (["day","date","week","phase","session"].some(k=>keys.has(k)) ||
+         (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) headerCandidates.push({row,mapped});
+  }
+  if (headerCandidates.length !== 1) return held("header-row-ambiguous-or-missing");
+  const {row:headerRow,mapped} = headerCandidates[0];
+  const mappedColumns = [...mapped.keys()];
+  const isHidden = (index,ranges) => ranges.some(([a,b])=>index>=a&&index<=b);
+  if (mappedColumns.some(col=>isHidden(col,hiddenColumns.map(x=>[x.min,x.max])))) return held("mapped-column-hidden");
+  const merges = sheet.mergedRanges ?? [];
+  for (const merge of merges) {
+    const match = /^([A-Z]{1,3})([1-9]\d*):([A-Z]{1,3})([1-9]\d*)$/.exec(merge);
+    if (!match) return held("invalid-merge-range");
+    const toCol = letters => [...letters].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
+    const c1=toCol(match[1]),r1=Number(match[2]),c2=toCol(match[3]),r2=Number(match[4]);
+    if (r2>=headerRow && mappedColumns.some(col=>col>=c1&&col<=c2)) return held("merged-layout-requires-review");
+  }
+  const rows = [], issues = [];
+  for (let rowNumber=headerRow+1;rowNumber<=lastRow;rowNumber++) {
+    const rowCells = [...cells.entries()].filter(([key])=>Number(key.split(":")[0])===rowNumber)
+      .map(([key,cell])=>({column:Number(key.split(":")[1]),...cell})).sort((a,b)=>a.column-b.column);
+    const sourceCells = rowCells.map(cell=>({
+      address:cell.address,column:cell.column,header:mapped.get(cell.column)??null,
+      raw:cell.value,kind:cell.kind,cellType:cell.rawType,formula:cell.formula
+    }));
+    if (isHidden(rowNumber,hiddenRows)) {
+      rows.push({sourceRow:rowNumber,disposition:"HIDDEN_SOURCE_ROW",fields:{},sourceCells});
+      continue;
+    }
+    const populated = rowCells.filter(cell=>cell.value!==null&&cell.value!==""||cell.kind==="formula");
+    if (!populated.length) {
+      rows.push({sourceRow:rowNumber,disposition:"BLANK_SOURCE_ROW",fields:{},sourceCells});
+      continue;
+    }
+    const fields={},rowIssues=[];
+    for (const cell of rowCells) {
+      if ((cell.value===null||cell.value==="")&&cell.kind!=="formula") continue;
+      const field = mapped.get(cell.column);
+      if (cell.kind!=="literal") rowIssues.push({code:"FORMULA_OR_ERROR_REQUIRES_REVIEW",address:cell.address});
+      else if (!field) rowIssues.push({code:"UNMAPPED_COLUMN_VALUE",address:cell.address});
+      else fields[field]=cell.value;
+    }
+    if (!fields.exercise && !["rest","blank","incomplete"].includes(String(fields.dayType??"").toLowerCase())) {
+      rowIssues.push({code:"MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE",address:null});
+    }
+    rows.push({sourceRow:rowNumber,disposition:rowIssues.length?"HOLD":"REVIEW_REQUIRED",fields,sourceCells,issues:rowIssues});
+    issues.push(...rowIssues);
+  }
+  if (!rows.length) return held("no-rows-after-header");
+  return {
+    disposition:issues.length?"HOLD":"REVIEW_REQUIRED",sheetName:sheet.name,headerRow,
+    headerMap:mappedColumns.sort((a,b)=>a-b).map(column=>({column,field:mapped.get(column),address:cells.get(headerRow+":"+column)?.address})),
+    rows,issues,hiddenRowsRetained:hiddenRows,authority:"none"
+  };
+}
+
+export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
+  const workbook = await readBrowserXlsxFile(file);
+  if (workbook.status !== "REVIEW_REQUIRED") return hold(workbook.reason ?? "workbook extraction failed", { workbook });
+  const requested = options.sheetName;
+  if (workbook.sheets.length > 1 && typeof requested !== "string") {
+    return hold("choose a worksheet explicitly; sheets are never selected silently", {
+      workbook, availableSheets:workbook.sheets.map(s=>({name:s.name,state:s.state,order:s.order}))
+    });
+  }
+  const sheet = typeof requested === "string" ? workbook.sheets.find(s=>s.name===requested) : workbook.sheets[0];
+  if (!sheet) return hold("selected worksheet does not exist", { workbook });
+  const normalized = normalizeBrowserXlsxSheet(sheet, options);
+  if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized });
+  const assembly = assembleXlsxReviewDraft(normalized, options);
+  return {
+    status:assembly.status, reason:assembly.reason ?? null,
+    workbook, normalized, assembly,
+    draft:assembly.draft ?? null,
+    authority:"none",saveAuthorized:false,executionAuthorized:false
+  };
+}

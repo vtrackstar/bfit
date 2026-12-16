@@ -1,0 +1,108 @@
+import { readBrowserDocxFile } from "./browser-docx-reader.mjs";
+import { assembleDocxReviewDraft } from "./assemble-docx-review-draft.mjs";
+
+const ALIASES = Object.freeze({
+  id:"sourceId", "source id":"sourceId", date:"date", day:"day", week:"week", phase:"phase",
+  session:"session", "session name":"session", exercise:"exercise", "exercise name":"exercise",
+  movement:"exercise", "movement name":"exercise", activity:"exercise", sets:"sets", reps:"reps",
+  load:"load", weight:"load", "load unit":"loadUnit", "weight unit":"loadUnit",
+  "load basis":"loadBasis", "side basis":"sideBasis", rest:"rest", "rest unit":"restUnit",
+  tempo:"tempo", superset:"group", "superset group":"group", group:"group",
+  equipment:"equipment", surface:"surface", protocol:"protocol", notes:"notes",
+  "day type":"dayType", role:"role", "training role":"role", kind:"kind", "movement kind":"kind"
+});
+const cleanLabel = value => String(value ?? "").trim().toLowerCase().replace(/[_-]/g," ").split(/\s+/).filter(Boolean).join(" ");
+
+export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
+  if (!document || document.sourceKind !== "docx" || !Array.isArray(document.blocks)) {
+    return { disposition:"HOLD", reason:"invalid-docx-inventory", blocks:[], authority:"none" };
+  }
+  const output=[], issues=[];
+  for (const block of document.blocks) {
+    if (block.kind === "paragraph") {
+      const p=block.paragraph;
+      if (p?.text?.trim()) output.push({
+        kind:"paragraph-note",sourceBlock:block.order,style:p.style??null,text:p.text,disposition:"REVIEW_REQUIRED",
+        paragraphIndex:p.index,numbering:p.numbering??null,breaks:p.breaks??[]
+      });
+    } else if (block.kind === "table") {
+      const rows=block.table?.rows??[], candidates=[];
+      for (let ri=0;ri<Math.min(rows.length,25);ri++) {
+        const mapped=new Map();let invalid=false;
+        for (const [ci,cell] of rows[ri].cells.entries()) {
+          const field=ALIASES[cleanLabel(cell.text)];
+          if (field) {
+            if ([...mapped.values()].includes(field)) { invalid=true;break; }
+            mapped.set(ci,field);
+          }
+        }
+        const keys=new Set(mapped.values());
+        if (!invalid && (keys.has("exercise")||keys.has("dayType")) &&
+            (["day","date","week","phase","session"].some(k=>keys.has(k)) ||
+             (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) candidates.push({row:ri,mapped});
+      }
+      if (candidates.length!==1) {
+        output.push({kind:"table-review",sourceBlock:block.order,disposition:"HOLD",
+          reason:"header-row-ambiguous-or-missing",sourceRows:rows});
+        issues.push("DOCX_TABLE_HEADER_REQUIRES_REVIEW");
+        continue;
+      }
+      const {row:headerRow,mapped}=candidates[0],normalized=[];
+      for (let ri=headerRow+1;ri<rows.length;ri++) {
+        const row=rows[ri],sourceCells=[],fields={},rowIssues=[];
+        for (const [ci,cell] of row.cells.entries()) {
+          const raw=cell.text??"",field=mapped.get(ci);
+          sourceCells.push({
+            sourceBlock:block.order,sourceTableRow:ri,row:ri,column:ci+1,header:field??null,
+            raw,text:raw,paragraphs:cell.paragraphs??[],span:String(cell.gridSpan??1),
+            vertical_merge:cell.verticalMerge??null,nested_table:cell.hasNestedTable===true
+          });
+          if (!raw.trim()) continue;
+          if (field===undefined) rowIssues.push({code:"UNMAPPED_DOCX_TABLE_CELL",row:ri,column:ci});
+          else fields[field]=raw;
+          if (cell.hasNestedTable || cell.verticalMerge!==null && cell.verticalMerge!==undefined ||
+              Number(cell.gridSpan??1)!==1) rowIssues.push({code:"COMPLEX_TABLE_CELL_REQUIRES_REVIEW",row:ri,column:ci});
+        }
+        if (!sourceCells.some(c=>c.text.trim())) {
+          normalized.push({sourceRow:ri,disposition:"BLANK_SOURCE_ROW",fields:{},sourceCells});
+          continue;
+        }
+        if (!fields.exercise && !["rest","blank","incomplete"].includes(cleanLabel(fields.dayType))) {
+          rowIssues.push({code:"MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE",row:ri});
+        }
+        normalized.push({
+          sourceRow:ri,disposition:rowIssues.length?"HOLD":"REVIEW_REQUIRED",
+          fields,sourceCells,issues:rowIssues
+        });
+        issues.push(...rowIssues.map(x=>x.code));
+      }
+      output.push({
+        kind:"table-review",sourceBlock:block.order,headerRow,rows:normalized,
+        disposition:normalized.some(row=>row.disposition==="HOLD")?"HOLD":"REVIEW_REQUIRED"
+      });
+    } else {
+      output.push({kind:"unsupported-review",sourceBlock:block.order,disposition:"HOLD"});
+      issues.push("UNSUPPORTED_DOCX_BLOCK");
+    }
+  }
+  if (!output.length) return {disposition:"HOLD",reason:"no-reviewable-content",blocks:[],authority:"none"};
+  return {disposition:issues.length?"HOLD":"REVIEW_REQUIRED",blocks:output,issues,authority:"none"};
+}
+
+export async function assembleBrowserDocxReviewDraft(file, options = {}) {
+  const document = await readBrowserDocxFile(file);
+  if (document.status !== "REVIEW_REQUIRED") return {
+    status:"HOLD",reason:document.reason??"DOCX extraction failed",document,normalized:null,draft:null,
+    authority:"none",saveAuthorized:false,executionAuthorized:false
+  };
+  const normalized=normalizeBrowserDocxReviewBlocks(document,options);
+  if (normalized.disposition!=="REVIEW_REQUIRED") return {
+    status:"HOLD",reason:normalized.reason??"DOCX content needs review",document,normalized,draft:null,
+    authority:"none",saveAuthorized:false,executionAuthorized:false
+  };
+  const assembly=assembleDocxReviewDraft(normalized,options);
+  return {
+    status:assembly.status,reason:assembly.reason??null,document,normalized,assembly,
+    draft:assembly.draft??null,authority:"none",saveAuthorized:false,executionAuthorized:false
+  };
+}

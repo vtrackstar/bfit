@@ -3,12 +3,19 @@ on:
   push:
     branches:
       - phase-2/personal-*
+      - phase-2/xlsx-*
     paths:
       - technical/workout-import/**
+      - technical/combined-qualification/**
+      - app/import.html
+      - app/import.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
   pull_request:
     paths:
       - technical/workout-import/**
+      - technical/combined-qualification/**
+      - app/import.html
+      - app/import.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
 permissions:
   contents: read
@@ -22,8 +29,26 @@ jobs:
           node-version: 22
       - name: Qualify CSV and TSV preview parser
         run: node technical/workout-import/preview-delimited.mjs
+      - name: Qualify browser CSV and TSV file intake adapter
+        run: node technical/workout-import/browser-file-intake.test.mjs
+      - name: Qualify browser Personal import and explicit local save pipeline
+        run: node technical/workout-import/browser-personal-import.test.mjs
+      - name: Qualify bounded browser ZIP reader for Office file containers
+        run: node technical/workout-import/browser-zip-reader.test.mjs
+      - name: Qualify Personal local-authority allowlist and validator transform
+        run: node technical/workout-import/personal-authority-transform.test.mjs
       - name: Qualify source session assembly
         run: node technical/workout-import/assemble-review-draft.mjs
+      - name: Qualify XLSX-to-shared-session review assembly
+        run: node technical/workout-import/assemble-xlsx-review-draft.test.mjs
+      - name: Qualify explicit session labels for flat XLSX and DOCX tables
+        run: node technical/workout-import/explicit-session-label-review.test.mjs
+      - name: Qualify XLSX-to-Personal program contract pipeline
+        run: node technical/workout-import/xlsx-personal-contract-pipeline.test.mjs
+      - name: Qualify DOCX-to-Personal program contract pipeline
+        run: node technical/workout-import/docx-personal-contract-pipeline.test.mjs
+      - name: Qualify explicitly mapped PDF-to-Personal program contract pipeline
+        run: node technical/workout-import/pdf-personal-contract-pipeline.test.mjs
       - name: Qualify review-only Personal program contract candidate
         run: node technical/workout-import/program-contract-candidate.mjs
       - name: Qualify review-only native session runner candidate
@@ -32,14 +57,38 @@ jobs:
         run: node technical/workout-import/personal-records-candidate.mjs
       - name: Qualify Personal local authority adapter candidate
         run: node technical/workout-import/personal-store-adapter-candidate.mjs
+      - name: Qualify saved Personal program to native runner and history bridge
+        run: node technical/workout-import/personal-workout-bridge-candidate.test.mjs
       - name: Qualify Personal XLSX header discovery
         run: node technical/workout-import/suggest-xlsx-headers.mjs
+      - name: Qualify two-table Training Plan workbook interpretation
+        run: node technical/workout-import/interpret-training-plan-xlsx.mjs
+      - name: Install bounded PDF extraction and fixture dependencies
+        run: python -m pip install 'pypdf>=5,<7' 'reportlab>=4,<5'
       - name: Qualify read-only XLSX and DOCX inventory
         run: python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
       - name: Syntax-check and verify the current guest source capture
         run: |
           python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py
           python3 technical/workout-import/capture-current-guest-source.py
+      - name: Build sealed private Personal import package candidate
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          target = Path("bfit-private-integration-current-guest")
+          target.mkdir()
+          with zipfile.ZipFile("bfit-current-guest-source.zip") as archive:
+              archive.extractall(target)
+          PY
+          node technical/combined-qualification/build-personal-import-private-package.mjs bfit-private-integration-current-guest
+      - name: Retain private Personal import package for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-personal-import-private-package
+          path: artifacts/personal-import-package
+          if-no-files-found: error
+          retention-days: 1
       - name: Retain selected current guest source for reconciliation
         uses: actions/upload-artifact@v4
         with:
@@ -47,3 +96,36 @@ jobs:
           path: bfit-current-guest-source.zip
           if-no-files-found: error
           retention-days: 1
+
+  personal-import-browser-qualification:
+    needs: bounded-import-parsers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install verified browser qualification dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Qualify selective extraction of large macro-enabled XLSM workbooks
+        timeout-minutes: 3
+        run: node technical/workout-import/browser-xlsx-reader.playwright.mjs
+      - name: Download sealed private Personal import package
+        uses: actions/download-artifact@v4
+        with:
+          name: bfit-personal-import-private-package
+          path: artifacts/personal-import-package
+      - name: Qualify actual guest IndexedDB, save, reload and offline import
+        timeout-minutes: 5
+        run: node technical/workout-import/personal-import-package.playwright.mjs

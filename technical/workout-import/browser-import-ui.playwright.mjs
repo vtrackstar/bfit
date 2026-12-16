@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { chromium } from "playwright";
+
+const root=process.cwd();
+const paths=[
+"app/import.html","app/import.mjs",
+"technical/workout-import/browser-personal-import.mjs",
+"technical/workout-import/browser-file-intake.mjs",
+"technical/workout-import/browser-xlsx-reader.mjs",
+"technical/workout-import/browser-xlsx-review-bridge.mjs",
+"technical/workout-import/browser-docx-reader.mjs",
+"technical/workout-import/browser-docx-review-bridge.mjs",
+"technical/workout-import/browser-zip-reader.mjs",
+"technical/workout-import/preview-delimited.mjs",
+"technical/workout-import/assemble-review-draft.mjs",
+"technical/workout-import/assemble-xlsx-review-draft.mjs",
+"technical/workout-import/assemble-docx-review-draft.mjs",
+"technical/workout-import/program-contract-candidate.mjs",
+"technical/workout-import/personal-records-candidate.mjs",
+"technical/workout-import/personal-store-adapter-candidate.mjs",
+"technical/workout-import/native-session-runner-candidate.mjs"
+];
+const files=new Map(paths.map(path=>["/"+path,path]));
+for(const path of paths.filter(p=>p.startsWith("technical/workout-import/"))){files.set("/"+path.replace("technical/workout-import/","shared/workout-import/"),path);}
+const runtimeMock=[
+'let snapshot={schema:1,revision:0,quarantined:false,rows:[]};',
+'const clone=x=>JSON.parse(JSON.stringify(x));',
+'export async function inspectAuthority(){return {status:"ready",snapshot:clone(snapshot)};}',
+'export async function mutateAuthority(_idb,{expectedRevision,decide}){',
+' if(expectedRevision!==snapshot.revision)return {ok:false,revision:snapshot.revision,error:"Record changed; review again"};',
+' const map=new Map(snapshot.rows);',
+' const storage={getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(String(key),String(value)),removeItem:key=>map.delete(key)};',
+' const result=decide(storage);',
+' if(!result?.ok)return {...result,revision:snapshot.revision};',
+' snapshot={schema:1,revision:snapshot.revision+1,quarantined:false,rows:[...map]};',
+' return {...result,revision:snapshot.revision};',
+'}',
+'export function mockRevision(){return snapshot.revision;}'
+].join("\n");
+const server=createServer((req,res)=>{
+ const path=new URL(req.url,"http://127.0.0.1").pathname;
+ if(path==="/runtime/common-transaction.fixture.mjs"){
+  res.writeHead(200,{"Content-Type":"text/javascript"});res.end(runtimeMock);return;
+ }
+ const file=files.get(path);
+ if(!file){res.writeHead(404);res.end();return;}
+ const type=file.endsWith(".html")?"text/html; charset=utf-8":"text/javascript; charset=utf-8";
+ res.writeHead(200,{"Content-Type":type,"Cache-Control":"no-store"});res.end(readFileSync(resolve(root,file)));
+});
+await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
+const browser=await chromium.launch({headless:true});
+try{
+ const page=await browser.newPage();
+ const base="http://127.0.0.1:"+server.address().port;
+ await page.goto(base+"/app/import.html");
+ await page.locator("#program-name").fill("Personal Strength Plan");
+ await page.locator("#workout-file").setInputFiles({
+  name:"strength.csv",mimeType:"text/csv",
+  buffer:Buffer.from("id,day,session,exercise,sets,reps\na,Monday,AM,Squat,3,5\nb,Monday,AM,Push-up,2,8")
+ });
+ await page.locator("#review-file").click();
+ await page.locator("#review-panel").waitFor({state:"visible"});
+ await page.locator('select[data-source-row="2"]').selectOption("repetitions");
+ await page.locator('select[data-source-row="3"]').selectOption("repetitions");
+ await page.locator("#prepare-program").click();
+ await page.locator("#save-panel").waitFor({state:"visible"});
+ assert.match(await page.locator("#status").textContent(),/Nothing has been saved yet|validated/);
+ const before=await page.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(before,0);
+ await page.locator("#save-program").click();
+ await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const after=await page.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(after,1);
+
+ const second=await browser.newPage();
+ await second.goto(base+"/app/import.html");
+ await second.locator("#program-name").fill("Sprint Plan");
+ await second.locator("#workout-file").setInputFiles({
+  name:"sprint.csv",mimeType:"text/csv",
+  buffer:Buffer.from("id,day,session,exercise,distance,distance unit,role,kind\na,Monday,AM,Acceleration,20,m,main,sprint")
+ });
+ await second.locator("#review-file").click();
+ await second.locator("#review-panel").waitFor({state:"visible"});
+ assert.equal(await second.locator('select[data-source-row="2"] option:disabled').count(),1);
+ await second.locator("#prepare-program").click();
+ assert.equal(await second.locator("#save-panel").isVisible(),false);
+ const afterHeld=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(afterHeld,0);
+ assert.match(await second.locator("#status").textContent(),/unsupported|review/i);
+ console.log("PASS browser import UI: upload, review, explicit metric mapping, prepare, explicit save/readback and unsupported sprint hold");
+}finally{
+ await browser.close();
+ await new Promise(resolveClose=>server.close(resolveClose));
+}

@@ -30,4 +30,16 @@ class Test(unittest.TestCase):
         with self.assertRaises(Hold): inventory_docx(pack({'word/document.xml':'<!DOCTYPE x><x/>'}))
     def test_doc_order_and_merge(self):
         d=f'<w:document xmlns:w="{WW}"><w:body><w:p><w:r><w:t>Warmup</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr><w:p><w:r><w:t>Session</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:r><w:t>Other section</w:t></w:r></w:p></w:body></w:document>';r=inventory_docx(pack({'word/document.xml':d}));self.assertEqual([b['kind'] for b in r['blocks']],['paragraph','table','paragraph']);self.assertEqual(r['blocks'][1]['rows'][0][0]['span'],'2');self.assertEqual(r['authority'],'none')
+
+    def test_docx_paragraph_style_numbering_breaks_and_cell_provenance(self):
+        d=f'<w:document xmlns:w="{WW}"><w:body><w:p><w:pPr><w:pStyle w:val="Heading2"/><w:numPr><w:ilvl w:val="1"/><w:numId w:val="7"/></w:numPr></w:pPr><w:r><w:t>Week 1</w:t><w:br w:type="page"/></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Bench press</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>'
+        result=inventory_docx(pack({'word/document.xml':d}))
+        heading=result['blocks'][0]
+        self.assertEqual(heading['style'],'Heading2')
+        self.assertEqual(heading['numbering'],{'id':'7','level':'1'})
+        self.assertEqual(heading['breaks'],['page'])
+        cell=result['blocks'][1]['rows'][0][0]
+        self.assertEqual((cell['row'],cell['column']),(0,0))
+        self.assertEqual(cell['paragraphs'][0]['text'],'Bench press')
+
 if __name__=='__main__': unittest.main()

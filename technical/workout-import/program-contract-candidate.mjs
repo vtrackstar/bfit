@@ -105,13 +105,32 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
       const br = Math.min(...b.sourceRows.map(row => row.sourceRow));
       return ar - br;
     });
+    const sourceKind = reviewDraft.sourceKind ?? "delimited-text";
+    if (!["delimited-text", "xlsx", "docx", "pdf", "manual"].includes(sourceKind)) {
+      return hold("unsupported import source kind");
+    }
+    const sourceNotes = reviewDraft.sourceNotes ?? [];
+    const sourceNoteOK = note => note && Number.isSafeInteger(note.sourceBlock) && note.sourceBlock >= 0 &&
+      Object.keys(note).every(k=>["sourceBlock","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
+      (note.style === null || label(note.style)) && typeof note.text === "string" && note.text.trim().length > 0 &&
+      note.text.length <= 8192 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note.text) &&
+      (note.paragraphIndex === undefined || note.paragraphIndex === null || Number.isSafeInteger(note.paragraphIndex) && note.paragraphIndex >= 0 && note.paragraphIndex <= 10000) &&
+      (note.numbering === undefined || note.numbering === null || note.numbering && typeof note.numbering === "object" &&
+        !Array.isArray(note.numbering) && Object.keys(note.numbering).every(k=>["id","level"].includes(k)) &&
+        [note.numbering.id,note.numbering.level].every(v=>v===null||v===undefined||typeof v==="string"&&v.length<=32)) &&
+      (note.breaks === undefined || Array.isArray(note.breaks) && note.breaks.length<=100 &&
+        note.breaks.every(b=>b&&Object.keys(b).sort().join(",")==="type"&&["page","column","line"].includes(b.type)));
+    if (!Array.isArray(sourceNotes) || sourceNotes.length > 5000 || sourceNotes.some(note => !sourceNoteOK(note))) {
+      return hold("source document notes require correction");
+    }
     const candidate = {
       version: "bfit-program-contract-candidate-v1",
       name: options.name.trim(),
       source: {
-        kind: "delimited-text",
+        kind: sourceKind,
         mode: "prescription",
-        provenance: "source-row-and-cell"
+        provenance: "source-row-and-cell",
+        notes: clone(sourceNotes)
       },
       scheduleSemantics: "source-context-only",
       sessions,

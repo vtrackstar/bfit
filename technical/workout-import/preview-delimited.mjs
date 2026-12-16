@@ -49,7 +49,7 @@ function previewImport(input, options={}) {
     if(dayType&&!["training","rest","blank","incomplete"].includes(dayType))check("dayType","UNKNOWN_DAY_TYPE");
     if(!v.exercise&&!["rest","blank","incomplete"].includes(dayType))check("exercise","MISSING_EXERCISE");
     if(v.date&&!dateOK(v.date))check("date","INVALID_OR_AMBIGUOUS_DATE");
-    if(!v.date&&!v.day)check("day","MISSING_DAY_OR_DATE");
+    if(!v.date&&!v.day&&!v.session&&!options.defaultSessionLabel)check("day","MISSING_DAY_OR_DATE");
     if(v.id){if(seen.has(v.id))check("id","DUPLICATE_SOURCE_ID");seen.add(v.id);}
     // Missing source IDs are normal for personal spreadsheets. The native save adapter
     // allocates BFit IDs only after explicit review; sourceRow remains the provenance locator.
