@@ -57,6 +57,22 @@ function detectSpecialSourceLayout(cells,lastRow) {
       };
     }
   }
+  const populationRows=[];
+  for(let row=1;row<lastRow;row++){
+    const population=value(row,1).toLowerCase();
+    if(!["youth","high school senior","emerging elite pro"].includes(population))continue;
+    const repeatedHeaders=value(row+1,2).toLowerCase()==="group"&&
+      value(row+1,4).toLowerCase()==="exercise"&&
+      value(row+1,12).toLowerCase()==="exercise"&&
+      value(row+1,20).toLowerCase()==="exercise";
+    if(repeatedHeaders)populationRows.push(row);
+  }
+  if(populationRows.length>1){
+    return {
+      layout:"multi-population-repeated-workout-blocks",
+      reason:"Multiple athlete-level workout tiers detected in one worksheet. Select and review each population independently; the importer will not combine Youth, High School Senior and Emerging Elite Pro rows into one program."
+    };
+  }
   for(let row=1;row<=Math.min(lastRow,25);row++){
     const h=headers(row);
     const leftMaster=["date","day","training week","phase","main session","hip / pm","madden / football iq","guardrail"]
