@@ -152,7 +152,7 @@ function runTests() {
   const projection={
     schema:"bfit-workout-review-projection-v1",reviewRequired:false,authority:"none",saveAuthorized:false,executionAuthorized:false,activationBlocked:true,
     source:{kind:"xlsx",fileName:"coach.xlsx",sha256:"a".repeat(64),importedAt:"2026-12-16T12:00:00.000Z",extractor:"xlsx-native-v1",sizeBytes:1200},
-    accounting:{sourceRows:2,sourceCells:5,mappedCells:4,noteCells:0,heldCells:0,ignoredCells:1},
+    accounting:{sourceRows:2,sourceCells:5,mappedCells:4,noteCells:1,heldCells:0,ignoredCells:0},
     rows:[
       {id:"Week 1:r2",kind:"row",locator:{sheet:"Week 1",row:2},disposition:"mapped",fields:{movement:{name:"Back squat",role:"main",kind:"strength"},prescription:{sets:3,reps:5,load:{value:100,unit:"lb"},loadBasis:"combined"}},notes:[],cells:[
         {id:"c1",locator:{sheet:"Week 1",row:2,column:1,address:"A2"},header:"Exercise",raw:"Back squat",rawType:"string",disposition:"mapped",field:"movement.name",value:"Back squat"},
