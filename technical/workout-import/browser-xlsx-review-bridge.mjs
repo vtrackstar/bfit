@@ -218,15 +218,23 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
 }
 
 export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
-  const workbook = await readBrowserXlsxFile(file);
-  if (workbook.status !== "REVIEW_REQUIRED") return hold(workbook.reason ?? "workbook extraction failed", { workbook });
-  const requested = options.sheetName;
-  if (workbook.sheets.length > 1 && typeof requested !== "string") {
-    return hold("choose a worksheet explicitly; sheets are never selected silently", {
-      workbook, availableSheets:workbook.sheets.map(s=>({name:s.name,state:s.state,order:s.order}))
-    });
+  let workbook, requested = options.sheetName;
+  if (typeof requested === "string") {
+    workbook = await readBrowserXlsxFile(file, { sheetName:requested });
+  } else {
+    const inventory = await readBrowserXlsxFile(file, { inventoryOnly:true });
+    if (inventory.status !== "REVIEW_REQUIRED") return hold(inventory.reason ?? "workbook inventory failed", { workbook:inventory });
+    const visible = inventory.sheets.filter(sheet=>!sheet.hidden);
+    if (visible.length !== 1) {
+      return hold(visible.length ? "choose a worksheet explicitly; sheets are never selected silently" : "workbook has no visible worksheets", {
+        workbook:inventory, availableSheets:inventory.sheets.map(s=>({name:s.name,state:s.state,order:s.order}))
+      });
+    }
+    requested = visible[0].name;
+    workbook = await readBrowserXlsxFile(file, { sheetName:requested });
   }
-  const sheet = typeof requested === "string" ? workbook.sheets.find(s=>s.name===requested) : workbook.sheets[0];
+  if (workbook.status !== "REVIEW_REQUIRED") return hold(workbook.reason ?? "workbook extraction failed", { workbook });
+  const sheet = workbook.sheets.find(s=>s.name===requested);
   if (!sheet) return hold("selected worksheet does not exist", { workbook });
   const normalized = normalizeBrowserXlsxSheet(sheet, options);
   if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized });
