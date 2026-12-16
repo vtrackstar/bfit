@@ -27,7 +27,13 @@ const program=candidate.status==="REVIEW_REQUIRED"
  : null;
 
 async function main(){
+ const shiftedRows = assembleXlsxReviewDraft({ ...normalized, rows:[
+  normalized.rows[0],
+  {sourceRow:3,disposition:"HOLD",fields:{},issues:[{code:"UNMAPPED_COLUMN_VALUE"}],sourceCells:[{address:"Q3",column:17,header:"coach comment",raw:"STOP if knee pain",rawValue:"STOP if knee pain",rawType:"inlineStr",cellType:"inlineStr",kind:"literal",formula:null}]},
+  {...normalized.rows[0],sourceRow:4,fields:{...normalized.rows[0].fields,exercise:"Deadlift"},sourceCells:normalized.rows[0].sourceCells.map(cell=>({...cell,address:cell.address.replace(/2$/,"4")}))}
+ ]});
  const results=[
+  check("XLSX comment-only row fails closed instead of shifting the next exercise provenance",()=>shiftedRows.status==="HOLD"&&/row identity/i.test(shiftedRows.reason)),
   check("XLSX review rows assemble into the shared BFit session draft",()=>draftResult.status==="REVIEW_REQUIRED"&&draftResult.draft.sourceKind==="xlsx"&&draftResult.draft.sessions[0].movements[0].exercise==="Back squat"),
   check("program contract retains XLSX as the source kind",()=>candidate.status==="REVIEW_REQUIRED"&&candidate.candidate.source.kind==="xlsx"),
   check("Personal program record accepts XLSX source provenance",()=>program?.source.kind==="xlsx"&&validatePersonalProgramRecord(program)===program),
