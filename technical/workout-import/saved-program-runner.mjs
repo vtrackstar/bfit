@@ -170,7 +170,7 @@ function tests() {
     const athleticCsv=[
       "day,session,exercise,sets,metric,target,target unit,distance,distance unit,kind,protocol,surface",
       "Monday,PM,Fly 30,2,time,4,s,30,m,sprint,fly 30,track"
-    ].join("\\n");
+    ].join("\n");
     const athleticDraft=assembleReviewDraft(previewImport(athleticCsv));
     const athleticCandidate=createProgramContractCandidate(athleticDraft.draft,{name:"Sprint Runner Test"});
     const athleticProgram=createPersonalProgramRecord(athleticCandidate,{
