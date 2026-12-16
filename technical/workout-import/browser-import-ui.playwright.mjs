@@ -474,7 +474,7 @@ try{
  await universalPage.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
  const universalAfter=await universalPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(universalAfter,1,"Universal Review must use the explicit Personal local save path");
- const universalRecord=await universalPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
+ const universalRecord=await universalPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");const row=m.mockSnapshot().rows.find(([key])=>key==="bfit-personal-programs-v1");return row?.[1]??"";});
  assert.match(universalRecord,/Squat/);
  assert.match(universalRecord,/Plan:r2:c3/,"Saved Personal records must retain the original stable source-cell identity");
  assert.match(universalRecord,/"reps":\{"min":4,"max":6\}/,"An explicitly selected integer range must become the typed Personal rep target");
