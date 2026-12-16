@@ -2,6 +2,7 @@ import { createProgramContractCandidate } from "./program-contract-candidate.mjs
 
 // Explicit, review-only bridge. Session boundaries and row classifications are user decisions.
 const object = v => !!v && typeof v === "object" && !Array.isArray(v);
+const integerRange = v => Array.isArray(v) && v.length===2 && Number.isSafeInteger(v[0]) && Number.isSafeInteger(v[1]) && v[0]>=1 && v[1]>=v[0];
 const clone = v => JSON.parse(JSON.stringify(v));
 const label = (v,max=120) => typeof v === "string" && v.trim().length > 0 && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v);
 const validDate = v => v === null || typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
@@ -87,7 +88,7 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
           return hold("projected source cell is invalid or duplicated",[{rowId:row.id}]);
         if(cell.disposition==="mapped"&&(!label(cell.field,120)||
           !(cell.value===null||typeof cell.value==="string"||typeof cell.value==="number"||
-            typeof cell.value==="boolean"||object(cell.value))))
+            typeof cell.value==="boolean"||object(cell.value)||integerRange(cell.value))))
           return hold("mapped source cell lacks a valid field or typed value",[{rowId:row.id,cellId:cell.id}]);
         if(cell.disposition!=="mapped"&&(cell.field!==undefined&&cell.field!==null||Object.hasOwn(cell,"value")&&cell.value!==null))
           return hold("unmapped source cell cannot carry a target mapping",[{rowId:row.id,cellId:cell.id}]);
