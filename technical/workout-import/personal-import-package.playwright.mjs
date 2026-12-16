@@ -133,6 +133,7 @@ try{
  await page.locator("#actual-reps").fill("5");
  await page.locator("#runner button").filter({hasText:"Save set"}).click();
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+ await page.locator("#library button").filter({hasText:"Resume session"}).first().waitFor();
 
  stage("reload and resume the saved session");
  const activeReadback=await page.evaluate(async()=>{
