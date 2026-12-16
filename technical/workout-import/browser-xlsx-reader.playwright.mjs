@@ -123,7 +123,28 @@ try {
   assert.equal(bridgeSelected.workbook.selectedSheetName,"Strength");
   assert.ok(bridgeSelected.workbook.sheets[0].rows);
   assert.equal(bridgeSelected.workbook.sheets[1].rows,undefined);
-  console.log("PASS XLSX inventory-first and selected-sheet extraction: hidden worksheet stays unread and unselected");
+  const twoVisibleZip=zipStored({
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Strength" sheetId="1" r:id="rId1"/><sheet name="Recovery" sheetId="2" r:id="rId2"/></sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>',
+    "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Strength</t></is></c></row></sheetData></worksheet>',
+    "xl/worksheets/sheet2.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Recovery</t></is></c></row></sheetData></worksheet>'
+  }).toString("base64");
+  const ambiguousBridge=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"two-visible.xlsx"));
+  },twoVisibleZip);
+  assert.equal(ambiguousBridge.status,"HOLD");
+  assert.match(ambiguousBridge.reason,/choose a worksheet explicitly/);
+  const explicitSecond=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"two-visible.xlsx"),{sheetName:"Recovery"});
+  },twoVisibleZip);
+  assert.equal(explicitSecond.selectedSheetName,"Recovery");
+  assert.equal(explicitSecond.sheets[0].rows,undefined);
+  assert.equal(explicitSecond.sheets[1].rows[0].cells[0].value,"Recovery");
+  console.log("PASS XLSX inventory-first and selected-sheet extraction: hidden worksheets stay unread and multiple visible sheets require explicit choice");
 
   const simpleZip = zipStored({
     "xl/workbook.xml": '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/></sheets></workbook>',
