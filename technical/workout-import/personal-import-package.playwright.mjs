@@ -144,6 +144,8 @@ try{
  await page.reload();
  await page.getByText("Personal Strength Plan").waitFor({state:"visible"});
  await page.getByRole("button",{name:"Continue saved session"}).click();
+ console.log("PERSONAL_RESUME_TEXT "+(await page.locator("#screen").innerText()).slice(0,1400));
+ console.log("PERSONAL_RESUME_STATUS "+await page.locator("#status").innerText());
  await page.getByText("Set 2 of 3").waitFor({state:"visible"});
  stage("complete imported workout and verify Personal progress");
  for(let i=0;i<4;i++){
