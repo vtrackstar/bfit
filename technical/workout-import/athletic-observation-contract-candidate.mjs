@@ -8,18 +8,18 @@ const DISTANCE_UNITS = ["m", "km", "cm", "mm", "ft", "in", "yd", "mi"];
 const TIME_UNITS = ["ms", "s", "sec", "min", "h"];
 
 function range(value, units, field) {
-  if (!object(value) || !finite(value.min) || !finite(value.max) || value.min > value.max ||
-      value.unit !== undefined && !units.includes(value.unit)) {
-    throw new Error(field + " needs finite min/max values and a supported unit.");
+  if (!object(value) || Object.keys(value).sort().join(",") !== "max,min,unit" ||
+      !finite(value.min) || !finite(value.max) || value.min > value.max || !units.includes(value.unit)) {
+    throw new Error(field + " needs finite min/max values and an explicit supported unit.");
   }
-  const unit = value.unit ?? units[0];
-  return { min: value.min, max: value.max, unit };
+  return { min: value.min, max: value.max, unit: value.unit };
 }
 function quantity(value, units, field) {
-  if (!object(value) || !finite(value.value) || value.unit !== undefined && !units.includes(value.unit)) {
-    throw new Error(field + " needs a finite value and supported unit.");
+  if (!object(value) || Object.keys(value).sort().join(",") !== "unit,value" ||
+      !finite(value.value) || !units.includes(value.unit)) {
+    throw new Error(field + " needs a finite value and an explicit supported unit.");
   }
-  return { value: value.value, unit: value.unit ?? units[0] };
+  return { value: value.value, unit: value.unit };
 }
 function targetFor(metric, prescription) {
   if (!object(prescription)) throw new Error("Typed prescription is required.");
@@ -67,6 +67,14 @@ export function recordAthleticObservation(reviewed, actual, { recordedAt } = {})
       !["distance", "elapsed-time", "hold-duration", "sprint-time"].includes(reviewed.metric) ||
       !object(actual) || !stamp(recordedAt)) {
     throw new Error("A reviewed athletic metric, actual result and timestamp are required.");
+  }
+  const checked=prepareAthleticObservation({
+    metric:reviewed.metric,prescription:reviewed.target,
+    sourceRow:reviewed.sourceRow??null,protocol:reviewed.protocol??null
+  });
+  if(checked.status!=="READY_FOR_REVIEW" ||
+      JSON.stringify(checked.observation.target)!==JSON.stringify(reviewed.target)) {
+    throw new Error("The reviewed athletic target or protocol is invalid.");
   }
   const metric = reviewed.metric;
   let result;
