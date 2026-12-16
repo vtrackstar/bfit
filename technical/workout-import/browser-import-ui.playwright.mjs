@@ -37,6 +37,26 @@ function minimalXlsm() {
   "xl/worksheets/sheet1.xml":sheet
  });
 }
+
+function minimalCalendarXlsx() {
+ const inline=(address,value)=>'<c r="'+address+'" t="inlineStr"><is><t>'+value+'</t></is></c>';
+ const number=(address,value)=>'<c r="'+address+'" t="n"><v>'+value+'</v></c>';
+ const sheet='<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+
+  '<row r="1">'+inline("A1","Phase")+inline("B1","Microcycle")+inline("C1","Cycle Week")+inline("D1","Week Number")+inline("E1","Week of")+
+   inline("F1","Monday")+inline("G1","Tuesday")+inline("H1","Wednesday")+inline("I1","Thursday")+inline("J1","Friday")+inline("K1","Saturday")+inline("L1","Sunday")+'</row>'+
+  '<row r="2">'+inline("A2","I / Summer")+number("B2",1)+number("C2",1)+number("D2",1)+inline("E2","2025-05-05")+
+   inline("F2","Mentally easy workouts")+inline("L2","Yoga / Active Recovery")+'</row>'+
+  '<row r="3">'+number("C3",2)+number("D3",2)+inline("E3","2025-05-12")+
+   inline("F3","Max Velocity Sprints * 5x10sec Isometric Circuit * 3x (2xFly 10m) w/ 20m Acceleration Zone")+
+   inline("G3","Weight Room * Trap Bar Squats and DB RDLs")+inline("H3","Low Intensity Plyos")+inline("I3","Acceleration")+inline("J3","Vertical Plyo Circuit")+inline("K3","Pool Jumps")+inline("L3","Off")+'</row>'+
+  '</sheetData><mergeCells count="3"><mergeCell ref="A2:A3"/><mergeCell ref="B2:B3"/><mergeCell ref="F2:K2"/></mergeCells></worksheet>';
+ return zipStored({
+  "[Content_Types].xml":'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/></Types>',
+  "xl/workbook.xml":'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Workout Calendar" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  "xl/_rels/workbook.xml.rels":'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+  "xl/worksheets/sheet1.xml":sheet
+ });
+}
 function minimalMultiSheetXlsx() {
  const inline=(address,value)=>'<c r="'+address+'" t="inlineStr"><is><t>'+value+'</t></is></c>';
  const number=(address,value)=>'<c r="'+address+'" t="n"><v>'+value+'</v></c>';
@@ -132,6 +152,22 @@ try{
  assert.match(await page.locator("#review-content").textContent(),/Strength Squat/);
  assert.doesNotMatch(await page.locator("#review-content").textContent(),/Recovery Squat/);
  console.log("PASS workbook UI: metadata-first visible-sheet choice, selected sheet review, and sheet changes invalidate prior approvals");
+
+ await page.locator("#workout-file").setInputFiles({
+  name:"weekly-calendar.xlsx",
+  mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  buffer:minimalCalendarXlsx()
+ });
+ await page.locator("#review-file").click();
+ await page.locator("#review-panel").waitFor({state:"visible"});
+ const heldCalendarText=await page.locator("#review-content").textContent();
+ assert.match(heldCalendarText,/Weekly training calendar/);
+ assert.match(heldCalendarText,/Merged phase\/microcycle spans/);
+ assert.match(heldCalendarText,/F3.*Fly 10m/);
+ assert.equal(await page.locator("#prepare-program").isDisabled(),true);
+ assert.equal(await page.locator("#save-panel").isVisible(),false);
+ assert.match(await page.locator("#status").textContent(),/held safely.*Nothing was saved/i);
+ console.log("PASS layout-specific hold UI: calendar source evidence is visible, with no save or prepare action");
  await page.locator("#workout-file").setInputFiles({
   name:"large-review-check.xlsm",
   mimeType:"application/vnd.ms-excel.sheet.macroEnabled.12",
