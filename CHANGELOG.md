@@ -1,5 +1,13 @@
 # BFit Training Hub — Change Log
 
+## 2026-12-16 — Hub Free Guides carousel
+
+- Merged PR [#192](https://github.com/vtrackstar/bfit/pull/192): the eight Free Guides cards now use a touch-friendly horizontal scroll row with snap behavior, previous/next controls, and Show all/restore behavior. Foundation Training remains first and featured; the separate Your First collection is preserved.
+- Exact-main site smoke, coaching regression, and GitHub Pages deployment workflows succeeded: [site smoke](https://github.com/vtrackstar/bfit/actions/runs/49822026120), [coaching regression](https://github.com/vtrackstar/bfit/actions/runs/49822025826), [Pages deployment](https://github.com/vtrackstar/bfit/actions/runs/49822019904).
+- Hub presentation only. No app runtime, local records, workout prescriptions, pricing, or coaching service behavior changed.
+
+# BFit Training Hub — Change Log
+
 ## 2026-12-13 — Personal guest update
 
 - Select Enter Personal to explore nine free programs. Open a workout directly where available, log meals and habits, and review progress. Keep using the browser or home-screen icon where you saved your records. In More, check for a training download update before going offline. Accounts and cloud sync remain off.
