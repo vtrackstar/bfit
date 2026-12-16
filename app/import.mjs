@@ -114,11 +114,20 @@ async function reviewSelectedFile(){
 function movementCanUse(movement){
   const p=movement.prescription??{};
   const sourceMetric=String(movement.metric??"").toLowerCase();
-  const supported=["","reps","rep","repetition","repetitions","loaded-reps","loaded-repetitions"].includes(sourceMetric);
   const hasReps=(p.reps!==undefined&&p.reps!==null)||(p.repsRange!==undefined&&p.repsRange!==null);
   const hasLoad=p.load&&typeof p.load==="object"&&Number.isFinite(p.load.value);
-  if(!supported||!hasReps)return [];
-  return [hasLoad?"loaded-repetitions":"repetitions"];
+  if(["","reps","rep","repetition","repetitions","loaded-reps","loaded-repetitions"].includes(sourceMetric)&&hasReps){
+    return [hasLoad?"loaded-repetitions":"repetitions"];
+  }
+  const hasTarget=p.target&&typeof p.target==="object"&&Number.isFinite(p.target.value)&&typeof p.target.unit==="string";
+  const hasDistance=p.distance&&typeof p.distance==="object"&&Number.isFinite(p.distance.value)&&typeof p.distance.unit==="string";
+  const hasHold=p.hold&&typeof p.hold==="object"&&Number.isFinite(p.hold.value)&&typeof p.hold.unit==="string";
+  const hasSets=(p.sets!==undefined&&p.sets!==null)||(p.setsRange!==undefined&&p.setsRange!==null);
+  if(!hasSets)return [];
+  if(sourceMetric==="time"&&hasTarget)return [hasDistance?"sprint-time":"elapsed-time"];
+  if(sourceMetric==="distance"&&hasTarget)return ["distance"];
+  if(hasHold)return ["hold-duration"];
+  return [];
 }
 function syncReviewItems(){
   reviewItems=reviewItems.map(item=>{
@@ -194,7 +203,8 @@ function renderDraft(draft){
       const first=element("option","Choose tracking method");first.value="";select.append(first);
       const allowed=movementCanUse(movement);
       if(allowed.length){
-        for(const value of allowed){const option=element("option",value==="loaded-repetitions"?"Track loaded reps":"Track repetitions");option.value=value;select.append(option);}
+        const labels={"repetitions":"Track repetitions","loaded-repetitions":"Track loaded reps","distance":"Track distance","elapsed-time":"Track elapsed time","hold-duration":"Track hold duration","sprint-time":"Track sprint time at the prescribed distance"};
+        for(const value of allowed){const option=element("option",labels[value]??value);option.value=value;select.append(option);}
       }else{
         const option=element("option","Unsupported metric: held for later");option.value="";option.disabled=true;select.append(option);
       }
