@@ -469,8 +469,46 @@ try{
  assert.equal(universalAfter,1,"Universal Review must use the explicit Personal local save path");
  const universalRecord=await universalPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
  assert.match(universalRecord,/Squat/);
- assert.match(universalRecord,/source-ir-row-and-cell/);
+ assert.match(universalRecord,/Plan:r2:c3/,"Saved Personal records must retain the original stable source-cell identity");
  console.log("PASS integrated Universal Review: explicit XLSM worksheet/header, cell mapping, row/session classification, Personal preparation, and separate save/readback");
+
+
+ const universalDocxPage=await browser.newPage();
+ await universalDocxPage.goto(base+"/app/import.html");
+ await universalDocxPage.locator("#program-name").fill("Universal DOCX Plan");
+ await universalDocxPage.locator("#workout-file").setInputFiles({
+  name:"universal-plan.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer:minimalDocx()
+ });
+ await universalDocxPage.locator("#universal-review").click();
+ await universalDocxPage.locator("#universal-review-panel").waitFor({state:"visible"});
+ await universalDocxPage.locator("#universal-setup select").nth(0).selectOption("1");
+ await universalDocxPage.locator("#universal-setup button").filter({hasText:"Read document into Universal Review"}).click();
+ await universalDocxPage.locator("#resolve-universal-cells").waitFor({state:"visible"});
+ await universalDocxPage.locator('select[data-cell-disposition="block:0:paragraph:0:text"]').selectOption("ignored");
+ for(const id of ["block:1:row:2:cell:1","block:1:row:2:cell:2"]) {
+  await universalDocxPage.locator('select[data-cell-disposition="'+id+'"]').selectOption("note");
+ }
+ for(const [id,field] of [["block:1:row:2:cell:3","movement.name"],["block:1:row:2:cell:4","prescription.sets"],["block:1:row:2:cell:5","prescription.reps"]]){
+  await universalDocxPage.locator('select[data-cell-disposition="'+id+'"]').selectOption("mapped");
+  await universalDocxPage.locator('select[data-cell-field="'+id+'"]').selectOption(field);
+ }
+ await universalDocxPage.locator('select[data-cell-value-type="block:1:row:2:cell:4"]').selectOption("number");
+ await universalDocxPage.locator('select[data-cell-value-type="block:1:row:2:cell:5"]').selectOption("number");
+ await universalDocxPage.locator("#resolve-universal-cells").click();
+ await universalDocxPage.locator('select[data-row-type="block:0:paragraph:0"]').selectOption("ignore");
+ await universalDocxPage.locator('select[data-row-type="block:1:row:1"]').selectOption("ignore");
+ await universalDocxPage.locator('select[data-row-type="block:1:row:2"]').selectOption("movement");
+ await universalDocxPage.locator('input[data-row-session="block:1:row:2"]').fill("Monday AM");
+ await universalDocxPage.locator('select[data-row-metric="block:1:row:2"]').selectOption("repetitions");
+ await universalDocxPage.locator("#build-universal-candidate").click();
+ await universalDocxPage.locator("#prepare-universal-program").waitFor({state:"visible"});
+ await universalDocxPage.locator("#prepare-universal-program").click();
+ await universalDocxPage.locator("#universal-save-panel").waitFor({state:"visible"});
+ await universalDocxPage.locator("#universal-save").click();
+ await universalDocxPage.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const universalDocxRecord=await universalDocxPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
+ assert.match(universalDocxRecord,/block:1:row:2:cell:3/,"Saved DOCX Personal records must retain original table-cell identity");
+ console.log("PASS integrated Universal Review DOCX: explicit table header, paragraph disposition, cell mapping, row/session classification, and separate Personal save/readback");
 
  console.log("PASS macro-enabled XLSM file routes through safe OOXML review, explicit approval and Personal save");
  console.log("PASS incomplete source-row recovery: reviewer supplies movement name and session label, approves, and saves corrected program");
