@@ -12,6 +12,7 @@ const statusNode=document.querySelector("#status");
 let current=null;
 let actionInProgress=false;
 const setRunnerBusy=busy=>{runner.setAttribute("aria-busy",String(busy));runner.querySelectorAll("button,input").forEach(control=>{control.disabled=busy;});};
+const focusRunnerHeading=()=>runner.querySelector("h3")?.focus({preventScroll:true})??runner.querySelector("h2")?.focus({preventScroll:true});
 const makeId=prefix=>prefix+"_"+crypto.randomUUID();
 const now=()=>new Date().toISOString();
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(className)node.className=className;return node;};
@@ -124,6 +125,7 @@ async function persistState(nextState){
     current.state=nextState;
     renderHistory(readback.attempts);
     renderRunner();
+    focusRunnerHeading();
     status("Set saved to this device. Your session history is up to date.");
     return true;
   }catch(error){
@@ -140,7 +142,7 @@ async function startSession(program,session,data){
   if(active.length===1){
     try{
       current={program,session,plan:prepared.plan,state:restoreActivePersonalSession(session,prepared.plan,active[0]),attemptId:active[0].id,revision:currentRevision};
-      renderRunner();status("Resumed your saved session.");
+      renderRunner();focusRunnerHeading();status("Resumed your saved session.");
     }catch(error){current=null;status("This saved session needs review before it can resume: "+String(error?.message??error));}
     return;
   }
@@ -155,7 +157,8 @@ function renderRunner(){
   if(!current){runner.classList.add("hidden");return;}
   runner.classList.remove("hidden");
   const panel=el("section","","panel");
-  panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const heading=el("h2",current.program.name);heading.tabIndex=-1;
+  panel.append(heading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
   const context=[current.session.sourceContext?.phase? "Phase "+current.session.sourceContext.phase:null,current.session.sourceContext?.week? "Week "+current.session.sourceContext.week:null,current.session.sourceContext?.day??current.session.sourceContext?.date??null].filter(Boolean).join(" · ");
   if(context)panel.append(el("p",context,"muted"));
   if(current.state.status!=="active"){
@@ -170,7 +173,8 @@ function renderRunner(){
     runner.append(panel);return;
   }
   const target=movement.target;
-  panel.append(el("h3",movement.name));
+  const movementHeading=el("h3",movement.name);movementHeading.tabIndex=-1;
+  panel.append(movementHeading);
   const sourceMovement=movement.sourceMovement??{};
   if(sourceMovement.group)panel.append(el("p","Program group: "+sourceMovement.group,"muted"));
   if(sourceMovement.role||sourceMovement.kind)panel.append(el("p",[sourceMovement.role,sourceMovement.kind].filter(Boolean).join(" · "),"muted"));
