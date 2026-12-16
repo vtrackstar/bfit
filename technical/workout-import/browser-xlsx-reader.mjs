@@ -60,8 +60,8 @@ function columnNumber(reference) {
 }
 function boolAttr(value) { return value === "1" || value === "true"; }
 
-function readSharedStrings(zip) {
-  const bytes = zip.get("xl/sharedStrings.xml");
+async function readSharedStrings(zip) {
+  const bytes = await zip.get("xl/sharedStrings.xml");
   if (!bytes) return [];
   const doc = xmlDocument(bytes, "shared strings");
   return elements(doc, "si").map(si => {
