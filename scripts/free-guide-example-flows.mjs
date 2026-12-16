@@ -22,6 +22,7 @@ try {
   await page.evaluate(()=>localStorage.setItem('bfit-test-legacy-history','unchanged synthetic record'));
   for(const item of routes){
    await page.goto(root+'/');
+   await page.locator('#guides > summary').click();
    const card=page.locator('#guides a[href="'+item.path+'"]');
    assert.equal(await card.count(),1,item.slug+' card');
    await card.click();assert.equal(new URL(page.url()).pathname,'/'+item.path);
