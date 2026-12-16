@@ -154,7 +154,7 @@ try{
   await page.locator('input[type="number"]').first().fill(i<2?"5":"8");
   await page.getByRole("button",{name:"Save set"}).click();
   if(i<3)await page.getByText(nextSetLabels[i]).waitFor({state:"visible"});
-  else await page.getByText("Personal Strength Plan").waitFor({state:"visible"});
+  else await page.getByText("My imported programs",{exact:true}).waitFor({state:"visible"});
  }
  await page.locator('[data-tab="Progress"]').click();
  await page.getByText(/5 set\(s\) saved/).waitFor({state:"visible"});
