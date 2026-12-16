@@ -118,6 +118,9 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm audit --audit-level=high --registry=https://registry.npmjs.org
           npx --no-install playwright install --with-deps chromium
+      - name: Qualify selective extraction of large macro-enabled XLSM workbooks
+        timeout-minutes: 3
+        run: node technical/workout-import/browser-xlsx-reader.playwright.mjs
       - name: Download sealed private Personal import package
         uses: actions/download-artifact@v4
         with:
