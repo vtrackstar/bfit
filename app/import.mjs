@@ -409,7 +409,7 @@ async function saveProgram(){
   finally{saveInProgress=false;setSourceControlsDisabled(false);saveButton.disabled=false;prepareButton.disabled=currentPrepared?prepareWasDisabled:true;}
 }
 programName.addEventListener("input",()=>invalidatePreparedProgram("Program name changed. Prepare the reviewed program again before saving."));
-defaultSession.addEventListener("input",()=>invalidatePreparedProgram("Default session label changed. Prepare the reviewed program again before saving."));
+defaultSession.addEventListener("input",()=>{if(currentDraft)invalidateReviewConfirmation("Default session label changed. Review and confirm the selection again.",{resetApprovals:true});else invalidatePreparedProgram("Default session label changed. Prepare the reviewed program again before saving.");});
 fileInput.addEventListener("change",inspectSelectedFile);
 sheetSelect.addEventListener("change",()=>{
   fileSelectionVersion++;
