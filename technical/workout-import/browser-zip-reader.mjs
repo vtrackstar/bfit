@@ -3,7 +3,8 @@ const LIMITS = Object.freeze({
   maxEntries: 1_000,
   maxEntryBytes: 2_000_000,
   maxTotalBytes: 8_000_000,
-  maxCompressionRatio: 100
+  maxCompressionRatio: 100,
+  lazyEntries: false
 });
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const u16 = (b, n) => b.getUint16(n, true);
@@ -36,7 +37,9 @@ async function inflateRaw(bytes) {
   }
 }
 
-export async function readSafeZip(input, limits = LIMITS) {
+export async function readSafeZip(input, suppliedLimits = LIMITS) {
+  const limits = { ...LIMITS, ...suppliedLimits };
+  const lazy = limits.lazyEntries === true;
   const bytes = input instanceof Uint8Array ? input : input instanceof ArrayBuffer ? new Uint8Array(input) : null;
   if (!bytes || bytes.byteLength < 22 || bytes.byteLength > limits.maxArchiveBytes) fail("archive size is outside supported bounds");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -54,8 +57,9 @@ export async function readSafeZip(input, limits = LIMITS) {
   if (disk || centralDisk || diskEntries !== entryCount || entryCount > limits.maxEntries ||
       entryCount === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff ||
       centralOffset + centralSize > eocd) fail("multi-disk, ZIP64 or invalid central directory is unsupported");
-  const entries = new Map(), seenNames = new Set(), localRanges = [];
-  let offset = centralOffset, total = 0;
+  const entries = new Map(), descriptors = new Map(), cache = new Map();
+  const seenNames = new Set(), localRanges = [];
+  let offset = centralOffset, declaredTotal = 0, eagerTotal = 0, extractedTotal = 0, fileCount = 0;
   for (let index = 0; index < entryCount; index++) {
     if (offset + 46 > centralOffset + centralSize || u32(view, offset) !== 0x02014b50) fail("invalid central directory entry");
     const flags = u16(view, offset + 8), method = u16(view, offset + 10);
@@ -69,7 +73,8 @@ export async function readSafeZip(input, limits = LIMITS) {
     if ((flags & 0x0001) || (flags & 0x0040) || (flags & ~0x080e) ||
         ![0, 8].includes(method)) fail("encrypted, flagged or unsupported compression entry");
     if (method === 0 && compressedSize !== uncompressedSize) fail("stored entry size mismatch");
-    if (uncompressedSize > limits.maxEntryBytes || compressedSize > limits.maxArchiveBytes ||
+    const declaredEntryLimit = lazy ? (limits.maxDeclaredEntryBytes ?? limits.maxEntryBytes) : limits.maxEntryBytes;
+    if (uncompressedSize > declaredEntryLimit || compressedSize > limits.maxArchiveBytes ||
         (compressedSize === 0 && uncompressedSize > 0) ||
         (compressedSize > 0 && uncompressedSize / compressedSize > limits.maxCompressionRatio)) fail("entry expansion limit exceeded");
     let name;
@@ -91,23 +96,48 @@ export async function readSafeZip(input, limits = LIMITS) {
     try { localName = decoder.decode(bytes.subarray(localNameStart, localNameStart + localNameLength)); }
     catch { fail("local entry name is invalid"); }
     if (localName !== name) fail("local and central entry names disagree");
-    const compressed = bytes.subarray(dataStart, dataStart + compressedSize);
-    let content = method === 0 ? compressed.slice() : await inflateRaw(compressed);
-    if (content.byteLength !== uncompressedSize || crc32(content) !== expectedCrc) fail("entry length or CRC check failed");
-    total += content.byteLength;
-    if (total > limits.maxTotalBytes) fail("total expanded size limit exceeded");
-    if (!isDirectory) entries.set(name, content);
+    declaredTotal += uncompressedSize;
+    if (lazy && declaredTotal > (limits.maxDeclaredTotalBytes ?? limits.maxTotalBytes)) fail("declared archive expansion limit exceeded");
+    if (!isDirectory) {
+      fileCount++;
+      if (lazy) descriptors.set(name, { method, expectedCrc, compressedSize, uncompressedSize, dataStart });
+      else {
+        const compressed = bytes.subarray(dataStart, dataStart + compressedSize);
+        const content = method === 0 ? compressed.slice() : await inflateRaw(compressed);
+        if (content.byteLength !== uncompressedSize || crc32(content) !== expectedCrc) fail("entry length or CRC check failed");
+        eagerTotal += content.byteLength;
+        if (eagerTotal > limits.maxTotalBytes) fail("total expanded size limit exceeded");
+        entries.set(name, content);
+      }
+    }
     offset = end;
   }
   if (offset !== centralOffset + centralSize) fail("central directory size does not match entries");
   localRanges.sort((a,b)=>a[0]-b[0]);
   for (let i=1;i<localRanges.length;i++) if (localRanges[i][0] < localRanges[i-1][1]) fail("overlapping local entries");
+
+  async function get(name) {
+    if (!lazy) return entries.get(name)?.slice() ?? null;
+    const descriptor = descriptors.get(name);
+    if (!descriptor) return null;
+    if (cache.has(name)) return cache.get(name).slice();
+    if (descriptor.uncompressedSize > (limits.maxSelectedEntryBytes ?? limits.maxEntryBytes)) fail("selected entry exceeds extraction limit");
+    if (extractedTotal + descriptor.uncompressedSize > (limits.maxSelectedTotalBytes ?? limits.maxTotalBytes)) fail("selected content exceeds extraction budget");
+    const compressed = bytes.subarray(descriptor.dataStart, descriptor.dataStart + descriptor.compressedSize);
+    const content = descriptor.method === 0 ? compressed.slice() : await inflateRaw(compressed);
+    if (content.byteLength !== descriptor.uncompressedSize || crc32(content) !== descriptor.expectedCrc) fail("selected entry length or CRC check failed");
+    extractedTotal += content.byteLength;
+    cache.set(name, content);
+    return content.slice();
+  }
   return Object.freeze({
-    entryCount: entries.size,
-    totalBytes: total,
-    names: Object.freeze([...entries.keys()]),
-    has: name => entries.has(name),
-    get: name => entries.get(name)?.slice() ?? null
+    entryCount: fileCount,
+    totalBytes: lazy ? declaredTotal : eagerTotal,
+    declaredTotalBytes: declaredTotal,
+    get extractedBytes() { return lazy ? extractedTotal : eagerTotal; },
+    names: Object.freeze([...(lazy ? descriptors.keys() : entries.keys())]),
+    has: name => lazy ? descriptors.has(name) : entries.has(name),
+    get
   });
 }
 export { LIMITS as SafeZipLimits };
