@@ -154,8 +154,8 @@ try {
             await viewAll.click();
             assert.equal(await viewAll.getAttribute('aria-expanded'),'true',id+' show-all state not announced');
             assert.equal((await viewAll.innerText()).trim(),'Show scrolling row',id+' show-all label did not change');
-            const expandedOverflow=await row.evaluate(el=>el.scrollWidth-el.clientWidth);
-            assert.ok(expandedOverflow<=1,id+' show-all did not expose the full collection');
+            const expandedLayout=await row.evaluate(el=>{const box=el.getBoundingClientRect();return [...el.children].map(card=>{const rect=card.getBoundingClientRect();return {left:rect.left-box.left,right:rect.right-box.right};});});
+            assert.ok(expandedLayout.every(card=>card.left>=-1&&card.right<=1),id+' show-all did not expose every guide card within the collection width: '+JSON.stringify(expandedLayout));
             await viewAll.click();
             assert.equal(await viewAll.getAttribute('aria-expanded'),'false',id+' scrolling state not restored');
             assert.equal((await viewAll.innerText()).trim(),id==='guides'?'Show all free guides':'Show all Your First guides');
