@@ -25,7 +25,7 @@ function invalidatePreparedProgram(message){
   status(message);
 }
 function setSourceControlsDisabled(disabled){
-  for(const control of [fileInput,programName,sheetSelect,defaultSession])control.disabled=disabled;
+  for(const control of [fileInput,programName,sheetSelect,defaultSession,reviewButton])control.disabled=disabled;
   for(const control of sessionControls.querySelectorAll("input,select,button"))control.disabled=disabled;
   for(const control of reviewContent.querySelectorAll("input,select,button"))control.disabled=disabled;
 }
