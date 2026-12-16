@@ -99,8 +99,9 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
       const sourceRow=index+2;
       const rowCells=cellsFor(row);
       if(decision.type==="blank") {
-        if(rowCells.some(cell=>cell.raw!==""&&cell.raw!==null&&cell.raw!==undefined))
-          return hold("a source row containing content cannot be classified as blank",[{rowId:row.id}]);
+        if(rowCells.some(cell=>cell.raw!==""&&cell.raw!==null&&cell.raw!==undefined)||
+          row.cells.some(cell=>cell.disposition==="mapped")||Object.keys(row.fields).length>0)
+          return hold("a source row containing content or mapped fields cannot be classified as blank",[{rowId:row.id}]);
         blankRows.push({sourceRow,sourceId:row.id,source:rowCells,locator:clone(row.locator)});
         continue;
       }
