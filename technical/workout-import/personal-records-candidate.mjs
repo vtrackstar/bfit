@@ -360,7 +360,7 @@ function runTests(){
        sets:2,
        distance:{value:30,unit:"m"},
        time:{min:3.8,max:4.2,unit:"s"},
-       protocol:{name:"fly 30",surface:"track",device:"timing gates",wind:null,notes:""}
+       protocol:{name:"fly 30",surface:"track",device:"timing gates",wind:null,notes:null}
      }
    }]
  }];
