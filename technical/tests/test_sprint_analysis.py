@@ -33,7 +33,7 @@ class SprintAnalysisTests(unittest.TestCase):
         self.assertFalse(views.get("auto_rank",False))
     def test_multiple_split_rows_count_as_one_effort(self):
         first=line(split="5")
-        second=line(split="10").replace(",1,10,2.1,",",2,10,2.1,")
+        second=line(split="10").replace(",10,1,2.1,",",10,2,2.1,")
         rows=preview_csv(self.csv(first,second))
         self.assertEqual(len(rows["accepted"]),2)
         view=analyze(rows["accepted"])
