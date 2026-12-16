@@ -162,6 +162,7 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
     for (const e of a.entries) {
       if (!obj(e) || !movementIds.has(e.movementId) || !integer(e.setIndex,0,100) || !timeOK(e.recordedAt)) throw new Error("Invalid set entry");
       const movement = session.movements.find(m => m.id === e.movementId);
+      if (e.setIndex >= movement.target.sets.max) throw new Error("Set observation is outside the prescribed set range");
       if (athleticMetrics.includes(movement.executionMetric)) {
         if (!keys(e,["movementId","setIndex","metric","athleticResult","recordedAt"]) ||
             e.metric !== movement.executionMetric || !obj(e.athleticResult) ||
@@ -188,6 +189,8 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
       if (!keys(s,["movementId","setIndex","reason","recordedAt"]) ||
           !movementIds.has(s.movementId) || !integer(s.setIndex,0,100) ||
           !text(s.reason,240) || !timeOK(s.recordedAt)) throw new Error("Invalid skipped set");
+      const movement=session.movements.find(m=>m.id===s.movementId);
+      if(s.setIndex>=movement.target.sets.max)throw new Error("Skipped set is outside the prescribed set range");
       const key = s.movementId + ":" + s.setIndex;
       if (seenSets.has(key)) throw new Error("Duplicate set completion/skip");
       seenSets.add(key);
