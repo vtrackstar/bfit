@@ -156,8 +156,8 @@ try{
    sheetName:"Recovery",headerRow:1,fieldByHeader:{},importedAt:"2026-12-16T15:00:00.000Z"
   });
   return {status:result.status,headerDisposition:result.projection?.rows?.[0]?.cells?.[0]?.disposition,
-   dataDisposition:result.projection?.rows?.[1]?.cells?.[0]?.disposition,
-   dataRaw:result.projection?.rows?.[1]?.cells?.[0]?.raw};
+   dataDisposition:result.projection?.rows?.[1]?.cells?.[2]?.disposition,
+   dataRaw:result.projection?.rows?.[1]?.cells?.[2]?.raw};
  });
  assert.equal(xlsxHeaderWithoutMappings.status,"REVIEW_REQUIRED");
  assert.equal(xlsxHeaderWithoutMappings.headerDisposition,"note");
