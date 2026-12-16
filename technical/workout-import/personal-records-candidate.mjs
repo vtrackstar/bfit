@@ -1,4 +1,5 @@
 import { prepareNativeSession } from "./native-session-runner-candidate.mjs";
+import { recordAthleticObservation } from "./athletic-observation-contract-candidate.mjs";
 const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
 const text = (x, max=240) => typeof x === "string" && x.trim().length > 0 && x.length <= max && !/[\u0000-\u001f\u007f]/.test(x);
 const idOK = x => typeof x === "string" && /^[A-Za-z0-9_-]{8,80}$/.test(x);
@@ -10,9 +11,30 @@ const rangeOK = x => keys(x,["min","max"]) && integer(x.min,1) && integer(x.max,
 const contextOK = x => keys(x,["phase","week","day","date"]) &&
   ["phase","week","day","date"].every(k => x[k] === null || text(x[k],120)) &&
   (x.date === null || /^\d{4}-\d{2}-\d{2}$/.test(x.date));
+const athleticMetrics = ["distance","elapsed-time","hold-duration","sprint-time"];
+const distanceUnits = ["m","cm","ft","in","yd"], timeUnits = ["ms","s","min"];
+const numericRangeOK = (v,units) => keys(v,["min","max","unit"]) &&
+  Number.isFinite(v.min) && v.min >= 0 && Number.isFinite(v.max) && v.max >= v.min && units.includes(v.unit);
+const quantityOK = (v,units) => keys(v,["value","unit"]) &&
+  Number.isFinite(v.value) && v.value >= 0 && units.includes(v.unit);
+const athleticTargetOK = (metric,v) => {
+  if (!obj(v)) return false;
+  if (metric==="distance") return keys(v,["distance"]) && numericRangeOK(v.distance,distanceUnits);
+  if (metric==="elapsed-time") return keys(v,["time"]) && numericRangeOK(v.time,timeUnits);
+  if (metric==="hold-duration") return keys(v,["duration"]) && numericRangeOK(v.duration,timeUnits);
+  if (metric==="sprint-time") return keys(v,["distance","time"]) && quantityOK(v.distance,distanceUnits) && numericRangeOK(v.time,timeUnits);
+  return false;
+};
 const targetOK = t => {
+  if (!obj(t) || !rangeOK(t.sets)) return false;
+  if (athleticMetrics.includes(t.metric)) {
+    if (!keys(t,["sets","metric","athletic","protocol"]) || !athleticTargetOK(t.metric,t.athletic)) return false;
+    return t.protocol===null || obj(t.protocol) &&
+      Object.keys(t.protocol).every(k=>["name","surface","device","wind","notes"].includes(k)) &&
+      Object.values(t.protocol).every(v=>v===null||text(v,240));
+  }
   if (!keys(t,["sets","reps","metric","rest","tempo","load","loadBasis","sideBasis"])) return false;
-  if (!rangeOK(t.sets) || !rangeOK(t.reps) || !["repetitions","loaded-repetitions"].includes(t.metric)) return false;
+  if (!rangeOK(t.reps) || !["repetitions","loaded-repetitions"].includes(t.metric)) return false;
   if (t.rest !== null && (!obj(t.rest) || !Number.isFinite(t.rest.value) || t.rest.value < 0 || !["s","sec","min","h"].includes(t.rest.unit))) return false;
   if (t.tempo !== null && !text(t.tempo,80)) return false;
   if (t.metric === "loaded-repetitions") {
@@ -70,7 +92,7 @@ const movementOK = m => obj(m) &&
   idOK(m.id) && (m.sourceRow === null || integer(m.sourceRow,2)) && integer(m.order,0,99) &&
   text(m.name,120) && (m.sourceMetric === null || text(m.sourceMetric,80)) &&
   movementOptionalKeys.every(key=>m[key]===undefined||m[key]===null||text(m[key],80)) &&
-  ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
+  (["repetitions","loaded-repetitions",...athleticMetrics].includes(m.executionMetric)) && targetOK(m.target);
 const sourceNoteOK = note => obj(note) &&
   ["sourceBlock","style","text"].every(k=>Object.hasOwn(note,k)) &&
   Object.keys(note).every(k=>["sourceBlock","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
@@ -138,14 +160,26 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
     const movementIds = new Set(session.movements.map(m => m.id));
     const seenSets = new Set();
     for (const e of a.entries) {
-      if (!keys(e,["movementId","setIndex","reps","recordedAt","belowTarget","aboveTarget","load","loadUnit","loadBasis","sideBasis"]) ||
-          !movementIds.has(e.movementId) || !integer(e.setIndex,0,100) || !integer(e.reps,1,10000) ||
-          !timeOK(e.recordedAt) || typeof e.belowTarget !== "boolean" || typeof e.aboveTarget !== "boolean") throw new Error("Invalid set entry");
+      if (!obj(e) || !movementIds.has(e.movementId) || !integer(e.setIndex,0,100) || !timeOK(e.recordedAt)) throw new Error("Invalid set entry");
       const movement = session.movements.find(m => m.id === e.movementId);
-      if (movement.executionMetric === "loaded-repetitions") {
-        if (!Number.isFinite(e.load) || e.load < 0 || e.loadUnit !== movement.target.load.unit ||
-            e.loadBasis !== movement.target.loadBasis || e.sideBasis !== movement.target.sideBasis) throw new Error("Invalid loaded set basis");
-      } else if (e.load !== null || e.loadUnit !== null || e.loadBasis !== null || e.sideBasis !== null) throw new Error("Unexpected load on repetition-only set");
+      if (athleticMetrics.includes(movement.executionMetric)) {
+        if (!keys(e,["movementId","setIndex","metric","athleticResult","recordedAt"]) ||
+            e.metric !== movement.executionMetric || !obj(e.athleticResult) ||
+            e.athleticResult.recordedAt !== e.recordedAt) throw new Error("Invalid typed athletic entry");
+        const reviewed = {
+          schema:"bfit-athletic-observation-v1", metric:movement.executionMetric,
+          target:movement.target.athletic, sourceRow:movement.sourceRow, protocol:movement.target.protocol
+        };
+        const expected = recordAthleticObservation(reviewed,e.athleticResult.actual,{recordedAt:e.recordedAt});
+        if (JSON.stringify(expected)!==JSON.stringify(e.athleticResult)) throw new Error("Athletic result does not match its reviewed prescription");
+      } else {
+        if (!keys(e,["movementId","setIndex","reps","recordedAt","belowTarget","aboveTarget","load","loadUnit","loadBasis","sideBasis"]) ||
+            !integer(e.reps,1,10000) || typeof e.belowTarget !== "boolean" || typeof e.aboveTarget !== "boolean") throw new Error("Invalid repetition entry");
+        if (movement.executionMetric === "loaded-repetitions") {
+          if (!Number.isFinite(e.load) || e.load < 0 || e.loadUnit !== movement.target.load.unit ||
+              e.loadBasis !== movement.target.loadBasis || e.sideBasis !== movement.target.sideBasis) throw new Error("Invalid loaded set basis");
+        } else if (e.load !== null || e.loadUnit !== null || e.loadBasis !== null || e.sideBasis !== null) throw new Error("Unexpected load on repetition-only set");
+      }
       const key = e.movementId + ":" + e.setIndex;
       if (seenSets.has(key)) throw new Error("Duplicate set entry");
       seenSets.add(key);
@@ -211,22 +245,27 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
       if(prepared.status!=="READY_FOR_RUNNER_REVIEW") throw new Error("Session requires execution-metric review or contains unsupported targets");
     }
     const sourceMovements = prepared?.plan.movements ?? [];
-    const movements = sourceMovements.map((movement,order)=>({
-      id:idFactory(),
-      sourceRow:Number.isSafeInteger(movement.sourceMovement.sourceRow)?movement.sourceMovement.sourceRow:null,
-      order,
-      name:movement.name,
-      sourceMetric:movement.sourceMovement.metric??null,
-      executionMetric:movement.target.metric,
-      group:movement.sourceMovement.pairingGroup??movement.sourceMovement.group??null,
-      role:movement.sourceMovement.role??null,
-      kind:movement.sourceMovement.kind??null,
-      target:{
-        sets:movement.target.sets,reps:movement.target.reps,metric:movement.target.metric,
-        rest:movement.target.rest,tempo:movement.target.tempo,
-        load:movement.target.load??null,loadBasis:movement.target.loadBasis??null,sideBasis:movement.target.sideBasis??null
-      }
-    }));
+    const movements = sourceMovements.map((movement,order)=>{
+      const athletic = athleticMetrics.includes(movement.target.metric);
+      return {
+        id:idFactory(),
+        sourceRow:Number.isSafeInteger(movement.sourceMovement.sourceRow)?movement.sourceMovement.sourceRow:null,
+        order,
+        name:movement.name,
+        sourceMetric:movement.sourceMovement.metric??null,
+        executionMetric:movement.target.metric,
+        group:movement.sourceMovement.pairingGroup??movement.sourceMovement.group??null,
+        role:movement.sourceMovement.role??null,
+        kind:movement.sourceMovement.kind??null,
+        target: athletic
+          ? {sets:movement.target.sets,metric:movement.target.metric,athletic:clone(movement.target.athletic),protocol:clone(movement.target.protocol)}
+          : {
+              sets:movement.target.sets,reps:movement.target.reps,metric:movement.target.metric,
+              rest:movement.target.rest,tempo:movement.target.tempo,
+              load:movement.target.load??null,loadBasis:movement.target.loadBasis??null,sideBasis:movement.target.sideBasis??null
+            }
+      };
+    });
     if (movements.some(m=>!idOK(m.id))) throw new Error("ID allocator returned an invalid movement ID");
     return {
       id:sessionId,order:sessionIndex,sourceContext:clone(session.sourceContext),
@@ -249,6 +288,10 @@ export function createPersonalAttemptRecord(program,sessionId,runnerState,{attem
   const entries=runnerState.entries.map(e=>{
     const movement=session.movements[e.movementIndex];
     if(!movement) throw new Error("Runner entry movement is outside the saved program");
+    if (athleticMetrics.includes(movement.executionMetric)) {
+      if (e.metric!==movement.executionMetric || !obj(e.athleticResult)) throw new Error("Runner athletic result does not match the saved movement");
+      return {movementId:movement.id,setIndex:e.setIndex,metric:e.metric,athleticResult:clone(e.athleticResult),recordedAt:e.recordedAt};
+    }
     return {
       movementId:movement.id,setIndex:e.setIndex,reps:e.reps,recordedAt:e.recordedAt,
       belowTarget:e.belowTarget,aboveTarget:e.aboveTarget,
