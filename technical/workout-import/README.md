@@ -35,7 +35,7 @@ The private Personal candidate also includes an imported-program library, a rep/
 
 ## Remaining functional limitations
 
-- The current Personal browser runner and saved-session resume UI still expose repetition and loaded-repetition controls only. Typed athletic prescriptions/results are now represented and validated by the candidate contracts, but must remain unavailable in the live/private runner UI until modality-aware entry, save/reload, interruption recovery and offline browser tests are complete.
+- The private Personal browser runner now has modality-specific entry controls for distance, elapsed time, hold duration and sprint time with its exact distance, and its save/readback path compares the actual result values. The saved-session adapter now reconstructs typed targets and restores typed observations. These UI and offline-package changes are candidate work only; they remain gated on the current exact-head browser and offline qualification.
 - The specialized two-table Training Plan interpreter is a separate review-only adapter. It preserves the 56-day schedule, daily detail, focus/guardrail metadata and source provenance, but does not yet produce an executable Personal program.
 - XLSX/DOCX interpretation is conservative and layout-bounded. Unrecognized headers, merged/hidden structures that affect mapped fields, ambiguous values and unsupported source shapes require manual resolution or remain held.
 - Arbitrary prescription-value editing is not a general-purpose spreadsheet editor. The current review UI supports the specific corrections described above; it does not silently rewrite the source workbook.
