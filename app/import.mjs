@@ -368,6 +368,11 @@ async function saveProgram(){
   finally{saveButton.disabled=false;}
 }
 fileInput.addEventListener("change",inspectSelectedFile);
+sheetSelect.addEventListener("change",()=>{
+  clearReview();
+  reviewButton.disabled=!sheetSelect.value;
+  status(sheetSelect.value?"Worksheet changed. Press Review file to inspect this worksheet.":"Choose a worksheet before continuing.");
+});
 reviewButton.addEventListener("click",reviewSelectedFile);
 prepareButton.addEventListener("click",prepareProgram);
 saveButton.addEventListener("click",saveProgram);
