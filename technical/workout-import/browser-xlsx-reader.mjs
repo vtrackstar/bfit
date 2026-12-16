@@ -164,16 +164,22 @@ async function readSheet(zip, path, sharedStrings, name, state, globalCount) {
 
 export async function readBrowserXlsxFile(file) {
   try {
-    if (!file || typeof file.name !== "string" || !/\.xlsx$/i.test(file.name) ||
-        typeof file.size !== "number" || typeof file.arrayBuffer !== "function") fail("a local .xlsx file is required");
+    if (!file || typeof file.name !== "string" || !/\\.(xlsx|xlsm)$/i.test(file.name) ||
+        typeof file.size !== "number" || typeof file.arrayBuffer !== "function") fail("a local XLSX or XLSM file is required");
     if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > BrowserXlsxLimits.maxFileBytes) fail("file size is outside the 25 MB limit");
     const raw = await file.arrayBuffer();
     if (!(raw instanceof ArrayBuffer) || raw.byteLength !== file.size || raw.byteLength > BrowserXlsxLimits.maxFileBytes) fail("file changed while being read");
-    const zip = await readSafeZip(new Uint8Array(raw));
+    const zip = await readSafeZip(new Uint8Array(raw), {
+      maxArchiveBytes: BrowserXlsxLimits.maxFileBytes, maxEntries: BrowserXlsxLimits.maxZipEntries,
+      maxDeclaredEntryBytes: BrowserXlsxLimits.maxDeclaredEntryBytes, maxDeclaredTotalBytes: BrowserXlsxLimits.maxDeclaredTotalBytes,
+      maxSelectedEntryBytes: BrowserXlsxLimits.maxSelectedEntryBytes, maxSelectedTotalBytes: BrowserXlsxLimits.maxSelectedTotalBytes,
+      maxCompressionRatio: BrowserXlsxLimits.maxCompressionRatio, lazyEntries: true
+    });
     if (!zip.has("xl/workbook.xml")) fail("workbook.xml is missing");
-    const workbook = xmlDocument(zip.get("xl/workbook.xml"), "workbook");
-    const relationships = readRelationships(zip);
-    const sharedStrings = readSharedStrings(zip);
+    const workbook = xmlDocument(await zip.get("xl/workbook.xml"), "workbook");
+    const relationshipReview = await readRelationships(zip);
+    const relationships = relationshipReview.map;
+    const sharedStrings = await readSharedStrings(zip);
     const sheetsNode = elements(workbook, "sheets")[0];
     if (!sheetsNode) fail("workbook has no sheets");
     const sheetNodes = direct(sheetsNode, "sheet");
@@ -193,7 +199,7 @@ export async function readBrowserXlsxFile(file) {
     return {
       status: "REVIEW_REQUIRED",
       sourceKind: "xlsx",
-      file: { name: file.name, bytes: raw.byteLength },
+      file: { name: file.name, bytes: raw.byteLength, extension: file.name.toLowerCase().endsWith(".xlsm") ? ".xlsm" : ".xlsx" },
       sheets,
       warnings: [
         ...(sheets.some(s => s.hidden) ? ["Workbook contains hidden or very-hidden sheets; review them before choosing import content."] : []),
