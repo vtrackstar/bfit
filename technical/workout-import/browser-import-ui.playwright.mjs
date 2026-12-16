@@ -279,6 +279,15 @@ try{
  await sixth.locator("#review-content button").filter({hasText:"Approve this movement"}).click();
  await sixth.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  assert.equal(await sixth.locator("#prepare-program").isDisabled(),false,"reapproval should allow the reviewed content to proceed");
+ await sixth.locator("#default-session").fill("Monday PM");
+ assert.equal(await sixth.locator("#review-panel").isVisible(),false,"changing the default session grouping must require a fresh review");
+ await sixth.locator("#review-file").click();
+ await sixth.locator("#review-panel").waitFor({state:"visible"});
+ await sixth.locator('select[data-source-row="2"]').selectOption("repetitions");
+ await sixth.locator('input[data-session-index="0"]').fill("Monday AM");
+ await sixth.locator("#review-content button").filter({hasText:"Approve this movement"}).click();
+ await sixth.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ assert.equal(await sixth.locator("#prepare-program").isDisabled(),false);
  await sixth.locator("#prepare-program").click();
  await sixth.locator("#save-panel").waitFor({state:"visible"});
  await sixth.locator("#program-name").fill("Approval Recheck Plan Revised");
