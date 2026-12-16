@@ -145,6 +145,7 @@ async function persistState(nextState){
     }
     current.revision=readback.revision;
     current.state=nextState;
+    renderLibrary(readback);
     renderHistory(readback.attempts,readback.programs);
     renderRunner();
     focusRunnerHeading();
