@@ -75,11 +75,13 @@ async function persistState(nextState){
   if(!current)return false;
   try{
     const attempt=createPersonalAttemptRecord(current.program,current.session.id,nextState,{attemptId:current.attemptId,idFactory:()=>makeId("bfit_attempt")});
+    status("Writing session history to this device…");
     const saved=await store.saveAttempt(indexedDB,attempt,{expectedRevision:current.revision});
     if(saved?.ok!==true){
       status(saved?.error??"Your records changed. Refresh and review the session before continuing.");
       return false;
     }
+    status("Verifying saved session history…");
     const readback=await store.read(indexedDB);
     const savedAttempt=readback.status==="ready"?readback.attempts.find(item=>item.id===current.attemptId&&item.programId===current.program.id):null;
     const readbackProblems=[];
