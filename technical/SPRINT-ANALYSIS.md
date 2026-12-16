@@ -1,6 +1,6 @@
 # Sprint analysis CSV contract (MVP preview)
 
-This is a coach-owned, manual-import format. The first implementation is a validation and analysis prototype only: it previews rows in memory, does not persist athlete data, and is not exposed in the public guest app.
+A blank header-only starter file is available at [templates/sprint-test-template.csv](templates/sprint-test-template.csv). This is a coach-owned, manual-import format. The first implementation is a validation and analysis prototype only: it previews rows in memory, does not persist athlete data, and is not exposed in the public guest app.
 
 ## Required columns
 
