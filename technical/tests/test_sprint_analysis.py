@@ -31,6 +31,15 @@ class SprintAnalysisTests(unittest.TestCase):
         self.assertEqual(len(views["athletes"]["A1"]["protocol_profiles"]),1)
         self.assertEqual(views["athletes"]["A1"]["protocol_profiles"][0]["efforts"]["count"],2)
         self.assertFalse(views.get("auto_rank",False))
+    def test_multiple_split_rows_count_as_one_effort(self):
+        first=line(split="5")
+        second=line(split="10").replace(",1,10,2.1,",",2,10,2.1,")
+        rows=preview_csv(self.csv(first,second))
+        self.assertEqual(len(rows["accepted"]),2)
+        view=analyze(rows["accepted"])
+        profile=view["athletes"]["A1"]["protocol_profiles"][0]
+        self.assertEqual(profile["efforts"]["count"],1)
+        self.assertEqual(len(profile["split_profile"]),2)
     def test_context_change_is_not_combined(self):
         a=line()
         b=line("A1","2026-04-02","4.0","2").replace("dry","wet")
