@@ -6,7 +6,8 @@ This is the permanent entry point for changing any part of BFit. It is not a rel
 2. **[Developer handoff packet](docs/developer/README.md)** — architecture, source ownership, setup, common change recipes, testing, deployment, security and recovery.
 3. **[Owner guide](OWNER-README.md)** — business and coaching orientation; dated statements must be reconciled against current state and provider evidence.
 4. **[ECAS](docs/BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)** — mandatory ecosystem change assurance, including evidence, safety, language and release controls.
-5. **[Release history](CHANGELOG.md)** — what changed, not proof of current deployment.
+5. **[Graphic designer brief](docs/BFIT-GRAPHIC-DESIGNER-BRIEF.md)** — current brand context, visual foundation, requested identity deliverables and scope boundaries.
+6. **[Release history](CHANGELOG.md)** — what changed, not proof of current deployment.
 
 First assignment: obtain the owner's scope, identify the authoritative source and active workstream, establish an exact base SHA, identify applicable standards, and agree on acceptance tests. Do not start a competing implementation, change a shared interface without impact review, or publish without authorization. The public repository must never contain private business/customer records, passwords, keys, tokens, actual health data or private paid program source. See the [access and recovery guide](docs/developer/SECURITY-AND-RECOVERY.md).
 
