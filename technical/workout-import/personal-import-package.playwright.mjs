@@ -314,7 +314,7 @@ try{
  const offlineProgramPage=await page.goto(origin+basePath+"app/programs.html",{waitUntil:"domcontentloaded"});
  assert.equal(offlineProgramPage?.status(),200);
  assert.match(await page.title(),/My imported workouts/);
- assert.match(await page.locator("#library").textContent(),/Sprint Test Plan/);
+ assert.match(await page.locator("#library").textContent(),/Athletic Metrics Test Plan/);
  assert.match(await page.locator("#history-content").textContent(),/Completed/);
  await context.setOffline(false);
  console.log("PASS sealed Personal candidate: strength and typed sprint import, approval, save/readback, runner execution, reload/resume and offline reopening");
