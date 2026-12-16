@@ -1,5 +1,7 @@
 # BFit three-pass design rollout
 
+> Historical implementation ledger. The branch/base references and pass checkpoints below describe the original rollout, not the current main head or current publication state. Use [BFIT_DESIGN_STANDARD.md](BFIT_DESIGN_STANDARD.md) and [the graphic designer brief](docs/BFIT-GRAPHIC-DESIGNER-BRIEF.md) for current design guidance; use [BFIT-CURRENT-STATE.md](docs/BFIT-CURRENT-STATE.md) for current release status.
+
 Base 32afc5b53a167bf90d43300dbe3e504b72c9abb0; branch design/bfit-unified-pass-1. Pass 1 foundation: canonical CSS and 21-page manifest, visual standards and preserved scope. Page migration and verification next. Keep live main unchanged. Pass 2 interface normalization; Pass 3 comprehensive car-example, tone, language and release audit. No goal questionnaire. Whole-page appearance preference not yet safe across nested legacy surfaces; retain coordinated native themes and document limitation. Record every commit, test and manual gap. No engine or pricing changes.
 
 ## Pass 1 implemented on development branch
