@@ -151,9 +151,9 @@ try {
   },base64);
   assert.equal(bridgeSelected.status,"HOLD");
   assert.match(bridgeSelected.reason,/mapped-column-hidden/);
-  assert.equal(bridgeSelected.workbook.selectedSheetName,"Strength");
-  assert.ok(bridgeSelected.workbook.sheets[0].rows);
-  assert.equal(bridgeSelected.workbook.sheets[1].rows,undefined);
+  assert.equal(bridgeSelected.details.workbook.selectedSheetName,"Strength");
+  assert.ok(bridgeSelected.details.workbook.sheets[0].rows);
+  assert.equal(bridgeSelected.details.workbook.sheets[1].rows,undefined);
   const twoVisibleZip=zipStored({
     "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Strength" sheetId="1" r:id="rId1"/><sheet name="Recovery" sheetId="2" r:id="rId2"/></sheets></workbook>',
     "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>',
