@@ -24,7 +24,7 @@ export async function prepareBrowserPersonalImport(file, {
   if (extension === ".csv" || extension === ".tsv") {
     intake = await readDelimitedWorkoutFile(file, { defaultSessionLabel, sessionBySourceRow, exerciseBySourceRow });
     reviewDraft = intake.draft?.draft ?? null;
-  } else if (extension === ".xlsx") {
+  } else if (extension === ".xlsx" || extension === ".xlsm") {
     intake = await assembleBrowserXlsxReviewDraft(file, { sheetName, defaultSessionLabel, sessionBySourceRow, exerciseBySourceRow });
     reviewDraft = intake.draft ?? null;
   } else if (extension === ".docx") {
@@ -32,7 +32,7 @@ export async function prepareBrowserPersonalImport(file, {
     reviewDraft = intake.draft ?? null;
   } else {
     return {
-      status: "HOLD", reason: "This browser import path currently accepts CSV, TSV, XLSX and DOCX files.",
+      status: "HOLD", reason: "This browser import path currently accepts CSV, TSV, XLSX, XLSM and DOCX files.",
       intake: null, program: null, authority: "none", saveAuthorized: false, executionAuthorized: false
     };
   }
