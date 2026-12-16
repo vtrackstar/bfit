@@ -11,6 +11,8 @@ const historyContent=document.querySelector("#history-content");
 const statusNode=document.querySelector("#status");
 let current=null;
 let actionInProgress=false;
+let startingSession=false;
+const setLibraryStarting=busy=>library.querySelectorAll("button[data-session-action]").forEach(control=>{control.disabled=busy||control.dataset.activeAttempts==="multiple";});
 const setRunnerBusy=busy=>{runner.setAttribute("aria-busy",String(busy));runner.querySelectorAll("button,input").forEach(control=>{control.disabled=busy;});};
 const focusRunnerHeading=()=>{const heading=runner.querySelector("h3")??runner.querySelector("h2");heading?.focus({preventScroll:true});};
 const makeId=prefix=>prefix+"_"+crypto.randomUUID();
@@ -95,7 +97,8 @@ function renderLibrary(data){
         const attempts=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id);
         const active=attempts.filter(a=>a.status==="active");
         const action=button(active.length===1?"Resume session":active.length>1?"Review active attempts":"Start session",()=>void startSession(program,session,data));
-        if(active.length>1)action.disabled=true;
+        action.dataset.sessionAction="true";action.dataset.activeAttempts=active.length>1?"multiple":String(active.length);
+        if(active.length>1||startingSession)action.disabled=true;
         section.append(el("p",attempts.length?attempts.length+" attempt(s) · "+attempts.filter(a=>a.status==="completed").length+" completed":"No sessions recorded yet","muted"),action);
       }
       panel.append(section);
@@ -157,23 +160,29 @@ async function persistState(nextState){
   }
 }
 async function startSession(program,session,data){
-  const prepared=prepareSavedPersonalSession(program,session.id);
-  if(prepared.status!=="READY_FOR_RUNNER_REVIEW"){status(prepared.reason??"This session cannot be started safely.");return;}
-  const active=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id&&a.status==="active");
-  if(active.length>1){status("More than one unfinished attempt exists. Review your saved history before starting another.");return;}
-  const currentRevision=data.revision;
-  if(active.length===1){
-    try{
-      current={program,session,plan:prepared.plan,state:restoreActivePersonalSession(session,prepared.plan,active[0]),attemptId:active[0].id,revision:currentRevision};
-      renderRunner();focusRunnerHeading();status("Resumed your saved session.");
-    }catch(error){current=null;status("This saved session needs review before it can resume: "+String(error?.message??error));}
-    return;
+  if(startingSession)return;
+  startingSession=true;setLibraryStarting(true);
+  try{
+    const prepared=prepareSavedPersonalSession(program,session.id);
+    if(prepared.status!=="READY_FOR_RUNNER_REVIEW"){status(prepared.reason??"This session cannot be started safely.");return;}
+    const active=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id&&a.status==="active");
+    if(active.length>1){status("More than one unfinished attempt exists. Review your saved history before starting another.");return;}
+    const currentRevision=data.revision;
+    if(active.length===1){
+      try{
+        current={program,session,plan:prepared.plan,state:restoreActivePersonalSession(session,prepared.plan,active[0]),attemptId:active[0].id,revision:currentRevision};
+        renderRunner();focusRunnerHeading();status("Resumed your saved session.");
+      }catch(error){current=null;status("This saved session needs review before it can resume: "+String(error?.message??error));}
+      return;
+    }
+    const attemptId=makeId("bfit_attempt");
+    const state=startSessionRun(prepared.plan,{startedAt:now()});
+    current={program,session,plan:prepared.plan,state,attemptId,revision:currentRevision};
+    if(await persistState(state))status("Session started. Your progress is saved as you record each set.");
+    else current=null;
+  }finally{
+    startingSession=false;setLibraryStarting(false);
   }
-  const attemptId=makeId("bfit_attempt");
-  const state=startSessionRun(prepared.plan,{startedAt:now()});
-  current={program,session,plan:prepared.plan,state,attemptId,revision:currentRevision};
-  if(await persistState(state))status("Session started. Your progress is saved as you record each set.");
-  else current=null;
 }
 function renderRunner(){
   runner.replaceChildren();
