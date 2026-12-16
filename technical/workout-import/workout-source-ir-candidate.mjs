@@ -45,6 +45,16 @@ export function createWorkoutSourceIR({source, rows}={}) {
         return hold("source row identity, locator, or disposition is invalid",[{rowIndex}]);
       }
       seenRows.add(row.id);
+      if (row.reason !== undefined && row.reason !== null && !text(row.reason,240)) {
+        return hold("source row review reason is invalid",[{rowIndex}]);
+      }
+      if (row.disposition==="held" && !label(row.reason,240)) {
+        return hold("held source row needs a review reason",[{rowIndex}]);
+      }
+      if (row.notes !== undefined && (!Array.isArray(row.notes) || row.notes.length>64 ||
+          row.notes.some(note=>!text(note,8192)))) {
+        return hold("source row notes must be a bounded list of plain text",[{rowIndex}]);
+      }
       const cells=[];
       for (const [cellIndex,cell] of row.cells.entries()) {
         if (!object(cell) || !label(cell.id,220) || seenCells.has(cell.id) ||
@@ -81,7 +91,7 @@ export function createWorkoutSourceIR({source, rows}={}) {
       normalizedRows.push({
         id:row.id,kind:row.kind,locator:clone(row.locator),
         disposition:row.disposition,reason:row.reason??null,
-        cells,notes:Array.isArray(row.notes)?clone(row.notes):[]
+        cells,notes:row.notes===undefined?[]:clone(row.notes)
       });
     }
     const ir={
@@ -286,6 +296,19 @@ function runTests() {
     const rows=[{...row("r2",2,"Squat"),cells:[...row("r2",2,"Squat").cells,
       {id:"r2:unknown",locator:{sheet:"Week 1",row:2,column:9,address:"I2"},header:"Coach code",raw:"X9",rawType:"string",disposition:"held",reason:"Unknown column"}]}];
     return createWorkoutSourceIR({source,rows}).ir.accounting.held===1;
+  });
+  test("rejects malformed row notes instead of silently dropping them",()=>{
+    const invalid=row("r2",2,"Squat");invalid.notes="coach note";
+    return createWorkoutSourceIR({source,rows:[invalid]}).status==="HOLD";
+  });
+  test("preserves valid row notes exactly",()=>{
+    const noted=row("r2",2,"Squat");noted.notes=["Coach: stop before pain","Keep sprint intent high"];
+    const result=createWorkoutSourceIR({source,rows:[noted]});
+    return result.ir.rows[0].notes.join("|")===noted.notes.join("|");
+  });
+  test("requires explicit reason for held source rows",()=>{
+    const held=row("r2",2,"Squat");held.disposition="held";held.reason="";
+    return createWorkoutSourceIR({source,rows:[held]}).status==="HOLD";
   });
   test("rejects duplicate source row identities",()=>{
     const duplicate=[row("same",2,"Squat"),row("same",3,"Deadlift")];
