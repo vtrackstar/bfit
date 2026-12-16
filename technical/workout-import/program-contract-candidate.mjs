@@ -41,7 +41,8 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
           throw new Error("invalid or duplicate source row provenance");
         }
         seenRows.add(row.sourceRow);
-        if (row.sourceId !== null && row.sourceId !== undefined && !label(row.sourceId)) {
+        if (row.sourceId !== null && row.sourceId !== undefined &&
+            (typeof row.sourceId !== "string" || !row.sourceId.trim() || row.sourceId.length > 180 || /[\\u0000-\\u001f\\u007f]/.test(row.sourceId))) {
           throw new Error("invalid source identifier");
         }
         return {
