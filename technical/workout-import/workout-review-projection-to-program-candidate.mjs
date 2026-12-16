@@ -116,7 +116,7 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
 function runTests() {
   const results=[],test=(name,fn)=>{try{if(!fn())throw Error("assertion failed");results.push({name,pass:true});}catch(e){results.push({name,pass:false,error:String(e)});}};
   const projection={
-    schema:"bfit-workout-review-projection-v1",authority:"none",saveAuthorized:false,executionAuthorized:false,activationBlocked:true,
+    schema:"bfit-workout-review-projection-v1",reviewRequired:false,authority:"none",saveAuthorized:false,executionAuthorized:false,activationBlocked:true,
     source:{kind:"xlsx",fileName:"coach.xlsx",sha256:"a".repeat(64),importedAt:"2026-12-16T12:00:00.000Z",extractor:"xlsx-native-v1",sizeBytes:1200},
     accounting:{sourceRows:2,sourceCells:5,mappedCells:4,noteCells:0,heldCells:0,ignoredCells:1},
     rows:[
