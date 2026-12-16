@@ -451,7 +451,7 @@ function runTests() {
         {address:"B2",row:2,column:2,value:30,rawValue:"30",rawType:"n",formula:"A1"}]}
     ]};
     const result=xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{exercise:"movement.name"}});
-    return result.rows[0].disposition==="held"&&result.rows[0].cells[1].rawType==="formula";
+    return result.rows[1].disposition==="held"&&result.rows[1].cells[1].rawType==="formula";
   });
 
   test("DOCX native block adapter preserves prose and table-row identity",()=>{
