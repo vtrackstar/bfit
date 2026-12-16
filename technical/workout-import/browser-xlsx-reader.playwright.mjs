@@ -84,11 +84,16 @@ try {
   assert.equal(result.saveAuthorized, false);
   assert.equal(result.executionAuthorized, false);
 
+  const macroBytes=Buffer.alloc(4_000_000);let macroState=0x31415926;
+  for(let i=0;i<macroBytes.length;i++){macroState^=macroState<<13;macroState^=macroState>>>17;macroState^=macroState<<5;macroBytes[i]=macroState&255;}
   const simpleZip = zipStored({
     "xl/workbook.xml": '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/></sheets></workbook>',
-    "xl/_rels/workbook.xml.rels": '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    "xl/_rels/workbook.xml.rels": '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rIdExternal" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLink" Target="https://example.invalid/source.xlsx" TargetMode="External"/></Relationships>',
     "xl/sharedStrings.xml": '<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>ID</t></si><si><t>Day</t></si><si><t>Session</t></si><si><t>Exercise</t></si><si><t>Sets</t></si><si><t>Reps</t></si><si><t>a</t></si><si><t>Monday</t></si><si><t>AM</t></si><si><t>Squat</t></si><si><t>b</t></si><si><t>Push-up</t></si></sst>',
-    "xl/worksheets/sheet1.xml": '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>3</v></c><c r="E1" t="s"><v>4</v></c><c r="F1" t="s"><v>5</v></c></row><row r="2"><c r="A2" t="s"><v>6</v></c><c r="B2" t="s"><v>7</v></c><c r="C2" t="s"><v>8</v></c><c r="D2" t="s"><v>9</v></c><c r="E2"><v>3</v></c><c r="F2"><v>5</v></c></row><row r="3"><c r="A3" t="s"><v>10</v></c><c r="B3" t="s"><v>7</v></c><c r="C3" t="s"><v>8</v></c><c r="D3" t="s"><v>11</v></c><c r="E3"><v>2</v></c><c r="F3"><v>8</v></c></row><row r="4"/></sheetData></worksheet>'
+    "xl/worksheets/sheet1.xml": '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>3</v></c><c r="E1" t="s"><v>4</v></c><c r="F1" t="s"><v>5</v></c></row><row r="2"><c r="A2" t="s"><v>6</v></c><c r="B2" t="s"><v>7</v></c><c r="C2" t="s"><v>8</v></c><c r="D2" t="s"><v>9</v></c><c r="E2"><v>3</v></c><c r="F2"><v>5</v></c></row><row r="3"><c r="A3" t="s"><v>10</v></c><c r="B3" t="s"><v>7</v></c><c r="C3" t="s"><v>8</v></c><c r="D3" t="s"><v>11</v></c><c r="E3"><v>2</v></c><c r="F3"><v>8</v></c></row><row r="4"/></sheetData></worksheet>',
+    "xl/vbaProject.bin": macroBytes,
+    "xl/externalLinks/externalLink1.xml": "<externalLink/>",
+    "xl/embeddings/oleObject1.bin": Buffer.from([1,2,3,4])
   });
   const simpleBase64 = simpleZip.toString("base64");
   const reviewResult = await page.evaluate(async base64 => {
