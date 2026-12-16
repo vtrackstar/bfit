@@ -5,6 +5,7 @@ const text = (x, max=240) => typeof x === "string" && x.trim().length > 0 && x.l
 const idOK = x => typeof x === "string" && /^[A-Za-z0-9_-]{8,80}$/.test(x);
 const timeOK = x => typeof x === "string" && Number.isFinite(Date.parse(x)) && x.length <= 40;
 const integer = (x,min=0,max=100000) => Number.isSafeInteger(x) && x >= min && x <= max;
+const integerRange = x => Array.isArray(x) && x.length===2 && integer(x[0],1) && integer(x[1],x[0]);
 const keys = (x, expected) => obj(x) && Object.keys(x).sort().join(",") === [...expected].sort().join(",");
 const clone = x => JSON.parse(JSON.stringify(x));
 const rangeOK = x => keys(x,["min","max"]) && integer(x.min,1) && integer(x.max,x.min);
@@ -70,7 +71,7 @@ const sourceCellOK = c => {
       !["string","number","boolean","date","formula","error","blank","unknown"].includes(c.rawType)||!dispositionOK||
       !(c.reason===null||text(c.reason,240))||!(c.field===null||text(c.field,120))) return false;
     if(c.disposition==="mapped") return c.field!==null&&Object.hasOwn(c,"value")&&
-      (c.value===null||typeof c.value==="string"||typeof c.value==="number"||typeof c.value==="boolean"||obj(c.value));
+      (c.value===null||typeof c.value==="string"||typeof c.value==="number"||typeof c.value==="boolean"||obj(c.value)||integerRange(c.value));
     return c.field===null&&c.value===null&&
       (c.disposition==="note"||text(c.reason,240))&&
       (c.formula===undefined||c.rawType==="formula"&&text(c.formula,8192))&&
