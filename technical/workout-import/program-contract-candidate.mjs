@@ -106,7 +106,7 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
       return ar - br;
     });
     const sourceKind = reviewDraft.sourceKind ?? "delimited-text";
-    if (!["delimited-text", "xlsx", "docx", "pdf", "manual"].includes(sourceKind)) {
+    if (!["delimited-text", "xlsx", "xlsm", "docx", "pdf", "manual"].includes(sourceKind)) {
       return hold("unsupported import source kind");
     }
     const sourceNotes = reviewDraft.sourceNotes ?? [];
@@ -188,6 +188,10 @@ function runTests() {
   };
   const create = (draft = base, options = { name: "Imported training plan" }) =>
     createProgramContractCandidate(draft, options);
+  test("preserves XLSM source kind as distinct workbook provenance", () => {
+    const result=create({ ...base, sourceKind:"xlsm" });
+    return result.status==="REVIEW_REQUIRED" && result.candidate.source.kind==="xlsm";
+  });
   test("creates review-only candidate with no IDs or authority", () => {
     const result = create();
     return result.status === "REVIEW_REQUIRED" && result.authority === "none" &&
