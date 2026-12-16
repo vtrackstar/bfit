@@ -195,16 +195,25 @@ function renderRunner(){
     }
   }
   const save=button(athletic?"Save result":"Save set",async()=>{
+    const readNumber=(input,label,min=0)=>{
+      if(!input||!input.value.trim())throw new Error("Enter "+label+" before saving.");
+      const value=Number(input.value);
+      if(!Number.isFinite(value)||value<min)throw new Error(label+" must be a valid number"+(min>0?" greater than zero.":"."));
+      return value;
+    };
     let actual;
-    if(metric==="distance")actual={distance:{value:Number(distance.value),unit:target.athletic.distance.unit}};
-    else if(metric==="elapsed-time")actual={time:{value:Number(time.value),unit:target.athletic.time.unit}};
-    else if(metric==="hold-duration")actual={duration:{value:Number(duration.value),unit:target.athletic.duration.unit}};
-    else if(metric==="sprint-time")actual={distance:{value:Number(distance.value),unit:target.athletic.distance.unit},time:{value:Number(time.value),unit:target.athletic.time.unit}};
-    else{
-      actual={reps:Number(reps.value)};
-      if(load){actual.load=Number(load.value);actual.loadUnit=target.load.unit;actual.loadBasis=target.loadBasis;actual.sideBasis=target.sideBasis;}
-    }
     try{
+      if(metric==="distance")actual={distance:{value:readNumber(distance,"the measured distance",0.000001),unit:target.athletic.distance.unit}};
+      else if(metric==="elapsed-time")actual={time:{value:readNumber(time,"the elapsed time",0.000001),unit:target.athletic.time.unit}};
+      else if(metric==="hold-duration")actual={duration:{value:readNumber(duration,"the hold duration",0.000001),unit:target.athletic.duration.unit}};
+      else if(metric==="sprint-time")actual={
+        distance:{value:readNumber(distance,"the measured sprint distance",0.000001),unit:target.athletic.distance.unit},
+        time:{value:readNumber(time,"the sprint time",0.000001),unit:target.athletic.time.unit}
+      };
+      else{
+        actual={reps:readNumber(reps,"completed reps",1)};
+        if(load){actual.load=readNumber(load,"the actual load");actual.loadUnit=target.load.unit;actual.loadBasis=target.loadBasis;actual.sideBasis=target.sideBasis;}
+      }
       const next=recordSet(current.state,current.plan,actual,{recordedAt:now()});
       status("Saving result to this device…");
       await persistState(next);
