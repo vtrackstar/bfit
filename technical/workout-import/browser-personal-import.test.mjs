@@ -159,4 +159,34 @@ const unauthorizedUniversal=prepareBrowserPersonalImportFromCandidate({
 });
 assert.equal(unauthorizedUniversal.status,"HOLD");
 
-console.log("PASS browser Personal import preparation, explicit save, readback, stale revision, session correction and incomplete-row recovery");
+// A nonblank heading can be excluded from execution while its source text and locator survive.
+const ignoredRow={sourceRow:3,sourceId:"Week 1:r3",disposition:"ignored",
+  source:[{id:"Week 1:r3:c1",locator:{sheet:"Week 1",row:3,column:1,address:"A3"},
+    header:"Exercise",raw:"WEEK ONE - LOWER BODY",rawType:"string",disposition:"ignored",
+    reason:"Document heading, not a workout movement",field:null,value:null}],
+  locator:{sheet:"Week 1",row:3}};
+const universalWithIgnoredRow=JSON.parse(JSON.stringify(universalCandidate));
+universalWithIgnoredRow.candidate.blankRows=[ignoredRow];
+universalWithIgnoredRow.candidate.source.sourceCellAccounting={
+  sourceRows:2,sourceCells:2,mappedCells:1,noteCells:0,heldCells:0,ignoredCells:1,
+  mappedFieldCounts:{"movement.name":1}};
+universalWithIgnoredRow.candidate.source.originalRows.push({
+  id:"Week 1:r3",kind:"row",locator:{sheet:"Week 1",row:3},
+  disposition:"ignored",reason:"Document heading, not a workout movement",notes:[]});
+const preparedWithIgnoredRow=prepareBrowserPersonalImportFromCandidate(universalWithIgnoredRow,{
+  name:"Universal Plan With Retained Heading",now:"2026-12-16T12:10:00.000Z",
+  idFactory:(()=>{let n=0;return()=>"bfit-universal-ignored-"+String(++n).padStart(8,"0");})(),
+  executionMetricBySourceRow:{"2":"repetitions"}});
+assert.equal(preparedWithIgnoredRow.status,"READY_FOR_EXPLICIT_SAVE",preparedWithIgnoredRow.reason??"ignored source row should remain provenance-only");
+assert.equal(preparedWithIgnoredRow.program.sessions.length,1);
+assert.equal(preparedWithIgnoredRow.program.sessions[0].movements.length,1);
+assert.equal(preparedWithIgnoredRow.program.source.originalRows.length,2);
+assert.equal(preparedWithIgnoredRow.program.source.originalRows[1].disposition,"ignored");
+assert.equal(preparedWithIgnoredRow.program.source.originalRows[1].locator.row,3);
+assert.equal(preparedWithIgnoredRow.program.blankRows.length,1);
+assert.equal(preparedWithIgnoredRow.program.blankRows[0].disposition,"ignored");
+assert.equal(preparedWithIgnoredRow.program.blankRows[0].source[0].raw,"WEEK ONE - LOWER BODY");
+assert.equal(preparedWithIgnoredRow.saveAuthorized,false);
+assert.equal(preparedWithIgnoredRow.executionAuthorized,false);
+
+console.log("PASS browser Personal import preparation, explicit save, readback, stale revision, session correction, incomplete-row recovery and retained ignored source rows");
