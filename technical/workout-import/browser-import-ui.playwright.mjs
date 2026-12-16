@@ -55,7 +55,8 @@ const paths=[
 "technical/workout-import/personal-records-candidate.mjs",
 "technical/workout-import/personal-store-adapter-candidate.mjs",
 "technical/workout-import/review-approval.mjs",
-"technical/workout-import/native-session-runner-candidate.mjs"
+"technical/workout-import/native-session-runner-candidate.mjs",
+"technical/workout-import/athletic-observation-contract-candidate.mjs"
 ];
 const files=new Map(paths.map(path=>["/"+path,path]));
 for(const path of paths.filter(p=>p.startsWith("technical/workout-import/"))){files.set("/"+path.replace("technical/workout-import/","shared/workout-import/"),path);}
