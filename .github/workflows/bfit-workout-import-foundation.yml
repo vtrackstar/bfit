@@ -5,6 +5,7 @@ on:
       - phase-2/personal-*
       - phase-2/xlsx-*
       - phase-2/import-*
+      - phase-2/universal-workout-ir-*
     paths:
       - technical/workout-import/**
       - technical/combined-qualification/**
