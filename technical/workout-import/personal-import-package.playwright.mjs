@@ -200,6 +200,8 @@ try{
   console.log("SERVICE_WORKER_CONTROL_DIAGNOSTICS "+JSON.stringify(diagnostics));
   throw error;
  }
+ stage("open import page before offline verification");
+ await page.goto(origin+basePath+"app/import.html");
  stage("reopen app offline and verify saved records");
  await context.setOffline(true);
  const response=await page.reload({waitUntil:"domcontentloaded"});
