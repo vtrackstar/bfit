@@ -89,7 +89,7 @@ export async function readBrowserDocxSourceIR(file,options={}) {
       return hold("a bounded local DOCX file is required");
     const document=await readBrowserDocxFile(file);
     if(document.status!=="REVIEW_REQUIRED") return hold(document.reason??"Word document extraction failed",{document});
-    const extracted=docxBlocksToSourceRows(document,{fieldByHeader:options.fieldByHeader??{}});
+    const extracted=docxBlocksToSourceRows(document,{fieldByHeader:options.fieldByHeader??{},headerRowByBlock:options.headerRowByBlock??{}});
     if(extracted.status!=="READY") return hold(extracted.reason??"Word source blocks need structural review",{document,extracted});
     const importedAt=options.importedAt??new Date().toISOString();
     const source=await sourceMetadata(file,"docx","bfit-browser-docx-source-ir-v1",importedAt);
