@@ -5,8 +5,8 @@ const fixture = Buffer.from("UEsDBBQAAAAIAKCMj13niI2aGQAAAB4AAAAPAAAAeGwvd29ya2J
 const archive = await readSafeZip(new Uint8Array(fixture));
 assert.equal(archive.entryCount, 1);
 assert.equal(archive.has("xl/workbook.xml"), true);
-assert.equal(new TextDecoder().decode(archive.get("xl/workbook.xml")), "<workbook><sheets/></workbook>");
-assert.equal(archive.get("../escape.xml"), null);
+assert.equal(new TextDecoder().decode(await archive.get("xl/workbook.xml")), "<workbook><sheets/></workbook>");
+assert.equal(await archive.get("../escape.xml"), null);
 await assert.rejects(() => readSafeZip(new Uint8Array([1,2,3])), /Unsafe or unsupported ZIP archive/);
 await assert.rejects(() => readSafeZip(new Uint8Array(fixture), { maxArchiveBytes: 20 }), /size is outside supported bounds/);
 const corrupt = new Uint8Array(fixture);
