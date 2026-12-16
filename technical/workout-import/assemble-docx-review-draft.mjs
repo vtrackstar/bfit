@@ -51,6 +51,10 @@ export function assembleDocxReviewDraft(normalized,options={}) {
   for(const row of sourceRows)csv.push(keys.map(key=>csvCell(row.fields[key]??"")).join(","));
   const parsed=previewImport(csv.join("\n"),{mode:"prescription",defaultSessionLabel:options.defaultSessionLabel});
   if(parsed.disposition!=="REVIEW_REQUIRED")return hold("shared parser held the DOCX file structure");
+  // The shared delimited parser converts all-empty normalized rows to blankRows.
+  // Positional matching would shift every later DOCX source row, so refuse assembly
+  // until the row-object intermediate representation can carry identity directly.
+  if(parsed.records.length!==sourceRows.length)return hold("DOCX row identity could not be preserved; review the source rows before retrying");
   const mappedIssues=[];
   for(const [i,record] of parsed.records.entries()) {
    const sourceRow=sourceRows[i];
