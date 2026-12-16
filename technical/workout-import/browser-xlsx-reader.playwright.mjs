@@ -317,7 +317,71 @@ try {
   assert.equal(washedResult.assembled.draft.sessions[1].movements[0].prescription.protocol,"40/20");
   assert.ok(washedResult.assembled.draft.sessions[1].movements[0].source.some(x=>x.header==="Purpose"));
   assert.ok(washedResult.assembled.draft.sessions[1].movements[0].source.some(x=>x.header==="Order"));
-  console.log("PASS real Washed Training Plan layout: explicit section labels group same-day rows; unstructured 40/20 prescription and original cue/purpose cells remain visible for review");
+
+  console.log("PASS reduced Washed detail-table fixture: source prescription and original cue/purpose cells remain visible for review");
+
+  // Reconciled against the actual Ethan workbook's Workout Calendar sheet. Names and
+  // nonessential athlete details are omitted; the worksheet geometry and cell locations remain exact.
+  const ethanCalendar=await page.evaluate(async()=>{
+    const {normalizeBrowserXlsxSheet}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const row=(number,entries)=>({row:number,hidden:false,cells:entries.map(([column,value])=>({column,address:String.fromCharCode(64+column)+number,value,formula:null,rawType:typeof value==="number"?"n":"s"}))});
+    const sheet={
+      name:"Workout Calendar",hidden:false,mergedRanges:["A2:A13","B2:B6","F2:K2"],hiddenColumns:[],
+      rows:[
+        row(1,[[1,"Phase"],[2,"Microcycle"],[3,"Cycle Week"],[4,"Week Number"],[5,"Week of"],[6,"Monday"],[7,"Tuesday"],[8,"Wednesday"],[9,"Thursday"],[10,"Friday"],[11,"Saturday"],[12,"Sunday"]]),
+        row(2,[[1,"I / Summer"],[2,1],[3,1],[4,1],[5,"2025-05-05"],[6,"*Mentally* Easy Workouts (Weights, Cardio, Basketball/Sports, Yoga, etc)"],[12,"Yoga / Active Recovery"]]),
+        row(3,[[3,2],[4,2],[5,"2025-05-12"],[6,"Max Velocity Sprints\\n*\\n5x10sec Isometric Circuit\\n3x (2xFly 10m) w/ 20m Acceleration Zone\\n*"],[7,"Weight Room\\n*\\n5x45sec Isometric Circuit, DB Hang Snatches, Heavy Trap Bar Squats\\n*"],[8,"Low Intensity Plyos / Baby Bounds"],[9,"Acceleration"],[10,"Vertical Plyo Circuit"],[11,"Pool Jumps (non continuous)"],[12,"Off"]])
+      ]
+    };
+    return normalizeBrowserXlsxSheet(sheet);
+  });
+  assert.equal(ethanCalendar.disposition,"HOLD",JSON.stringify(ethanCalendar));
+  assert.equal(ethanCalendar.layout,"weekly-phase-calendar");
+  assert.match(ethanCalendar.reason,/merged phase\/microcycle spans/);
+  assert.ok(ethanCalendar.sourceEvidence.some(cell=>cell.address==="F3"&&cell.value.includes("Fly 10m")));
+  console.log("PASS actual Ethan calendar structure: week/date/phase and merged daily cells are detected and held for schedule-aware review, not flattened into invented movements");
+
+  // Reconciled against the actual Sean workbook's weekly AM/PM routine matrix.
+  const seanCalendar=await page.evaluate(async()=>{
+    const {normalizeBrowserXlsxSheet}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const row=(number,entries)=>({row:number,hidden:false,cells:entries.map(([column,value])=>({column,address:String.fromCharCode(64+column)+number,value,formula:null,rawType:"s"}))});
+    return normalizeBrowserXlsxSheet({
+      name:"Weekly Workout",hidden:false,mergedRanges:[],hiddenColumns:[],
+      rows:[
+        row(1,[[2,"Monday"],[3,"Tuesday"],[4,"Wednesday"],[5,"Thursday"],[6,"Friday"],[7,"Saturday"],[8,"Sunday"]]),
+        row(2,[[1,"AM Workout"],[2,"Mobility + ball handling"],[3,"Full-body dumbbell strength A"],[4,"Hooping"]]),
+        row(3,[[1,"AM Breakdown / Routine"],[2,"Mobility and ball-handling details"],[3,"Workout A: goblet squat 4x8–10; DB RDL 4x8–10"]]),
+        row(4,[[1,"PM Workout"],[2,"Hooping"],[3,"Mobility + ball handling"],[4,"Strength B"]]),
+        row(5,[[1,"PM Breakdown / Routine"],[2,"Hooping with friends"],[3,"Mobility and ball-handling details"],[4,"Workout B: split squat 4x8 each side"]])
+      ]
+    });
+  });
+  assert.equal(seanCalendar.disposition,"HOLD",JSON.stringify(seanCalendar));
+  assert.equal(seanCalendar.layout,"weekly-am-pm-routine-matrix");
+  assert.match(seanCalendar.reason,/explicit session and movement boundaries/);
+  console.log("PASS actual Sean AM/PM matrix: daily breakdown text remains held until the reviewer can split activities and sessions explicitly");
+
+  // Reconciled against the actual Washed workbook's left 56-day master table and
+  // right daily-detail table. The Section column is not a session boundary.
+  const washedDualTable=await page.evaluate(async()=>{
+    const {normalizeBrowserXlsxSheet}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const letters=n=>{let out="";while(n){const rem=(n-1)%26;out=String.fromCharCode(65+rem)+out;n=Math.floor((n-1)/26);}return out;};
+    const row=(number,entries)=>({row:number,hidden:false,cells:entries.map(([column,value])=>({column,address:letters(column)+number,value,formula:null,rawType:typeof value==="number"?"n":"s"}))});
+    return normalizeBrowserXlsxSheet({
+      name:"Training Plan",hidden:false,mergedRanges:["A1:H1","A2:H2","J1:Q1","J2:Q2"],hiddenColumns:[],
+      rows:[
+        row(4,[[1,"Date"],[2,"Day"],[3,"Training Week"],[4,"Phase"],[5,"Main Session"],[6,"Hip / PM"],[7,"Madden / Football IQ"],[8,"Guardrail"],[10,"Date"],[11,"Order"],[12,"Section"],[13,"Exercise / Drill"],[14,"Prescription"],[15,"Key cue"],[16,"Purpose"],[17,"Lookup key"],[18,"Plyometric Prescription"],[19,"Primer / Low Contacts"],[20,"Development Contacts"]]),
+        row(5,[[1,"2026-10-26"],[2,"Monday"],[3,1],[4,"Week 1 — rebuild + establish consistency"],[5,"STRENGTH A — RE-ENTRY"],[6,"Short post-lift reset"],[8,"Power stays fast."],[10,"2026-10-26"],[11,1],[12,"Focus"],[13,"STRENGTH A — RE-ENTRY"],[16,"Main session focus"],[17,4632101]]),
+        row(6,[[1,"2026-10-26"],[2,"Monday"],[3,1],[4,"Week 1 — rebuild + establish consistency"],[10,"2026-10-26"],[11,2],[12,"Main"],[13,"Back squat"],[14,"3×5"],[15,"Clean reps."],[16,"Strength"],[17,4632102]]),
+        row(7,[[1,"2026-10-26"],[2,"Monday"],[3,1],[4,"Week 1 — rebuild + establish consistency"],[10,"2026-10-26"],[11,3],[12,"Hip / PM"],[13,"Supported 90/90"],[14,"1×4/side"],[16,"Mobility prescription"],[17,4632103]]),
+        row(8,[[1,"2026-10-26"],[2,"Monday"],[3,1],[4,"Week 1 — rebuild + establish consistency"],[10,"2026-10-26"],[11,4],[12,"Guardrail"],[13,"No grinders."],[16,"Session guardrail"],[17,4632104]])
+      ]
+    });
+  });
+  assert.equal(washedDualTable.disposition,"HOLD",JSON.stringify(washedDualTable));
+  assert.equal(washedDualTable.layout,"dual-table-daily-detail");
+  assert.match(washedDualTable.reason,/not automatically separate sessions/);
+  console.log("PASS actual Washed dual-table layout: master schedule and daily detail are detected; Focus/Main/Hip-PM/Guardrail are not falsely promoted to separate sessions");
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
