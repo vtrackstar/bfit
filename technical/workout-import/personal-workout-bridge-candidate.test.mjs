@@ -59,4 +59,30 @@ assert.equal(attempts[0].status, "completed");
 assert.ok(attempts[0].completedAt);
 assert.equal(attempts[0].entries.length, 4);
 assert.equal(attempts.length, 1);
+
+const repsOnlyCsv = "id,day,session,exercise,sets,reps\\n1,Monday,AM,Squat,3,5";
+const repsOnlyCandidate = createProgramContractCandidate(assembleReviewDraft(previewImport(repsOnlyCsv)).draft, { name: "Rep-only resume" });
+const repsOnlyProgram = createPersonalProgramRecord(repsOnlyCandidate, {
+  name: "Rep-only resume", createdAt: now, idFactory, executionMetricBySourceRow: { "2": "repetitions" }
+});
+let revision2 = 0, attempts2 = [];
+const store2 = {
+  async read() { return { status: "ready", revision: revision2, programs: [repsOnlyProgram], attempts: structuredClone(attempts2) }; },
+  async saveAttempt(_idb, attempt, { expectedRevision }) {
+    if (expectedRevision !== revision2) return { ok: false, revision: revision2, error: "Record changed; review again" };
+    attempts2 = [...attempts2.filter(a => a.id !== attempt.id), structuredClone(attempt)];
+    validatePersonalHistoryRecord({ schema: 1, attempts: attempts2 }, { schema: 1, programs: [repsOnlyProgram] });
+    revision2++;
+    return { ok: true, revision: revision2, attemptId: attempt.id };
+  }
+};
+const bridge2 = createPersonalWorkoutBridge({ store: store2, idFactory });
+const firstRun = await bridge2.start(null, repsOnlyProgram.id, repsOnlyProgram.sessions[0].id, { startedAt: now });
+await bridge2.recordSet(firstRun, { reps: 5 }, { recordedAt: now });
+const resumedRun = await bridge2.start(null, repsOnlyProgram.id, repsOnlyProgram.sessions[0].id, { startedAt: now });
+assert.equal(resumedRun.attemptId, firstRun.attemptId);
+assert.equal(resumedRun.state.activeMovementIndex, 0);
+assert.equal(resumedRun.state.activeSetIndex, 1);
+assert.equal(attempts2.length, 1);
+console.log("PASS rep-only saved Personal program -> per-set history -> reload resume");
 console.log("PASS saved Personal program -> native runner -> per-set local history -> clean completion");
