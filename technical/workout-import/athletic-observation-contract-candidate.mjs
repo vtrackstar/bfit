@@ -97,8 +97,9 @@ export function recordAthleticObservation(reviewed, actual, { recordedAt } = {})
   return {
     schema: "bfit-athletic-result-v1",
     metric, target: structuredClone(reviewed.target), actual: result,
-    belowTarget: measured < target.min,
-    aboveTarget: measured > target.max,
+    belowRange: measured < target.min,
+    aboveRange: measured > target.max,
+    withinRange: measured >= target.min && measured <= target.max,
     sourceRow: reviewed.sourceRow,
     protocol: reviewed.protocol === null ? null : structuredClone(reviewed.protocol),
     recordedAt
@@ -122,6 +123,7 @@ function runTests() {
   test("records jump/throw distance with explicit unit", () => recordAthleticObservation(jump.observation, { distance: { value: 6.05, unit: "m" } }, { recordedAt: at }).actual.distance.value === 6.05);
   const run = prepareAthleticObservation({ metric: "elapsed-time", prescription: { time: { min: 60, max: 75, unit: "s" } } });
   test("records timed work without inventing a distance", () => recordAthleticObservation(run.observation, { time: { value: 68.4, unit: "s" } }, { recordedAt: at }).actual.time.value === 68.4);
+  test("labels numeric range position neutrally so faster-than-target times are not called worse", () => { const fast = recordAthleticObservation(run.observation, { time: { value: 58, unit: "s" } }, { recordedAt: at }); return fast.belowRange && !fast.withinRange && !fast.aboveRange; });
   const holdPlan = prepareAthleticObservation({ metric: "hold-duration", prescription: { duration: { min: 20, max: 40, unit: "s" } } });
   test("distinguishes an isometric hold from a timed run", () => recordAthleticObservation(holdPlan.observation, { duration: { value: 32, unit: "s" } }, { recordedAt: at }).metric === "hold-duration");
   test("rejects silent unit conversion", () => { try { recordAthleticObservation(jump.observation, { distance: { value: 20, unit: "ft" } }, { recordedAt: at }); return false; } catch { return true; } });
