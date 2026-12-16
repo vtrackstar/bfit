@@ -248,6 +248,47 @@ export function docxBlocksToSourceRows(document, {fieldByHeader={}}={}) {
     hold("DOCX document contains no source blocks");
 }
 
+// Applies explicit user review decisions to every held source cell. Original raw values,
+// IDs and locators remain unchanged; this still grants no save or execution authority.
+export function resolveWorkoutSourceIRReview(ir, decisions) {
+  try {
+    validateWorkoutSourceIR(ir);
+    if (!object(decisions) || Array.isArray(decisions)) return hold("explicit source-cell decisions are required");
+    const heldCells=ir.rows.flatMap(row=>row.cells.filter(cell=>cell.disposition==="held").map(cell=>cell.id));
+    const decisionIds=Object.keys(decisions);
+    if (decisionIds.length!==heldCells.length || decisionIds.some(id=>!heldCells.includes(id))) {
+      return hold("review decisions must cover every held source cell exactly once");
+    }
+    const rows=ir.rows.map(row=>{
+      const cells=row.cells.map(cell=>{
+        if(cell.disposition!=="held") return clone(cell);
+        const decision=decisions[cell.id];
+        if(!object(decision)||!["mapped","note","ignored","held"].includes(decision.disposition))
+          throw new Error("each held cell needs an explicit mapped/note/ignored/held decision");
+        if(decision.disposition==="mapped") {
+          if(!label(decision.field,120)||!Object.hasOwn(decision,"value")||
+            !(decision.value===null||typeof decision.value==="string"||typeof decision.value==="number"||
+              typeof decision.value==="boolean"||object(decision.value)))
+            throw new Error("mapped review decisions need a field and typed value");
+          return {...cell,disposition:"mapped",field:decision.field,value:clone(decision.value),reason:undefined};
+        }
+        if(!label(decision.reason,240)) throw new Error("note, ignored and held decisions need a reason");
+        return {...cell,disposition:decision.disposition,reason:decision.reason,field:undefined,value:undefined};
+      });
+      const hasHeld=cells.some(cell=>cell.disposition==="held");
+      const hasMapped=cells.some(cell=>cell.disposition==="mapped");
+      const hasNote=cells.some(cell=>cell.disposition==="note");
+      const disposition=hasHeld?"held":hasMapped?"mapped":hasNote?"note":"ignored";
+      return {...row,disposition,reason:hasHeld?"One or more source cells remain held for review":null,cells};
+    });
+    const rebuilt=createWorkoutSourceIR({source:ir.source,rows});
+    if(!rebuilt.ir) return hold("resolved source review failed canonical validation",rebuilt.details??[]);
+    return {...rebuilt,status:rebuilt.status,authority:"none",saveAuthorized:false,executionAuthorized:false};
+  } catch(error) {
+    return hold("invalid explicit source review decisions",[{message:String(error?.message??error)}]);
+  }
+}
+
 export function validateWorkoutSourceIR(ir) {
   if (!object(ir) || ir.schema!=="bfit-workout-source-ir-v1" || ir.authority!=="none" ||
       ir.saveAuthorized!==false || ir.executionAuthorized!==false ||
@@ -383,6 +424,42 @@ function runTests() {
   });
   test("rejects invalid source hashes",()=>{
     return createWorkoutSourceIR({source:{...source,sha256:"not-a-hash"},rows:[row("r2",2,"Squat")]}).status==="HOLD";
+  });
+  test("explicit review mapping resolves held cells without changing raw provenance",()=>{
+    const initial=createWorkoutSourceIR({source,rows:base});
+    const resolved=resolveWorkoutSourceIRReview(initial.ir,{"row-3:comment":{disposition:"mapped",field:"notes.coachCue",value:"STOP if knee pain"}});
+    const reviewed=resolved.ir?.rows[1];
+    return resolved.status==="READY_FOR_REVIEW"&&reviewed.disposition==="mapped"&&
+      reviewed.cells[0].raw==="STOP if knee pain"&&reviewed.cells[0].locator.address==="Q3"&&
+      reviewed.cells[0].field==="notes.coachCue"&&resolved.ir.authority==="none";
+  });
+  test("explicit note and ignore decisions retain reasons and source content",()=>{
+    const initial=createWorkoutSourceIR({source,rows:base});
+    const noted=resolveWorkoutSourceIRReview(initial.ir,{"row-3:comment":{disposition:"note",reason:"Coach instruction retained as context"}});
+    const ignored=resolveWorkoutSourceIRReview(initial.ir,{"row-3:comment":{disposition:"ignored",reason:"Coach confirmed this is obsolete"}});
+    return noted.status==="READY_FOR_REVIEW"&&noted.ir.rows[1].cells[0].raw==="STOP if knee pain"&&
+      noted.ir.rows[1].cells[0].reason==="Coach instruction retained as context"&&
+      ignored.status==="READY_FOR_REVIEW"&&ignored.ir.accounting.ignored===1;
+  });
+  test("requires exact held-cell decision coverage",()=>{
+    const initial=createWorkoutSourceIR({source,rows:base});
+    return resolveWorkoutSourceIRReview(initial.ir,{}).status==="HOLD"&&
+      resolveWorkoutSourceIRReview(initial.ir,{"row-3:comment":{disposition:"note",reason:"Reviewed"},extra:{disposition:"note",reason:"Extra"}}).status==="HOLD";
+  });
+  test("keeps unresolved held cells held and blocks readiness",()=>{
+    const initial=createWorkoutSourceIR({source,rows:base});
+    const result=resolveWorkoutSourceIRReview(initial.ir,{"row-3:comment":{disposition:"held",reason:"Need coach confirmation"}});
+    return result.status==="REVIEW_REQUIRED"&&result.ir.accounting.held===1&&result.saveAuthorized===false;
+  });
+  test("requires a reason for ignored or note decisions and a typed mapping for mapped decisions",()=>{
+    const initial=createWorkoutSourceIR({source,rows:base});
+    return resolveWorkoutSourceIRReview(initial.ir,{"row-3:comment":{disposition:"ignored"}}).status==="HOLD"&&
+      resolveWorkoutSourceIRReview(initial.ir,{"row-3:comment":{disposition:"mapped",field:"notes.coachCue"}}).status==="HOLD";
+  });
+  test("review resolution does not mutate the original source IR",()=>{
+    const initial=createWorkoutSourceIR({source,rows:base}),before=JSON.stringify(initial.ir);
+    resolveWorkoutSourceIRReview(initial.ir,{"row-3:comment":{disposition:"note",reason:"Retain as note"}});
+    return JSON.stringify(initial.ir)===before;
   });
   return results;
 }
