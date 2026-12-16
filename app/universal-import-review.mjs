@@ -13,10 +13,10 @@ const nameInput=$("program-name"),fileInput=$("workout-file"),sheetSelect=$("she
 const savePanel=$("universal-save-panel"),summary=$("universal-summary"),saveButton=$("universal-save");
 const fieldOptions=[
  ["movement.name","Movement name"],["movement.metric","Movement metric"],["movement.role","Movement role"],["movement.kind","Movement kind"],["movement.group","Superset/group"],
- ["prescription.sets","Sets"],["prescription.reps","Reps"],["prescription.repsRange","Rep range"],["prescription.load.value","Load value"],["prescription.load.unit","Load unit"],["prescription.loadBasis","Load basis"],
+ ["prescription.sets","Sets"],["prescription.reps","Reps"],["prescription.load.value","Load value"],["prescription.load.unit","Load unit"],["prescription.loadBasis","Load basis"],["prescription.sideBasis","Side basis"],
  ["prescription.distance.value","Distance value"],["prescription.distance.unit","Distance unit"],["prescription.target.value","Target value"],["prescription.target.unit","Target unit"],
  ["prescription.hold.value","Hold value"],["prescription.hold.unit","Hold unit"],["prescription.rest.value","Rest value"],["prescription.rest.unit","Rest unit"],
- ["prescription.tempo","Tempo"],["prescription.surface","Surface"],["prescription.equipment","Equipment"],["prescription.protocol","Protocol"],["prescription.effort","Effort"]
+ ["prescription.tempo","Tempo"],["prescription.surface","Surface"],["prescription.protocol","Protocol"],["prescription.notes","Protocol notes"]
 ];
 const metricOptions=["repetitions","loaded-repetitions","distance","elapsed-time","hold-duration","sprint-time"];
 const numericFields=new Set(["prescription.sets","prescription.reps","prescription.load.value","prescription.distance.value","prescription.target.value","prescription.hold.value","prescription.rest.value","prescription.effort"]);
@@ -28,7 +28,7 @@ function labelWrap(text,control){const l=el("label",text);l.append(control);retu
 function invalidatePrepared(){prepared=null;window.__bfitUniversalCandidate=null;savePanel.classList.add("hidden");$("prepare-universal-program")?.remove();}
 function invalidateCellReview(){invalidatePrepared();rowsNode.replaceChildren();rowControls=new Map();}
 function sourceLabel(row){const p=row.locator??{};return p.sheet?String(p.sheet)+" · row "+p.row:p.sourceBlock!==undefined?"block "+(p.sourceBlock+1)+(p.tableRow?" · row "+p.tableRow:""):"source "+row.id;}
-function rawValue(cell,type){if(type==="number"){const n=Number(cell.valueInput.value.trim());if(!Number.isFinite(n))throw Error("A mapped numeric cell must contain a valid number.");return n;}if(type==="boolean"){const v=cell.valueInput.value.trim().toLowerCase();if(!["true","false"].includes(v))throw Error("A mapped boolean cell must be true or false.");return v==="true";}return cell.valueInput.value;}
+function rawValue(cell,type){if(type==="number"){const n=Number(cell.valueInput.value.trim());if(!Number.isFinite(n))throw Error("A mapped numeric cell must contain a valid number.");return n;}if(type==="range"){if(!["prescription.sets","prescription.reps"].includes(cell.field.value))throw Error("Integer ranges can only map to sets or reps.");const match=/^(\\d+)\\s*[-–—]\\s*(\\d+)$/.exec(cell.valueInput.value.trim());if(!match)throw Error("Enter an integer range such as 3-5.");const min=Number(match[1]),max=Number(match[2]);if(min<1||max<min)throw Error("Range values must be positive integers with minimum no greater than maximum.");return [min,max];}if(type==="boolean"){const v=cell.valueInput.value.trim().toLowerCase();if(!["true","false"].includes(v))throw Error("A mapped boolean cell must be true or false.");return v==="true";}return cell.valueInput.value;}
 function renderCellReview(){
  cellsNode.replaceChildren();cellControls=new Map();
  cellsNode.append(el("p","For every populated source cell, choose a destination field, retain it as a note, or explicitly ignore it. Original values and coordinates remain in provenance. Formula text is never executed.","muted"));
@@ -40,7 +40,7 @@ function renderCellReview(){
   const disposition=el("select");disposition.dataset.cellDisposition=cell.id;for(const [v,t] of [["","Choose disposition"],["mapped","Map to a BFit field"],["note","Keep as coach note/context"],["ignored","Ignore this cell"]]){const o=el("option",t);o.value=v;disposition.append(o);}
   if(cell.disposition==="note")disposition.value="note";else if(cell.disposition==="mapped")disposition.value="mapped";
   const field=fieldSelect(cell.field??"");field.dataset.cellField=cell.id;
-  const type=el("select");type.dataset.cellValueType=cell.id;for(const [v,t] of [["string","Text"],["number","Number"],["boolean","True/false"]]){const o=el("option",t);o.value=v;type.append(o);}
+  const type=el("select");type.dataset.cellValueType=cell.id;for(const [v,t] of [["string","Text"],["number","Number"],["range","Integer range (e.g. 3-5)"],["boolean","True/false"]]){const o=el("option",t);o.value=v;type.append(o);}
   type.value=cell.rawType==="number"||numericFields.has(cell.field)?"number":"string";
   const value=el("input");value.dataset.cellValue=cell.id;value.type="text";value.value=cell.raw;value.maxLength=8192;
   const reason=el("input");reason.type="text";reason.maxLength=240;reason.placeholder="Reason for note/ignore";reason.value=cell.reason??(cell.disposition==="note"?"Retained as source context":"");
