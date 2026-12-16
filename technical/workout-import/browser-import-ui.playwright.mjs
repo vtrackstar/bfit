@@ -58,6 +58,16 @@ try{
  const page=await browser.newPage();
  const base="http://127.0.0.1:"+server.address().port;
  await page.goto(base+"/app/import.html");
+ assert.match(await page.locator("#workout-file").getAttribute("accept"),/\.xlsm/);
+ await page.locator("#workout-file").setInputFiles({
+  name:"large-review-check.xlsm",
+  mimeType:"application/vnd.ms-excel.sheet.macroEnabled.12",
+  buffer:Buffer.alloc(2_500_000)
+ });
+ await page.waitForFunction(()=>document.querySelector("#status").textContent!=="Choose a file to begin.");
+ assert.doesNotMatch(await page.locator("#status").textContent(),/exceeds the supported size limit/i,
+  "A 2.5 MB XLSM should pass the 25 MB file-size gate and reach safe workbook validation");
+
  await page.locator("#program-name").fill("Personal Strength Plan");
  await page.locator("#workout-file").setInputFiles({
   name:"strength.csv",mimeType:"text/csv",
