@@ -31,9 +31,14 @@ export function prepareNativeSession(session, { executionMetricBySourceRow = {} 
       const sets = targetRange(p.sets ?? p.setsRange, "sets");
       const athleticMetrics = ["distance", "elapsed-time", "hold-duration", "sprint-time"];
       if (athleticMetrics.includes(metric)) {
+        const typed = { ...p };
+        if (metric==="distance" && !typed.distance && obj(typed.target)) typed.distance={min:typed.target.value,max:typed.target.value,unit:typed.target.unit};
+        if (metric==="elapsed-time" && !typed.time && obj(typed.target)) typed.time={min:typed.target.value,max:typed.target.value,unit:typed.target.unit};
+        if (metric==="hold-duration" && !typed.duration && obj(typed.hold)) typed.duration={min:typed.hold.value,max:typed.hold.value,unit:typed.hold.unit};
+        if (metric==="sprint-time" && !typed.time && obj(typed.target)) typed.time={min:typed.target.value,max:typed.target.value,unit:typed.target.unit};
         const reviewed = prepareAthleticObservation({
-          metric, prescription: p, sourceRow: Number.isSafeInteger(movement.sourceRow) ? movement.sourceRow : null,
-          protocol: p.protocol ?? movement.protocol ?? null
+          metric, prescription: typed, sourceRow: Number.isSafeInteger(movement.sourceRow) ? movement.sourceRow : null,
+          protocol: typed.protocol ?? movement.protocol ?? null
         });
         if (reviewed.status !== "READY_FOR_REVIEW") {
           throw new Error("Movement " + (index + 1) + " needs typed metric review: " + reviewed.reason);
