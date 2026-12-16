@@ -37,8 +37,8 @@ function renderCellReview(){
   wrap.append(el("strong",(cell.header||"Unlabeled cell")+" · "+sourceLabel(row)));
   wrap.append(el("p","Original: "+(cell.raw===""?"[blank]":cell.raw)+" · "+cell.id,"source"));
   if(cell.formula)wrap.append(el("p","Formula (inert): "+cell.formula+(cell.formulaCachedValue?" · cached "+cell.formulaCachedValue:""),"source"));
-  const disposition=el("select");disposition.dataset.cellDisposition=cell.id;for(const [v,t] of [["","Choose disposition"],["mapped","Map to a BFit field"],["note","Keep as coach note/context"],["ignored","Ignore this cell"]]){const o=el("option",t);o.value=v;disposition.append(o);}
-  if(cell.disposition==="note")disposition.value="note";else if(cell.disposition==="mapped")disposition.value="mapped";
+  const disposition=el("select");disposition.dataset.cellDisposition=cell.id;for(const [v,t] of [["","Choose disposition"],["mapped","Map to a BFit field"],["note","Keep as coach note/context"],["held","Leave unresolved (held)"],["ignored","Ignore this cell"]]){const o=el("option",t);o.value=v;disposition.append(o);}
+  disposition.value=["mapped","note","held","ignored"].includes(cell.disposition)?cell.disposition:"";
   const field=fieldSelect(cell.field??"");field.dataset.cellField=cell.id;
   const type=el("select");type.dataset.cellValueType=cell.id;for(const [v,t] of [["string","Text"],["number","Number"],["range","Integer range (e.g. 3-5)"],["boolean","True/false"]]){const o=el("option",t);o.value=v;type.append(o);}
   type.value=cell.rawType==="number"||numericFields.has(cell.field)?"number":"string";
@@ -171,7 +171,8 @@ function applyCellDecisions(){
   const decisions={};
   for(const row of ir.rows)for(const cell of row.cells){
    const c=cellControls.get(cell.id);if(!c)continue;
-   const disposition=c.disposition.value||cell.disposition;
+   const disposition=c.disposition.value;
+   if(!["mapped","note","held","ignored"].includes(disposition))throw Error("Choose an explicit disposition for every source cell.");
    if(disposition==="mapped"){
     if(!c.field.value)throw Error("Choose a BFit field for every mapped cell.");
     decisions[cell.id]={disposition,field:c.field.value,value:rawValue(c,c.type.value)};
