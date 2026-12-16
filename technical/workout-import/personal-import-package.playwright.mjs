@@ -222,6 +222,8 @@ try{
   await page.locator(selector).fill(String(value));
   await page.locator("#runner button").filter({hasText:"Save result"}).click();
   await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"),{},{timeout:15000});
+  assert.equal(await page.locator("#runner").getAttribute("aria-busy"),"false");
+  assert.equal(await page.evaluate(()=>document.activeElement?.matches("#runner h2, #runner h3")??false),true,"Runner focus should remain on its heading after saving.");
  };
  await saveAthletic("#actual-distance",2.35);
  await saveAthletic("#actual-time",49.2);
