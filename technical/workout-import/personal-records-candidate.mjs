@@ -186,6 +186,15 @@ export function validatePersonalProgramRecord(record) {
   sourceRowIds.push(...blankRows.map(r=>r.sourceRow));
   if(new Set(sourceRowIds).size!==sourceRowIds.length) throw new Error("Duplicate source row provenance");
   if(record.source.sourceRowCount!==sourceRowIds.length) throw new Error("Source row count does not match retained provenance");
+  if(record.source.importProvenance){
+    const retainedSourceIds=[...record.sessions.flatMap(session=>session.sourceRows.map(row=>row.sourceId)),...blankRows.map(row=>row.sourceId)];
+    const originalSourceIds=record.source.originalRows.map(row=>row.id);
+    if(retainedSourceIds.some(id=>!text(id,160))||
+      new Set(retainedSourceIds).size!==retainedSourceIds.length||
+      retainedSourceIds.length!==originalSourceIds.length||
+      originalSourceIds.some(id=>!retainedSourceIds.includes(id)))
+      throw new Error("Universal source row decisions do not match retained session and blank-row provenance");
+  }
   return record;
 }
 export function validatePersonalHistoryRecord(record, programsRecord) {
