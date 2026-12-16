@@ -55,5 +55,17 @@ await assert.rejects(()=>readSafeZip(new Uint8Array(largeArchive),{
   maxDeclaredTotalBytes:1_000_000,maxSelectedEntryBytes:1_000_000,
   maxSelectedTotalBytes:1_000_000,maxCompressionRatio:200,lazyEntries:true
 }),/declared archive expansion limit exceeded/);
+const oversizedPayload=Buffer.alloc(100_000);let oversizedState=0x2468ace1;
+for(let i=0;i<oversizedPayload.length;i++){oversizedState^=oversizedState<<13;oversizedState^=oversizedState>>>17;oversizedState^=oversizedState<<5;oversizedPayload[i]=oversizedState&255;}
+const dishonest=zipFixture([["xl/data.bin",oversizedPayload]]);
+const dishonestEocd=dishonest.length-22,dishonestCentral=dishonest.readUInt32LE(dishonestEocd+16),dishonestLocal=dishonest.readUInt32LE(dishonestCentral+42);
+dishonest.writeUInt32LE(1_000,dishonestCentral+24);
+dishonest.writeUInt32LE(1_000,dishonestLocal+22);
+const boundedDishonest=await readSafeZip(new Uint8Array(dishonest),{
+  maxArchiveBytes:1_000_000,maxEntries:10,maxDeclaredEntryBytes:1_000_000,
+  maxDeclaredTotalBytes:1_000_000,maxSelectedEntryBytes:1_000,
+  maxSelectedTotalBytes:1_000,maxCompressionRatio:200,lazyEntries:true
+});
+await assert.rejects(()=>boundedDishonest.get("xl/data.bin"),/expanded beyond its declared size/);
 
 console.log("PASS bounded ZIP reader: eager DOCX path, lazy large-workbook inventory, selective extraction, metadata and corruption rejection");
