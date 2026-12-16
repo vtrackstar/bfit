@@ -139,7 +139,8 @@ function renderHeldLayout(view){
   section.append(element("h3",titles[view.layout]??"Layout-specific review required"));
   section.append(element("p",view.reason??"This workbook layout needs a dedicated review before it can be imported."));
   section.append(element("p","No sessions or movements were created from this worksheet. Its source structure was retained for review, and nothing has been saved.","muted"));
-  const evidence=(view.sourceEvidence??[]).slice(0,12);
+  const allEvidence=view.sourceEvidence??[];
+  const evidence=allEvidence.length>12?[...allEvidence.slice(0,5),...allEvidence.slice(-7)]:allEvidence;
   if(evidence.length){
     section.append(element("strong","Sample source cells"));
     const list=element("ul");
