@@ -115,6 +115,46 @@ export async function prepareBrowserPersonalImport(file, {
   }
 }
 
+// Universal source-IR candidates use the same Personal record validator and explicit-save
+// boundary as legacy imports. This adapter does not parse files or make review decisions.
+export function prepareBrowserPersonalImportFromCandidate(programCandidate, {
+  name,
+  now = new Date().toISOString(),
+  idFactory,
+  executionMetricBySourceRow = {}
+} = {}) {
+  const hold = reason => ({
+    status:"HOLD",reason,intake:null,candidate:programCandidate,program:null,
+    authority:"none",saveAuthorized:false,executionAuthorized:false
+  });
+  if (!programCandidate || programCandidate.status !== "REVIEW_REQUIRED" ||
+      programCandidate.authority !== "none" || programCandidate.saveAuthorized !== false ||
+      programCandidate.executionAuthorized !== false || !programCandidate.candidate ||
+      programCandidate.candidate.source?.provenance !== "source-ir-row-and-cell") {
+    return hold("A reviewed universal source-IR program candidate is required");
+  }
+  if (!executionMetricBySourceRow || typeof executionMetricBySourceRow !== "object" ||
+      Array.isArray(executionMetricBySourceRow)) {
+    return hold("Explicit BFit execution-metric mappings are required");
+  }
+  if (typeof idFactory !== "function") {
+    return hold("A unique local ID allocator is required before record preparation");
+  }
+  try {
+    const program = createPersonalProgramRecord(programCandidate, {
+      name,createdAt:now,idFactory,executionMetricBySourceRow
+    });
+    validatePersonalProgramRecord(program);
+    return {
+      status:"READY_FOR_EXPLICIT_SAVE",reason:null,intake:null,
+      candidate:programCandidate,program,authority:"none",
+      saveAuthorized:false,executionAuthorized:false
+    };
+  } catch(error) {
+    return hold(String(error?.message??error).slice(0,240));
+  }
+}
+
 export async function savePreparedBrowserPersonalImport(prepared, {
   idb,
   expectedRevision,
