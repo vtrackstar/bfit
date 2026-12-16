@@ -26,7 +26,7 @@ function element(tag,text,className){
 function extension(file){return file.name.toLowerCase().match(/(\.[a-z0-9]+)$/)?.[1]??"";}
 function optionsFor(file){
   const ext=extension(file);
-  return ext===".csv"||ext===".tsv"?500_000:25_000_000;
+  return ext===".csv"||ext===".tsv"?500_000:ext===".xlsx"||ext===".xlsm"?25_000_000:2_000_000;
 }
 function clearReview(){
   currentDraft=null;currentPrepared=null;metricInputs=new Map();
