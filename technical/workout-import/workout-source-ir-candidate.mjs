@@ -125,13 +125,13 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:req
   if (Array.isArray(sheet.mergedRanges) && sheet.mergedRanges.length) {
     return hold("merged worksheet cells require structural review before source mapping");
   }
-  const candidates=sheet.rows.filter(row=>row&&Array.isArray(row.cells)&&
+  const candidates=sheet.rows.filter(row=>row&&!row.hidden&&Array.isArray(row.cells)&&
     row.cells.some(cell=>Object.hasOwn(fieldByHeader,String(cell.value??"").trim().toLowerCase())));
   let headerRow;
   if (requestedHeaderRow!==undefined) {
     if(!Number.isSafeInteger(requestedHeaderRow)||requestedHeaderRow<1) return hold("explicit XLSX header row is invalid");
     headerRow=sheet.rows.find(row=>row.row===requestedHeaderRow);
-    if(!headerRow||!candidates.includes(headerRow)) return hold("explicit XLSX header row has no recognized mapped columns");
+    if(!headerRow||headerRow.hidden||!candidates.includes(headerRow)) return hold("explicit XLSX header row is hidden or has no recognized mapped columns");
   } else {
     if(candidates.length!==1) return hold("XLSX header row is ambiguous; choose one explicitly");
     headerRow=candidates[0];
@@ -158,10 +158,10 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:req
       const common={id:sheet.name+":r"+sourceRow.row+":c"+cell.column,
         locator:{sheet:sheet.name,row:sourceRow.row,column:cell.column,address:cell.address},
         header,raw,rawType:rawTypeFor(cell)};
-      if(mode==="header"&&!formula&&cell.rawType!=="e") cells.push({...common,disposition:"note",reason:"Recognized worksheet header retained as source context"});
-      else if(!populated&&!formula) cells.push({...common,disposition:"note"});
+      if(!populated&&!formula) cells.push({...common,disposition:"note"});
       else if(sourceRow.hidden) cells.push({...common,disposition:"held",reason:"Hidden source row requires an explicit include or exclude decision"});
       else if(isHiddenColumn(cell.column)) cells.push({...common,disposition:"held",reason:"Hidden source column requires an explicit include or exclude decision"});
+      else if(mode==="header"&&!formula&&cell.rawType!=="e") cells.push({...common,disposition:"note",reason:"Recognized worksheet header retained as source context"});
       else if(formula||cell.rawType==="e") cells.push({...common,disposition:"held",reason:"Formula or spreadsheet error requires explicit review"});
       else if(mode==="data"&&field) cells.push({...common,disposition:"mapped",field,value:cell.value});
       else cells.push({...common,disposition:"held",reason:mode==="header"?"Formula or error in header requires review":"Populated source content needs an explicit field mapping or note decision"});
