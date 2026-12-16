@@ -19,6 +19,16 @@ const button=(text,handler,secondary=false)=>{const node=el("button",text,second
 const status=text=>{statusNode.textContent=text;};
 const range=value=>value.min===value.max?String(value.min):value.min+"–"+value.max;
 const formatDate=value=>{try{return new Date(value).toLocaleString();}catch{return value;}};
+function movementPreview(movement){
+  const target=movement.target??{},sets=range(target.sets),metric=movement.executionMetric;
+  if(metric==="distance")return sets+" set(s) · "+range(target.athletic.distance)+" "+target.athletic.distance.unit;
+  if(metric==="elapsed-time")return sets+" set(s) · "+range(target.athletic.time)+" "+target.athletic.time.unit;
+  if(metric==="hold-duration")return sets+" set(s) · "+range(target.athletic.duration)+" "+target.athletic.duration.unit+" hold";
+  if(metric==="sprint-time")return sets+" set(s) · "+target.athletic.distance.value+" "+target.athletic.distance.unit+" sprint · "+range(target.athletic.time)+" "+target.athletic.time.unit;
+  const reps=range(target.reps)+" reps";
+  const load=metric==="loaded-repetitions"&&target.load? " · "+target.load.value+" "+target.load.unit:"";
+  return sets+" set(s) · "+reps+load;
+}
 
 function renderHistory(attempts){
   historyContent.replaceChildren();
@@ -47,6 +57,15 @@ function renderLibrary(data){
       section.append(el("h3",title));
       const context=[session.sourceContext?.phase? "Phase "+session.sourceContext.phase:null,session.sourceContext?.week? "Week "+session.sourceContext.week:null,session.sourceContext?.day??session.sourceContext?.date??null].filter(Boolean).join(" · ");
       section.append(el("p",context||session.dayType,"muted"));
+      if(session.movements.length){
+        const preview=el("ul",undefined,"movement-preview");
+        for(const movement of session.movements.slice(0,4)){
+          const group=movement.group?movement.group+" · ":"";
+          preview.append(el("li",group+movement.name+" · "+movementPreview(movement)));
+        }
+        if(session.movements.length>4)preview.append(el("li",(session.movements.length-4)+" more movement(s)"));
+        section.append(preview);
+      }
       if(session.dayType!=="training"||!session.movements.length){
         section.append(el("p","This is a rest or non-executable day. No workout was created for it.","muted"));
       }else{
