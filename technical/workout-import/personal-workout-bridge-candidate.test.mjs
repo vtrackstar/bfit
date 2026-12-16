@@ -60,7 +60,7 @@ assert.ok(attempts[0].completedAt);
 assert.equal(attempts[0].entries.length, 4);
 assert.equal(attempts.length, 1);
 
-const repsOnlyCsv = "id,day,session,exercise,sets,reps\\n1,Monday,AM,Squat,3,5";
+const repsOnlyCsv = ["id,day,session,exercise,sets,reps", "1,Monday,AM,Squat,3,5"].join(String.fromCharCode(10));
 const repsOnlyCandidate = createProgramContractCandidate(assembleReviewDraft(previewImport(repsOnlyCsv)).draft, { name: "Rep-only resume" });
 const repsOnlyProgram = createPersonalProgramRecord(repsOnlyCandidate, {
   name: "Rep-only resume", createdAt: now, idFactory, executionMetricBySourceRow: { "2": "repetitions" }
