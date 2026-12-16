@@ -137,6 +137,7 @@ try{
  console.log("PERSONAL_LIBRARY_TEXT "+(await page.locator("#screen").innerText()).slice(0,1800));
  await page.getByText("Personal Strength Plan").waitFor({state:"visible"});
  await page.getByRole("button",{name:"Start workout"}).click();
+ await page.waitForFunction(()=>document.getElementById("status")?.textContent==="Workout ready.");
  await page.getByText("Squat",{exact:true}).waitFor({state:"visible"});
  await page.locator('input[type="number"]').first().fill("5");
  await page.getByRole("button",{name:"Save set"}).click();
@@ -145,6 +146,7 @@ try{
  await page.reload();
  await page.getByText("Personal Strength Plan").waitFor({state:"visible"});
  await page.getByRole("button",{name:"Continue saved session"}).click();
+ await page.waitForFunction(()=>document.getElementById("status")?.textContent==="Workout ready.");
  console.log("PERSONAL_RESUME_TEXT "+(await page.locator("#screen").innerText()).slice(0,1400));
  console.log("PERSONAL_RESUME_STATUS "+await page.locator("#status").innerText());
  await page.getByText("Set 2 of 3").waitFor({state:"visible"});
