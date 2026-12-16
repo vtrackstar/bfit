@@ -6,7 +6,7 @@ readiness. Comparisons are restricted to matching protocol and test context.
 """
 from __future__ import annotations
 from collections import defaultdict
-from csv import DictReader, DictWriter
+from csv import DictReader, DictWriter, Error as CsvError
 from dataclasses import dataclass, asdict
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -124,6 +124,9 @@ def preview_csv(text):
             if row_no > MAX_ROWS + 1:
                 return out | {"status": "hold_row_limit"}
             raw = dict(row)
+            if None in raw:
+                out["rejected"].append({"source_row": row_no, "reason": "too_many_columns", "raw": raw})
+                continue
             err = _row_error(raw)
             if err:
                 out["rejected"].append({"source_row": row_no, "reason": err, "raw": raw})
@@ -148,14 +151,9 @@ def preview_csv(text):
                 surface=(raw.get("surface") or "").strip() or None, context=(raw.get("context") or "").strip() or None,
                 source=(raw.get("source") or "").strip() or None, source_device=(raw.get("source_device") or "").strip() or None,
                 source_row=row_no, raw=raw))
-    except (csv_error(), UnicodeError):
+    except (CsvError, UnicodeError):
         return out | {"status": "hold_csv_parse_error"}
     return out
-
-
-def csv_error():
-    from csv import Error
-    return Error
 
 
 def protocol_key(o):
