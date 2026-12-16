@@ -3,7 +3,7 @@ import { createProgramContractCandidate } from "./program-contract-candidate.mjs
 // Explicit, review-only bridge. Session boundaries and row classifications are user decisions.
 const object = v => !!v && typeof v === "object" && !Array.isArray(v);
 const clone = v => JSON.parse(JSON.stringify(v));
-const label = v => typeof v === "string" && v.trim().length > 0 && v.length <= 120 && !/[\u0000-\u001f\u007f]/.test(v);
+const label = (v,max=120) => typeof v === "string" && v.trim().length > 0 && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v);
 const validDate = v => v === null || typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
 const hold = (reason, details=[]) => ({status:"HOLD",reason,details,candidate:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
 const sourceKinds = {csv:"delimited-text",tsv:"delimited-text",xlsx:"xlsx",xlsm:"xlsm",docx:"docx",pdf:"pdf",manual:"manual"};
