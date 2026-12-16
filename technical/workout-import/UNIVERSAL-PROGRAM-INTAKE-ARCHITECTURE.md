@@ -1,6 +1,6 @@
 # BFit universal program intake and adapter architecture
 
-Status: design contract for the next implementation slice. This document extends the review-first import foundation; it does not claim that upload, arbitrary-document parsing, persistence or execution is live.
+Status: architecture target with a private Personal integration slice now implemented and browser-qualified. This document describes the intended end-state; it does not claim that arbitrary-document interpretation, production persistence, Coach/Team workflows or release admission are live.
 
 ## Product decision
 
@@ -95,7 +95,7 @@ Do not delete guide-specific controllers as a shortcut. Wrap each existing guide
 
 Imported/manual programs use a schedule-driven adapter by default. Adaptive BFit programs retain their progression policy. Both produce the same native definition/instance/history structures.
 
-## Required test matrix before integration
+## Required test matrix before production admission
 
 - Clean CSV/TSV, irregular headers, multi-row headers, blank rows, mixed units, AM/PM, phases/weeks, multiple sessions/day, supersets/circuits, rest days, notes and incomplete rows.
 - Messy coach fixtures: exercise names in merged cells, notes between movements, repeated headings, separate tabs per day, side-by-side AM/PM columns, sets/reps written as ranges or free text, coach abbreviations, missing units, multiple athletes, and nonstandard progression tables.
@@ -110,12 +110,24 @@ Imported/manual programs use a schedule-driven adapter by default. Adaptive BFit
 - Browser journey: import/create → review → configure → save → reload → offline reopen → execute supported work → Progress history.
 - Coach/Team remains a later layer and cannot bypass the same validation, review and assignment boundaries.
 
-## Current status and next implementation
+## Current implementation status and remaining work
 
-The current import parser, session assembler, Personal record contract and local-store adapter remain review-only candidates. A loss-aware source IR now validates stable row/cell identities, native source locators, raw values/types, explicit mapped/note/held/ignored dispositions and reconciled source-cell accounting. Native XLSX worksheet and DOCX document-block adapters feed this IR directly rather than serializing structured source through CSV. The browser universal-source-intake adapter wraps the existing bounded readers, requires explicit visible-sheet selection for multi-sheet workbooks, accepts explicit field mappings and supports explicit DOCX header-row selection when a table has a title/preamble. A shared review projection and an exact-coverage source-cell decision resolver are also implemented; all remain non-authoritative.
+### Implemented in the private Personal candidate
 
-The existing private Personal browser upload/review/save candidate still uses the established CSV/XLSX/DOCX review bridges. The new universal intake and projection-to-program bridge are included in the sealed private offline package and have bounded plus Chromium qualification, but they are not yet wired into the active import UI or production save path. The original file bytes are not archived by the new browser intake adapter; it records a SHA-256 identity and source metadata while retaining raw source values and coordinates in the review model. The private candidate is not deployed. PDF extraction remains qualification-only and is not accepted by the browser import screen. Google Sheets is handled by user-exporting a workbook or CSV, not by direct account access.
+- A loss-aware source IR validates stable row/cell identities, native source locators, raw values/types, explicit mapped/note/held/ignored dispositions and reconciled source-cell accounting.
+- Native XLSX/XLSM worksheet and DOCX document-block adapters feed the IR directly, without a lossy CSV serialization step. Multi-sheet XLSX requires explicit visible-sheet selection; XLSX and every DOCX table require an explicit header-row choice.
+- A shared review projection, exact-coverage cell resolver, stable-ID cell correction and explicit whole-row ignore preserve source provenance.
+- The private import page exposes a separate Universal Review path for XLSX/XLSM and DOCX. The reviewer maps individual cells to BFit fields or retains/ignores them, classifies every source row as movement/rest/incomplete/blank/ignore, assigns explicit session labels and execution metrics, and supplies optional phase/week/day/date context. Session boundaries are never inferred.
+- The reviewed projection is converted to the existing Personal program candidate, then passed through the existing Personal record validator. Preparation does not save. A separate explicit save uses the local Personal authority adapter with revision checks and readback.
+- The sealed private package includes the Universal Review page/module and has passed importer workflow `49889994443` at code head `9d43e1e5bec81a7fa5c54e92f857fd5f521a9f2a`. Both `bounded-import-parsers` (`153748099721`) and `personal-import-browser-qualification` (`153748424356`) passed. Browser tests exercise end-to-end XLSM and DOCX review, Personal preparation, separate save/readback and stable source-cell provenance; the same workflow qualifies legacy import, typed athletic runner, reload/resume and offline reopening.
 
-The current foundation is not yet the universal schema described here. Do not extend the live app by merely widening an allowlist: implement a versioned, modality-aware program/configuration/instance/history contract, deliberate authority projection and migrations, connect the universal source IR to the active review UX and Personal save authority, and qualify the exact sealed package against actual coach files in browser and offline tests.
+### Boundaries and remaining work
+
+- This is a private integration candidate, not the deployed guest app or a production writer. The existing public guest app still has its released native workout model and strict local snapshot allowlist. No merge, deployment or release admission is authorized here.
+- The universal UI currently maps cells individually, not one header mapping across an entire column. This is safe but inefficient on wide/long workbooks; column mapping and type profiles are a next usability improvement.
+- The browser intake adapter records SHA-256 identity, filename, import time, source format, size, raw cell values and coordinates, but it does not archive the original file bytes.
+- PDF extraction and line mapping remain qualification-only; PDF is not accepted in the browser import UI. ODS and direct Google Sheets account access are not supported; users export spreadsheets to XLSX/CSV.
+- Actual authorized coach files still need source-to-preview reconciliation. Controlled fixtures do not prove interpretation accuracy for arbitrary coach layouts. Physical-device testing and production persistence/release qualification also remain outstanding.
+- The current foundation is not yet the full versioned program/configuration/active-instance/history architecture described above. Do not extend the live app by merely widening an allowlist. Any production admission needs a deliberate native-contract/authority migration, actual coach-file reconciliation, physical-device and offline qualification, and an explicit release decision.
 
 No production deployment is authorized by this design document.
