@@ -24,6 +24,9 @@ The analysis groups results only when protocol ID, protocol version, distance, s
 
 ## Projections and performance relationships (planned)
 
+Research synthesis: [SPRINT-PROJECTION-RESEARCH.md](SPRINT-PROJECTION-RESEARCH.md) summarizes sports-science evidence, existing athletics tools, coaching/athlete field discussion, candidate relationships, and the validation plan. It is research guidance, not a validated model.
+
+
 Treat projections as a first-class dashboard capability, but keep them separate from observed results. The first version should be an **evidence-backed estimate**, not an authoritative prediction.
 
 Candidate use cases include:
