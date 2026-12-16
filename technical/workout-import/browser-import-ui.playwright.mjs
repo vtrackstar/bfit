@@ -443,6 +443,9 @@ try{
  await universalPage.locator("#universal-setup button").filter({hasText:"Read source into Universal Review"}).click();
  await universalPage.locator("#resolve-universal-cells").waitFor({state:"visible"});
  const cell=(id)=>universalPage.locator('select[data-cell-disposition="'+id+'"]');
+ await cell("Plan:r2:c1").selectOption("");
+ await universalPage.locator("#resolve-universal-cells").click();
+ assert.match(await universalPage.locator("#status").textContent(),/explicit disposition for every source cell/);
  await cell("Plan:r2:c1").selectOption("note");
  await cell("Plan:r2:c2").selectOption("note");
  await cell("Plan:r2:c3").selectOption("mapped");
