@@ -24,6 +24,13 @@ function testAuthorityBytes(bytes){
  return Buffer.from(patched);
 }
 
+function testNativeReviewBytes(bytes){
+ const source=bytes.toString();
+ const guard='if(!(globalThis.isSecureContext===true&&location.origin==="https://bfit-app.trainwithbfit.workers.dev"&&location.pathname.startsWith("/bfit/app/")&&!/[\\\\%]/.test(location.pathname)))throw Error("Local diagnostic only");';
+ assert.equal(source.split(guard).length,2,"Expected exact native-review origin guard");
+ return Buffer.from(source.replace(guard,'if(!(globalThis.isSecureContext===true&&location.pathname.startsWith("/bfit/app/")&&!/[\\\\%]/.test(location.pathname)))throw Error("Local diagnostic only");'));
+}
+
 const server=createServer((req,res)=>{
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
  if(workerInstallObserved){console.log("WORKER_FETCH_REQUEST "+pathname);res.on("finish",()=>console.log("WORKER_FETCH_RESPONSE "+res.statusCode+" "+pathname));}
@@ -39,6 +46,11 @@ const server=createServer((req,res)=>{
    // below to hash these exact served bytes, so this remains a valid cohort test.
    bytes=testAuthorityBytes(bytes);
   }
+  if(rel==="app/native-recovery-review.mjs"){
+   // This review module also guards the production origin. Relax only the
+   // hostname in this isolated browser test; preserve secure-context/path checks.
+   bytes=testNativeReviewBytes(bytes);
+  }
   if(rel==="install-worker.js"){
    // Keep the exact production scope/path checks while serving localhost in CI.
    const source=bytes.toString();
@@ -49,10 +61,14 @@ const server=createServer((req,res)=>{
    assert(lines[0].startsWith("const COHORT=")&&lines[0].endsWith(";"),"Expected static cohort manifest");
    const cohort=JSON.parse(lines[0].slice("const COHORT=".length,-1));
    const authorityEntry=cohort.entries.find(entry=>entry.path==="runtime/common-transaction.fixture.mjs");
-   assert(authorityEntry,"Worker cohort must include the guest authority module");
+   const nativeReviewEntry=cohort.entries.find(entry=>entry.path==="app/native-recovery-review.mjs");
+   assert(authorityEntry&&nativeReviewEntry,"Worker cohort must include the guest authority and native review modules");
    const servedAuthority=testAuthorityBytes(readFileSync(resolve(root,"runtime/common-transaction.fixture.mjs")));
    authorityEntry.bytes=servedAuthority.length;
    authorityEntry.sha256=sha256(servedAuthority);
+   const servedNativeReview=testNativeReviewBytes(readFileSync(resolve(root,"app/native-recovery-review.mjs")));
+   nativeReviewEntry.bytes=servedNativeReview.length;
+   nativeReviewEntry.sha256=sha256(servedNativeReview);
    cohort.id=sha256(Buffer.from(JSON.stringify(cohort.entries)));
    lines[0]="const COHORT="+JSON.stringify(cohort)+";";
    bytes=Buffer.from(lines.join("\n"));
