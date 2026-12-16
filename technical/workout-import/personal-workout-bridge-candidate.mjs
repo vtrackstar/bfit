@@ -53,10 +53,40 @@ export function createPersonalWorkoutBridge({ store, idFactory }) {
     if (!program || !session) throw new Error("The selected Personal session was not found.");
     const prepared = prepareSavedPersonalSession(session);
     if (prepared.status !== "READY_FOR_RUNNER_REVIEW") throw new Error(prepared.reason ?? "Session needs review.");
-    const state = startSessionRun(prepared.plan, { startedAt });
+    const active = snapshot.attempts.find(a => a.programId === programId && a.sessionId === sessionId && a.status === "active");
+    let state, attemptId;
+    if (active) {
+      state = startSessionRun(prepared.plan, { startedAt: active.startedAt });
+      const movementIndex = new Map(session.movements.map((m, i) => [m.id, i]));
+      const events = [
+        ...active.entries.map(entry => ({ kind: "entry", movementIndex: movementIndex.get(entry.movementId), setIndex: entry.setIndex, value: entry })),
+        ...active.skipped.map(entry => ({ kind: "skip", movementIndex: movementIndex.get(entry.movementId), setIndex: entry.setIndex, value: entry }))
+      ].sort((a, b) => a.movementIndex - b.movementIndex || a.setIndex - b.setIndex);
+      for (const event of events) {
+        if (!Number.isSafeInteger(event.movementIndex) || state.activeMovementIndex !== event.movementIndex ||
+            state.activeSetIndex !== event.setIndex || state.status !== "active") {
+          throw new Error("Saved in-progress session history cannot be replayed safely. Review records before continuing.");
+        }
+        if (event.kind === "entry") {
+          const e = event.value;
+          state = recordSet(state, prepared.plan, {
+            reps: e.reps, load: e.load ?? undefined, loadUnit: e.loadUnit ?? undefined,
+            loadBasis: e.loadBasis ?? undefined, sideBasis: e.sideBasis ?? undefined
+          }, { recordedAt: e.recordedAt });
+        } else {
+          const e = event.value;
+          state = skipCurrentSet(state, prepared.plan, e.reason, { recordedAt: e.recordedAt });
+        }
+      }
+      if (state.status !== "active") throw new Error("Saved session is already complete; review its history instead.");
+      attemptId = active.id;
+    } else {
+      state = startSessionRun(prepared.plan, { startedAt });
+      attemptId = idFactory();
+    }
     const run = { idb, program: clone(program), session: clone(session), plan: prepared.plan,
-      state, attemptId: idFactory(), revision: snapshot.revision };
-    await persist(run, state);
+      state, attemptId, revision: snapshot.revision };
+    if (!active) await persist(run, state);
     return run;
   }
 
