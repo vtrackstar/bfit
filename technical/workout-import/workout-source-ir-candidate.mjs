@@ -101,6 +101,66 @@ export function createWorkoutSourceIR({source, rows}={}) {
   }
 }
 
+
+const rawString = value => value===null || value===undefined ? "" :
+  typeof value==="string" ? value : typeof value==="number" || typeof value==="boolean" ? String(value) : "";
+// Converts the browser XLSX reader's native worksheet object directly to source IR rows.
+// No CSV serialization, positional record matching, or inferred field mappings.
+export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={}}={}) {
+  if (!object(sheet) || typeof sheet.name!=="string" || !Array.isArray(sheet.rows) || sheet.hidden) {
+    return hold("XLSX worksheet is missing, hidden, or invalid");
+  }
+  const headerRow = sheet.rows.find(row => row && Array.isArray(row.cells) &&
+    row.cells.some(cell => fieldByHeader[String(cell.value??"").trim().toLowerCase()]));
+  if (!headerRow) return hold("XLSX header row needs explicit mapping");
+  const headerByColumn=new Map();
+  for (const cell of headerRow.cells) {
+    const header=rawString(cell.value).trim();
+    if(header)headerByColumn.set(cell.column,header);
+  }
+  const rows=[];
+  for (const sourceRow of sheet.rows) {
+    if(sourceRow.row<=headerRow.row) continue;
+    const cells=[];
+    for(const cell of sourceRow.cells) {
+      const header=headerByColumn.get(cell.column)??"";
+      const field=fieldByHeader[header.toLowerCase()];
+      const populated=cell.rawValue!==null&&cell.rawValue!=="" || cell.value!==null&&cell.value!=="";
+      const formula=cell.formula!==null;
+      const raw=rawString(cell.value??cell.rawValue);
+      const common={
+        id:sheet.name+":r"+sourceRow.row+":c"+cell.column,
+        locator:{sheet:sheet.name,row:sourceRow.row,column:cell.column,address:cell.address},
+        header,raw,rawType:formula?"formula":cell.rawType==="n"?"number":
+          cell.rawType==="b"?"boolean":cell.rawType==="e"?"error":"string"
+      };
+      if(!populated&&!formula) {
+        cells.push({...common,disposition:"note"});
+      } else if(formula || cell.rawType==="e") {
+        cells.push({...common,disposition:"held",reason:"Formula or spreadsheet error requires explicit review"});
+      } else if(field) {
+        cells.push({...common,disposition:"mapped",field,value:cell.value});
+      } else {
+        cells.push({...common,disposition:"held",reason:"Populated source column has no explicit field mapping"});
+      }
+    }
+    if(!cells.length) {
+      cells.push({id:sheet.name+":r"+sourceRow.row+":empty",locator:{sheet:sheet.name,row:sourceRow.row},
+        header:"",raw:"",rawType:"blank",disposition:"note"});
+    }
+    const held=cells.some(cell=>cell.disposition==="held");
+    rows.push({
+      id:sheet.name+":r"+sourceRow.row,kind:"row",
+      locator:{sheet:sheet.name,row:sourceRow.row},
+      disposition:held?"held":"mapped",
+      ...(held?{reason:"One or more populated cells need explicit mapping or review"}:{}),
+      cells
+    });
+  }
+  return rows.length?{status:"READY",rows,headerRow:headerRow.row,authority:"none"}:
+    hold("XLSX worksheet has no source rows after its header");
+}
+
 export function validateWorkoutSourceIR(ir) {
   if (!object(ir) || ir.schema!=="bfit-workout-source-ir-v1" || ir.authority!=="none" ||
       ir.saveAuthorized!==false || ir.executionAuthorized!==false ||
@@ -174,6 +234,31 @@ function runTests() {
     const result=createWorkoutSourceIR({source,rows:base});
     return validateWorkoutSourceIR(result.ir)===result.ir&&result.ir.authority==="none"&&
       result.ir.saveAuthorized===false&&result.ir.executionAuthorized===false;
+  });
+
+  test("XLSX native worksheet adapter preserves blank and comment-only rows without CSV round-trip",()=>{
+    const sheet={name:"Week 1",hidden:false,rows:[
+      {row:1,cells:[{address:"A1",row:1,column:1,value:"Exercise",rawValue:"Exercise",rawType:"s",formula:null},
+        {address:"B1",row:1,column:2,value:"Sets",rawValue:"Sets",rawType:"s",formula:null}]},
+      {row:2,cells:[{address:"A2",row:2,column:1,value:"Bench Press",rawValue:"Bench Press",rawType:"s",formula:null},
+        {address:"B2",row:2,column:2,value:4,rawValue:"4",rawType:"n",formula:null}]},
+      {row:3,cells:[{address:"Q3",row:3,column:17,value:"STOP if knee pain",rawValue:"STOP if knee pain",rawType:"inlineStr",formula:null}]},
+      {row:4,cells:[{address:"A4",row:4,column:1,value:"Deadlift",rawValue:"Deadlift",rawType:"s",formula:null},
+        {address:"B4",row:4,column:2,value:3,rawValue:"3",rawType:"n",formula:null}]}
+    ]};
+    const result=xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{exercise:"movement.name",sets:"prescription.sets"}});
+    return result.status==="READY"&&result.rows.length===3&&result.rows[0].locator.row===2&&
+      result.rows[1].locator.row===3&&result.rows[1].disposition==="held"&&
+      result.rows[2].locator.row===4&&result.rows[2].cells[0].raw==="Deadlift";
+  });
+  test("XLSX native adapter holds formula cells and unmapped populated columns",()=>{
+    const sheet={name:"Week 1",hidden:false,rows:[
+      {row:1,cells:[{address:"A1",row:1,column:1,value:"Exercise",rawValue:"Exercise",rawType:"s",formula:null}]},
+      {row:2,cells:[{address:"A2",row:2,column:1,value:"Sprint",rawValue:"Sprint",rawType:"s",formula:null},
+        {address:"B2",row:2,column:2,value:30,rawValue:"30",rawType:"n",formula:"A1"}]}
+    ]};
+    const result=xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{exercise:"movement.name"}});
+    return result.rows[0].disposition==="held"&&result.rows[0].cells[1].rawType==="formula";
   });
   test("rejects invalid source hashes",()=>{
     return createWorkoutSourceIR({source:{...source,sha256:"not-a-hash"},rows:[row("r2",2,"Squat")]}).status==="HOLD";
