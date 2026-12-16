@@ -23,6 +23,13 @@ function zipStored(files) {
  end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);
  return Buffer.concat([...local,cd,end]);
 }
+function minimalDocx() {
+ const xml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+
+  '<w:p><w:r><w:t>Rest 3 minutes between sprints</w:t></w:r></w:p>'+
+  '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Day</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Session</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Exercise</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Sets</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Reps</w:t></w:r></w:p></w:tc></w:tr>'+
+  '<w:tr><w:tc><w:p><w:r><w:t>Monday</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>AM</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Squat</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>3</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>5</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>';
+ return zipStored({"word/document.xml":xml});
+}
 function minimalXlsm() {
  const inline=(address,value)=>'<c r="'+address+'" t="inlineStr"><is><t>'+value+'</t></is></c>';
  const number=(address,value)=>'<c r="'+address+'" t="n"><v>'+value+'</v></c>';
@@ -144,6 +151,23 @@ try{
  assert.equal(sourceIntake.authority,"none");
  assert.equal(sourceIntake.archive,"not-retained-by-this-adapter");
  assert.match(await page.locator("#status").textContent(),/Worksheet changed/);
+ const docxSource=await page.evaluate(async base64=>{
+  const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
+  const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+  const file=new File([bytes],"coach-plan.docx");
+  const result=await intake.readBrowserDocxSourceIR(file,{
+   importedAt:"2026-12-16T15:00:00.000Z",
+   fieldByHeader:{day:"schedule.day",session:"schedule.label",exercise:"movement.name",sets:"prescription.sets",reps:"prescription.reps"}
+  });
+  return {status:result.status,hash:result.source?.sha256,rows:result.projection?.rows,
+   archive:result.sourceArchiveStatus,authority:result.authority};
+ },minimalDocx().toString("base64"));
+ assert.equal(docxSource.status,"REVIEW_REQUIRED");
+ assert.equal(docxSource.hash?.length,64);
+ assert.equal(docxSource.rows?.[0]?.cells?.[0]?.raw,"Rest 3 minutes between sprints");
+ assert.equal(docxSource.rows?.[2]?.fields?.movement?.name,"Squat");
+ assert.equal(docxSource.archive,"not-retained-by-this-adapter");
+ assert.equal(docxSource.authority,"none");
  await page.locator("#review-file").click();
  await page.locator("#review-panel").waitFor({state:"visible"});
  assert.match(await page.locator("#review-content").textContent(),/Recovery Squat/);
