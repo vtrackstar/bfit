@@ -1,6 +1,6 @@
-# BFit visual and interaction standard — pass 1
+# BFit visual and interaction standard
 
-One recognizable platform, resource-specific accents. Baseline main `32afc5b53a167bf90d43300dbe3e504b72c9abb0`. Canonical source: assets/bfit-design.css; manifest identifies all 21 public pages. Embedded copies support self-contained offline guides. Regenerate snapshots with node scripts/sync-bfit-design.mjs; --check verifies exact copies. Never edit generated blocks by hand.
+One recognizable platform, resource-specific accents. The original rollout baseline was main `32afc5b53a167bf90d43300dbe3e504b72c9abb0`; this SHA is historical, not the current repository head. Canonical source: assets/bfit-design.css; the current design manifest is authoritative for registered pages and snapshots (do not rely on the old 21-page count). Embedded copies support self-contained offline guides. Regenerate snapshots with node scripts/sync-bfit-design.mjs; --check verifies exact copies. Never edit generated blocks by hand.
 
 ## Design roles
 Dark: navy #101820, cards #1b2832, sky-blue headings #b8ddf2, green action #a7e3aa with dark ink #14251a, text #f7f7f4, muted #c0cbd0. Coordinated light: #f5f7f6, white cards, deep blue heading token #234c64, forest primary action #184a35 with white text, body #20352a. Preserve safety notices, diagrams and training-state colors. Native light/dark surface retained; persistent whole-page user theme toggle needs a separate comprehensive nested contrast migration, not a misleading shell-only switch.
