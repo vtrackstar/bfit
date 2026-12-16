@@ -68,7 +68,8 @@ const additions=[
   "shared/workout-import/program-contract-candidate.mjs",
   "shared/workout-import/personal-records-candidate.mjs",
   "shared/workout-import/personal-store-adapter-candidate.mjs",
-  "shared/workout-import/native-session-runner-candidate.mjs"
+  "shared/workout-import/native-session-runner-candidate.mjs",
+  "shared/workout-import/personal-workout-bridge-candidate.mjs"
 ];
 for(const path of additions){
   assert(!files.has(path),"candidate addition already exists in parent inventory: "+path);
@@ -115,7 +116,7 @@ const review={
   notes:[
     "Personal import page and browser parsers are included in the offline cohort.",
     "Guest authority accepts only validated Personal program/history records.",
-    "Imported programs can be saved locally but are not activated or executable in this candidate."
+    "The Personal runner bridge is included as a private candidate, but the public Personal screen is not yet wired to it."
   ]
 };
 for(const [path,bytes] of files){
