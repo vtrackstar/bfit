@@ -25,6 +25,7 @@ function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefine
 function fieldSelect(value=""){const s=el("select");const empty=el("option","Choose field");empty.value="";s.append(empty);for(const [v,label] of fieldOptions){const o=el("option",label);o.value=v;s.append(o);}s.value=value;return s;}
 function labelWrap(text,control){const l=el("label",text);l.append(control);return l;}
 function invalidatePrepared(){prepared=null;window.__bfitUniversalCandidate=null;savePanel.classList.add("hidden");$("prepare-universal-program")?.remove();}
+function invalidateCellReview(){invalidatePrepared();rowsNode.replaceChildren();rowControls=new Map();}
 function sourceLabel(row){const p=row.locator??{};return p.sheet?String(p.sheet)+" · row "+p.row:p.sourceBlock!==undefined?"block "+(p.sourceBlock+1)+(p.tableRow?" · row "+p.tableRow:""):"source "+row.id;}
 function rawValue(cell,type){if(type==="number"){const n=Number(cell.valueInput.value.trim());if(!Number.isFinite(n))throw Error("A mapped numeric cell must contain a valid number.");return n;}if(type==="boolean"){const v=cell.valueInput.value.trim().toLowerCase();if(!["true","false"].includes(v))throw Error("A mapped boolean cell must be true or false.");return v==="true";}return cell.valueInput.value;}
 function renderCellReview(){
@@ -44,9 +45,9 @@ function renderCellReview(){
   const reason=el("input");reason.type="text";reason.maxLength=240;reason.placeholder="Reason for note/ignore";reason.value=cell.reason??(cell.disposition==="note"?"Retained as source context":"");
   const details=el("div");details.append(labelWrap("Disposition",disposition),labelWrap("BFit field",field),labelWrap("Value to map (editable; original remains preserved)",value),labelWrap("Value type",type),labelWrap("Note/ignore reason",reason));
   const sync=()=>{const mapped=disposition.value==="mapped";field.disabled=!mapped;value.disabled=!mapped;type.disabled=!mapped;reason.disabled=mapped;};
-  disposition.addEventListener("change",()=>{sync();invalidatePrepared();});
-  for(const control of [field,type,value,reason])control.addEventListener("input",invalidatePrepared);
-  field.addEventListener("change",invalidatePrepared);sync();wrap.append(details);cellsNode.append(wrap);
+  disposition.addEventListener("change",()=>{sync();invalidateCellReview();});
+  for(const control of [field,type,value,reason])control.addEventListener("input",invalidateCellReview);
+  field.addEventListener("change",invalidateCellReview);sync();wrap.append(details);cellsNode.append(wrap);
   cellControls.set(cell.id,{disposition,field,type,valueInput:value,reason});
  }
 }
@@ -199,4 +200,7 @@ async function save(){
 }
 button?.addEventListener("click",setupSource);
 saveButton?.addEventListener("click",save);
-for(const n of [cellsNode,rowsNode])n?.addEventListener("input",invalidatePrepared);
+nameInput?.addEventListener("input",invalidatePrepared);
+fileInput?.addEventListener("change",()=>{invalidatePrepared();panel.classList.add("hidden");ir=null;});
+sheetSelect?.addEventListener("change",()=>{invalidatePrepared();panel.classList.add("hidden");ir=null;});
+rowsNode?.addEventListener("input",invalidatePrepared);
