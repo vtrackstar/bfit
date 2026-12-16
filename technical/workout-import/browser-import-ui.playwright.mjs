@@ -486,7 +486,7 @@ try{
  await universalMultiPage.locator("#universal-review").click();
  await universalMultiPage.locator("#universal-review-panel").waitFor({state:"visible"});
  await universalMultiPage.locator("#universal-setup select").nth(0).selectOption("Recovery");
- await universalMultiPage.waitForFunction(()=>document.querySelectorAll('#universal-setup select:nth-of-type(2) option[value="1"]').length===1);
+ await universalMultiPage.waitForFunction(()=>document.querySelectorAll("#universal-setup select")[1]?.querySelector('option[value="1"]'));
  await universalMultiPage.locator("#universal-setup select").nth(1).selectOption("1");
  await universalMultiPage.locator("#universal-setup button").filter({hasText:"Choose column mappings"}).click();
  await universalMultiPage.locator('select[data-header-field="exercise"]').selectOption("movement.name");
