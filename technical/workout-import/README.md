@@ -4,7 +4,7 @@ This is the shared, review-first intake layer for Personal now and Coach/Team la
 
 ## Architecture decision
 
-The forward design for universal program intake, versioned configurations/instances, modality-aware prescriptions, messy coach imports, adapter boundaries and migration of existing adaptive guides is documented in [UNIVERSAL-PROGRAM-INTAKE-ARCHITECTURE.md](UNIVERSAL-PROGRAM-INTAKE-ARCHITECTURE.md). Treat it as the design target for the next implementation slice; it is not a claim that those formats or workflows are already live.
+The forward design for universal program intake, versioned configurations/instances, modality-aware prescriptions, messy coach imports, adapter boundaries and migration of existing adaptive guides is documented in [UNIVERSAL-PROGRAM-INTAKE-ARCHITECTURE.md](UNIVERSAL-PROGRAM-INTAKE-ARCHITECTURE.md). Treat it as the architecture target, with implemented private-candidate behavior and outstanding production work distinguished in the current-status sections below; it is not a claim that every planned format or workflow is live.
 
 ## Current verified slice
 
