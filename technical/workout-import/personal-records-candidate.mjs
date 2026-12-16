@@ -242,7 +242,7 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
     let prepared = null;
     if (session.dayType === "training") {
       prepared=prepareNativeSession(session,{executionMetricBySourceRow});
-      if(prepared.status!=="READY_FOR_RUNNER_REVIEW") throw new Error("Session requires execution-metric review or contains unsupported targets");
+      if(prepared.status!=="READY_FOR_RUNNER_REVIEW") throw new Error("Session requires execution-metric review or contains unsupported targets: "+JSON.stringify(prepared.details??prepared.reason));
     }
     const sourceMovements = prepared?.plan.movements ?? [];
     const movements = sourceMovements.map((movement,order)=>{
