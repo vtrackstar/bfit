@@ -61,7 +61,7 @@ function minimalMultiSheetXlsx() {
 }
 const root=process.cwd();
 const paths=[
-"app/import.html","app/import.mjs",
+"app/import.html","app/import.mjs","app/universal-import-review.mjs",
 "technical/workout-import/browser-personal-import.mjs",
 "technical/workout-import/workout-source-ir-candidate.mjs",
 "technical/workout-import/workout-review-projection-candidate.mjs",
