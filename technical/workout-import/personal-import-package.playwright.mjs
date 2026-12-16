@@ -113,6 +113,41 @@ try{
  assert.equal(readback.programs[0].sessions[0].movements.length,2);
  assert.equal(readback.attempts.length,0);
 
+ stage("open saved import in Personal library");
+ await page.goto(origin+basePath+"app/index.html");
+ await page.locator('[data-tab="More"]').click();
+ await page.getByRole("button",{name:"Personal overview"}).click();
+ await page.getByText("Personal Strength Plan").waitFor({state:"visible"});
+ await page.getByRole("button",{name:"Start workout"}).click();
+ await page.getByText("Squat",{exact:true}).waitFor({state:"visible"});
+ await page.locator('input[type="number"]').first().fill("5");
+ await page.getByRole("button",{name:"Save set"}).click();
+ stage("reload and resume saved in-progress workout");
+ await page.reload();
+ await page.getByText("Personal Strength Plan").waitFor({state:"visible"});
+ await page.getByRole("button",{name:"Continue saved session"}).click();
+ await page.getByText("Set 2 of 3").waitFor({state:"visible"});
+ stage("complete imported workout and verify Personal progress");
+ for(let i=0;i<4;i++){
+  await page.locator('input[type="number"]').first().fill(i<2?"5":"8");
+  await page.getByRole("button",{name:"Save set"}).click();
+  if(i<3)await page.getByRole("button",{name:"Save set"}).waitFor({state:"visible"});
+ }
+ await page.locator('[data-tab="Progress"]').click();
+ await page.getByText(/5 set\(s\) saved/).waitFor({state:"visible"});
+ const executed=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  return {revision:inspected.snapshot.revision,attempts:history.attempts.map(a=>({status:a.status,entries:a.entries.length,completedAt:a.completedAt}))};
+ });
+ assert.equal(executed.attempts.length,1);
+ assert.equal(executed.attempts[0].status,"completed");
+ assert.equal(executed.attempts[0].entries,5);
+ assert.ok(executed.attempts[0].completedAt);
+
  stage("register offline worker");
  workerInstallObserved=true;
  const registration=await Promise.race([page.evaluate(async()=>{
