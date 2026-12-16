@@ -17,6 +17,15 @@ The forward design for universal program intake, versioned configurations/instan
 - Personal import defaults to prescription-only. Actual/history fields require an explicit mode choice. Missing source IDs are allowed; BFit IDs must be allocated by a future native save adapter after review, while source row/cell locations remain provenance.
 - Unsupported columns, malformed input, ambiguous values, formula-like text, missing units and uncertain load basis are held for review. Nothing is silently discarded or guessed.
 
+
+## Loss-aware source IR candidate (private review foundation)
+
+The branch also contains a shared, format-neutral source intermediate representation in `workout-source-ir-candidate.mjs`, plus a review projection in `workout-review-projection-candidate.mjs`. The XLSX adapter reads native worksheet rows/cells and the DOCX adapter reads native document-order paragraphs/table rows directly; neither routes through a lossy CSV round-trip. Both retain stable source row/cell identifiers, original raw values and types, source coordinates, blank rows/cells, unknown populated content, and explicit mapped/note/held/ignored dispositions.
+
+The review projection exposes only explicitly mapped fields while retaining the complete source-cell inventory beside them. Duplicate target mappings, conflicting parent/child paths, malformed field paths, and malformed source IR are held rather than overwritten. Source-row notes and held-row reasons are validated as bounded text. These contracts grant no save or execution authority and do not invent sessions, days, or program structure from row order.
+
+The source IR and projection have passing focused CI qualification at the prior verified head; the latest source-note validation change is awaiting its exact-head workflow result. This IR is not yet wired into the live guest import UI or deployed app. The next integration step is a reviewed mapping bridge into the existing session/program candidate, retaining explicit session-boundary decisions and every original source locator.
+
 ## Private Personal candidate status
 
 This branch contains a private Personal integration candidate, not just standalone parser modules. It includes `app/import.html` and `app/import.mjs` for file intake/review/save, plus `app/programs.html` and `app/programs.mjs` for the imported-program library and session history. The package builder starts from the exact sealed guest package, adds these modules to a private offline cohort, and keeps `releaseAdmission:false`.
