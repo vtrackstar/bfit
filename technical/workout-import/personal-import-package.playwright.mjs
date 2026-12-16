@@ -150,13 +150,12 @@ try{
  for(const [index,reps] of [5,5,8,8].entries()){
   await page.locator("#actual-reps").waitFor({state:"visible"});
   await page.locator("#actual-reps").fill(String(reps));
-  const previousStatus=await page.locator("#status").textContent();
   await page.locator("#runner button").filter({hasText:"Save set"}).click();
-  await page.waitForFunction(({expected,previousStatus})=>{
+  await page.waitForFunction(({expected})=>{
    const message=document.querySelector("#status").textContent;
    const runnerText=document.querySelector("#runner").textContent;
-   return (runnerText.includes(expected)&&message.includes("Set saved to this device"))||(message!==previousStatus&&!message.includes("Saving set to this device"));
-  },{expected:expectedRunnerStates[index],previousStatus});
+   return runnerText.includes(expected)&&message.includes("Set saved to this device");
+  },{expected:expectedRunnerStates[index]},{timeout:15000});
   const runnerSaveStatus=await page.locator("#status").textContent();
   const runnerText=await page.locator("#runner").textContent();
   console.log("RUNNER SAVE RESULT",index,runnerSaveStatus,runnerText.slice(-500));
