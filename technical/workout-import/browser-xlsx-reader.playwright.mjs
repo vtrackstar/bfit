@@ -85,11 +85,10 @@ try {
   assert.equal(result.saveAuthorized, false);
   assert.equal(result.executionAuthorized, false);
 
-  const pattern=Buffer.alloc(32_000);let macroState=0x31415926;
-  for(let i=0;i<8_000;i++){macroState^=macroState<<13;macroState^=macroState>>>17;macroState^=macroState<<5;pattern[i]=macroState&255;}
+  let macroState=0x31415926;
+  const fillLargeEntry=buffer=>{for(let offset=0;offset<buffer.length;offset+=32_000){const end=Math.min(offset+4_000,buffer.length);for(let i=offset;i<end;i++){macroState^=macroState<<13;macroState^=macroState>>>17;macroState^=macroState<<5;buffer[i]=macroState&255;}}};
   const macroBytes=Buffer.alloc(60_000_000),embeddedBytes=Buffer.alloc(5_000_000);
-  for(let i=0;i<macroBytes.length;i+=pattern.length)pattern.copy(macroBytes,i);
-  for(let i=0;i<embeddedBytes.length;i+=pattern.length)pattern.copy(embeddedBytes,i,0,Math.min(pattern.length,embeddedBytes.length-i));
+  fillLargeEntry(macroBytes);fillLargeEntry(embeddedBytes);
   const simpleZip = zipDeflated({
     "xl/workbook.xml": '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/></sheets></workbook>',
     "xl/_rels/workbook.xml.rels": '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rIdExternal" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLink" Target="https://example.invalid/source.xlsx" TargetMode="External"/></Relationships>',
