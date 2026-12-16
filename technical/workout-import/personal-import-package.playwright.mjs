@@ -123,6 +123,9 @@ try{
  await page.goto(origin+basePath+"app/programs.html");
  await page.locator("#library").getByText("Personal Strength Plan").waitFor();
  await page.locator("#library").getByText("Monday AM").waitFor();
+ const importAnother=page.locator("#library a[href="./import.html"]");
+ assert.equal(await importAnother.textContent(),"Import another workout");
+ assert.equal(await importAnother.isVisible(),true);
  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
  await page.locator("#actual-reps").fill("5");
  await page.locator("#runner button").filter({hasText:"Save set"}).click();
