@@ -54,6 +54,8 @@ jobs:
         run: node technical/workout-import/program-contract-candidate.mjs
       - name: Qualify review-only native session runner candidate
         run: node technical/workout-import/native-session-runner-candidate.mjs
+      - name: Qualify modality-aware sprint, distance, timed and hold runner candidate
+        run: node technical/workout-import/modality-session-runner-v2.mjs
       - name: Qualify versioned Personal program and session-history record candidate
         run: node technical/workout-import/personal-records-candidate.mjs
       - name: Qualify Personal local authority adapter candidate
