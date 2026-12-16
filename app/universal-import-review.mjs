@@ -56,13 +56,13 @@ function renderRowDecisions(){
  for(const row of ir.rows){
   const wrap=el("div","","movement");wrap.append(el("strong",sourceLabel(row)+" · "+row.id));
   wrap.append(el("p",row.cells.map(c=>(c.header||"Cell")+": "+c.raw).join(" · ").slice(0,900),"source"));
-  const type=el("select");for(const [v,t] of [["","Choose row type"],["movement","Movement"],["rest","Rest day"],["incomplete","Note/incomplete session"],["blank","Blank row"],["ignore","Ignore entire row"]]){const o=el("option",t);o.value=v;type.append(o);}
-  const session=el("input");session.type="text";session.maxLength=120;session.placeholder="Required for movement/rest/incomplete rows";
+  const type=el("select");type.dataset.rowType=row.id;for(const [v,t] of [["","Choose row type"],["movement","Movement"],["rest","Rest day"],["incomplete","Note/incomplete session"],["blank","Blank row"],["ignore","Ignore entire row"]]){const o=el("option",t);o.value=v;type.append(o);}
+  const session=el("input");session.dataset.rowSession=row.id;session.type="text";session.maxLength=120;session.placeholder="Required for movement/rest/incomplete rows";
   const phase=el("input");phase.placeholder="Phase (optional)";phase.maxLength=80;
   const week=el("input");week.placeholder="Week (optional)";week.maxLength=40;
   const day=el("input");day.placeholder="Day (optional)";day.maxLength=80;
   const date=el("input");date.type="date";
-  const metric=el("select");const empty=el("option","Choose execution tracking");empty.value="";metric.append(empty);for(const v of metricOptions){const o=el("option",v);o.value=v;metric.append(o);}
+  const metric=el("select");metric.dataset.rowMetric=row.id;const empty=el("option","Choose execution tracking");empty.value="";metric.append(empty);for(const v of metricOptions){const o=el("option",v);o.value=v;metric.append(o);}
   const sync=()=>{const active=["movement","rest","incomplete"].includes(type.value);session.disabled=!active;phase.disabled=!active;week.disabled=!active;day.disabled=!active;date.disabled=!active;metric.disabled=type.value!=="movement";};
   type.addEventListener("change",()=>{sync();invalidatePrepared();});
   for(const c of [session,phase,week,day,date,metric])c.addEventListener("input",invalidatePrepared);
