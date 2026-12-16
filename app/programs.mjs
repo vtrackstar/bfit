@@ -31,13 +31,32 @@ function movementPreview(movement){
   return sets+" set(s) · "+reps+load;
 }
 
-function renderHistory(attempts){
+function formatHistoryEntry(attempt,programs,entry){
+  const program=programs.find(item=>item.id===attempt.programId);
+  const session=program?.sessions.find(item=>item.id===attempt.sessionId);
+  const movement=session?.movements.find(item=>item.id===entry.movementId);
+  const name=movement?.name??"Movement";
+  const metric=movement?.executionMetric;
+  const actual=entry.athleticResult?.actual??{};
+  if(metric==="distance"&&actual.distance)return name+": "+actual.distance.value+" "+actual.distance.unit;
+  if(metric==="elapsed-time"&&actual.time)return name+": "+actual.time.value+" "+actual.time.unit;
+  if(metric==="hold-duration"&&actual.duration)return name+": "+actual.duration.value+" "+actual.duration.unit+" hold";
+  if(metric==="sprint-time"&&actual.distance&&actual.time)return name+": "+actual.distance.value+" "+actual.distance.unit+" in "+actual.time.value+" "+actual.time.unit;
+  const load=entry.load!==null&&entry.load!==undefined?" · "+entry.load+" "+entry.loadUnit:"";
+  return name+": "+entry.reps+" reps"+load;
+}
+function renderHistory(attempts,programs=[]){
   historyContent.replaceChildren();
   if(!attempts.length){historyContent.append(el("p","No imported workout sessions recorded yet.","muted"));return;}
   for(const attempt of [...attempts].sort((a,b)=>b.startedAt.localeCompare(a.startedAt)).slice(0,20)){
     const row=el("div","","history-row");
+    const program=programs.find(item=>item.id===attempt.programId);
+    const session=program?.sessions.find(item=>item.id===attempt.sessionId);
     const label=attempt.status==="active"?"In progress":attempt.status==="completed"?"Completed":"Completed with skips";
-    row.append(el("strong",label),el("p",formatDate(attempt.startedAt)+" · "+attempt.entries.length+" result(s) saved · "+attempt.skipped.length+" skipped","muted"));
+    const sessionName=session?.sourceSessionLabel??"Workout session";
+    row.append(el("strong",(program?.name??"Saved workout")+" · "+sessionName+" · "+label),el("p",formatDate(attempt.startedAt)+" · "+attempt.entries.length+" result(s) saved · "+attempt.skipped.length+" skipped","muted"));
+    const recent=attempt.entries.slice(-3).map(entry=>formatHistoryEntry(attempt,programs,entry));
+    if(recent.length)row.append(el("p",recent.join(" · "),"muted"));
     historyContent.append(row);
   }
 }
@@ -93,7 +112,7 @@ async function loadLibrary(){
     return;
   }
   renderLibrary(data);
-  renderHistory(data.attempts);
+  renderHistory(data.attempts,data.programs);
   status(data.programs.length+" imported program(s) available on this device.");
 }
 async function persistState(nextState){
@@ -126,7 +145,7 @@ async function persistState(nextState){
     }
     current.revision=readback.revision;
     current.state=nextState;
-    renderHistory(readback.attempts);
+    renderHistory(readback.attempts,readback.programs);
     renderRunner();
     focusRunnerHeading();
     status("Set saved to this device. Your session history is up to date.");
