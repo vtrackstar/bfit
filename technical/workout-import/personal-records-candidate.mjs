@@ -135,14 +135,29 @@ const importProvenanceOK = value => obj(value) &&
   ["mappedCells","noteCells","heldCells","ignoredCells"].every(key=>integer(value.sourceCellAccounting[key],0,320000)) &&
   value.sourceCellAccounting.mappedCells+value.sourceCellAccounting.noteCells+value.sourceCellAccounting.heldCells+value.sourceCellAccounting.ignoredCells===value.sourceCellAccounting.sourceCells &&
   obj(value.sourceCellAccounting.mappedFieldCounts) && Object.entries(value.sourceCellAccounting.mappedFieldCounts).every(([key,count])=>text(key,120)&&integer(count,1,320000));
+const originalSourceRowOK = row => obj(row) &&
+  keys(row,["id","kind","locator","disposition","reason","notes"]) &&
+  text(row.id,220) && ["row","cell","paragraph","table","sheet","page","block"].includes(row.kind) &&
+  obj(row.locator) && Object.keys(row.locator).length>0 &&
+  Object.keys(row.locator).every(key=>["sheet","row","column","address","sourceBlock","tableRow","paragraph","page","line","block"].includes(key)) &&
+  Object.entries(row.locator).every(([key,value])=>key==="sheet"||key==="address"
+    ? text(value,160) : Number.isSafeInteger(value)&&value>=(["row","column","tableRow","page","line"].includes(key)?1:0)) &&
+  ["mapped","note","held","ignored"].includes(row.disposition) &&
+  (row.reason===null||text(row.reason,240)) &&
+  Array.isArray(row.notes)&&row.notes.length<=64&&row.notes.every(note=>typeof note==="string"&&note.length<=8192);
 const sourceMetadataOK = source => obj(source) &&
   ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
-  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","importProvenance"].includes(key)) &&
+  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","importProvenance","originalRows"].includes(key)) &&
   ["manual","delimited-text","xlsx","xlsm","docx","pdf"].includes(source.kind) &&
   integer(source.sourceRowCount,0,5000) &&
   (source.blankRows === undefined || Array.isArray(source.blankRows) && source.blankRows.length <= 5000 && source.blankRows.every(row=>sourceRowOK(row))) &&
   (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK)) &&
-  (source.importProvenance === undefined || importProvenanceOK(source.importProvenance));
+  (source.importProvenance === undefined
+    ? source.originalRows===undefined
+    : importProvenanceOK(source.importProvenance) && Array.isArray(source.originalRows) &&
+      source.originalRows.length===source.sourceRowCount && source.originalRows.length<=5000 &&
+      source.originalRows.every(originalSourceRowOK) &&
+      new Set(source.originalRows.map(row=>row.id)).size===source.originalRows.length);
 const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) &&
   idOK(s.id) && integer(s.order,0,499) && contextOK(s.sourceContext) &&
   (s.sourceSessionLabel === null || text(s.sourceSessionLabel,120)) &&
@@ -311,7 +326,10 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
   });
   const record={
     schema:1,id:idFactory(),name:name.trim(),createdAt,updatedAt:createdAt,
-    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[]),...(candidate.source.provenance==="source-ir-row-and-cell"?{importProvenance:{schema:candidate.source.sourceIrSchema,fileName:candidate.source.sourceFileName,sha256:candidate.source.sourceHash,importedAt:candidate.source.importedAt,extractor:candidate.source.extractor,sizeBytes:candidate.source.sizeBytes,reviewProjectionSchema:candidate.source.reviewProjectionSchema,sourceCellAccounting:clone(candidate.source.sourceCellAccounting)}}:{})},sessions
+    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[]),...(candidate.source.provenance==="source-ir-row-and-cell"?{
+      importProvenance:{schema:candidate.source.sourceIrSchema,fileName:candidate.source.sourceFileName,sha256:candidate.source.sourceHash,importedAt:candidate.source.importedAt,extractor:candidate.source.extractor,sizeBytes:candidate.source.sizeBytes,reviewProjectionSchema:candidate.source.reviewProjectionSchema,sourceCellAccounting:clone(candidate.source.sourceCellAccounting)},
+      originalRows:(candidate.source.originalRows??[]).map(row=>({id:row.id,kind:row.kind,locator:clone(row.locator),disposition:row.disposition,reason:row.reason??null,notes:clone(row.notes??[])}))
+    }:{})},sessions
   };
   validatePersonalProgramRecord(record);
   return record;
@@ -365,9 +383,13 @@ function runTests(){
  test("creates a versioned Personal program only from a reviewed candidate",()=>program.schema===1&&program.name==="My Personal Plan"&&program.sessions.length===1);
  test("allocates distinct program, session and movement IDs after save is invoked",()=>new Set([program.id,program.sessions[0].id,...program.sessions[0].movements.map(m=>m.id)]).size===4);
  test("preserves source rows, AM label, movement order and source metric",()=>program.sessions[0].sourceSessionLabel==="AM"&&program.sessions[0].sourceRows.length===2&&program.sessions[0].movements[0].order===0&&program.sessions[0].movements[0].sourceMetric===null&&program.sessions[0].movements[0].group==="A1"&&program.sessions[0].movements[0].role==="main"&&program.sessions[0].movements[0].kind==="strength"&&program.sessions[0].movements[1].role==="supplemental"&&program.sessions[0].movements[1].group==="A2");
- const provenanceCandidate=clone(candidate);provenanceCandidate.candidate.source={...provenanceCandidate.candidate.source,provenance:"source-ir-row-and-cell",sourceIrSchema:"bfit-workout-source-ir-v1",sourceHash:"a".repeat(64),sourceFileName:"coach-plan.xlsx",importedAt:now,extractor:"bfit-browser-xlsx-source-ir-v1",sizeBytes:2048,reviewProjectionSchema:"bfit-workout-review-projection-v1",sourceCellAccounting:{sourceRows:2,sourceCells:4,mappedCells:4,noteCells:0,heldCells:0,ignoredCells:0,mappedFieldCounts:{"movement.name":2,"prescription.sets":2}}};
+ const provenanceCandidate=clone(candidate);provenanceCandidate.candidate.source={...provenanceCandidate.candidate.source,provenance:"source-ir-row-and-cell",sourceIrSchema:"bfit-workout-source-ir-v1",sourceHash:"a".repeat(64),sourceFileName:"coach-plan.xlsx",importedAt:now,extractor:"bfit-browser-xlsx-source-ir-v1",sizeBytes:2048,reviewProjectionSchema:"bfit-workout-review-projection-v1",sourceCellAccounting:{sourceRows:2,sourceCells:4,mappedCells:4,noteCells:0,heldCells:0,ignoredCells:0,mappedFieldCounts:{"movement.name":2,"prescription.sets":2}},originalRows:[
+   {id:"row-2",kind:"row",locator:{sheet:"Week 1",row:2},disposition:"mapped",reason:null,notes:[]},
+   {id:"row-3",kind:"row",locator:{sheet:"Week 1",row:3},disposition:"mapped",reason:null,notes:[]}
+ ]};
  const provenanceProgram=createPersonalProgramRecord(provenanceCandidate,{name:"Imported plan",createdAt:now,idFactory,executionMetricBySourceRow:mapping});
- test("persists universal source identity and review accounting in the Personal record",()=>validatePersonalProgramRecord(provenanceProgram)===provenanceProgram&&provenanceProgram.source.importProvenance.sha256==="a".repeat(64)&&provenanceProgram.source.importProvenance.fileName==="coach-plan.xlsx"&&provenanceProgram.source.importProvenance.sourceCellAccounting.sourceCells===4);
+ test("persists universal source identity, row decisions and review accounting through JSON reload",()=>{const reloaded=JSON.parse(JSON.stringify(provenanceProgram));return validatePersonalProgramRecord(reloaded)===reloaded&&reloaded.source.importProvenance.sha256==="a".repeat(64)&&reloaded.source.importProvenance.fileName==="coach-plan.xlsx"&&reloaded.source.importProvenance.sourceCellAccounting.sourceCells===4&&reloaded.source.originalRows.length===2&&reloaded.source.originalRows[0].locator.sheet==="Week 1"&&reloaded.source.originalRows[1].id==="row-3";});
+ test("rejects incomplete row-level provenance on a universal-source record",()=>{try{validatePersonalProgramRecord({...provenanceProgram,source:{...provenanceProgram.source,originalRows:provenanceProgram.source.originalRows.slice(0,1)}});return false;}catch{return true;}});
  test("rejects malformed persisted source identity metadata",()=>{try{validatePersonalProgramRecord({...provenanceProgram,source:{...provenanceProgram.source,importProvenance:{...provenanceProgram.source.importProvenance,sha256:"bad"}}});return false;}catch{return true;}});
  test("preserves reviewed execution metrics, load basis, rest and tempo",()=>{const m=program.sessions[0].movements[0];return m.executionMetric==="loaded-repetitions"&&m.target.load.unit==="lb"&&m.target.loadBasis==="combined"&&m.target.rest.unit==="min"&&m.target.tempo==="3-1-X-0";});
  test("validates the persisted program schema",()=>validatePersonalProgramRecord(program)===program&&validatePersonalProgramsRow("bfit-personal-programs-v1",JSON.stringify(programs)).programs.length===1);
