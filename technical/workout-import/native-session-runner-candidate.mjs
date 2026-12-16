@@ -1,6 +1,7 @@
 import { previewImport } from "./preview-delimited.mjs";
 import { assembleReviewDraft } from "./assemble-review-draft.mjs";
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
+import { prepareAthleticObservation, recordAthleticObservation } from "./athletic-observation-contract-candidate.mjs";
 // Pure, review-only session runner candidate. No BFit IDs, storage, writes, assignment or UI authority.
 const clone = value => JSON.parse(JSON.stringify(value));
 const obj = value => !!value && typeof value === "object" && !Array.isArray(value);
@@ -27,11 +28,24 @@ export function prepareNativeSession(session, { executionMetricBySourceRow = {} 
       }
       const p = movement.prescription;
       const metric = movement.executionMetric ?? (Number.isSafeInteger(movement.sourceRow) ? executionMetricBySourceRow[String(movement.sourceRow)] : undefined);
+      const sets = targetRange(p.sets ?? p.setsRange, "sets");
+      const athleticMetrics = ["distance", "elapsed-time", "hold-duration", "sprint-time"];
+      if (athleticMetrics.includes(metric)) {
+        const reviewed = prepareAthleticObservation({
+          metric, prescription: p, sourceRow: Number.isSafeInteger(movement.sourceRow) ? movement.sourceRow : null,
+          protocol: p.protocol ?? movement.protocol ?? null
+        });
+        if (reviewed.status !== "READY_FOR_REVIEW") {
+          throw new Error("Movement " + (index + 1) + " needs typed metric review: " + reviewed.reason);
+        }
+        const target = { sets, metric, athletic: reviewed.observation.target, protocol: reviewed.observation.protocol };
+        return { sourceMovement: clone(movement), order: index, name: movement.name.trim(), target };
+      }
       if (!["repetitions", "loaded-repetitions"].includes(metric)) {
         throw new Error("Movement " + (index + 1) + " needs review: unsupported metric " + String(metric) + ".");
       }
       const target = {
-        sets: targetRange(p.sets ?? p.setsRange, "sets"),
+        sets,
         reps: targetRange(p.reps ?? p.repsRange, "reps"),
         metric,
         rest: p.rest ?? null,
@@ -109,31 +123,52 @@ function advance(state, plan, completedAt) {
 
 export function recordSet(state, plan, actual, { recordedAt } = {}) {
   const movement = current(state, plan);
-  if (!obj(actual) || !integer(actual.reps) || typeof recordedAt !== "string" || !Number.isFinite(Date.parse(recordedAt))) {
-    throw new Error("Actual reps and a valid record timestamp are required.");
+  if (!obj(actual) || typeof recordedAt !== "string" || !Number.isFinite(Date.parse(recordedAt))) {
+    throw new Error("A typed actual result and valid record timestamp are required.");
   }
-  const entry = {
-    movementIndex: state.activeMovementIndex,
-    setIndex: state.activeSetIndex,
-    movementName: movement.name,
-    reps: actual.reps,
-    recordedAt,
-    belowTarget: actual.reps < movement.target.reps.min,
-    aboveTarget: actual.reps > movement.target.reps.max
-  };
-  if (movement.target.metric === "loaded-repetitions") {
-    if (!Number.isFinite(actual.load) || actual.load < 0 ||
-        actual.loadUnit !== movement.target.load.unit ||
-        actual.loadBasis !== movement.target.loadBasis ||
-        actual.sideBasis !== movement.target.sideBasis) {
-      throw new Error("Actual load must retain the reviewed unit, load basis and side basis.");
+  let entry;
+  if (["distance", "elapsed-time", "hold-duration", "sprint-time"].includes(movement.target.metric)) {
+    const reviewed = {
+      schema: "bfit-athletic-observation-v1",
+      metric: movement.target.metric,
+      target: clone(movement.target.athletic),
+      sourceRow: Number.isSafeInteger(movement.sourceMovement?.sourceRow) ? movement.sourceMovement.sourceRow : null,
+      protocol: movement.target.protocol ?? null
+    };
+    const result = recordAthleticObservation(reviewed, actual, { recordedAt });
+    entry = {
+      movementIndex: state.activeMovementIndex,
+      setIndex: state.activeSetIndex,
+      movementName: movement.name,
+      metric: movement.target.metric,
+      athleticResult: result,
+      recordedAt
+    };
+  } else {
+    if (!integer(actual.reps)) throw new Error("Actual reps and a valid record timestamp are required.");
+    entry = {
+      movementIndex: state.activeMovementIndex,
+      setIndex: state.activeSetIndex,
+      movementName: movement.name,
+      reps: actual.reps,
+      recordedAt,
+      belowTarget: actual.reps < movement.target.reps.min,
+      aboveTarget: actual.reps > movement.target.reps.max
+    };
+    if (movement.target.metric === "loaded-repetitions") {
+      if (!Number.isFinite(actual.load) || actual.load < 0 ||
+          actual.loadUnit !== movement.target.load.unit ||
+          actual.loadBasis !== movement.target.loadBasis ||
+          actual.sideBasis !== movement.target.sideBasis) {
+        throw new Error("Actual load must retain the reviewed unit, load basis and side basis.");
+      }
+      Object.assign(entry, {
+        load: actual.load,
+        loadUnit: actual.loadUnit,
+        loadBasis: actual.loadBasis,
+        sideBasis: actual.sideBasis
+      });
     }
-    Object.assign(entry, {
-      load: actual.load,
-      loadUnit: actual.loadUnit,
-      loadBasis: actual.loadBasis,
-      sideBasis: actual.sideBasis
-    });
   }
   const next = clone(state);
   next.entries.push(entry);
