@@ -168,6 +168,26 @@ try{
  assert.equal(docxSource.rows?.[2]?.fields?.movement?.name,"Squat");
  assert.equal(docxSource.archive,"not-retained-by-this-adapter");
  assert.equal(docxSource.authority,"none");
+ const docxPreamble=zipStored({"word/document.xml":'<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+
+  '<w:p><w:r><w:t>Coach program</w:t></w:r></w:p>'+
+  '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>WEEK 1 STRENGTH PLAN</w:t></w:r></w:p></w:tc></w:tr>'+
+  '<w:tr><w:tc><w:p><w:r><w:t>Exercise</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Distance</w:t></w:r></w:p></w:tc></w:tr>'+
+  '<w:tr><w:tc><w:p><w:r><w:t>Flying Sprint</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>30 m</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>'});
+ const docxHeaderSelection=await page.evaluate(async base64=>{
+  const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
+  const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+  const file=new File([bytes],"coach-preamble.docx");
+  const result=await intake.readBrowserDocxSourceIR(file,{
+   importedAt:"2026-12-16T15:00:00.000Z",headerRowByBlock:{"1":2},
+   fieldByHeader:{exercise:"movement.name",distance:"prescription.distance"}
+  });
+  return {status:result.status,rows:result.projection?.rows};
+ },docxPreamble.toString("base64"));
+ assert.equal(docxHeaderSelection.status,"REVIEW_REQUIRED");
+ assert.equal(docxHeaderSelection.rows?.[1]?.cells?.[0]?.raw,"WEEK 1 STRENGTH PLAN");
+ assert.equal(docxHeaderSelection.rows?.[2]?.disposition,"note");
+ assert.equal(docxHeaderSelection.rows?.[3]?.fields?.movement?.name,"Flying Sprint");
+ assert.equal(docxHeaderSelection.rows?.[3]?.fields?.prescription?.distance,"30 m");
  await page.locator("#review-file").click();
  await page.locator("#review-panel").waitFor({state:"visible"});
  assert.match(await page.locator("#review-content").textContent(),/Recovery Squat/);
