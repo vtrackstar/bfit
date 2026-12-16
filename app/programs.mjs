@@ -10,6 +10,8 @@ const runner=document.querySelector("#runner");
 const historyContent=document.querySelector("#history-content");
 const statusNode=document.querySelector("#status");
 let current=null;
+let actionInProgress=false;
+const setRunnerBusy=busy=>runner.querySelectorAll("button,input").forEach(control=>{control.disabled=busy;});
 const makeId=prefix=>prefix+"_"+crypto.randomUUID();
 const now=()=>new Date().toISOString();
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(className)node.className=className;return node;};
@@ -197,6 +199,8 @@ function renderRunner(){
     }
   }
   const save=button(athletic?"Save result":"Save set",async()=>{
+    if(actionInProgress)return;
+    actionInProgress=true;setRunnerBusy(true);
     const readNumber=(input,label,min=0)=>{
       if(!input||!input.value.trim())throw new Error("Enter "+label+" before saving.");
       const value=Number(input.value);
@@ -220,29 +224,38 @@ function renderRunner(){
       status("Saving result to this device…");
       await persistState(next);
     }catch(error){status(String(error?.message??error));}
+    finally{actionInProgress=false;setRunnerBusy(false);}
   });
   panel.append(save);
   const reasonLabel=el("label","Reason for skipping or finishing early (required)");
   const reason=document.createElement("input");reason.id="skip-reason";reason.maxLength=240;reason.placeholder="e.g. Ran out of time or stopped due to discomfort";
   reasonLabel.append(reason);panel.append(reasonLabel);
   panel.append(button("Skip this set",async()=>{
+    if(actionInProgress)return;
     if(!reason.value.trim()){status("Enter a reason before skipping a set.");reason.focus();return;}
+    actionInProgress=true;setRunnerBusy(true);
     try{const next=skipCurrentSet(current.state,current.plan,reason.value,{recordedAt:now()});await persistState(next);}
     catch(error){status(String(error?.message??error));}
+    finally{actionInProgress=false;setRunnerBusy(false);}
   },true));
   panel.append(button("Finish this movement",async()=>{
+    if(actionInProgress)return;
     if(!reason.value.trim()){status("Enter a reason before finishing a movement early.");reason.focus();return;}
+    actionInProgress=true;setRunnerBusy(true);
     try{const next=finishCurrentMovement(current.state,current.plan,reason.value,{recordedAt:now()});await persistState(next);}
     catch(error){status(String(error?.message??error));}
+    finally{actionInProgress=false;setRunnerBusy(false);}
   },true));
   panel.append(button("End session and save remaining work as incomplete",()=>void endSession(),true));
   runner.append(panel);
 }
 async function endSession(){
-  if(!current||current.state.status!=="active")return;
+  if(!current||current.state.status!=="active"||actionInProgress)return;
+  actionInProgress=true;setRunnerBusy(true);
   try{
     const next=finishSessionRun(current.state,current.plan,now());
     await persistState(next);
   }catch(error){status(String(error?.message??error));}
+  finally{actionInProgress=false;setRunnerBusy(false);}
 }
 void loadLibrary();
