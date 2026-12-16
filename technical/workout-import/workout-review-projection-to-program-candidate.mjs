@@ -32,7 +32,7 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
       !object(options)||!object(options.rowDecisions)||!label(options.name)||options.name.length>100)
       return hold("valid review projection, program name and explicit row decisions are required");
     if(projection.rows.length<1||projection.rows.length>5000||projection.reviewRequired!==false||
-      !label(projection.source.fileName)||projection.source.fileName.length>240||
+      !label(projection.source.fileName,240)||
       typeof projection.source.sha256!=="string"||! /^[a-f0-9]{64}$/i.test(projection.source.sha256)||
       typeof projection.source.importedAt!=="string"||!Number.isFinite(Date.parse(projection.source.importedAt))||
       !label(projection.source.extractor)||projection.source.extractor.length>120||
@@ -62,7 +62,7 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
       projection.accounting.ignoredCells!==cellTotals.ignored||
       cellTotals.held!==0) return hold("source-cell disposition accounting does not reconcile");
     for(const [index,row] of projection.rows.entries()) {
-      if(!object(row)||!label(row.id)||row.id.length>180||ids.has(row.id)||!Array.isArray(row.cells)||!object(row.fields))
+      if(!object(row)||!label(row.id,180)||ids.has(row.id)||!Array.isArray(row.cells)||!object(row.fields))
         return hold("invalid or duplicate projected source row",[{index}]);
       ids.add(row.id);
       if(!object(row.locator)||Object.keys(row.locator).length===0||
