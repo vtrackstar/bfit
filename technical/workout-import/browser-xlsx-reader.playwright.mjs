@@ -89,6 +89,41 @@ try {
   assert.equal(result.sheets[1].hidden, true);
   assert.equal(result.saveAuthorized, false);
   assert.equal(result.executionAuthorized, false);
+  const metadataOnly=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"strength-plan.xlsx"),{inventoryOnly:true});
+  },base64);
+  assert.equal(metadataOnly.status,"REVIEW_REQUIRED");
+  assert.equal(metadataOnly.sheets.length,2);
+  assert.equal(metadataOnly.sheets[0].name,"Strength");
+  assert.equal(metadataOnly.sheets[0].rows,undefined);
+  assert.equal(metadataOnly.sheets[1].hidden,true);
+  const selectedOnly=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"strength-plan.xlsx"),{sheetName:"Strength"});
+  },base64);
+  assert.equal(selectedOnly.status,"REVIEW_REQUIRED");
+  assert.equal(selectedOnly.selectedSheetName,"Strength");
+  assert.equal(selectedOnly.sheets[0].rows[1].cells[1].value,"Back squat");
+  assert.equal(selectedOnly.sheets[1].rows,undefined);
+  const hiddenSelected=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"strength-plan.xlsx"),{sheetName:"Recovery"});
+  },base64);
+  assert.equal(hiddenSelected.status,"HOLD");
+  const bridgeSelected=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"strength-plan.xlsx"));
+  },base64);
+  assert.equal(bridgeSelected.status,"REVIEW_REQUIRED");
+  assert.equal(bridgeSelected.workbook.selectedSheetName,"Strength");
+  assert.ok(bridgeSelected.workbook.sheets[0].rows);
+  assert.equal(bridgeSelected.workbook.sheets[1].rows,undefined);
+  console.log("PASS XLSX inventory-first and selected-sheet extraction: hidden worksheet stays unread and unselected");
 
   const simpleZip = zipStored({
     "xl/workbook.xml": '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/></sheets></workbook>',
