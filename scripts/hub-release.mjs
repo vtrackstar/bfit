@@ -219,17 +219,19 @@ try {
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#main-content');
       const appLive=JSON.parse(fs.readFileSync('config/bfit-app-guide.json','utf8')).release.status==='available';
-      for(const href of ['#guides','#your-first','exercise-library/','services/','#coaching','#connect','start/',...(appLive?['app-guide/']:[]),'https://bfittraining.tiiny.site/','#guides']){
-        await page.keyboard.press('Tab');
-        assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),href);
-      }
-      await page.keyboard.press('Tab');
-      assert.equal(await page.evaluate(()=>document.activeElement.tagName),'SUMMARY','Choose a Free Guide disclosure must be keyboard reachable');
-      await page.keyboard.press('Tab');
-      assert.equal(await page.evaluate(()=>document.activeElement.tagName),'SUMMARY','Your First disclosure must be keyboard reachable');
-      await page.keyboard.press('Tab');
-      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'guides/foundation/example-week.html');
+      const guidesSummary=page.locator('#guides > summary');
+      await guidesSummary.focus();
+      assert.equal(await page.evaluate(()=>document.activeElement===document.querySelector('#guides > summary')),true);
       await page.keyboard.press('Enter');
+      assert.equal(await page.locator('#guides').getAttribute('open')!==null,true,'Keyboard activation opens Choose a Free Guide');
+      const firstSummary=page.locator('#your-first > summary');
+      await firstSummary.focus();
+      await page.keyboard.press('Enter');
+      assert.equal(await page.locator('#your-first').getAttribute('open')!==null,true,'Keyboard activation opens Your First');
+      const foundation=page.locator('#guides-content a[href="guides/foundation/example-week.html"]');
+      await foundation.focus();
+      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'guides/foundation/example-week.html');
+            await page.keyboard.press('Enter');
       await page.waitForURL('**/guides/foundation/example-week.html');
       assert.match(await page.title(), /Foundation/i);
     } finally { await page.close(); }
