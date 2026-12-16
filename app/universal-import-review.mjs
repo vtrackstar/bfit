@@ -107,16 +107,31 @@ async function setupSource(){
    const header=el("select");const blank=el("option","Choose header row");blank.value="";header.append(blank);
    for(const r of full.sheets.find(s=>s.name===(selected||sheets[0]?.name))?.rows??[]){const o=el("option","Row "+r.row+" · "+r.cells.map(c=>String(c.value??"")).filter(Boolean).slice(0,5).join(" | ").slice(0,90));o.value=String(r.row);header.append(o);}
    setup.append(labelWrap("Visible worksheet",sheet),labelWrap("Explicit header row",header));
-   const build=el("button","Read worksheet into Universal Review");build.type="button";
-   build.addEventListener("click",async()=>{if(!sheet.value||!header.value){statusNode.textContent="Choose a visible worksheet and explicit header row.";return;}await buildXlsx(sheet.value,Number(header.value));});
+   const build=el("button","Choose column mappings");build.type="button";
+   build.addEventListener("click",async()=>{
+    if(!sheet.value||!header.value){statusNode.textContent="Choose a visible worksheet and explicit header row.";return;}
+    const selectedSheet=full.sheets.find(s=>s.name===sheet.value);
+    const selectedHeader=selectedSheet?.rows.find(r=>r.row===Number(header.value));
+    if(!selectedHeader){statusNode.textContent="The selected header row is unavailable.";return;}
+    renderHeaderMapping(selectedHeader.cells.map(cell=>cell.value),fieldByHeader=>buildXlsx(sheet.value,Number(header.value),fieldByHeader));
+   });
    setup.append(build);
   }else{
    doc=await readBrowserDocxFile(file);if(doc.status!=="REVIEW_REQUIRED")throw Error(doc.reason??"Word document extraction failed.");
    headerControls=new Map();const tables=doc.blocks.filter(b=>b.kind==="table");
    setup.append(el("p","Choose a header row for every table. Paragraphs and preamble rows remain visible for explicit classification.","muted"));
    for(const block of tables){const s=el("select");const empty=el("option","Choose header row");empty.value="";s.append(empty);for(let i=1;i<=block.table.rows.length;i++){const o=el("option","Table row "+i+" · "+block.table.rows[i-1].cells.map(c=>c.text).join(" | ").slice(0,90));o.value=String(i);s.append(o);}setup.append(labelWrap("Table "+(block.order+1)+" header row",s));headerControls.set(String(block.order),s);}
-   const build=el("button","Read document into Universal Review");build.type="button";
-   build.addEventListener("click",async()=>{const choices={};for(const [k,v] of headerControls){if(!v.value){statusNode.textContent="Choose a header row for every table.";return;}choices[k]=Number(v.value);}await buildDocx(choices);});
+   const build=el("button","Choose column mappings");build.type="button";
+   build.addEventListener("click",async()=>{
+    const choices={},headers=[];
+    for(const [key,control] of headerControls){
+     if(!control.value){statusNode.textContent="Choose a header row for every table.";return;}
+     choices[key]=Number(control.value);
+     const block=doc.blocks.find(item=>item.kind==="table"&&String(item.order)===key);
+     for(const cell of block.table.rows[Number(control.value)-1]?.cells??[])headers.push(cell.text);
+    }
+    renderHeaderMapping(headers,fieldByHeader=>buildDocx(choices,fieldByHeader));
+   });
    setup.append(build);
   }
   statusNode.textContent="Universal Review setup ready. Choose the worksheet/header row or each DOCX table header.";
