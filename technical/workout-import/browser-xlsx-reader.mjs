@@ -154,8 +154,8 @@ function readSheet(zip, path, sharedStrings, name, state, globalCount) {
 
 export async function readBrowserXlsxFile(file) {
   try {
-    if (!file || typeof file.name !== "string" || !/\.xlsx$/i.test(file.name) ||
-        typeof file.size !== "number" || typeof file.arrayBuffer !== "function") fail("a local .xlsx file is required");
+    if (!file || typeof file.name !== "string" || !/\.(xlsx|xlsm)$/i.test(file.name) ||
+        typeof file.size !== "number" || typeof file.arrayBuffer !== "function") fail("a local .xlsx or .xlsm file is required");
     if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > BrowserXlsxLimits.maxFileBytes) fail("file size is outside the 2 MB limit");
     const raw = await file.arrayBuffer();
     if (!(raw instanceof ArrayBuffer) || raw.byteLength !== file.size || raw.byteLength > BrowserXlsxLimits.maxFileBytes) fail("file changed while being read");
@@ -182,7 +182,7 @@ export async function readBrowserXlsxFile(file) {
     }
     return {
       status: "REVIEW_REQUIRED",
-      sourceKind: "xlsx",
+      sourceKind: /\.xlsm$/i.test(file.name) ? "xlsm" : "xlsx",
       file: { name: file.name, bytes: raw.byteLength },
       sheets,
       warnings: [
