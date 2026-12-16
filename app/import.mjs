@@ -124,10 +124,11 @@ function movementCanUse(movement){
   const hasHold=p.hold&&typeof p.hold==="object"&&Number.isFinite(p.hold.value)&&typeof p.hold.unit==="string";
   const hasSets=(p.sets!==undefined&&p.sets!==null)||(p.setsRange!==undefined&&p.setsRange!==null);
   if(!hasSets)return [];
-  if(sourceMetric==="time"&&hasTarget)return [hasDistance?"sprint-time":"elapsed-time"];
-  if(sourceMetric==="distance"&&hasTarget)return ["distance"];
-  if(hasHold)return ["hold-duration"];
-  return [];
+  const options=[];
+  if(sourceMetric==="time"&&hasTarget)options.push(hasDistance?"sprint-time":"elapsed-time");
+  if(sourceMetric==="distance"&&hasTarget)options.push("distance");
+  if(hasHold)options.push("hold-duration");
+  return [...new Set(options)];
 }
 function syncReviewItems(){
   reviewItems=reviewItems.map(item=>{
