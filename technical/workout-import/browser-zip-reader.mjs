@@ -27,15 +27,32 @@ function crc32(bytes) {
   }
   return (crc ^ 0xffffffff) >>> 0;
 }
-async function inflateRaw(bytes) {
+async function inflateRaw(bytes, maxOutputBytes) {
   if (typeof DecompressionStream !== "function") fail("deflate-raw decompression is unavailable in this browser");
   let stream;
   try {
     stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
   } catch {
     fail("deflate-raw entry could not be decompressed");
   }
+  const reader = stream.getReader(), chunks = [];
+  let total = 0;
+  while (true) {
+    let part;
+    try { part = await reader.read(); }
+    catch { fail("deflate-raw entry could not be decompressed"); }
+    if (part.done) break;
+    total += part.value.byteLength;
+    if (total > maxOutputBytes) {
+      await reader.cancel();
+      fail("entry expanded beyond its declared size");
+    }
+    chunks.push(part.value);
+  }
+  const output = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.byteLength; }
+  return output;
 }
 
 export async function readSafeZip(input, suppliedLimits = LIMITS) {
@@ -104,7 +121,7 @@ export async function readSafeZip(input, suppliedLimits = LIMITS) {
       if (lazy) descriptors.set(name, { method, expectedCrc, compressedSize, uncompressedSize, dataStart });
       else {
         const compressed = bytes.subarray(dataStart, dataStart + compressedSize);
-        const content = method === 0 ? compressed.slice() : await inflateRaw(compressed);
+        const content = method === 0 ? compressed.slice() : await inflateRaw(compressed, uncompressedSize);
         if (content.byteLength !== uncompressedSize || crc32(content) !== expectedCrc) fail("entry length or CRC check failed");
         eagerTotal += content.byteLength;
         if (eagerTotal > limits.maxTotalBytes) fail("total expanded size limit exceeded");
@@ -125,7 +142,7 @@ export async function readSafeZip(input, suppliedLimits = LIMITS) {
     if (descriptor.uncompressedSize > (limits.maxSelectedEntryBytes ?? limits.maxEntryBytes)) fail("selected entry exceeds extraction limit");
     if (extractedTotal + descriptor.uncompressedSize > (limits.maxSelectedTotalBytes ?? limits.maxTotalBytes)) fail("selected content exceeds extraction budget");
     const compressed = bytes.subarray(descriptor.dataStart, descriptor.dataStart + descriptor.compressedSize);
-    const content = descriptor.method === 0 ? compressed.slice() : await inflateRaw(compressed);
+    const content = descriptor.method === 0 ? compressed.slice() : await inflateRaw(compressed, descriptor.uncompressedSize);
     if (content.byteLength !== descriptor.uncompressedSize || crc32(content) !== descriptor.expectedCrc) fail("selected entry length or CRC check failed");
     extractedTotal += content.byteLength;
     cache.set(name, content);
