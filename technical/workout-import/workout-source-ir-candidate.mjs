@@ -136,7 +136,9 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:req
   if (requestedHeaderRow!==undefined) {
     if(!Number.isSafeInteger(requestedHeaderRow)||requestedHeaderRow<1) return hold("explicit XLSX header row is invalid");
     headerRow=sheet.rows.find(row=>row.row===requestedHeaderRow);
-    if(!headerRow||headerRow.hidden||!candidates.includes(headerRow)) return hold("explicit XLSX header row is hidden or has no recognized mapped columns");
+    const hasHeaderContent=headerRow&&Array.isArray(headerRow.cells)&&
+      headerRow.cells.some(cell=>rawString(cell.value).trim()||cell.formula!==null);
+    if(!headerRow||headerRow.hidden||!hasHeaderContent) return hold("explicit XLSX header row is hidden, empty, or unavailable");
   } else {
     if(candidates.length!==1) return hold("XLSX header row is ambiguous; choose one explicitly");
     headerRow=candidates[0];
@@ -479,6 +481,23 @@ function runTests() {
       result.ir.saveAuthorized===false&&result.ir.executionAuthorized===false;
   });
 
+  test("accepts an explicitly selected XLSX header row before any field mapping exists",()=>{
+    const sheet={name:"Week 1",hidden:false,hiddenColumns:[],mergedRanges:[],rows:[
+      {row:1,hidden:false,cells:[
+        {address:"A1",row:1,column:1,value:"Exercise",rawValue:"Exercise",rawType:"s",formula:null},
+        {address:"B1",row:1,column:2,value:"Sets",rawValue:"Sets",rawType:"s",formula:null}
+      ]},
+      {row:2,hidden:false,cells:[
+        {address:"A2",row:2,column:1,value:"Front squat",rawValue:"Front squat",rawType:"s",formula:null},
+        {address:"B2",row:2,column:2,value:4,rawValue:4,rawType:"n",formula:null}
+      ]}
+    ]};
+    const result=xlsxWorksheetToSourceRows(sheet,{headerRow:1,fieldByHeader:{}});
+    return result.status==="READY"&&result.headerRow===1&&
+      result.rows[0].cells.every(cell=>cell.disposition==="note")&&
+      result.rows[1].cells.every(cell=>cell.disposition==="held")&&
+      result.rows[1].cells[0].header==="Exercise"&&result.rows[1].cells[0].raw==="Front squat";
+  });
   test("XLSX native worksheet adapter preserves blank and comment-only rows without CSV round-trip",()=>{
     const sheet={name:"Week 1",hidden:false,rows:[
       {row:1,cells:[{address:"A1",row:1,column:1,value:"Exercise",rawValue:"Exercise",rawType:"s",formula:null},
