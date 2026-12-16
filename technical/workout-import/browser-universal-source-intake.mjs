@@ -42,7 +42,7 @@ function readyResult(irResult,inventory,selectedSheet=null) {
     selectedSheet,
     ir:irResult.ir,
     projection:projected.projection,
-    warnings:inventory?.warnings??[],
+    warnings:inventory?.warnings??inventory?.inventory?.warnings??inventory?.workbook?.warnings??inventory?.document?.warnings??[],
     authority:"none",saveAuthorized:false,executionAuthorized:false
   };
 }
