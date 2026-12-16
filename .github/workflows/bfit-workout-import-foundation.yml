@@ -33,6 +33,8 @@ jobs:
         run: node technical/workout-import/preview-delimited.mjs
       - name: Qualify loss-aware workout source intermediate representation
         run: node technical/workout-import/workout-source-ir-candidate.mjs
+      - name: Qualify shared loss-aware workout review projection
+        run: node technical/workout-import/workout-review-projection-candidate.mjs
       - name: Qualify browser CSV and TSV file intake adapter
         run: node technical/workout-import/browser-file-intake.test.mjs
       - name: Qualify browser Personal import and explicit local save pipeline
