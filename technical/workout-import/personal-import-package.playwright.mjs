@@ -133,6 +133,8 @@ try{
  await page.goto(origin+basePath+"app/index.html");
  await page.locator('[data-tab="More"]').click();
  await page.getByRole("button",{name:"Personal overview"}).click();
+ await page.getByRole("heading",{name:"Personal",exact:true}).waitFor({state:"visible"});
+ console.log("PERSONAL_LIBRARY_TEXT "+(await page.locator("#screen").innerText()).slice(0,1800));
  await page.getByText("Personal Strength Plan").waitFor({state:"visible"});
  await page.getByRole("button",{name:"Start workout"}).click();
  await page.getByText("Squat",{exact:true}).waitFor({state:"visible"});
