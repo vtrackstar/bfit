@@ -178,7 +178,6 @@ try{
  assert.equal(completedReadback.attempts[0].status,"completed");
  assert.equal(completedReadback.attempts[0].entries.length,5);
 
- await page.goto(origin+basePath+"app/import.html");
  stage("import an explicitly mapped sprint prescription");
  await page.goto(origin+basePath+"app/import.html");
  await page.locator("#program-name").fill("Sprint Test Plan");
@@ -199,6 +198,7 @@ try{
  await page.goto(origin+basePath+"app/programs.html");
  await page.locator("#library").getByText("Sprint Test Plan").waitFor();
  await page.locator("#library button").filter({hasText:"Start session"}).last().click();
+ await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
  await page.locator("#actual-distance").fill("30");
  await page.locator("#actual-time").fill("4.01");
  await page.locator("#runner button").filter({hasText:"Save result"}).click();
