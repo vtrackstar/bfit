@@ -116,62 +116,81 @@ const rawString = value => value===null || value===undefined ? "" :
   typeof value==="string" ? value : typeof value==="number" || typeof value==="boolean" ? String(value) : "";
 // Converts the browser XLSX reader's native worksheet object directly to source IR rows.
 // No CSV serialization, positional record matching, or inferred field mappings.
-export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={}}={}) {
-  if (!object(sheet) || typeof sheet.name!=="string" || !Array.isArray(sheet.rows) || sheet.hidden) {
+export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:requestedHeaderRow}={}) {
+  if (!object(sheet) || typeof sheet.name!=="string" || !Array.isArray(sheet.rows) || sheet.hidden ||
+      !object(fieldByHeader) || Array.isArray(fieldByHeader)) {
     return hold("XLSX worksheet is missing, hidden, or invalid");
   }
-  const headerRow = sheet.rows.find(row => row && Array.isArray(row.cells) &&
-    row.cells.some(cell => fieldByHeader[String(cell.value??"").trim().toLowerCase()]));
-  if (!headerRow) return hold("XLSX header row needs explicit mapping");
+  // A merged layout needs the structural XLSX reviewer; never flatten it into row mappings.
+  if (Array.isArray(sheet.mergedRanges) && sheet.mergedRanges.length) {
+    return hold("merged worksheet cells require structural review before source mapping");
+  }
+  const candidates=sheet.rows.filter(row=>row&&Array.isArray(row.cells)&&
+    row.cells.some(cell=>Object.hasOwn(fieldByHeader,String(cell.value??"").trim().toLowerCase())));
+  let headerRow;
+  if (requestedHeaderRow!==undefined) {
+    if(!Number.isSafeInteger(requestedHeaderRow)||requestedHeaderRow<1) return hold("explicit XLSX header row is invalid");
+    headerRow=sheet.rows.find(row=>row.row===requestedHeaderRow);
+    if(!headerRow||!candidates.includes(headerRow)) return hold("explicit XLSX header row has no recognized mapped columns");
+  } else {
+    if(candidates.length!==1) return hold("XLSX header row is ambiguous; choose one explicitly");
+    headerRow=candidates[0];
+  }
   const headerByColumn=new Map();
-  for (const cell of headerRow.cells) {
+  for(const cell of headerRow.cells) {
     const header=rawString(cell.value).trim();
     if(header)headerByColumn.set(cell.column,header);
   }
-  const rows=[];
-  for (const sourceRow of sheet.rows) {
-    if(sourceRow.row<=headerRow.row) continue;
+  const hiddenColumns=sheet.hiddenColumns??[];
+  if(!Array.isArray(hiddenColumns)||hiddenColumns.some(range=>!Number.isSafeInteger(range.min)||!Number.isSafeInteger(range.max)||range.min<1||range.max<range.min))
+    return hold("XLSX hidden-column inventory is invalid");
+  const isHiddenColumn=column=>hiddenColumns.some(range=>column>=range.min&&column<=range.max);
+  const rawTypeFor=cell=>cell.formula!==null?"formula":cell.rawType==="n"?"number":
+    cell.rawType==="b"?"boolean":cell.rawType==="e"?"error":
+    cell.value===null||cell.value===""?"blank":"string";
+  const sourceCellsFor=(sourceRow,mode)=>{
     const cells=[];
     for(const cell of sourceRow.cells) {
-      const header=headerByColumn.get(cell.column)??"";
-      const field=fieldByHeader[header.toLowerCase()];
-      const populated=cell.rawValue!==null&&cell.rawValue!=="" || cell.value!==null&&cell.value!=="";
-      const formula=cell.formula!==null;
-      const raw=rawString(cell.value??cell.rawValue);
-      const common={
-        id:sheet.name+":r"+sourceRow.row+":c"+cell.column,
+      const header=mode==="header"?"Column heading":headerByColumn.get(cell.column)??"";
+      const field=mode==="data"?fieldByHeader[header.toLowerCase()]:null;
+      const populated=cell.rawValue!==null&&cell.rawValue!==""||cell.value!==null&&cell.value!=="";
+      const formula=cell.formula!==null,raw=rawString(cell.value??cell.rawValue);
+      const common={id:sheet.name+":r"+sourceRow.row+":c"+cell.column,
         locator:{sheet:sheet.name,row:sourceRow.row,column:cell.column,address:cell.address},
-        header,raw,rawType:formula?"formula":cell.rawType==="n"?"number":
-          cell.rawType==="b"?"boolean":cell.rawType==="e"?"error":"string"
-      };
-      if(!populated&&!formula) {
-        cells.push({...common,disposition:"note"});
-      } else if(formula || cell.rawType==="e") {
-        cells.push({...common,disposition:"held",reason:"Formula or spreadsheet error requires explicit review"});
-      } else if(field) {
-        cells.push({...common,disposition:"mapped",field,value:cell.value});
-      } else {
-        cells.push({...common,disposition:"held",reason:"Populated source column has no explicit field mapping"});
-      }
+        header,raw,rawType:rawTypeFor(cell)};
+      if(mode==="header"&&!formula&&cell.rawType!=="e") cells.push({...common,disposition:"note",reason:"Recognized worksheet header retained as source context"});
+      else if(!populated&&!formula) cells.push({...common,disposition:"note"});
+      else if(sourceRow.hidden) cells.push({...common,disposition:"held",reason:"Hidden source row requires an explicit include or exclude decision"});
+      else if(isHiddenColumn(cell.column)) cells.push({...common,disposition:"held",reason:"Hidden source column requires an explicit include or exclude decision"});
+      else if(formula||cell.rawType==="e") cells.push({...common,disposition:"held",reason:"Formula or spreadsheet error requires explicit review"});
+      else if(mode==="data"&&field) cells.push({...common,disposition:"mapped",field,value:cell.value});
+      else cells.push({...common,disposition:"held",reason:mode==="header"?"Formula or error in header requires review":"Populated source content needs an explicit field mapping or note decision"});
     }
-    if(!cells.length) {
-      cells.push({id:sheet.name+":r"+sourceRow.row+":empty",locator:{sheet:sheet.name,row:sourceRow.row},
-        header:"",raw:"",rawType:"blank",disposition:"note"});
-    }
+    if(!cells.length) cells.push({
+      id:sheet.name+":r"+sourceRow.row+":empty",
+      locator:{sheet:sheet.name,row:sourceRow.row},header:"",raw:"",rawType:"blank",
+      disposition:sourceRow.hidden?"held":"note",
+      ...(sourceRow.hidden?{reason:"Hidden source row requires an explicit include or exclude decision"}:{})
+    });
+    return cells;
+  };
+  const rows=[];
+  for(const sourceRow of sheet.rows) {
+    const mode=sourceRow.row<headerRow.row?"preamble":sourceRow.row===headerRow.row?"header":"data";
+    const cells=sourceCellsFor(sourceRow,mode);
     const held=cells.some(cell=>cell.disposition==="held");
-    const hasMapped=cells.some(cell=>cell.disposition==="mapped");
+    const mapped=cells.some(cell=>cell.disposition==="mapped");
     rows.push({
       id:sheet.name+":r"+sourceRow.row,kind:"row",
       locator:{sheet:sheet.name,row:sourceRow.row},
-      disposition:held?"held":hasMapped?"mapped":"note",
-      ...(held?{reason:"One or more populated cells need explicit mapping or review"}:{}),
+      disposition:held?"held":mapped?"mapped":"note",
+      ...(held?{reason:"One or more source cells require explicit review"}:{}),
       cells
     });
   }
   return rows.length?{status:"READY",rows,headerRow:headerRow.row,authority:"none"}:
-    hold("XLSX worksheet has no source rows after its header");
+    hold("XLSX worksheet contains no source rows");
 }
-
 
 const docxCellRawType = "string";
 // Converts native DOCX blocks directly into the same source-row inventory.
@@ -388,9 +407,42 @@ function runTests() {
         {address:"B4",row:4,column:2,value:3,rawValue:"3",rawType:"n",formula:null}]}
     ]};
     const result=xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{exercise:"movement.name",sets:"prescription.sets"}});
-    return result.status==="READY"&&result.rows.length===3&&result.rows[0].locator.row===2&&
-      result.rows[1].locator.row===3&&result.rows[1].disposition==="held"&&
-      result.rows[2].locator.row===4&&result.rows[2].cells[0].raw==="Deadlift";
+    return result.status==="READY"&&result.rows.length===4&&result.rows[0].locator.row===1&&
+      result.rows[0].disposition==="note"&&result.rows[0].cells[0].raw==="Exercise"&&
+      result.rows[1].locator.row===2&&result.rows[2].locator.row===3&&result.rows[2].disposition==="held"&&
+      result.rows[3].locator.row===4&&result.rows[3].cells[0].raw==="Deadlift";
+  });
+  test("XLSX native adapter retains pre-header title and note rows for explicit review",()=>{
+    const sheet={name:"Plan",hidden:false,rows:[
+      {row:1,cells:[{address:"A1",row:1,column:1,value:"SPRING TRAINING",rawValue:"SPRING TRAINING",rawType:"inlineStr",formula:null}]},
+      {row:2,cells:[{address:"A2",row:2,column:1,value:"Exercise",rawValue:"Exercise",rawType:"s",formula:null}]},
+      {row:3,cells:[{address:"A3",row:3,column:1,value:"Squat",rawValue:"Squat",rawType:"s",formula:null}]}
+    ]};
+    const result=xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{exercise:"movement.name"}});
+    return result.status==="READY"&&result.rows.length===3&&result.rows[0].disposition==="held"&&
+      result.rows[0].cells[0].raw==="SPRING TRAINING"&&result.rows[1].disposition==="note"&&
+      result.rows[2].cells[0].value==="Squat";
+  });
+  test("XLSX native adapter refuses ambiguous header rows unless one is explicitly selected",()=>{
+    const sheet={name:"Plan",hidden:false,rows:[
+      {row:1,cells:[{address:"A1",row:1,column:1,value:"Exercise",rawValue:"Exercise",rawType:"s",formula:null}]},
+      {row:2,cells:[{address:"A2",row:2,column:1,value:"Exercise",rawValue:"Exercise",rawType:"s",formula:null}]},
+      {row:3,cells:[{address:"A3",row:3,column:1,value:"Squat",rawValue:"Squat",rawType:"s",formula:null}]}
+    ]};
+    return xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{exercise:"movement.name"}}).status==="HOLD"&&
+      xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{exercise:"movement.name"},headerRow:2}).status==="READY";
+  });
+  test("XLSX native adapter holds hidden rows and hidden-column content",()=>{
+    const sheet={name:"Plan",hidden:false,hiddenColumns:[{min:2,max:2}],rows:[
+      {row:1,cells:[{address:"A1",row:1,column:1,value:"Exercise",rawValue:"Exercise",rawType:"s",formula:null},
+        {address:"B1",row:1,column:2,value:"Coach note",rawValue:"Coach note",rawType:"s",formula:null}]},
+      {row:2,hidden:true,cells:[{address:"A2",row:2,column:1,value:"Squat",rawValue:"Squat",rawType:"s",formula:null}]},
+      {row:3,cells:[{address:"A3",row:3,column:1,value:"Deadlift",rawValue:"Deadlift",rawType:"s",formula:null},
+        {address:"B3",row:3,column:2,value:"Avoid pain",rawValue:"Avoid pain",rawType:"s",formula:null}]}
+    ]};
+    const result=xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{exercise:"movement.name"}});
+    return result.status==="READY"&&result.rows[1].disposition==="held"&&
+      result.rows[1].cells[0].disposition==="held"&&result.rows[2].cells[1].disposition==="held";
   });
   test("XLSX native adapter holds formula cells and unmapped populated columns",()=>{
     const sheet={name:"Week 1",hidden:false,rows:[
