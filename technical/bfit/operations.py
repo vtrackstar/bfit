@@ -183,6 +183,33 @@ def payment_entry_review(db, today, report_at=None):
             "writes_enabled": False, "requires_private_owner_review": True}
 
 
+def owner_attention_summary(queue, holds, malformed, payment_report, response_report, reminders):
+    """Summarize existing read-only queues; never infer live completeness or authorize actions."""
+    actions = {}
+    for row in queue:
+        action = row["action"]
+        actions[action] = actions.get(action, 0) + 1
+    affected_rows = {row["row_number"] for row in queue}
+    affected_rows.update(row["row_number"] for row in holds)
+    affected_rows.update(malformed)
+    return {
+        "distinct_workbook_rows_requiring_attention": len(affected_rows),
+        "workbook_payment_hold_rows": len({row["row_number"] for row in holds}),
+        "malformed_workbook_rows": len(set(malformed)),
+        "fulfillment_actions": dict(sorted(actions.items())),
+        "payment_entry_candidates": None if payment_report is None else
+            len(payment_report["entry_review"]["entry_candidates"]),
+        "unlinked_questionnaire_responses": None if response_report is None else
+            response_report["unlinked_responses"],
+        "reminder_review_candidates": None if reminders is None else len(reminders),
+        "payment_export_supplied": payment_report is not None,
+        "questionnaire_export_supplied": response_report is not None,
+        "provider_coverage_verified": False,
+        "scope": "Workbook and supplied exports only; confirm provider coverage, freshness and exceptions privately.",
+        "automatic_actions_authorized": False,
+    }
+
+
 def summarize(records, today, *, payments=None, questionnaires=None, reminders_at=None):
     if not isinstance(today, date):
         raise ValueError("Expected a report date")
@@ -277,6 +304,7 @@ def summarize(records, today, *, payments=None, questionnaires=None, reminders_a
         "this_month": {"gross_cents": gross, "gap_to_10000_cents": max(1000000-gross, 0),
                        "gap_to_15000_cents": max(1500000-gross, 0)},
         "payment_holds": holds, "owner_queue": queue, "incomplete_rows": malformed,
+        "owner_attention_summary": owner_attention_summary(queue, holds, malformed, provider_report, response_report, reminders),
         "seven_day_fulfillment_workload": workload,
         "recorded_buyer_counts": buyer_counts, "recorded_coaching_commitments": coaching,
         "provider_payment_evidence": provider_report, "questionnaire_evidence": response_report,
