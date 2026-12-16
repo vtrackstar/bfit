@@ -4,6 +4,39 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
 
+function zipStored(files) {
+ const crc32=bytes=>{let crc=0xffffffff;for(const byte of bytes){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}return (crc^0xffffffff)>>>0;};
+ const local=[],central=[];let offset=0;
+ for(const [name,value] of Object.entries(files)){
+  const n=Buffer.from(name,"utf8"),data=Buffer.from(value,"utf8"),crc=crc32(data);
+  const l=Buffer.alloc(30+n.length+data.length);
+  l.writeUInt32LE(0x04034b50,0);l.writeUInt16LE(20,4);l.writeUInt16LE(0x0800,6);l.writeUInt16LE(0,8);
+  l.writeUInt32LE(crc,14);l.writeUInt32LE(data.length,18);l.writeUInt32LE(data.length,22);l.writeUInt16LE(n.length,26);
+  n.copy(l,30);data.copy(l,30+n.length);local.push(l);
+  const d=Buffer.alloc(46+n.length);
+  d.writeUInt32LE(0x02014b50,0);d.writeUInt16LE(20,4);d.writeUInt16LE(20,6);d.writeUInt16LE(0x0800,8);
+  d.writeUInt16LE(0,10);d.writeUInt32LE(crc,16);d.writeUInt32LE(data.length,20);d.writeUInt32LE(data.length,24);
+  d.writeUInt16LE(n.length,28);d.writeUInt32LE(offset,42);n.copy(d,46);central.push(d);offset+=l.length;
+ }
+ const cd=Buffer.concat(central),end=Buffer.alloc(22);
+ end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(central.length,8);end.writeUInt16LE(central.length,10);
+ end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);
+ return Buffer.concat([...local,cd,end]);
+}
+function minimalXlsm() {
+ const inline=(address,value)=>'<c r="'+address+'" t="inlineStr"><is><t>'+value+'</t></is></c>';
+ const number=(address,value)=>'<c r="'+address+'" t="n"><v>'+value+'</v></c>';
+ const sheet='<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+
+  '<row r="1">'+inline("A1","day")+inline("B1","session")+inline("C1","exercise")+inline("D1","sets")+inline("E1","reps")+'</row>'+
+  '<row r="2">'+inline("A2","Monday")+inline("B2","AM")+inline("C2","Squat")+number("D2",3)+number("E2",5)+'</row>'+
+  '</sheetData></worksheet>';
+ return zipStored({
+  "[Content_Types].xml":'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+  "xl/workbook.xml":'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Plan" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  "xl/_rels/workbook.xml.rels":'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+  "xl/worksheets/sheet1.xml":sheet
+ });
+}
 const root=process.cwd();
 const paths=[
 "app/import.html","app/import.mjs",
@@ -65,8 +98,8 @@ try{
   buffer:Buffer.alloc(2_500_000)
  });
  await page.waitForFunction(()=>document.querySelector("#status").textContent!=="Choose a file to begin.");
- assert.doesNotMatch(await page.locator("#status").textContent(),/exceeds the supported size limit/i,
-  "A 2.5 MB XLSM should pass the 25 MB file-size gate and reach safe workbook validation");
+ assert.match(await page.locator("#status").textContent(),/exceeds the supported size limit/i,
+  "A 2.5 MB XLSM must be stopped by the 2 MB parser/archive bound");
 
  await page.locator("#program-name").fill("Personal Strength Plan");
  await page.locator("#workout-file").setInputFiles({
@@ -206,6 +239,28 @@ try{
  await sixth.locator("#review-content button").filter({hasText:"Approve this movement"}).click();
  await sixth.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  assert.equal(await sixth.locator("#prepare-program").isDisabled(),false,"reapproval should allow the reviewed content to proceed");
+ const xlsmPage=await browser.newPage();
+ await xlsmPage.goto(base+"/app/import.html");
+ await xlsmPage.locator("#program-name").fill("Macro Safe XLSM Plan");
+ await xlsmPage.locator("#workout-file").setInputFiles({
+  name:"macro-safe-plan.xlsm",
+  mimeType:"application/vnd.ms-excel.sheet.macroEnabled.12",
+  buffer:minimalXlsm()
+ });
+ await xlsmPage.locator("#review-file").click();
+ await xlsmPage.locator("#review-panel").waitFor({state:"visible"});
+ assert.match(await xlsmPage.locator("#review-content").textContent(),/Squat/);
+ await xlsmPage.locator('input[data-session-index="0"]').fill("Monday AM");
+ await xlsmPage.locator('select[data-source-row="2"]').selectOption("repetitions");
+ await xlsmPage.locator("#review-content button").filter({hasText:"Approve this movement"}).click();
+ await xlsmPage.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ await xlsmPage.locator("#prepare-program").click();
+ await xlsmPage.locator("#save-panel").waitFor({state:"visible"});
+ await xlsmPage.locator("#save-program").click();
+ await xlsmPage.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const xlsmRevision=await xlsmPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(xlsmRevision,1);
+ console.log("PASS macro-enabled XLSM file routes through safe OOXML review, explicit approval and Personal save");
  console.log("PASS incomplete source-row recovery: reviewer supplies movement name and session label, approves, and saves corrected program");
  console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
 }finally{
