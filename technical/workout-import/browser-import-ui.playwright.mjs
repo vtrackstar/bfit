@@ -485,6 +485,7 @@ try{
  await universalMultiPage.locator("#sheet-name").waitFor({state:"visible"});
  await universalMultiPage.locator("#universal-review").click();
  await universalMultiPage.locator("#universal-review-panel").waitFor({state:"visible"});
+ assert.equal(await universalMultiPage.locator("#universal-setup select").nth(1).locator('option[value="1"]').count(),0,"Universal Review must not read a worksheet before an explicit selection");
  await universalMultiPage.locator("#universal-setup select").nth(0).selectOption("Recovery");
  await universalMultiPage.waitForFunction(()=>document.querySelectorAll("#universal-setup select")[1]?.querySelector('option[value="1"]'));
  await universalMultiPage.locator("#universal-setup select").nth(1).selectOption("1");
