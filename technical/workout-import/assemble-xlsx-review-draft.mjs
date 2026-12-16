@@ -69,7 +69,7 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
     }));
     const assembled = assembleReviewDraft(parsed,options);
     if (assembled.status !== "REVIEW_REQUIRED") return assembled;
-    assembled.draft.sourceKind = "xlsx";
+    assembled.draft.sourceKind = options.sourceKind === "xlsm" ? "xlsm" : "xlsx";
     assembled.draft.sourceSheet = normalized.sheetName ?? null;
     if(Array.isArray(normalized.sourceNotes)&&normalized.sourceNotes.length)assembled.draft.sourceNotes=[...(assembled.draft.sourceNotes??[]),...normalized.sourceNotes.map(note=>({...note}))];
     assembled.draft.sourceRowCount = normalized.rows.length;
