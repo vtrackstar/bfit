@@ -149,7 +149,8 @@ try {
     const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
     return await assembleBrowserXlsxReviewDraft(new File([bytes],"strength-plan.xlsx"));
   },base64);
-  assert.equal(bridgeSelected.status,"REVIEW_REQUIRED");
+  assert.equal(bridgeSelected.status,"HOLD");
+  assert.match(bridgeSelected.reason,/hidden source rows require an explicit include or exclude decision/);
   assert.equal(bridgeSelected.workbook.selectedSheetName,"Strength");
   assert.ok(bridgeSelected.workbook.sheets[0].rows);
   assert.equal(bridgeSelected.workbook.sheets[1].rows,undefined);
