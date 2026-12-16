@@ -120,9 +120,34 @@ async function inspectSelectedFile(){
   }catch(error){if(selectionVersion===fileSelectionVersion)status("File could not be reviewed: "+String(error?.message??error));}
 }
 function draftForDisplay(result,ext){
-  if(result.status!=="REVIEW_REQUIRED")return {draft:null,reason:result.reason??"File needs correction before it can be assembled."};
+  if(result.status!=="REVIEW_REQUIRED"){
+    const normalized=result.details?.normalized??null;
+    return {draft:null,reason:normalized?.reason??result.reason??"File needs correction before it can be assembled.",layout:normalized?.layout??null,sourceEvidence:normalized?.sourceEvidence??[]};
+  }
   if(ext===".csv"||ext===".tsv")return {draft:result.draft?.draft??null,reason:result.draft?.reason??result.reason};
   return {draft:result.draft??null,reason:result.reason};
+}
+function renderHeldLayout(view){
+  const titles={
+    "weekly-phase-calendar":"Weekly training calendar",
+    "weekly-am-pm-routine-matrix":"AM/PM weekly routine matrix",
+    "dual-table-daily-detail":"Two-table daily plan",
+    "multi-population-repeated-workout-blocks":"Multiple population tiers"
+  };
+  reviewContent.replaceChildren();
+  const section=element("section","","panel");
+  section.append(element("h3",titles[view.layout]??"Layout-specific review required"));
+  section.append(element("p",view.reason??"This workbook layout needs a dedicated review before it can be imported."));
+  section.append(element("p","No sessions or movements were created from this worksheet. Its source structure was retained for review, and nothing has been saved.","muted"));
+  const evidence=(view.sourceEvidence??[]).slice(0,12);
+  if(evidence.length){
+    section.append(element("strong","Sample source cells"));
+    const list=element("ul");
+    for(const cell of evidence)list.append(element("li",String(cell.address??"Source cell")+" · "+String(cell.value??"").slice(0,180)));
+    section.append(list);
+  }
+  reviewContent.append(section);
+  reviewPanel.classList.remove("hidden");
 }
 async function reviewSelectedFile(){
   if(reviewInProgress||prepareInProgress||saveInProgress)return;
@@ -144,7 +169,11 @@ async function reviewSelectedFile(){
     }else{status("Unsupported file type.");return;}
     if(selectionVersion!==fileSelectionVersion||file!==selectedFile||revision!==reviewRevision)return;
     const view=draftForDisplay(result,ext);
-    if(!view.draft){status(view.reason??"This file needs more review before it can be assembled.");return;}
+    if(!view.draft){
+      if(view.layout){renderHeldLayout(view);status("This workbook was held safely for layout-specific review. Nothing was saved.");}
+      else status(view.reason??"This file needs more review before it can be assembled.");
+      return;
+    }
     currentDraft=view.draft;
     renderDraft(currentDraft);
     reviewPanel.classList.remove("hidden");
