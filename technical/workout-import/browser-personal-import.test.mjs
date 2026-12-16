@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { prepareBrowserPersonalImport, savePreparedBrowserPersonalImport } from "./browser-personal-import.mjs";
+import { prepareBrowserPersonalImport, prepareBrowserPersonalImportFromCandidate, savePreparedBrowserPersonalImport } from "./browser-personal-import.mjs";
 
 const bytes = new TextEncoder().encode(
   "id,day,session,exercise,sets,reps\n" +
@@ -115,5 +115,48 @@ const incompleteCorrected=await prepareBrowserPersonalImport(incompleteFile,{
 assert.equal(incompleteCorrected.status,"READY_FOR_EXPLICIT_SAVE");
 assert.equal(incompleteCorrected.program.sessions[0].sourceSessionLabel,"Monday AM");
 assert.equal(incompleteCorrected.program.sessions[0].movements[0].name,"Goblet squat");
+
+
+const universalCell={
+  id:"Week 1:r2:c1",locator:{sheet:"Week 1",row:2,column:1,address:"A2"},
+  header:"Exercise",raw:"Back squat",rawType:"string",disposition:"mapped",
+  reason:null,field:"movement.name",value:"Back squat"
+};
+const universalCandidate={
+  status:"REVIEW_REQUIRED",authority:"none",saveAuthorized:false,executionAuthorized:false,
+  candidate:{
+    source:{
+      kind:"xlsx",provenance:"source-ir-row-and-cell",sourceIrSchema:"bfit-workout-source-ir-v1",
+      sourceHash:"a".repeat(64),sourceFileName:"coach.xlsx",importedAt:"2026-12-16T12:00:00.000Z",
+      extractor:"xlsx-native-v1",sizeBytes:1200,reviewProjectionSchema:"bfit-workout-review-projection-v1",
+      sourceCellAccounting:{sourceRows:1,sourceCells:1,mappedCells:1,noteCells:0,heldCells:0,ignoredCells:0,mappedFieldCounts:{"movement.name":1}},
+      originalRows:[{id:"Week 1:r2",kind:"row",locator:{sheet:"Week 1",row:2},disposition:"mapped",reason:null,notes:[]}]
+    },
+    blankRows:[],
+    sessions:[{
+      sourceContext:{phase:null,week:null,day:null,date:null},sourceSessionLabel:"Monday AM",dayType:"training",
+      sourceRows:[{sourceRow:2,sourceId:"Week 1:r2",cells:[universalCell],dayType:"training"}],
+      movements:[{sourceRow:2,exercise:"Back squat",metric:null,role:null,kind:null,group:null,prescription:{sets:3,reps:5}}]
+    }]
+  }
+};
+const universalPrepared=prepareBrowserPersonalImportFromCandidate(universalCandidate,{
+  name:"Universal Imported Plan",now:"2026-12-16T12:05:00.000Z",
+  idFactory:(()=>{let n=0;return()=>"bfit-universal-"+String(++n).padStart(8,"0");})(),
+  executionMetricBySourceRow:{"2":"repetitions"}
+});
+assert.equal(universalPrepared.status,"READY_FOR_EXPLICIT_SAVE");
+assert.equal(universalPrepared.saveAuthorized,false);
+assert.equal(universalPrepared.program.source.importProvenance.sha256,"a".repeat(64));
+assert.equal(universalPrepared.program.source.originalRows[0].id,"Week 1:r2");
+assert.equal(universalPrepared.program.sessions[0].sourceRows[0].sourceId,"Week 1:r2");
+assert.equal(universalPrepared.program.sessions[0].sourceRows[0].cells[0].locator.address,"A2");
+const unauthorizedUniversal=prepareBrowserPersonalImportFromCandidate({
+  ...universalCandidate,saveAuthorized:true
+},{
+  name:"Must Hold",idFactory:()=> "bfit-universal-hold-0001",
+  executionMetricBySourceRow:{"2":"repetitions"}
+});
+assert.equal(unauthorizedUniversal.status,"HOLD");
 
 console.log("PASS browser Personal import preparation, explicit save, readback, stale revision, session correction and incomplete-row recovery");
