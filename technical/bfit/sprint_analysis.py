@@ -176,6 +176,21 @@ def _stats(values):
             "range_s": str(nums[-1]-nums[0]), "cv_percent": str(cv.quantize(Decimal("0.01"))) if cv is not None else None}
 
 
+def _effort_identity(o):
+    return (o.athlete_id, o.test_date, o.session_id, o.protocol_id, o.protocol_version, o.rep_number)
+
+def _unique_efforts(items):
+    """A multi-split effort may occupy several rows; count its total time once."""
+    seen = set()
+    out = []
+    for item in sorted(items, key=lambda x: (x.source_row, x.split_order or 0)):
+        key = _effort_identity(item)
+        if key not in seen:
+            seen.add(key)
+            out.append(item)
+    return out
+
+
 def analyze(observations):
     """Descriptive summaries grouped by comparable protocol; no composite athlete score."""
     rows = list(observations)
@@ -189,7 +204,7 @@ def analyze(observations):
         for o in items:
             groups[protocol_key(o)].append(o)
         return [{"protocol": dict(zip(("protocol_id","protocol_version","distance_m","start_type","surface","context"), key)),
-                 "efforts": _stats([x.total_time_s for x in group]),
+                 "efforts": _stats([x.total_time_s for x in _unique_efforts(group)]),
                  "split_profile": [{"split_order": order, "split_distance_m": split[0].split_distance_m,
                      "times_s": _stats([x.split_time_s for x in split])}
                     for order in sorted({x.split_order for x in group if x.split_order})
@@ -207,7 +222,7 @@ def analyze(observations):
         team_views[group] = {"athletes": len({x.athlete_id for x in items}), "observations": len(items),
             "protocol_profiles": [{"protocol": dict(zip(("protocol_id","protocol_version","distance_m","start_type","surface","context"),key)),
                 "athletes_tested": len({x.athlete_id for x in group_rows}),
-                "effort_distribution": _stats([x.total_time_s for x in group_rows])}
+                "effort_distribution": _stats([x.total_time_s for x in _unique_efforts(group_rows)])}
                 for key,group_rows in sorted(comparable.items(),key=lambda item:str(item[0]))]}
     return {"status":"descriptive_analysis_only","athletes":athlete_views,"teams":team_views,
             "comparison_rule":"protocol, version, distance, start type, surface and context must match",
