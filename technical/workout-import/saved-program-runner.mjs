@@ -167,6 +167,24 @@ function tests() {
     test("rejects an active attempt with a mismatched remaining movement list", () => {
       try { restoreActivePersonalSession(session, prepared.plan, { ...attempt, remainingMovementIds: [] }); return false; } catch { return true; }
     });
+    const athleticCsv=[
+      "day,session,exercise,sets,metric,target,target unit,distance,distance unit,kind,protocol,surface",
+      "Monday,PM,Fly 30,2,time,4,s,30,m,sprint,fly 30,track"
+    ].join("\\n");
+    const athleticDraft=assembleReviewDraft(previewImport(athleticCsv));
+    const athleticCandidate=createProgramContractCandidate(athleticDraft.draft,{name:"Sprint Runner Test"});
+    const athleticProgram=createPersonalProgramRecord(athleticCandidate,{
+      name:"Sprint Runner Test",createdAt:startedAt,idFactory,
+      executionMetricBySourceRow:{"2":"sprint-time"}
+    });
+    const athleticSession=athleticProgram.sessions[0];
+    const athleticPrepared=prepareSavedPersonalSession(athleticProgram,athleticSession.id);
+    test("prepares a saved sprint with exact distance and time targets",()=>athleticPrepared.status==="READY_FOR_RUNNER_REVIEW"&&athleticPrepared.plan.movements[0].target.metric==="sprint-time"&&athleticPrepared.plan.movements[0].target.athletic.distance.value===30&&athleticPrepared.plan.movements[0].target.athletic.time.max===4);
+    let athleticState=startSessionRun(athleticPrepared.plan,{startedAt});
+    athleticState=recordSet(athleticState,athleticPrepared.plan,{distance:{value:30,unit:"m"},time:{value:4.02,unit:"s"}},{recordedAt:startedAt});
+    const athleticAttempt=createPersonalAttemptRecord(athleticProgram,athleticSession.id,athleticState,{attemptId:idFactory(),idFactory});
+    const athleticRestored=restoreActivePersonalSession(athleticSession,athleticPrepared.plan,athleticAttempt);
+    test("restores typed sprint result and protocol after an active-session reload",()=>athleticRestored.entries.length===1&&athleticRestored.entries[0].metric==="sprint-time"&&athleticRestored.entries[0].athleticResult.actual.time.value===4.02&&athleticRestored.entries[0].athleticResult.protocol.name==="fly 30");
     return results;
   });
 }
