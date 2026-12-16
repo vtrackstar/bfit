@@ -369,3 +369,17 @@ export function athleteFirstPersonalImportCard(source) {
 external(importCard,"Import a workout","./import.html");`;
  return source.replace(pattern,next);
 }
+
+ // Private integration candidate: saved imported programs use the same
+ // guest IndexedDB authority and per-set history as Personal progress.
+ export function athleteFirstPersonalRunner(source){
+  if(source.includes("createPersonalWorkoutBridge"))return source;
+  let s=source;
+  const exact=(before,after)=>{assert.equal(s.split(before).length,2,"Personal runner shell seam changed: "+before.slice(0,90));s=s.replace(before,after);};
+  exact(
+   'import {admitFreshFixture,exportFixture,inspectShellFixture} from "../runtime/common-transaction.fixture.mjs";',
+   'import {admitFreshFixture,exportFixture,inspectShellFixture,inspectAuthority,mutateAuthority} from "../runtime/common-transaction.fixture.mjs";\nimport {createPersonalLocalStore} from "../shared/workout-import/personal-store-adapter-candidate.mjs";\nimport {createPersonalWorkoutBridge} from "../shared/workout-import/personal-workout-bridge-candidate.mjs";'
+  );
+  exact('let dashboard=null;','let dashboard=null,personalLibrary=null,activePersonalRun=null;\nconst personalStore=createPersonalLocalStore({inspectAuthority,mutateAuthority});\nconst personalBridge=createPersonalWorkoutBridge({store:personalStore,idFactory:()=>"bfit-run-"+crypto.randomUUID()});');
+  exact(' else dashboard=null;finish();',' else dashboard=null;\n if(lean&&tab==="Personal"&&!unavailable){try{personalLibrary=await personalStore.read(indexedDB);if(epoch!==viewEpoch)return;}catch{personalLibrary={status:"unavailable",programs:[],attempts:[]};}}\n finish();');
+  const ui=String.raw
