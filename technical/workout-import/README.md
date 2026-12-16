@@ -17,9 +17,30 @@ The forward design for universal program intake, versioned configurations/instan
 - Personal import defaults to prescription-only. Actual/history fields require an explicit mode choice. Missing source IDs are allowed; BFit IDs must be allocated by a future native save adapter after review, while source row/cell locations remain provenance.
 - Unsupported columns, malformed input, ambiguous values, formula-like text, missing units and uncertain load basis are held for review. Nothing is silently discarded or guessed.
 
-## Not yet integrated or supported as a user-facing feature
+## Private Personal candidate status
 
-There is no upload screen in the live guest app yet, and these modules do not save or run workouts. The runner, record and store-adapter modules are candidates, not wired into the live app or released local record authority. The store adapter can only work after the production package's strict allowlist and shell projection are deliberately extended. XLSX/DOCX extraction and normalization are read-only and review-only; broad workbook layout coverage, DOCX free-form workout interpretation, live app integration and native program execution remain incomplete. The XLSX-to-session bridge has no save or execution authority. Its reviewed draft now carries an explicit `xlsx` source kind and enriched source-cell provenance into the Personal program-contract and record validators; the Personal record schema retains OOXML cell types, values and addresses. The XLSX, DOCX and explicitly mapped PDF pipelines are qualified against the Personal local-store adapter contract, including revisioned save/reload in simulated authority. The live guest authority allowlist, shell projection and app screens are not yet integrated. File upload and browser-side extraction for XLSX, DOCX and PDF are not implemented yet. The PDF extractor is currently a Python-side qualification component and its line-mapping bridge is a review-only candidate, not an in-app browser parser. The intended accepted formats are XLSX, DOCX, text-based PDF and CSV/TSV. Google Sheets plans will be imported by exporting them to XLSX or CSV first; BFit will not request direct access to a user's Google account. The next priorities are robust workout-row normalization from the extracted XLSX/DOCX content, then text-based PDF extraction and a browser upload/review path. Do not advertise this foundation as a live import feature.
+This branch contains a private Personal integration candidate, not just standalone parser modules. It includes `app/import.html` and `app/import.mjs` for file intake/review/save, plus `app/programs.html` and `app/programs.mjs` for the imported-program library and session history. The package builder starts from the exact sealed guest package, adds these modules to a private offline cohort, and keeps `releaseAdmission:false`.
+
+The browser import flow currently accepts:
+- CSV/TSV up to 500 KB.
+- XLSX/XLSM up to 25 MB.
+- DOCX up to 2 MB.
+- PDF is not accepted in the browser flow. The PDF extractor and line-mapping bridge remain qualification-only.
+
+For workbooks, the user must select a worksheet when more than one is available. Macros, formulas, external links, embedded objects and external connections are not executed or refreshed. The parser preserves source coordinates and holds ambiguous layouts rather than guessing.
+
+The review screen supports missing session-label assignment, missing exercise-name correction, explicit BFit tracking-metric mapping, individual approval/rejection, session-level and selected-row bulk actions, approve-all-eligible, and a separate confirmation step. Editing a session label, exercise name, or tracking mapping invalidates affected approvals. Saving remains a separate user action through the existing local record authority with revision checks and readback; a failed or stale write is not treated as saved.
+
+The private Personal candidate also includes an imported-program library, a rep/loaded-rep session runner, per-set history, active-session reload recovery, and a Progress read model. Browser/package qualification uses synthetic fixtures and a test authority. It is not evidence that an arbitrary user workbook has been interpreted correctly or that the live deployed app has changed.
+
+## Remaining functional limitations
+
+- The runner currently executes only explicitly reviewed repetition and loaded-repetition prescriptions. Sprint, distance, timed, hold and other unsupported prescriptions remain visible in source review but cannot be run; they are not converted into reps.
+- The specialized two-table Training Plan interpreter is a separate review-only adapter. It preserves the 56-day schedule, daily detail, focus/guardrail metadata and source provenance, but does not yet produce an executable Personal program.
+- XLSX/DOCX interpretation is conservative and layout-bounded. Unrecognized headers, merged/hidden structures that affect mapped fields, ambiguous values and unsupported source shapes require manual resolution or remain held.
+- Arbitrary prescription-value editing is not a general-purpose spreadsheet editor. The current review UI supports the specific corrections described above; it does not silently rewrite the source workbook.
+- Actual coach workbook acceptance remains outstanding. Synthetic parser and browser tests do not replace source-to-preview reconciliation on the authorized original files.
+- Coach/Team assignment, accounts, cloud sync, paid entitlements, external device integrations and production publication are outside this private guest Personal candidate.
 
 ## Architecture boundary
 
