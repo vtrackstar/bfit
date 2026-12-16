@@ -127,6 +127,8 @@ try {
         await page.locator('#paid-program-disclosure > summary').click();
         assert.equal(await page.locator('#paid-program-disclosure .service-explanations h3:visible').count(),0);
         for (const id of ['your-first']) {
+          const disclosure=page.locator('#'+id);
+          if (!(await disclosure.evaluate(el=>el.open))) await disclosure.locator(':scope > summary').click();
           const row=page.locator('#'+id+' .cards');
           assert.ok(await row.locator('a.card').count() >= 2, 'Missing specialty cards in '+id);
           const overflows=await row.evaluate(el=>el.scrollWidth>el.clientWidth+1);
