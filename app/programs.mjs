@@ -38,14 +38,15 @@ function formatHistoryEntry(attempt,programs,entry){
   const session=program?.sessions.find(item=>item.id===attempt.sessionId);
   const movement=session?.movements.find(item=>item.id===entry.movementId);
   const name=movement?.name??"Movement";
+  const setLabel="Set "+(entry.setIndex+1);
   const metric=movement?.executionMetric;
   const actual=entry.athleticResult?.actual??{};
-  if(metric==="distance"&&actual.distance)return name+": "+actual.distance.value+" "+actual.distance.unit;
-  if(metric==="elapsed-time"&&actual.time)return name+": "+actual.time.value+" "+actual.time.unit;
-  if(metric==="hold-duration"&&actual.duration)return name+": "+actual.duration.value+" "+actual.duration.unit+" hold";
-  if(metric==="sprint-time"&&actual.distance&&actual.time)return name+": "+actual.distance.value+" "+actual.distance.unit+" in "+actual.time.value+" "+actual.time.unit;
+  if(metric==="distance"&&actual.distance)return name+" ("+setLabel+"): "+actual.distance.value+" "+actual.distance.unit;
+  if(metric==="elapsed-time"&&actual.time)return name+" ("+setLabel+"): "+actual.time.value+" "+actual.time.unit;
+  if(metric==="hold-duration"&&actual.duration)return name+" ("+setLabel+"): "+actual.duration.value+" "+actual.duration.unit+" hold";
+  if(metric==="sprint-time"&&actual.distance&&actual.time)return name+" ("+setLabel+"): "+actual.distance.value+" "+actual.distance.unit+" in "+actual.time.value+" "+actual.time.unit;
   const load=entry.load!==null&&entry.load!==undefined?" · "+entry.load+" "+entry.loadUnit:"";
-  return name+": "+entry.reps+" reps"+load;
+  return name+" ("+setLabel+"): "+entry.reps+" reps"+load;
 }
 function renderHistory(attempts,programs=[]){
   historyContent.replaceChildren();
