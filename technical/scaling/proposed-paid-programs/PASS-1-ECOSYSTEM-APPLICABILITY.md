@@ -1,0 +1,39 @@
+# Pass 1 — programming review and cross-resource applicability (2026-12-06)
+Owner authorized beginning consolidated scrutiny, not publication or new commercial terms. Main 4e687811239ddb5ce11d63b08d60fc8730b17439; PR #97 branch paid-hypertrophy-recomposition; PR #96 owns shared infrastructure. No new canonical standard: apply BFIT-ECAS, U01–U08, S01–S08/E01–E06, purpose/journey, visual navigation and human language. Private pass-1 workout artifacts stay off public GitHub. Findings here are non-sensitive and provisional; source excerpts reviewed, not an independent audit or functional pass.
+
+## Findings to transfer, not copy mechanically
+T1: offer conservative entry volume when actual audience includes new/returning trainees; progress a relevant variable based on observed control, performance and recovery, not calendar or attendance. Count direct and indirect separately. Never impose hypertrophy set targets on strength, sprint, mobility, or skill programs. Evidence: ACSM 2026 https://pubmed.ncbi.nlm.nih.gov/41843416/; Pelland et al. 2026 https://pubmed.ncbi.nlm.nih.gov/41343037/; Robinson et al. 2024 https://pubmed.ncbi.nlm.nih.gov/38970765/. Reviews support broad dose-response and effort; exact thresholds are context-specific coaching decisions.
+T2: distinguish exercise alternatives from equivalence; reset comparable baseline, identify changed stimulus and prerequisites; verify exact canonical written setup and safe exit, no swap to train through pain.
+T3: review changes over comparable sessions, not single results; preserve unknown vs zero; optional measures stay optional. Recomp strength and scale trends cannot prove tissue changes; energy deficit may limit lean mass gain (https://pubmed.ncbi.nlm.nih.gov/34623696/); context-dependent recomp narrative review https://pubmed.ncbi.nlm.nih.gov/43007655/. No restriction or weight-based reward; no new nutrition prescription.
+T4: missed work and ordinary recovery differ from unresolved symptoms; no catch-up, no elapsed-time safety unlock; record actual work, hold/refer per canonical standard. Confirm any existing alternate-route/restore bypass via tests, not assumption.
+T5: transparent duration estimates incl warmup, rests, transitions, waiting; no arbitrary time limit to complete exercise. Optional short paths only where they retain stated purpose or clearly change it.
+T6: train resources need direct workout entry, references and progress routes only if real; Learn resources remain chapter-based with optional examples, no assessment or paid tracker. Compare actual mobile screenshots and first meaningful action before any design modification.
+T7: decision IDs, evidence directness, alternatives, owner status and exact tests; link existing decision records, do not duplicate canonical ledger. 9/10 is editorial aspiration, not a substitute for individual safety/accessibility/release gates.
+
+## Current main first-look inventory (targeted source read; no certification)
+| Resource | Existing evidence / disposition | Targeted follow-up |
+|---|---|---|
+| Foundations example-week (ab28177) | Already explains weekly challenging sets, recovery and rep/load progression; KEEP | T1/T2/T5 verify every example dose and substitute, actual time; education not adaptive plan |
+| Athleticism example-week (30d742e) | Already treats games as training and distinguishes competing goals; KEEP | T1/T2/T4/T5 verify sport-specific counts, scheduling and intensity; no hypertrophy dose transfer |
+| Gamer Fit walkthrough (3e93b00) | Already organized learning; meals and ergonomic limitations; KEEP | T3/T6 first-click/optional links, no assessment, no required tracking |
+| Run Strong example-week (e640ef4) | Already separates strides/intervals and mentions actual minutes/recovery; KEEP | T1/T4/T5 modality-specific progression, no catch-up, volume/time |
+| Conditioning example-week (a9dbe31) | Work/recovery lesson and common safety language present; KEEP pending detailed audit | T1/T4/T5 separate work minutes from elapsed time and modality-specific progression |
+| Keep Moving 50+ example-week (b6afaf1) | Recovery-linked progression and no doubling already present; KEEP | T1/T2/T4/T5 functional outcomes, gentle mobility, fall-related support; no general hypertrophy target |
+| Mobility example-week (42ea1f3) | No forced range, recovery and no doubling already present; KEEP | T2/T4/T5 range/control/strength distinctions; no generic RIR on holds |
+| Understanding Macros (46d0992) | Optional guess/skip and everyday-food education present; KEEP | T3/T6 nutrition scope, optional body metrics only where relevant, no added assessment |
+| Your First Mobility Routine (0406a21) | Safety inputs and overlapping-strength recovery text present; targeted test required | T2/T4/T6 actual engine branches, pause and restore, short routine |
+| Your First Conditioning Workout (344dd58) | Today's workout and recovery language present; targeted test required | T1/T4/T5/T6 actual mode, reentry, overlap and time logic |
+| Your First Push-Up (9b11bb5) | Code contains pain/unsure pause and effort log; targeted test required | T1/T2/T4/T6 readiness, surface comparability, missed sessions, hold/restore |
+| Your First Pull-Up (2edc178) | Code validates hang, effort and pain records; targeted test required | T1/T2/T4/T6 assisted variants, reentry, attempts, hold/restore |
+| Your First Pistol Squat (8c1000e) | Entry retrieved; keyword scan insufficient; UNKNOWN | Inspect linked engine and owner decisions before claiming compliance; T1/T2/T4/T6 |
+| Your First 5K (2ad3c7e) | Recovery context and emergency copy present; targeted test required | T1/T4/T5/T6 actual run-walk path, missed/reentry, no fixed progression |
+| Build Your Glutes (f04497c) | Pain and uncertainty pauses described; targeted test required | T1/T2/T4/T5/T6 direct/indirect sets, entry dose, time, tracker |
+| Weekend Warrior (c8366c1) | Next-session missed day guidance and timer present; targeted test required | T1/T4/T5/T6 actual short-day fit, optional activity, storage |
+| Exercise Library (2176681) | Canonical references exist, no ID implies reviewed safe exit; targeted reference review | T2 verify all assigned exact variants, written setup/exit and reviewed media status |
+| Coaching (b2ce018) / Hub (24ca929) | Sample nutrition/coaching and goal discovery copy present | T3/T6 scope, direct destinations, optional free resources, no paid changes; PR #96 owns identity updates |
+| Services/Tiiny / paid delivery | Existing catalog protected; separate operational verification | T6/T7 actual screenshots, private access, checkout and fulfillment after approvals; not run |
+
+Disposition KEEP means specific observed principle only, not overall pass. Other rows remain unknown/not run. No existing guide prescriptions, shared files, catalog, prices, links or live content modified. Source-level review of 19 routes; no actual screenshot or engine regression. Do not duplicate daily audit or PR #96 work; coordinate targeted findings after private candidate review. Inspect latest main and relevant ongoing PRs before any guide change; consolidate changes only when actual defect is reproduced, keep exact before/after screenshots and applicable tests. No release authorization.
+
+## Next acceptance
+Complete coach decision reconciliation and independent second review; measure session durations (include longest path, equipment changes, warmup and rest), test actual source variants and safety/persistence, verify private customer delivery. Apply T1–T7 across relevant routes, not blanket changes. Record actual test results and blocked human/device/provider checks. Public records contain no paid workout schedule or customer data. Pricing and shared reward approval remain pending.
