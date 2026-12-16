@@ -10,6 +10,11 @@
 - Implementation / integration / deployment / verification status:
 - Remaining gates and next action:
 
+## Cross-specialty source and handoff
+- [ ] Identified authoritative source vs generated/derived output and all affected surfaces.
+- [ ] Identified the specialty route in [technical onboarding map](../docs/developer/TECHNICAL-ONBOARDING-MAP.md); updated it if source ownership, architecture, workflow or release navigation changed.
+- [ ] Stated exact next action and the point where owner/provider permission is required.
+
 ## Documentation closeout (required for material changes)
 - [ ] Read current main continuity and ECAS; reconcile with the actual candidate.
 - [ ] Updated applicable developer instructions or explained why no durable instructions changed.
