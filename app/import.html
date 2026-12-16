@@ -44,13 +44,21 @@
     <div id="session-controls" class="hidden"></div>
     <label for="default-session">Default session label (optional; imported session labels can be corrected and unassigned rows grouped during review)</label>
     <input id="default-session" maxlength="120" placeholder="e.g. Monday AM">
-    <button id="review-file" type="button">Review file</button>
+    <div class="actions"><button id="review-file" type="button">Review file</button><button id="universal-review" class="secondary" type="button">Universal Review (XLSX/DOCX)</button></div>
   </section>
   <section id="review-panel" class="panel hidden">
     <h2>Review the workout</h2>
     <p class="muted">Source rows stay attached to the review. You can approve rows individually, by session, or in bulk. Unsupported prescriptions remain held rather than being converted into reps.</p>
     <div id="review-content"></div>
     <button id="prepare-program" type="button">Prepare Personal program</button>
+  </section>
+  <section id="universal-review-panel" class="panel hidden">
+    <h2>Universal source review</h2>
+    <p class="muted">Choose source structure explicitly, account for every populated cell, classify every row, and assign session boundaries. The reviewed candidate uses the same Personal record validator and separate local save action.</p>
+    <div id="universal-setup"></div>
+    <div id="universal-cells"></div>
+    <div id="universal-rows"></div>
+    <section id="universal-save-panel" class="panel hidden"><h2>Universal program ready</h2><p id="universal-summary"></p><button id="universal-save" type="button">Save to Personal library on this device</button></section>
   </section>
   <section id="save-panel" class="panel hidden">
     <h2>Ready to save</h2>
@@ -60,5 +68,6 @@
   <div id="status" class="status" role="status" aria-live="polite">Choose a file to begin. Nothing is saved until you press Save.</div>
 </main>
 <script type="module" src="./import.mjs"></script>
+<script type="module" src="./universal-import-review.mjs"></script>
 </body>
 </html>
