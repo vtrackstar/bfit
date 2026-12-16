@@ -36,9 +36,13 @@ export function prepareNativeSession(session, { executionMetricBySourceRow = {} 
         if (metric==="elapsed-time" && !typed.time && obj(typed.target)) typed.time={min:typed.target.value,max:typed.target.value,unit:typed.target.unit};
         if (metric==="hold-duration" && !typed.duration && obj(typed.hold)) typed.duration={min:typed.hold.value,max:typed.hold.value,unit:typed.hold.unit};
         if (metric==="sprint-time" && !typed.time && obj(typed.target)) typed.time={min:typed.target.value,max:typed.target.value,unit:typed.target.unit};
+        const protocolValue=typed.protocol ?? movement.protocol ?? null;
+        const protocol=typeof protocolValue==="string"
+          ? {name:protocolValue,surface:typed.surface??null,device:null,wind:null,notes:typed.notes??null}
+          : protocolValue;
         const reviewed = prepareAthleticObservation({
           metric, prescription: typed, sourceRow: Number.isSafeInteger(movement.sourceRow) ? movement.sourceRow : null,
-          protocol: typed.protocol ?? movement.protocol ?? null
+          protocol
         });
         if (reviewed.status !== "READY_FOR_REVIEW") {
           throw new Error("Movement " + (index + 1) + " needs typed metric review: " + reviewed.reason);
