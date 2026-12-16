@@ -140,6 +140,7 @@ try{
  await page.getByText("Squat",{exact:true}).waitFor({state:"visible"});
  await page.locator('input[type="number"]').first().fill("5");
  await page.getByRole("button",{name:"Save set"}).click();
+ await page.getByText("Set 2 of 3").waitFor({state:"visible"});
  stage("reload and resume saved in-progress workout");
  await page.reload();
  await page.getByText("Personal Strength Plan").waitFor({state:"visible"});
@@ -148,10 +149,12 @@ try{
  console.log("PERSONAL_RESUME_STATUS "+await page.locator("#status").innerText());
  await page.getByText("Set 2 of 3").waitFor({state:"visible"});
  stage("complete imported workout and verify Personal progress");
+ const nextSetLabels=["Set 3 of 3","Set 1 of 2","Set 2 of 2"];
  for(let i=0;i<4;i++){
   await page.locator('input[type="number"]').first().fill(i<2?"5":"8");
   await page.getByRole("button",{name:"Save set"}).click();
-  if(i<3)await page.getByRole("button",{name:"Save set"}).waitFor({state:"visible"});
+  if(i<3)await page.getByText(nextSetLabels[i]).waitFor({state:"visible"});
+  else await page.getByText("Personal Strength Plan").waitFor({state:"visible"});
  }
  await page.locator('[data-tab="Progress"]').click();
  await page.getByText(/5 set\(s\) saved/).waitFor({state:"visible"});
