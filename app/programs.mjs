@@ -161,6 +161,7 @@ async function persistState(nextState){
 }
 async function startSession(program,session,data){
   if(startingSession)return;
+  if(actionInProgress){status("A session update is still saving. Try again when it finishes.");return;}
   startingSession=true;setLibraryStarting(true);
   try{
     const prepared=prepareSavedPersonalSession(program,session.id);
