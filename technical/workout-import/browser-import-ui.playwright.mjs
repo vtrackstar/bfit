@@ -260,8 +260,13 @@ try{
  await xlsmPage.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
  const xlsmRevision=await xlsmPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(xlsmRevision,1);
- const xlsmRecord=await xlsmPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
- assert.match(xlsmRecord,/"kind":"xlsm"/,"The saved Personal program must retain the XLSM source kind");
+ const xlsmSourceKind=await xlsmPage.evaluate(async()=>{
+  const m=await import("/runtime/common-transaction.fixture.mjs");
+  const snapshot=m.mockSnapshot();
+  const row=snapshot.rows.find(([key])=>key==="bfit-personal-programs-v1");
+  return row?JSON.parse(row[1]).programs[0]?.source?.kind:null;
+ });
+ assert.equal(xlsmSourceKind,"xlsm","The saved Personal program must retain the XLSM source kind");
 
  console.log("PASS macro-enabled XLSM file routes through safe OOXML review, explicit approval and Personal save");
  console.log("PASS incomplete source-row recovery: reviewer supplies movement name and session label, approves, and saves corrected program");
