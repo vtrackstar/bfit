@@ -28,7 +28,7 @@ function extension(file){return file.name.toLowerCase().match(/(\.[a-z0-9]+)$/)?
 function optionsFor(file){
   const ext=extension(file);
   if(ext===".csv"||ext===".tsv")return 500_000;
-  if(ext===".xlsx"||ext===".xlsm")return 25_000_000;
+  if(ext===".xlsx"||ext===".xlsm")return 2_000_000;
   if(ext===".docx")return 2_000_000;
   return 0;
 }
