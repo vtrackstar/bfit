@@ -260,6 +260,9 @@ try{
  await xlsmPage.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
  const xlsmRevision=await xlsmPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(xlsmRevision,1);
+ const xlsmRecord=await xlsmPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
+ assert.match(xlsmRecord,/"kind":"xlsm"/,"The saved Personal program must retain the XLSM source kind");
+
  console.log("PASS macro-enabled XLSM file routes through safe OOXML review, explicit approval and Personal save");
  console.log("PASS incomplete source-row recovery: reviewer supplies movement name and session label, approves, and saves corrected program");
  console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
