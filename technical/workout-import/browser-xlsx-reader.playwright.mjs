@@ -108,7 +108,9 @@ try {
   assert.equal(reviewResult.status, "REVIEW_REQUIRED", JSON.stringify(reviewResult));
   assert.equal(reviewResult.draft.sourceKind, "xlsx");
   assert.equal(reviewResult.workbook.file.extension, ".xlsm");
-  assert.ok(reviewResult.workbook.file.bytes > 1_000_000);\n  assert.ok(reviewResult.workbook.file.declaredExpandedBytes > 65_000_000);\n  assert.ok(reviewResult.workbook.file.extractedXmlBytes < 1_000_000);
+  assert.ok(reviewResult.workbook.file.bytes > 1_000_000);
+  assert.ok(reviewResult.workbook.file.declaredExpandedBytes > 65_000_000);
+  assert.ok(reviewResult.workbook.file.extractedXmlBytes < 1_000_000);
   assert.ok(reviewResult.workbook.warnings.some(w => w.includes("VBA macro project")));
   assert.ok(reviewResult.workbook.warnings.some(w => w.includes("External workbook links")));
   assert.ok(reviewResult.workbook.warnings.some(w => w.includes("Embedded objects")));
