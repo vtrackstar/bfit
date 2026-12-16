@@ -201,7 +201,13 @@ try{
  await page.locator("#actual-distance").fill("30");
  await page.locator("#actual-time").fill("4.01");
  await page.locator("#runner button").filter({hasText:"Save result"}).click();
- await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+ await page.waitForFunction(()=>{
+  const message=document.querySelector("#status").textContent;
+  return message.includes("Set saved to this device")||!message.includes("Saving result to this device");
+ },{},{timeout:15000});
+ const sprintSaveStatus=await page.locator("#status").textContent();
+ console.log("SPRINT SAVE STATUS",sprintSaveStatus);
+ assert.match(sprintSaveStatus,/Set saved to this device/);
  const sprintReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
   const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
