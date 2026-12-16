@@ -465,7 +465,8 @@ try{
  await universalPage.waitForFunction(()=>document.querySelector("#prepare-universal-program")||document.querySelector("#status").textContent.startsWith("Candidate blocked:"),{timeout:10000});
  assert.equal(await universalPage.locator("#prepare-universal-program").isVisible(),true,"Universal candidate blocked: "+await universalPage.locator("#status").textContent);
  await universalPage.locator("#prepare-universal-program").click();
- await universalPage.locator("#universal-save-panel").waitFor({state:"visible"});
+ await universalPage.waitForFunction(()=>document.querySelector("#universal-save-panel")?.classList.contains("hidden")===false||document.querySelector("#status").textContent.startsWith("Preparation blocked:"),{timeout:10000});
+ assert.equal(await universalPage.locator("#universal-save-panel").isVisible(),true,"Universal Personal preparation blocked: "+await universalPage.locator("#status").textContent);
  assert.match(await universalPage.locator("#universal-summary").textContent(),/1 session/);
  const universalBefore=await universalPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(universalBefore,0,"Universal Review preparation must not save automatically");
@@ -536,7 +537,8 @@ try{
  await universalDocxPage.waitForFunction(()=>document.querySelector("#prepare-universal-program")||document.querySelector("#status").textContent.startsWith("Candidate blocked:"),{timeout:10000});
  assert.equal(await universalDocxPage.locator("#prepare-universal-program").isVisible(),true,"Universal DOCX candidate blocked: "+await universalDocxPage.locator("#status").textContent);
  await universalDocxPage.locator("#prepare-universal-program").click();
- await universalDocxPage.locator("#universal-save-panel").waitFor({state:"visible"});
+ await universalDocxPage.waitForFunction(()=>document.querySelector("#universal-save-panel")?.classList.contains("hidden")===false||document.querySelector("#status").textContent.startsWith("Preparation blocked:"),{timeout:10000});
+ assert.equal(await universalDocxPage.locator("#universal-save-panel").isVisible(),true,"Universal DOCX Personal preparation blocked: "+await universalDocxPage.locator("#status").textContent);
  await universalDocxPage.locator("#universal-save").click();
  await universalDocxPage.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
  const universalDocxRecord=await universalDocxPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
