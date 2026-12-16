@@ -99,11 +99,16 @@ try {
   const reviewResult = await page.evaluate(async base64 => {
     const { assembleBrowserXlsxReviewDraft } = await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-    const file = new File([bytes], "personal.xlsx");
+    const file = new File([bytes], "personal.xlsm");
     return await assembleBrowserXlsxReviewDraft(file, { sheetName: "Personal" });
   }, simpleBase64);
   assert.equal(reviewResult.status, "REVIEW_REQUIRED", JSON.stringify(reviewResult));
   assert.equal(reviewResult.draft.sourceKind, "xlsx");
+  assert.equal(reviewResult.workbook.file.extension, ".xlsm");
+  assert.ok(reviewResult.workbook.file.bytes > 4_000_000);
+  assert.ok(reviewResult.workbook.warnings.some(w => w.includes("VBA macro project")));
+  assert.ok(reviewResult.workbook.warnings.some(w => w.includes("External workbook links")));
+  assert.ok(reviewResult.workbook.warnings.some(w => w.includes("Embedded objects")));
   assert.equal(reviewResult.draft.sourceSheet, "Personal");
   assert.equal(reviewResult.draft.sessions.length, 1);
   assert.equal(reviewResult.draft.sessions[0].movements.length, 2);
@@ -114,7 +119,7 @@ try {
   const personalResult = await page.evaluate(async base64 => {
     const { prepareBrowserPersonalImport } = await import("/technical/workout-import/browser-personal-import.mjs");
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-    const file = new File([bytes], "personal.xlsx");
+    const file = new File([bytes], "personal.xlsm");
     let id=0;
     return await prepareBrowserPersonalImport(file, {
       name:"Imported XLSX Program", sheetName:"Personal",
