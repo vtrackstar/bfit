@@ -179,6 +179,63 @@ try{
  assert.equal(completedReadback.attempts[0].entries.length,5);
 
  await page.goto(origin+basePath+"app/import.html");
+ stage("import an explicitly mapped sprint prescription");
+ await page.goto(origin+basePath+"app/import.html");
+ await page.locator("#program-name").fill("Sprint Test Plan");
+ await page.locator("#workout-file").setInputFiles({
+  name:"sprint.csv",mimeType:"text/csv",
+  buffer:Buffer.from("day,session,exercise,sets,metric,target,target unit,distance,distance unit,kind,protocol,surface\nMonday,PM,Fly 30,2,time,4,s,30,m,sprint,fly 30,track")
+ });
+ await page.locator("#review-file").click();
+ await page.locator("#review-panel").waitFor({state:"visible"});
+ await page.locator('select[data-source-row="2"]').selectOption("sprint-time");
+ await page.locator("#review-content button").filter({hasText:"Approve this movement"}).click();
+ await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+ await page.locator("#prepare-program").click();
+ await page.locator("#save-panel").waitFor({state:"visible"});
+ await page.locator("#save-program").click();
+ await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ stage("run a sprint and save typed distance/time actuals");
+ await page.goto(origin+basePath+"app/programs.html");
+ await page.locator("#library").getByText("Sprint Test Plan").waitFor();
+ await page.locator("#library button").filter({hasText:"Start session"}).last().click();
+ await page.locator("#actual-distance").fill("30");
+ await page.locator("#actual-time").fill("4.01");
+ await page.locator("#runner button").filter({hasText:"Save result"}).click();
+ await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+ const sprintReadback=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  const program=programs.programs.find(item=>item.name==="Sprint Test Plan");
+  const attempt=history.attempts.find(item=>item.programId===program?.id);
+  return {revision:inspected.snapshot.revision,program,attempt};
+ });
+ assert.equal(sprintReadback.program.sessions[0].movements[0].executionMetric,"sprint-time");
+ assert.equal(sprintReadback.attempt.entries[0].athleticResult.actual.distance.value,30);
+ assert.equal(sprintReadback.attempt.entries[0].athleticResult.actual.time.value,4.01);
+ await page.reload();
+ await page.locator("#library button").filter({hasText:"Resume session"}).last().click();
+ await page.locator("#runner").getByText("Set 2 of 2").waitFor();
+ await page.locator("#actual-distance").fill("30");
+ await page.locator("#actual-time").fill("4.03");
+ await page.locator("#runner button").filter({hasText:"Save result"}).click();
+ await page.waitForFunction(()=>document.querySelector("#runner").textContent.includes("Session completed and saved."));
+ const sprintCompleted=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  const program=programs.programs.find(item=>item.name==="Sprint Test Plan");
+  const attempt=history.attempts.find(item=>item.programId===program?.id);
+  return {revision:inspected.snapshot.revision,attempt};
+ });
+ assert.equal(sprintCompleted.attempt.status,"completed");
+ assert.equal(sprintCompleted.attempt.entries.length,2);
+ assert.deepEqual(sprintCompleted.attempt.entries.map(entry=>entry.athleticResult.actual.time.value),[4.01,4.03]);
  stage("register offline worker");
  const registration=await page.evaluate(async()=>{
   const timeout=ms=>new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service worker registration exceeded "+ms+"ms")),ms));
@@ -223,7 +280,7 @@ try{
   return {status:inspected.status,revision:inspected.snapshot.revision,keys:inspected.snapshot.rows.map(row=>row[0])};
  });
  assert.equal(offlineReadback.status,"ready");
- assert.equal(offlineReadback.revision,7);
+ assert.equal(offlineReadback.revision,11);
  assert.ok(offlineReadback.keys.includes("bfit-personal-programs-v1"));
  assert.ok(offlineReadback.keys.includes("bfit-personal-session-history-v1"));
  const offlineProgramPage=await page.goto(origin+basePath+"app/programs.html",{waitUntil:"domcontentloaded"});
@@ -231,7 +288,7 @@ try{
  assert.match(await page.title(),/My imported workouts/);
  assert.match(await page.locator("#history-content").textContent(),/Completed/);
  await context.setOffline(false);
- console.log("PASS sealed Personal candidate: import review and approval, local save, Personal library, runner resume, set history, reload and offline reopening");
+ console.log("PASS sealed Personal candidate: strength and typed sprint import, approval, save/readback, runner execution, reload/resume and offline reopening");
 }finally{
  await context.setOffline(false).catch(()=>{});
  await browser.close();
