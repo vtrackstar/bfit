@@ -24,6 +24,10 @@ function invalidatePreparedProgram(message){
   currentPrepared=null;savePanel.classList.add("hidden");prepareButton.disabled=!currentApprovedRows.length;
   status(message);
 }
+function requireFreshReview(message){
+  clearReview();reviewButton.disabled=!selectedFile;
+  status(message);
+}
 function setSourceControlsDisabled(disabled){
   for(const control of [fileInput,programName,sheetSelect,defaultSession,reviewButton])control.disabled=disabled;
   for(const control of sessionControls.querySelectorAll("input,select,button"))control.disabled=disabled;
@@ -60,7 +64,7 @@ function showSessionInputs(blocks){
     const wrap=element("div");
     const label=element("label","Table "+(block.order+1)+" session label");
     const input=element("input");input.type="text";input.maxLength=120;input.placeholder="e.g. Monday AM";
-    input.addEventListener("input",()=>{if(currentDraft||currentPrepared)invalidateReviewConfirmation("Table session label changed. Review and confirm the selection again.",{resetApprovals:true});});
+    input.addEventListener("input",()=>{if(currentDraft||currentPrepared)requireFreshReview("Table session label changed. Press Review file to rebuild the review with the new grouping.");});
     label.append(input);wrap.append(label);sessionControls.append(wrap);sessionInputs.set(String(block.order),input);
   }
 }
@@ -409,7 +413,7 @@ async function saveProgram(){
   finally{saveInProgress=false;setSourceControlsDisabled(false);saveButton.disabled=false;prepareButton.disabled=currentPrepared?prepareWasDisabled:true;}
 }
 programName.addEventListener("input",()=>invalidatePreparedProgram("Program name changed. Prepare the reviewed program again before saving."));
-defaultSession.addEventListener("input",()=>{if(currentDraft)invalidateReviewConfirmation("Default session label changed. Review and confirm the selection again.",{resetApprovals:true});else invalidatePreparedProgram("Default session label changed. Prepare the reviewed program again before saving.");});
+defaultSession.addEventListener("input",()=>{if(currentDraft||currentPrepared)requireFreshReview("Default session label changed. Press Review file to rebuild the review with the new grouping.");});
 fileInput.addEventListener("change",inspectSelectedFile);
 sheetSelect.addEventListener("change",()=>{
   fileSelectionVersion++;
