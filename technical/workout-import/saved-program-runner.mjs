@@ -15,24 +15,33 @@ export function prepareSavedPersonalSession(program, sessionId) {
     dayType: session.dayType,
     sourceSessionLabel: session.sourceSessionLabel,
     sourceContext: session.sourceContext,
-    movements: session.movements.map(movement => ({
-      sourceRow: movement.sourceRow,
-      name: movement.name,
-      metric: movement.sourceMetric,
-      executionMetric: movement.executionMetric,
-      group: movement.group,
-      role: movement.role,
-      kind: movement.kind,
-      prescription: {
-        sets: [movement.target.sets.min, movement.target.sets.max],
-        reps: [movement.target.reps.min, movement.target.reps.max],
-        load: movement.target.load,
-        loadBasis: movement.target.loadBasis,
-        sideBasis: movement.target.sideBasis,
-        rest: movement.target.rest,
-        tempo: movement.target.tempo
+    movements: session.movements.map(movement => {
+      const target=movement.target;
+      const athletic=["distance","elapsed-time","hold-duration","sprint-time"].includes(movement.executionMetric);
+      let prescription;
+      if(athletic){
+        prescription={sets:[target.sets.min,target.sets.max],protocol:target.protocol};
+        if(movement.executionMetric==="distance")prescription.distance=target.athletic.distance;
+        if(movement.executionMetric==="elapsed-time")prescription.time=target.athletic.time;
+        if(movement.executionMetric==="hold-duration")prescription.duration=target.athletic.duration;
+        if(movement.executionMetric==="sprint-time"){
+          prescription.distance=target.athletic.distance;
+          prescription.time=target.athletic.time;
+        }
+      }else{
+        prescription={
+          sets:[target.sets.min,target.sets.max],
+          reps:[target.reps.min,target.reps.max],
+          load:target.load,loadBasis:target.loadBasis,sideBasis:target.sideBasis,
+          rest:target.rest,tempo:target.tempo
+        };
       }
-    }))
+      return {
+        sourceRow:movement.sourceRow,name:movement.name,metric:movement.sourceMetric,
+        executionMetric:movement.executionMetric,group:movement.group,role:movement.role,
+        kind:movement.kind,prescription
+      };
+    })
   };
   const prepared = prepareNativeSession(sourceSession);
   if (prepared.status !== "READY_FOR_RUNNER_REVIEW") {
@@ -59,6 +68,15 @@ export function restoreActivePersonalSession(session, plan, attempt) {
     const key = movementIndex + ":" + entry.setIndex;
     if (observations.has(key)) fail("Saved attempt contains duplicate set observations.");
     observations.set(key, "entry");
+    if(entry.metric){
+      if(entry.metric!==session.movements[movementIndex].executionMetric||!object(entry.athleticResult)){
+        fail("Saved athletic observation does not match its movement prescription.");
+      }
+      return {
+        movementIndex,setIndex:entry.setIndex,movementName:session.movements[movementIndex].name,
+        metric:entry.metric,athleticResult:entry.athleticResult,recordedAt:entry.recordedAt
+      };
+    }
     return {
       movementIndex, setIndex: entry.setIndex,
       movementName: session.movements[movementIndex].name,
