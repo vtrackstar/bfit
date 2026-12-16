@@ -244,7 +244,11 @@ export function docxBlocksToSourceRows(document, {fieldByHeader={},headerRowByBl
       continue;
     }
     const tableRows=block.table.rows;
-    const requested=headerRowByBlock[String(block.order)]??headerRowByBlock[block.order]??1;
+    const hasExplicitHeader=Object.hasOwn(headerRowByBlock,String(block.order))||
+      Object.hasOwn(headerRowByBlock,block.order);
+    if(!hasExplicitHeader)
+      return hold("choose a DOCX header row explicitly for every table before mapping",{block:block.order});
+    const requested=headerRowByBlock[String(block.order)]??headerRowByBlock[block.order];
     if(!Number.isSafeInteger(requested)||requested<1||requested>tableRows.length)
       return hold("explicit DOCX table header row is outside the source table",{block:block.order,headerRow:requested});
     const headers=(tableRows[requested-1]?.cells??[]).map(cell=>String(cell.text??"").trim());
@@ -577,7 +581,10 @@ function runTests() {
         {cells:[{text:"",},{text:""}]}
       ]}}
     ]};
-    const result=docxBlocksToSourceRows(document,{fieldByHeader:{exercise:"movement.name",distance:"prescription.distance"}});
+    const result=docxBlocksToSourceRows(document,{
+      fieldByHeader:{exercise:"movement.name",distance:"prescription.distance"},
+      headerRowByBlock:{"1":1}
+    });
     return result.status==="READY"&&result.rows.length===4&&result.rows[0].kind==="paragraph"&&
       result.rows[1].locator.tableRow===1&&result.rows[2].cells[0].value==="Flying Sprint"&&
       result.rows[2].cells[1].value==="30 m"&&result.rows[3].disposition==="note";
@@ -596,6 +603,12 @@ function runTests() {
       result.rows[0].disposition==="held"&&result.rows[0].cells[0].raw==="WEEK 1 STRENGTH PLAN"&&
       result.rows[1].disposition==="note"&&result.rows[2].cells[0].value==="Flying Sprint"&&
       result.rows[2].cells[1].value==="30 m";
+  });
+  test("DOCX adapter requires explicit header selection for every table",()=>{
+    const document={sourceKind:"docx",blocks:[{order:1,kind:"table",table:{rows:[
+      {cells:[{text:"Exercise"}]},{cells:[{text:"Back squat"}]}
+    ]}}]};
+    return docxBlocksToSourceRows(document,{fieldByHeader:{}}).status==="HOLD";
   });
   test("DOCX adapter rejects invalid explicit header row selection",()=>{
     const document={sourceKind:"docx",blocks:[{order:1,kind:"table",table:{rows:[{cells:[{text:"Exercise"}]}]}}]};
