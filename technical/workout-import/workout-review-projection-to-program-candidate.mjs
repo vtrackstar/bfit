@@ -46,6 +46,10 @@ export function projectWorkoutReviewIntoProgramCandidate(projection, options={})
     if(!kind) return hold("source format is not supported by the existing program contract");
 
     const groups=new Map(), ids=new Set(), cellIds=new Set(), blankRows=[];
+    const projectedIds=new Set(projection.rows.map(row=>row?.id).filter(id=>typeof id==="string"));
+    const decisionIds=Object.keys(options.rowDecisions);
+    if(decisionIds.length!==projectedIds.size||decisionIds.some(id=>!projectedIds.has(id)))
+      return hold("row decisions must match the complete source inventory exactly");
     const actualCellCount=projection.rows.reduce((sum,row)=>sum+(Array.isArray(row?.cells)?row.cells.length:0),0);
     if(actualCellCount!==projection.accounting.sourceCells) return hold("source-cell accounting does not reconcile");
     for(const [index,row] of projection.rows.entries()) {
@@ -142,6 +146,7 @@ function runTests() {
     "Week 1:r2":{type:"movement",sessionLabel:"AM",context:{phase:"Prep",week:"1",day:"Monday",date:"2027-01-04"}},
     "Week 1:r3":{type:"movement",sessionLabel:"PM",context:{phase:"Prep",week:"1",day:"Monday",date:"2027-01-04"}}}};
   test("requires explicit decision for every source row",()=>projectWorkoutReviewIntoProgramCandidate(projection,{name:options.name,rowDecisions:{}}).status==="HOLD");
+  test("rejects stale or extra row decisions instead of silently ignoring them",()=>{const o=clone(options);o.rowDecisions["not-in-source"]={type:"rest",sessionLabel:"AM"};return projectWorkoutReviewIntoProgramCandidate(projection,o).status==="HOLD";});
   test("maps explicit fields and keeps AM/PM sessions separate",()=>{const r=projectWorkoutReviewIntoProgramCandidate(projection,options);return r.status==="REVIEW_REQUIRED"&&r.candidate.sessions.length===2&&r.candidate.sessions[0].sourceSessionLabel==="AM"&&r.candidate.sessions[1].sourceSessionLabel==="PM"&&r.candidate.sessions[0].movements[0].prescription.load.unit==="lb";});
   test("retains stable row IDs, original locators, raw values and dispositions",()=>{const r=projectWorkoutReviewIntoProgramCandidate(projection,options),row=r.candidate.source.originalRows[0];return row.id==="Week 1:r2"&&row.locator.row===2&&row.cells[0].raw==="Back squat"&&row.cells[3].disposition==="note"&&r.candidate.sessions[0].sourceRows[0].sourceId==="Week 1:r2";});
   test("holds unresolved source cells",()=>{const p=clone(projection);p.rows[0].cells[0].disposition="held";return projectWorkoutReviewIntoProgramCandidate(p,options).status==="HOLD";});
