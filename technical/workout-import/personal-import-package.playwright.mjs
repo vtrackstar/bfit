@@ -203,8 +203,12 @@ try{
  await page.locator("#runner button").filter({hasText:"Save result"}).click();
  await page.waitForFunction(()=>{
   const message=document.querySelector("#status").textContent;
-  return message.includes("Set saved to this device")||!message.includes("Saving result to this device");
- },{},{timeout:15000});
+  return message.includes("Set saved to this device")||message.startsWith("The set was not saved:")||
+    message.startsWith("The saved set did not match")||message.startsWith("Your records changed");
+ },{},{timeout:15000}).catch(async error=>{
+  console.log("SPRINT SAVE DID NOT SETTLE",await page.locator("#status").textContent());
+  throw error;
+ });
  const sprintSaveStatus=await page.locator("#status").textContent();
  console.log("SPRINT SAVE STATUS",sprintSaveStatus);
  assert.match(sprintSaveStatus,/Set saved to this device/);
