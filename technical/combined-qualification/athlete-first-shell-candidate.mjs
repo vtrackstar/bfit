@@ -381,5 +381,5 @@ external(importCard,"Import a workout","./import.html");`;
    'import {admitFreshFixture,exportFixture,inspectShellFixture,inspectAuthority,mutateAuthority} from "../runtime/common-transaction.fixture.mjs";\nimport {createPersonalLocalStore} from "../shared/workout-import/personal-store-adapter-candidate.mjs";\nimport {createPersonalWorkoutBridge} from "../shared/workout-import/personal-workout-bridge-candidate.mjs";'
   );
   exact('let dashboard=null;','let dashboard=null,personalLibrary=null,activePersonalRun=null;\nconst personalStore=createPersonalLocalStore({inspectAuthority,mutateAuthority});\nconst personalBridge=createPersonalWorkoutBridge({store:personalStore,idFactory:()=>"bfit-run-"+crypto.randomUUID()});');
-  exact(' else dashboard=null;finish();',' else dashboard=null;\n if(lean&&tab==="Personal"&&!unavailable){try{personalLibrary=await personalStore.read(indexedDB);if(epoch!==viewEpoch)return;}catch{personalLibrary={status:"unavailable",programs:[],attempts:[]};}}\n finish();');
+  exact(' else dashboard=null;finish();',' else dashboard=null;\n if(lean&&(tab==="Personal"||tab==="Progress")&&!unavailable){try{personalLibrary=await personalStore.read(indexedDB);if(epoch!==viewEpoch)return;}catch{personalLibrary={status:"unavailable",programs:[],attempts:[]};}}\n finish();');
   const ui=String.raw
