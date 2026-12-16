@@ -1,4 +1,4 @@
-import { validateWorkoutSourceIR } from "./workout-source-ir-candidate.mjs";
+import { createWorkoutSourceIR, validateWorkoutSourceIR } from "./workout-source-ir-candidate.mjs";
 
 // Shared, loss-aware review projection for every source adapter.
 // This is an inspection surface, not a program definition or executable workout.
@@ -149,18 +149,9 @@ function runTests() {
     ]
   };
   const makeIR = (rows = [baseRow]) => {
-    const { createWorkoutSourceIR } = globalThis.__unused ?? {};
-    // Construct a valid IR fixture using the same public contract shape.
-    const cells = rows.flatMap(row => row.cells);
-    const accounting = {
-      rows: rows.length, cells: cells.length,
-      mapped: cells.filter(cell => cell.disposition === "mapped").length,
-      notes: cells.filter(cell => cell.disposition === "note").length,
-      held: cells.filter(cell => cell.disposition === "held").length,
-      ignored: cells.filter(cell => cell.disposition === "ignored").length
-    };
-    return { schema: "bfit-workout-source-ir-v1", source, rows: clone(rows), accounting,
-      authority: "none", saveAuthorized: false, executionAuthorized: false };
+    const result = createWorkoutSourceIR({ source, rows: clone(rows) });
+    if (!result.ir) throw new Error("test fixture did not satisfy the canonical source IR contract");
+    return result.ir;
   };
   test("projects explicit fields while preserving every source cell and locator", () => {
     const result = projectWorkoutSourceIRForReview(makeIR());
