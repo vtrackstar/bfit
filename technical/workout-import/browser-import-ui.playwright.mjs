@@ -65,6 +65,7 @@ const paths=[
 "technical/workout-import/browser-personal-import.mjs",
 "technical/workout-import/workout-source-ir-candidate.mjs",
 "technical/workout-import/workout-review-projection-candidate.mjs",
+"technical/workout-import/workout-review-projection-to-program-candidate.mjs",
 "technical/workout-import/browser-universal-source-intake.mjs",
 "technical/workout-import/browser-file-intake.mjs",
 "technical/workout-import/browser-xlsx-reader.mjs",
