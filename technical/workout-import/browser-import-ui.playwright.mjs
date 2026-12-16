@@ -477,6 +477,25 @@ try{
  console.log("PASS integrated Universal Review: explicit XLSM worksheet/header, cell mapping, row/session classification, Personal preparation, and separate save/readback");
 
 
+ const universalMultiPage=await browser.newPage();
+ await universalMultiPage.goto(base+"/app/import.html");
+ await universalMultiPage.locator("#workout-file").setInputFiles({
+  name:"universal-multi-sheet.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:minimalMultiSheetXlsx()
+ });
+ await universalMultiPage.locator("#sheet-name").waitFor({state:"visible"});
+ await universalMultiPage.locator("#universal-review").click();
+ await universalMultiPage.locator("#universal-review-panel").waitFor({state:"visible"});
+ await universalMultiPage.locator("#universal-setup select").nth(0).selectOption("Recovery");
+ await universalMultiPage.waitForFunction(()=>document.querySelectorAll('#universal-setup select:nth-of-type(2) option[value="1"]').length===1);
+ await universalMultiPage.locator("#universal-setup select").nth(1).selectOption("1");
+ await universalMultiPage.locator("#universal-setup button").filter({hasText:"Choose column mappings"}).click();
+ await universalMultiPage.locator('select[data-header-field="exercise"]').selectOption("movement.name");
+ await universalMultiPage.locator("#universal-setup button").filter({hasText:"Read source into Universal Review"}).click();
+ await universalMultiPage.locator("#resolve-universal-cells").waitFor({state:"visible"});
+ const universalMultiText=await universalMultiPage.locator("#universal-cells").textContent();
+ assert.match(universalMultiText,/Recovery Squat/);
+ assert.doesNotMatch(universalMultiText,/Strength Squat/,"Universal Review must read the worksheet explicitly selected in its own controls");
+ console.log("PASS Universal Review multi-sheet selection refreshes the selected worksheet and header inventory");
  const universalDocxPage=await browser.newPage();
  await universalDocxPage.goto(base+"/app/import.html");
  await universalDocxPage.locator("#program-name").fill("Universal DOCX Plan");
