@@ -105,8 +105,10 @@ export async function readSafeZip(input, suppliedLimits = LIMITS) {
     const local = localOffset;
     if (local + 30 > centralOffset || u32(view, local) !== 0x04034b50) fail("local entry header is invalid");
     const localFlags = u16(view, local + 6), localMethod = u16(view, local + 8);
+    const localCrc = u32(view, local + 14), localCompressedSize = u32(view, local + 18), localUncompressedSize = u32(view, local + 22);
     const localNameLength = u16(view, local + 26), localExtraLength = u16(view, local + 28);
     if (localFlags !== flags || localMethod !== method || localNameLength !== nameLength) fail("local and central entry headers disagree");
+    if (!(flags & 0x0008) && (localCrc !== expectedCrc || localCompressedSize !== compressedSize || localUncompressedSize !== uncompressedSize)) fail("local and central entry sizes disagree");
     const localNameStart = local + 30, dataStart = localNameStart + localNameLength + localExtraLength;
     if (dataStart + compressedSize > centralOffset) fail("entry data overlaps the central directory");
     localRanges.push([local, dataStart + compressedSize]);
