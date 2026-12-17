@@ -22,15 +22,67 @@ const targetOK = t => {
   } else if (t.load !== null || t.loadBasis !== null || t.sideBasis !== null) return false;
   return true;
 };
+const sourceCellBaseOK = c => obj(c) && integer(c.column,1,64) &&
+  (c.header === null || text(c.header,120)) && typeof c.raw === "string" && c.raw.length <= 8192;
+const docxParagraphOK = p => obj(p) &&
+  integer(p.index,0,10000) && typeof p.text === "string" && p.text.length <= 8192 &&
+  (p.style === null || p.style === undefined || text(p.style,120)) &&
+  (p.numbering === null || p.numbering === undefined || obj(p.numbering) &&
+    Object.keys(p.numbering).every(k=>["id","level"].includes(k)) &&
+    [p.numbering.id,p.numbering.level].every(v=>v===null||v===undefined||text(String(v),32))) &&
+  (p.breaks === undefined || Array.isArray(p.breaks) && p.breaks.length <= 100 &&
+    p.breaks.every(v=>["page","column","line","rendered-page"].includes(v)));
+const sourceCellOK = c => {
+  if (!sourceCellBaseOK(c)) return false;
+  if (Object.hasOwn(c,"page") || Object.hasOwn(c,"line") || c.kind === "pdf-line") {
+    return keys(c,["column","header","raw","kind","page","line"]) && c.kind === "pdf-line" &&
+      integer(c.page,1,500) && integer(c.line,1,100000);
+  }
+  if (Object.hasOwn(c,"address") || Object.hasOwn(c,"cellType")) {
+    return keys(c,["column","header","raw","rawValue","rawType","cellType","address","kind","formula"]) &&
+      typeof c.address === "string" && /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(c.address) &&
+      ["literal","formula","error"].includes(c.kind) &&
+      (c.rawValue === null || typeof c.rawValue === "string" || typeof c.rawValue === "number") &&
+      (c.rawType === null || text(c.rawType,32)) && (c.cellType === null || text(c.cellType,32)) &&
+      (c.formula === null || typeof c.formula === "string" && c.formula.length <= 8192);
+  }
+  if (Object.hasOwn(c,"sourceBlock") || Object.hasOwn(c,"sourceTableRow")) {
+    return keys(c,["column","header","raw","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge","nestedTable"]) &&
+      integer(c.sourceBlock,0,5000) && integer(c.sourceTableRow,0,5000) &&
+      Array.isArray(c.cellParagraphs) && c.cellParagraphs.length <= 100 &&
+      c.cellParagraphs.every(docxParagraphOK) &&
+      typeof c.span === "string" && c.span.length <= 8 &&
+      (c.verticalMerge === null || typeof c.verticalMerge === "string" && c.verticalMerge.length <= 16) &&
+      typeof c.nestedTable === "boolean";
+  }
+  return keys(c,["column","header","raw"]) || keys(c,["column","header","raw","key"]) &&
+    (c.key === undefined || c.key === null || text(c.key,120));
+};
 const sourceRowOK = r => keys(r,["sourceRow","sourceId","cells","dayType"]) &&
   integer(r.sourceRow,2) && (r.sourceId === null || text(r.sourceId,160)) &&
-  Array.isArray(r.cells) && r.cells.length <= 64 &&
-  r.cells.every(c => obj(c) && integer(c.column,1,64) && (c.header === null || text(c.header,120)) && typeof c.raw === "string" && c.raw.length <= 8192) &&
+  Array.isArray(r.cells) && r.cells.length <= 64 && r.cells.every(sourceCellOK) &&
   ["training","rest","blank","incomplete"].includes(r.dayType);
 const movementOK = m => keys(m,["id","sourceRow","order","name","sourceMetric","executionMetric","target"]) &&
   idOK(m.id) && (m.sourceRow === null || integer(m.sourceRow,2)) && integer(m.order,0,99) &&
   text(m.name,120) && (m.sourceMetric === null || text(m.sourceMetric,80)) &&
   ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
+const sourceNoteOK = note => obj(note) &&
+  ["sourceBlock","style","text"].every(k=>Object.hasOwn(note,k)) &&
+  Object.keys(note).every(k=>["sourceBlock","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
+  integer(note.sourceBlock,0,100000) && (note.style === null || text(note.style,120)) &&
+  typeof note.text === "string" && note.text.trim().length > 0 && note.text.length <= 8192 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note.text) &&
+  (note.paragraphIndex === undefined || note.paragraphIndex === null || integer(note.paragraphIndex,0,10000)) &&
+  (note.numbering === undefined || note.numbering === null || keys(note.numbering,["id","level"]) &&
+    [note.numbering.id,note.numbering.level].every(v=>v===null||text(v,32))) &&
+  (note.breaks === undefined || Array.isArray(note.breaks) && note.breaks.length<=100 &&
+    note.breaks.every(b=>keys(b,["type"])&&["page","column","line"].includes(b.type)));
+const sourceMetadataOK = source => obj(source) &&
+  ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
+  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes"].includes(key)) &&
+  ["manual","delimited-text","xlsx","docx","pdf"].includes(source.kind) &&
+  integer(source.sourceRowCount,0,5000) &&
+  (source.blankRows === undefined || Array.isArray(source.blankRows) && source.blankRows.length <= 5000 && source.blankRows.every(row=>sourceRowOK(row))) &&
+  (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK));
 const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) &&
   idOK(s.id) && integer(s.order,0,499) && contextOK(s.sourceContext) &&
   (s.sourceSessionLabel === null || text(s.sourceSessionLabel,120)) &&
@@ -43,17 +95,23 @@ export function validatePersonalProgramRecord(record) {
   if (!keys(record,["schema","id","name","createdAt","updatedAt","source","sessions"]) ||
       record.schema !== 1 || !idOK(record.id) || !text(record.name,100) ||
       !timeOK(record.createdAt) || !timeOK(record.updatedAt) || Date.parse(record.updatedAt) < Date.parse(record.createdAt) ||
-      !keys(record.source,["kind","sourceRowCount"]) || !["manual","delimited-text"].includes(record.source.kind) ||
-      !integer(record.source.sourceRowCount,0,5000) || !Array.isArray(record.sessions) ||
+      !sourceMetadataOK(record.source) || !Array.isArray(record.sessions) ||
       record.sessions.length < 1 || record.sessions.length > 500 || !record.sessions.every(sessionOK)) {
     throw new Error("Invalid Personal program record");
   }
   const ids = [record.id,...record.sessions.flatMap(s => [s.id,...s.movements.map(m => m.id)])];
   if (new Set(ids).size !== ids.length) throw new Error("Duplicate Personal program/session/movement ID");
+  const sourceRowIds=[];
   for (const session of record.sessions) {
     if (session.movements.some((m,i) => m.order !== i)) throw new Error("Movement order is not contiguous");
     if (session.sourceRows.some((r,i) => i && r.sourceRow <= session.sourceRows[i-1].sourceRow)) throw new Error("Source rows are not in order");
+    sourceRowIds.push(...session.sourceRows.map(r=>r.sourceRow));
   }
+  const blankRows=record.source.blankRows??[];
+  if(blankRows.some((r,i)=>i&&r.sourceRow<=blankRows[i-1].sourceRow)) throw new Error("Blank source rows are not in order");
+  sourceRowIds.push(...blankRows.map(r=>r.sourceRow));
+  if(new Set(sourceRowIds).size!==sourceRowIds.length) throw new Error("Duplicate source row provenance");
+  if(record.source.sourceRowCount!==sourceRowIds.length) throw new Error("Source row count does not match retained provenance");
   return record;
 }
 export function validatePersonalHistoryRecord(record, programsRecord) {
@@ -132,7 +190,11 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
       !Array.isArray(programCandidate.candidate.sessions) || typeof idFactory !== "function" ||
       !text(name,100) || !timeOK(createdAt)) throw new Error("Reviewed candidate, name, timestamp and ID allocator are required");
   const candidate = programCandidate.candidate;
-  const sourceRows = candidate.sessions.reduce((n,s)=>n+(s.sourceRows?.length??0),0);
+  const sessionSourceRowCount = candidate.sessions.reduce((n,s)=>n+(s.sourceRows?.length??0),0);
+  const blankRows = (candidate.blankRows??[]).map(row=>({
+    sourceRow:row.sourceRow,sourceId:row.sourceId??null,cells:clone(row.cells??row.source??[]),dayType:"blank"
+  }));
+  const sourceRows = sessionSourceRowCount + blankRows.length;
   const sessions = candidate.sessions.map((session,sessionIndex)=>{
     const sessionId=idFactory();
     if (!idOK(sessionId)) throw new Error("ID allocator returned an invalid session ID");
@@ -167,7 +229,7 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
   });
   const record={
     schema:1,id:idFactory(),name:name.trim(),createdAt,updatedAt:createdAt,
-    source:{kind:"delimited-text",sourceRowCount:sourceRows},sessions
+    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[])},sessions
   };
   validatePersonalProgramRecord(record);
   return record;
