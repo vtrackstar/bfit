@@ -71,6 +71,8 @@ jobs:
         run: node technical/workout-import/training-plan-prescription-review.mjs
       - name: Qualify conservative Training Plan native conversion candidate
         run: node technical/workout-import/training-plan-native-conversion-candidate.mjs
+      - name: Qualify Training Plan to Personal program contract bridge
+        run: node technical/workout-import/training-plan-personal-program-candidate.mjs
       - name: Syntax-check browser import screen
         run: node --check app/import.mjs
       - name: Install bounded PDF extraction and fixture dependencies
