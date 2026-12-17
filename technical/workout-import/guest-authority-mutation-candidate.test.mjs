@@ -83,6 +83,12 @@ test("rejects invalid receipts before evaluating the decision", () => {
     expectedRevision: 0, receipt: { id: "not-a-uuid", action: "save" }, decide: () => ({ ok: true })
   }, validate));
 });
+test("rejects receipt requests containing undeclared fields", () => {
+  assert.throws(() => applyGuestAuthorityMutation(empty(), {
+    expectedRevision: 0, receipt: { id, action: "save", payload: "not allowed" },
+    decide: () => ({ ok: true })
+  }, validate));
+});
 test("does not commit when the full resulting snapshot fails validation", () => {
   const result = applyGuestAuthorityMutation(empty(), {
     expectedRevision: 0,
