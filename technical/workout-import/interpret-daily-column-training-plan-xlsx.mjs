@@ -85,7 +85,7 @@ function testSheet(){
 export function runDailyColumnTrainingPlanTests(){
   const r=interpretDailyColumnTrainingPlanSheet(testSheet());
   const tests=[
-    ["recognizes 12-column daily format",r.status==="REVIEW_REQUIRED"&&r.profile==="daily-column-training-plan-v1"],\n    ["resolves Excel date serials",dateOnly(46300)==="2026-09-30"],
+    ["recognizes 12-column daily format",r.status==="REVIEW_REQUIRED"&&r.profile==="daily-column-training-plan-v1"],\n    ["resolves Excel date serials",dateOnly(46300)==="2026-10-05"],
     ["preserves 56 numbered days and two re-entry days",r.masterSchedule?.length===56&&r.preparatoryDays?.length===2&&r.summary.reentryDays===2],
     ["keeps compound prescriptions unclassified",r.dailyDetails?.length===56&&r.dailyDetails.every(x=>x.rowKind==="unclassified-session-content"&&x.requiresHumanClassification)],
     ["preserves each source category and contacts",r.dailyDetails?.[0]?.additionalFields?.["Ankle / Lower Leg"]==="Ankle 1"&&r.dailyDetails?.[0]?.additionalFields?.["Sprint Work"]==="Sprint 1"&&r.dailyDetails?.[0]?.contactCounts.total===12],
