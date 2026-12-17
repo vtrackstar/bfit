@@ -96,7 +96,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
           kind: row.kind, disposition: "preserved-unclassified-source",
           section: row.section ?? null, label: row.label ?? null,
           prescriptionText: row.prescriptionText ?? null, keyCue: row.keyCue ?? null,
-          purpose: row.purpose ?? null, source: clone(row.source)
+          purpose: row.purpose ?? null
         });
       } else {
         nonExecutableRows.push({
@@ -104,7 +104,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
           kind: row.kind, disposition: "preserved-coaching-source",
           section: row.section ?? null, label: row.label ?? null,
           prescriptionText: row.prescriptionText ?? null, keyCue: row.keyCue ?? null,
-          purpose: row.purpose ?? null, source: clone(row.source)
+          purpose: row.purpose ?? null
         });
       }
     }
