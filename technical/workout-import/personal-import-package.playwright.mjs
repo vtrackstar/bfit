@@ -14,7 +14,7 @@ const contentType=path=>{
 const sha256=bytes=>createHash("sha256").update(bytes).digest("hex");
 function testProductionAuthorityBytes(bytes){
  const source=bytes.toString();
- const guard=/if \(globalThis\.isSecureContext !== true \|\| globalThis\.location\?\.origin !== "https:\/\/bfit-app\.trainwithbfit\.workers\.dev" \|\|[\s\S]*?fail\("Unsupported guest authority origin"\);/;
+ const guard=/if \(globalThis\.isSecureContext !== true \|\| !ALLOWED_ORIGINS\.has\(globalThis\.location\?\.origin\) \|\|[\s\S]*?fail\("Unsupported guest authority origin"\);/;
  const matches=source.match(new RegExp(guard.source,"g"))??[];
  assert.equal(matches.length,1,"Expected exact production authority origin guard");
  const replacement='if (globalThis.isSecureContext !== true || typeof path !== "string" || !path.startsWith("/bfit/app/") || /[%\\\\\\\\]/.test(path) || path.split("/").some(part => part === "." || part === "..")) fail("Unsupported guest authority origin");';
@@ -22,7 +22,7 @@ function testProductionAuthorityBytes(bytes){
 }
 function testNativeReviewBytes(bytes){
  const source=bytes.toString();
- const guard=/if\(!\(globalThis\.isSecureContext===true&&location\.origin==="https:\/\/bfit-app\.trainwithbfit\.workers\.dev"&&location\.pathname\.startsWith\("\/bfit\/app\/"\)&&![\s\S]*?throw Error\("Local diagnostic only"\);/;
+ const guard=/if\(!\(globalThis\.isSecureContext===true&&\(location\.origin==="https:\/\/bfit-app\.trainwithbfit\.workers\.dev"\|\|location\.origin==="https:\/\/bfit-host-rehearsal\.trainwithbfit\.workers\.dev"\)&&location\.pathname\.startsWith\("\/bfit\/app\/"\)&&![\s\S]*?throw Error\("Local diagnostic only"\);/;
  const matches=source.match(new RegExp(guard.source,"g"))??[];
  assert.equal(matches.length,1,"Expected exact native review origin guard");
  const replacement='if(!(globalThis.isSecureContext===true&&location.pathname.startsWith("/bfit/app/")&&!/[\\\\\\\\%]/.test(location.pathname)))throw Error("Local diagnostic only");';
