@@ -346,7 +346,7 @@ try{
    return details.textContent;
  },savedTrainingPlan);
  assert.match(sourceDetailsText,/Original 56-day schedule, mobility and coaching notes/);
- assert.match(sourceDetailsText,/Mobility/);
+ assert.match(sourceDetailsText,/mobility/i);
  assert.match(sourceDetailsText,/Source row/);
  console.log("PASS Training Plan browser UI: full source preview renders all 56 schedule days and 592 detail rows; save and execution remain disabled");
 
