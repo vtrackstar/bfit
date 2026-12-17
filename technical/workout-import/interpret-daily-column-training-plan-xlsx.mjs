@@ -7,6 +7,7 @@ const dateOnly = value => {
   if(value instanceof Date && Number.isFinite(value.valueOf())) return value.toISOString().slice(0,10);
   if(typeof value==="number" && Number.isFinite(value)) return new Date(Date.UTC(1899,11,30)+Math.round(value)*86400000).toISOString().slice(0,10);
   const s=clean(value); if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if(/^\d{1,6}(?:\.0+)?$/.test(s)){const serial=Number(s);if(Number.isSafeInteger(serial)&&serial>=1&&serial<=2958465)return new Date(Date.UTC(1899,11,30)+serial*86400000).toISOString().slice(0,10);}
   return null;
 };
 const addDays=(iso,n)=>new Date(Date.parse(iso+"T00:00:00Z")+n*86400000).toISOString().slice(0,10);
