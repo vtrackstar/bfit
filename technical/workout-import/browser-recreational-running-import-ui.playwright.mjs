@@ -35,7 +35,7 @@ const docx=zipStored({"word/document.xml":'<?xml version="1.0"?><w:document xmln
 async function waitForDocxIntake(page){
   await page.waitForFunction(()=>{
     const status=document.querySelector("#status")?.innerText?.trim()??"";
-    return status!==""&&status!=="Choose a file to begin.";
+    return status.startsWith("Word document loaded.");
   },null,{timeout:15000});
   const status=await page.locator("#status").innerText();
   assert.equal(await page.locator("#review-file").isEnabled(),true,"DOCX intake did not enable review: "+status);
@@ -60,8 +60,13 @@ const engine=process.env.BFIT_IMPORT_BROWSER==="webkit"?webkit:chromium;
 const browser=await engine.launch({headless:true});
 try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
-  const errors=[];page.on("pageerror",error=>errors.push(String(error)));
+  const errors=[],consoleErrors=[],failedRequests=[];
+  page.on("pageerror",error=>errors.push(String(error)));
+  page.on("console",message=>{if(message.type()==="error")consoleErrors.push(message.text());});
+  page.on("requestfailed",request=>failedRequests.push({url:request.url(),error:request.failure()?.errorText??null}));
   await page.goto("http://127.0.0.1:"+server.address().port+"/app/import.html");
+  assert.equal(await page.locator("#review-file").isDisabled(),true,
+    "Importer module did not initialize its disabled review control. Console: "+JSON.stringify(consoleErrors)+" Requests: "+JSON.stringify(failedRequests));
   await page.locator("#import-profile").selectOption("recreational-running");
   await page.locator("#workout-file").setInputFiles({name:"recreational-run-plan.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer:docx});
   await waitForDocxIntake(page);
@@ -71,7 +76,7 @@ try{
   } catch {
     const diagnostic={status:await page.locator("#status").innerText().catch(()=>"<missing status>"),
       review:await page.locator("#review-content").innerText().catch(()=>"<missing review>"),
-      pageErrors:errors};
+      pageErrors:errors,consoleErrors,failedRequests};
     throw new Error("Running DOCX review did not render: "+JSON.stringify(diagnostic));
   }
   const text=await page.locator("#review-content").innerText();
