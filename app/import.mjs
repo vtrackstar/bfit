@@ -113,7 +113,7 @@ function renderTrainingPlanMappingReview(candidateResult){
       for(const row of items)rows.push({
         id:"training-plan-map-"+kind+"-"+row.sourceRow,
         sourceRow:row.sourceRow,date:day.date,kind,label:row.label,
-        prescriptionText:row.prescriptionText,keyCue:row.keyCue,purpose:row.purpose,
+        prescriptionText:row.prescriptionText,prescriptionReview:row.prescriptionReview,keyCue:row.keyCue,purpose:row.purpose,
         source:row.source??[],requiresExplicitUnclassifiedDisposition:kind==="unclassified",blockers:kind==="unclassified"?["Explicitly confirm that this content stays unclassified"]:[],status:"pending"
       });
     }
