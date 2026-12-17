@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { athleteFirstPersonalAuthority, athleteFirstGuestAuthority, athleteFirstPersonalImportCard } from "../combined-qualification/athlete-first-shell-candidate.mjs";
 const source = [
   'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";',
+  '// Generated private write candidate; production admission is hard disabled.',
+  '// Reusable isolated diagnostic transaction boundary. NOT a production database or migration.',
   'const admission={releaseAdmission:false,trainingAuthorized:true};',
   'const fail=message=>{throw Error(message)};',
   'function valid(s){',
