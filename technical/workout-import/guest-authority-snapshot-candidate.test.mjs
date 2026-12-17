@@ -102,14 +102,14 @@ test("rejects Personal attempts with no valid program relationship", () => {
 test("rejects semantically invalid native rows", () => {
   const snapshot = empty();
   snapshot.rows.push(["bfit-first-pushup-v1", "{}"]);
-  rejects(() => validateGuestAuthoritySnapshotWith({
+  rejects(validateGuestAuthoritySnapshotWith({
     native: () => ({ guides: guideNames.map(guide => ({ guide, status: "native-invalid" })) , attempt: "absent" })
   }, snapshot));
 });
 test("rejects semantically invalid routine rows", () => {
   const snapshot = empty();
   snapshot.rows.push(["bfit-glutes-v1", "{}"]);
-  rejects(() => validateGuestAuthoritySnapshotWith({
+  rejects(validateGuestAuthoritySnapshotWith({
     routines: () => ({ records: routineKeys.map(key => ({ key, semanticStatus: "manual-review-required" })) })
   }, snapshot));
 });
