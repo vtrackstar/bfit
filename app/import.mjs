@@ -313,7 +313,7 @@ function renderTrainingPlanMappingReview(candidateResult){
 }
 
 function renderTrainingPlanSourceReview(review,candidateResult){
-  currentDraft=null;currentPrepared=null;reviewItems=[];selectedReviewRows=new Set();currentApprovedRows=[];
+  currentDraft=null;currentPrepared=null;reviewItems=[];selectedReviewRows=new Set();currentApprovedRows=[];trainingPlanPersonalProgramCandidate=null;trainingPlanExecutionMetricBySourceRow={};
   trainingPlanReviewItems=(review.dailyDetails??[]).map(row=>({id:"training-plan-row-"+row.sourceRow,sourceRow:row.sourceRow,blockers:[],status:"pending"}));
   trainingPlanReviewConfirmed=false;
   prepareButton.disabled=true;savePanel.classList.add("hidden");reviewContent.replaceChildren();
