@@ -49,3 +49,7 @@ The captured `app/source-manifest.json` separately labels its scope `fictional l
 2. Add a contract test proving Personal program/history row keys are rejected by the captured guest validator, while all currently admitted guide, safety, and nutrition rows remain accepted.
 3. Specify a loss-accounted bridge for legacy guide records and prove that Progress can read both old and new records before enabling any write path.
 4. Implement restore/import only against the eventual production authority, with pre-import verified backup, atomic revision compare, receipt idempotency, full-batch validation, and readback.
+
+## Capture integrity verification
+
+The nested source archive was extracted and checked against every entry in `app/package-inventory.json`: all 176 declared files were present, every byte count and SHA-256 matched, and the total byte count matched the manifest (4,137,865 bytes). This verifies the captured package's internal inventory; it does not independently attest that the capture is the currently served production build.
