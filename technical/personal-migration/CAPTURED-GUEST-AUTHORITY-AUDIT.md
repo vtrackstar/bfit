@@ -53,3 +53,7 @@ The captured `app/source-manifest.json` separately labels its scope `fictional l
 ## Capture integrity verification
 
 The nested source archive was extracted and checked against every entry in `app/package-inventory.json`: all 176 declared files were present, every byte count and SHA-256 matched, and the total byte count matched the manifest (4,137,865 bytes). This verifies the captured package's internal inventory; it does not independently attest that the capture is the currently served production build.
+
+## Direct validator probe against the captured source
+
+A local read-only Node probe imported the captured `runtime/common-transaction.fixture.mjs` directly. The exact two-row fresh guide seed from `app/empty-records.json` was accepted. Adding either `bfit-personal-programs-v1` or `bfit-personal-session-history-v1` to that same snapshot caused the captured validator to reject it. This confirms the current captured fixture allowlist does not yet admit either Personal collection; it is not merely a missing dashboard display entry.
