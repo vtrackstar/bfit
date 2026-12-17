@@ -82,7 +82,9 @@ export async function inspectPortableMigrationBundle(bundle, {
     }
     if (bundle.manifest?.recordCount !== bundle.records.length) errors.push("Record count does not match the manifest.");
     const collections = [...new Set(bundle.records.filter(r => r && text(r.collection)).map(r => r.collection))].sort();
-    if (canonicalJson(bundle.manifest?.collections) !== canonicalJson(collections)) errors.push("Collection manifest does not match the records.");
+    try {
+      if (canonicalJson(bundle.manifest?.collections) !== canonicalJson(collections)) errors.push("Collection manifest does not match the records.");
+    } catch { errors.push("Collection manifest is missing or malformed."); }
   }
   try {
     const expected = await sha256(Object.fromEntries(Object.entries(bundle ?? {}).filter(([key]) => key !== "integrity")), cryptoProvider);
