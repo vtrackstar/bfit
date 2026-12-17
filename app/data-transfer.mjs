@@ -2,15 +2,17 @@ import {
   inspectLegacyBrowserStorage,
   createLegacyBrowserExport
 } from "../shared/personal-migration/browser-legacy-export.mjs";
-import { encryptPortableMigrationBundle, decryptPortableMigrationBundle, downloadEncryptedMigrationFile } from "../shared/personal-migration/encrypted-portable-migration.mjs";
+import {
+  encryptPortableMigrationBundle,
+  decryptPortableMigrationBundle,
+  downloadEncryptedMigrationFile
+} from "../shared/personal-migration/encrypted-portable-migration.mjs";
 import { inspectPortableMigrationBundle } from "../shared/personal-migration/portable-migration.mjs";
 
 const byId = id => document.getElementById(id);
 const status = byId("status"), summary = byId("summary"), held = byId("held");
-const exportButton = byId("export"), result = byId("result");
-const collections = byId("collections"), passphrase = byId("passphrase"), confirmation = byId("passphrase-confirm");
-const backupFile = byId("backup-file"), unlockPassphrase = byId("unlock-passphrase");
-const verifyButton = byId("verify"), verifyResult = byId("verify-result");
+const exportButton = byId("export"), verifyButton = byId("verify"), result = byId("result");
+const collections = byId("collections");
 let inventoryReady = false;
 
 function showInventory(inventory) {
@@ -19,27 +21,11 @@ function showInventory(inventory) {
   byId("collection-count").textContent = String(groups.length);
   collections.replaceChildren(...groups.map(([name, count]) => {
     const item = document.createElement("li");
-    const readable = name.replace(/^legacy\./, "").replaceAll(".", " · ");
-    item.textContent = readable + ": " + count;
+    item.textContent = name.replace(/^legacy\\./, "").replaceAll(".", " · ") + ": " + count;
     return item;
   }));
   summary.classList.remove("hidden");
 }
-function canExport() {
-  return inventoryReady && passphrase.value.length >= 12 && passphrase.value === confirmation.value;
-}
-function updateExportControl() {
-  if (!inventoryReady) return;
-  exportButton.disabled = !canExport();
-  exportButton.textContent = canExport() ? "Download encrypted BFit backup" : "Enter and confirm a 12+ character passphrase";
-}
-passphrase.addEventListener("input", updateExportControl);
-confirmation.addEventListener("input", updateExportControl);
-function updateVerifyControl() {
-  verifyButton.disabled = !(backupFile.files?.[0] && unlockPassphrase.value.length >= 12);
-}
-backupFile.addEventListener("change", updateVerifyControl);
-unlockPassphrase.addEventListener("input", updateVerifyControl);
 
 async function initialize() {
   exportButton.disabled = true;
@@ -56,7 +42,8 @@ async function initialize() {
     }
     inventoryReady = true;
     status.textContent = "The known BFit records were read successfully. No records were changed.";
-    updateExportControl();
+    exportButton.disabled = false;
+    exportButton.textContent = "Create encrypted BFit backup";
   } catch {
     status.textContent = "BFit could not inspect this browser's saved records. Nothing was changed.";
     held.classList.remove("hidden");
@@ -66,52 +53,61 @@ async function initialize() {
 }
 
 exportButton.addEventListener("click", async () => {
-  if (!canExport() || exportButton.disabled) return;
+  if (!inventoryReady || exportButton.disabled) return;
+  const passphrase = byId("passphrase").value;
+  if ([...passphrase].length < 12 || passphrase !== byId("passphrase-confirm").value) {
+    result.textContent = "Enter a passphrase of at least 12 characters and confirm that both entries match.";
+    return;
+  }
   exportButton.disabled = true;
+  verifyButton.disabled = true;
   exportButton.textContent = "Preparing encrypted backup…";
-  result.textContent = "Reading records and encrypting the backup. Keep this page open.";
+  result.textContent = "Reading records, encrypting the backup and checking its integrity. Keep this page open.";
   try {
     const exported = await createLegacyBrowserExport();
-    const encrypted = await encryptPortableMigrationBundle(exported.bundle, passphrase.value);
-    downloadEncryptedMigrationFile(encrypted);
+    const envelope = await encryptPortableMigrationBundle(exported.bundle, passphrase);
+    downloadEncryptedMigrationFile(envelope);
+    byId("passphrase").value = "";
+    byId("passphrase-confirm").value = "";
     result.textContent = "Encrypted backup downloaded (" + exported.inventory.recordCount +
-      " records). Keep the file and passphrase private. Your original BFit records are still in this browser.";
-    passphrase.value = "";
-    confirmation.value = "";
-    exportButton.textContent = "Enter a passphrase to download another copy";
+      " records). Store the passphrase separately. Your original BFit records are still in this browser.";
+    exportButton.textContent = "Create another encrypted backup";
   } catch (error) {
     result.textContent = error?.message?.includes("Export held")
       ? "The inventory changed or contains an item that needs review. Nothing was changed. Refresh this page to check again."
       : "The encrypted backup could not be completed. Your original BFit records were not changed.";
     exportButton.textContent = "Try again";
   } finally {
-    updateExportControl();
+    exportButton.disabled = false;
+    verifyButton.disabled = false;
   }
 });
 
 verifyButton.addEventListener("click", async () => {
-  const file = backupFile.files?.[0];
-  if (!file || unlockPassphrase.value.length < 12 || verifyButton.disabled) return;
+  const file = byId("backup-file").files?.[0];
+  const passphrase = byId("verify-passphrase").value;
+  if (!file || file.size > 40_000_000 || !passphrase) {
+    result.textContent = "Choose a backup file under 40 MB and enter its passphrase.";
+    return;
+  }
   verifyButton.disabled = true;
-  verifyButton.textContent = "Checking backup…";
-  verifyResult.textContent = "Unlocking the file and checking its contents. No records will be imported.";
+  exportButton.disabled = true;
+  result.textContent = "Unlocking the backup and checking its integrity. No records will be imported or changed.";
   try {
-    if (file.size > 40_000_000) throw new Error("This backup file is larger than the supported verification limit.");
     const envelope = JSON.parse(await file.text());
-    const bundle = await decryptPortableMigrationBundle(envelope, unlockPassphrase.value);
+    const bundle = await decryptPortableMigrationBundle(envelope, passphrase);
     const inspection = await inspectPortableMigrationBundle(bundle, { targetOrigin: location.origin });
-    if (!inspection.valid) throw new Error("The unlocked file did not pass migration validation.");
-    verifyResult.textContent = "Backup verified: " + inspection.recordCount + " records from " +
-      inspection.sourceOrigin + ". " + (inspection.crossOrigin ? "It is from a different host." : "It is from this host.") +
-      " Nothing was imported and your current records were not changed.";
-    unlockPassphrase.value = "";
+    if (!inspection.valid) throw new Error("The backup contents failed validation.");
+    result.textContent = "Backup verified. " + inspection.recordCount +
+      " records from " + inspection.sourceOrigin + ". This check did not import or change any records.";
   } catch (error) {
-    verifyResult.textContent = error?.message?.includes("larger than")
+    result.textContent = error?.message?.includes("Could not unlock")
       ? error.message
-      : "The backup could not be verified. Check the passphrase and keep the original file unchanged.";
+      : "This file could not be verified as a valid BFit backup. No records were changed.";
   } finally {
-    verifyButton.textContent = "Verify backup file";
-    updateVerifyControl();
+    byId("verify-passphrase").value = "";
+    verifyButton.disabled = false;
+    exportButton.disabled = false;
   }
 });
 
