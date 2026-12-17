@@ -203,3 +203,5 @@ A fresh CI source-capture artifact was inspected after the browser qualification
 - No merge, deployment, Worker mutation, DNS change, or production-record write was performed. These green checks qualify private candidate behavior only; production admission and physical-device acceptance remain outstanding.
 
 - A captured-source contract test now runs both before and after the private importer transform. It verifies the complete package inventory, both non-release admission flags, acceptance of the captured empty guide seed, rejection of both proposed Personal collection keys by the captured fixture validator, and the guide-specific/read-only dashboard boundary. The post-transform check proves the private candidate builder leaves the captured source tree unchanged.
+
+- The guide-history compatibility inventory is documented in [Legacy Guide History Compatibility Matrix](../personal-migration/LEGACY-HISTORY-COMPATIBILITY-MATRIX.md). It keeps the nine existing guide families distinct and defines no-loss requirements before any family is converted into Personal attempts.
