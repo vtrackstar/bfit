@@ -97,7 +97,7 @@ jobs:
       - name: Syntax-check and verify the current guest source capture
         run: |
           python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py technical/workout-import/fetch-current-guest-source.test.py
-          python3 -m unittest technical.workout-import.fetch-current-guest-source.test
+          python3 technical/workout-import/fetch-current-guest-source.test.py
           python3 technical/workout-import/capture-current-guest-source.py
       - name: Build sealed private Personal import package candidate
         run: |
