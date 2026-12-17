@@ -22,6 +22,7 @@ function trainingPlanFixture(extended=false){
  const textCell=(r,c,v)=>put(r,c,'<c r="'+col(c)+r+'" t="s"><v>'+shared(v)+'</v></c>');
  const numberCell=(r,c,v)=>put(r,c,'<c r="'+col(c)+r+'"><v>'+v+'</v></c>');
  const formulaCell=(r,c,d)=>put(r,c,'<c r="'+col(c)+r+'"><f>\'Training Plan\'!$S$2+'+d+'</f><v></v></c>');
+ const lookupFormulaCell=(r,c)=>put(r,c,'<c r="'+col(c)+r+'"><f>J'+r+'*100+K'+r+'</f><v></v></c>');
  if(!extended)textCell(2,19,"2026-11-23");
  ["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"].forEach((v,i)=>textCell(4,i+1,v));
  ["Date","Order","Section","Exercise / Drill","Prescription","Key cue","Purpose","Lookup key"].forEach((v,i)=>textCell(4,i+10,v));
@@ -37,9 +38,9 @@ function trainingPlanFixture(extended=false){
    for(let order=1;order<=count;order++,detail++){
     formulaCell(detail,10,day);numberCell(detail,11,order);
     if(order===1){textCell(detail,12,"Focus");textCell(detail,13,"Session focus");textCell(detail,16,"Main session focus");numberCell(detail,17,7000000+detail);}
-    else if(day===0&&order===2){textCell(detail,12,"Main");textCell(detail,13,"Mixed field instruction");textCell(detail,16,"Requires coach classification");numberCell(detail,17,7000000+detail);}
+    else if(day===0&&order===2){textCell(detail,12,"Main");textCell(detail,13,"Mixed field instruction");textCell(detail,16,"Requires coach classification");lookupFormulaCell(detail,17);}
     else if(day<51&&order===count){textCell(detail,12,"Hip / PM");textCell(detail,13,"Hip flow");textCell(detail,14,"2×30 sec");textCell(detail,15,"Controlled range");textCell(detail,16,"Mobility");numberCell(detail,17,7000000+detail);}
-    else{textCell(detail,12,"Main");textCell(detail,13,"Squat");textCell(detail,14,"3×5");textCell(detail,15,"Brace");textCell(detail,16,"Strength");numberCell(detail,17,7000000+detail);}
+    else{textCell(detail,12,"Main");textCell(detail,13,"Squat");textCell(detail,14,"3×5");textCell(detail,15,"Brace");textCell(detail,16,"Strength");lookupFormulaCell(detail,17);}
    }
   }else{
    let order=1;
