@@ -81,5 +81,28 @@ try {
       assert.equal(after.rows.find(([key]) => key === "bfit-safety-v1:hold:abcdefghijklmnop")[1], JSON.stringify(firstEvent));
     } finally { await context.close(); }
   }
+  {
+    const { context, page } = await openIsolatedAuthorityPage();
+    try {
+      await page.evaluate(async () => await (await import("/bfit/app/runtime/guest-record-authority.mjs")).initializeGuestAuthority(indexedDB, { confirmed: true }));
+      const receipt = { id: "00000000-0000-4000-8000-000000000001", action: "save-personal-program" };
+      const first = await page.evaluate(async receipt => {
+        const m = await import("/bfit/app/runtime/guest-record-authority.mjs");
+        return m.mutateGuestAuthority(indexedDB, { expectedRevision: 0, receipt, decide() { return { ok: true }; } });
+      }, receipt);
+      assert.equal(first.ok, true);
+      assert.equal(first.revision, 1);
+      const duplicate = await page.evaluate(async receipt => {
+        const m = await import("/bfit/app/runtime/guest-record-authority.mjs");
+        return m.mutateGuestAuthority(indexedDB, { expectedRevision: 1, receipt, decide(storage) { storage.setItem("bfit-safety-v1:hold:qrstuvwxyzabcdef", JSON.stringify({ version: 1, id: "qrstuvwxyzabcdef", source: "first-push-up", scope: "local", day: "2026-12-17" })); return { ok: true }; } });
+      }, receipt);
+      assert.equal(duplicate.ok, false, "duplicate receipt must prevent replay");
+      const after = await page.evaluate(async () => (await (await import("/bfit/app/runtime/guest-record-authority.mjs")).inspectGuestAuthority(indexedDB)).snapshot);
+      assert.equal(after.revision, 1, "duplicate receipt must not advance the revision");
+      assert.equal(after.rows.filter(([key]) => key.startsWith("bfit-fixture-receipt:")).length, 1);
+      assert.equal(after.rows.some(([key]) => key === "bfit-safety-v1:hold:qrstuvwxyzabcdef"), false, "duplicate action callback must not run");
+    } finally { await context.close(); }
+  }
+
   console.log("PASS production IndexedDB authority: bootstrap and same-transaction readback, revisioned mutation, append-only stale Safety writes, overwrite/deletion rejection");
 } finally { await browser.close(); }
