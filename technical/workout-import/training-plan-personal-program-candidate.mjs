@@ -241,6 +241,8 @@ export function runTests() {
     prescriptionText: null, purpose: "Coaching instruction", source: source(102) };
   const mobilityOnly = { sourceRow: 104, order: 1, section: "Hip / PM", label: "Evening mobility",
     prescriptionText: "2×20 sec/side", source: source(104) };
+  const secondExercise = { sourceRow: 105, order: 1, section: "Main", label: "Push-up",
+    prescriptionText: "2×8", source: source(105) };
   const unclassified = { sourceRow: 103, order: 4, section: "Main", label: "Coach note",
     prescriptionText: null, source: source(103) };
   const program = {
@@ -249,16 +251,16 @@ export function runTests() {
       schedule,
       days: schedule.map((entry, index) => ({
         date: entry.date,
-        exerciseCandidates: index === 0 ? [exercise] : [],
-        mobilityCandidates: index === 0 ? [mobility] : index === 1 ? [mobilityOnly] : [],
+        exerciseCandidates: index === 0 ? [exercise] : index === 1 ? [secondExercise] : [],
+        mobilityCandidates: index === 0 ? [mobility] : index === 2 ? [mobilityOnly] : [],
         coachingInstructions: index === 0 ? [instruction] : [],
         unclassified: index === 0 ? [unclassified] : []
       }))
     }
   };
-  const sourceReview = Object.fromEntries([100, 101, 102, 103, 104].map(row => [String(row), "approved"]));
-  const categoryReview = { "100": "approved", "101": "approved", "103": "rejected", "104": "approved" };
-  const mappings = { "100": { status: "approved", movementName: "Reviewed squat", executionMetric: "repetitions" } };
+  const sourceReview = Object.fromEntries([100, 101, 102, 103, 104, 105].map(row => [String(row), "approved"]));
+  const categoryReview = { "100": "approved", "101": "approved", "103": "rejected", "104": "approved", "105": "approved" };
+  const mappings = { "100": { status: "approved", movementName: "Reviewed squat", executionMetric: "repetitions" }, "105": { status: "approved", movementName: "Push-up", executionMetric: "repetitions" } };
   const before = JSON.stringify(program);
   const result = createTrainingPlanPersonalProgramCandidate(program, {
     name: "Washed to World Class", sourceReviewByRow: sourceReview,
