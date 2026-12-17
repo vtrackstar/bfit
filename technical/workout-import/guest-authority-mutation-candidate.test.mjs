@@ -130,6 +130,16 @@ test("stale-safety mode can write Safety rows but cannot read or write Personal 
   assert.equal(blocked.ok, false);
   assert.equal(blocked.nextSnapshot, null);
 });
+test("stale-safety mode cannot delete an existing Safety event", () => {
+  const snapshot = empty();
+  snapshot.rows.push(["bfit-safety-v1:hold:abcdefghijklmnop", "{}"]);
+  const result = applyGuestAuthorityMutation(snapshot, {
+    allowStaleSafety: true,
+    decide: storage => { storage.removeItem("bfit-safety-v1:hold:abcdefghijklmnop"); return { ok: true }; }
+  }, validate);
+  assert.equal(result.ok, false);
+  assert.equal(result.nextSnapshot, null);
+});
 test("does not allow ordinary receipts on stale-safety writes", () => {
   assert.throws(() => applyGuestAuthorityMutation(empty(), {
     allowStaleSafety: true, receipt: { id, action: "safety" }, decide: () => ({ ok: true })
