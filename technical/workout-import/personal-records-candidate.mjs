@@ -82,7 +82,7 @@ const sourceNoteOK = note => obj(note) &&
   (note.breaks === undefined || Array.isArray(note.breaks) && note.breaks.length<=100 &&
     note.breaks.every(b=>keys(b,["type"])&&["page","column","line"].includes(b.type)));
 const nullableText = (value, max=500) => value === null || value === undefined || text(value,max);
-const dateOnlyOK = value => typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) &&
+const dateOnlyOK = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
 const trainingPlanContextOK = value => {
   if (!keys(value,["schema","scheduleSemantics","schedule","nonExecutableRows"]) ||
