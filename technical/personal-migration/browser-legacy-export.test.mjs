@@ -21,11 +21,10 @@ function makeDatabase(stores) {
     close() {},
     transaction(name, mode) {
       assert.equal(mode, "readonly");
-      const data = stores[name];
       const tx = {
         error: null, oncomplete: null, onabort: null, onerror: null,
         objectStore(storeName) {
-          const rows = data[storeName];
+          const rows = stores[storeName];
           return {
             getAllKeys() { return request(rows.map(row => row[0])); },
             getAll() { return request(rows.map(row => row[1])); },
@@ -69,7 +68,6 @@ const dbs = {
 const inspection = await inspectLegacyBrowserStorage({
   localStorageRef: makeStorage(storageEntries), indexedDBRef: makeIndexedDB(dbs), exportedAt
 });
-console.log("DEBUG_INSPECTION", JSON.stringify({held:inspection.held,inventory:inspection.inventory}));
 assert.equal(inspection.ready, true);
 assert.equal(inspection.inventory.recordCount, 6);
 assert.equal(inspection.records.filter(r => r.collection === "legacy.localStorage").length, 3);
