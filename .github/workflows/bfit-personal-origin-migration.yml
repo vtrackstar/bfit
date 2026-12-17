@@ -7,7 +7,7 @@ on:
       - ".github/workflows/bfit-personal-origin-migration.yml"
   push:
     branches:
-      - main
+      - '**'
     paths:
       - "technical/personal-migration/**"
       - ".github/workflows/bfit-personal-origin-migration.yml"
