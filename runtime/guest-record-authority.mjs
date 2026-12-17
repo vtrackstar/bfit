@@ -250,8 +250,7 @@ export async function mutateGuestAuthority(idb, { expectedRevision, allowStaleSa
     } catch (error) { result = { ok: false, quarantine: true, error: String(error) }; }
     const changed = JSON.stringify([...map]) !== JSON.stringify(current.rows);
     if (receiptKey && result.ok && !result.quarantine) map.set(receiptKey, JSON.stringify({ id: receipt.id, action: receipt.action, revision: current.revision + 1 }));
-    // A failed decision must never commit its staged partial writes. Preserve the
-    // last validated rows and quarantine only the authority envelope for review.
+    // Preserve the last validated rows: failed decisions never commit staged partial writes; quarantine only the authority envelope for review.
     let nextRows = result.ok && !result.quarantine ? [...map] : current.rows;
     let quarantined = result.quarantine === true || (!result.ok && changed);
     try { validateGuestSnapshot({ schema: 1, revision: current.revision + 1, quarantined, rows: nextRows }); }
