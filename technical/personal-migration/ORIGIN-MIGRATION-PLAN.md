@@ -106,6 +106,7 @@ Implemented in this branch:
 - passphrase-protected backup envelope using PBKDF2-SHA-256 and AES-256-GCM; the passphrase is never stored in browser storage;
 - export UI requires a matching passphrase of at least 12 characters and warns that BFit cannot recover a forgotten passphrase;
 - read-only backup verification UI decrypts a selected file and validates its manifest/integrity without importing or changing records;
+- after encryption, the page presents a normal user-tapped save link rather than relying on an automatic download after asynchronous work, improving mobile browser compatibility;
 - browser tests cover encrypted file download, correct/wrong passphrases, integrity verification, and unchanged source records in Chromium and WebKit (CI result pending);
 - explicit holds for unknown BFIT localStorage keys, unknown BFIT databases/stores, unsupported IndexedDB values, and unreadable records;
 - synthetic tests proving localStorage/IndexedDB export is read-only and refuses incomplete inventories;
