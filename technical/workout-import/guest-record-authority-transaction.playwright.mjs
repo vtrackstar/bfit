@@ -12,7 +12,7 @@ async function openIsolatedAuthorityPage() {
   const context = await browser.newContext();
   await context.route(origin + "/bfit/app/**", async route => {
     const url = new URL(route.request().url());
-    const relative = url.pathname.replace(/^\\/bfit\\/app\\//, "");
+    const relative = url.pathname.replace(/^\/bfit\/app\//, "");
     if (relative === "authority-transaction-test.html") {
       await route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><meta charset=utf-8><title>Authority transaction test</title><body>ready</body>" });
       return;
