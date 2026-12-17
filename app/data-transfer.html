@@ -62,7 +62,17 @@
     <button id="export" type="button" disabled>Checking records…</button>
     <p id="result" class="muted" role="status" aria-live="polite"></p>
   </section>
-  <p class="muted">This first step is a backup from your current BFit browser. Importing into another host will be added only after the destination storage and restore process are qualified. Your current app and records remain unchanged.</p>
+  <section class="panel" aria-labelledby="verify-heading">
+    <h2 id="verify-heading">Verify a backup file</h2>
+    <p>This checks that a backup can be unlocked and that its records pass the migration-file integrity checks. It does not import or change anything.</p>
+    <label for="backup-file">Choose a BFit backup file</label>
+    <input id="backup-file" type="file" accept=".json,application/json">
+    <label for="unlock-passphrase">Backup passphrase</label>
+    <input id="unlock-passphrase" type="password" autocomplete="off" placeholder="Enter the passphrase used for this backup">
+    <button id="verify" type="button" disabled>Verify backup file</button>
+    <p id="verify-result" class="muted" role="status" aria-live="polite"></p>
+  </section>
+  <p class="muted">This first step backs up and verifies data from your current BFit browser. Importing into another host will be enabled only after the destination storage and restore process are qualified. Your current app and records remain unchanged.</p>
 </main>
 <script type="module" src="./data-transfer.mjs"></script>
 </body>
