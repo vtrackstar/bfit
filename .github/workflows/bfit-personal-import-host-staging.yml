@@ -105,6 +105,30 @@ jobs:
           test "$ready" = 1
           test -s /tmp/bfit-personal-host-index.html
           node technical/combined-qualification/check-personal-import-host.mjs
+      - name: Deploy only to the dedicated rehearsal Worker when credentials are configured
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(jq -r '.name' local-beta-host/wrangler.jsonc)" = "bfit-host-rehearsal"
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN is not configured; exact host rehearsal passed but remote staging deployment was skipped."
+            exit 0
+          fi
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --config local-beta-host/wrangler.jsonc
+      - name: Verify the deployed rehearsal Worker and all exact asset bytes
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          HOST_ORIGIN: https://bfit-host-rehearsal.trainwithbfit.workers.dev
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "Remote rehearsal verification skipped because the Cloudflare API token is not configured."
+            exit 0
+          fi
+          node technical/combined-qualification/check-personal-import-host.mjs
       - name: Retain exact nondeployable Personal importer host package
         uses: actions/upload-artifact@v4
         with:
