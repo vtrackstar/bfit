@@ -260,6 +260,7 @@ try{
  assert.equal(await sixth.locator("button").filter({hasText:"Approve source row for preservation"}).first().isDisabled(),true);
  assert.match(await sixth.locator("#review-content").textContent(),/Candidate mapping review/);
  assert.match(await sixth.locator("#review-content").textContent(),/Coaching notes: 1/);
+ assert.match(await sixth.locator("#review-content").textContent(),/Source notation review only: Suggested notation: 3 sets × 5 repetitions/);
  assert.equal(await sixth.locator("#review-content .training-plan-mapping-group:not(.training-plan-unclassified-group)").count(),2);
  const exerciseMappings=sixth.locator("#review-content .training-plan-mapping-group").filter({hasText:"Exercise candidates"});
  const mobilityMappings=sixth.locator("#review-content .training-plan-mapping-group").filter({hasText:"Mobility candidates"});
