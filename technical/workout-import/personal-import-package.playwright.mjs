@@ -235,13 +235,15 @@ try{
  const offlinePrescriptionReview=await page.evaluate(async()=>{
   const parser=await import("/bfit/app/shared/workout-import/training-plan-prescription-review.mjs");
   const converter=await import("/bfit/app/shared/workout-import/training-plan-native-conversion-candidate.mjs");
+  const personalBridge=await import("/bfit/app/shared/workout-import/training-plan-personal-program-candidate.mjs");
   return {
    parser:typeof parser.interpretTrainingPlanPrescription==="function",
    converter:typeof converter.createTrainingPlanNativeConversionCandidate==="function",
+   personalBridge:typeof personalBridge.createTrainingPlanPersonalProgramCandidate==="function",
    timedHold:parser.interpretTrainingPlanPrescription("2×20 sec/side").kind
   };
  });
- assert.deepEqual(offlinePrescriptionReview,{parser:true,converter:true,timedHold:"timed-hold"});
+ assert.deepEqual(offlinePrescriptionReview,{parser:true,converter:true,personalBridge:true,timedHold:"timed-hold"});
  const offlineProgramPage=await page.goto(origin+basePath+"app/programs.html",{waitUntil:"domcontentloaded"});
  assert.equal(offlineProgramPage?.status(),200);
  assert.match(await page.title(),/My imported workouts/);
