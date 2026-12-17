@@ -24,6 +24,8 @@ function makeDatabase(stores) {
       const tx = {
         error: null, oncomplete: null, onabort: null, onerror: null,
         objectStore(storeName) {
+          assert.equal(typeof tx.oncomplete, "function", "transaction completion must be observed before issuing reads");
+          assert.equal(typeof tx.onabort, "function", "transaction abort must be observed before issuing reads");
           const rows = stores[storeName];
           return {
             getAllKeys() { return request(rows.map(row => row[0])); },
