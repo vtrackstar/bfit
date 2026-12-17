@@ -98,7 +98,7 @@ const changingStorage = {
   length: 1,
   key(index) { return index === 0 ? "bfit-50plus-v1" : null; },
   reads: 0,
-  getItem() { this.reads++; return this.reads === 1 ? "{\\"version\\":1}" : "{\\"version\\":2}"; }
+  getItem() { this.reads++; return this.reads === 1 ? "version-1" : "version-2"; }
 };
 await assert.rejects(
   createLegacyBrowserExport({
