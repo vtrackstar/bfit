@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import { createPortableMigrationBundle } from "./portable-migration.mjs";
+import { encryptPortableMigrationBundle, decryptPortableMigrationBundle, PBKDF2_ITERATIONS } from "./encrypted-portable-migration.mjs";
+
+const bundle = await createPortableMigrationBundle({
+  sourceOrigin: "https://bfit-app.trainwithbfit.workers.dev",
+  exportedAt: "2026-12-17T17:00:00.000Z",
+  records: [{ collection: "legacy.localStorage", id: "bfit-50plus-v1", schemaVersion: 1, updatedAt: "2026-12-17T17:00:00.000Z", payload: { value: "{\"goals\":[\"balance\"]}" } }]
+});
+const passphrase = "Correct horse battery staple 2026";
+const encrypted = await encryptPortableMigrationBundle(bundle, passphrase);
+assert.equal(encrypted.format, "bfit.personal.encrypted-portable-migration");
+assert.equal(encrypted.iterations, PBKDF2_ITERATIONS);
+assert.equal(encrypted.cipher, "AES-256-GCM");
+assert.equal(JSON.stringify(encrypted).includes("bfit-50plus-v1"), false);
+const decrypted = await decryptPortableMigrationBundle(encrypted, passphrase);
+assert.deepEqual(decrypted, bundle);
+await assert.rejects(() => decryptPortableMigrationBundle(encrypted, "Wrong passphrase 2026"), /Could not unlock/);
+const tampered = structuredClone(encrypted);
+tampered.ciphertext = tampered.ciphertext.slice(0, -4) + "AAAA";
+await assert.rejects(() => decryptPortableMigrationBundle(tampered, passphrase), /Could not unlock/);
+await assert.rejects(() => encryptPortableMigrationBundle(bundle, "short"), /at least 12/);
+await assert.rejects(() => decryptPortableMigrationBundle({ ...encrypted, iterations: 1 }, passphrase), /Unsupported encrypted/);
+console.log("PASS encrypted Personal backup: PBKDF2-SHA-256, AES-256-GCM, round-trip, wrong-password rejection, tamper rejection.");
