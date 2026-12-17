@@ -1,4 +1,6 @@
 import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
+import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
+import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
@@ -10,6 +12,11 @@ const library=document.querySelector("#library");
 const runner=document.querySelector("#runner");
 const historyContent=document.querySelector("#history-content");
 const statusNode=document.querySelector("#status");
+const manualMovements=document.querySelector("#manual-movements");
+const manualName=document.querySelector("#manual-workout-name");
+const manualType=document.querySelector("#manual-workout-type");
+const addManualMovement=document.querySelector("#add-manual-movement");
+const saveManualWorkout=document.querySelector("#save-manual-workout");
 let current=null;
 const makeId=prefix=>prefix+"_"+crypto.randomUUID();
 const now=()=>new Date().toISOString();
@@ -19,6 +26,81 @@ const status=text=>{statusNode.textContent=text;};
 const range=value=>value.min===value.max?String(value.min):value.min+"–"+value.max;
 const formatDate=value=>{try{return new Date(value).toLocaleString();}catch{return value;}};
 
+function manualField(labelText, value, type="text", min=null, step=null){
+  const label=el("label",labelText), input=el("input");
+  input.type=type;input.value=value;
+  if(min!==null)input.min=String(min);
+  if(step!==null)input.step=String(step);
+  label.append(input);return {label,input};
+}
+function addManualMovement(){
+  const index=manualMovements.children.length+1;
+  const panel=el("section","","movement manual-movement");
+  panel.dataset.index=String(index);
+  panel.append(el("h3","Exercise or activity "+index));
+  const name=manualField("Name","");
+  name.input.maxLength=120;name.input.placeholder="e.g. Back squat";
+  const sets=manualField("Sets","3","number",1,1);
+  const reps=manualField("Reps or duration count","8","number",1,1);
+  const metricLabel=el("label","Tracking type"), metric=document.createElement("select");
+  for(const [value,label] of [["repetitions","Reps"],["loaded-repetitions","Reps with weight"]]){
+    const option=el("option",label);option.value=value;metric.append(option);
+  }
+  metricLabel.append(metric);
+  const load=manualField("Weight (lb or kg)","0","number",0,0.1);
+  const unitLabel=el("label","Weight unit"), unit=document.createElement("select");
+  for(const value of ["lb","kg"]){const option=el("option",value);option.value=value;unit.append(option);}
+  unitLabel.append(unit);
+  const rest=manualField("Rest (seconds)","90","number",0,1);
+  const tempo=manualField("Tempo (optional)","");
+  tempo.input.maxLength=80;tempo.input.placeholder="e.g. 3-1-X-0";
+  const remove=button("Remove this item",()=>{panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));},true);
+  panel.append(name.label,sets.label,reps.label,metricLabel,load.label,unitLabel,rest.label,tempo.label,remove);
+  metric.addEventListener("change",()=>{const weighted=metric.value==="loaded-repetitions";load.label.classList.toggle("hidden",!weighted);unitLabel.classList.toggle("hidden",!weighted);});
+  load.label.classList.add("hidden");unitLabel.classList.add("hidden");
+  manualMovements.append(panel);
+}
+async function saveManualWorkoutRecord(){
+  saveManualWorkout.disabled=true;
+  try{
+    const name=manualName.value.trim();
+    const rows=[...manualMovements.querySelectorAll(".manual-movement")];
+    if(!name||!rows.length)throw new Error("Enter a workout name and add at least one exercise or activity.");
+    if(rows.length>30)throw new Error("A single workout can contain up to 30 items.");
+    const sourceRows=[],movements=[],executionMetricBySourceRow={};
+    rows.forEach((row,index)=>{
+      const fields=[...row.querySelectorAll("input")];
+      const [exercise,setsInput,repsInput,loadInput,restInput,tempoInput]=fields;
+      const metric=row.querySelector("select").value;
+      const sets=Number(setsInput.value),reps=Number(repsInput.value),restSeconds=Number(restInput.value);
+      if(!exercise.value.trim()||!Number.isSafeInteger(sets)||sets<1||sets>100||!Number.isSafeInteger(reps)||reps<1||reps>10000||!Number.isFinite(restSeconds)||restSeconds<0||restSeconds>7200)throw new Error("Check the name, sets, reps and rest for item "+(index+1)+".");
+      const sourceRow=index+2;
+      const unit=row.querySelectorAll("select")[1]?.value??"lb";
+      const load=Number(loadInput.value);
+      if(metric==="loaded-repetitions"&&(!Number.isFinite(load)||load<0||load>100000))throw new Error("Enter a valid weight for item "+(index+1)+".");
+      const cells=[{column:1,header:"exercise",raw:exercise.value.trim()},{column:2,header:"sets",raw:String(sets)},{column:3,header:"reps",raw:String(reps)},{column:4,header:"tracking",raw:metric}];
+      const prescription={sets,reps,rest:{value:restSeconds,unit:"s"},tempo:tempoInput.value.trim()||null};
+      if(metric==="loaded-repetitions"){cells.push({column:5,header:"load",raw:String(load)},{column:6,header:"unit",raw:unit});Object.assign(prescription,{load:{value:load,unit},loadBasis:"combined",sideBasis:"total"});}
+      sourceRows.push({sourceRow,sourceId:null,source:cells,dayType:"training"});
+      movements.push({sourceRow,exercise:exercise.value.trim(),metric:null,role:"main",kind:manualType.value,group:null,dayType:"training",prescription});
+      executionMetricBySourceRow[String(sourceRow)]=metric;
+    });
+    const draft={version:"bfit-import-draft-v1",requiresReview:true,requiresSessionBoundaryReview:false,unassignedRows:[],blankRows:[],sourceKind:"manual",sourceNotes:[],sessions:[{sourceContext:{phase:null,week:null,day:"One workout",date:null},sourceSessionLabel:"Workout",dayType:"training",sourceRows,movements}]};
+    const candidate=createProgramContractCandidate(draft,{name});
+    if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error(candidate.reason??"This workout needs correction before saving.");
+    const data=await store.read(indexedDB);
+    if(data.status!=="ready")throw new Error("Your Personal records need review before another workout can be saved. No changes were made.");
+    const program=createPersonalProgramRecord(candidate,{name,createdAt:now(),idFactory:()=>makeId("bfit_manual"),executionMetricBySourceRow});
+    const saved=await store.saveProgram(indexedDB,program,{expectedRevision:data.revision});
+    if(saved?.ok!==true)throw new Error(saved?.error??"The workout was not saved. Refresh and try again.");
+    const readback=await store.read(indexedDB);
+    if(readback.status!=="ready"||!readback.programs.some(item=>item.id===program.id&&item.sessions.length===1&&item.sessions[0].movements.length===rows.length))throw new Error("Saved workout did not match local readback. Refresh before continuing.");
+    manualName.value="";manualMovements.replaceChildren();addManualMovement();
+    renderLibrary(readback);renderHistory(readback.attempts);
+    status("One workout saved to your Personal library on this device.");
+  }catch(error){status(String(error?.message??error));}
+  finally{saveManualWorkout.disabled=false;}
+}
 function renderHistory(attempts){
   historyContent.replaceChildren();
   if(!attempts.length){historyContent.append(el("p","No imported workout sessions recorded yet.","muted"));return;}
@@ -138,7 +220,10 @@ function renderRunner(){
   if(context)panel.append(el("p",context,"muted"));
   if(current.state.status!=="active"){
     panel.append(el("p",current.state.status==="completed"?"Session completed and saved.":"Session ended with work remaining. Your completed sets and skips are saved."));
-    panel.append(button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
+    panel.append(button("Back to my programs",()=>{current=null;runner.classList.add("hidden");addManualMovement();
+addManualMovement.addEventListener("click",addManualMovement);
+saveManualWorkout.addEventListener("click",()=>void saveManualWorkoutRecord());
+void loadLibrary();},true));
     runner.append(panel);return;
   }
   const movement=current.plan.movements[current.state.activeMovementIndex];
