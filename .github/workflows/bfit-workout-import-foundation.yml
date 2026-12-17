@@ -73,6 +73,7 @@ jobs:
           node --check technical/personal-migration/browser-legacy-export.mjs
           node --check technical/personal-migration/encrypted-portable-migration.mjs
           node --check app/data-transfer.mjs
+          node --check technical/personal-migration/browser-export-page.playwright.mjs
       - name: Qualify read-only browser legacy export inventory
         run: node technical/personal-migration/browser-legacy-export.test.mjs
       - name: Qualify individual and bulk review approval rules
