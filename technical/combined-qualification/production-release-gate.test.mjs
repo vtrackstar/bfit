@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const workflow = readFileSync(".github/workflows/bfit-personal-import-production.yml", "utf8");
+const prepare = readFileSync("technical/combined-qualification/prepare-personal-import-host.py", "utf8");
+const hostCheck = readFileSync("technical/combined-qualification/check-personal-import-host.mjs", "utf8");
+
+assert(workflow.includes("workflow_dispatch:"), "production must be manually dispatched");
+assert(workflow.includes("qualification_run_id:"), "production must consume an exact qualification run");
+assert(workflow.includes("release_confirmation:"), "production requires explicit release approval");
+assert(workflow.includes("device_acceptance_confirmation:"), "production requires physical-device acceptance");
+assert(workflow.includes("DEPLOY-BFIT-GUEST-BETA"), "release confirmation must be explicit");
+assert(workflow.includes("IPHONE-BETA-ACCEPTED"), "device acceptance must be explicit");
+assert(workflow.includes("inputs.device_acceptance_confirmation == 'IPHONE-BETA-ACCEPTED'"));
+assert(workflow.includes("inputs.release_confirmation == 'DEPLOY-BFIT-GUEST-BETA'"));
+assert(workflow.includes("pulls/216"), "release must verify the intended merged PR");
+assert(workflow.includes("bfit-personal-import-private-package"), "deploy must use the sealed qualified package");
+assert(workflow.includes("EXPECTED_VERSION_ID"), "production baseline must be guarded");
+assert(workflow.includes("wrangler deploy --keep-vars"), "production deployment must preserve existing Worker variables");
+assert(workflow.includes("Rollback to previous production version"), "failed post-deploy verification must trigger rollback");
+assert(workflow.includes("steps.preflight.outcome == 'success'"), "rollback must use the captured production baseline");
+assert(workflow.indexOf("Stage exact candidate for release admission") < workflow.indexOf("Admit exact candidate after explicit release and device acceptance"));
+assert(workflow.indexOf("Admit exact candidate after explicit release and device acceptance") < workflow.indexOf("Prepare production Worker host layout"));
+assert(prepare.includes('if target == "rehearsal":'));
+assert(prepare.includes('assert review["releaseAdmission"] is False'));
+assert(prepare.includes('assert review["deploy"] is False'));
+assert(prepare.includes('assert review["releaseAdmission"] is True'));
+assert(prepare.includes('assert review["deploy"] is True'));
+assert(hostCheck.includes('if (target === "rehearsal")'));
+assert(hostCheck.includes('assert.equal(review.releaseAdmission, false)'));
+assert(hostCheck.includes('assert.equal(review.deploy, false)'));
+assert(hostCheck.includes('assert.equal(review.releaseAdmission, true)'));
+assert(hostCheck.includes('assert.equal(review.deploy, true)'));
+console.log("PASS production release gate: manual dispatch, merged exact candidate, explicit iPhone acceptance, release admission, baseline guard and rollback");
