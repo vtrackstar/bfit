@@ -82,9 +82,14 @@ export function inspectPortableMigrationBundle(bundle, {
   if (bundle?.formatVersion !== PERSONAL_MIGRATION_FORMAT_VERSION) errors.push("Unsupported migration format version.");
   if (bundle?.appId !== expectedAppId) errors.push("This file belongs to a different app.");
   if (!text(targetOrigin)) errors.push("Target app origin is required.");
+  let canonicalTargetOrigin = null;
   try {
     if (new URL(bundle.source.origin).origin !== bundle.source.origin) errors.push("Source origin is not canonical.");
   } catch { errors.push("Source origin is invalid."); }
+  try {
+    if (!text(targetOrigin)) throw new Error("missing");
+    canonicalTargetOrigin = new URL(targetOrigin).origin;
+  } catch { errors.push("Target origin is invalid."); }
   if (!Array.isArray(bundle.records)) errors.push("Migration records are missing.");
   if (Array.isArray(bundle.records)) {
     const seen = new Set();
@@ -97,6 +102,8 @@ export function inspectPortableMigrationBundle(bundle, {
       } catch { errors.push("A migration record is malformed."); }
     }
     if (bundle.manifest?.recordCount !== bundle.records.length) errors.push("Record count does not match the manifest.");
+    const expectedCollections = [...new Set(bundle.records.map(record => record.collection))].sort();
+    if (canonicalJson(bundle.manifest?.collections) !== canonicalJson(expectedCollections)) errors.push("Collection manifest does not match the records.");
   }
   if (bundle.integrity?.algorithm !== "sha256" ||
       bundle.integrity?.digest !== sha256(Object.fromEntries(
@@ -106,9 +113,9 @@ export function inspectPortableMigrationBundle(bundle, {
     valid: errors.length === 0,
     errors,
     sourceOrigin: bundle?.source?.origin ?? null,
-    targetOrigin: text(targetOrigin) ? new URL(targetOrigin).origin : null,
-    crossOrigin: Boolean(text(targetOrigin) && bundle?.source?.origin &&
-      new URL(targetOrigin).origin !== bundle.source.origin),
+    targetOrigin: canonicalTargetOrigin,
+    crossOrigin: Boolean(canonicalTargetOrigin && bundle?.source?.origin &&
+      canonicalTargetOrigin !== bundle.source.origin),
     recordCount: Array.isArray(bundle?.records) ? bundle.records.length : 0
   };
 }
