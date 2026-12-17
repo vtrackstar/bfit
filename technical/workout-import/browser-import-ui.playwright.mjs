@@ -278,8 +278,17 @@ try{
  await sixth.locator("button").filter({hasText:"Approve selected mappings"}).click();
  await sixth.locator("button").filter({hasText:"Approve all eligible mappings"}).click();
  assert.match(await sixth.locator('[data-training-plan-mapping-status="8-exercise"]').textContent(),/Excluded because source row was rejected/);
+ const nativeReviewCard=exerciseMappings.locator("article.movement").first();
+ await nativeReviewCard.locator('input[data-training-plan-mapping-control]').fill("Reviewed squat");
+ await nativeReviewCard.locator('select[data-training-plan-mapping-control]').selectOption("repetitions");
  await sixth.locator("button").filter({hasText:"Confirm mapping review"}).click();
  assert.match(await sixth.locator("#status").textContent(),/category mappings approved.*does not authorize saving/i);
+ const conversionPreview=sixth.locator(".training-plan-native-conversion-preview");
+ await conversionPreview.waitFor({state:"visible"});
+ assert.match(await conversionPreview.textContent(),/Native repetition conversion preview/);
+ assert.match(await conversionPreview.textContent(),/movement\\(s\\) prepared for native review/);
+ assert.match(await conversionPreview.textContent(),/held for manual review/);
+ assert.match(await conversionPreview.textContent(),/Reviewed squat/);
 
  assert.equal(await sixth.locator("#prepare-program").isDisabled(),true);
  assert.equal(await sixth.locator("#save-panel").isVisible(),false);
