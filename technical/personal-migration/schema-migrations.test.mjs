@@ -52,4 +52,5 @@ assert.equal(mixed.ready, false);
 assert.equal(mixed.records.length, 1);
 assert.equal(mixed.held.length, 2);
 assert.equal(mixed.migratedCount, 1);
+// Keep this test file executable directly under Node.js.
 console.log("PASS Personal schema migration registry: deterministic forward-only transforms, immutable source records, unknown/newer schema holds, duplicate registration and bounded steps.");
