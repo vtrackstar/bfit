@@ -99,7 +99,7 @@ jobs:
               "runId": "${{ github.run_id }}",
               "actor": "${{ github.actor }}"
           }
-          path.write_text(json.dumps(review, indent=2) + "\\n")
+          path.write_text(json.dumps(review, indent=2) + "\n")
           PY
       - name: Prepare production Worker host layout
         env:
@@ -170,6 +170,7 @@ jobs:
           HOST_TARGET: production
           HOST_ORIGIN: https://bfit-app.trainwithbfit.workers.dev
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PREVIOUS_VERSION: ${{ steps.preflight.outputs.previous_version }}
         shell: bash
         run: |
           set -euo pipefail
@@ -184,15 +185,16 @@ jobs:
           test -n "$deployed_version" && test "$deployed_version" != "null"
           test "$deployed_version" != "${{ steps.preflight.outputs.previous_version }}"
           echo "deployed_version=$deployed_version" >> "$GITHUB_OUTPUT"
-          python3 - <<'PY'
+          DEPLOYED_VERSION="$deployed_version" python3 - <<'PY'
           import json
+          import os
           from pathlib import Path
           path = Path("local-beta-host/host-layout-review.json")
           receipt = json.loads(path.read_text())
           receipt["productionChanged"] = True
-          receipt["previousVersion"] = "${{ steps.preflight.outputs.previous_version }}"
-          receipt["deployedVersion"] = "${{ steps.verify.outputs.deployed_version }}"
-          path.write_text(json.dumps(receipt, indent=2) + "\\n")
+          receipt["previousVersion"] = os.environ["PREVIOUS_VERSION"]
+          receipt["deployedVersion"] = os.environ["DEPLOYED_VERSION"]
+          path.write_text(json.dumps(receipt, indent=2) + "\n")
           PY
       - name: Roll back to previous production version if verification fails
         if: failure() && steps.preflight.outcome == 'success'
