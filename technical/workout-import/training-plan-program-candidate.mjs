@@ -13,13 +13,14 @@ export function createTrainingPlanProgramCandidate(review){
  const days=new Map(schedule.map(d=>[d.date,{date:d.date,exerciseCandidates:[],mobilityCandidates:[],coachingInstructions:[],unclassified:[]}]));
  const seen=new Set();
  for(const r of review.dailyDetails){
-  if(!r||!dates.has(r.date)||!Number.isSafeInteger(r.sourceRow)||r.sourceRow<5||seen.has(r.sourceRow)||!Number.isSafeInteger(r.order)||r.order<1||!Array.isArray(r.source)||!["exercise-candidate","mobility-candidate","session-focus","session-guardrail","unclassified-session-content"].includes(r.rowKind))return hold("invalid detail row, date link, category, or duplicate provenance");
+  if(!r||!dates.has(r.date)||!Number.isSafeInteger(r.sourceRow)||r.sourceRow<5||seen.has(r.sourceRow)||!Number.isSafeInteger(r.order)||r.order<1||!Array.isArray(r.source)||!["exercise-candidate","mobility-candidate","session-focus","session-guardrail","coaching-instruction","unclassified-session-content"].includes(r.rowKind))return hold("invalid detail row, date link, category, or duplicate provenance");
   seen.add(r.sourceRow);
   const item={sourceRow:r.sourceRow,order:r.order,section:r.section,label:r.exerciseOrDrill??null,prescriptionText:r.prescriptionText??null,keyCue:r.keyCue??null,purpose:r.purpose??null,lookupKey:r.lookupKey??null,plyometricPrescription:r.plyometricPrescription??null,contactCounts:clone(r.contactCounts??null),additionalFields:clone(r.additionalFields??{}),requiresHumanClassification:r.requiresHumanClassification===true,source:clone(r.source)};
   const day=days.get(r.date);
   if(r.rowKind==="exercise-candidate")day.exerciseCandidates.push(item);
   else if(r.rowKind==="mobility-candidate")day.mobilityCandidates.push(item);
   else if(r.rowKind==="session-focus"||r.rowKind==="session-guardrail")day.coachingInstructions.push({...item,instructionType:r.rowKind});
+  else if(r.rowKind==="coaching-instruction")day.coachingInstructions.push({...item,instructionType:r.section==="Hip / PM"?"hip-pm-instruction":"session-instruction"});
   else day.unclassified.push(item);
  }
  for(const d of days.values())for(const k of ["exerciseCandidates","mobilityCandidates","coachingInstructions","unclassified"])d[k].sort((a,b)=>a.order-b.order);
@@ -33,10 +34,12 @@ function runTests(){
  {sourceRow:7,date:"2026-11-23",order:3,rowKind:"mobility-candidate",section:"Hip / PM",exerciseOrDrill:"Hip flow",source:src(7)},
  {sourceRow:8,date:"2026-11-23",order:4,rowKind:"session-guardrail",section:"Guardrail",exerciseOrDrill:"Recovery",source:src(8)},
  {sourceRow:9,date:"2026-11-23",order:5,rowKind:"unclassified-session-content",section:"Main",requiresHumanClassification:true,source:src(9)},
- ...Array.from({length:55},(_,i)=>({sourceRow:10+i,date:new Date(Date.UTC(2026,10,24+i)).toISOString().slice(0,10),order:1,rowKind:"session-focus",section:"Focus",exerciseOrDrill:"Focus",source:src(10+i)}))
+ {sourceRow:10,date:"2026-11-23",order:6,rowKind:"coaching-instruction",section:"Main",exerciseOrDrill:"RPE instruction",purpose:"Session instruction / progression detail",source:src(10)},
+ ...Array.from({length:55},(_,i)=>({sourceRow:11+i,date:new Date(Date.UTC(2026,10,24+i)).toISOString().slice(0,10),order:1,rowKind:"session-focus",section:"Focus",exerciseOrDrill:"Focus",source:src(11+i)}))
  ]};
  const r=createTrainingPlanProgramCandidate(review),d=r.candidate?.days[0];
- const tests=[["review-only, no authority",r.status==="REVIEW_REQUIRED"&&!r.saveAuthorized&&!r.executionAuthorized],["56-day schedule retained",r.candidate?.schedule.length===56&&r.candidate.days.length===56],["exercise and mobility separated",d?.exerciseCandidates.length===1&&d.mobilityCandidates.length===1],["focus and guardrail remain coaching metadata",d?.coachingInstructions.length===2],["unknown content remains unclassified",d?.unclassified.length===1],["original prescription and provenance retained",d?.exerciseCandidates[0].prescriptionText==="3×5"&&d.exerciseCandidates[0].source[0].address==="A6"],["no IDs, assignment or execution",r.candidate?.nativeIdsAllocated===false&&r.candidate.assignment===null&&r.candidate.execution===null],["duplicate source rows held",(()=>{const x=clone(review);x.dailyDetails[1].sourceRow=5;return createTrainingPlanProgramCandidate(x).status==="HOLD"})()],["unlinked dates held",(()=>{const x=clone(review);x.dailyDetails[1].date="2027-02-01";return createTrainingPlanProgramCandidate(x).status==="HOLD"})()]];
+ const tests=[["review-only, no authority",r.status==="REVIEW_REQUIRED"&&!r.saveAuthorized&&!r.executionAuthorized],["56-day schedule retained",r.candidate?.schedule.length===56&&r.candidate.days.length===56],["exercise and mobility separated",d?.exerciseCandidates.length===1&&d.mobilityCandidates.length===1],["focus and guardrail remain coaching metadata",d?.coachingInstructions.filter(item=>item.instructionType==="session-focus"||item.instructionType==="session-guardrail").length===2],
+ ["explicit instruction rows join coaching metadata",d?.coachingInstructions.some(item=>item.instructionType==="session-instruction"&&item.purpose==="Session instruction / progression detail")],["unknown content remains unclassified",d?.unclassified.length===1],["original prescription and provenance retained",d?.exerciseCandidates[0].prescriptionText==="3×5"&&d.exerciseCandidates[0].source[0].address==="A6"],["no IDs, assignment or execution",r.candidate?.nativeIdsAllocated===false&&r.candidate.assignment===null&&r.candidate.execution===null],["duplicate source rows held",(()=>{const x=clone(review);x.dailyDetails[1].sourceRow=5;return createTrainingPlanProgramCandidate(x).status==="HOLD"})()],["unlinked dates held",(()=>{const x=clone(review);x.dailyDetails[1].date="2027-02-01";return createTrainingPlanProgramCandidate(x).status==="HOLD"})()]];
  return tests.map(([name,pass])=>({name,pass}));
 }
 export {runTests};
