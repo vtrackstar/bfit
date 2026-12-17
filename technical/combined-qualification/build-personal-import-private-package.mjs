@@ -154,7 +154,7 @@ const review={
   releaseAdmission:false,deploy:false,accountSync:false,paidEntitlements:false,
   notes:[
     "Personal import page and browser parsers are included in the offline cohort.",
-    "Guest authority accepts only validated Personal program/history records.",
+    "The private candidate transform adds Personal row validation to the diagnostic guest snapshot fixture only; it does not create or admit a production Personal authority.",
     "Imported programs can be started in the Personal imported-workout runner; set history is saved through the same local authority."
   ]
 };
