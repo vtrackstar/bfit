@@ -193,6 +193,7 @@ try{
  }catch(error){
   throw new Error("Review click did not complete. Status: "+await page.locator("#status").textContent()+". Review button disabled: "+await page.locator("#review-file").isDisabled()+". Selected file: "+await page.locator("#workout-file").evaluate(node=>node.files?.[0]?.name??"none")+". Page errors: "+pageErrors.join(" | ")+". Cause: "+error.message);
  }
+ await page.locator("#review-panel").waitFor({state:"visible",timeout:10000});
  assert.equal(await page.locator("#review-panel").isVisible(),true,"Initial review panel did not open: "+await page.locator("#status").textContent());
  await page.locator('input[data-session-index="0"]').fill("Monday AM");
  await page.locator('select[data-source-row="2"]').selectOption("repetitions");
