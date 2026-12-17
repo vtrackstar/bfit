@@ -1,0 +1,59 @@
+name: BFit Pages publication boundary
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/bfit-private-app/**
+      - .github/bfit-private-migration-app/**
+      - .github/bfit-private-tools/**
+      - technical/workout-import/private-app-publication-boundary.test.mjs
+      - .github/workflows/bfit-pages-publication-boundary.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bfit-pages-publication-boundary
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Wait for Pages to publish the safe artifact, then verify public routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://vtrackstar.github.io/bfit"
+          private_paths=(
+            "technical/workout-import/private-app/import.html"
+            "technical/workout-import/private-app/import.mjs"
+            "technical/workout-import/private-app/programs.html"
+            "technical/workout-import/private-app/programs.mjs"
+            "technical/personal-migration/private-app/data-transfer.html"
+            "technical/personal-migration/private-app/data-transfer.mjs"
+            ".github/bfit-private-app/import.html"
+            ".github/bfit-private-app/import.mjs"
+            ".github/bfit-private-app/programs.html"
+            ".github/bfit-private-app/programs.mjs"
+            ".github/bfit-private-migration-app/data-transfer.html"
+            ".github/bfit-private-migration-app/data-transfer.mjs"
+          )
+          ready=0
+          for attempt in $(seq 1 120); do
+            root_status=$(curl --location --silent --show-error --output /dev/null --write-out '%{http_code}' -H 'Cache-Control: no-cache' "$base/?publicationBoundary=$GITHUB_SHA")
+            all_private_missing=1
+            if [ "$root_status" = "200" ]; then
+              for path in "${private_paths[@]}"; do
+                status=$(curl --location --silent --show-error --output /dev/null --write-out '%{http_code}' -H 'Cache-Control: no-cache' "$base/$path?publicationBoundary=$GITHUB_SHA")
+                if [ "$status" != "404" ]; then all_private_missing=0; break; fi
+              done
+              if [ "$all_private_missing" = "1" ]; then ready=1; break; fi
+            fi
+            sleep 5
+          done
+          test "$ready" = "1" || { echo "Pages has not yet published the candidate-free artifact"; exit 1; }
+          for path in "index.html" "guides/foundation/example-week.html" "exercise-library/index.html" "coaching/index.html"; do
+            status=$(curl --location --silent --show-error --output /dev/null --write-out '%{http_code}' -H 'Cache-Control: no-cache' "$base/$path?publicationBoundary=$GITHUB_SHA")
+            test "$status" = "200" || { echo "Expected public page missing: $path ($status)"; exit 1; }
+          done
+          echo "BFIT_PAGES_PUBLICATION_BOUNDARY_PASS: public hub routes remain available and candidate import/program/backup routes return 404."
