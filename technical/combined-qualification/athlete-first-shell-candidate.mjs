@@ -360,57 +360,6 @@ export function athleteFirstPersonalAuthority(source) {
 }
 
 
-/**
- * Graduate the local guest snapshot boundary into a production-owned module
- * for the local-only beta. Preserve the existing IndexedDB database, object
- * store, key, snapshot format, admission sidecar, strict transaction, revision
- * checks, quarantine, safety and export behavior. The only new data families
- * are separately validated Personal program and attempt rows.
- *
- * This is still a local-only guest authority: releaseAdmission remains false,
- * restore and cloud/account services remain disabled.
- */
-export function athleteFirstGuestAuthority(source) {
-  if (source.includes("BFit local guest authority") &&
-      source.includes("validateGuestSnapshot") &&
-      source.includes("validatePersonalProgramsRow")) return source;
-  let next = athleteFirstPersonalAuthority(source);
-  const replacements = [
-    ["// Generated private write candidate; production admission is hard disabled.\n// Reusable isolated diagnostic transaction boundary. NOT a production database or migration.",
-     "// BFit local guest authority. It owns the existing browser-local snapshot and transaction boundary.\n// Local guest writes are enabled after setup; connected-service release and restore remain disabled."],
-    ["const REHEARSAL=false;\nconst PUBLIC_WRITE_ADMITTED=true;\n", ""],
-    ["Invalid diagnostic authority", "Invalid guest authority"],
-    ["Invalid diagnostic row", "Invalid guest record row"],
-    ["Diagnostic record limit", "Guest record limit"],
-    ["No diagnostic database", "No guest authority"],
-    ["Diagnostic database blocked", "Guest authority database blocked"],
-    ["Diagnostic transaction aborted", "Guest authority transaction aborted"],
-    ["Explicit fictional initialization required", "Explicit guest initialization required"],
-    ["Only empty fictional native starting records", "Only supported empty guest starting records"],
-    ["Invalid fictional action receipt", "Invalid guest action receipt"],
-    ["Diagnostic authority quarantined", "Guest authority quarantined"],
-    ["Diagnostic revision exhausted", "Guest authority revision exhausted"],
-    ["export function validateFixtureSnapshot(s){return valid(s);}",
-     "export function validateGuestSnapshot(s){return valid(s);}\nexport const validateFixtureSnapshot=validateGuestSnapshot;"],
-    ["export {initializeAuthority as initializeFixture,mutateAuthority as mutateFixture,inspectAuthority as inspectFixture,exportAuthority as exportFixture,stageQuarantinedAuthority as stageQuarantinedFixture};",
-     "export {initializeAuthority as initializeGuestAuthority,mutateAuthority as mutateGuestAuthority,inspectAuthority as inspectGuestAuthority,exportAuthority as exportGuestAuthority,stageQuarantinedAuthority as stageQuarantinedGuestAuthority,initializeAuthority as initializeFixture,mutateAuthority as mutateFixture,inspectAuthority as inspectFixture,exportAuthority as exportFixture,stageQuarantinedAuthority as stageQuarantinedFixture};"]
-  ];
-  for (const [before, after] of replacements) {
-    assert.ok(next.includes(before), "Guest authority graduation seam missing: " + before.slice(0, 80));
-    next = next.replace(before, after);
-  }
-  if (next.includes("diagnostic") || next.includes("fictional")) {
-    throw new Error("Guest authority graduation left diagnostic-only terminology");
-  }
-  if (!next.includes("validatePersonalProgramsRow") ||
-      !next.includes("validatePersonalHistoryRow") ||
-      !next.includes("releaseAdmission:false") ||
-      !next.includes("trainingAuthorized:true")) {
-    throw new Error("Guest authority must validate Personal rows and retain local-only admission boundaries");
-  }
-  return next;
-}
-
 // Private Personal-first navigation seam for the reviewable file-import page.
 export function athleteFirstPersonalImportCard(source) {
  if(source.includes('homeCard("Import a workout"'))return source;
