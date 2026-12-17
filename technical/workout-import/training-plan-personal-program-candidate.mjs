@@ -92,8 +92,8 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
           purpose: asText(row.purpose)
         });
       } else if (row.kind === "unclassified-session-content") {
-        if (categoryReviewBySourceRow[String(row.sourceRow)] !== "rejected") {
-          return blocked("Unclassified content must be explicitly retained outside the executable movement categories.");
+        if (!["approved","rejected"].includes(categoryReviewBySourceRow[String(row.sourceRow)])) {
+          return blocked("Unclassified content must receive an explicit source-only disposition outside executable movement categories.");
         }
         nonExecutableRows.push({
           sourceRow: row.sourceRow, date: day.date, order: row.order,
