@@ -148,7 +148,13 @@ async function transact(idb, decide, { write = true, create = write, bootstrap =
             }
           });
           value = decide(snapshot, trackedStore, admission, conflict);
-          const expectedReadbacks = new Map([[KEY, expectedWrites.has(KEY) ? expectedWrites.get(KEY) : snapshot]]);
+          // Verify the authority snapshot and both admission/conflict sidecars
+          // from the same IndexedDB transaction, including unchanged sidecars.
+          const expectedReadbacks = new Map([
+            [KEY, expectedWrites.has(KEY) ? expectedWrites.get(KEY) : snapshot],
+            [ADMISSION, expectedWrites.has(ADMISSION) ? expectedWrites.get(ADMISSION) : admission],
+            [CONFLICT, expectedWrites.has(CONFLICT) ? expectedWrites.get(CONFLICT) : conflict]
+          ]);
           for (const [key, expected] of expectedWrites) expectedReadbacks.set(key, expected);
           for (const [key, expected] of expectedReadbacks) {
             const readback = store.get(key);
