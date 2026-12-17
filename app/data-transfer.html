@@ -70,7 +70,7 @@
     <label for="backup-file">Choose a BFit backup file</label>
     <input id="backup-file" type="file" accept=".json,application/json">
     <label for="unlock-passphrase">Backup passphrase</label>
-    <input id="unlock-passphrase" type="password" autocomplete="off" placeholder="Enter the passphrase used for this backup">
+    <input id="unlock-passphrase" type="password" autocomplete="off" minlength="12" maxlength="1024" placeholder="Enter the passphrase used for this backup">
     <button id="verify" type="button" disabled>Verify backup file</button>
     <p id="verify-result" class="muted" role="status" aria-live="polite"></p>
   </section>
