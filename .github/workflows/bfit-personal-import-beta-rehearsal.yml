@@ -5,6 +5,8 @@ on:
       - phase-2/production-*
     paths:
       - .github/workflows/bfit-personal-import-beta-rehearsal.yml
+      - .github/workflows/bfit-workout-import-foundation.yml
+      - technical/combined-qualification/build-personal-import-private-package.mjs
       - technical/combined-qualification/prepare-personal-import-host.py
       - technical/combined-qualification/check-personal-import-host.mjs
       - runtime/guest-record-authority.mjs
