@@ -85,7 +85,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
           kind: row.kind, disposition: decision === "approved" ? "preserved-mobility-source" : "preserved-unmapped-source",
           section: row.section ?? null, label: row.label ?? null,
           prescriptionText: row.prescriptionText ?? null, keyCue: row.keyCue ?? null,
-          purpose: row.purpose ?? null, source: clone(row.source)
+          purpose: row.purpose ?? null
         });
       } else if (row.kind === "unclassified-session-content") {
         if (categoryReviewBySourceRow[String(row.sourceRow)] !== "rejected") {
