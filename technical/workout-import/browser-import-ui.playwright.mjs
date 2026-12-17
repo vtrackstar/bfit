@@ -128,15 +128,14 @@ try{
  page.on("pageerror",error=>pageErrors.push(String(error?.stack??error)));
  const base="http://127.0.0.1:"+server.address().port;
  await page.goto(base+"/app/import.html");
- // The module disables the button during initialization. Wait for that state before
- // selecting a file, then wait for the file-change handler to finish inspecting it.
- await page.waitForFunction(()=>document.querySelector("#review-file")?.disabled===true,{timeout:10000});
+ // Wait for the module to attach its event handlers before interacting.
+ await page.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await page.locator("#program-name").fill("Personal Strength Plan");
  await page.locator("#workout-file").setInputFiles({
   name:"strength.csv",mimeType:"text/csv",
   buffer:Buffer.from("id,day,session,exercise,sets,reps\na,Monday,AM,Squat,3,5\nb,Monday,AM,Push-up,2,8")
  });
- await page.waitForFunction(()=>document.querySelector("#review-file")?.disabled===false&&document.querySelector("#status")?.textContent!== "Choose a file to begin. Nothing is saved until you press Save.",{timeout:10000});
+ await page.waitForFunction(()=>document.querySelector("#review-file")?.disabled===false&&document.querySelector("#status")?.textContent==="File loaded. Press Review file to inspect its rows.",{timeout:10000});
  const initialStatus=await page.locator("#status").textContent();
  await page.locator("#review-file").click();
  try{
