@@ -1,0 +1,86 @@
+const validText = value => typeof value === "string" && value.trim().length > 0 && value.length <= 128;
+const validVersion = value => Number.isSafeInteger(value) && value >= 1;
+const cloneJson = value => JSON.parse(JSON.stringify(value));
+
+/**
+ * Pure, deterministic schema migration registry.
+ * It never writes storage and never downgrades records. Every transform must
+ * return a new payload; the original record remains available to the caller.
+ */
+export class PersonalSchemaMigrationRegistry {
+  #transforms = new Map();
+
+  register({ collection, fromVersion, toVersion, migrate }) {
+    if (!validText(collection) || !validVersion(fromVersion) || !validVersion(toVersion) ||
+        toVersion !== fromVersion + 1 || typeof migrate !== "function") {
+      throw new TypeError("A schema migration must advance one version for a named collection.");
+    }
+    const key = this.#key(collection, fromVersion);
+    if (this.#transforms.has(key)) throw new Error("A migration is already registered for this collection and version.");
+    this.#transforms.set(key, migrate);
+    return this;
+  }
+
+  #key(collection, version) { return collection + "\u0000" + version; }
+
+  migrateRecord(record, { targetVersions, maxSteps = 20 } = {}) {
+    if (!record || !validText(record.collection) || !validText(record.id) ||
+        !validVersion(record.schemaVersion) || !record.payload ||
+        typeof record.payload !== "object" || Array.isArray(record.payload)) {
+      throw new TypeError("Invalid Personal record for schema migration.");
+    }
+    const targetVersion = targetVersions?.[record.collection];
+    if (!validVersion(targetVersion)) {
+      return { status: "held", reason: "target-schema-not-registered", record: cloneJson(record) };
+    }
+    if (record.schemaVersion > targetVersion) {
+      return { status: "held", reason: "record-newer-than-target", record: cloneJson(record) };
+    }
+    if (record.schemaVersion === targetVersion) {
+      return { status: "current", record: cloneJson(record), steps: 0 };
+    }
+    if (!Number.isSafeInteger(maxSteps) || maxSteps < 1 || maxSteps > 100) {
+      throw new TypeError("Schema migration step limit is invalid.");
+    }
+    let current = cloneJson(record), steps = 0;
+    while (current.schemaVersion < targetVersion) {
+      if (steps >= maxSteps) {
+        return { status: "held", reason: "schema-migration-step-limit", record: cloneJson(record) };
+      }
+      const migrate = this.#transforms.get(this.#key(current.collection, current.schemaVersion));
+      if (!migrate) {
+        return { status: "held", reason: "missing-schema-migration", record: cloneJson(record) };
+      }
+      const beforeVersion = current.schemaVersion;
+      const beforeIdentity = current.collection + "\u0000" + current.id;
+      const nextPayload = migrate(cloneJson(current.payload), cloneJson(current));
+      if (!nextPayload || typeof nextPayload !== "object" || Array.isArray(nextPayload)) {
+        throw new TypeError("Schema migration must return an object payload.");
+      }
+      current = {
+        ...current,
+        payload: cloneJson(nextPayload),
+        schemaVersion: beforeVersion + 1
+      };
+      if (current.collection + "\u0000" + current.id !== beforeIdentity) {
+        throw new Error("Schema migration cannot change record identity.");
+      }
+      steps++;
+    }
+    return { status: "migrated", record: current, steps };
+  }
+
+  migrateRecords(records, options = {}) {
+    if (!Array.isArray(records) || records.length > 50000) throw new TypeError("Schema migration record list is invalid.");
+    const results = records.map(record => this.migrateRecord(record, options));
+    return {
+      ready: results.every(result => result.status !== "held"),
+      records: results.filter(result => result.status !== "held").map(result => result.record),
+      held: results.filter(result => result.status === "held").map(result => ({
+        collection: result.record.collection, id: result.record.id, reason: result.reason
+      })),
+      migratedCount: results.filter(result => result.status === "migrated").length,
+      currentCount: results.filter(result => result.status === "current").length
+    };
+  }
+}
