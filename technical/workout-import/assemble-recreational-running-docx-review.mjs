@@ -97,11 +97,11 @@ export function runRecreationalRunningDocxTests() {
   const document={status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[
     {order:0,kind:"paragraph",paragraph:{index:0,text:"Build gradually; keep easy days easy.",style:"Normal",numbering:null,breaks:[]}},
     {order:1,kind:"table",table:{rows:[
-      {cells:["Week","Day","Run Type","Distance","Distance Unit","Pace","Effort","Notes"].map(cell)},
-      {cells:["1","Mon","Easy","4","mi","Conversational","Easy","Relaxed route"].map(cell)},
-      {cells:["1","Wed","Intervals","","","5 x 3 min","Controlled","2 min recovery"].map(cell)},
-      {cells:["1","Fri","Rest","","","","","",""].map(cell)},
-      {cells:["1","Sun","Long","7","km","","Comfortable",""].map(cell)}
+      {cells:["Week","Day","Run Type","Distance","Distance Unit","Pace","Effort","Notes","Intervals"].map(cell)},
+      {cells:["1","Mon","Easy","4","mi","Conversational","Easy","Relaxed route",""].map(cell)},
+      {cells:["1","Wed","Intervals","","","","Controlled","2 min recovery","5 x 3 min"].map(cell)},
+      {cells:["1","Fri","Rest","","","","","","",""].map(cell)},
+      {cells:["1","Sun","Long","7","km","","Comfortable","",""].map(cell)}
     ]}}
   ]};
   const result=assembleRecreationalRunningDocxReview(document);
@@ -114,7 +114,8 @@ export function runRecreationalRunningDocxTests() {
     ["preserves warm-up and coaching notes outside lifting fields",result.draft?.sourceNotes[0]?.text.includes("Build gradually")&&!Object.hasOwn(result.draft.events[0],"sets")&&!Object.hasOwn(result.draft.events[0],"reps")],
     ["remains review-only with no save or execution authority",result.authority==="none"&&result.saveAuthorized===false&&result.executionAuthorized===false]
   ];
-  const incomplete=assembleRecreationalRunningDocxReview({...document,blocks:[document.blocks[1]]});
+  const incompleteDocument={status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[{order:0,kind:"table",table:{rows:[{cells:["Week","Day","Run Type","Distance","Distance Unit"].map(cell)},{cells:["1","Tue","Recovery","",""].map(cell)}]}}]};
+  const incomplete=assembleRecreationalRunningDocxReview(incompleteDocument);
   checks.push(["holds incomplete run prescription instead of guessing",incomplete.draft?.events[0]?.disposition==="HOLD"]);
   return checks.map(([name,pass])=>({name,pass}));
 }
