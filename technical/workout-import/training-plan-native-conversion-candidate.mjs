@@ -156,6 +156,13 @@ export function runTests() {
     ["requires source-preservation approval", createTrainingPlanNativeConversionCandidate(program, { movementMappingBySourceRow: mappings }).candidate?.movements.length === 0],
     ["requires explicit approved movement mapping", createTrainingPlanNativeConversionCandidate(program, { sourceReviewByRow: approvals }).candidate?.movements.length === 0],
     ["has no IDs, save, assignment or execution authority", result.status === "REVIEW_REQUIRED" && result.authority === "none" && result.saveAuthorized === false && result.executionAuthorized === false && result.candidate.nativeIdsAllocated === false && result.candidate.assignment === null && result.candidate.execution === null && converted.every(item => item.runnerAuthorized === false && item.persistenceAuthorized === false)],
+    ["rejects malformed review maps without throwing", createTrainingPlanNativeConversionCandidate(program, { sourceReviewByRow: null }).status === "HOLD"],
+    ["re-parses original prescription text instead of trusting a supplied parsed object", (() => {
+      const altered = JSON.parse(JSON.stringify(program));
+      altered.candidate.days[0].exerciseCandidates[0].prescriptionReview = { kind: "timed-hold", sets: { min: 1, max: 1 }, target: { min: 99, max: 99 }, status: "REVIEW_REQUIRED" };
+      const checked = createTrainingPlanNativeConversionCandidate(altered, { sourceReviewByRow: approvals, movementMappingBySourceRow: mappings });
+      return checked.candidate.movements.length === 1 && checked.candidate.movements[0].prescription.reps.min === 5;
+    })()],
     ["does not mutate source program", program.candidate.days[0].exerciseCandidates.length === 6]
   ];
   return checks.map(([name, pass]) => ({ name, pass }));
