@@ -2,12 +2,15 @@ import {
   inspectLegacyBrowserStorage,
   createLegacyBrowserExport
 } from "../shared/personal-migration/browser-legacy-export.mjs";
-import { encryptPortableMigrationBundle, downloadEncryptedMigrationFile } from "../shared/personal-migration/encrypted-portable-migration.mjs";
+import { encryptPortableMigrationBundle, decryptPortableMigrationBundle, downloadEncryptedMigrationFile } from "../shared/personal-migration/encrypted-portable-migration.mjs";
+import { inspectPortableMigrationBundle } from "../shared/personal-migration/portable-migration.mjs";
 
 const byId = id => document.getElementById(id);
 const status = byId("status"), summary = byId("summary"), held = byId("held");
 const exportButton = byId("export"), result = byId("result");
 const collections = byId("collections"), passphrase = byId("passphrase"), confirmation = byId("passphrase-confirm");
+const backupFile = byId("backup-file"), unlockPassphrase = byId("unlock-passphrase");
+const verifyButton = byId("verify"), verifyResult = byId("verify-result");
 let inventoryReady = false;
 
 function showInventory(inventory) {
@@ -32,6 +35,11 @@ function updateExportControl() {
 }
 passphrase.addEventListener("input", updateExportControl);
 confirmation.addEventListener("input", updateExportControl);
+function updateVerifyControl() {
+  verifyButton.disabled = !(backupFile.files?.[0] && unlockPassphrase.value.length >= 12);
+}
+backupFile.addEventListener("change", updateVerifyControl);
+unlockPassphrase.addEventListener("input", updateVerifyControl);
 
 async function initialize() {
   exportButton.disabled = true;
@@ -78,6 +86,32 @@ exportButton.addEventListener("click", async () => {
     exportButton.textContent = "Try again";
   } finally {
     updateExportControl();
+  }
+});
+
+verifyButton.addEventListener("click", async () => {
+  const file = backupFile.files?.[0];
+  if (!file || unlockPassphrase.value.length < 12 || verifyButton.disabled) return;
+  verifyButton.disabled = true;
+  verifyButton.textContent = "Checking backup…";
+  verifyResult.textContent = "Unlocking the file and checking its contents. No records will be imported.";
+  try {
+    if (file.size > 40_000_000) throw new Error("This backup file is larger than the supported verification limit.");
+    const envelope = JSON.parse(await file.text());
+    const bundle = await decryptPortableMigrationBundle(envelope, unlockPassphrase.value);
+    const inspection = await inspectPortableMigrationBundle(bundle, { targetOrigin: location.origin });
+    if (!inspection.valid) throw new Error("The unlocked file did not pass migration validation.");
+    verifyResult.textContent = "Backup verified: " + inspection.recordCount + " records from " +
+      inspection.sourceOrigin + ". " + (inspection.crossOrigin ? "It is from a different host." : "It is from this host.") +
+      " Nothing was imported and your current records were not changed.";
+    unlockPassphrase.value = "";
+  } catch (error) {
+    verifyResult.textContent = error?.message?.includes("larger than")
+      ? error.message
+      : "The backup could not be verified. Check the passphrase and keep the original file unchanged.";
+  } finally {
+    verifyButton.textContent = "Verify backup file";
+    updateVerifyControl();
   }
 });
 
