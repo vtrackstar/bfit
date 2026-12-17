@@ -17,7 +17,7 @@ assert(workflow.includes("pulls/216"), "release must verify the intended merged 
 assert(workflow.includes("bfit-personal-import-private-package"), "deploy must use the sealed qualified package");
 assert(workflow.includes("EXPECTED_VERSION_ID"), "production baseline must be guarded");
 assert(workflow.includes("wrangler deploy --keep-vars"), "production deployment must preserve existing Worker variables");
-assert(workflow.includes("Rollback to previous production version"), "failed post-deploy verification must trigger rollback");
+assert(workflow.includes("Roll back to previous production version"), "failed post-deploy verification must trigger rollback");
 assert(workflow.includes("steps.preflight.outcome == 'success'"), "rollback must use the captured production baseline");
 assert(workflow.indexOf("Stage exact candidate for release admission") < workflow.indexOf("Admit exact candidate after explicit release and device acceptance"));
 assert(workflow.indexOf("Admit exact candidate after explicit release and device acceptance") < workflow.indexOf("Prepare production Worker host layout"));
