@@ -2,6 +2,10 @@
 
 This is the shared, review-first intake layer for Personal now and Coach/Team later. It is deliberately separate from workout execution and record storage.
 
+## Architecture decision
+
+The forward design for universal program intake, versioned configurations/instances, modality-aware prescriptions, messy coach imports, adapter boundaries and migration of existing adaptive guides is documented in [UNIVERSAL-PROGRAM-INTAKE-ARCHITECTURE.md](UNIVERSAL-PROGRAM-INTAKE-ARCHITECTURE.md). Treat it as the design target for the next implementation slice; it is not a claim that those formats or workflows are already live.
+
 ## Current verified slice
 
 - **CSV and TSV:** bounded parser, explicit header aliases, source-row/column provenance, separate prescription/history/combined modes, typed scalar or ranged sets/reps/load and separate load/side bases, movement role/kind, distance/rest/hold/effort, plus preserved blank/rest/incomplete source rows and row-level hold issues.
@@ -15,7 +19,7 @@ This is the shared, review-first intake layer for Personal now and Coach/Team la
 
 ## Not yet integrated or supported as a user-facing feature
 
-There is no upload screen in the live guest app yet, and these modules do not save or run workouts. The runner and record modules are pure candidates, not wired into the live app or local record authority. XLSX/DOCX extraction is inventory-only; mapping, normalization and native program assembly remain incomplete. Google Sheets and PDF are not supported. Do not advertise this foundation as a live import feature.
+There is no upload screen in the live guest app yet, and these modules do not save or run workouts. The runner, record and store-adapter modules are candidates, not wired into the live app or released local record authority. The store adapter can only work after the production package's strict allowlist and shell projection are deliberately extended. XLSX/DOCX extraction is inventory-only; mapping, normalization and native program assembly remain incomplete. File upload and extraction for XLSX, DOCX and PDF are not implemented yet. The intended accepted formats are XLSX, DOCX, text-based PDF and CSV/TSV. Google Sheets plans will be imported by exporting them to XLSX or CSV first; BFit will not request direct access to a user's Google account. The next priorities are full XLSX workbook extraction and actual workout-content extraction from DOCX, followed by text-based PDF support. Do not advertise this foundation as a live import feature.
 
 ## Architecture boundary
 
@@ -36,6 +40,7 @@ node technical/workout-import/suggest-xlsx-headers.mjs
 node technical/workout-import/program-contract-candidate.mjs
 node technical/workout-import/native-session-runner-candidate.mjs
 node technical/workout-import/personal-records-candidate.mjs
+node technical/workout-import/personal-store-adapter-candidate.mjs
 python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
 ```
 
