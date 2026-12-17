@@ -24,7 +24,7 @@ const targetOK = t => {
 };
 const sourceCellBaseOK = c => obj(c) && integer(c.column,1,64) &&
   (c.header === undefined || c.header === null || text(c.header,120)) &&
-  (typeof c.raw === "string" && c.raw.length <= 8192 || typeof c.raw === "number" && Number.isFinite(c.raw));
+  (c.raw === null || typeof c.raw === "string" && c.raw.length <= 8192 || typeof c.raw === "number" && Number.isFinite(c.raw));
 const docxParagraphOK = p => obj(p) &&
   integer(p.index,0,10000) && typeof p.text === "string" && p.text.length <= 8192 &&
   (p.style === null || p.style === undefined || text(p.style,120)) &&
@@ -37,7 +37,7 @@ const sourceCellOK = c => {
   if (!sourceCellBaseOK(c)) return false;
   if (Object.hasOwn(c,"address") && !Object.hasOwn(c,"cellType") && !Object.hasOwn(c,"rawValue")) {
     return keys(c,["address","column","raw","formula","kind"]) &&
-      typeof c.address === "string" && /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(c.address) &&
+      (c.address === null || typeof c.address === "string" && /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(c.address)) &&
       ["literal","formula","error"].includes(c.kind) &&
       (c.formula === null || typeof c.formula === "string" && c.formula.length <= 8192);
   }
