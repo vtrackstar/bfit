@@ -51,7 +51,10 @@ async function readExistingDatabase(indexedDBRef, name, expectedStores, inventor
       if (!expectedStores.includes(storeName)) held.push({ type: "unmapped-indexeddb-store", database: name, store: storeName });
     }
     for (const storeName of expectedStores) {
-      if (!actualStores.includes(storeName)) continue;
+      if (!actualStores.includes(storeName)) {
+        held.push({ type: "missing-expected-indexeddb-store", database: name, store: storeName });
+        continue;
+      }
       const transaction = db.transaction(storeName, "readonly");
       const store = transaction.objectStore(storeName);
       const [keys, values] = await Promise.all([readRequest(store.getAllKeys()), readRequest(store.getAll())]);
@@ -148,7 +151,9 @@ export async function createLegacyBrowserExport(options = {}) {
     sourceRevision: null, records: inspection.records,
     cryptoProvider: options.cryptoProvider
   });
-  return { bundle, inventory: inspection.inventory };
+  const serializedBytes = new TextEncoder().encode(JSON.stringify(bundle)).byteLength;
+  if (serializedBytes > 25_000_000) throw new Error("Export exceeds the 25 MB safety limit. Preserve this browser data and request a reviewed export path.");
+  return { bundle, inventory: inspection.inventory, serializedBytes };
 }
 
 export function downloadPortableMigrationBundle(bundle, {
