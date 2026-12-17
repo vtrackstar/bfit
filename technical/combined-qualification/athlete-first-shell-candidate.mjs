@@ -371,6 +371,9 @@ export function athleteFirstPersonalAuthority(source) {
  * restore and cloud/account services remain disabled.
  */
 export function athleteFirstGuestAuthority(source) {
+  if (source.includes("BFit local guest authority") &&
+      source.includes("validateGuestSnapshot") &&
+      source.includes("validatePersonalProgramsRow")) return source;
   let next = athleteFirstPersonalAuthority(source);
   const replacements = [
     ["// Generated private write candidate; production admission is hard disabled.\n// Reusable isolated diagnostic transaction boundary. NOT a production database or migration.",
