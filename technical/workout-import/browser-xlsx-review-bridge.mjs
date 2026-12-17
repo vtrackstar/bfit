@@ -1,5 +1,7 @@
 import { readBrowserXlsxFile } from "./browser-xlsx-reader.mjs";
 import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
+import { interpretTrainingPlanWorkbookSheet } from "./interpret-training-plan-xlsx.mjs";
+import { createTrainingPlanProgramCandidate } from "./training-plan-program-candidate.mjs";
 
 const ALIASES = Object.freeze({
   id:"sourceId", "row id":"sourceId", "source id":"sourceId",
@@ -228,12 +230,37 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
   }
   const sheet = typeof requested === "string" ? workbook.sheets.find(s=>s.name===requested) : workbook.sheets[0];
   if (!sheet) return hold("selected worksheet does not exist", { workbook });
+  const specializedReview = sheet.name === "Training Plan" ? interpretTrainingPlanWorkbookSheet(sheet) : null;
+  if (specializedReview) {
+    if (specializedReview.status !== "REVIEW_REQUIRED") {
+      return hold(specializedReview.reason ?? "Training Plan source requires review", { workbook, specializedReview });
+    }
+    const programCandidate = createTrainingPlanProgramCandidate(specializedReview);
+    if (programCandidate.status !== "REVIEW_REQUIRED") {
+      return hold(programCandidate.reason ?? "Training Plan mapping candidate requires review", { workbook, specializedReview, programCandidate });
+    }
+    // The dedicated two-table interpreter owns this layout. Do not pass it through
+    // the generic flat-table mapper, which could misclassify Focus/Guardrail rows.
+    return {
+      status: "REVIEW_REQUIRED",
+      workbook,
+      specializedReview,
+      programCandidate,
+      normalized: null,
+      assembly: null,
+      draft: null,
+      authority: "none",
+      saveAuthorized: false,
+      executionAuthorized: false
+    };
+  }
   const normalized = normalizeBrowserXlsxSheet(sheet, options);
-  if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized });
+  if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized, specializedReview: specializedReview ?? null });
   const assembly = assembleXlsxReviewDraft(normalized, options);
   return {
     status:assembly.status, reason:assembly.reason ?? null,
     workbook, normalized, assembly,
+    specializedReview: specializedReview ?? null,
     draft:assembly.draft ?? null,
     authority:"none",saveAuthorized:false,executionAuthorized:false
   };
