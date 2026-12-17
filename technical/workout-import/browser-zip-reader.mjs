@@ -136,8 +136,7 @@ export async function readSafeZip(input, suppliedLimits = LIMITS) {
   localRanges.sort((a,b)=>a[0]-b[0]);
   for (let i=1;i<localRanges.length;i++) if (localRanges[i][0] < localRanges[i-1][1]) fail("overlapping local entries");
 
-  async function get(name) {
-    if (!lazy) return entries.get(name)?.slice() ?? null;
+  async function getLazy(name) {
     const descriptor = descriptors.get(name);
     if (!descriptor) return null;
     if (cache.has(name)) return cache.get(name).slice();
@@ -149,6 +148,9 @@ export async function readSafeZip(input, suppliedLimits = LIMITS) {
     extractedTotal += content.byteLength;
     cache.set(name, content);
     return content.slice();
+  }
+  function get(name) {
+    return lazy ? getLazy(name) : entries.get(name)?.slice() ?? null;
   }
   return Object.freeze({
     entryCount: fileCount,
