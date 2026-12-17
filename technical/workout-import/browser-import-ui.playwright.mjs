@@ -340,7 +340,7 @@ try{
    const programCollection=JSON.parse(programsRow);
    const program=programCollection.programs.find(item=>item.source?.trainingPlan);
    if(!program)throw new Error("saved Training Plan record is missing");
-   const renderer=await import("/bfit/app/shared/workout-import/training-plan-source-details.mjs");
+   const renderer=await import("/shared/workout-import/training-plan-source-details.mjs");
    const details=renderer.createTrainingPlanSourceDetails(document,program.source.trainingPlan);
    document.body.append(details);
    return details.textContent;
