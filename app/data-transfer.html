@@ -60,6 +60,7 @@
     <input id="passphrase-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="1024" placeholder="Enter it again">
     <p class="muted">Your backup is encrypted with AES-256-GCM. Keep this passphrase somewhere separate from the backup file. If you forget it, BFit cannot recover the file.</p>
     <button id="export" type="button" disabled>Checking records…</button>
+    <div id="download-ready" class="hidden" aria-live="polite"></div>
     <p id="result" class="muted" role="status" aria-live="polite"></p>
   </section>
   <section class="panel" aria-labelledby="verify-heading">
