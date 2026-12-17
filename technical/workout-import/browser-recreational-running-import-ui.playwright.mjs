@@ -61,7 +61,7 @@ const server=createServer((req,res)=>{
   const path=new URL(req.url,"http://127.0.0.1").pathname;
   if(path==="/runtime/common-transaction.fixture.mjs"){res.writeHead(200,{"Content-Type":"text/javascript"});res.end(runtimeMock);return;}
   let file=null;
-  if(path==="/app/import.html"||path==="/app/import.mjs")file=resolve(root,"technical/workout-import/private-app/"+path.slice("/app/".length));
+  if(path==="/app/import.html"||path==="/app/import.mjs")file=resolve(root,".github/bfit-private-app/"+path.slice("/app/".length));
   else if(path==="/shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs")file=resolve(root,"technical/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs");
   else if(path.startsWith("/shared/workout-import/"))file=resolve(root,"technical/workout-import/"+path.slice("/shared/workout-import/".length));
   else if(path.startsWith("/runtime/"))file=resolve(root,"runtime/"+path.slice("/runtime/".length));

@@ -8,26 +8,32 @@ const publicPaths = [
   "app/programs.mjs",
   "app/data-transfer.html",
   "app/data-transfer.mjs",
-  "shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs"
-];
-for (const path of publicPaths) {
-  assert.equal(existsSync(path), false, "Private candidate must not be published from the repository Pages root: " + path);
-}
-const privatePaths = [
   "technical/workout-import/private-app/import.html",
   "technical/workout-import/private-app/import.mjs",
   "technical/workout-import/private-app/programs.html",
   "technical/workout-import/private-app/programs.mjs",
   "technical/personal-migration/private-app/data-transfer.html",
   "technical/personal-migration/private-app/data-transfer.mjs",
+  "shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs"
+];
+for (const path of publicPaths) {
+  assert.equal(existsSync(path), false, "Private candidate must not be published from the repository Pages root: " + path);
+}
+const privatePaths = [
+  ".github/bfit-private-app/import.html",
+  ".github/bfit-private-app/import.mjs",
+  ".github/bfit-private-app/programs.html",
+  ".github/bfit-private-app/programs.mjs",
+  ".github/bfit-private-migration-app/data-transfer.html",
+  ".github/bfit-private-migration-app/data-transfer.mjs",
   "technical/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs"
 ];
 for (const path of privatePaths) {
   assert.equal(existsSync(path), true, "Private package source is missing: " + path);
 }
 const builder = readFileSync("technical/combined-qualification/build-personal-import-private-package.mjs", "utf8");
-assert(builder.includes('path.replace("app/","technical/workout-import/private-app/")'),
+assert(builder.includes('path.replace("app/",".github/bfit-private-app/")'),
   "Private package builder must read app pages from the non-public technical source directory");
-assert(builder.includes('path.startsWith("app/data-transfer.")?path.replace("app/","technical/personal-migration/private-app/"):'),
+assert(builder.includes('path.startsWith("app/data-transfer.")?path.replace("app/",".github/bfit-private-migration-app/"):'),
   "Private package builder must route backup pages to the migration-private source directory");
 console.log("Private Personal app publication boundary passed.");
