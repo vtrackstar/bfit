@@ -124,6 +124,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
   for (const day of program.candidate.days) {
     const schedule = scheduleByDate.get(day.date);
     const rows = dayRows(day);
+    if (!rows.length) continue;
     const movements = (day.exerciseCandidates ?? []).map(row => {
       const converted = convertedByRow.get(row.sourceRow);
       if (!converted) return null;
@@ -145,10 +146,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
       };
     });
     if (movements.some(item => !item)) return blocked("An approved exercise row could not be linked to its converted movement.");
-    const dayType = movements.length ? "training" :
-      rows.length ? "incomplete" :
-      /rest|off day/i.test(schedule.plannedMainSession ?? "") ? "rest" :
-      schedule.plannedMainSession ? "incomplete" : "blank";
+    const dayType = movements.length ? "training" : "incomplete";
     sessions.push({
       sourceContext: {
         phase: schedule.phase ?? null,
@@ -252,12 +250,12 @@ export function runTests() {
   });
   const candidate = result.candidate;
   const tests = [
-    ["creates a 56-day Personal contract candidate without save or execution authority", result.status === "REVIEW_REQUIRED" && candidate?.sessions.length === 56 && result.saveAuthorized === false && result.executionAuthorized === false],
+    ["creates a 56-day Personal contract candidate without save or execution authority", result.status === "REVIEW_REQUIRED" && candidate?.sessions.length === 2 && result.saveAuthorized === false && result.executionAuthorized === false],
     ["maps only explicitly approved plain repetition work", candidate?.sessions[0].movements.length === 1 && candidate.sessions[0].movements[0].exercise === "Reviewed squat" && candidate.sessions[0].movements[0].prescription.sets.join(",") === "3,3"],
     ["preserves 56 master schedule rows and planned schedule semantics", candidate?.source.trainingPlan.schedule.length === 56 && candidate.source.trainingPlan.scheduleSemantics === "planned-prescription-only"],
     ["preserves mobility, coaching and explicitly unclassified rows outside runner movements", candidate?.source.trainingPlan.nonExecutableRows.length === 4 && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "mobility-candidate") && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "coaching-instruction") && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "unclassified-session-content")],
     ["preserves original source cell provenance", candidate?.sessions[0].sourceRows.length === 4 && candidate.sessions[0].sourceRows[0].source[0].raw === "row-100" && candidate.source.trainingPlan.schedule[0].source[0].raw === "row-5"],
-    ["marks mobility-only days as incomplete rather than inventing rest", candidate?.sessions[1].dayType === "incomplete" && candidate.sessions[1].movements.length === 0 && candidate.sessions[1].sourceRows.length === 1],
+    ["retains mobility-only days as non-executable sessions while keeping empty schedule days in the 56-day context", candidate?.sessions[1].dayType === "incomplete" && candidate.sessions[1].movements.length === 0 && candidate.sessions[1].sourceRows.length === 1 && candidate.source.trainingPlan.schedule.length === 56],
     ["holds when an exercise candidate lacks source approval", (() => { const map = { ...sourceReview, "100": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: map, categoryReviewBySourceRow: categoryReview, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
     ["holds when an exercise candidate lacks explicit category approval", (() => { const map = { ...categoryReview, "100": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: map, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
     ["holds unclassified content without explicit source-only disposition", (() => { const map = { ...categoryReview, "103": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: map, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
