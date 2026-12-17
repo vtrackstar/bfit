@@ -56,13 +56,14 @@ async function readExistingDatabase(indexedDBRef, name, expectedStores, inventor
         continue;
       }
       const transaction = db.transaction(storeName, "readonly");
-      const store = transaction.objectStore(storeName);
-      const [keys, values] = await Promise.all([readRequest(store.getAllKeys()), readRequest(store.getAll())]);
-      await new Promise((resolve, reject) => {
+      const transactionDone = new Promise((resolve, reject) => {
         transaction.oncomplete = resolve;
         transaction.onabort = () => reject(transaction.error || new Error("IndexedDB read transaction aborted."));
-        transaction.onerror = () => {};
+        transaction.onerror = () => reject(transaction.error || new Error("IndexedDB read transaction failed."));
       });
+      const store = transaction.objectStore(storeName);
+      const [keys, values] = await Promise.all([readRequest(store.getAllKeys()), readRequest(store.getAll())]);
+      await transactionDone;
       if (keys.length !== values.length) throw new Error("IndexedDB key/value count mismatch.");
       for (let index = 0; index < keys.length; index++) {
         const id = safeId(keys[index]);
