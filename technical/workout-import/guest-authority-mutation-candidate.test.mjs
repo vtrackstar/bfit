@@ -140,6 +140,16 @@ test("stale-safety mode cannot delete an existing Safety event", () => {
   assert.equal(result.ok, false);
   assert.equal(result.nextSnapshot, null);
 });
+test("stale-safety mode cannot overwrite an existing Safety event", () => {
+  const snapshot = empty();
+  snapshot.rows.push(["bfit-safety-v1:hold:abcdefghijklmnop", "{}"]);
+  const result = applyGuestAuthorityMutation(snapshot, {
+    allowStaleSafety: true,
+    decide: storage => { storage.setItem("bfit-safety-v1:hold:abcdefghijklmnop", "{\"changed\":true}"); return { ok: true }; }
+  }, validate);
+  assert.equal(result.ok, false);
+  assert.equal(result.nextSnapshot, null);
+});
 test("does not allow ordinary receipts on stale-safety writes", () => {
   assert.throws(() => applyGuestAuthorityMutation(empty(), {
     allowStaleSafety: true, receipt: { id, action: "safety" }, decide: () => ({ ok: true })
