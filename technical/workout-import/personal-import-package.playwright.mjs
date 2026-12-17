@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { readFileSync, statSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 
 const root=resolve("artifacts/personal-import-package/candidate");
 const basePath="/bfit/app/";
@@ -60,7 +60,8 @@ const server=createServer((req,res)=>{
  }catch(error){console.error("TEST_SERVER_FILE_ERROR "+rel+" "+String(error?.stack??error));res.writeHead(404);res.end();}
 });
 await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
-const browser=await chromium.launch({headless:true,timeout:20000});
+const browserEngine = process.env.BFIT_IMPORT_BROWSER === "webkit" ? webkit : chromium;
+const browser = await browserEngine.launch({ headless: true, timeout: 20000 });
 const context=await browser.newContext();
 try{
  const page=await context.newPage();
