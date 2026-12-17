@@ -39,7 +39,7 @@ export function athleteFirstShell(source){
  assert.equal(s.split(anchor).length,2,"Learn route seam");
  s=unique(s,anchor,'if(selected==="Learn"){');
  const more='if(lean&&selected==="More"){';
- s=unique(s,more,more+`const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);action(resources,"Home",()=>navigate("Home"),true);`);
+ s=unique(s,more,more+`const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);external(resources,"Back up BFit data","./data-transfer.html");action(resources,"Home",()=>navigate("Home"),true);`);
  // Keep old Learn route and offline resources. Add clearly identified canonical website link.
  s=unique(s,'const intro=card("Learn about your training","Read a guide or look up an exercise. Reading does not start a workout or change your saved records.");','const intro=card("Learn & resources","Read about your training. Reading does not start a workout or change your saved records.");external(intro,"Visit BFit Training Hub (website)","https://vtrackstar.github.io/bfit/");');
  // Remove the obsolete QA-record review destination; safety review remains.
