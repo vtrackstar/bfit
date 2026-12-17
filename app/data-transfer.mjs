@@ -31,7 +31,8 @@ function updateExportControl() {
     : "Enter and confirm a 12+ character passphrase";
 }
 function updateVerifyControl() {
-  verifyButton.disabled = !(backupFile.files?.[0] && [...unlockPassphrase.value].length >= 12);
+  const file = backupFile.files?.[0];
+  verifyButton.disabled = !(file && file.size <= 40_000_000 && [...unlockPassphrase.value].length >= 12);
 }
 passphrase.addEventListener("input", updateExportControl);
 confirmation.addEventListener("input", updateExportControl);
@@ -90,7 +91,10 @@ exportButton.addEventListener("click", async () => {
 
 verifyButton.addEventListener("click", async () => {
   const file = backupFile.files?.[0];
-  if (!file || file.size > 40_000_000 || unlockPassphrase.value.length < 12 || verifyButton.disabled) return;
+  if (!file || unlockPassphrase.value.length < 12 || verifyButton.disabled) {
+    if (file?.size > 40_000_000) verifyResult.textContent = "This backup file is larger than the supported 40 MB verification limit.";
+    return;
+  }
   verifyButton.disabled = true;
   exportButton.disabled = true;
   verifyResult.textContent = "Unlocking the backup and checking its integrity. No records will be imported or changed.";
