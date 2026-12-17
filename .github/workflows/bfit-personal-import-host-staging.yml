@@ -92,6 +92,8 @@ jobs:
           WRANGLER_SEND_METRICS: 'false'
         run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-beta-dry-run
       - name: Verify local Worker runtime and every hosted asset byte
+        env:
+          HOST_ORIGIN: http://127.0.0.1:8787
         shell: bash
         run: |
           set -euo pipefail
