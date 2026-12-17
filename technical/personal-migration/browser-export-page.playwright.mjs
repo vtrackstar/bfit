@@ -72,7 +72,7 @@ try {
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#download-ready a").click();
   const download = await downloadPromise;
-  assert.match(download.suggestedFilename(), /^bfit-personal-encrypted-backup-\\d{4}-\\d{2}-\\d{2}\\.json$/);
+  assert.match(download.suggestedFilename(), /^bfit-personal-encrypted-backup-\d{4}-\d{2}-\d{2}\.json$/);
   const file = await download.path();
   const envelope = JSON.parse(readFileSync(file, "utf8"));
   assert.equal(envelope.format, "bfit.personal.encrypted-portable-migration");
