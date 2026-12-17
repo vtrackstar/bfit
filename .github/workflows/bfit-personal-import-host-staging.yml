@@ -1,0 +1,89 @@
+name: BFit Personal importer host staging (no deployment)
+on:
+  push:
+    branches:
+      - phase-2/production-personal-authority-2026-12-17
+    paths:
+      - .github/workflows/bfit-personal-import-host-staging.yml
+      - technical/combined-qualification/prepare-personal-import-host.py
+      - technical/combined-qualification/check-personal-import-host.mjs
+      - runtime/guest-record-authority.mjs
+      - technical/workout-import/**
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: bfit-personal-import-host-staging
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wait for the exact same-commit importer qualification and retrieve its private package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_id=""
+          status=""
+          conclusion=""
+          for i in $(seq 1 90); do
+            runs="$(gh api "repos/vtrackstar/bfit/actions/runs?head_sha=$COMMIT_SHA&per_page=100")"
+            run_id="$(printf '%s' "$runs" | jq -r --arg sha "$COMMIT_SHA" '[.workflow_runs[] | select(.head_sha == $sha and .name == "BFit workout import foundation")][0].id // empty')"
+            if [ -n "$run_id" ]; then
+              status="$(gh api "repos/vtrackstar/bfit/actions/runs/$run_id" --jq '.status')"
+              conclusion="$(gh api "repos/vtrackstar/bfit/actions/runs/$run_id" --jq '.conclusion // empty')"
+              if [ "$status" = "completed" ]; then break; fi
+            fi
+            sleep 10
+          done
+          test -n "$run_id"
+          test "$status" = "completed"
+          test "$conclusion" = "success"
+          test "$(gh api "repos/vtrackstar/bfit/actions/runs/$run_id" --jq '.head_sha')" = "$COMMIT_SHA"
+          gh run download "$run_id" --repo vtrackstar/bfit --name bfit-personal-import-private-package -D candidate-archive
+          test -f candidate-archive/review.json
+          test -f candidate-archive/candidate/app/package-inventory.json
+          mkdir -p athlete-first-package
+          cp -R candidate-archive/candidate athlete-first-package/candidate
+          cp candidate-archive/review.json athlete-first-package/review.json
+      - name: Verify exact package and prepare a no-deploy Worker host layout
+        run: python3 technical/combined-qualification/prepare-personal-import-host.py
+      - name: Install pinned Wrangler and validate host layout without deploying
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-beta-dry-run
+      - name: Verify local Worker runtime and every hosted asset byte
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler dev --config local-beta-host/wrangler.jsonc --ip 127.0.0.1 --port 8787 --log-level error > /tmp/bfit-personal-host-wrangler.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8787/bfit/app/app/index.html -o /tmp/bfit-personal-host-index.html; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          test -s /tmp/bfit-personal-host-index.html
+          node technical/combined-qualification/check-personal-import-host.mjs
+      - name: Retain exact nondeployable Personal importer host package
+        uses: actions/upload-artifact@v4
+        with:
+          name: PRIVATE-ONLY-personal-import-host-layout
+          path: |
+            local-beta-host/
+            local-beta-dry-run/
+          if-no-files-found: error
+          retention-days: 14
