@@ -99,3 +99,8 @@ Acceptance must include a recreational-runner review flow and realistic syntheti
 ### Owner-file structure check — private, no source text committed
 
 A structural inspection of the owner-held recreational-runner DOCX confirmed that it is a weekday-column weekly calendar with a separate schedule-summary row and week-labelled detail row. The day cells contain mixed AM/PM activities rather than a simple running-only table. The importer now has a dedicated calendar path that splits explicit AM/PM blocks, preserves each original cell and schedule summary, and labels running, rest and other activities separately. It does not translate strength content into running prescriptions or infer missing running targets. This structural check is not a full content reconciliation or permission to save/run the imported plan.
+
+
+### Running record design boundary
+
+A separate Personal recreational-running record contract has been documented in `PERSONAL-RUNNING-RECORD-CONTRACT.md`. It is design-only and intentionally does not add a live record type or writer. It separates planned running prescriptions from completed run history and specifies independent distance, duration, pace, effort and interval semantics. The current repetition-based runner cannot execute these metrics; production integration must extend the existing Personal authority and runner rather than introducing a parallel runner or history store.
