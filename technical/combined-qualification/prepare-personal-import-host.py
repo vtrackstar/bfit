@@ -28,7 +28,7 @@ assert len(entries) == review["stats"]["files"] == len(by_path)
 assert review["stats"]["bytes"] == sum(entry["bytes"] for entry in entries)
 for entry in entries:
     path = PurePosixPath(entry["path"])
-    assert not path.is_absolute() and ".." not in path.parts and "\\\\" not in entry["path"]
+    assert not path.is_absolute() and ".." not in path.parts and "\\" not in entry["path"]
     raw = (candidate / entry["path"]).read_bytes()
     assert len(raw) == entry["bytes"] and digest(raw) == entry["sha256"], entry["path"]
 
