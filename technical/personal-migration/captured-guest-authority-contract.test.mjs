@@ -1,4 +1,4 @@
-// Contract test for the exact captured guest source, before private transforms run.
+// Contract test for the exact captured guest source and private transform boundary.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -48,6 +48,33 @@ assert(!readModel.includes("bfit-personal-programs-v1") &&
   !readModel.includes("bfit-personal-session-history-v1"),
   "The captured guide dashboard must not be silently rewritten as a Personal importer model.");
 
+const candidatePath = process.argv[3];
+if (candidatePath) {
+  const candidateRoot = resolve(candidatePath);
+  const candidateRead = path => readFileSync(resolve(candidateRoot, path));
+  const review = JSON.parse(candidateRead("review.json").toString("utf8"));
+  const candidateInventoryBytes = candidateRead("candidate/app/package-inventory.json");
+  const candidateInventory = JSON.parse(candidateInventoryBytes.toString("utf8"));
+  const candidateAuthority = candidateRead("candidate/runtime/common-transaction.fixture.mjs").toString("utf8");
+  assert.equal(review.kind, "private-personal-import-candidate");
+  assert.equal(review.releaseAdmission, false);
+  assert.equal(review.deploy, false);
+  assert.equal(review.accountSync, false);
+  assert.equal(review.paidEntitlements, false);
+  assert.equal(candidateInventory.releaseAdmission, false);
+  assert.equal(createHash("sha256").update(candidateInventoryBytes).digest("hex"), review.candidateSeal,
+    "Private candidate inventory does not match its seal.");
+  for (const path of ["app/import.html", "app/programs.html", "shared/workout-import/personal-store-adapter-candidate.mjs"]) {
+    assert(candidateInventory.entries.some(entry => entry.path === path),
+      `Private candidate is missing expected file: ${path}`);
+  }
+  for (const key of ["bfit-personal-programs-v1", "bfit-personal-session-history-v1"]) {
+    assert(candidateAuthority.includes(key), `Private candidate authority transform is missing ${key}`);
+  }
+  assert(review.changed.some(entry => entry.path === "runtime/common-transaction.fixture.mjs"),
+    "Private candidate review must disclose its authority transform.");
+}
+
 console.log("CAPTURED_GUEST_AUTHORITY_CONTRACT " + JSON.stringify({
   files: inventory.entries.length,
   bytes,
@@ -55,5 +82,6 @@ console.log("CAPTURED_GUEST_AUTHORITY_CONTRACT " + JSON.stringify({
   freshGuideSeedAccepted: true,
   personalProgramKeyRejected: true,
   personalSessionHistoryKeyRejected: true,
-  dashboardRemainsGuideSpecific: true
+  dashboardRemainsGuideSpecific: true,
+  privateCandidateSealedAndNonDeployable: Boolean(candidatePath)
 }));
