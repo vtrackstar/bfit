@@ -49,8 +49,9 @@ const mixed = registry.migrateRecords([
   { ...original, id: "missing", collection: "personal.sessions" }
 ], { targetVersions: { "personal.programs": 3, "personal.sessions": 2 } });
 assert.equal(mixed.ready, false);
-assert.equal(mixed.records.length, 1);
+assert.deepEqual(mixed.records, [], "A mixed batch must not expose a partial commit-ready record list.");
 assert.equal(mixed.held.length, 2);
-assert.equal(mixed.migratedCount, 1);
+assert.equal(mixed.proposedMigratedCount, 1);
+assert.equal(mixed.proposedCurrentCount, 0);
 // Keep this test file executable directly under Node.js.
 console.log("PASS Personal schema migration registry: deterministic forward-only transforms, immutable source records, unknown/newer schema holds, duplicate registration and bounded steps.");
