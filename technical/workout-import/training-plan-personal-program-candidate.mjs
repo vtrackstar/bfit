@@ -167,7 +167,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
       sourceSessionLabel: asText(schedule.plannedMainSession) || asText(schedule.day) || "Day " + (sessions.length + 1),
       dayType,
       sourceRows: rows.map(row => ({
-        sourceRow: row.sourceRow, sourceId: null, source: clone(row.source), dayType
+        sourceRow: row.sourceRow, sourceId: null, cells: clone(row.source), dayType
       })).sort((a, b) => a.sourceRow - b.sourceRow),
       movements
     });
@@ -272,7 +272,7 @@ export function runTests() {
     ["maps only explicitly approved plain repetition work", candidate?.sessions[0].movements.length === 1 && candidate.sessions[0].movements[0].exercise === "Reviewed squat" && candidate.sessions[0].movements[0].prescription.sets.join(",") === "3,3"],
     ["preserves 56 master schedule rows and planned schedule semantics", candidate?.source.trainingPlan.schedule.length === 56 && candidate.source.trainingPlan.scheduleSemantics === "planned-prescription-only"],
     ["preserves mobility, coaching and explicitly unclassified rows outside runner movements", candidate?.source.trainingPlan.nonExecutableRows.length === 4 && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "mobility-candidate") && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "coaching-instruction") && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "unclassified-session-content")],
-    ["preserves original source cell provenance", candidate?.sessions[0].sourceRows.length === 4 && candidate.sessions[0].sourceRows[0].source[0].raw === "row-100" && candidate.source.trainingPlan.schedule[0].source[0].raw === "row-5"],
+    ["preserves original source cell provenance", candidate?.sessions[0].sourceRows.length === 4 && candidate.sessions[0].sourceRows[0].cells[0].raw === "row-100" && candidate.source.trainingPlan.schedule[0].source[0].raw === "row-5"],
     ["retains mobility-only days as non-executable sessions while keeping empty schedule days in the 56-day context", candidate?.sessions[2].dayType === "incomplete" && candidate.sessions[2].movements.length === 0 && candidate.sessions[2].sourceRows.length === 1 && candidate.source.trainingPlan.schedule.length === 56],
     ["holds when an exercise candidate lacks source approval", (() => { const map = { ...sourceReview, "100": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: map, categoryReviewBySourceRow: categoryReview, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
     ["excludes explicitly rejected source rows while retaining the rest of the plan", (() => { const map = { ...sourceReview, "100": "rejected" }; const partial = createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: map, categoryReviewBySourceRow: categoryReview, movementMappingBySourceRow: mappings }); return partial.status === "REVIEW_REQUIRED" && partial.conversionSummary.sourceDetailRows === 5 && partial.conversionSummary.executableMovements === 1; })()],
