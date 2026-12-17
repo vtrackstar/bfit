@@ -8,6 +8,9 @@ from pathlib import PurePosixPath
 root = pathlib.Path("athlete-first-package")
 candidate = root / "candidate"
 review = json.loads((root / "review.json").read_text())
+target = __import__("os").environ.get("BFIT_HOST_TARGET", "rehearsal")
+assert target in ("rehearsal", "production")
+host_origin = review["stagingOrigin"] if target == "rehearsal" else review["origin"]
 digest = lambda raw: hashlib.sha256(raw).hexdigest()
 
 inventory_raw = (candidate / "app/package-inventory.json").read_bytes()
@@ -116,7 +119,7 @@ export default {async fetch(request,env){
 }};"""
 (out / "worker.mjs").write_text(worker_source)
 config = {
-    "name": "bfit-host-rehearsal",
+    "name": "bfit-host-rehearsal" if target == "rehearsal" else "bfit-app",
     "account_id": "02a8df9eec3319ed55c6da346580efcf",
     "main": "worker.mjs",
     "compatibility_date": "2026-12-08",
@@ -132,8 +135,12 @@ config = {
 }
 (out / "wrangler.jsonc").write_text(json.dumps(config, indent=2) + "\n")
 receipt = {
-    "status": "host-layout-staged-only",
+    "status": "host-layout-staged-only" if target == "rehearsal" else "production-layout-prepared",
+    "target": target,
+    "hostOrigin": host_origin,
     "stagingOrigin": review["stagingOrigin"],
+    "target": target,
+    "hostOrigin": host_origin,
     "candidateSeal": review["candidateSeal"],
     "parentSeal": review["parentSeal"],
     "files": len(entries),
