@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { athleteFirstShell } from "./athlete-first-shell-candidate.mjs";
 
 const route='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===location.hash)||"Home"):(location.hash==="#learn"?"Learn":"Today");';
-const originalResources='const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);action(resources,"Home",()=>navigate("Home"),true);';
+const originalResources='const resources=card("Existing resources","Existing resource card.");';
 const originalCopy='s.append(el("p","Your training records are stored separately in this BFit app on this device. This app starts with a new, empty record history."));';
 const source=[
   'const mode="Your training starts here"; const admit=admitFreshFixture;',
@@ -18,7 +18,8 @@ const source=[
   originalCopy
 ].join("\n");
 const transformed=athleteFirstShell(source);
-assert.equal(transformed.split('const resources=card("Learn & resources"').length-1,1,"Existing resources card must remain the single binding");
-assert.equal(transformed.split('external(resources,"Back up BFit data","./data-transfer.html")').length-1,1,"Backup link must attach to the existing resources card");
-assert.equal(transformed.includes("const backupResources="),false,"No duplicate backup card binding should be introduced");
+assert.equal(transformed.split(originalResources).length-1,1,"Original resources declaration must remain intact");
+assert.equal(transformed.split("const backupResources=").length-1,1,"Backup card must use a collision-free local name");
+assert.equal(transformed.split("const resources=").length-1,1,"Shell must not redeclare resources in the same scope");
+assert(transformed.includes('external(backupResources,"Back up BFit data","./data-transfer.html")'));
 console.log("PASS guest shell transform: backup navigation does not collide with the existing resources binding.");
