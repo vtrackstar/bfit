@@ -16,7 +16,7 @@ const statusNode=document.querySelector("#status");
 const manualMovements=document.querySelector("#manual-movements");
 const manualName=document.querySelector("#manual-workout-name");
 const manualType=document.querySelector("#manual-workout-type");
-const addManualMovement=document.querySelector("#add-manual-movement");
+const addManualMovementButton=document.querySelector("#add-manual-movement");
 const saveManualWorkout=document.querySelector("#save-manual-workout");
 let current=null;
 const makeId=prefix=>prefix+"_"+crypto.randomUUID();
@@ -275,6 +275,6 @@ async function endSession(){
   }catch(error){status(String(error?.message??error));}
 }
 addManualMovement();
-addManualMovement.addEventListener("click",addManualMovement);
+addManualMovementButton.addEventListener("click",addManualMovement);
 saveManualWorkout.addEventListener("click",()=>void saveManualWorkoutRecord());
 void loadLibrary();
