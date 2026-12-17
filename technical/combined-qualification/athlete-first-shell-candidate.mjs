@@ -16,6 +16,8 @@ export function athleteFirstShell(source){
   const oldCopy='s.append(el("p","Your training records are stored separately in this BFit app on this device. This app starts with a new, empty record history."));';
   if(!next.includes(oldCopy))throw new Error("Missing first-use copy seam");
   next=next.replace(oldCopy,'s.append(el("p","Your workouts will be saved on this device. No account is needed."));');
+  const resources='const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);';
+  next=unique(next,resources,resources+'external(resources,"Back up BFit data","./data-transfer.html");');
   return next;
  }
  // Preserve all original routes and old hashes. Only the primary navigation changes.
@@ -38,8 +40,8 @@ export function athleteFirstShell(source){
  const anchor='if(selected==="Learn"){';
  assert.equal(s.split(anchor).length,2,"Learn route seam");
  s=unique(s,anchor,'if(selected==="Learn"){');
- const more='if(lean&&selected==="More"){';
- s=unique(s,more,more+`const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);action(resources,"Home",()=>navigate("Home"),true);`);
+ const learningResourcesCard='const learningResourcesCard=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(learningResourcesCard,"Open learning resources",()=>navigate("Learn"));action(learningResourcesCard,"Personal overview",()=>navigate("Personal"),true);action(learningResourcesCard,"Home",()=>navigate("Home"),true);';
+ s=unique(s,learningResourcesCard,learningResourcesCard+'external(learningResourcesCard,"Back up BFit data","./data-transfer.html");');
  // Keep old Learn route and offline resources. Add clearly identified canonical website link.
  s=unique(s,'const intro=card("Learn about your training","Read a guide or look up an exercise. Reading does not start a workout or change your saved records.");','const intro=card("Learn & resources","Read about your training. Reading does not start a workout or change your saved records.");external(intro,"Visit BFit Training Hub (website)","https://vtrackstar.github.io/bfit/");');
  // Remove the obsolete QA-record review destination; safety review remains.
@@ -325,4 +327,49 @@ export function athleteFirstNutritionRefs(source){
  const old='foodRefs:["sample-rice","sample-chicken","sample-drink","sample-beans"].map(id=>({id,version:"v1"}))';
  const next='foodRefs:referenceFoods?referenceFoods.map(({id,version})=>({id,version})):[]';
  return unique(source,old,next);
+}
+
+// Private candidate: extend the existing guest authority with strictly validated
+// Personal program/history rows. This transform does not change release admission.
+export function athleteFirstPersonalAuthority(source) {
+  const programKey = "bfit-personal-programs-v1";
+  const historyKey = "bfit-personal-session-history-v1";
+  if (source.includes(programKey) && source.includes(historyKey) &&
+      source.includes("validatePersonalProgramsRow") && source.includes("validatePersonalHistoryRow")) return source;
+  let next = source;
+  const exact = (before, after) => {
+    assert.equal(next.split(before).length, 2, "Personal authority seam changed: " + before.slice(0, 80));
+    next = next.replace(before, after);
+  };
+  exact(
+    'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";',
+    'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\nimport {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../shared/workout-import/personal-records-candidate.mjs";'
+  );
+  const allowed = '"bfit-fixture-5k-attempt","bfit-fixture-cutover-baseline-v1"';
+  exact(allowed, allowed + ',"bfit-personal-programs-v1","bfit-personal-session-history-v1"' );
+  const validStart = next.indexOf("function valid(s){");
+  const validEnd = next.indexOf("\n return s;\n}", validStart);
+  assert(validStart >= 0 && validEnd > validStart, "Personal authority validator body not found");
+  const insert = `
+ const personalRows=new Map(s.rows);
+ const personalPrograms=validatePersonalProgramsRow("bfit-personal-programs-v1",personalRows.get("bfit-personal-programs-v1")??JSON.stringify({schema:1,programs:[]}));
+ if(personalRows.has("bfit-personal-session-history-v1"))validatePersonalHistoryRow("bfit-personal-session-history-v1",personalRows.get("bfit-personal-session-history-v1"),personalPrograms);
+`;
+  next = next.slice(0, validEnd) + insert + next.slice(validEnd);
+  const shellKeys = 'const shellKeys=new Set(["bfit-first-pushup-v1"';
+  exact(shellKeys, 'const shellKeys=new Set(["bfit-personal-programs-v1","bfit-personal-session-history-v1","bfit-first-pushup-v1"');
+  return next;
+}
+
+// Private Personal-first navigation seam for the reviewable file-import page.
+export function athleteFirstPersonalImportCard(source) {
+ if(source.includes('homeCard("Import a workout"'))return source;
+ const pattern=/const paid=homeCard\("Personalized training · Coming to the app".*?external\(paid,"Explore personalized training","https:\/\/bfittraining\.tiiny\.site\/"\);/s;
+ const matches=source.match(pattern);
+ assert.equal(matches?.length,1,"Personal import navigation seam changed");
+ const next=`const programsCard=homeCard("My imported workouts","Open saved plans, continue a workout session, and review your recorded sets.",true);
+external(programsCard,"Open my imported workouts","./programs.html");
+const importCard=homeCard("Import a workout","Upload a CSV, TSV, Excel or Word workout file, review its contents, and save it to this device.",true);
+external(importCard,"Import a workout","./import.html");`;
+ return source.replace(pattern,next);
 }

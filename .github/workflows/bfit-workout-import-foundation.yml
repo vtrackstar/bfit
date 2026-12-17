@@ -3,12 +3,22 @@ on:
   push:
     branches:
       - phase-2/personal-*
+      - phase-2/xlsx-*
+      - phase-2/import-*
     paths:
       - technical/workout-import/**
+      - technical/combined-qualification/**
+      - technical/personal-migration/**
       - .github/workflows/bfit-workout-import-foundation.yml
   pull_request:
     paths:
       - technical/workout-import/**
+      - technical/combined-qualification/**
+      - technical/personal-migration/**
+      - app/data-transfer.html
+      - app/data-transfer.mjs
+      - app/import.html
+      - app/import.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
 permissions:
   contents: read
@@ -22,8 +32,32 @@ jobs:
           node-version: 22
       - name: Qualify CSV and TSV preview parser
         run: node technical/workout-import/preview-delimited.mjs
+      - name: Assert private Personal pages stay out of the public Pages tree
+        run: node technical/workout-import/private-app-publication-boundary.test.mjs
+      - name: Qualify browser CSV and TSV file intake adapter
+        run: node technical/workout-import/browser-file-intake.test.mjs
+      - name: Qualify browser Personal import and explicit local save pipeline
+        run: node technical/workout-import/browser-personal-import.test.mjs
+      - name: Qualify bounded browser ZIP reader for Office file containers
+        run: node technical/workout-import/browser-zip-reader.test.mjs
+      - name: Qualify Personal local-authority allowlist and validator transform
+        run: node technical/workout-import/personal-authority-transform.test.mjs
       - name: Qualify source session assembly
         run: node technical/workout-import/assemble-review-draft.mjs
+      - name: Qualify XLSX-to-shared-session review assembly
+        run: node technical/workout-import/assemble-xlsx-review-draft.test.mjs
+      - name: Qualify explicit session labels for flat XLSX and DOCX tables
+        run: node technical/workout-import/explicit-session-label-review.test.mjs
+      - name: Qualify XLSX-to-Personal program contract pipeline
+        run: node technical/workout-import/xlsx-personal-contract-pipeline.test.mjs
+      - name: Qualify DOCX-to-Personal program contract pipeline
+        run: node technical/workout-import/docx-personal-contract-pipeline.test.mjs
+      - name: Qualify review-only recreational running DOCX adapter
+        run: node technical/workout-import/assemble-recreational-running-docx-review.test.mjs
+      - name: Qualify recreational running DOCX browser bridge
+        run: node technical/workout-import/browser-recreational-running-docx-review.test.mjs
+      - name: Qualify explicitly mapped PDF-to-Personal program contract pipeline
+        run: node technical/workout-import/pdf-personal-contract-pipeline.test.mjs
       - name: Qualify review-only Personal program contract candidate
         run: node technical/workout-import/program-contract-candidate.mjs
       - name: Qualify review-only native session runner candidate
@@ -32,14 +66,82 @@ jobs:
         run: node technical/workout-import/personal-records-candidate.mjs
       - name: Qualify Personal local authority adapter candidate
         run: node technical/workout-import/personal-store-adapter-candidate.mjs
+      - name: Qualify guest shell backup navigation binding
+        run: node technical/combined-qualification/athlete-first-shell-candidate.test.mjs
+      - name: Qualify portable Personal origin migration contract
+        run: node technical/personal-migration/portable-migration.test.mjs
+      - name: Qualify passphrase-protected Personal backups
+        run: node technical/personal-migration/encrypted-portable-migration.test.mjs
+      - name: Qualify forward-only Personal schema migrations
+        run: node technical/personal-migration/schema-migrations.test.mjs
+      - name: Syntax-check browser migration modules
+        run: |
+          node --check technical/personal-migration/portable-migration.mjs
+          node --check technical/personal-migration/browser-legacy-export.mjs
+          node --check technical/personal-migration/encrypted-portable-migration.mjs
+          node --check technical/personal-migration/schema-migrations.mjs
+          node --check technical/personal-migration/private-app/data-transfer.mjs
+          node --check technical/personal-migration/browser-export-page.playwright.mjs
+      - name: Qualify read-only browser legacy export inventory
+        run: node technical/personal-migration/browser-legacy-export.test.mjs
+      - name: Qualify individual and bulk review approval rules
+        run: node technical/workout-import/review-approval.mjs
+      - name: Qualify saved Personal session preparation and resume
+        run: node technical/workout-import/saved-program-runner.mjs
       - name: Qualify Personal XLSX header discovery
         run: node technical/workout-import/suggest-xlsx-headers.mjs
+      - name: Qualify dedicated two-table Training Plan interpreter
+        run: node technical/workout-import/interpret-training-plan-xlsx.mjs
+      - name: Qualify daily-column College Jumper Training Plan adapter
+        run: node technical/workout-import/interpret-daily-column-training-plan-xlsx.mjs
+      - name: Qualify weekly-calendar Training Plan adapter
+        run: node technical/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs
+      - name: Qualify common weekly schedule adapter
+        run: node technical/workout-import/interpret-simple-weekly-schedule-xlsx.mjs
+      - name: Qualify review-only Training Plan program mapping contract
+        run: node technical/workout-import/training-plan-program-candidate.mjs
+      - name: Qualify conservative Training Plan prescription notation review
+        run: node technical/workout-import/training-plan-prescription-review.mjs
+      - name: Qualify conservative Training Plan native conversion candidate
+        run: node technical/workout-import/training-plan-native-conversion-candidate.mjs
+      - name: Qualify Training Plan to Personal program contract bridge
+        run: node technical/workout-import/training-plan-personal-program-candidate.mjs
+      - name: Syntax-check browser import screen
+        run: node --check technical/workout-import/private-app/import.mjs
+      - name: Syntax-check Personal program library and Training Plan source renderer
+        run: |
+          node --check technical/workout-import/private-app/programs.mjs
+          node --check technical/workout-import/training-plan-source-details.mjs
+      - name: Install bounded PDF extraction and fixture dependencies
+        run: python -m pip install 'pypdf>=5,<7' 'reportlab>=4,<5'
       - name: Qualify read-only XLSX and DOCX inventory
         run: python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
       - name: Syntax-check and verify the current guest source capture
         run: |
-          python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py
+          python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py technical/workout-import/fetch-current-guest-source.test.py
+          python3 technical/workout-import/fetch-current-guest-source.test.py
           python3 technical/workout-import/capture-current-guest-source.py
+      - name: Build sealed private Personal import package candidate
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          target = Path("bfit-private-integration-current-guest")
+          target.mkdir()
+          with zipfile.ZipFile("bfit-current-guest-source.zip") as archive:
+              archive.extractall(target)
+          PY
+          node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-private-integration-current-guest
+          node technical/combined-qualification/build-personal-import-private-package.mjs bfit-private-integration-current-guest
+      - name: Reverify captured source and private candidate admission after transform
+        run: node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-private-integration-current-guest artifacts/personal-import-package
+      - name: Retain private Personal import package for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-personal-import-private-package
+          path: artifacts/personal-import-package
+          if-no-files-found: error
+          retention-days: 1
       - name: Retain selected current guest source for reconciliation
         uses: actions/upload-artifact@v4
         with:
@@ -47,3 +149,68 @@ jobs:
           path: bfit-current-guest-source.zip
           if-no-files-found: error
           retention-days: 1
+
+  personal-import-browser-qualification:
+    needs: bounded-import-parsers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install verified browser qualification dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium webkit
+      - name: Download sealed private Personal import package
+        uses: actions/download-artifact@v4
+        with:
+          name: bfit-personal-import-private-package
+          path: artifacts/personal-import-package
+      - name: Qualify real-program XLSX layouts in browser
+        run: node technical/workout-import/browser-xlsx-reader.playwright.mjs
+      - name: Qualify real-program DOCX layouts in browser
+        run: node technical/workout-import/browser-docx-reader.playwright.mjs
+      - name: Qualify import review controls and approval flow in browser
+        run: node technical/workout-import/browser-import-ui.playwright.mjs
+      - name: Qualify sealed candidate IndexedDB fixture, save, reload and offline import
+        timeout-minutes: 5
+        run: node technical/workout-import/personal-import-package.playwright.mjs
+
+      - name: Qualify compressed XLSX and DOCX extraction in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
+        run: |
+          node technical/workout-import/browser-xlsx-reader.playwright.mjs
+          node technical/workout-import/browser-docx-reader.playwright.mjs
+      - name: Qualify mobile-width import review and approval in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
+        run: node technical/workout-import/browser-import-ui.playwright.mjs
+      - name: Qualify IndexedDB save, reload and offline import in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
+        timeout-minutes: 5
+        run: node technical/workout-import/personal-import-package.playwright.mjs
+
+      - name: Qualify recreational-running DOCX review UI in Chromium
+        run: node technical/workout-import/browser-recreational-running-import-ui.playwright.mjs
+      - name: Qualify recreational-running DOCX review UI in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
+        run: node technical/workout-import/browser-recreational-running-import-ui.playwright.mjs
+      - name: Qualify Personal browser backup export in Chromium
+        run: node technical/personal-migration/browser-export-page.playwright.mjs
+      - name: Qualify Personal browser backup export in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
+        run: node technical/personal-migration/browser-export-page.playwright.mjs

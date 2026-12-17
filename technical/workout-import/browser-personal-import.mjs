@@ -1,0 +1,178 @@
+import { readDelimitedWorkoutFile } from "./browser-file-intake.mjs";
+import { assembleBrowserXlsxReviewDraft } from "./browser-xlsx-review-bridge.mjs";
+import { assembleBrowserDocxReviewDraft } from "./browser-docx-review-bridge.mjs";
+import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
+import { createPersonalProgramRecord, validatePersonalProgramRecord } from "./personal-records-candidate.mjs";
+import { createPersonalLocalStore } from "./personal-store-adapter-candidate.mjs";
+
+// Preparation is read-only. Saving is a separate explicit call with a reviewed
+// record and the current local-authority revision.
+export async function prepareBrowserPersonalImport(file, {
+  name,
+  defaultSessionLabel,
+  sheetName,
+  sessionLabelByBlock,
+  sessionBySourceRow,
+  exerciseBySourceRow,
+  executionMetricBySourceRow,
+  approvedSourceRows,
+  now = new Date().toISOString(),
+  idFactory
+} = {}) {
+  const extension = typeof file?.name === "string" ? file.name.toLowerCase().match(/(\.[a-z0-9]+)$/)?.[1] : "";
+  let intake, reviewDraft;
+  if (extension === ".csv" || extension === ".tsv") {
+    intake = await readDelimitedWorkoutFile(file, { defaultSessionLabel, sessionBySourceRow, exerciseBySourceRow });
+    reviewDraft = intake.draft?.draft ?? null;
+  } else if (extension === ".xlsx") {
+    intake = await assembleBrowserXlsxReviewDraft(file, { sheetName, defaultSessionLabel, sessionBySourceRow, exerciseBySourceRow });
+    reviewDraft = intake.draft ?? null;
+  } else if (extension === ".docx") {
+    intake = await assembleBrowserDocxReviewDraft(file, { sessionLabelByBlock, defaultSessionLabel, sessionBySourceRow, exerciseBySourceRow });
+    reviewDraft = intake.draft ?? null;
+  } else {
+    return {
+      status: "HOLD", reason: "This browser import path currently accepts CSV, TSV, XLSX and DOCX files.",
+      intake: null, program: null, authority: "none", saveAuthorized: false, executionAuthorized: false
+    };
+  }
+  if (intake.status !== "REVIEW_REQUIRED" || !reviewDraft) {
+    return {
+      status: intake.status ?? "HOLD",
+      reason: intake.reason ?? "The file needs more review before it can become a Personal program",
+      intake, program: null, authority: "none", saveAuthorized: false, executionAuthorized: false
+    };
+  }
+  if (!Array.isArray(approvedSourceRows) || !approvedSourceRows.length ||
+      approvedSourceRows.some(row => !Number.isSafeInteger(row) || row < 2) ||
+      new Set(approvedSourceRows).size !== approvedSourceRows.length) {
+    return { status:"HOLD", reason:"An explicitly confirmed set of source rows is required", intake, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  const approved = new Set(approvedSourceRows);
+  const filteredSessions = reviewDraft.sessions.map(session => ({
+    ...session,
+    sourceRows:(session.sourceRows??[]).filter(row => approved.has(row.sourceRow)),
+    movements:(session.movements??[]).filter(row => approved.has(row.sourceRow))
+  })).filter(session => session.sourceRows.length > 0);
+  const filteredUnassignedRows = (reviewDraft.unassignedRows??[]).filter(row => approved.has(row.item?.sourceRow));
+  const approvedRows = [...filteredSessions.flatMap(session => session.sourceRows??[]), ...filteredUnassignedRows.map(row => row.item)];
+  if (approvedRows.some(row => Array.isArray(row.reviewIssues) && row.reviewIssues.length)) {
+    return { status:"HOLD", reason:"A source row with unresolved parser issues cannot be approved for saving", intake, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  const found = filteredSessions.flatMap(session => session.sourceRows.map(row => row.sourceRow));
+  if (found.length !== approved.size || approvedSourceRows.some(row => !found.includes(row))) {
+    return { status:"HOLD", reason:"Confirmed rows do not match the reviewed source movements", intake, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  reviewDraft = { ...reviewDraft, sessions:filteredSessions, unassignedRows:filteredUnassignedRows, requiresSessionBoundaryReview:filteredUnassignedRows.length>0 };
+  if (!executionMetricBySourceRow || typeof executionMetricBySourceRow !== "object" ||
+      Array.isArray(executionMetricBySourceRow)) {
+    return {
+      status: "HOLD",
+      reason: "Every movement needs an explicit BFit execution-metric mapping",
+      intake, program: null, authority: "none",
+      saveAuthorized: false, executionAuthorized: false
+    };
+  }
+  const candidate = createProgramContractCandidate(reviewDraft, { name });
+  if (candidate.status !== "REVIEW_REQUIRED" || !candidate.candidate) {
+    return {
+      status: candidate.status ?? "HOLD",
+      reason: candidate.reason ?? "The reviewed file cannot be represented safely as a Personal program",
+      intake, candidate, program: null, authority: "none",
+      saveAuthorized: false, executionAuthorized: false
+    };
+  }
+  if (typeof idFactory !== "function") {
+    return {
+      status: "HOLD",
+      reason: "A unique local ID allocator is required before record preparation",
+      intake, candidate, program: null, authority: "none",
+      saveAuthorized: false, executionAuthorized: false
+    };
+  }
+  try {
+    const program = createPersonalProgramRecord(candidate, {
+      name, createdAt: now, idFactory, executionMetricBySourceRow
+    });
+    validatePersonalProgramRecord(program);
+    return {
+      status: "READY_FOR_EXPLICIT_SAVE",
+      reason: null,
+      intake, candidate, program,
+      authority: "none",
+      saveAuthorized: false,
+      executionAuthorized: false
+    };
+  } catch (error) {
+    return {
+      status: "HOLD",
+      reason: String(error?.message ?? error).slice(0, 240),
+      intake, candidate, program: null,
+      authority: "none",
+      saveAuthorized: false,
+      executionAuthorized: false
+    };
+  }
+}
+
+export function prepareReviewedPersonalProgramCandidate(candidateResult, {
+  name,
+  executionMetricBySourceRow,
+  now = new Date().toISOString(),
+  idFactory
+} = {}) {
+  if (!candidateResult || candidateResult.status !== "REVIEW_REQUIRED" ||
+      candidateResult.authority !== "none" || candidateResult.saveAuthorized !== false ||
+      candidateResult.executionAuthorized !== false || !candidateResult.candidate ||
+      candidateResult.candidate.version !== "bfit-program-contract-candidate-v1") {
+    return { status:"HOLD", reason:"A reviewed Personal program contract candidate is required", candidate:candidateResult??null, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  if (!executionMetricBySourceRow || typeof executionMetricBySourceRow !== "object" ||
+      Array.isArray(executionMetricBySourceRow)) {
+    return { status:"HOLD", reason:"Every executable movement needs an explicit BFit tracking method", candidate:candidateResult, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  if (typeof idFactory !== "function") {
+    return { status:"HOLD", reason:"A unique local ID allocator is required before record preparation", candidate:candidateResult, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  try {
+    const program=createPersonalProgramRecord(candidateResult,{name,createdAt:now,idFactory,executionMetricBySourceRow});
+    validatePersonalProgramRecord(program);
+    return {
+      status:"READY_FOR_EXPLICIT_SAVE",reason:null,intake:null,candidate:candidateResult,
+      program,authority:"none",saveAuthorized:false,executionAuthorized:false
+    };
+  } catch(error) {
+    return {
+      status:"HOLD",reason:String(error?.message??error).slice(0,1200),
+      intake:null,candidate:candidateResult,program:null,
+      authority:"none",saveAuthorized:false,executionAuthorized:false
+    };
+  }
+}
+
+export async function savePreparedBrowserPersonalImport(prepared, {
+  idb,
+  expectedRevision,
+  inspectAuthority,
+  mutateAuthority
+} = {}) {
+  if (!prepared || prepared.status !== "READY_FOR_EXPLICIT_SAVE" ||
+      prepared.authority !== "none" || prepared.saveAuthorized !== false ||
+      !prepared.program || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+    return { ok: false, status: "HOLD", error: "A valid reviewed program and current local revision are required" };
+  }
+  try {
+    validatePersonalProgramRecord(prepared.program);
+    const store = createPersonalLocalStore({ inspectAuthority, mutateAuthority });
+    const result = await store.saveProgram(idb, prepared.program, { expectedRevision });
+    if (result?.ok !== true) {
+      return { ok: false, status: "REVIEW_REQUIRED", error: result?.error ?? "The local record changed; review again", revision: result?.revision ?? null };
+    }
+    const readback = await store.read(idb);
+    const saved = readback.status === "ready" && readback.programs.some(p => p.id === prepared.program.id);
+    if (!saved) return { ok: false, status: "REVIEW_REQUIRED", error: "Save readback did not confirm the program", revision: readback.revision };
+    return { ok: true, status: "SAVED", programId: prepared.program.id, revision: readback.revision, readback };
+  } catch (error) {
+    return { ok: false, status: "HOLD", error: String(error?.message ?? error).slice(0, 240) };
+  }
+}
