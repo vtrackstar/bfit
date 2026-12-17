@@ -224,7 +224,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
 }
 
 export function runTests() {
-  const source = row => [{ column: 1, header: "source", raw: "row-" + row }];
+  const source = row => [{ address: "A" + row, column: 1, raw: "row-" + row, formula: null, kind: "literal" }];
   const schedule = Array.from({ length: 56 }, (_, index) => ({
     sourceRow: index + 5,
     date: new Date(Date.UTC(2027, 0, 4 + index)).toISOString().slice(0, 10),
