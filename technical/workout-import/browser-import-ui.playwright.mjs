@@ -225,6 +225,8 @@ const paths=[
 "technical/workout-import/interpret-simple-weekly-schedule-xlsx.mjs",
 "technical/workout-import/browser-docx-reader.mjs",
 "technical/workout-import/browser-docx-review-bridge.mjs",
+"technical/workout-import/assemble-recreational-running-docx-review.mjs",
+"technical/workout-import/browser-recreational-running-docx-review.mjs",
 "technical/workout-import/browser-zip-reader.mjs",
 "technical/workout-import/preview-delimited.mjs",
 "technical/workout-import/assemble-review-draft.mjs",
