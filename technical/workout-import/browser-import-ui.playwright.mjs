@@ -279,7 +279,7 @@ try{
  await sixth.locator("button").filter({hasText:"Approve selected mappings"}).click();
  await sixth.locator("button").filter({hasText:"Approve all eligible mappings"}).click();
  assert.match(await sixth.locator('[data-training-plan-mapping-status="8-exercise"]').textContent(),/Excluded because source row was rejected/);
- const nativeReviewCard=exerciseMappings.locator("article.movement").first();
+ const nativeReviewCard=exerciseMappings.locator("article.movement").nth(1);
  await nativeReviewCard.locator('input[data-training-plan-mapping-control]').fill("Reviewed squat");
  await nativeReviewCard.locator('select[data-training-plan-mapping-control]').selectOption("repetitions");
  await sixth.locator("button").filter({hasText:"Confirm mapping review"}).click();
