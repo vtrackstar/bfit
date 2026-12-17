@@ -32,7 +32,7 @@ const server=createServer((req,res)=>{
  try{
   const stat=statSync(file);if(!stat.isFile()){res.writeHead(404);res.end();return;}
   let bytes=readFileSync(file);
-  if(rel==="runtime/guest-local-authority.mjs"){
+  if(rel==="runtime/common-transaction.fixture.mjs"){
    // Test-only origin relaxation. The worker's integrity manifest is updated
    // below to hash these exact served bytes, so this remains a valid cohort test.
    bytes=testAuthorityBytes(bytes);
@@ -46,9 +46,9 @@ const server=createServer((req,res)=>{
    const lines=patched.split("\n");
    assert(lines[0].startsWith("const COHORT=")&&lines[0].endsWith(";"),"Expected static cohort manifest");
    const cohort=JSON.parse(lines[0].slice("const COHORT=".length,-1));
-   const authorityEntry=cohort.entries.find(entry=>entry.path==="runtime/guest-local-authority.mjs");
+   const authorityEntry=cohort.entries.find(entry=>entry.path==="runtime/common-transaction.fixture.mjs");
    assert(authorityEntry,"Worker cohort must include the guest authority module");
-   const servedAuthority=testAuthorityBytes(readFileSync(resolve(root,"runtime/guest-local-authority.mjs")));
+   const servedAuthority=testAuthorityBytes(readFileSync(resolve(root,"runtime/common-transaction.fixture.mjs")));
    authorityEntry.bytes=servedAuthority.length;
    authorityEntry.sha256=sha256(servedAuthority);
    cohort.id=sha256(Buffer.from(JSON.stringify(cohort.entries)));
@@ -75,7 +75,7 @@ try{
  await page.goto(origin+basePath+"app/import.html");
  stage("initialize existing guest IndexedDB authority");
  const admission=await page.evaluate(async()=>{
-  const runtime=await import("/bfit/app/runtime/guest-local-authority.mjs");
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
   return await runtime.admitFreshFixture(indexedDB);
  });
  assert.equal(admission.status,"fresh-guest-ready");
@@ -101,7 +101,7 @@ try{
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
  stage("validate saved IndexedDB readback");
  const readback=await page.evaluate(async()=>{
-  const runtime=await import("/bfit/app/runtime/guest-local-authority.mjs");
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
   const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB);
   const rows=new Map(inspected.snapshot.rows);
@@ -130,7 +130,7 @@ try{
 
  stage("reload and resume the saved session");
  const activeReadback=await page.evaluate(async()=>{
-  const runtime=await import("/bfit/app/runtime/guest-local-authority.mjs");
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
   const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
@@ -165,7 +165,7 @@ try{
  }
  await page.locator("#runner").getByText("Session completed and saved.").waitFor();
  const completedReadback=await page.evaluate(async()=>{
-  const runtime=await import("/bfit/app/runtime/guest-local-authority.mjs");
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
   const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
@@ -218,7 +218,7 @@ try{
  assert.equal(response?.status(),200);
  assert.match(await page.title(),/Import a workout/);
  const offlineReadback=await page.evaluate(async()=>{
-  const runtime=await import("/bfit/app/runtime/guest-local-authority.mjs");
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB);
   return {status:inspected.status,revision:inspected.snapshot.revision,keys:inspected.snapshot.rows.map(row=>row[0])};
  });
