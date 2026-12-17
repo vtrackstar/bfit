@@ -32,10 +32,10 @@ try {
 
   await page.locator("#review-file").click();
   await page.waitForFunction(() => !document.querySelector("#review-panel")?.classList.contains("hidden"));
-  await page.locator('select[data-source-row="2"]').selectOption("repetitions");
+  await page.locator('select[data-source-row="2"]').selectOption("loaded-repetitions");
   await page.getByRole("button",{name:"Approve this movement"}).click();
   await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Review decisions changed"));
-  assert.equal(await page.locator('select[data-source-row="2"]').inputValue(),"repetitions");
+  assert.equal(await page.locator('select[data-source-row="2"]').inputValue(),"loaded-repetitions");
   await page.getByRole("button",{name:"Confirm reviewed selection"}).click();
   await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Review selection confirmed"));
   await page.locator("#prepare-program").click();
