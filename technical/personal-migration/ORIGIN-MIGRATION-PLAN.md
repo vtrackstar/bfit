@@ -84,7 +84,7 @@ There must be one active write authority at a time. Do not dual-write guest data
 
 ## Legacy-source reconciliation
 
-The released guest app currently has heterogeneous guide-specific localStorage histories and fixture-backed IndexedDB data. The migration adapters must be built from the exact sealed package inventory and tested against representative pre-existing browser profiles.
+The sealed December 17 guest package was inspected read-only. Its observed localStorage record keys include guide histories for 50+, Weekend Warrior, Conditioning, Mobility, Glutes and first 5K; safety and nutrition use prefixed keys. The package also has the diagnostic guest-record snapshot database, a display-preference database, a local recovery-draft database and offline-cohort metadata. The new adapter reads only these observed keys/stores and exports them as opaque legacy records so it does not reinterpret or discard their schemas. It holds the export if it encounters an unknown BFIT key, database or object store. The migration adapters must be built from the exact sealed package inventory and tested against representative pre-existing browser profiles.
 
 Required adapter registry:
 - each legacy key/store has a named owner and schema version;
@@ -99,7 +99,10 @@ Do not point these adapters at the diagnostic `common-transaction.fixture.mjs`, 
 ## Implementation status and release gates
 
 Implemented in this branch:
-- portable envelope creation and integrity validation;
+- portable envelope creation and integrity validation using browser-native Web Crypto (no Node-only dependency);
+- read-only browser inventory/export adapter for the observed guest localStorage keys and four known IndexedDB databases;
+- explicit holds for unknown BFIT localStorage keys, unknown BFIT databases/stores, unsupported IndexedDB values, and unreadable records;
+- synthetic tests proving localStorage/IndexedDB export is read-only and refuses incomplete inventories;
 - canonical origin comparison (path-only changes on the same origin are not treated as host migrations);
 - cross-origin import planning;
 - stable-ID deduplication and conflict detection;
@@ -107,7 +110,9 @@ Implemented in this branch:
 - unit tests for integrity, idempotent planning, conflict hold and fail-closed commit.
 
 Not yet implemented:
-- adapters for every current guest legacy store;
+- visible Settings export/import UI and actual physical-browser export rehearsal;
+- owner profile reconciliation to prove every existing record is represented;
+- adapters for any additional legacy keys or databases discovered during owner profile inventory;
 - first-release export capability on the current host and the later import/cutover release sequence;
 - actual browser download/file selection UI;
 - production Personal authority and transaction adapter;
