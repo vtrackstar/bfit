@@ -16,6 +16,19 @@ The package's legacy guide histories, safety and nutrition rows, display prefere
 
 **Hard rule:** never point the importer at the diagnostic fixture, simply widen its key allowlist, or label a transformed fixture as production authority. First identify the actual shipped authority implementation and qualify a production-owned adapter against the exact package.
 
+## Source-specific implementation findings (captured guest readback, December 17, 2026)
+
+The exact captured guest source was re-read and hash-verified before integration work. It confirms these constraints for the production replacement:
+
+- The physical record boundary is IndexedDB `bfit-guest-records-v1`, object store `authority`, key `snapshot`. The current module uses a strict-durability read-write transaction, validates the full snapshot before mutation, checks an expected revision, and commits one complete snapshot.
+- The same object store also contains `authority-admission-v1` and an external-conflict sidecar. Snapshot, admission metadata and mutation receipts are coordinated in the same IndexedDB transaction. A replacement must preserve this atomicity or introduce a versioned, explicitly tested equivalent.
+- Existing guide and routine controllers call the fixture module's transaction functions. The shell reads the same snapshot; its training dashboard remains a nine-guide projection. The production replacement therefore needs a compatibility facade for these callers before any importer or runner is connected.
+- The separate `bfit-display-preferences-v1/display/training-focus` database is preference-only and must remain outside workout record writes.
+- The current active-admission policy is evidence-only: even its candidate outcomes do not grant production writes, restore, release admission, or proof of complete history. The backup restore path stages quarantined evidence and does not activate training records.
+- The current private importer package transforms a copy of the fixture validator for browser tests. It must not become the production implementation by changing only the allowlist.
+
+Implementation consequence: keep the current database/store/key and stable caller API where practical, but create a production-owned authority module with explicit versioned schema/row validators and a separately reviewed release-admission policy. Move all guide, routine, nutrition, safety, backup, Personal program and attempt callers together in one qualified package. Preserve fixture modules as test-only diagnostics; do not import them from the released app.
+
 ## Canonical record model
 
 The authority snapshot is the single atomic commit boundary. The physical IndexedDB database/store/key may remain as currently shipped; a physical schema change requires its own versioned upgrade and rollback plan. The logical snapshot contract should include:
