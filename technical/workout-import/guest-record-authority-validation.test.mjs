@@ -24,6 +24,8 @@ try {
   const authoritySource = readFileSync(join(process.cwd(), "runtime", "guest-record-authority.mjs"), "utf8");
   assert(authoritySource.includes("new Proxy(store"), "all authority writes must be tracked for transaction readback");
   assert(authoritySource.includes("Guest authority same-transaction readback failed"), "snapshot and sidecars must be read back before commit");
+  assert(authoritySource.includes("[ADMISSION, expectedWrites.has(ADMISSION) ? expectedWrites.get(ADMISSION) : admission]"), "admission sidecar must be read back in the same transaction");
+  assert(authoritySource.includes("[CONFLICT, expectedWrites.has(CONFLICT) ? expectedWrites.get(CONFLICT) : conflict]"), "external-conflict sidecar must be read back in the same transaction");
   assert(authoritySource.includes('!key.startsWith("bfit-safety-v1:") || map.has(key)'), "stale Safety writes must be new Safety rows only");
   assert(authoritySource.includes('if (allowStaleSafety) fail("Safety ledger events are append-only")'), "stale Safety mode must reject deletion");
   assert(authoritySource.includes("Preserve the last validated rows"), "failed mutations must roll back staged partial rows before quarantine");
