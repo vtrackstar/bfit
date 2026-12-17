@@ -8,6 +8,7 @@ const hold = (sourceRow, reason, details = {}) => ({
 });
 const safeName = value => typeof value === "string" && value.trim().length > 0 &&
   value.trim().length <= 160 && !/[\u0000-\u001f\u007f]/.test(value);
+const plainObject = value => !!value && typeof value === "object" && !Array.isArray(value);
 
 export function createTrainingPlanNativeConversionCandidate(program, {
   sourceReviewByRow = {},
@@ -19,9 +20,10 @@ export function createTrainingPlanNativeConversionCandidate(program, {
   });
   if (!program || program.status !== "REVIEW_REQUIRED" ||
       program.authority !== "none" || program.saveAuthorized !== false ||
-      program.executionAuthorized !== false || !program.candidate ||
-      !Array.isArray(program.candidate.days)) {
-    return blocked("A valid review-only Training Plan candidate is required.");
+      program.executionAuthorized !== false || !plainObject(program.candidate) ||
+      !Array.isArray(program.candidate.days) ||
+      !plainObject(sourceReviewByRow) || !plainObject(movementMappingBySourceRow)) {
+    return blocked("A valid review-only Training Plan candidate and review maps are required.");
   }
 
   const movements = [], held = [], seen = new Set();
@@ -49,7 +51,7 @@ export function createTrainingPlanNativeConversionCandidate(program, {
         }));
         continue;
       }
-      const prescription = item.prescriptionReview ?? interpretTrainingPlanPrescription(item.prescriptionText);
+      const prescription = interpretTrainingPlanPrescription(item.prescriptionText);
       if (prescription.status !== "REVIEW_REQUIRED" ||
           prescription.kind !== "sets-and-repetitions" ||
           prescription.sideBasis !== null || prescription.qualifier !== null ||
