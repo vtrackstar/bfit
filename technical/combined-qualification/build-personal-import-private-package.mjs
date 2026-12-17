@@ -170,6 +170,7 @@ assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-p
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-native-conversion-candidate.mjs"),"Training Plan native conversion candidate must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-personal-program-candidate.mjs"),"Training Plan Personal program bridge must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-source-details.mjs"),"Training Plan source-details renderer must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/manual-workout-candidate.mjs"),"Single-workout builder contract must be included in offline cohort");
 assert.deepEqual(cohort.entries.map(e=>e.path).sort(),paths);
 assert.notEqual(cohort.id,parent.id);
 assert(!paths.includes("install-worker.js")&&!paths.includes("install/download-info.json"));
@@ -200,6 +201,8 @@ const review={
     "Personal import page and browser parsers are included in the offline cohort.",
     "Guest authority accepts only validated Personal program/history records.",
     "Imported programs can be started in the Personal imported-workout runner; set history is saved through the same local authority."
+    "The Personal library includes a one-workout-at-a-time manual builder that saves into the same program, session runner and history records as imports.",
+    "The Personal library links to the BFIT paid-premade and free-guide catalog; paid entitlements and purchases are not inferred or granted by this private beta."
   ]
 };
 for(const [path,bytes] of files){
