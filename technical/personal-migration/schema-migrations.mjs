@@ -86,7 +86,7 @@ export class PersonalSchemaMigrationRegistry {
   migrateRecords(records, options = {}) {
     if (!Array.isArray(records) || records.length > 50000) throw new TypeError("Schema migration record list is invalid.");
     const results = records.map(record => this.migrateRecord(record, options));
-    const identity = record => record.collection + "\\u0000" + record.id;
+    const identity = record => record.collection + String.fromCharCode(0) + record.id;
     const seen = new Set(), duplicates = new Set();
     for (const result of results) {
       if (result.status === "held") continue;
