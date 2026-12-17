@@ -45,7 +45,7 @@ const server=createServer((req,res)=>{
   const path=new URL(req.url,"http://127.0.0.1").pathname;
   let file=null;
   if(path==="/app/import.html"||path==="/app/import.mjs")file=resolve(root,path.slice(1));
-  else if(path.startsWith("/shared/workout-import/"))file=resolve(root,"technical/workout-import/"+path.slice("/shared/workout-import/".length));
+  else if(path.startsWith("/shared/workout-import/"))file=resolve(root,"shared/workout-import/"+path.slice("/shared/workout-import/".length));
   else if(path.startsWith("/runtime/"))file=resolve(root,"runtime/"+path.slice("/runtime/".length));
   if(!file){res.writeHead(404);res.end("not found");return;}
   let body;
