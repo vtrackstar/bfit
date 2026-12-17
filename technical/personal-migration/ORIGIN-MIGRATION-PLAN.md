@@ -104,7 +104,7 @@ Implemented in this branch:
 - read-only browser inventory/export adapter for the observed guest localStorage keys and four known IndexedDB databases;
 - private backup page linked from the guest More screen in the private package candidate;
 - passphrase-protected backup envelope using PBKDF2-SHA-256 and AES-256-GCM; the passphrase is never stored in browser storage;
-- export UI requires a matching passphrase of at least 12 characters and warns that BFit cannot recover a forgotten passphrase;
+- export UI requires a matching passphrase of at least 16 characters for new backups; the verifier continues to unlock earlier 12-character backups and warns that BFit cannot recover a forgotten passphrase;
 - read-only backup verification UI decrypts a selected file and validates its manifest/integrity without importing or changing records;
 - after encryption, the page presents a normal user-tapped save link rather than relying on an automatic download after asynchronous work, improving mobile browser compatibility;
 - browser tests cover encrypted file download, correct/wrong passphrases, integrity verification, and unchanged source records in Chromium and WebKit (CI result pending);
