@@ -59,7 +59,7 @@ export function runTests(){
   const candidate=createManualWorkoutProgramCandidate({name:"Full Body",workoutType:"strength",movements:sample});
   const tests=[
     ["creates one session only",candidate.status==="REVIEW_REQUIRED"&&candidate.candidate.sessions.length===1],
-    ["preserves movement order and typed load details",candidate.candidate.sessions[0].movements[0].exercise==="Back squat"&&candidate.candidate.sessions[0].movements[1].exercise==="Push-up"&&candidate.executionMetricBySourceRow["2"]==="loaded-repetitions"],
+    ["preserves movement order and typed load details",candidate.candidate.sessions[0].movements[0].name==="Back squat"&&candidate.candidate.sessions[0].movements[1].name==="Push-up"&&candidate.executionMetricBySourceRow["2"]==="loaded-repetitions"],
     ["keeps manual workout as manual source",candidate.candidate.source.kind==="manual"],
     ["does not authorize saving or execution before Personal record creation",candidate.saveAuthorized===false&&candidate.executionAuthorized===false],
     ["rejects more than one workout plan by requiring no more than 30 items",createManualWorkoutProgramCandidate({name:"Too many",workoutType:"mixed",movements:Array.from({length:31},()=>sample[1])}).status==="HOLD"],
