@@ -24,13 +24,18 @@ const server = createServer((request, response) => {
 await new Promise(resolveListen => server.listen(0, "127.0.0.1", resolveListen));
 const engine = process.env.BFIT_IMPORT_BROWSER === "webkit" ? webkit : chromium;
 const browser = await engine.launch({ headless: true, timeout: 20000 });
-const context = await browser.newContext({ acceptDownloads: true });
+const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 390, height: 844 } });
 const origin = "http://127.0.0.1:" + server.address().port;
 const page = await context.newPage();
 try {
   page.on("pageerror", error => console.error("BACKUP_PAGE_ERROR", error.message));
   await page.goto(origin + basePath + "app/data-transfer.html");
   await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("read successfully"));
+  const mobileLayout = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth
+  }));
+  assert.equal(mobileLayout.content <= mobileLayout.viewport, true, "Backup page must not overflow a 390px mobile viewport");
   const seeded = await page.evaluate(async () => {
     const open = (name, storeName) => new Promise((resolve, reject) => {
       const request = indexedDB.open(name, 1);
