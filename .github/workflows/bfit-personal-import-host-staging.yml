@@ -1,0 +1,82 @@
+name: BFit Personal import host staging (no deployment)
+on:
+  workflow_run:
+    workflows: ["BFit workout import foundation"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      package_run_id:
+        description: "Successful main-branch importer qualification run ID"
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: bfit-personal-import-host-staging
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main') ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || 'main' }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Retrieve exact successful Personal import artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_RUN_ID: ${{ github.event.workflow_run.id || inputs.package_run_id }}
+        run: |
+          set -euo pipefail
+          test -n "$PACKAGE_RUN_ID"
+          test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.name')" = "BFit workout import foundation"
+          test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.conclusion')" = success
+          test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.head_branch')" = main
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
+            test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.head_sha')" = "${{ github.event.workflow_run.head_sha }}"
+          fi
+          gh run download "$PACKAGE_RUN_ID" --repo vtrackstar/bfit --name bfit-personal-import-private-package -D candidate-archive
+          test -f candidate-archive/review.json
+          test -f candidate-archive/candidate/app/package-inventory.json
+      - name: Verify candidate seals and prepare local host layout
+        run: python3 .github/bfit-private-tools/prepare-personal-import-host.py
+      - name: Install pinned Wrangler and validate host layout without deployment
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-personal-import-host/wrangler.jsonc --outdir local-personal-import-dry-run
+      - name: Verify local Worker runtime and every hosted candidate asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler dev --config local-personal-import-host/wrangler.jsonc --ip 127.0.0.1 --port 8788 --log-level error > /tmp/bfit-personal-import-wrangler.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:8788/bfit/app/app/import.html -o /tmp/bfit-import-page.html; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          test -s /tmp/bfit-import-page.html
+          node .github/bfit-private-tools/check-personal-import-host.mjs
+      - name: Retain exact nondeployable Personal import host package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: PRIVATE-ONLY-personal-import-host-layout
+          path: |
+            local-personal-import-host/
+            local-personal-import-dry-run/
+            candidate-archive/review.json
+          if-no-files-found: error
+          retention-days: 14
