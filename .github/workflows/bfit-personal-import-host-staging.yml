@@ -6,12 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       package_run_id:
-        description: "Successful main-branch importer qualification run ID"
+        description: "Successful main-branch or explicitly allowed PR #194 qualification run ID"
         required: true
         type: string
 permissions:
   contents: read
   actions: read
+  pull-requests: read
 concurrency:
   group: bfit-personal-import-host-staging
   cancel-in-progress: false
@@ -42,8 +43,6 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$PACKAGE_RUN_ID"
-          test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.name')" = "BFit workout import foundation"
-          test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.conclusion')" = success
           RUN_JSON="$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID")"
           test "$(printf '%s' "$RUN_JSON" | jq -r '.name')" = "BFit workout import foundation"
           test "$(printf '%s' "$RUN_JSON" | jq -r '.conclusion')" = success
