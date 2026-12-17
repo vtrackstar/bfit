@@ -19,9 +19,13 @@ const reviewContent=byId("review-content"), statusNode=byId("status"), preparedS
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
 let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
 let trainingPlanReviewItems=[], trainingPlanReviewConfirmed=false,trainingPlanMappingItems=[],trainingPlanMappingConfirmed=false,refreshTrainingPlanMappingReview=null;
-let trainingPlanProgramCandidate=null,trainingPlanNativeNameInputs=new Map(),trainingPlanNativeMetricInputs=new Map();
+let trainingPlanProgramCandidate=null,trainingPlanNativeNameInputs=new Map(),trainingPlanNativeMetricInputs=new Map(),trainingPlanNativeMappingGroups=new Map();
 
 function status(message){statusNode.textContent=String(message??"");}
+function trainingPlanMappingKey(row){
+  const label=String(row.label??"").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
+  return label?label:"source-row:"+String(row.sourceRow);
+}
 function element(tag,text,className){
   const node=document.createElement(tag);
   if(text!==undefined)node.textContent=String(text);
@@ -34,7 +38,7 @@ function optionsFor(file){
   return ext===".csv"||ext===".tsv"?500_000:2_000_000;
 }
 function clearReview(){
-  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;trainingPlanProgramCandidate=null;trainingPlanNativeNameInputs=new Map();trainingPlanNativeMetricInputs=new Map();
+  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;trainingPlanProgramCandidate=null;trainingPlanNativeNameInputs=new Map();trainingPlanNativeMetricInputs=new Map();trainingPlanNativeMappingGroups=new Map();
   reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");
   reviewContent.replaceChildren();
 }
@@ -206,9 +210,12 @@ function renderTrainingPlanMappingReview(candidateResult){
     const group=element("section","","training-plan-mapping-group");
     group.append(element("h4",kind==="exercise"?"Exercise candidates":"Mobility candidates"));
     const subset=rows.filter(row=>row.kind===kind);
+    if(kind==="exercise")group.append(element("p","Repeated exact source exercise labels share one mapping. Editing the name or tracking method on any matching row updates the others.","muted"));
     group.append(element("p",subset.length+" candidate(s) retained in this category.","source"));
     for(const row of subset){
       const card=element("article","","movement");
+      const mappingKey=trainingPlanMappingKey(row);
+      if(kind==="exercise")card.dataset.trainingPlanMappingKey=mappingKey;
       card.append(element("strong",row.date+" · "+(row.label??"Unlabelled candidate")));
       card.append(element("p","Source row "+row.sourceRow+" · Proposed category: "+kind,"source"));
       if(row.prescriptionText)card.append(element("p","Original prescription: "+row.prescriptionText,"source"));
@@ -221,6 +228,11 @@ function renderTrainingPlanMappingReview(candidateResult){
         const repetitionOption=element("option","Repetitions");repetitionOption.value="repetitions";metricSelect.append(repetitionOption);
         metricSelect.dataset.trainingPlanMappingControl="true";metricLabel.append(metricSelect);card.append(metricLabel);
         trainingPlanNativeMetricInputs.set(String(row.sourceRow),metricSelect);
+        const mappingGroup=trainingPlanNativeMappingGroups.get(mappingKey)??[];
+        mappingGroup.push({nameInput,metricSelect});
+        trainingPlanNativeMappingGroups.set(mappingKey,mappingGroup);
+        nameInput.addEventListener("input",()=>{for(const control of mappingGroup)if(control.nameInput!==nameInput)control.nameInput.value=nameInput.value;});
+        metricSelect.addEventListener("change",()=>{for(const control of mappingGroup)if(control.metricSelect!==metricSelect)control.metricSelect.value=metricSelect.value;});
       }
       const parsed=row.prescriptionReview;
       if(parsed&&parsed.kind!=="missing"){
