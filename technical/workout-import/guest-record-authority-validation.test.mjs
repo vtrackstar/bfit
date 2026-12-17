@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cpSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -20,6 +20,12 @@ try {
   globalThis.location = { origin: "https://bfit-app.trainwithbfit.workers.dev", pathname: "/bfit/app/test.html" };
   globalThis.BFitSafetyLedger = createRequire(import.meta.url)(join(temp, "shared", "safety-ledger.js"));
   const { validateGuestSnapshot, projectGuestShellRows } = await import(pathToFileURL(join(temp, "runtime", "guest-record-authority.mjs")).href);
+
+  const authoritySource = readFileSync(join(process.cwd(), "runtime", "guest-record-authority.mjs"), "utf8");
+  assert(authoritySource.includes("new Proxy(store"), "all authority writes must be tracked for transaction readback");
+  assert(authoritySource.includes("Guest authority same-transaction readback failed"), "snapshot and sidecars must be read back before commit");
+  assert(authoritySource.includes('!key.startsWith("bfit-safety-v1:") || map.has(key)'), "stale Safety writes must be new Safety rows only");
+  assert(authoritySource.includes('if (allowStaleSafety) fail("Safety ledger events are append-only")'), "stale Safety mode must reject deletion");
 
   const program = {
     schema: 1, id: "program_0001", name: "Test Plan",
