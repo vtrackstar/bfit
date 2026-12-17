@@ -35,6 +35,7 @@ const files = new Map([
   ["/technical/workout-import/browser-xlsx-review-bridge.mjs", "technical/workout-import/browser-xlsx-review-bridge.mjs"],
   ["/technical/workout-import/interpret-training-plan-xlsx.mjs", "technical/workout-import/interpret-training-plan-xlsx.mjs"],
   ["/technical/workout-import/training-plan-program-candidate.mjs", "technical/workout-import/training-plan-program-candidate.mjs"],
+  ["/technical/workout-import/training-plan-prescription-review.mjs", "technical/workout-import/training-plan-prescription-review.mjs"],
   ["/technical/workout-import/assemble-xlsx-review-draft.mjs", "technical/workout-import/assemble-xlsx-review-draft.mjs"],
   ["/technical/workout-import/preview-delimited.mjs", "technical/workout-import/preview-delimited.mjs"],
   ["/technical/workout-import/assemble-review-draft.mjs", "technical/workout-import/assemble-review-draft.mjs"],
