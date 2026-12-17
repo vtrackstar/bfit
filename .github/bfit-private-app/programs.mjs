@@ -210,10 +210,7 @@ function renderRunner(){
   if(context)panel.append(el("p",context,"muted"));
   if(current.state.status!=="active"){
     panel.append(el("p",current.state.status==="completed"?"Session completed and saved.":"Session ended with work remaining. Your completed sets and skips are saved."));
-    panel.append(button("Back to my programs",()=>{current=null;runner.classList.add("hidden");addManualMovement();
-addManualMovement.addEventListener("click",addManualMovement);
-saveManualWorkout.addEventListener("click",()=>void saveManualWorkoutRecord());
-void loadLibrary();},true));
+    panel.append(button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
     runner.append(panel);return;
   }
   const movement=current.plan.movements[current.state.activeMovementIndex];
@@ -277,4 +274,7 @@ async function endSession(){
     await persistState(next);
   }catch(error){status(String(error?.message??error));}
 }
+addManualMovement();
+addManualMovement.addEventListener("click",addManualMovement);
+saveManualWorkout.addEventListener("click",()=>void saveManualWorkoutRecord());
 void loadLibrary();
