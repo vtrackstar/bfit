@@ -301,7 +301,7 @@ try{
  await nativeReviewCard.locator('input[type="text"][data-training-plan-mapping-control]').fill("Reviewed squat");
  await nativeReviewCard.locator('select[data-training-plan-mapping-control]').selectOption("repetitions");
  await sixth.locator("button").filter({hasText:"Confirm mapping review"}).click();
- assert.match(await sixth.locator("#status").textContent(),/category mappings approved.*Native conversion preview is review-only/i);
+ assert.match(await sixth.locator("#status").textContent(),/category mappings approved.*Personal contract preview is review-only/i);
  const conversionPreview=sixth.locator(".training-plan-native-conversion-preview");
  await conversionPreview.waitFor({state:"visible"});
  assert.match(await conversionPreview.textContent(),/Native repetition conversion preview/);
@@ -323,7 +323,7 @@ try{
 
  assert.equal(await sixth.locator("#prepare-program").isDisabled(),true);
  assert.equal(await sixth.locator("#save-panel").isVisible(),false);
- assert.match(await sixth.locator("#status").textContent(),/Native conversion preview is review-only; nothing was saved or enabled for execution/);
+ assert.match(await sixth.locator("#status").textContent(),/Personal contract preview is review-only; nothing was saved or enabled for execution/);
  console.log("PASS Training Plan browser UI: full source preview renders all 56 schedule days and 592 detail rows; save and execution remain disabled");
 
  const seventh=await browser.newPage();
