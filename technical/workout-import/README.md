@@ -23,13 +23,17 @@ The branch also contains a dedicated interpreter for the recognized two-table `T
 
 Rows whose source `Purpose` explicitly says `Session instruction / progression detail` or `Hip / PM instruction` are classified as non-executable coaching instructions. Focus and guardrail rows remain coaching metadata. Movement and mobility candidates remain separate; content without a supported classification stays unclassified for a human decision. These labels do not convert text prescriptions into sets, reps, loads, distances or runner targets.
 
-A local, read-only audit of an owner-supplied 16-sheet workbook (the source file is not committed) found the recognized header layout, 56 consecutive master dates and 592 daily-detail rows. Applying the source-defined purpose labels yields 242 exercise candidates, 84 mobility candidates, 195 coaching-instruction rows, 56 focus rows and 15 still-unclassified rows. This is source-structure evidence, not yet a browser source-to-preview acceptance result. The interpreter unit tests and browser fixture now cover the exact inert lookup formula and explicit coaching-instruction classification; the exact-head CI run for those latest edits is still pending. The specialized path remains review-only and does not create an executable Personal program or write to the guest app's local record store.
+A local, read-only audit of an owner-supplied 16-sheet workbook (the source file is not committed) found the recognized header layout, 56 consecutive master dates and 592 daily-detail rows. Applying the source-defined purpose labels yields 242 exercise candidates, 84 mobility candidates, 195 coaching-instruction rows, 56 focus rows and 15 still-unclassified rows. This is source-structure evidence, not yet a browser source-to-preview acceptance result. The interpreter unit tests and Chromium browser qualification cover the exact inert lookup formula, explicit coaching-instruction classification, and the real Washed Training Plan layout. The browser preview qualification confirms 56 schedule dates and 592 detail rows with review-only status; it does not establish that every prescription is safe or executable. The specialized path remains review-only and does not create an executable Personal program or write to the guest app's local record store.
 
 ### Prescription notation review
 
 `training-plan-prescription-review.mjs` adds a deliberately non-authorizing interpretation layer for the source's prescription text. It recognizes bounded set/rep scalars and ranges, timed-hold ranges, work/rest intervals (including descriptive qualifiers), and total-repetition targets. It preserves the exact source text and returns `executionMetric: null` and `executionAuthorized: false` for every result. Per-side/per-leg/per-arm notation is explicitly retained as such and is not converted to the runner's total/left/right side basis. Conditional prescriptions, alternatives, narrative instructions and other ambiguous text remain freeform review items.
 
 A read-only audit of the 592 real detail rows found 329 nonblank prescription cells: 219 in set/rep notation, 72 work/rest intervals, 6 total-repetition targets, and 32 freeform/conditional/alternative prescriptions. The other 263 cells are blank, many because the row is a focus or coaching-instruction entry. These are notation-shape counts, not approved workout targets. No parsed prescription is executable until a separate native movement/metric review explicitly maps it.
+
+### Conservative native conversion candidate
+
+`training-plan-native-conversion-candidate.mjs` is a separate review-only bridge. It converts only a source-approved row whose movement mapping is explicitly approved as BFit `repetitions`, and whose parsed prescription is plain sets-and-reps with no side basis or qualifier. It retains source row, section, order, label, original prescription and source-cell provenance. Timed holds, work/rest intervals, per-side/per-leg/per-arm prescriptions, total-repetition targets, missing prescriptions, conditional/freeform text, and rows without both approvals remain held. Every converted movement still has `runnerAuthorized: false` and `persistenceAuthorized: false`; the candidate grants no IDs, save, assignment or execution authority. The offline package builder and offline browser qualification include both the parser and this conversion module, but this does not enable a public import screen or native runner integration.
 
 ## Not yet integrated or supported as a user-facing feature
 
@@ -59,6 +63,7 @@ node technical/workout-import/personal-store-adapter-candidate.mjs
 node technical/workout-import/interpret-training-plan-xlsx.mjs
 node technical/workout-import/training-plan-program-candidate.mjs
 node technical/workout-import/training-plan-prescription-review.mjs
+node technical/workout-import/training-plan-native-conversion-candidate.mjs
 python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
 ```
 
