@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/bfit-personal-import-beta-rehearsal.yml
       - .github/workflows/bfit-workout-import-foundation.yml
+      - .github/workflows/bfit-personal-import-production.yml
       - technical/combined-qualification/build-personal-import-private-package.mjs
       - technical/combined-qualification/prepare-personal-import-host.py
       - technical/combined-qualification/check-personal-import-host.mjs
