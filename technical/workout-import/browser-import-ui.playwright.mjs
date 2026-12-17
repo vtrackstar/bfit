@@ -131,6 +131,8 @@ try{
   name:"strength.csv",mimeType:"text/csv",
   buffer:Buffer.from("id,day,session,exercise,sets,reps\na,Monday,AM,Squat,3,5\nb,Monday,AM,Push-up,2,8")
  });
+ // File inspection is async; wait for the UI to finish enabling review before clicking.
+ await page.waitForFunction(()=>document.querySelector("#review-file")?.disabled===false,{timeout:10000});
  const initialStatus=await page.locator("#status").textContent();
  await page.locator("#review-file").click();
  await page.waitForFunction(before=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message!==before;},initialStatus,{timeout:10000});
