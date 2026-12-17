@@ -135,8 +135,8 @@ jobs:
           PY
           node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-private-integration-current-guest
           node technical/combined-qualification/build-personal-import-private-package.mjs bfit-private-integration-current-guest
-      - name: Reverify captured guest source was not modified by private transform
-        run: node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-private-integration-current-guest
+      - name: Reverify captured source and private candidate admission after transform
+        run: node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-private-integration-current-guest artifacts/personal-import-package
       - name: Retain private Personal import package for review
         uses: actions/upload-artifact@v4
         with:
