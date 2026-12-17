@@ -50,13 +50,20 @@ const additions=[
   "app/import.mjs",
   "app/programs.html",
   "app/programs.mjs",
-  "runtime/guest-record-authority.mjs",
+  "app/data-transfer.html",
+  "app/data-transfer.mjs",
+  "shared/personal-migration/portable-migration.mjs",
+  "shared/personal-migration/browser-legacy-export.mjs",
+  "shared/personal-migration/encrypted-portable-migration.mjs",
+  "shared/personal-migration/schema-migrations.mjs",
   "shared/workout-import/browser-personal-import.mjs",
   "shared/workout-import/browser-file-intake.mjs",
   "shared/workout-import/browser-xlsx-reader.mjs",
   "shared/workout-import/browser-xlsx-review-bridge.mjs",
   "shared/workout-import/interpret-training-plan-xlsx.mjs",
   "shared/workout-import/interpret-daily-column-training-plan-xlsx.mjs",
+  "shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs",
+  "shared/workout-import/interpret-simple-weekly-schedule-xlsx.mjs",
   "shared/workout-import/training-plan-program-candidate.mjs",
   "shared/workout-import/training-plan-prescription-review.mjs",
   "shared/workout-import/training-plan-native-conversion-candidate.mjs",
@@ -69,17 +76,22 @@ const additions=[
   "shared/workout-import/assemble-review-draft.mjs",
   "shared/workout-import/assemble-xlsx-review-draft.mjs",
   "shared/workout-import/assemble-docx-review-draft.mjs",
+  "shared/workout-import/assemble-recreational-running-docx-review.mjs",
+  "shared/workout-import/browser-recreational-running-docx-review.mjs",
   "shared/workout-import/program-contract-candidate.mjs",
   "shared/workout-import/personal-records-candidate.mjs",
-  "shared/workout-import/personal-records.mjs",
   "shared/workout-import/personal-store-adapter-candidate.mjs",
   "shared/workout-import/review-approval.mjs",
   "shared/workout-import/native-session-runner-candidate.mjs",
   "shared/workout-import/saved-program-runner.mjs"
+  "runtime/guest-record-authority.mjs"
 ];
 for(const path of additions){
   assert(!files.has(path),"candidate addition already exists in parent inventory: "+path);
-  const sourcePath=path.startsWith("shared/workout-import/")?path.replace("shared/workout-import/","technical/workout-import/"):path;
+  const sourcePath=path.startsWith("shared/workout-import/")?path.replace("shared/workout-import/","technical/workout-import/"):
+    path.startsWith("shared/personal-migration/")?path.replace("shared/personal-migration/","technical/personal-migration/"):
+    path.startsWith("app/data-transfer.")?path.replace("app/",".github/bfit-private-migration-app/"):
+    path.startsWith("app/")?path.replace("app/",".github/bfit-private-app/"):path;
   const bytes=read(join(process.cwd(),sourcePath));
   files.set(path,bytes);
 }
