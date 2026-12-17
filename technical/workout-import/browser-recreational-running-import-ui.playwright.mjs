@@ -70,12 +70,12 @@ try{
   assert.equal(await page.locator("#status").innerText().then(v=>v.includes("does not save or start workouts")),true);
   assert.deepEqual(errors,[]);
 
-  const calendarCell=value=>"<w:tc><w:p><w:r><w:t>"+esc(value)+"</w:t></w:r></w:p></w:tc>";
+  const calendarCell=value=>"<w:tc>"+String(value).split(String.fromCharCode(10)).map(line=>"<w:p><w:r><w:t>"+esc(line)+"</w:t></w:r></w:p>").join("")+"</w:tc>";
   const calendarRow=values=>"<w:tr>"+values.map(calendarCell).join("")+"</w:tr>";
   const weeklyDocx=zipStored({"word/document.xml":'<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Progress gradually.</w:t></w:r></w:p><w:tbl>'+[
     ["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
-    ["","AM: Strength session\\nPM: Running","AM: Running","AM: Easy Run","AM: Recovery","AM: Strength","AM: Long Run","Rest"],
-    ["Week 1","AM: Strength session\\nPM: Running","AM(1): Fartlek, 20 minutes alternating hard and easy","AM: Easy Run","AM: Recovery run, 30 minutes","AM: Strength circuit","AM: Long Run, 60 minutes","Rest"]
+    ["","AM: Strength session"+String.fromCharCode(10)+"PM: Running","AM: Running","AM: Easy Run","AM: Recovery","AM: Strength","AM: Long Run","Rest"],
+    ["Week 1","AM: Strength session"+String.fromCharCode(10)+"PM: Running","AM(1): Fartlek, 20 minutes alternating hard and easy","AM: Easy Run","AM: Recovery run, 30 minutes","AM: Strength circuit","AM: Long Run, 60 minutes","Rest"]
   ].map(calendarRow).join("")+'</w:tbl><w:sectPr/></w:body></w:document>'});
   await page.locator("#workout-file").setInputFiles({name:"weekly-run-plan.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer:weeklyDocx});
   await page.locator("#review-file").click();
