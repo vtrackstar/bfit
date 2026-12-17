@@ -104,3 +104,10 @@ A structural inspection of the owner-held recreational-runner DOCX confirmed tha
 ### Running record design boundary
 
 A separate Personal recreational-running record contract has been documented in `PERSONAL-RUNNING-RECORD-CONTRACT.md`. It is design-only and intentionally does not add a live record type or writer. It separates planned running prescriptions from completed run history and specifies independent distance, duration, pace, effort and interval semantics. The current repetition-based runner cannot execute these metrics; production integration must extend the existing Personal authority and runner rather than introducing a parallel runner or history store.
+
+
+## Current public guest package reconciliation — December 17, 2026
+
+A sealed read-only capture of the public Worker guest package was successfully created and validated against its published inventory and per-file hashes. Inspection of that exact package confirms that the visible unified training dashboard currently reads through `runtime/common-transaction.fixture.mjs`, whose own source labels it a generated private write candidate and diagnostic fixture, not a production database or migration; its admission contract keeps `releaseAdmission:false`. The snapshot allowlist does not include generic Personal imported-program or session-history records. Other guide progress is still split across guide-specific `localStorage` keys and fixture-backed records, with display preferences in a separate IndexedDB database. This is not a production Personal program store or a universal workout runner.
+
+This finding is now an explicit integration blocker. Do not widen the fixture allowlist, save imported programs into it, or add a parallel history store. The production-admitted Personal authority, versioned program/session-history records, supported native runner and Progress projection must be established together, with compatibility tests for existing guide history, safety, nutrition and offline behavior. The current importer remains review-only. The capture is source inspection only and does not establish production write admission or user-record migration safety.
