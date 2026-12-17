@@ -1,0 +1,32 @@
+name: BFit current guest source readback
+on:
+  push:
+    branches: [main]
+    paths:
+      - technical/workout-import/fetch-current-guest-source.py
+      - technical/workout-import/capture-current-guest-source.py
+      - .github/workflows/bfit-current-guest-source-readback.yml
+permissions:
+  contents: read
+jobs:
+  capture-current-public-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify exact current public guest source
+        run: |
+          python -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py
+          python technical/workout-import/capture-current-guest-source.py
+      - name: Retain selected source for private reconciliation
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-current-guest-source-readback
+          path: bfit-current-guest-source.zip
+          if-no-files-found: error
+          retention-days: 1
