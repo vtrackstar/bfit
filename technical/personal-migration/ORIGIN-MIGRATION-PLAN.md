@@ -112,7 +112,8 @@ Implemented in this branch:
 - cross-origin import planning;
 - stable-ID deduplication and conflict detection;
 - backup-before-commit interface with atomic adapter contract;
-- unit tests for integrity, idempotent planning, conflict hold and fail-closed commit.
+- unit tests for integrity, idempotent planning, conflict hold and fail-closed commit;
+- forward-only schema migration registry with deterministic one-version-at-a-time transforms, immutable source records, bounded migration steps, and explicit holds for missing or newer schemas; registry is included in the private offline package candidate.
 
 Not yet implemented:
 - actual physical-device export rehearsal and confirmation that iOS/Android download behavior works as expected;
@@ -121,7 +122,7 @@ Not yet implemented:
 - adapters for any additional legacy keys or databases discovered during owner profile inventory;
 - first-release export capability on the current host is present in the private candidate package but is not yet released; later import/cutover release sequence remains outstanding;
 - import/commit UI on the destination host and production Personal authority/transaction adapter;
-- schema migration registry for future record versions;
+- concrete collection/version migration definitions for the production Personal program and session-history schemas;
 - target-side restore UI and atomic rollback/receipt implementation;
 - owner profile reconciliation and physical-device export/download acceptance;
 - integration with public app shell and release package.
