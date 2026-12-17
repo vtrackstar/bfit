@@ -2,12 +2,21 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const root = resolve(process.argv[2] ?? "");
 assert(root !== process.cwd(), "Pass the extracted current-guest source directory.");
-const read = path => readFileSync(resolve(root, path));
+const safePath = path => {
+  assert.equal(typeof path, "string");
+  assert(!isAbsolute(path), "Captured inventory paths must be relative.");
+  const target = resolve(root, path);
+  const rel = relative(root, target);
+  assert(rel && rel !== ".." && !rel.startsWith(".." + sep),
+    `Captured inventory path escapes its package: ${path}`);
+  return target;
+};
+const read = path => readFileSync(safePath(path));
 const inventory = JSON.parse(read("app/package-inventory.json"));
 const sourceManifest = JSON.parse(read("app/source-manifest.json"));
 
@@ -16,13 +25,17 @@ assert.equal(sourceManifest.releaseAdmission, false, "Captured source manifest m
 assert.equal(inventory.entries.length, inventory.stats.files);
 
 let bytes = 0;
+const seenPaths = new Set();
 for (const entry of inventory.entries) {
+  assert(!seenPaths.has(entry.path), `Duplicate captured inventory path: ${entry.path}`);
+  seenPaths.add(entry.path);
   const content = read(entry.path);
   assert.equal(content.byteLength, entry.bytes, `Captured file size changed: ${entry.path}`);
   assert.equal(createHash("sha256").update(content).digest("hex"), entry.sha256,
     `Captured file hash changed: ${entry.path}`);
   bytes += content.byteLength;
 }
+assert.equal(seenPaths.size, inventory.entries.length, "Captured package inventory paths must be unique.");
 assert.equal(bytes, inventory.stats.bytes, "Captured package byte total differs from its seal.");
 
 const { validateFixtureSnapshot } = await import(
