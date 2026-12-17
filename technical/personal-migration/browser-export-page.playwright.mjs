@@ -67,8 +67,10 @@ try {
   assert.equal(await page.locator("#collection-count").textContent(), "5");
   await page.locator("#passphrase").fill("BFit private backup phrase 2026");
   await page.locator("#passphrase-confirm").fill("BFit private backup phrase 2026");
-  const downloadPromise = page.waitForEvent("download");
   await page.locator("#export").click();
+  await page.locator("#download-ready a").waitFor({ state: "visible" });
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#download-ready a").click();
   const download = await downloadPromise;
   assert.match(download.suggestedFilename(), /^bfit-personal-encrypted-backup-\\d{4}-\\d{2}-\\d{2}\\.json$/);
   const file = await download.path();
