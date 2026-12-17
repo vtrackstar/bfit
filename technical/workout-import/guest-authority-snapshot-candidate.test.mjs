@@ -45,7 +45,7 @@ const validate = createGuestAuthoritySnapshotValidator({
             value.version !== 1 || value.id !== match[2] ||
             !["local","broad"].includes(value.scope) ||
             !["first-push-up","first-pull-up","first-5k","first-pistol-squat","build-mobility","build-conditioning","build-glutes","keep-moving","weekend-warrior","foundation","athleticism","gamer-fit","run-strong","conditioning-education","mobility-education","paid-hypertrophy","paid-body-recomposition","paid-tracker-preview"].includes(value.source) ||
-            !/^\\d{4}-\\d{2}-\\d{2}$/.test(value.day)) return false;
+            !/^\d{4}-\d{2}-\d{2}$/.test(value.day)) return false;
         holds.set(match[2], value);
       } else returns.push([match[2], value]);
     }
