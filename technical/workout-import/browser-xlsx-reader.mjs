@@ -1,7 +1,7 @@
 import { readSafeZip } from "./browser-zip-reader.mjs";
 
 export const BrowserXlsxLimits = Object.freeze({
-  maxFileBytes: 2_000_000,
+  maxFileBytes: 2_500_000,
   maxSheets: 50,
   maxRowsPerSheet: 5_000,
   maxColumnsPerSheet: 256,
@@ -188,7 +188,7 @@ export async function readBrowserXlsxFile(file, options = {}) {
   try {
     if (!file || typeof file.name !== "string" || !/\.xlsx$/i.test(file.name) ||
         typeof file.size !== "number" || typeof file.arrayBuffer !== "function") fail("a local .xlsx file is required");
-    if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > BrowserXlsxLimits.maxFileBytes) fail("file size is outside the 2 MB limit");
+    if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > BrowserXlsxLimits.maxFileBytes) fail("file size is outside the 2.5 MB limit");
     const metadataOnly = options.metadataOnly === true;
     const selectedName = typeof options.sheetName === "string" && options.sheetName.length ? options.sheetName : null;
     const raw = await file.arrayBuffer();
