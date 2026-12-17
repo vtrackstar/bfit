@@ -101,6 +101,9 @@ Do not point these adapters at the diagnostic `common-transaction.fixture.mjs`, 
 Implemented in this branch:
 - portable envelope creation and integrity validation using browser-native Web Crypto (no Node-only dependency);
 - read-only browser inventory/export adapter for the observed guest localStorage keys and four known IndexedDB databases;
+- private backup page linked from the guest More screen in the private package candidate;
+- passphrase-protected backup envelope using PBKDF2-SHA-256 and AES-256-GCM; the passphrase is never stored in browser storage;
+- export UI requires a matching passphrase of at least 12 characters and warns that BFit cannot recover a forgotten passphrase;
 - explicit holds for unknown BFIT localStorage keys, unknown BFIT databases/stores, unsupported IndexedDB values, and unreadable records;
 - synthetic tests proving localStorage/IndexedDB export is read-only and refuses incomplete inventories;
 - canonical origin comparison (path-only changes on the same origin are not treated as host migrations);
@@ -110,10 +113,11 @@ Implemented in this branch:
 - unit tests for integrity, idempotent planning, conflict hold and fail-closed commit.
 
 Not yet implemented:
-- visible Settings export/import UI and actual physical-browser export rehearsal;
+- actual physical-device export rehearsal and confirmation that iOS/Android download behavior works as expected;
+- import/unlock UI on the future host and production commit/restore integration;
 - owner profile reconciliation to prove every existing record is represented;
 - adapters for any additional legacy keys or databases discovered during owner profile inventory;
-- first-release export capability on the current host and the later import/cutover release sequence;
+- first-release export capability on the current host is present in the private candidate package but is not yet released; later import/cutover release sequence remains outstanding;
 - actual browser download/file selection UI;
 - production Personal authority and transaction adapter;
 - schema migration registry for future record versions;
