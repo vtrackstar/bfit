@@ -22,6 +22,7 @@ await assert.rejects(() => decryptPortableMigrationBundle(encrypted, "Wrong pass
 const tampered = structuredClone(encrypted);
 tampered.ciphertext = tampered.ciphertext.slice(0, -4) + "AAAA";
 await assert.rejects(() => decryptPortableMigrationBundle(tampered, passphrase), /Could not unlock/);
-await assert.rejects(() => encryptPortableMigrationBundle(bundle, "short"), /at least 12/);
+await assert.rejects(() => encryptPortableMigrationBundle(bundle, "short"), /at least 16/);
+await assert.rejects(() => encryptPortableMigrationBundle(bundle, "SixteenChars123"), /at least 16/);
 await assert.rejects(() => decryptPortableMigrationBundle({ ...encrypted, iterations: 1 }, passphrase), /Unsupported encrypted/);
 console.log("PASS encrypted Personal backup: PBKDF2-SHA-256, AES-256-GCM, round-trip, wrong-password rejection, tamper rejection.");
