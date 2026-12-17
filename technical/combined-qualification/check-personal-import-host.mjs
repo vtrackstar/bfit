@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+
+const origin = "http://127.0.0.1:8787";
+const base = origin + "/bfit/app/";
+const candidate = "athlete-first-package/candidate";
+const inventory = JSON.parse(readFileSync(candidate + "/app/package-inventory.json", "utf8"));
+const review = JSON.parse(readFileSync("athlete-first-package/review.json", "utf8"));
+const hash = bytes => createHash("sha256").update(bytes).digest("hex");
+const get = async path => fetch(base + path, { redirect: "manual", cache: "no-store" });
+
+assert.equal(review.kind, "private-personal-import-candidate");
+assert.equal(review.releaseAdmission, false);
+assert.equal(review.deploy, false);
+assert.equal(review.accountSync, false);
+assert.equal(review.paidEntitlements, false);
+assert.equal(inventory.entries.length, review.stats.files);
+
+const indexResponse = await get("app/index.html");
+assert.equal(indexResponse.status, 200);
+const index = await indexResponse.text();
+const start = index.indexOf('<nav class="navigation"');
+const end = index.indexOf("</nav>", start);
+assert(start >= 0 && end >= 0, "primary navigation missing");
+const nav = index.slice(start, end + 6);
+assert.equal((nav.match(/data-tab=/g) || []).length, 4);
+for (const tab of ["Today", "Train", "Progress", "More"]) assert(nav.includes('data-tab="' + tab + '"'), "missing " + tab);
+assert(!["Home", "Personal", "Learn"].some(tab => nav.includes('data-tab="' + tab + '"')));
+assert(index.toLowerCase().includes("nutrition") && index.toLowerCase().includes("offline"));
+
+for (const path of [
+  "app/import.html", "app/import.mjs", "app/programs.html", "app/programs.mjs",
+  "runtime/guest-record-authority.mjs",
+  "shared/workout-import/guest-authority-snapshot-validator.mjs",
+  "shared/workout-import/personal-records.mjs",
+  "app/native-recovery-review.mjs", "app/routine-record-review.mjs"
+]) assert.equal((await get(path)).status, 200, "missing hosted authority/import asset " + path);
+
+const worker = await get("install-worker.js");
+assert.equal(worker.status, 200);
+assert.equal(worker.headers.get("service-worker-allowed"), "/bfit/app/");
+const nutrition = await get("nutrition/full-session-preview.html");
+assert.equal(nutrition.status, 200);
+const nutritionCsp = nutrition.headers.get("content-security-policy") || "";
+assert(nutritionCsp.includes("frame-ancestors 'self'"));
+assert(!nutritionCsp.includes("frame-ancestors 'none'"));
+
+const api = await fetch(origin + "/bfit/api/guest-release-check", { cache: "no-store" });
+assert.equal(api.status, 503, "guest API must remain denied");
+const encodedApi = await fetch(origin + "/bfit/%2561pi/guest-release-check", { cache: "no-store" });
+assert([404, 503].includes(encodedApi.status), "encoded API path must never reach a public API");
+assert.equal((await get("this-path-must-not-exist.txt")).status, 404);
+
+const first = readFileSync(candidate + "/install-worker.js", "utf8").split("\n", 1)[0];
+const cohort = JSON.parse(first.slice("const COHORT=".length, -1));
+assert.equal(cohort.id, review.cohort.id);
+assert(cohort.entries.some(entry => entry.path === "runtime/guest-record-authority.mjs"));
+assert(cohort.entries.some(entry => entry.path === "shared/workout-import/guest-authority-snapshot-validator.mjs"));
+assert(cohort.entries.some(entry => entry.path === "shared/workout-import/personal-records.mjs"));
+
+let verified = 0;
+for (let i = 0; i < inventory.entries.length; i += 12) {
+  const batch = inventory.entries.slice(i, i + 12);
+  const paths = await Promise.all(batch.map(async entry => {
+    const response = await get(entry.path);
+    assert.equal(response.status, 200, "missing hosted asset " + entry.path);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.equal(bytes.length, entry.bytes, "hosted byte count " + entry.path);
+    assert.equal(hash(bytes), entry.sha256, "hosted SHA-256 " + entry.path);
+    return entry.path;
+  }));
+  verified += paths.length;
+}
+console.log("BFIT_PERSONAL_IMPORT_HOST_RUNTIME_PASS " + JSON.stringify({
+  files: verified,
+  offlineAssets: cohort.entries.length,
+  productionOwnedAuthority: true,
+  importer: true,
+  programsLibrary: true,
+  nutrition: true,
+  apiDenied: true,
+  encodedApiDenied: true,
+  unknownPath404: true,
+  releaseAdmission: false,
+  deploy: false
+}));
