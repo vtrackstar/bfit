@@ -28,6 +28,26 @@ The first implementation adds a versioned portable migration envelope with:
 
 The envelope is a transport format, not a second database. It can be used for host migration, owner backup/restore and eventually a controlled cloud-sync bootstrap.
 
+## Two-release migration protocol
+
+Do not wait until the DNS or hosting cutover to build the exporter.
+
+**Release A — prepare the current origin first**
+- Add export, verification and restore/backup tools to the current canonical origin.
+- Inventory all legacy localStorage keys and IndexedDB stores using read-only adapters.
+- Run exports against real owner browser profiles and compare counts/digests with the live records.
+- Keep all normal writes on the current origin. Do not enable dual-write to a future host.
+- Preserve an export file and verify that it can be imported into a clean isolated test origin.
+
+**Release B — move the app only after rehearsal**
+- Deploy the import-capable package to the new origin and verify it in isolation.
+- Freeze writes on the old origin for the final export, or provide a reviewed delta-export that includes every write since the rehearsal export.
+- Export from the old origin and import to the new origin with a pre-import backup.
+- Verify all records and run the app on the new origin. Keep the old origin available read-only for a defined rollback window.
+- Retire the old origin only after the user confirms the new origin and backup are complete.
+
+There must be one active write authority at a time. Do not dual-write guest data across origins; partial network failure can create divergent histories.
+
 ## Export/import user journey
 
 1. On the old origin, the user opens Settings → Data & privacy → Export BFit data.
@@ -58,7 +78,7 @@ The envelope is a transport format, not a second database. It can be used for ho
 - Commit must be one atomic transaction: expected-revision check, inserts and receipt together, or no writes.
 - If the target changes after preview, stale-revision detection forces a new preview.
 - Failed verification leaves the source untouched and invokes target rollback/restore from the pre-import backup.
-- Export files contain personal training information. The production UI must warn users to store them privately. Encryption at rest or passphrase-protected export is a release requirement before broader consumer launch.
+- Export files contain personal training information. The production UI must warn users to store them privately. Passphrase-protected export using a modern authenticated encryption scheme is required before broader consumer launch; the current checksum is only corruption detection, not encryption or authenticity.
 - Never export authentication tokens, Stripe data, secrets, provider credentials or server environment values.
 - Do not add cloud sync until stable record IDs, migration, conflict policy, deletion semantics and account recovery are qualified.
 
@@ -80,6 +100,7 @@ Do not point these adapters at the diagnostic `common-transaction.fixture.mjs`, 
 
 Implemented in this branch:
 - portable envelope creation and integrity validation;
+- canonical origin comparison (path-only changes on the same origin are not treated as host migrations);
 - cross-origin import planning;
 - stable-ID deduplication and conflict detection;
 - backup-before-commit interface with atomic adapter contract;
@@ -87,6 +108,7 @@ Implemented in this branch:
 
 Not yet implemented:
 - adapters for every current guest legacy store;
+- first-release export capability on the current host and the later import/cutover release sequence;
 - actual browser download/file selection UI;
 - production Personal authority and transaction adapter;
 - schema migration registry for future record versions;
