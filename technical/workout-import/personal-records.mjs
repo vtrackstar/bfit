@@ -1,0 +1,269 @@
+// Production-owned, pure validators for Personal program and session-history records.
+// No storage, execution, account, network or migration authority.
+const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
+const text = (x, max=240) => typeof x === "string" && x.trim().length > 0 && x.length <= max && !/[\u0000-\u001f\u007f]/.test(x);
+const idOK = x => typeof x === "string" && /^[A-Za-z0-9_-]{8,80}$/.test(x);
+const timeOK = x => typeof x === "string" && Number.isFinite(Date.parse(x)) && x.length <= 40;
+const integer = (x,min=0,max=100000) => Number.isSafeInteger(x) && x >= min && x <= max;
+const keys = (x, expected) => obj(x) && Object.keys(x).sort().join(",") === [...expected].sort().join(",");
+const clone = x => JSON.parse(JSON.stringify(x));
+const rangeOK = x => keys(x,["min","max"]) && integer(x.min,1) && integer(x.max,x.min);
+const contextOK = x => keys(x,["phase","week","day","date"]) &&
+  ["phase","week","day","date"].every(k => x[k] === null || text(x[k],120)) &&
+  (x.date === null || /^\d{4}-\d{2}-\d{2}$/.test(x.date));
+const targetOK = t => {
+  if (!keys(t,["sets","reps","metric","rest","tempo","load","loadBasis","sideBasis"])) return false;
+  if (!rangeOK(t.sets) || !rangeOK(t.reps) || !["repetitions","loaded-repetitions"].includes(t.metric)) return false;
+  if (t.rest !== null && (!obj(t.rest) || !Number.isFinite(t.rest.value) || t.rest.value < 0 || !["s","sec","min","h"].includes(t.rest.unit))) return false;
+  if (t.tempo !== null && !text(t.tempo,80)) return false;
+  if (t.metric === "loaded-repetitions") {
+    if (!keys(t.load,["value","unit"]) || !Number.isFinite(t.load.value) || t.load.value < 0 ||
+        !["kg","lb"].includes(t.load.unit) || !["combined","per-implement"].includes(t.loadBasis) ||
+        !["total","left","right"].includes(t.sideBasis)) return false;
+  } else if (t.load !== null || t.loadBasis !== null || t.sideBasis !== null) return false;
+  return true;
+};
+const sourceCellBaseOK = c => obj(c) && integer(c.column,1,64) &&
+  (c.header === undefined || c.header === null || text(c.header,120)) &&
+  (c.raw === null || typeof c.raw === "string" && c.raw.length <= 8192 || typeof c.raw === "number" && Number.isFinite(c.raw) || typeof c.raw === "boolean");
+const docxParagraphOK = p => obj(p) &&
+  integer(p.index,0,10000) && typeof p.text === "string" && p.text.length <= 8192 &&
+  (p.style === null || p.style === undefined || text(p.style,120)) &&
+  (p.numbering === null || p.numbering === undefined || obj(p.numbering) &&
+    Object.keys(p.numbering).every(k=>["id","level"].includes(k)) &&
+    [p.numbering.id,p.numbering.level].every(v=>v===null||v===undefined||text(String(v),32))) &&
+  (p.breaks === undefined || Array.isArray(p.breaks) && p.breaks.length <= 100 &&
+    p.breaks.every(v=>["page","column","line","rendered-page"].includes(v)));
+const sourceCellOK = c => {
+  if (!sourceCellBaseOK(c)) return false;
+  if (Object.hasOwn(c,"address") && !Object.hasOwn(c,"cellType") && !Object.hasOwn(c,"rawValue")) {
+    return keys(c,["address","column","raw","formula","kind"]) &&
+      (c.address === null || typeof c.address === "string" && /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(c.address)) &&
+      ["literal","formula","error"].includes(c.kind) &&
+      (c.formula === null || typeof c.formula === "string" && c.formula.length <= 8192);
+  }
+  if (Object.hasOwn(c,"page") || Object.hasOwn(c,"line") || c.kind === "pdf-line") {
+    return keys(c,["column","header","raw","kind","page","line"]) && c.kind === "pdf-line" &&
+      integer(c.page,1,500) && integer(c.line,1,100000);
+  }
+  if (Object.hasOwn(c,"address") || Object.hasOwn(c,"cellType")) {
+    return keys(c,["column","header","raw","rawValue","rawType","cellType","address","kind","formula"]) &&
+      typeof c.address === "string" && /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(c.address) &&
+      ["literal","formula","error"].includes(c.kind) &&
+      (c.rawValue === null || typeof c.rawValue === "string" || typeof c.rawValue === "number") &&
+      (c.rawType === null || text(c.rawType,32)) && (c.cellType === null || text(c.cellType,32)) &&
+      (c.formula === null || typeof c.formula === "string" && c.formula.length <= 8192);
+  }
+  if (Object.hasOwn(c,"sourceBlock") || Object.hasOwn(c,"sourceTableRow")) {
+    return keys(c,["column","header","raw","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge","nestedTable"]) &&
+      integer(c.sourceBlock,0,5000) && integer(c.sourceTableRow,0,5000) &&
+      Array.isArray(c.cellParagraphs) && c.cellParagraphs.length <= 100 &&
+      c.cellParagraphs.every(docxParagraphOK) &&
+      typeof c.span === "string" && c.span.length <= 8 &&
+      (c.verticalMerge === null || typeof c.verticalMerge === "string" && c.verticalMerge.length <= 16) &&
+      typeof c.nestedTable === "boolean";
+  }
+  return keys(c,["column","header","raw"]) || keys(c,["column","header","raw","key"]) &&
+    (c.key === undefined || c.key === null || text(c.key,120));
+};
+const sourceRowOK = r => keys(r,["sourceRow","sourceId","cells","dayType"]) &&
+  integer(r.sourceRow,2) && (r.sourceId === null || text(r.sourceId,160)) &&
+  Array.isArray(r.cells) && r.cells.length <= 64 && r.cells.every(sourceCellOK) &&
+  ["training","rest","blank","incomplete"].includes(r.dayType);
+const movementRequiredKeys=["id","sourceRow","order","name","sourceMetric","executionMetric","target"];
+const movementOptionalKeys=["group","role","kind"];
+const movementOK = m => obj(m) &&
+  movementRequiredKeys.every(key=>Object.hasOwn(m,key)) &&
+  Object.keys(m).every(key=>movementRequiredKeys.includes(key)||movementOptionalKeys.includes(key)) &&
+  idOK(m.id) && (m.sourceRow === null || integer(m.sourceRow,2)) && integer(m.order,0,99) &&
+  text(m.name,120) && (m.sourceMetric === null || text(m.sourceMetric,80)) &&
+  movementOptionalKeys.every(key=>m[key]===undefined||m[key]===null||text(m[key],80)) &&
+  ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
+const sourceNoteOK = note => obj(note) &&
+  ["sourceBlock","style","text"].every(k=>Object.hasOwn(note,k)) &&
+  Object.keys(note).every(k=>["sourceBlock","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
+  integer(note.sourceBlock,0,100000) && (note.style === null || text(note.style,120)) &&
+  typeof note.text === "string" && note.text.trim().length > 0 && note.text.length <= 8192 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note.text) &&
+  (note.paragraphIndex === undefined || note.paragraphIndex === null || integer(note.paragraphIndex,0,10000)) &&
+  (note.numbering === undefined || note.numbering === null || keys(note.numbering,["id","level"]) &&
+    [note.numbering.id,note.numbering.level].every(v=>v===null||text(v,32))) &&
+  (note.breaks === undefined || Array.isArray(note.breaks) && note.breaks.length<=100 &&
+    note.breaks.every(b=>keys(b,["type"])&&["page","column","line"].includes(b.type)));
+const nullableText = (value, max=500) => value === null || value === undefined || text(value,max);
+const dateOnlyOK = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
+const trainingPlanContextErrors = value => {
+  const errors=[];
+  const baseKeys=["schema","scheduleSemantics","schedule","nonExecutableRows"];
+  if (!keys(value,baseKeys) && !keys(value,[...baseKeys,"preparatoryDays"])) return ["invalid top-level keys or object"];
+  if (value.schema !== 1 || value.scheduleSemantics !== "planned-prescription-only") errors.push("unsupported schema or schedule semantics");
+  if (!Array.isArray(value.schedule) || value.schedule.length !== 56) return [...errors,"schedule must contain 56 days"];
+  if (!Array.isArray(value.nonExecutableRows) || value.nonExecutableRows.length > 1500) return [...errors,"invalid non-executable row collection"];
+  const preparatoryDays=value.preparatoryDays??[];
+  if (!Array.isArray(preparatoryDays) || preparatoryDays.length>2) return [...errors,"invalid preparatory day collection"];
+  preparatoryDays.forEach((day,index)=>{
+    const expected=["sourceRow","date","day","week","phase","primarySession","ankleLowerLeg","sprintWork","jumpPlyo","optionalDunk","recovery","contacts","guardrail","source"];
+    if(!keys(day,expected)){errors.push("preparatoryDays["+index+"] has invalid fields");return;}
+    if(!integer(day.sourceRow,1,100000)||!dateOnlyOK(day.date)||!text(day.day,20)||
+      !["week","phase","primarySession","ankleLowerLeg","sprintWork","jumpPlyo","optionalDunk","recovery","guardrail"].every(key=>nullableText(day[key],500))||
+      !(day.contacts===null||Number.isSafeInteger(day.contacts)&&day.contacts>=0)||
+      !Array.isArray(day.source)||day.source.length>64||!day.source.every(sourceCellOK)) errors.push("preparatoryDays["+index+"] has invalid source values or provenance");
+  });
+  const dates = new Set();
+  value.schedule.forEach((day,index)=>{
+    if (!keys(day,["sourceRow","date","day","trainingWeek","phase","plannedMainSession","plannedMobility","footballStudy","guardrail","source"])) {
+      errors.push("schedule["+index+"] has invalid fields");return;
+    }
+    if (!integer(day.sourceRow,1,100000) || !dateOnlyOK(day.date) || dates.has(day.date)) errors.push("schedule["+index+"] has invalid source row or date");
+    dates.add(day.date);
+    if (!["day","trainingWeek","phase","plannedMainSession","plannedMobility","footballStudy","guardrail"].every(key=>nullableText(day[key],500))) errors.push("schedule["+index+"] has invalid text metadata");
+    if (!Array.isArray(day.source) || day.source.length > 64 || !day.source.every(sourceCellOK)) errors.push("schedule["+index+"] has invalid source-cell provenance");
+  });
+  const rows = new Set();
+  value.nonExecutableRows.forEach((row,index)=>{
+    if (!keys(row,["sourceRow","date","order","kind","disposition","section","label","prescriptionText","keyCue","purpose"])) {
+      errors.push("nonExecutableRows["+index+"] has invalid fields");return;
+    }
+    if (!integer(row.sourceRow,1,100000) || rows.has(row.sourceRow) || !dates.has(row.date) ||
+        !integer(row.order,1,10000) ||
+        !["mobility-candidate","session-focus","session-guardrail","coaching-instruction","hip-pm-instruction","session-instruction","unclassified-session-content"].includes(row.kind) ||
+        !["preserved-mobility-source","preserved-unmapped-source","preserved-unclassified-source","preserved-coaching-source"].includes(row.disposition) ||
+        !["section","label","prescriptionText","keyCue","purpose"].every(key=>nullableText(row[key],8192))) errors.push("nonExecutableRows["+index+"] has invalid source metadata");
+    rows.add(row.sourceRow);
+  });
+  return errors.slice(0,12);
+};
+const trainingPlanContextOK = value => trainingPlanContextErrors(value).length === 0;
+const sourceMetadataOK = source => obj(source) &&
+  ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
+  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan"].includes(key)) &&
+  ["manual","delimited-text","xlsx","docx","pdf"].includes(source.kind) &&
+  integer(source.sourceRowCount,0,5000) &&
+  (source.blankRows === undefined || Array.isArray(source.blankRows) && source.blankRows.length <= 5000 && source.blankRows.every(row=>sourceRowOK(row))) &&
+  (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK)) &&
+  (source.trainingPlan === undefined || trainingPlanContextOK(source.trainingPlan));
+const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) &&
+  idOK(s.id) && integer(s.order,0,499) && contextOK(s.sourceContext) &&
+  (s.sourceSessionLabel === null || text(s.sourceSessionLabel,120)) &&
+  ["training","rest","blank","incomplete"].includes(s.dayType) &&
+  Array.isArray(s.sourceRows) && s.sourceRows.length <= 5000 && s.sourceRows.every(sourceRowOK) &&
+  Array.isArray(s.movements) && s.movements.length <= 100 &&
+  s.movements.every(movementOK) &&
+  (s.dayType === "training" ? s.movements.length > 0 : s.movements.length === 0);
+export function validatePersonalProgramRecord(record) {
+  if (!keys(record,["schema","id","name","createdAt","updatedAt","source","sessions"])) throw new Error("Invalid Personal program record shape");
+  if (record.schema !== 1 || !idOK(record.id) || !text(record.name,100)) throw new Error("Invalid Personal program identity");
+  if (!timeOK(record.createdAt) || !timeOK(record.updatedAt) || Date.parse(record.updatedAt) < Date.parse(record.createdAt)) throw new Error("Invalid Personal program timestamps");
+  if (!sourceMetadataOK(record.source)) { const details=record.source?.trainingPlan?trainingPlanContextErrors(record.source.trainingPlan):[]; throw new Error("Invalid Personal program source metadata"+(details.length?": "+details.join("; "):"")); }
+  if (!Array.isArray(record.sessions) || record.sessions.length < 1 || record.sessions.length > 500) throw new Error("Invalid Personal program session collection");
+  for (let i=0;i<record.sessions.length;i++) if(!sessionOK(record.sessions[i])) {
+    const session=record.sessions[i];
+    const diagnostics={
+      keys:Object.keys(session??{}),
+      identity:!!session&&idOK(session.id)&&integer(session.order,0,499),
+      context:!!session&&contextOK(session.sourceContext),
+      label:!!session&&(session.sourceSessionLabel===null||text(session.sourceSessionLabel,120)),
+      dayType:!!session&&["training","rest","blank","incomplete"].includes(session.dayType),
+      sourceRows:!!session&&Array.isArray(session.sourceRows)?session.sourceRows.length:null,
+      invalidSourceRows:!!session&&Array.isArray(session.sourceRows)?session.sourceRows.map((row,index)=>sourceRowOK(row)?null:index).filter(index=>index!==null).slice(0,5):[],
+      movementCount:!!session&&Array.isArray(session.movements)?session.movements.length:null,
+      invalidMovements:!!session&&Array.isArray(session.movements)?session.movements.map((movement,index)=>movementOK(movement)?null:index).filter(index=>index!==null).slice(0,5):[]
+    };
+    throw new Error("Invalid Personal program session at index "+i+": "+JSON.stringify(diagnostics));
+  }
+  const ids = [record.id,...record.sessions.flatMap(s => [s.id,...s.movements.map(m => m.id)])];
+  if (new Set(ids).size !== ids.length) throw new Error("Duplicate Personal program/session/movement ID");
+  const sourceRowIds=[];
+  for (const session of record.sessions) {
+    if (session.movements.some((m,i) => m.order !== i)) throw new Error("Movement order is not contiguous");
+    if (session.sourceRows.some((r,i) => i && r.sourceRow <= session.sourceRows[i-1].sourceRow)) throw new Error("Source rows are not in order");
+    sourceRowIds.push(...session.sourceRows.map(r=>r.sourceRow));
+  }
+  const blankRows=record.source.blankRows??[];
+  if(blankRows.some((r,i)=>i&&r.sourceRow<=blankRows[i-1].sourceRow)) throw new Error("Blank source rows are not in order");
+  sourceRowIds.push(...blankRows.map(r=>r.sourceRow));
+  if(new Set(sourceRowIds).size!==sourceRowIds.length) throw new Error("Duplicate source row provenance");
+  if(record.source.sourceRowCount!==sourceRowIds.length) throw new Error("Source row count does not match retained provenance");
+  if(record.source.trainingPlan){
+    const detailRows=new Map();
+    for(const session of record.sessions)for(const row of session.sourceRows)detailRows.set(row.sourceRow,{date:session.sourceContext.date,cells:row.cells});
+    for(const row of record.source.trainingPlan.nonExecutableRows){
+      const source=detailRows.get(row.sourceRow);
+      if(!source||source.date!==row.date)throw new Error("Training Plan non-executable row is not linked to its retained source session");
+    }
+    const scheduleDates=new Set(record.source.trainingPlan.schedule.map(day=>day.date));
+    if(record.sessions.some(session=>session.sourceContext.date!==null&&!scheduleDates.has(session.sourceContext.date)))throw new Error("Training Plan session date is not present in its master schedule");
+  }
+  return record;
+}
+export function validatePersonalHistoryRecord(record, programsRecord) {
+  if (!keys(record,["schema","attempts"]) || record.schema !== 1 ||
+      !Array.isArray(record.attempts) || record.attempts.length > 10000) throw new Error("Invalid Personal history record");
+  const attempts = new Set();
+  for (const a of record.attempts) {
+    if (!keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds"]) ||
+        !idOK(a.id) || attempts.has(a.id) || !idOK(a.programId) || !idOK(a.sessionId) ||
+        !timeOK(a.startedAt) || !(a.completedAt === null || timeOK(a.completedAt)) ||
+        !["active","completed","completed-with-skips"].includes(a.status) ||
+        !Array.isArray(a.entries) || a.entries.length > 10000 ||
+        !Array.isArray(a.skipped) || a.skipped.length > 10000 ||
+        !Array.isArray(a.remainingMovementIds) || a.remainingMovementIds.length > 100 ||
+        !a.remainingMovementIds.every(idOK)) throw new Error("Invalid Personal session attempt");
+    attempts.add(a.id);
+    const program = programsRecord.programs.find(p => p.id === a.programId);
+    const session = program?.sessions.find(s => s.id === a.sessionId);
+    if (!session || session.dayType !== "training") throw new Error("Attempt references an unknown or non-training session");
+    const movementIds = new Set(session.movements.map(m => m.id));
+    const seenSets = new Set();
+    for (const e of a.entries) {
+      if (!keys(e,["movementId","setIndex","reps","recordedAt","belowTarget","aboveTarget","load","loadUnit","loadBasis","sideBasis"]) ||
+          !movementIds.has(e.movementId) || !integer(e.setIndex,0,100) || !integer(e.reps,1,10000) ||
+          !timeOK(e.recordedAt) || typeof e.belowTarget !== "boolean" || typeof e.aboveTarget !== "boolean") throw new Error("Invalid set entry");
+      const movement = session.movements.find(m => m.id === e.movementId);
+      if (movement.executionMetric === "loaded-repetitions") {
+        if (!Number.isFinite(e.load) || e.load < 0 || e.loadUnit !== movement.target.load.unit ||
+            e.loadBasis !== movement.target.loadBasis || e.sideBasis !== movement.target.sideBasis) throw new Error("Invalid loaded set basis");
+      } else if (e.load !== null || e.loadUnit !== null || e.loadBasis !== null || e.sideBasis !== null) throw new Error("Unexpected load on repetition-only set");
+      const key = e.movementId + ":" + e.setIndex;
+      if (seenSets.has(key)) throw new Error("Duplicate set entry");
+      seenSets.add(key);
+    }
+    for (const s of a.skipped) {
+      if (!keys(s,["movementId","setIndex","reason","recordedAt"]) ||
+          !movementIds.has(s.movementId) || !integer(s.setIndex,0,100) ||
+          !text(s.reason,240) || !timeOK(s.recordedAt)) throw new Error("Invalid skipped set");
+      const key = s.movementId + ":" + s.setIndex;
+      if (seenSets.has(key)) throw new Error("Duplicate set completion/skip");
+      seenSets.add(key);
+    }
+    if (a.remainingMovementIds.some(id => !movementIds.has(id)) ||
+        new Set(a.remainingMovementIds).size !== a.remainingMovementIds.length) throw new Error("Invalid remaining movement references");
+    if (a.status === "active" && a.completedAt !== null) throw new Error("Active attempt cannot have completion time");
+    if (a.status !== "active" && a.completedAt === null) throw new Error("Completed attempt needs completion time");
+    if (a.status === "completed" && (a.skipped.length || a.remainingMovementIds.length)) throw new Error("Clean completion cannot contain skips or remaining movements");
+    if (a.status === "completed") {
+      for (const movement of session.movements) {
+        const completedSets = a.entries.filter(entry => entry.movementId === movement.id).length;
+        if (completedSets < movement.target.sets.min) throw new Error("Clean completion is missing prescribed sets");
+      }
+    }
+    if (a.status === "completed-with-skips" && !a.skipped.length && !a.remainingMovementIds.length) throw new Error("Partial completion needs an explicit skip or remaining movement");
+  }
+  return record;
+}
+export function validatePersonalProgramsRow(key,value) {
+  if (key !== "bfit-personal-programs-v1" || typeof value !== "string" || value.length > 7_000_000) throw new Error("Invalid Personal program row");
+  const record = JSON.parse(value);
+  if (!keys(record,["schema","programs"]) || record.schema !== 1 || !Array.isArray(record.programs) || record.programs.length > 500) throw new Error("Invalid Personal programs envelope");
+  const ids = new Set();
+  for (const program of record.programs) {
+    validatePersonalProgramRecord(program);
+    if (ids.has(program.id)) throw new Error("Duplicate Personal program ID");
+    ids.add(program.id);
+  }
+  return record;
+}
+export function validatePersonalHistoryRow(key,value,programsRecord) {
+  if (key !== "bfit-personal-session-history-v1" || typeof value !== "string" || value.length > 7_000_000) throw new Error("Invalid Personal history row");
+  return validatePersonalHistoryRecord(JSON.parse(value),programsRecord);
+}
