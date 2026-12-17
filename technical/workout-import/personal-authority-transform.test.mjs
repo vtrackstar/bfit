@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { athleteFirstPersonalAuthority, athleteFirstGuestAuthority, athleteFirstPersonalImportCard } from "../combined-qualification/athlete-first-shell-candidate.mjs";
 const source = [
   'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";',
+  'const admission={releaseAdmission:false,trainingAuthorized:true};',
   'const fail=message=>{throw Error(message)};',
   'function valid(s){',
   ' if(!s||Object.keys(s).sort().join(",")!=="quarantined,revision,rows,schema"||s.schema!==1||!Number.isSafeInteger(s.revision)||s.revision<0||typeof s.quarantined!=="boolean"||!Array.isArray(s.rows)||s.rows.length>10000)fail("Invalid diagnostic authority");',
