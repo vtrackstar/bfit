@@ -10,6 +10,7 @@ import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReview
 import { createTrainingPlanNativeConversionCandidate } from "../shared/workout-import/training-plan-native-conversion-candidate.mjs";
 import { createTrainingPlanPersonalProgramCandidate } from "../shared/workout-import/training-plan-personal-program-candidate.mjs";
 import { interpretDailyColumnTrainingPlanSheet } from "../shared/workout-import/interpret-daily-column-training-plan-xlsx.mjs";
+import { createTrainingPlanProgramCandidate } from "../shared/workout-import/training-plan-program-candidate.mjs";
 import { interpretWeeklyCalendarTrainingPlanSheet } from "../shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs";
 import { interpretSimpleWeeklyScheduleSheet } from "../shared/workout-import/interpret-simple-weekly-schedule-xlsx.mjs";
 
@@ -508,6 +509,7 @@ async function reviewSelectedFile(){
         const dailyColumnReview=interpretDailyColumnTrainingPlanSheet(chosenSheet);
         if(dailyColumnReview.profile==="daily-column-training-plan-v1"){
           result.specializedReview=dailyColumnReview;
+          result.programCandidate=createTrainingPlanProgramCandidate(dailyColumnReview);
         }else{
           const simpleWeeklyReview=interpretSimpleWeeklyScheduleSheet(chosenSheet);
           if(simpleWeeklyReview.profile==="simple-weekly-schedule-v1")result.specializedReview=simpleWeeklyReview;
