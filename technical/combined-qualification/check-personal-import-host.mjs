@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
-const origin = "http://127.0.0.1:8787";
+const origin = process.env.HOST_ORIGIN || "http://127.0.0.1:8787";
 const base = origin + "/bfit/app/";
 const candidate = "athlete-first-package/candidate";
 const inventory = JSON.parse(readFileSync(candidate + "/app/package-inventory.json", "utf8"));
