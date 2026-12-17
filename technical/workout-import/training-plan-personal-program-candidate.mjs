@@ -125,7 +125,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
   });
   if (conversion.status !== "REVIEW_REQUIRED" || !conversion.candidate ||
       conversion.candidate.held.length ||
-      conversion.candidate.movements.length !== allExerciseRows.length || conversion.candidate.movements.length === 0) {
+      conversion.candidate.movements.length !== allExerciseRows.length) {
     return blocked("Every exercise candidate must have an approved, lossless repetition mapping; unsupported prescriptions remain held.");
   }
 
