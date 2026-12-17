@@ -105,6 +105,7 @@ Implemented in this branch:
 - passphrase-protected backup envelope using PBKDF2-SHA-256 and AES-256-GCM; the passphrase is never stored in browser storage;
 - export UI requires a matching passphrase of at least 12 characters and warns that BFit cannot recover a forgotten passphrase;
 - read-only backup verification UI decrypts a selected file and validates its manifest/integrity without importing or changing records;
+- browser tests cover encrypted file download, correct/wrong passphrases, integrity verification, and unchanged source records in Chromium and WebKit (CI result pending);
 - explicit holds for unknown BFIT localStorage keys, unknown BFIT databases/stores, unsupported IndexedDB values, and unreadable records;
 - synthetic tests proving localStorage/IndexedDB export is read-only and refuses incomplete inventories;
 - canonical origin comparison (path-only changes on the same origin are not treated as host migrations);
@@ -119,11 +120,10 @@ Not yet implemented:
 - owner profile reconciliation to prove every existing record is represented;
 - adapters for any additional legacy keys or databases discovered during owner profile inventory;
 - first-release export capability on the current host is present in the private candidate package but is not yet released; later import/cutover release sequence remains outstanding;
-- actual browser download/file selection UI;
-- production Personal authority and transaction adapter;
+- import/commit UI on the destination host and production Personal authority/transaction adapter;
 - schema migration registry for future record versions;
-- encrypted portable archive;
-- restore UI and physical-device acceptance;
+- target-side restore UI and atomic rollback/receipt implementation;
+- owner profile reconciliation and physical-device export/download acceptance;
 - integration with public app shell and release package.
 
 Release remains blocked until the not-yet-implemented items are completed and the full migration is tested on real pre-existing browser profiles. No production data is changed by this foundation.
