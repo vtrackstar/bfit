@@ -172,6 +172,7 @@ try{
 
  const second=await browser.newPage();
  await second.goto(base+"/app/import.html");
+ await second.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await second.locator("#program-name").fill("Sprint Plan");
  await second.locator("#workout-file").setInputFiles({
   name:"sprint.csv",mimeType:"text/csv",
@@ -191,6 +192,7 @@ try{
 
  const third=await browser.newPage();
  await third.goto(base+"/app/import.html");
+ await third.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await third.locator("#program-name").fill("Flat Workout Plan");
  await third.locator("#workout-file").setInputFiles({
   name:"flat.csv",mimeType:"text/csv",
@@ -212,6 +214,7 @@ try{
  assert.equal(finalRevision,1);
  const fourth=await browser.newPage();
  await fourth.goto(base+"/app/import.html");
+ await fourth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await fourth.locator("#program-name").fill("Mixed Quality Plan");
  await fourth.locator("#workout-file").setInputFiles({
   name:"mixed-quality.csv",mimeType:"text/csv",
@@ -237,6 +240,7 @@ try{
 
  const fifth=await browser.newPage();
  await fifth.goto(base+"/app/import.html");
+ await fifth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await fifth.locator("#program-name").fill("Corrected Incomplete Plan");
  await fifth.locator("#workout-file").setInputFiles({
   name:"incomplete.csv",mimeType:"text/csv",
@@ -261,6 +265,7 @@ try{
 
  const sixth=await browser.newPage();
  await sixth.goto(base+"/app/import.html");
+ await sixth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await sixth.locator("#program-name").fill("Training Plan Source Preview");
  await sixth.locator("#workout-file").setInputFiles({name:"training-plan.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:trainingPlanFixture()});
  await sixth.locator("#review-file").click();
@@ -365,6 +370,7 @@ try{
 
  const seventh=await browser.newPage();
  await seventh.goto(base+"/app/import.html");
+ await seventh.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await seventh.locator("#program-name").fill("Training Plan Extended Source Preview");
  await seventh.locator("#workout-file").setInputFiles({name:"training-plan-extended.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:trainingPlanFixture(true)});
  await seventh.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Workbook loaded."));
