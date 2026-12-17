@@ -264,6 +264,11 @@ jobs:
           BFIT_IMPORT_BROWSER: webkit
         timeout-minutes: 5
         run: node technical/workout-import/personal-import-package.playwright.mjs
+      - name: Qualify production guest authority transactions in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
+        timeout-minutes: 5
+        run: node technical/workout-import/guest-record-authority-transaction.playwright.mjs
 
       - name: Qualify recreational-running DOCX review UI in Chromium
         run: node technical/workout-import/browser-recreational-running-import-ui.playwright.mjs
