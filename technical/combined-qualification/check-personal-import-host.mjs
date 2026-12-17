@@ -11,6 +11,8 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const get = async path => fetch(base + path, { redirect: "manual", cache: "no-store" });
 
 assert.equal(review.kind, "private-personal-import-candidate");
+assert.equal(review.stagingOrigin, "https://bfit-host-rehearsal.trainwithbfit.workers.dev");
+assert.deepEqual(review.allowedOrigins, ["https://bfit-app.trainwithbfit.workers.dev", "https://bfit-host-rehearsal.trainwithbfit.workers.dev"]);
 assert.equal(review.releaseAdmission, false);
 assert.equal(review.deploy, false);
 assert.equal(review.accountSync, false);
