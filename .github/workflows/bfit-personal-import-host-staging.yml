@@ -13,7 +13,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: bfit-personal-import-host-staging
+  group: bfit-personal-import-host-staging-v2
   cancel-in-progress: false
 jobs:
   stage:
