@@ -304,7 +304,10 @@ try{
  const conversionPreview=sixth.locator(".training-plan-native-conversion-preview");
  await conversionPreview.waitFor({state:"visible"});
  assert.match(await conversionPreview.textContent(),/Native repetition conversion preview/);
- assert.match(await conversionPreview.textContent(),/1 movement\(s\) prepared for native review/);
+ assert.match(await conversionPreview.textContent(),/\\d+ movement\\(s\\) prepared for native review/);
+ const convertedCount=Number((await conversionPreview.textContent()).match(/(\\d+) movement\\(s\\) prepared for native review/)?.[1]??0);
+ assert.ok(convertedCount>=2,"one explicit mapping should be reused across repeated source exercise labels");
+ assert.match(await conversionPreview.textContent(),/additional converted movement\\(s\\) are included in the review candidate/);
  assert.match(await conversionPreview.textContent(),/held for manual review/);
   assert.match(await conversionPreview.textContent(),/Held-item breakdown:/);
   assert.match(await conversionPreview.textContent(),/additional held row\(s\) are summarized above/);
