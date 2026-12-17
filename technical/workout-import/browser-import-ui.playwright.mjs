@@ -189,7 +189,7 @@ try{
  const initialStatus=await page.locator("#status").textContent();
  await page.locator("#review-file").click();
  try{
-  await page.waitForFunction(before=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message!==before;},initialStatus,{timeout:10000});
+  await page.locator("#review-panel").waitFor({state:"visible",timeout:10000});
  }catch(error){
   throw new Error("Review click did not complete. Status: "+await page.locator("#status").textContent()+". Review button disabled: "+await page.locator("#review-file").isDisabled()+". Selected file: "+await page.locator("#workout-file").evaluate(node=>node.files?.[0]?.name??"none")+". Page errors: "+pageErrors.join(" | ")+". Cause: "+error.message);
  }
@@ -248,7 +248,7 @@ try{
  });
  const thirdInitialStatus=await third.locator("#status").textContent();
  await third.locator("#review-file").click();
- await third.waitForFunction(before=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message!==before;},thirdInitialStatus,{timeout:10000});
+ await third.locator("#review-panel").waitFor({state:"visible",timeout:10000});
  assert.equal(await third.locator("#review-panel").isVisible(),true,"Review panel did not open: "+await third.locator("#status").textContent());
  await third.locator('input[data-session-source-row="2"]').fill("Monday AM");
  await third.locator('select[data-source-row="2"]').selectOption("repetitions");
