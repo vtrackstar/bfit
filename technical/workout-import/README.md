@@ -56,6 +56,9 @@ node technical/workout-import/program-contract-candidate.mjs
 node technical/workout-import/native-session-runner-candidate.mjs
 node technical/workout-import/personal-records-candidate.mjs
 node technical/workout-import/personal-store-adapter-candidate.mjs
+node technical/workout-import/interpret-training-plan-xlsx.mjs
+node technical/workout-import/training-plan-program-candidate.mjs
+node technical/workout-import/training-plan-prescription-review.mjs
 python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
 ```
 
