@@ -53,5 +53,14 @@ assert.deepEqual(mixed.records, [], "A mixed batch must not expose a partial com
 assert.equal(mixed.held.length, 2);
 assert.equal(mixed.proposedMigratedCount, 1);
 assert.equal(mixed.proposedCurrentCount, 0);
+
+const duplicateBatch = registry.migrateRecords([
+  original,
+  { ...original, payload: { ...original.payload } }
+], { targetVersions: { "personal.programs": 3 } });
+assert.equal(duplicateBatch.ready, false);
+assert.deepEqual(duplicateBatch.records, []);
+assert.equal(duplicateBatch.held.length, 2);
+assert(duplicateBatch.held.every(item => item.reason === "duplicate-record-identity"));
 // Keep this test file executable directly under Node.js.
 console.log("PASS Personal schema migration registry: deterministic forward-only transforms, immutable source records, unknown/newer schema holds, duplicate registration and bounded steps.");
