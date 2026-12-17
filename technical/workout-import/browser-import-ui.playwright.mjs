@@ -283,7 +283,7 @@ try{
  await nativeReviewCard.locator('input[type="text"][data-training-plan-mapping-control]').fill("Reviewed squat");
  await nativeReviewCard.locator('select[data-training-plan-mapping-control]').selectOption("repetitions");
  await sixth.locator("button").filter({hasText:"Confirm mapping review"}).click();
- assert.match(await sixth.locator("#status").textContent(),/category mappings approved.*does not authorize saving/i);
+ assert.match(await sixth.locator("#status").textContent(),/category mappings approved.*Native conversion preview is review-only/i);
  const conversionPreview=sixth.locator(".training-plan-native-conversion-preview");
  await conversionPreview.waitFor({state:"visible"});
  assert.match(await conversionPreview.textContent(),/Native repetition conversion preview/);
