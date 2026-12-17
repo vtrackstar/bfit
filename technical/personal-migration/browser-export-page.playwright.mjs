@@ -75,12 +75,35 @@ try {
   assert.equal(bundle.integrity.algorithm, "sha256");
   assert.equal(bundle.records.some(record => record.collection === "legacy.localStorage" && record.id === "bfit-nutrition-v1:owner-1"), true);
   assert.equal(bundle.records.some(record => record.collection === "legacy.indexeddb.bfit-guest-records-v1.authority" && record.payload.value.revision === 7), true);
-  const afterDownload = await page.evaluate(async () => ({
-    localValue: localStorage.getItem("bfit-50plus-v1"),
-    databases: (await indexedDB.databases()).map(x => x.name).sort()
-  }));
+  const afterDownload = await page.evaluate(async () => {
+    const read = async (database, storeName, key) => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open(database);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, "readonly"), request = tx.objectStore(storeName).get(key);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      } finally { db.close(); }
+    };
+    return {
+      localValue: localStorage.getItem("bfit-50plus-v1"),
+      databases: (await indexedDB.databases()).map(x => x.name).sort(),
+      authority: await read("bfit-guest-records-v1", "authority", "snapshot"),
+      focus: await read("bfit-display-preferences-v1", "display", "training-focus"),
+      draft: await read("bfit-local-public-unconfirmed-v1", "drafts", "first-5k")
+    };
+  });
   assert.equal(afterDownload.localValue, JSON.stringify({ goals: ["balance"] }));
   assert.deepEqual(afterDownload.databases, seeded.databases.sort());
+  assert.equal(afterDownload.authority.revision, 7);
+  assert.equal(afterDownload.authority.rows.length, 1);
+  assert.equal(afterDownload.focus, JSON.stringify({ schema: 1, revision: 2 }));
+  assert.deepEqual(afterDownload.draft, { schema: 1, action: { method: "start" } });
 
   await page.evaluate(() => localStorage.setItem("bfit-new-unmapped-v1", "keep-me"));
   await page.reload();
