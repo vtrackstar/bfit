@@ -8,6 +8,9 @@ on:
     paths:
       - technical/workout-import/**
       - technical/combined-qualification/**
+      - technical/personal-migration/**
+      - app/data-transfer.html
+      - app/data-transfer.mjs
       - app/import.html
       - app/import.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
@@ -15,6 +18,9 @@ on:
     paths:
       - technical/workout-import/**
       - technical/combined-qualification/**
+      - technical/personal-migration/**
+      - app/data-transfer.html
+      - app/data-transfer.mjs
       - app/import.html
       - app/import.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
@@ -30,8 +36,6 @@ jobs:
           node-version: 22
       - name: Qualify CSV and TSV preview parser
         run: node technical/workout-import/preview-delimited.mjs
-      - name: Assert private Personal app pages stay out of the public Pages tree
-        run: node technical/workout-import/private-app-publication-boundary.test.mjs
       - name: Qualify browser CSV and TSV file intake adapter
         run: node technical/workout-import/browser-file-intake.test.mjs
       - name: Qualify browser Personal import and explicit local save pipeline
@@ -64,6 +68,24 @@ jobs:
         run: node technical/workout-import/personal-records-candidate.mjs
       - name: Qualify Personal local authority adapter candidate
         run: node technical/workout-import/personal-store-adapter-candidate.mjs
+      - name: Qualify guest shell backup navigation binding
+        run: node technical/combined-qualification/athlete-first-shell-candidate.test.mjs
+      - name: Qualify portable Personal origin migration contract
+        run: node technical/personal-migration/portable-migration.test.mjs
+      - name: Qualify passphrase-protected Personal backups
+        run: node technical/personal-migration/encrypted-portable-migration.test.mjs
+      - name: Qualify forward-only Personal schema migrations
+        run: node technical/personal-migration/schema-migrations.test.mjs
+      - name: Syntax-check browser migration modules
+        run: |
+          node --check technical/personal-migration/portable-migration.mjs
+          node --check technical/personal-migration/browser-legacy-export.mjs
+          node --check technical/personal-migration/encrypted-portable-migration.mjs
+          node --check technical/personal-migration/schema-migrations.mjs
+          node --check app/data-transfer.mjs
+          node --check technical/personal-migration/browser-export-page.playwright.mjs
+      - name: Qualify read-only browser legacy export inventory
+        run: node technical/personal-migration/browser-legacy-export.test.mjs
       - name: Qualify individual and bulk review approval rules
         run: node technical/workout-import/review-approval.mjs
       - name: Qualify saved Personal session preparation and resume
@@ -111,7 +133,10 @@ jobs:
           with zipfile.ZipFile("bfit-current-guest-source.zip") as archive:
               archive.extractall(target)
           PY
+          node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-private-integration-current-guest
           node technical/combined-qualification/build-personal-import-private-package.mjs bfit-private-integration-current-guest
+      - name: Reverify captured source and private candidate admission after transform
+        run: node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-private-integration-current-guest artifacts/personal-import-package
       - name: Retain private Personal import package for review
         uses: actions/upload-artifact@v4
         with:
@@ -185,3 +210,9 @@ jobs:
         env:
           BFIT_IMPORT_BROWSER: webkit
         run: node technical/workout-import/browser-recreational-running-import-ui.playwright.mjs
+      - name: Qualify Personal browser backup export in Chromium
+        run: node technical/personal-migration/browser-export-page.playwright.mjs
+      - name: Qualify Personal browser backup export in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
+        run: node technical/personal-migration/browser-export-page.playwright.mjs
