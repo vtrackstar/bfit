@@ -42,7 +42,19 @@ Repeated exact source exercise labels now share the same explicit movement-name 
 
 ## Not yet integrated or supported as a user-facing feature
 
-There is no upload screen in the live guest app yet, and these modules do not save or run workouts. The runner, record and store-adapter modules are candidates, not wired into the live app or released local record authority. The store adapter can only work after the production package's strict allowlist and shell projection are deliberately extended. XLSX/DOCX extraction and normalization are read-only and review-only; broad workbook layout coverage, DOCX free-form workout interpretation, live app integration and native program execution remain incomplete. The XLSX-to-session bridge has no save or execution authority. Its reviewed draft now carries an explicit `xlsx` source kind and enriched source-cell provenance into the Personal program-contract and record validators; the Personal record schema retains OOXML cell types, values and addresses. The XLSX, DOCX and explicitly mapped PDF pipelines are qualified against the Personal local-store adapter contract, including revisioned save/reload in simulated authority. The live guest authority allowlist, shell projection and app screens are not yet integrated. File upload and browser-side extraction for XLSX, DOCX and PDF are not implemented yet. The PDF extractor is currently a Python-side qualification component and its line-mapping bridge is a review-only candidate, not an in-app browser parser. The intended accepted formats are XLSX, DOCX, text-based PDF and CSV/TSV. Google Sheets plans will be imported by exporting them to XLSX or CSV first; BFit will not request direct access to a user's Google account. The next priorities are robust workout-row normalization from the extracted XLSX/DOCX content, then text-based PDF extraction and a browser upload/review path. Do not advertise this foundation as a live import feature.
+The upload/review screen and browser readers exist in a private development package and are covered by Chromium/WebKit CI, but they are not routed from the live guest app. The private package is a qualification artifact, not a public release. CSV/TSV, XLSX and DOCX have browser-side intake and review-only extraction; PDF text extraction remains a Python-side qualification component with a review-only line-mapping bridge, not an in-app browser reader.
+
+The XLSX review layer now includes conservative adapters for:
+- The dedicated two-table Training Plan layout.
+- A daily-column Training Plan layout.
+- A weekly-calendar Training Plan layout.
+- Common six/seven-day weekday-column schedules, including merged-event provenance and header-row notes.
+
+These adapters preserve source coordinates and keep unsupported or ambiguous content held. They do not evaluate arbitrary formulas, infer missing sessions, or authorize execution. The common weekly adapter is not a general-purpose parser for every multi-sheet workbook; unsupported progression/catalog layouts need a separate adapter or must remain held.
+
+The Personal program record and local-store adapter are still contract candidates. Their save/reload tests use a simulated authority; they are not wired to the deployed guest app's IndexedDB snapshot allowlist, shell projection, archive/export, progress read model or a production workout runner. The private import page therefore cannot yet write to the live Personal records or start an imported workout. Physical iOS Safari and Android Chrome acceptance is also outstanding.
+
+The intended user-facing intake formats are CSV/TSV, XLSX and DOCX first. Text-based PDF may follow after a browser-safe reader and equivalent source-to-review acceptance are qualified. Google Sheets plans should be exported to XLSX or CSV; BFit will not request direct access to a user's Google account. Do not advertise this foundation as a live import feature.
 
 ## Architecture boundary
 
