@@ -226,7 +226,7 @@ function renderTrainingPlanMappingReview(candidateResult){
     }
     panel.append(group);
   }
-  panel.append(element("p","Focus and guardrail entries remain coaching metadata, not exercise candidates. Planned prescriptions remain separate from actual completed performance.","muted"));
+  panel.append(element("p","Focus, guardrails, and explicitly labeled coaching instructions remain coaching metadata, not executable movements. Planned prescriptions remain separate from actual completed performance.","muted"));
   refresh();reviewContent.append(panel);
 }
 
@@ -240,7 +240,7 @@ function renderTrainingPlanSourceReview(review,candidateResult){
   overview.append(element("h3","Training Plan source interpretation"));
   overview.append(element("p",review.anchorDate+" start date · "+summary.masterDays+" schedule days · "+summary.detailRows+" daily detail rows","source"));
   overview.append(element("p","This stage approves or rejects source rows for preservation only. It does not classify a row as an executable exercise or convert prescriptions into sets, reps, loads, or runner targets. Local save and workout execution remain disabled.","muted"));
-  const counts=element("p","Focus: "+(summary.sessionFocusRows??0)+" · Guardrails: "+(summary.guardrailRows??0)+" · Exercise candidates: "+(summary.exerciseCandidates??0)+" · Mobility candidates: "+(summary.mobilityCandidates??0)+" · Unclassified: "+(summary.unclassifiedRows??0)+" · Contact-summary rows: "+(summary.contactSummaryRows??0),"source");
+  const counts=element("p","Focus: "+(summary.sessionFocusRows??0)+" · Guardrails: "+(summary.guardrailRows??0)+" · Coaching notes: "+(summary.coachingInstructionRows??0)+" · Exercise candidates: "+(summary.exerciseCandidates??0)+" · Mobility candidates: "+(summary.mobilityCandidates??0)+" · Unclassified: "+(summary.unclassifiedRows??0)+" · Contact-summary rows: "+(summary.contactSummaryRows??0),"source");
   overview.append(counts);
   const reviewCounts=element("p","Source rows: "+trainingPlanReviewItems.length+" · Accepted: 0 · Rejected: 0 · Pending: "+trainingPlanReviewItems.length,"source");
   overview.append(reviewCounts);reviewContent.append(overview);
