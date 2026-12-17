@@ -11,6 +11,17 @@ Status: **not approved for production deployment**. This document separates pars
 - The private package candidate is rebuilt from a hash-checked capture of the current guest package. Browser qualification covers Chromium and WebKit, mobile-width layout, explicit save flows in the candidate, IndexedDB reload and offline reopening.
 - Parser and browser qualification use synthetic/de-identified fixtures. They are not proof that every owner-supplied workbook has been reconciled cell-for-cell in the browser.
 
+## Private owner-file structural preflight
+
+A local-only structural scan was run against the owner-held XLSX samples; no source workbook, athlete name, worksheet name, prescription text or cell value was copied into this repository.
+
+- One four-worksheet workbook has four unique ordered weekday-header candidates. It contains five merged ranges across two worksheets, so the browser acceptance must verify that merged events remain single events with source-range provenance.
+- One 17-worksheet workbook has six unique ordered weekday-header candidates and no ambiguous multiple-header worksheets. It contains 1,712 non-empty cells. Its ZIP archive is 1,992,588 bytes and expands to 7,279,011 bytes; the largest XML entry is 538,793 bytes.
+- The latter workbook was only 7,412 bytes below the former 2,000,000-byte archive cap. XLSX intake is now capped at 2,500,000 bytes, while retaining a 2,000,000-byte per-entry cap, a 10,000,000-byte total-expanded cap, a 4,000,000-byte XML cap and a 50,000-cell workbook cap. The browser qualification asserts these limits together.
+- Two other multi-sheet workbooks do not match the simple weekday-grid profile and remain outside this adapter's supported scope; they require their own conservative adapters or must remain held.
+
+This is a private structural preflight, not browser acceptance. It does not prove cached formula values, hidden content, blank cells, date interpretation, merged-cell behavior or the final review UI against the original workbook bytes.
+
 ## Why this is not deployable yet
 
 1. **No production import route.** The import page and modules are included in a private candidate artifact only. The live guest app does not expose the importer.
