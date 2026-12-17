@@ -3,6 +3,7 @@ import { readBrowserXlsxFile } from "../shared/workout-import/browser-xlsx-reade
 import { assembleBrowserXlsxReviewDraft } from "../shared/workout-import/browser-xlsx-review-bridge.mjs";
 import { readBrowserDocxFile } from "../shared/workout-import/browser-docx-reader.mjs";
 import { assembleBrowserDocxReviewDraft } from "../shared/workout-import/browser-docx-review-bridge.mjs";
+import { assembleBrowserRecreationalRunningDocxReview } from "../shared/workout-import/browser-recreational-running-docx-review.mjs";
 import { prepareBrowserPersonalImport, prepareReviewedPersonalProgramCandidate, savePreparedBrowserPersonalImport } from "../shared/workout-import/browser-personal-import.mjs";
 import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
 import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReviewItems, rejectReviewItem, rejectSelectedReviewItems, confirmApprovedReviewSelection } from "../shared/workout-import/review-approval.mjs";
@@ -13,7 +14,7 @@ import { interpretWeeklyCalendarTrainingPlanSheet } from "../shared/workout-impo
 import { interpretSimpleWeeklyScheduleSheet } from "../shared/workout-import/interpret-simple-weekly-schedule-xlsx.mjs";
 
 const byId = id => document.getElementById(id);
-const fileInput=byId("workout-file"), programName=byId("program-name");
+const fileInput=byId("workout-file"), programName=byId("program-name"), importProfile=byId("import-profile");
 const sheetControls=byId("sheet-controls"), sheetSelect=byId("sheet-name");
 const sessionControls=byId("session-controls"), defaultSession=byId("default-session");
 const reviewButton=byId("review-file"), prepareButton=byId("prepare-program"), saveButton=byId("save-program");
@@ -99,6 +100,48 @@ async function inspectSelectedFile(){
     }
   }catch(error){status("File could not be reviewed: "+String(error?.message??error));}
 }
+
+function renderRecreationalRunningReview(result){
+  currentDraft=null;currentPrepared=null;savePanel.classList.add("hidden");reviewContent.replaceChildren();
+  const draft=result?.draft;
+  if(result?.status!=="REVIEW_REQUIRED"||!draft||draft.sport!=="recreational-running"){
+    status(result?.reason??"This running plan needs manual review before it can be displayed.");return;
+  }
+  const overview=element("section","","panel");
+  overview.append(element("h3","Recreational running plan"));
+  overview.append(element("p",draft.events.length+" schedule entries · "+draft.events.filter(x=>x.dayType==="run").length+" run entries · "+draft.events.filter(x=>x.dayType==="rest").length+" rest days","source"));
+  overview.append(element("p","This is a source-preserving review preview. Pace, distance, duration and effort are kept separate. Held or ambiguous rows are not converted into workouts. Saving and running are disabled for this adapter until the running-specific Personal record and runner are qualified.","muted"));
+  reviewContent.append(overview);
+  for(const [index,event] of draft.events.entries()){
+    const card=element("article","","movement");
+    card.append(element("strong",(event.week?"Week "+event.week+" · ":"")+(event.day??event.date??"Schedule entry")+" · "+(event.runType??(event.dayType==="rest"?"Rest day":"Run"))));
+    card.append(element("p",event.disposition==="HOLD"?"HOLD · manual clarification required":event.dayType==="rest"?"Rest day preserved":"Review required","source"));
+    const fields=[
+      ["Distance",event.distance?event.distance.raw+" "+event.distance.unit:null],
+      ["Duration",event.duration?event.duration.raw+" "+event.duration.unit:null],
+      ["Pace",event.pace?[event.pace.raw,event.pace.unit].filter(Boolean).join(" "):null],
+      ["Effort",event.effort],["Effort unit",event.effortUnit],["Intervals",event.intervals],
+      ["Repetitions",event.repetitions],["Work interval",event.workInterval?[event.workInterval,event.workUnit].filter(Boolean).join(" "):null],
+      ["Recovery",event.recoveryInterval?[event.recoveryInterval,event.recoveryUnit].filter(Boolean).join(" "):null],
+      ["Warm-up",event.warmup],["Cool-down",event.cooldown],["Cross-training",event.crossTraining],
+      ["Mobility",event.mobility],["Notes",event.notes]
+    ];
+    for(const [label,value] of fields)if(value!==null&&value!==undefined&&String(value).trim())card.append(element("p",label+": "+String(value),"source"));
+    if(event.issues?.length)card.append(element("p","Review flags: "+event.issues.join(", "),"source"));
+    const source=element("details");source.append(element("summary","Original source cells ("+event.source.length+")"));
+    for(const cell of event.source)source.append(element("p",(cell.header??"Unmapped column")+(cell.column?" · column "+cell.column:"")+": "+cell.raw,"source"));
+    card.append(source);reviewContent.append(card);
+  }
+  if(draft.sourceNotes?.length){
+    const notes=element("details");notes.append(element("summary","Document notes ("+draft.sourceNotes.length+")"));
+    for(const note of draft.sourceNotes)notes.append(element("p",note.text,"source"));
+    reviewContent.append(notes);
+  }
+  reviewPanel.classList.remove("hidden");
+  for(const button of [prepareButton,saveButton])button.disabled=true;
+  status("Running plan preview loaded. Review the preserved source entries below. This adapter does not save or start workouts.");
+}
+
 function draftForDisplay(result,ext){
   if(result.status!=="REVIEW_REQUIRED")return {draft:null,reason:result.reason??"File needs correction before it can be assembled."};
   if(ext===".csv"||ext===".tsv")return {draft:result.draft?.draft??null,reason:result.reason};
@@ -441,6 +484,11 @@ async function reviewSelectedFile(){
     else if(ext===".xlsx"){
       if(workbook?.sheets?.length>1&&!sheetSelect.value){status("Choose a worksheet before continuing.");return;}
       result=await assembleBrowserXlsxReviewDraft(selectedFile,{...opts,sheetName:sheetSelect.value||undefined,metadataWorkbook:workbook});
+    }
+    else if(ext===".docx"&&importProfile?.value==="recreational-running"){
+      result=await assembleBrowserRecreationalRunningDocxReview(selectedFile);
+      renderRecreationalRunningReview(result);
+      return;
     }
     else if(ext===".docx"){
       const labels={};for(const [key,input] of sessionInputs)if(input.value.trim())labels[key]=input.value.trim();
