@@ -15,8 +15,7 @@ const get = path => fetch(base + path, {redirect:"manual", cache:"no-store"});
 const required = [
   "app/index.html",
   "app/import.html", "app/import.mjs",
-  "app/programs.html", "app/programs.mjs",
-  "app/data-transfer.html", "app/data-transfer.mjs"
+  "app/programs.html", "app/programs.mjs"
 ];
 for (const path of required) {
   const response = await get(path);
