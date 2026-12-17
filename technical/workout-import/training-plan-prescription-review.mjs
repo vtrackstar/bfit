@@ -11,7 +11,8 @@ export function interpretTrainingPlanPrescription(value) {
   const raw = String(value).trim();
   if (raw.length > 500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(raw)) return hold(raw, "Prescription text is outside the supported safe-text boundary.");
 
-  const interval = raw.match(/^(\d{1,3})\s*\/\s*(\d{1,3})(?:\s*(?:sec|secs|seconds))?(?:\s*[—–-]\s*(.*))?$/i);
+  const notation = raw.replace(/\.$/, "").trimEnd();
+  const interval = notation.match(/^(\d{1,3})\s*\/\s*(\d{1,3})(?:\s*(?:sec|secs|seconds))?(?:\s*(?:[—–-]\s*)?(.*))?$/i);
   if (interval) {
     return {
       status: "REVIEW_REQUIRED", kind: "work-rest-interval", raw,
@@ -22,16 +23,16 @@ export function interpretTrainingPlanPrescription(value) {
     };
   }
 
-  const total = raw.match(/^(\d{1,3})(?:\s+(?:clean\s+)?total)$/i);
+  const total = notation.match(/^(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?:\s+(clean\s+)?total)$/i);
   if (total) return {
     status: "REVIEW_REQUIRED", kind: "total-repetitions", raw,
-    reps: Number(total[1]), qualifier: raw.toLowerCase().includes("clean") ? "clean" : null,
+    reps: pair(total[1], total[2]), qualifier: total[3] ? "clean" : null,
     executionMetric: null, executionAuthorized: false,
     reason: "Total repetitions do not specify sets or a completion protocol."
   };
 
   const pattern = /^(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?\s*[x×]\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?:\s*(sec(?:onds?)?|s))?(?:\s*\/\s*(side|leg|arm))?(?:\s*[—–-]\s*(.*))?$/i;
-  const match = raw.match(pattern);
+  const match = notation.match(pattern);
   if (!match) return hold(raw, "Notation is not an unambiguous supported set/target expression; preserve it for manual review.");
   const sets = pair(match[1], match[2]);
   const target = pair(match[3], match[4]);
@@ -68,7 +69,10 @@ export function runTests() {
     ["2×20–30 sec/side", "timed-hold", 2, 2, 20, 30, "per-side"],
     ["2×2/arm — crisp", "sets-and-repetitions", 2, 2, 2, 2, "per-arm"],
     ["40/20 — controlled", "work-rest-interval", null, null, null, null, null],
-    ["8 clean total", "total-repetitions", null, null, null, null, null]
+    ["8 clean total", "total-repetitions", null, null, null, null, null],
+    ["4–6 clean total", "total-repetitions", null, null, null, null, null],
+    ["2×20 sec.", "timed-hold", 2, 2, 20, 20, null],
+    ["40/20 (~2–3/arm; moderate/crisp)", "work-rest-interval", null, null, null, null, null]
   ];
   const results = cases.map(([raw, kind, sMin, sMax, tMin, tMax, side]) => {
     const result = interpretTrainingPlanPrescription(raw);
