@@ -452,7 +452,8 @@ try{
   await eighth.locator("#workout-file").setInputFiles({name:"College_Jumper_56_Day_Foundation_Workbook.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:dailyColumnTrainingPlanFixture()});
   assert.equal(await eighth.locator("#sheet-name").inputValue(),"Training Plan","the workbook's named Training Plan sheet should be preferred among its six worksheets");
   await eighth.locator("#review-file").click();
-  await eighth.locator("#review-panel").waitFor({state:"visible"});
+  try{await eighth.locator("#review-panel").waitFor({state:"visible",timeout:10000});}
+  catch(error){throw new Error("Daily-column Training Plan review did not render. Status: "+await eighth.locator("#status").textContent()+". Button disabled: "+await eighth.locator("#review-file").isDisabled()+". Cause: "+error.message);}
   const dailyColumnText=await eighth.locator("#review-content").textContent();
   assert.match(dailyColumnText,/56-day master schedule/);
   assert.match(dailyColumnText,/56 schedule days/);
