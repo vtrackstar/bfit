@@ -40,6 +40,12 @@ assert.equal((await inspectPortableMigrationBundle(tampered, { targetOrigin: "ht
 const wrongApp = await inspectPortableMigrationBundle(bundle, { expectedAppId: "other-app", targetOrigin: "https://new.example.test" });
 assert.equal(wrongApp.valid, false);
 await assert.rejects(() => createPortableMigrationBundle({ sourceOrigin: "https://old.example.test", records: [records[0], records[0]] }), /Duplicate record identity/);
+await assert.rejects(() => createPortableMigrationBundle({
+  sourceOrigin: "https://old.example.test",
+  records: [{ ...records[0], id: "bad\\u0000identity" }]
+}), /Invalid Personal migration record/);
+const polluted = JSON.parse('{"collection":"personal.test","id":"test-00000001","schemaVersion":1,"updatedAt":"2026-12-17T10:00:00.000Z","payload":{"__proto__":{"admin":true}}}');
+await assert.rejects(() => createPortableMigrationBundle({ sourceOrigin: "https://old.example.test", records: [polluted] }), /Invalid Personal migration record/);
 await assert.rejects(() => createPortableMigrationBundle({ sourceOrigin: "https://old.example.test", records: [], sourceRevision: -1 }), /metadata/);
 
 let backupMade = false, committed = false;
