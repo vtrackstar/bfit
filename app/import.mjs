@@ -39,7 +39,8 @@ function element(tag,text,className){
 function extension(file){return file.name.toLowerCase().match(/(\.[a-z0-9]+)$/)?.[1]??"";}
 function optionsFor(file){
   const ext=extension(file);
-  return ext===".csv"||ext===".tsv"?500_000:2_000_000;
+  if(ext===".csv"||ext===".tsv")return 500_000;
+  return ext===".xlsx"?2_500_000:2_000_000;
 }
 function clearReview(){
   currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;trainingPlanProgramCandidate=null;trainingPlanPersonalProgramCandidate=null;trainingPlanExecutionMetricBySourceRow={};trainingPlanNativeNameInputs=new Map();trainingPlanNativeMetricInputs=new Map();trainingPlanNativeMappingGroups=new Map();
