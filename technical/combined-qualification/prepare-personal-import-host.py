@@ -21,8 +21,16 @@ assert review["origin"] == "https://bfit-app.trainwithbfit.workers.dev"
 assert review["stagingOrigin"] == "https://bfit-host-rehearsal.trainwithbfit.workers.dev"
 assert review["allowedOrigins"] == ["https://bfit-app.trainwithbfit.workers.dev", "https://bfit-host-rehearsal.trainwithbfit.workers.dev"]
 assert review["basePath"] == "/bfit/app/"
-assert review["releaseAdmission"] is False
-assert review["deploy"] is False
+if target == "rehearsal":
+    assert review["releaseAdmission"] is False
+    assert review["deploy"] is False
+else:
+    assert review["releaseAdmission"] is True
+    assert review["deploy"] is True
+    approval = review.get("productionApproval", {})
+    assert approval.get("confirmation") == "DEPLOY-BFIT-GUEST-BETA"
+    assert approval.get("deviceAcceptance") == "IPHONE-BETA-ACCEPTED"
+    assert approval.get("runId") and approval.get("actor")
 assert review["accountSync"] is False
 assert review["paidEntitlements"] is False
 
@@ -146,8 +154,8 @@ receipt = {
     "productionOwnedAuthority": True,
     "accountSync": False,
     "apiDenied": True,
-    "releaseAdmission": False,
-    "deploy": False,
+    "releaseAdmission": review["releaseAdmission"],
+    "deploy": review["deploy"],
     "productionChanged": False
 }
 (out / "host-layout-review.json").write_text(json.dumps(receipt, indent=2) + "\n")
