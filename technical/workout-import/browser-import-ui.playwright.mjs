@@ -321,8 +321,21 @@ try{
  assert.match(await personalProgramPreview.textContent(),/591 retained source rows/);
  assert.match(await personalProgramPreview.textContent(),/482 mapped workout movements/);
 
- assert.equal(await sixth.locator("#prepare-program").isDisabled(),true);
+ assert.equal(await sixth.locator("#prepare-program").isDisabled(),false);
  assert.equal(await sixth.locator("#save-panel").isVisible(),false);
+ await sixth.locator("#prepare-program").click();
+ await sixth.locator("#save-panel").waitFor({state:"visible"});
+ assert.match(await sixth.locator("#prepared-summary").textContent(),/original 56-day schedule and source notes retained/);
+ await sixth.locator("#save-program").click();
+ await sixth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const savedTrainingPlan=await sixth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
+ assert.match(savedTrainingPlan,/planned-prescription-only/);
+ assert.match(savedTrainingPlan,/mobility-candidate/);
+ assert.match(savedTrainingPlan,/coaching-instruction/);
+ await sixth.goto(base+"/app/programs.html");
+ await sixth.locator("details.training-plan-source-details").waitFor({state:"visible"});
+ assert.match(await sixth.locator("details.training-plan-source-details").textContent(),/Original 56-day schedule, mobility and coaching notes/);
+ assert.match(await sixth.locator("details.training-plan-source-details").textContent(),/Mobility/);
  assert.match(await sixth.locator("#status").textContent(),/Personal contract preview is review-only; nothing was saved or enabled for execution/);
  console.log("PASS Training Plan browser UI: full source preview renders all 56 schedule days and 592 detail rows; save and execution remain disabled");
 
