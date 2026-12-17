@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { resolve, join } from "node:path";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 
 const root = resolve("artifacts/personal-import-package/candidate");
 assert(existsSync(join(root, "runtime/guest-record-authority.mjs")), "sealed candidate authority module is required");
 const origin = "https://bfit-app.trainwithbfit.workers.dev";
-const browser = await chromium.launch({ headless: true });
+const browserType = process.env.BFIT_IMPORT_BROWSER === "webkit" ? webkit : chromium;
+const browser = await browserType.launch({ headless: true });
 
 async function openIsolatedAuthorityPage() {
   const context = await browser.newContext();
