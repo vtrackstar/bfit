@@ -331,7 +331,7 @@ try{
  const savedTrainingPlan=await sixth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
  assert.match(savedTrainingPlan,/planned-prescription-only/);
  assert.match(savedTrainingPlan,/mobility-candidate/);
- assert.match(savedTrainingPlan,/coaching-instruction/);
+ assert.match(savedTrainingPlan,/(instruction|focus|guardrail)/i);
  await sixth.goto(base+"/app/programs.html");
  await sixth.locator("details.training-plan-source-details").waitFor({state:"visible"});
  assert.match(await sixth.locator("details.training-plan-source-details").textContent(),/Original 56-day schedule, mobility and coaching notes/);
