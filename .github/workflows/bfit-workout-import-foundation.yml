@@ -9,6 +9,7 @@ on:
       - phase-2/production-*
     paths:
       - technical/workout-import/**/*.mjs
+      - technical/workout-import/*.mjs
       - technical/workout-import/**/*.js
       - technical/workout-import/**/*.py
       - technical/workout-import/**/*.html
@@ -40,6 +41,7 @@ on:
   pull_request:
     paths:
       - technical/workout-import/**/*.mjs
+      - technical/workout-import/*.mjs
       - technical/workout-import/**/*.js
       - technical/workout-import/**/*.py
       - technical/workout-import/**/*.html
