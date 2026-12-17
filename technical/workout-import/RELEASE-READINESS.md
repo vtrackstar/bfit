@@ -28,7 +28,7 @@ This is a private structural preflight, not browser acceptance. It does not prov
 - Explicit numeric distance and duration are normalized only when the corresponding unit is present. Pace and effort remain separate source fields. Ambiguous or incomplete rows are marked HOLD; unknown content is not guessed.
 - Synthetic tests cover easy and long runs, interval wording, mixed distance units, rest days, independent pace/effort fields, incomplete prescriptions, and the absence of strength-specific execution fields.
 - This is a parser candidate only. It does not authorize save or execution. Owner-held source documents remain private and require a separate local reconciliation before any broader claim of support.
-- The recreational-running adapter now has a browser DOCX bridge that reads the same bounded local DOCX inventory as the existing intake path and dispatches into the separate running review draft. The adapter and bridge are included in the private offline package candidate, with dedicated synthetic bridge tests in the importer workflow. This is parser/intake plumbing only: there is still no running-specific review UI, Personal record contract, native run-session runner, or Progress integration.
+- The recreational-running adapter now has a browser DOCX bridge and a dedicated review-only mode in the private import screen. The mode displays running-specific fields and original source cells on a mobile-width layout; the prepare/save actions are disabled for this mode. The adapter, bridge and UI are included in the private offline package candidate. Dedicated synthetic parser, bridge and browser UI tests run in Chromium and WebKit. This is still not a production Personal record contract, native run-session runner, or Progress integration.
 - Additional safeguards hold unmapped source columns and complex table cells, and interpret a negative rest flag as a scheduled run rather than a rest day. Unknown source wording remains visible with provenance and requires human review.
 
 
@@ -70,9 +70,9 @@ The repository is public. Commit only synthetic/de-identified fixtures, parser c
 
 These checks qualify the synthetic candidate and CI environment only. They do not close owner-file browser reconciliation, production-native Personal authority/runner integration, physical-device acceptance, or release admission.
 
-## Next adapter priority: recreational running plans
+## Recreational running adapter requirements and scope
 
-The next source-specific qualification priority is the recreational running DOCX. It must not be forced through the strength-and-conditioning assumptions used by the existing lifting-oriented parser and runner candidate.
+The recreational-running DOCX adapter is now implemented as a separate, review-only path. The requirements below remain the acceptance boundary for future expansion. It must not be forced through the strength-and-conditioning assumptions used by the existing lifting-oriented parser and runner candidate.
 
 The running adapter should preserve the source plan first, then require explicit review for the fields actually present. Candidate concepts to investigate against the original document include:
 - run type and intent (easy, long, recovery, workout, race, or other source wording);
@@ -88,9 +88,9 @@ Acceptance must include a recreational-runner review flow and realistic syntheti
 
 ## Follow-up verification — December 17, 2026
 
-- The dedicated recreational-running adapter and browser bridge are present in the branch and included in the private offline package inventory. The bridge currently exposes a callable DOCX review function; it is not yet a complete user-facing running import screen or a production feature.
+- The dedicated recreational-running adapter and browser bridge are present in the branch and included in the private offline package inventory. The private import screen now exposes a selectable recreational-running DOCX review mode, displays the parsed running fields and source cells, and disables prepare/save actions. It is still not a production feature.
 - The adapter preserves running-specific source concepts and keeps the draft review-only. It does not grant local save or execution authority. The existing native runner candidate is still repetition-based, so timed/distance running sessions cannot be started safely through it.
-- A code review found an error path when a running table contains an unmapped source column: the row-level issue list was referenced before initialization. This has been corrected, and a regression test now requires the row to be held while retaining the source column, rather than crashing the entire document. The new exact-head CI run must pass before this fix is considered qualified.
+- A code review found an error path when a running table contains an unmapped source column: the row-level issue list was referenced before initialization. This has been corrected, and a regression test now requires the row to be held while retaining the source column, rather than crashing the entire document. The follow-up exact-head CI run must pass before this fix is considered qualified.
 - The importer workflow on commit `19dc253c0fc0da99807eb8d10d650b7fb03dc81f` completed successfully. Both bounded parser/package and browser qualification jobs passed, including Chromium and WebKit browser suites. This result predates the unmapped-column fix.
 - Cloudflare read-only API readback after the PR bot notices still shows the active `bfit-app` deployment on version 14 created December 15, 2026, with 100% traffic; `bfit-host-rehearsal` remains on version 10 from December 15, with 100% traffic. No newer active deployment/version or traffic shift is present in the returned deployment history. The PR received successful-build bot comments labelled `production`; the build logs were inspected: both triggers were named `Deploy non-production branches`, and both ran only an explicit no-deploy echo command. These were successful no-op build jobs, not Worker deployments. Do not merge or deploy this branch. Inspect the referenced Cloudflare build logs/configuration before relying on branch-only publication safeguards.
 - The latest candidate remains private/review-only. No PR merge, Worker mutation, traffic shift, or production release was performed as part of this verification.
