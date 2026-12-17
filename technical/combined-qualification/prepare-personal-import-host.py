@@ -1,4 +1,4 @@
-"""Prepare a private, non-deploying Worker host rehearsal for the Personal importer."""
+"""Prepare a verified Worker host layout for rehearsal or an approved production release."""
 import hashlib
 import json
 import pathlib
@@ -99,7 +99,7 @@ headers = {
     "/bfit/app/*\n" + "".join("  " + key + ": " + value + "\n" for key, value in headers.items()) +
     "\n/bfit/app/install-worker.js\n  Service-Worker-Allowed: /bfit/app/\n"
 )
-worker_source = r"""// Guest-only BFit host rehearsal. No account API or paid-entitlement routes.
+worker_source = r"""// Guest-only BFit Worker host. No account API or paid-entitlement routes.
 const NO_STORE_HEADERS = {"cache-control":"no-store","content-type":"application/json; charset=utf-8","x-content-type-options":"nosniff"};
 function unavailable(){return new Response(JSON.stringify({error:"Account and connected services are not available in this beta."}),{status:503,headers:NO_STORE_HEADERS});}
 export default {async fetch(request,env){
@@ -139,8 +139,6 @@ receipt = {
     "target": target,
     "hostOrigin": host_origin,
     "stagingOrigin": review["stagingOrigin"],
-    "target": target,
-    "hostOrigin": host_origin,
     "candidateSeal": review["candidateSeal"],
     "parentSeal": review["parentSeal"],
     "files": len(entries),
