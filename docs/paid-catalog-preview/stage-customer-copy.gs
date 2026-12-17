@@ -7,10 +7,10 @@ function stageBFitCustomerCopy(){
  lock.waitLock(30000);
  try{
   const products=[
-   ["mobility","Build Your Mobility",4,29],
-   ["conditioning","Build Your Conditioning",4,29],
-   ["weekend_warrior","Weekend Warrior",4,29],
-   ["glutes","Build Your Glutes",8,49]
+   ["mobility","Build Your Mobility",4,39.99],
+   ["conditioning","Build Your Conditioning",4,39.99],
+   ["weekend_warrior","Weekend Warrior",4,39.99],
+   ["glutes","Build Your Glutes",4,39.99]
   ];
   const prepared=[];
   for(const [key,name,weeks,price] of products){
@@ -81,7 +81,7 @@ function prepareBFitCustomerForms(){
  const props=PropertiesService.getScriptProperties();
  const lock=LockService.getScriptLock();lock.waitLock(30000);
  try{
-  const products=[["mobility","Build Your Mobility",4,29],["conditioning","Build Your Conditioning",4,29],["weekend_warrior","Weekend Warrior",4,29],["glutes","Build Your Glutes",8,49]];
+  const products=[["mobility","Build Your Mobility",4,39.99],["conditioning","Build Your Conditioning",4,39.99],["weekend_warrior","Weekend Warrior",4,39.99],["glutes","Build Your Glutes",4,39.99]];
   const pending=[];
   const acknowledgmentTitle="Privacy notice acknowledgement ("+cfg.privacyVersion+")";
   const contactTitle="Email address for your request";
@@ -92,7 +92,7 @@ function prepareBFitCustomerForms(){
    const id=props.getProperty(prop),raw=props.getProperty(prop+"_MAP");
    if(!id||!raw)throw Error("Open the original Apps Script project; missing saved draft "+name);
    const map=JSON.parse(raw);
-   if(map.product!==key||!["draft-form-v0.2","closed-customer-v0.1","closed-customer-v0.2"].includes(map.questionnaire_version))throw Error("Unexpected draft version "+name);
+   if(map.product!==key||!["draft-form-v0.2","closed-customer-v0.1","closed-customer-v0.2","closed-customer-v0.3"].includes(map.questionnaire_version))throw Error("Unexpected draft version "+name);
    const f=FormApp.openById(id);
    if(f.isPublished()||f.isAcceptingResponses()||f.getResponses().length)throw Error("Form must be unpublished, closed and empty: "+name);
    // The saved form ID, product map, item IDs and closed state are authoritative; titles may be renamed.
@@ -164,9 +164,16 @@ function prepareBFitCustomerForms(){
    p.minor.setTitle("This service is not available").setHelpText("The paid standalone service is currently for customers in the United States aged 18 and older. Close this form without submitting. Free BFit resources remain available worldwide.");
    f.setConfirmationMessage(cfg.previewOnly===true?"Closed fictional preview. No request, consent or payment has been accepted.":"Your questionnaire has been received for review. This is not order acceptance or a payment request. If you were directed to stop or seek healthcare guidance, follow that guidance.");
    f.setCollectEmail(false);f.setPublishingSummary(false);f.setAllowResponseEdits(false);f.setShowLinkToRespondAgain(false);f.setAcceptingResponses(false);
+   f.getItemById(p.map.items.priority).asParagraphTextItem()
+    .setTitle("If you listed several goals, which should come first? (Optional)").setRequired(false);
+   if(p.key==="glutes"){
+    f.getItemById(p.map.items["goal_text.secondary"]).asParagraphTextItem()
+     .setTitle("Alongside your glutes, would you like to work on the front or back of your thighs? (Optional)")
+     .setHelpText("You can name either area, both, or another goal. Leave blank if glutes are your only focus.");
+   }
    p.map.items.privacy_notice_ack=ack.getId();
    p.map.items.order_contact=p.contact.getId();delete p.map.items.order_contact_test;
-   p.map.questionnaire_version="closed-customer-v0.2";
+   p.map.questionnaire_version="closed-customer-v0.3";
    p.map.privacy_version=cfg.privacyVersion;p.map.terms_version=cfg.termsVersion;p.map.preview_only=cfg.previewOnly===true;
    props.setProperty(p.prop+"_MAP",JSON.stringify(p.map));
    if(f.isPublished()||f.isAcceptingResponses())throw Error("Unexpected form state "+p.name);
