@@ -158,3 +158,14 @@ The current pull-request head `85a372deee7fc5edf52cb04f8fbba45b04f3d538` complet
 - The same head's synthetic technical foundation workflow [50100893343](https://github.com/vtrackstar/bfit/actions/runs/50100893343) and synthetic PostgreSQL backend workflow [50100893258](https://github.com/vtrackstar/bfit/actions/runs/50100893258) passed. Coaching regression [50100893326](https://github.com/vtrackstar/bfit/actions/runs/50100893326) passed. The education release-boundary workflow was skipped as configured.
 
 This closes the current automated synthetic importer/parser/browser qualification for the review-only candidate. It does **not** close the production Personal authority, native runner, Progress projection, owner-workbook reconciliation, physical-device acceptance, staging, or release-admission gates described above. The browser save/reload checks exercise the sealed candidate fixture, not the live guest production authority. No merge, production deployment, release admission, or traffic shift is authorized or implied.
+
+
+## Current-host Personal backup and future-origin migration — December 17, 2026
+
+- A separate migration PR adds a portable, versioned Personal backup envelope with browser-native SHA-256 integrity checks, stable record identities, duplicate-safe planning and explicit conflict holds.
+- The sealed current guest package was inspected read-only. The observed legacy store includes guide/safety/nutrition rows in the guest authority snapshot, plus display preferences, local recovery drafts and offline-cohort metadata. The export adapter reads only known keys and stores; unknown BFIT keys, databases, stores, unreadable values or unsupported structured-clone values stop the export.
+- A private candidate backup page is linked from the guest More screen. It creates a passphrase-protected file using PBKDF2-SHA-256 and AES-256-GCM, and provides a read-only unlock/integrity verification step. The passphrase is not stored.
+- This is a backup/verification path only. It does not import records into a new authority, change the live app, or replace the production-authority work below. The original browser records remain untouched.
+- The package remains releaseAdmission=false and deploy=false. Browser and synthetic CI checks do not replace owner-profile reconciliation or physical-device acceptance.
+
+Before enabling this path publicly, qualify the exact backup page against a real owner browser profile on physical iOS Safari and Android Chrome. Confirm all current records are included, the encrypted file downloads and unlocks, a wrong passphrase fails closed, and no source records or revisions change. Then implement the destination-side import against the production Personal authority with verified pre-import backup, atomic revision-checked commit, restore and post-import reconciliation. Do not use the diagnostic fixture as the destination writer.
