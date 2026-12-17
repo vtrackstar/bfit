@@ -102,7 +102,7 @@ if (candidatePath) {
   const review = JSON.parse(candidateRead("review.json").toString("utf8"));
   const candidateInventoryBytes = candidateRead("candidate/app/package-inventory.json");
   const candidateInventory = JSON.parse(candidateInventoryBytes.toString("utf8"));
-  const candidateAuthority = candidateRead("candidate/runtime/common-transaction.fixture.mjs").toString("utf8");
+  const candidateAuthority = candidateRead("candidate/runtime/guest-record-authority.mjs").toString("utf8");
   assert.equal(review.kind, "private-personal-import-candidate");
   assert.equal(review.releaseAdmission, false);
   assert.equal(review.deploy, false);
@@ -118,8 +118,14 @@ if (candidatePath) {
   for (const key of ["bfit-personal-programs-v1", "bfit-personal-session-history-v1"]) {
     assert(candidateAuthority.includes(key), `Private candidate authority transform is missing ${key}`);
   }
-  assert(review.changed.some(entry => entry.path === "runtime/common-transaction.fixture.mjs"),
-    "Private candidate review must disclose its authority transform.");
+  assert(candidateAuthority.includes('db.transaction(STORE, "readwrite", { durability: "strict" })'),
+    "Candidate must use the independent strict IndexedDB authority.");
+  assert(candidateAuthority.includes("Guest authority same-transaction readback failed"),
+    "Candidate must verify same-transaction readback.");
+  assert(!candidateAuthority.includes("common-transaction.fixture.mjs"),
+    "Production authority must not import the diagnostic fixture.");
+  assert(review.changed.some(entry => entry.path === "runtime/guest-record-authority.mjs"),
+    "Private candidate review must disclose the production-owned authority.");
 }
 
 console.log("CAPTURED_GUEST_AUTHORITY_CONTRACT " + JSON.stringify({
