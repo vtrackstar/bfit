@@ -45,7 +45,7 @@ function optionsFor(file){
 }
 function clearReview(){
   currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;trainingPlanProgramCandidate=null;trainingPlanPersonalProgramCandidate=null;trainingPlanExecutionMetricBySourceRow={};trainingPlanNativeNameInputs=new Map();trainingPlanNativeMetricInputs=new Map();trainingPlanNativeMappingGroups=new Map();
-  reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");
+  reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");prepareButton.disabled=false;saveButton.disabled=false;
   reviewContent.replaceChildren();
 }
 function showSessionInputs(blocks){
