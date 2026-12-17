@@ -85,6 +85,14 @@ for(const path of additions){
 }
 const packagedSnapshotValidatorPath="shared/workout-import/guest-authority-snapshot-validator.mjs";
 files.set(packagedSnapshotValidatorPath,read(join(process.cwd(),"technical/workout-import/guest-authority-snapshot-validator.mjs")));
+const nativeReviewPath="app/native-recovery-review.mjs";
+const nativeReviewSource=files.get(nativeReviewPath).toString();
+const productionOriginGuard='location.origin==="https://bfit-app.trainwithbfit.workers.dev"';
+assert(nativeReviewSource.includes(productionOriginGuard),"native review origin guard must be present");
+files.set(nativeReviewPath,Buffer.from(nativeReviewSource.replace(
+  productionOriginGuard,
+  '(location.origin==="https://bfit-app.trainwithbfit.workers.dev"||location.origin==="https://bfit-host-rehearsal.trainwithbfit.workers.dev")'
+)));
 const authorityPath="runtime/guest-record-authority.mjs";
 const authoritySource=files.get(authorityPath).toString();
 const sourceSnapshotValidatorImport="../technical/workout-import/guest-authority-snapshot-validator.mjs";
@@ -150,7 +158,7 @@ files.set("install/download-info.json",Buffer.from(JSON.stringify({
 const final=entries();
 const changed=final.filter(entry=>entry.sha256!==old.entries.find(previous=>previous.path===entry.path)?.sha256);
 const expectedChanged=[...new Set([
-  "app/shell.mjs","runtime/guest-record-authority.mjs","shared/workout-import/guest-authority-snapshot-validator.mjs",
+  "app/shell.mjs","runtime/guest-record-authority.mjs","shared/workout-import/guest-authority-snapshot-validator.mjs","app/native-recovery-review.mjs",
   "install-worker.js","install/download-info.json",...additions,...rewiredPaths
 ])].sort();
 assert.deepEqual(changed.map(entry=>entry.path).sort(),expectedChanged);
@@ -160,6 +168,8 @@ const review={
   kind:"private-personal-import-candidate",
   parentSeal,candidateSeal:hash(next),parentCohort:parent.id,cohort,stats,changed,
   origin:"https://bfit-app.trainwithbfit.workers.dev",
+  stagingOrigin:"https://bfit-host-rehearsal.trainwithbfit.workers.dev",
+  allowedOrigins:["https://bfit-app.trainwithbfit.workers.dev","https://bfit-host-rehearsal.trainwithbfit.workers.dev"],
   basePath:"/bfit/app/",
   releaseAdmission:false,deploy:false,accountSync:false,paidEntitlements:false,
   notes:[
