@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 
 function zipStored(files) {
   const crc32 = bytes => {
@@ -58,7 +58,8 @@ const server = createServer((req, res) => {
   res.end(readFileSync(resolve(root, file)));
 });
 await new Promise(resolveListen => server.listen(0, "127.0.0.1", resolveListen));
-const browser = await chromium.launch({ headless: true });
+const browserEngine = process.env.BFIT_IMPORT_BROWSER === "webkit" ? webkit : chromium;
+const browser = await browserEngine.launch({ headless: true });
 try {
   const page = await browser.newPage();
   await page.goto("http://127.0.0.1:" + server.address().port + "/");
