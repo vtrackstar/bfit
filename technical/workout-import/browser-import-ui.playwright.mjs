@@ -253,7 +253,7 @@ try{
  assert.equal(await sixth.locator("#review-content section.panel").filter({hasText:"Daily detail source rows"}).locator("article.movement").count(),592);
  await sixth.locator("button").filter({hasText:"Approve source row for preservation"}).first().click();
  await sixth.locator("button").filter({hasText:"Approve all eligible source rows for preservation"}).click();
- await sixth.locator('[data-training-plan-review-select="7"]').check();
+ await sixth.locator('[data-training-plan-review-select="8"]').check();
  await sixth.locator("button").filter({hasText:"Reject selected source rows"}).click();
  await sixth.locator("button").filter({hasText:"Confirm source review"}).click();
  assert.match(await sixth.locator("#status").textContent(),/591 rows approved and 1 rejected/);
@@ -270,12 +270,12 @@ try{
  await unclassifiedMappings.locator("input[data-training-plan-mapping-select]").check();
  await sixth.locator("button").filter({hasText:"Keep selected unclassified rows"}).click();
  assert.match(await sixth.locator('[data-training-plan-mapping-status="6-unclassified"]').textContent(),/Confirmed to keep unclassified/);
- assert.match(await sixth.locator('[data-training-plan-mapping-status="7-exercise"]').textContent(),/Excluded because source row was rejected/);
+ assert.match(await sixth.locator('[data-training-plan-mapping-status="8-exercise"]').textContent(),/Excluded because source row was rejected/);
  await exerciseMappings.locator("button").filter({hasText:"Approve category"}).nth(1).click();
  await mobilityMappings.locator("input[data-training-plan-mapping-select]").first().check();
  await sixth.locator("button").filter({hasText:"Approve selected mappings"}).click();
  await sixth.locator("button").filter({hasText:"Approve all eligible mappings"}).click();
- assert.match(await sixth.locator('[data-training-plan-mapping-status="7-exercise"]').textContent(),/Excluded because source row was rejected/);
+ assert.match(await sixth.locator('[data-training-plan-mapping-status="8-exercise"]').textContent(),/Excluded because source row was rejected/);
  await sixth.locator("button").filter({hasText:"Confirm mapping review"}).click();
  assert.match(await sixth.locator("#status").textContent(),/category mappings approved.*does not authorize saving/i);
 
