@@ -19,6 +19,14 @@ export function createTrainingPlanSourceDetails(document, trainingPlan) {
     const list=notesByDate.get(note.date)??[];
     list.push(note);notesByDate.set(note.date,list);
   }
+  for(const day of trainingPlan.preparatoryDays??[]){
+    const panel=element("section",undefined,"movement");
+    panel.append(element("strong","Re-entry · "+day.day+" · "+day.date));
+    const fields=[day.phase,day.primarySession,day.ankleLowerLeg,day.sprintWork,day.jumpPlyo,day.optionalDunk,day.recovery,day.contacts===null?null:"Contacts: "+day.contacts,day.guardrail].filter(Boolean);
+    panel.append(element("p",fields.join(" · "),"source"));
+    panel.append(element("p","Source row "+day.sourceRow+" · pre-program preparation, not part of the numbered 56-day schedule.","muted"));
+    details.append(panel);
+  }
   for(const day of trainingPlan.schedule){
     const dayPanel=element("section",undefined,"movement");
     dayPanel.append(element("strong",day.date+" · "+(day.day??"Scheduled day")));
