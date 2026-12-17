@@ -12,6 +12,23 @@ const contentType=path=>{
  return ({html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",js:"text/javascript; charset=utf-8",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})[ext]??"application/octet-stream";
 };
 const sha256=bytes=>createHash("sha256").update(bytes).digest("hex");
+function testProductionAuthorityBytes(bytes){
+ const source=bytes.toString();
+ const guard=/if \(globalThis\.isSecureContext !== true \|\| globalThis\.location\?\.origin !== "https:\/\/bfit-app\.trainwithbfit\.workers\.dev" \|\|[\s\S]*?fail\("Unsupported guest authority origin"\);/;
+ const matches=source.match(new RegExp(guard.source,"g"))??[];
+ assert.equal(matches.length,1,"Expected exact production authority origin guard");
+ const replacement='if (globalThis.isSecureContext !== true || typeof path !== "string" || !path.startsWith("/bfit/app/") || /[%\\\\\\\\]/.test(path) || path.split("/").some(part => part === "." || part === "..")) fail("Unsupported guest authority origin");';
+ return Buffer.from(source.replace(guard,replacement));
+}
+function testNativeReviewBytes(bytes){
+ const source=bytes.toString();
+ const guard=/if\(!\(globalThis\.isSecureContext===true&&location\.origin==="https:\/\/bfit-app\.trainwithbfit\.workers\.dev"&&location\.pathname\.startsWith\("\/bfit\/app\/"\)&&![\s\S]*?throw Error\("Local diagnostic only"\);/;
+ const matches=source.match(new RegExp(guard.source,"g"))??[];
+ assert.equal(matches.length,1,"Expected exact native review origin guard");
+ const replacement='if(!(globalThis.isSecureContext===true&&location.pathname.startsWith("/bfit/app/")&&!/[\\\\\\\\%]/.test(location.pathname)))throw Error("Local diagnostic only");';
+ return Buffer.from(source.replace(guard,replacement));
+}
+
 function testAuthorityBytes(bytes){
  const source=bytes.toString();
  const guard='if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");';
@@ -37,6 +54,8 @@ const server=createServer((req,res)=>{
    // below to hash these exact served bytes, so this remains a valid cohort test.
    bytes=testAuthorityBytes(bytes);
   }
+  if(rel==="runtime/guest-record-authority.mjs")bytes=testProductionAuthorityBytes(bytes);
+  if(rel==="app/native-recovery-review.mjs")bytes=testNativeReviewBytes(bytes);
   if(rel==="install-worker.js"){
    // Keep the exact production scope/path checks while serving localhost in CI.
    const source=bytes.toString();
@@ -46,11 +65,21 @@ const server=createServer((req,res)=>{
    const lines=patched.split("\n");
    assert(lines[0].startsWith("const COHORT=")&&lines[0].endsWith(";"),"Expected static cohort manifest");
    const cohort=JSON.parse(lines[0].slice("const COHORT=".length,-1));
-   const authorityEntry=cohort.entries.find(entry=>entry.path==="runtime/common-transaction.fixture.mjs");
-   assert(authorityEntry,"Worker cohort must include the guest authority module");
-   const servedAuthority=testAuthorityBytes(readFileSync(resolve(root,"runtime/common-transaction.fixture.mjs")));
+   const fixtureEntry=cohort.entries.find(entry=>entry.path==="runtime/common-transaction.fixture.mjs");
+   assert(fixtureEntry,"Worker cohort must retain the diagnostic compatibility fixture");
+   const servedFixture=testAuthorityBytes(readFileSync(resolve(root,"runtime/common-transaction.fixture.mjs")));
+   fixtureEntry.bytes=servedFixture.length;
+   fixtureEntry.sha256=sha256(servedFixture);
+   const authorityEntry=cohort.entries.find(entry=>entry.path==="runtime/guest-record-authority.mjs");
+   assert(authorityEntry,"Worker cohort must include the independent production guest authority");
+   const servedAuthority=testProductionAuthorityBytes(readFileSync(resolve(root,"runtime/guest-record-authority.mjs")));
    authorityEntry.bytes=servedAuthority.length;
    authorityEntry.sha256=sha256(servedAuthority);
+   const nativeReviewEntry=cohort.entries.find(entry=>entry.path==="app/native-recovery-review.mjs");
+   assert(nativeReviewEntry,"Worker cohort must include native semantic review");
+   const servedNativeReview=testNativeReviewBytes(readFileSync(resolve(root,"app/native-recovery-review.mjs")));
+   nativeReviewEntry.bytes=servedNativeReview.length;
+   nativeReviewEntry.sha256=sha256(servedNativeReview);
    cohort.id=sha256(Buffer.from(JSON.stringify(cohort.entries)));
    lines[0]="const COHORT="+JSON.stringify(cohort)+";";
    bytes=Buffer.from(lines.join("\n"));
@@ -75,7 +104,7 @@ try{
  await page.goto(origin+basePath+"app/import.html");
  stage("initialize existing guest IndexedDB authority");
  const admission=await page.evaluate(async()=>{
-  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
   return await runtime.admitFreshFixture(indexedDB);
  });
  assert.equal(admission.status,"fresh-guest-ready");
@@ -101,7 +130,7 @@ try{
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
  stage("validate saved IndexedDB readback");
  const readback=await page.evaluate(async()=>{
-  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
   const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB);
   const rows=new Map(inspected.snapshot.rows);
@@ -130,7 +159,7 @@ try{
 
  stage("reload and resume the saved session");
  const activeReadback=await page.evaluate(async()=>{
-  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
   const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
@@ -165,7 +194,7 @@ try{
  }
  await page.locator("#runner").getByText("Session completed and saved.").waitFor();
  const completedReadback=await page.evaluate(async()=>{
-  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
   const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
@@ -218,7 +247,7 @@ try{
  assert.equal(response?.status(),200);
  assert.match(await page.title(),/Import a workout/);
  const offlineReadback=await page.evaluate(async()=>{
-  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB);
   return {status:inspected.status,revision:inspected.snapshot.revision,keys:inspected.snapshot.rows.map(row=>row[0])};
  });

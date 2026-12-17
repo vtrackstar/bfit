@@ -5,9 +5,11 @@ on:
       - phase-2/personal-*
       - phase-2/xlsx-*
       - phase-2/import-*
+      - phase-2/production-*
     paths:
       - technical/workout-import/**
       - technical/combined-qualification/**
+      - runtime/guest-record-authority.mjs
       - app/import.html
       - app/import.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
@@ -94,6 +96,10 @@ jobs:
         run: |
           python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py
           python3 technical/workout-import/capture-current-guest-source.py
+      - name: Qualify production guest authority snapshot semantics
+        run: node technical/workout-import/guest-authority-snapshot-validator.test.mjs
+      - name: Qualify production guest authority record preservation
+        run: node technical/workout-import/guest-record-authority-validation.test.mjs
       - name: Build sealed private Personal import package candidate
         run: |
           python3 - <<'PY'

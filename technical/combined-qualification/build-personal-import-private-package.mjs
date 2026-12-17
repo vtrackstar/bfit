@@ -7,8 +7,7 @@ import { dirname, join } from "node:path";
 import { buildMobileCohort } from "../mobile-offline/build-mobile-cohort.mjs";
 import {
   athleteFirstShell,
-  athleteFirstPersonalImportCard,
-  athleteFirstPersonalAuthority
+  athleteFirstPersonalImportCard
 } from "./athlete-first-shell-candidate.mjs";
 
 const root=process.argv[2];
@@ -46,16 +45,12 @@ const shellBefore=files.get("app/shell.mjs").toString();
 const shellAfter=athleteFirstPersonalImportCard(athleteFirstShell(shellBefore));
 assert.notEqual(shellBefore,shellAfter);
 files.set("app/shell.mjs",Buffer.from(shellAfter));
-const authorityBefore=files.get("runtime/common-transaction.fixture.mjs").toString();
-const authorityAfter=athleteFirstPersonalAuthority(authorityBefore);
-assert.notEqual(authorityBefore,authorityAfter);
-files.set("runtime/common-transaction.fixture.mjs",Buffer.from(authorityAfter));
-
 const additions=[
   "app/import.html",
   "app/import.mjs",
   "app/programs.html",
   "app/programs.mjs",
+  "runtime/guest-record-authority.mjs",
   "shared/workout-import/browser-personal-import.mjs",
   "shared/workout-import/browser-file-intake.mjs",
   "shared/workout-import/browser-xlsx-reader.mjs",
@@ -76,6 +71,7 @@ const additions=[
   "shared/workout-import/assemble-docx-review-draft.mjs",
   "shared/workout-import/program-contract-candidate.mjs",
   "shared/workout-import/personal-records-candidate.mjs",
+  "shared/workout-import/personal-records.mjs",
   "shared/workout-import/personal-store-adapter-candidate.mjs",
   "shared/workout-import/review-approval.mjs",
   "shared/workout-import/native-session-runner-candidate.mjs",
@@ -86,6 +82,42 @@ for(const path of additions){
   const sourcePath=path.startsWith("shared/workout-import/")?path.replace("shared/workout-import/","technical/workout-import/"):path;
   const bytes=read(join(process.cwd(),sourcePath));
   files.set(path,bytes);
+}
+const packagedSnapshotValidatorPath="shared/workout-import/guest-authority-snapshot-validator.mjs";
+files.set(packagedSnapshotValidatorPath,read(join(process.cwd(),"technical/workout-import/guest-authority-snapshot-validator.mjs")));
+const authorityPath="runtime/guest-record-authority.mjs";
+const authoritySource=files.get(authorityPath).toString();
+const sourceSnapshotValidatorImport="../technical/workout-import/guest-authority-snapshot-validator.mjs";
+assert(authoritySource.includes(sourceSnapshotValidatorImport),"production authority must import the semantic snapshot validator");
+files.set(authorityPath,Buffer.from(authoritySource.replace(sourceSnapshotValidatorImport,"../shared/workout-import/guest-authority-snapshot-validator.mjs")));
+
+const rewiredPaths=[];
+for(const [path,bytes] of files){
+  if(path==="runtime/common-transaction.fixture.mjs"||path==="app/native-recovery-review.mjs")continue;
+  const source=bytes.toString();
+  const next=source
+    .replaceAll("../runtime/common-transaction.fixture.mjs","../runtime/guest-record-authority.mjs")
+    .replaceAll("./common-transaction.fixture.mjs","./guest-record-authority.mjs");
+  if(next!==source){files.set(path,Buffer.from(next));rewiredPaths.push(path);}
+}
+const expectedRewiredPaths=[
+  "app/combined-local-archive-ui.mjs","app/programs.mjs","app/shell.mjs",
+  "app/training-dashboard.mjs","app/import.mjs","runtime/common-pistol-adapter.fixture.mjs",
+  "runtime/routine-transaction-runtime.mjs","runtime/pistol-action-recovery.fixture.mjs",
+  "runtime/common-5k-lifecycle.fixture.mjs","runtime/common-safety-actions.mjs",
+  "runtime/local-record-backup.fixture.mjs","runtime/native-snapshot-workout-runtime.mjs",
+  "nutrition/full-session-preview.mjs"
+];
+assert.deepEqual(rewiredPaths.sort(),expectedRewiredPaths.sort(),"every guest authority caller must move together");
+for(const [path,bytes] of files){
+  if(path==="runtime/common-transaction.fixture.mjs"||path==="app/native-recovery-review.mjs")continue;
+  const source=bytes.toString();
+  if(source.includes('from "../runtime/common-transaction.fixture.mjs"') ||
+     source.includes('from "./common-transaction.fixture.mjs"') ||
+     source.includes('import("../runtime/common-transaction.fixture.mjs")') ||
+     source.includes('import("./common-transaction.fixture.mjs")')){
+    throw new Error("Unrewired diagnostic authority import remains in "+path);
+  }
 }
 const paths=[...parentPaths,...additions].sort();
 assert.equal(new Set(paths).size,paths.length);
@@ -117,10 +149,10 @@ files.set("install/download-info.json",Buffer.from(JSON.stringify({
 })));
 const final=entries();
 const changed=final.filter(entry=>entry.sha256!==old.entries.find(previous=>previous.path===entry.path)?.sha256);
-const expectedChanged=[
-  "app/shell.mjs","runtime/common-transaction.fixture.mjs",
-  "install-worker.js","install/download-info.json",...additions
-].sort();
+const expectedChanged=[...new Set([
+  "app/shell.mjs","runtime/guest-record-authority.mjs","shared/workout-import/guest-authority-snapshot-validator.mjs",
+  "install-worker.js","install/download-info.json",...additions,...rewiredPaths
+])].sort();
 assert.deepEqual(changed.map(entry=>entry.path).sort(),expectedChanged);
 const stats={files:final.length,bytes:final.reduce((sum,entry)=>sum+entry.bytes,0)};
 const next=Buffer.from(JSON.stringify({...old,stats,entries:final},null,2));
