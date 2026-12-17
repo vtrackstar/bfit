@@ -181,6 +181,15 @@ function renderTrainingPlanMappingReview(candidateResult){
       card.append(element("strong",row.date+" · "+(row.label??"Unlabelled candidate")));
       card.append(element("p","Source row "+row.sourceRow+" · Proposed category: "+kind,"source"));
       if(row.prescriptionText)card.append(element("p","Original prescription: "+row.prescriptionText,"source"));
+      const parsed=row.prescriptionReview;
+      if(parsed&&parsed.kind!=="missing"){
+        let summary="Format needs manual interpretation";
+        if(parsed.kind==="sets-and-repetitions")summary="Suggested notation: "+parsed.sets.min+(parsed.sets.max!==parsed.sets.min?"–"+parsed.sets.max:"")+" sets × "+parsed.target.min+(parsed.target.max!==parsed.target.min?"–"+parsed.target.max:"")+" "+parsed.targetUnit+(parsed.sideBasis?" · "+parsed.sideBasis:"");
+        else if(parsed.kind==="timed-hold")summary="Suggested notation: "+parsed.sets.min+" sets × "+parsed.target.min+(parsed.target.max!==parsed.target.min?"–"+parsed.target.max:"")+" seconds"+(parsed.sideBasis?" · "+parsed.sideBasis:"");
+        else if(parsed.kind==="work-rest-interval")summary="Suggested interval: "+parsed.workSeconds+" sec work / "+parsed.restSeconds+" sec rest";
+        else if(parsed.kind==="total-repetitions")summary="Suggested target: "+parsed.reps.min+(parsed.reps.max!==parsed.reps.min?"–"+parsed.reps.max:"")+" total repetitions";
+        card.append(element("p","Source notation review only: "+summary+". Not approved for workout execution.","muted"));
+      }
       if(row.keyCue)card.append(element("p","Key cue: "+row.keyCue,"source"));
       if(row.purpose)card.append(element("p","Purpose: "+row.purpose,"source"));
       const provenance=(row.source??[]).map(cell=>cell.address).filter(Boolean).join(", ");
