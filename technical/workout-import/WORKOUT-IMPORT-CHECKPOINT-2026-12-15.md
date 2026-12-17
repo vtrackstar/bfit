@@ -1,3 +1,13 @@
+## December 15 — Personal local record contract candidate
+
+- Branch: `phase-2/personal-local-record-contract-2026-12-15`, based on the qualified runner candidate branch.
+- Added `personal-records-candidate.mjs`: strict versioned schemas for Personal program records and session-history attempts.
+- The save-contract adapter accepts only a reviewed program candidate and explicit BFit execution-metric mapping. IDs are supplied by an allocator only when the save adapter is invoked.
+- Program records retain source context, AM/PM label, ordered source rows, movement order, source metric, explicit execution metric, sets/reps ranges, load units/bases, rest and tempo.
+- Session-history records map runner events to stable saved movement IDs and validate set uniqueness, load/side basis, session references, timestamps, explicit skips, remaining movements and clean-versus-partial completion.
+- Added 17 schema/mapping assertions and a workflow step. This is still a pure contract candidate: no IndexedDB adapter, UI, offline package update or live write.
+- Exact-head CI is required before treating this schema as qualified. The production implementation must extend the existing local authority, not create a second database.
+
 ## December 15 — shared Personal runner candidate
 
 - Branch: `phase-2/personal-shared-runner-rebased-2026-12-15`, based on current PR #171 head `37ab2080555f80e677ab0d497055645bb74175bb`.

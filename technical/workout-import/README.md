@@ -15,7 +15,7 @@ This is the shared, review-first intake layer for Personal now and Coach/Team la
 
 ## Not yet integrated or supported as a user-facing feature
 
-There is no upload screen in the live guest app yet, and these modules do not save or run workouts. The runner module is a pure candidate state machine, not wired into the live app or local record authority. XLSX/DOCX extraction is inventory-only; mapping, normalization and native program assembly remain incomplete. Google Sheets and PDF are not supported. Do not advertise this foundation as a live import feature.
+There is no upload screen in the live guest app yet, and these modules do not save or run workouts. The runner and record modules are pure candidates, not wired into the live app or local record authority. XLSX/DOCX extraction is inventory-only; mapping, normalization and native program assembly remain incomplete. Google Sheets and PDF are not supported. Do not advertise this foundation as a live import feature.
 
 ## Architecture boundary
 
@@ -35,6 +35,7 @@ node technical/workout-import/assemble-review-draft.mjs
 node technical/workout-import/suggest-xlsx-headers.mjs
 node technical/workout-import/program-contract-candidate.mjs
 node technical/workout-import/native-session-runner-candidate.mjs
+node technical/workout-import/personal-records-candidate.mjs
 python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
 ```
 
