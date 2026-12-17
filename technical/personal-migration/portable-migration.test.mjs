@@ -16,6 +16,10 @@ const valid = inspectPortableMigrationBundle(bundle, { targetOrigin: "https://ne
 assert.equal(valid.valid, true);
 assert.equal(valid.crossOrigin, true);
 assert.equal(valid.recordCount, 3);
+const sameOrigin = inspectPortableMigrationBundle(bundle, { targetOrigin: "https://old.example.test/another-path" });
+assert.equal(sameOrigin.valid, true);
+assert.equal(sameOrigin.crossOrigin, false);
+assert.equal(inspectPortableMigrationBundle(bundle, { targetOrigin: "not a URL" }).valid, false);
 
 const plan = planPortableMigration(bundle, [records[0]], { targetOrigin: "https://new.example.test" });
 assert.equal(plan.ready, true);
