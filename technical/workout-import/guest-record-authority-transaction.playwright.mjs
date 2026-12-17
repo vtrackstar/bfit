@@ -85,6 +85,25 @@ try {
     const { context, page } = await openIsolatedAuthorityPage();
     try {
       await page.evaluate(async () => await (await import("/bfit/app/runtime/guest-record-authority.mjs")).initializeGuestAuthority(indexedDB, { confirmed: true }));
+      const failed = await page.evaluate(async event => {
+        const m = await import("/bfit/app/runtime/guest-record-authority.mjs");
+        return m.mutateGuestAuthority(indexedDB, { expectedRevision: 0, decide(storage) {
+          storage.setItem("bfit-safety-v1:hold:qrstuvwxyzabcdef", JSON.stringify(event));
+          return { ok: false, error: "simulated downstream rejection" };
+        } });
+      }, secondEvent);
+      assert.equal(failed.ok, false);
+      assert.equal(failed.quarantined, true, "failed partial mutation must quarantine for review");
+      const after = await page.evaluate(async () => (await (await import("/bfit/app/runtime/guest-record-authority.mjs")).inspectGuestAuthority(indexedDB)).snapshot);
+      assert.equal(after.quarantined, true);
+      assert.equal(after.rows.some(([key]) => key === "bfit-safety-v1:hold:qrstuvwxyzabcdef"), false, "failed staged Safety event must not persist");
+      assert.equal(after.revision, 1, "quarantine state is revisioned without persisting staged rows");
+    } finally { await context.close(); }
+  }
+  {
+    const { context, page } = await openIsolatedAuthorityPage();
+    try {
+      await page.evaluate(async () => await (await import("/bfit/app/runtime/guest-record-authority.mjs")).initializeGuestAuthority(indexedDB, { confirmed: true }));
       const receipt = { id: "00000000-0000-4000-8000-000000000001", action: "save-personal-program" };
       const first = await page.evaluate(async receipt => {
         const m = await import("/bfit/app/runtime/guest-record-authority.mjs");
