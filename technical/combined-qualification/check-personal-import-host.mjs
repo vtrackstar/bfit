@@ -9,22 +9,10 @@ const inventory = JSON.parse(readFileSync(candidate + "/app/package-inventory.js
 const review = JSON.parse(readFileSync("athlete-first-package/review.json", "utf8"));
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 
-// The remote rehearsal hostname is intentionally protected by Cloudflare Access.
-// A CI runner without an Access session should receive the configured login redirect.
+// The rehearsal Worker is intended for public beta testers; a Cloudflare Access login redirect is a release-blocking failure.
 if (process.env.HOST_ORIGIN) {
   const probe = await fetch(new URL("app/index.html", base), { redirect: "manual", cache: "no-store" });
-  if (probe.status === 302) {
-    const target = new URL(probe.headers.get("location"), origin);
-    assert.equal(target.hostname, "snowy-scene-493a.cloudflareaccess.com", "unexpected remote access redirect");
-    console.log("BFIT_PERSONAL_IMPORT_ACCESS_PROTECTION_PASS " + JSON.stringify({
-      stagingOrigin: origin,
-      status: probe.status,
-      accessLoginHost: target.hostname,
-      publicBypass: false,
-      note: "Remote asset verification requires an authenticated beta tester; exact assets were verified in the local Worker rehearsal."
-    }));
-    process.exit(0);
-  }
+  assert.equal(probe.status, 200, "public beta rehearsal must not redirect to Cloudflare Access or another login");
 }
 const get = async path => {
   const initial = new URL(path, base);
