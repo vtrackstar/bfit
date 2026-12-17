@@ -14,7 +14,7 @@ export function createTrainingPlanProgramCandidate(review){
  const days=new Map(schedule.map(d=>[d.date,{date:d.date,exerciseCandidates:[],mobilityCandidates:[],coachingInstructions:[],unclassified:[]}]));
  const seen=new Set();
  for(const r of review.dailyDetails){
-  if(!r||!dates.has(r.date)||!Number.isSafeInteger(r.sourceRow)||r.sourceRow<5||seen.has(r.sourceRow)||!Number.isSafeInteger(r.order)||r.order<1||!Array.isArray(r.source)||!["exercise-candidate","mobility-candidate","session-focus","session-guardrail","coaching-instruction","unclassified-session-content"].includes(r.rowKind))return hold("invalid detail row, date link, category, or duplicate provenance");
+  if(!r||!dates.has(r.date)||!Number.isSafeInteger(r.sourceRow)||r.sourceRow<1||seen.has(r.sourceRow)||!Number.isSafeInteger(r.order)||r.order<1||!Array.isArray(r.source)||!["exercise-candidate","mobility-candidate","session-focus","session-guardrail","coaching-instruction","unclassified-session-content"].includes(r.rowKind))return hold("invalid detail row, date link, category, or duplicate provenance");
   seen.add(r.sourceRow);
   const prescriptionReview=interpretTrainingPlanPrescription(r.prescriptionText);
   const item={sourceRow:r.sourceRow,order:r.order,section:r.section,label:r.exerciseOrDrill??null,prescriptionText:r.prescriptionText??null,prescriptionReview,keyCue:r.keyCue??null,purpose:r.purpose??null,lookupKey:r.lookupKey??null,plyometricPrescription:r.plyometricPrescription??null,contactCounts:clone(r.contactCounts??null),additionalFields:clone(r.additionalFields??{}),requiresHumanClassification:r.requiresHumanClassification===true,source:clone(r.source)};
