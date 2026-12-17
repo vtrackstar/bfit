@@ -112,6 +112,8 @@ jobs:
         run: node technical/workout-import/pdf-personal-contract-pipeline.test.mjs
       - name: Qualify review-only Personal program contract candidate
         run: node technical/workout-import/program-contract-candidate.mjs
+      - name: Qualify one-workout-at-a-time Personal builder contract
+        run: node technical/workout-import/manual-workout-candidate.test.mjs
       - name: Qualify review-only native session runner candidate
         run: node technical/workout-import/native-session-runner-candidate.mjs
       - name: Qualify versioned Personal program and session-history record candidate
@@ -160,8 +162,10 @@ jobs:
         run: node technical/workout-import/training-plan-native-conversion-candidate.mjs
       - name: Qualify Training Plan to Personal program contract bridge
         run: node technical/workout-import/training-plan-personal-program-candidate.mjs
-      - name: Syntax-check browser import screen
-        run: node --check .github/bfit-private-app/import.mjs
+      - name: Syntax-check browser import and Personal workout builder screens
+        run: |
+          node --check .github/bfit-private-app/import.mjs
+          node --check .github/bfit-private-app/programs.mjs
       - name: Syntax-check Personal program library and Training Plan source renderer
         run: |
           node --check .github/bfit-private-app/programs.mjs
