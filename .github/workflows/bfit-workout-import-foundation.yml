@@ -4,6 +4,7 @@ on:
     branches:
       - phase-2/personal-*
       - phase-2/xlsx-*
+      - phase-2/import-*
     paths:
       - technical/workout-import/**
       - technical/combined-qualification/**
@@ -65,6 +66,8 @@ jobs:
         run: node technical/workout-import/suggest-xlsx-headers.mjs
       - name: Qualify dedicated two-table Training Plan interpreter
         run: node technical/workout-import/interpret-training-plan-xlsx.mjs
+      - name: Qualify daily-column College Jumper Training Plan adapter
+        run: node technical/workout-import/interpret-daily-column-training-plan-xlsx.mjs
       - name: Qualify review-only Training Plan program mapping contract
         run: node technical/workout-import/training-plan-program-candidate.mjs
       - name: Qualify conservative Training Plan prescription notation review
