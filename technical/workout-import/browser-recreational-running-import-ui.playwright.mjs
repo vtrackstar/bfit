@@ -55,6 +55,7 @@ try{
   await page.goto("http://127.0.0.1:"+server.address().port+"/app/import.html");
   await page.locator("#import-profile").selectOption("recreational-running");
   await page.locator("#workout-file").setInputFiles({name:"recreational-run-plan.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer:docx});
+  await page.getByText("Word document loaded. You can label whole tables now or assign ungrouped rows individually during review.",{exact:true}).waitFor({timeout:5000});
   await page.locator("#review-file").click();
   try {
     await page.getByText("Recreational running plan",{exact:true}).waitFor({timeout:5000});
@@ -85,6 +86,7 @@ try{
     ["Week 1","AM: Strength session"+String.fromCharCode(10)+"PM: Running","AM(1): Fartlek, 20 minutes alternating hard and easy","AM: Easy Run","AM: Recovery run, 30 minutes","AM: Strength circuit","AM: Long Run, 60 minutes","Rest"]
   ].map(calendarRow).join("")+'</w:tbl><w:sectPr/></w:body></w:document>'});
   await page.locator("#workout-file").setInputFiles({name:"weekly-run-plan.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer:weeklyDocx});
+  await page.getByText("Word document loaded. You can label whole tables now or assign ungrouped rows individually during review.",{exact:true}).waitFor({timeout:5000});
   await page.locator("#review-file").click();
   await page.getByText("Weekly schedule outline",{exact:true}).waitFor();
   await page.locator("#review-content details").first().locator("summary").click();
