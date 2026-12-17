@@ -102,6 +102,7 @@ try{
   }
   assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  await p.goto(host+'/',{waitUntil:'domcontentloaded'});
   const deepLink=await p.goto(host+'/start/#learn',{waitUntil:'domcontentloaded'});
   assert.equal(deepLink.status(),200);
   assert.notEqual(await p.locator('#browse-directory').getAttribute('open'),null,'A direct category deep link should expand the directory');
