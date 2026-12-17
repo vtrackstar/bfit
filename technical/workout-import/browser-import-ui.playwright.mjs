@@ -171,8 +171,9 @@ await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage();
- const pageErrors=[],failedRequests=[],responses=[];
+ const pageErrors=[],consoleErrors=[],failedRequests=[],responses=[];
  page.on("pageerror",error=>pageErrors.push(String(error?.stack??error)));
+ page.on("console",message=>{if(message.type()==="error")consoleErrors.push(message.text());});
  page.on("requestfailed",request=>failedRequests.push(request.url()+" :: "+request.failure()?.errorText));
  page.on("response",response=>{if(/import\\.mjs|workout-import|common-transaction/.test(response.url()))responses.push(response.status()+" "+response.url());});
  const base="http://127.0.0.1:"+server.address().port;
