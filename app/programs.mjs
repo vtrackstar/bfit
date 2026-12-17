@@ -1,6 +1,7 @@
 import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
+import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
 import { prepareSavedPersonalSession, restoreActivePersonalSession } from "../shared/workout-import/saved-program-runner.mjs";
 import { startSessionRun, recordSet, skipCurrentSet, finishCurrentMovement, finishSessionRun } from "../shared/workout-import/native-session-runner-candidate.mjs";
 
@@ -40,42 +41,7 @@ function renderLibrary(data){
     const panel=el("section","","panel");
     panel.append(el("h2",program.name),el("p",program.sessions.length+" saved session(s) · Imported "+formatDate(program.createdAt),"muted"));
     const trainingPlan=program.source?.trainingPlan;
-    if(trainingPlan){
-      const details=el("details","","training-plan-source-details");
-      details.append(el("summary","Original 56-day schedule, mobility and coaching notes"));
-      const notesByDate=new Map();
-      for(const note of trainingPlan.nonExecutableRows){
-        const list=notesByDate.get(note.date)??[];
-        list.push(note);notesByDate.set(note.date,list);
-      }
-      for(const day of trainingPlan.schedule){
-        const dayPanel=el("section","","movement");
-        dayPanel.append(el("strong",day.date+" · "+(day.day??"Scheduled day")));
-        const planned=[
-          day.phase?"Phase "+day.phase:null,
-          day.trainingWeek??null,
-          day.plannedMainSession?"Main: "+day.plannedMainSession:null,
-          day.plannedMobility?"Mobility: "+day.plannedMobility:null,
-          day.footballStudy?"Study: "+day.footballStudy:null,
-          day.guardrail?"Guardrail: "+day.guardrail:null
-        ].filter(Boolean);
-        if(planned.length)dayPanel.append(el("p",planned.join(" · "),"muted"));
-        const notes=notesByDate.get(day.date)??[];
-        for(const note of notes){
-          const noteText=[
-            note.kind,
-            note.label,
-            note.prescriptionText,
-            note.keyCue?"Cue: "+note.keyCue:null,
-            note.purpose?"Purpose: "+note.purpose:null,
-            "Source row "+note.sourceRow
-          ].filter(Boolean).join(" · ");
-          dayPanel.append(el("p",noteText,"source"));
-        }
-        details.append(dayPanel);
-      }
-      panel.append(details);
-    }
+    if(trainingPlan)panel.append(createTrainingPlanSourceDetails(document,trainingPlan));
     for(const session of [...program.sessions].sort((a,b)=>a.order-b.order)){
       const section=el("div","","movement");
       const title=session.sourceSessionLabel??("Session "+(session.order+1));
