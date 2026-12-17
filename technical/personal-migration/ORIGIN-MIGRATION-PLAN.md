@@ -100,6 +100,7 @@ Do not point these adapters at the diagnostic `common-transaction.fixture.mjs`, 
 
 Implemented in this branch:
 - portable envelope creation and integrity validation using browser-native Web Crypto (no Node-only dependency);
+- a pure, forward-only per-collection schema migration registry that holds unknown/newer schemas, rejects missing transforms and bounds migration steps; this is not yet wired to live storage;
 - read-only browser inventory/export adapter for the observed guest localStorage keys and four known IndexedDB databases;
 - private backup page linked from the guest More screen in the private package candidate;
 - passphrase-protected backup envelope using PBKDF2-SHA-256 and AES-256-GCM; the passphrase is never stored in browser storage;
