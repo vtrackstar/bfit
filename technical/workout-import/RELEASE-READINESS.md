@@ -174,7 +174,8 @@ Before enabling this path publicly, qualify the exact backup page against a real
 
 - Corrected candidate head: `a1ff182b92ad313b9413563bcc8f7c50e4a1af36`.
 - Workflow run: `50114044846` — bounded parser/package job and browser qualification both completed successfully.
-- Browser qualification passed in Chromium and WebKit, including XLSX/DOCX review, 390px mobile layout, explicit candidate save/readback, Personal library/runner resume, set history, service-worker offline reopen, recreational-running review, and encrypted backup export/unlock/integrity verification.
+- Browser qualification passed in Chromium and WebKit, including XLSX/DOCX review, 390px import-review layout, explicit candidate save/readback, Personal library/runner resume, set history, service-worker offline reopen, recreational-running review, and encrypted backup export/unlock/integrity verification.
+- A separate 390px overflow assertion was then added to the backup page browser test in commit b8aa9699bac00e901aa781a742e1b03883e8c590; its fresh Chromium/WebKit run is pending.
 - The backup filename assertion was corrected in a test-only change; the generated filename was already correct.
 - Other exact-head checks passed: Personal origin migration contract (`50114044759`), technical foundation (`50114044874`), synthetic backend (`50114044902`), and coaching regression (`50114044838`).
 - These results qualify the private candidate and test fixtures only. They do not admit the diagnostic transaction fixture as production storage, prove integration with the deployed user's existing guide histories or unified Progress, qualify restore/rollback, or authorize merge/deployment.
