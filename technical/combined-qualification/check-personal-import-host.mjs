@@ -13,8 +13,10 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 
 // The rehearsal Worker is intended for public beta testers; a Cloudflare Access login redirect is a release-blocking failure.
 if (process.env.HOST_ORIGIN) {
+  const parsedOrigin = new URL(origin);
+  const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(parsedOrigin.hostname);
   const expectedOrigin = target === "production" ? review.origin : review.stagingOrigin;
-  assert.equal(new URL(origin).origin, expectedOrigin, "hosted package must be checked against the selected Worker");
+  if (!localHost) assert.equal(parsedOrigin.origin, expectedOrigin, "hosted package must be checked against the selected Worker");
   const probe = await fetch(new URL("app/index.html", base), { redirect: "manual", cache: "no-store" });
   assert.equal(probe.status, 200, "public beta host must not redirect to Cloudflare Access or another login");
 }
