@@ -18,7 +18,7 @@ async function openIsolatedAuthorityPage() {
     const url = new URL(route.request().url());
     if (url.origin !== origin || !url.pathname.startsWith("/bfit/app/")) { await route.continue(); return; }
     const relative = url.pathname.replace(/^\/bfit\/app\//, "");
-    if (relative === "authority-transaction-test.html") {
+    if (relative === "authority-transaction-test.html" || relative === "app/import.html") {
       await route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><meta charset=utf-8><title>Authority transaction test</title><body>ready</body>" });
       return;
     }
@@ -28,7 +28,7 @@ async function openIsolatedAuthorityPage() {
     await route.fulfill({ status: 200, contentType: type, path: file });
   });
   const page = await context.newPage();
-  await page.goto(origin + "/bfit/app/authority-transaction-test.html");
+  await page.goto(origin + "/bfit/app/app/import.html");
   assert.equal(await page.evaluate(() => isSecureContext), true);
   try { await page.evaluate(async () => { await import("/bfit/app/runtime/guest-record-authority.mjs"); }); }
   catch (error) { throw new Error("Production authority module import failed. Responses: " + diagnostics.responses.join(" | ") + ". Failed requests: " + diagnostics.failures.join(" | ") + ". Cause: " + error.message); }
@@ -129,5 +129,37 @@ try {
     } finally { await context.close(); }
   }
 
+  {
+    const { context, page } = await openIsolatedAuthorityPage();
+    try {
+      await page.evaluate(async () => await (await import("/bfit/app/runtime/guest-record-authority.mjs")).initializeGuestAuthority(indexedDB, { confirmed: true }));
+      await page.evaluate(async () => {
+        const source = `bfit-guest-records-v1|${location.origin}|/bfit/app/app/index.html`;
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
+        const legacyObservation = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+        const db = await new Promise((resolve, reject) => {
+          const request = indexedDB.open("bfit-guest-records-v1", 1);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction("authority", "readwrite", { durability: "strict" });
+          const store = tx.objectStore("authority");
+          const request = store.get("authority-admission-v1");
+          request.onsuccess = () => {
+            const admission = request.result;
+            admission.destinationObservation = legacyObservation;
+            store.put(admission, "authority-admission-v1");
+          };
+          tx.oncomplete = resolve;
+          tx.onabort = () => reject(tx.error ?? new Error("legacy admission fixture failed"));
+        });
+        db.close();
+      });
+      const inspection = await page.evaluate(async () => (await (await import("/bfit/app/runtime/guest-record-authority.mjs")).inspectGuestAuthority(indexedDB)));
+      assert.equal(inspection.status, "ready", "legacy shell-page admission must remain valid from the importer route");
+      assert.equal(inspection.snapshot.revision, 0);
+    } finally { await context.close(); }
+  }
   console.log("PASS production IndexedDB authority: bootstrap and same-transaction readback, revisioned mutation, append-only stale Safety writes, overwrite/deletion rejection");
 } finally { await browser.close(); }
