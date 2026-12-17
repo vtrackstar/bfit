@@ -1,5 +1,14 @@
 # BFit workout import foundation
 
+## December 17 qualification and release boundary
+
+The current daily-column Training Plan candidate is at `c4ac38cf402fefa0054c6a4f40babca5e2be4dea` (PR [#194](https://github.com/vtrackstar/bfit/pull/194), still draft). Exact-head parser/package/browser qualification, coaching regression, technical foundation and synthetic PostgreSQL checks passed. The browser suite covered real-layout XLSX and DOCX reading, source review and approval, the 56-day / 592-row Training Plan, the extended contact-metadata fixture, and candidate save/reload/offline behavior.
+
+This is **not a live import feature**. The candidate's Personal key support is a private transform of the captured guest authority for isolated qualification. The live guest package still rejects the new Personal program/history keys. Do not merge the candidate transform into the deployed app or call it production storage. The app's local-only guest beta remains deployed separately; accounts, cloud sync, restore, Coach/Team and paid entitlements remain disabled.
+
+A no-deploy host-staging path is now available through [PR #211](https://github.com/vtrackstar/bfit/pull/211). Once the workflow change is on main, the next successful exact-head PR #194 qualification run can stage the private artifact on a local Worker, check its hosted assets and browser behavior, and retain a short-lived private artifact. It does not deploy to Cloudflare production. The production Personal authority, app integration, owner acceptance and release approval remain separate gates.
+
+
 This is the shared, review-first intake layer for Personal now and Coach/Team later. It is deliberately separate from workout execution and record storage.
 
 ## Architecture decision
