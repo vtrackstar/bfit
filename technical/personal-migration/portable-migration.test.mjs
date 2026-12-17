@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {
-  createPortableMigrationBundle, inspectPortableMigrationBundle, planPortableMigration, commitPortableMigration
+  createPortableMigrationBundle, inspectPortableMigrationBundle, planPortableMigration, commitPortableMigration, sha256
 } from "./portable-migration.mjs";
 
 const records = [
@@ -34,6 +34,16 @@ await assert.rejects(() => planPortableMigration({ ...bundle, integrity: { algor
 const missingManifest = structuredClone(bundle);
 delete missingManifest.manifest.collections;
 assert.equal((await inspectPortableMigrationBundle(missingManifest, { targetOrigin: "https://new.example.test" })).valid, false);
+const extraEnvelope = structuredClone(bundle);
+extraEnvelope.unrecognized = true;
+extraEnvelope.integrity.digest = await sha256(Object.fromEntries(Object.entries(extraEnvelope).filter(([key]) => key !== "integrity")));
+const extraCheck = await inspectPortableMigrationBundle(extraEnvelope, { targetOrigin: "https://new.example.test" });
+assert.equal(extraCheck.valid, false);
+assert.equal(extraCheck.errors.includes("Migration envelope fields are invalid."), true);
+const extraRecord = structuredClone(bundle);
+extraRecord.records[0].unexpected = "field";
+extraRecord.integrity.digest = await sha256(Object.fromEntries(Object.entries(extraRecord).filter(([key]) => key !== "integrity")));
+assert.equal((await inspectPortableMigrationBundle(extraRecord, { targetOrigin: "https://new.example.test" })).valid, false);
 const tampered = structuredClone(bundle);
 tampered.records[0].payload.name = "Tampered";
 assert.equal((await inspectPortableMigrationBundle(tampered, { targetOrigin: "https://new.example.test" })).valid, false);
