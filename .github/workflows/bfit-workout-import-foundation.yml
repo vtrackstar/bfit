@@ -8,6 +8,7 @@ on:
     paths:
       - technical/workout-import/**
       - technical/combined-qualification/**
+      - technical/personal-migration/**
       - app/import.html
       - app/import.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
@@ -62,6 +63,10 @@ jobs:
         run: node technical/workout-import/personal-records-candidate.mjs
       - name: Qualify Personal local authority adapter candidate
         run: node technical/workout-import/personal-store-adapter-candidate.mjs
+      - name: Qualify portable Personal origin migration contract
+        run: node technical/personal-migration/portable-migration.test.mjs
+      - name: Qualify read-only browser legacy export inventory
+        run: node technical/personal-migration/browser-legacy-export.test.mjs
       - name: Qualify individual and bulk review approval rules
         run: node technical/workout-import/review-approval.mjs
       - name: Qualify saved Personal session preparation and resume
