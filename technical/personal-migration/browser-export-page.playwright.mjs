@@ -88,7 +88,7 @@ try {
   await page.locator("#backup-file").setInputFiles(file);
   await page.locator("#unlock-passphrase").fill("wrong passphrase");
   await page.locator("#verify").click();
-  await page.waitForFunction(() => document.querySelector("#result")?.textContent.includes("Could not unlock"));
+  await page.waitForFunction(() => document.querySelector("#verify-result")?.textContent.includes("could not be verified"));
   await page.locator("#unlock-passphrase").fill("BFit private backup phrase 2026");
   await page.locator("#verify").click();
   await page.waitForFunction(() => document.querySelector("#verify-result")?.textContent.includes("Backup verified"));
