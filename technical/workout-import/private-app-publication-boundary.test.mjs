@@ -33,7 +33,7 @@ for (const path of privatePaths) {
 }
 const builder = readFileSync("technical/combined-qualification/build-personal-import-private-package.mjs", "utf8");
 assert(builder.includes('path.replace("app/",".github/bfit-private-app/")'),
-  "Private package builder must read app pages from the non-public technical source directory");
+  "Private package builder must read app pages from the `.github` source directory excluded from the Pages artifact");
 assert(builder.includes('path.startsWith("app/data-transfer.")?path.replace("app/",".github/bfit-private-migration-app/"):'),
   "Private package builder must route backup pages to the migration-private source directory");
 console.log("Private Personal app publication boundary passed.");

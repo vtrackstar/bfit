@@ -8,7 +8,8 @@ Status: **not approved for production deployment**. This document separates pars
 - Specialized XLSX adapters cover a two-table Training Plan, a daily-column schedule, a weekly-calendar schedule, and common six/seven-day weekly grids.
 - Wide DOCX tables remain source-only when the layout does not support safe session mapping.
 - Review and approval controls require explicit user decisions. Unsupported or ambiguous content remains held.
-- The private package candidate is rebuilt from a hash-checked capture of the current guest package. Browser qualification covers Chromium and WebKit, mobile-width layout, explicit save flows in the candidate, IndexedDB reload and offline reopening.
+- The private package candidate is rebuilt from a hash-checked capture of the current guest package.
+- Candidate UI source is stored under `.github/bfit-private-app/` and `.github/bfit-private-migration-app/` because the current GitHub Pages root artifact excludes `.github`. This prevents the import/program/backup pages from being published on the site; it does not make source code secret from visitors to the public GitHub repository. Browser qualification covers Chromium and WebKit, mobile-width layout, explicit save flows in the candidate, IndexedDB reload and offline reopening.
 - Parser and browser qualification use synthetic/de-identified fixtures. They are not proof that every owner-supplied workbook has been reconciled cell-for-cell in the browser.
 
 ## Private owner-file structural preflight
