@@ -31,6 +31,9 @@ assert.equal(conflict.ready, false);
 assert.equal(conflict.conflicts.length, 1);
 await assert.rejects(() => planPortableMigration({ ...bundle, integrity: { algorithm: "sha256", digest: "0".repeat(64) } }, [], { targetOrigin: "https://new.example.test" }), /Integrity check failed/);
 
+const missingManifest = structuredClone(bundle);
+delete missingManifest.manifest.collections;
+assert.equal((await inspectPortableMigrationBundle(missingManifest, { targetOrigin: "https://new.example.test" })).valid, false);
 const tampered = structuredClone(bundle);
 tampered.records[0].payload.name = "Tampered";
 assert.equal((await inspectPortableMigrationBundle(tampered, { targetOrigin: "https://new.example.test" })).valid, false);
