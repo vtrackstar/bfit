@@ -103,7 +103,7 @@ export function createGuestAuthoritySnapshotValidator({
       if (pair[0].startsWith(RECEIPT_PREFIX)) {
         const receipt = JSON.parse(pair[1]);
         const id = pair[0].slice(RECEIPT_PREFIX.length);
-        if (!/^[0-9a-f-]{36}$/.test(id) ||
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id) ||
             !exact(receipt, ["id", "action", "revision"]) ||
             receipt.id !== id || typeof receipt.action !== "string" ||
             !receipt.action || receipt.action.length > 32000 ||
