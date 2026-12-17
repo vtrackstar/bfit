@@ -24,16 +24,16 @@ async function deriveKey(passphrase, salt, cryptoProvider) {
     material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
   );
 }
-function validatePassphrase(passphrase) {
-  if (typeof passphrase !== "string" || [...passphrase].length < 16 || passphrase.length > 1024) {
-    throw new TypeError("Use a passphrase with at least 16 characters.");
+function validatePassphrase(passphrase, minimumLength = 16) {
+  if (typeof passphrase !== "string" || [...passphrase].length < minimumLength || passphrase.length > 1024) {
+    throw new TypeError("Use a passphrase with at least " + minimumLength + " characters.");
   }
 }
 
 export async function encryptPortableMigrationBundle(bundle, passphrase, {
   cryptoProvider = globalThis.crypto, createdAt = new Date().toISOString()
 } = {}) {
-  validatePassphrase(passphrase);
+  validatePassphrase(passphrase, 16);
   if (!cryptoProvider?.subtle || typeof cryptoProvider.getRandomValues !== "function") throw new Error("Web Crypto encryption is unavailable.");
   if (!bundle || bundle.format !== "bfit.personal.portable-migration" || !bundle.integrity?.digest) throw new TypeError("A verified portable migration bundle is required.");
   const verified = await inspectPortableMigrationBundle(bundle, { targetOrigin: bundle.source?.origin, cryptoProvider });
@@ -54,7 +54,7 @@ export async function encryptPortableMigrationBundle(bundle, passphrase, {
 export async function decryptPortableMigrationBundle(envelope, passphrase, {
   cryptoProvider = globalThis.crypto
 } = {}) {
-  validatePassphrase(passphrase);
+  validatePassphrase(passphrase, 12);
   if (!cryptoProvider?.subtle) throw new Error("Web Crypto decryption is unavailable.");
   if (!envelope || envelope.format !== ENCRYPTED_MIGRATION_FORMAT ||
       envelope.formatVersion !== ENCRYPTED_MIGRATION_VERSION || envelope.cipher !== "AES-256-GCM" ||
