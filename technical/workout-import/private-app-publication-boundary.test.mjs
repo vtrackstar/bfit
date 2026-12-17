@@ -7,7 +7,8 @@ const publicPaths = [
   "app/programs.html",
   "app/programs.mjs",
   "app/data-transfer.html",
-  "app/data-transfer.mjs"
+  "app/data-transfer.mjs",
+  "shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs"
 ];
 for (const path of publicPaths) {
   assert.equal(existsSync(path), false, "Private candidate must not be published from the repository Pages root: " + path);
@@ -18,7 +19,8 @@ const privatePaths = [
   "technical/workout-import/private-app/programs.html",
   "technical/workout-import/private-app/programs.mjs",
   "technical/personal-migration/private-app/data-transfer.html",
-  "technical/personal-migration/private-app/data-transfer.mjs"
+  "technical/personal-migration/private-app/data-transfer.mjs",
+  "technical/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs"
 ];
 for (const path of privatePaths) {
   assert.equal(existsSync(path), true, "Private package source is missing: " + path);
