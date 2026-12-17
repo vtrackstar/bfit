@@ -397,7 +397,7 @@ export function athleteFirstGuestAuthority(source) {
   ];
   for (const [before, after] of replacements) {
     if (!next.includes(before)) {
-      if (before.startsWith("const REHEARSAL=") || before.startsWith("export function validateFixtureSnapshot") || before.startsWith("export {initializeAuthority as initializeFixture")) continue;
+      if (before.startsWith("// Generated private write candidate") || before.startsWith("const REHEARSAL=") || before.startsWith("export function validateFixtureSnapshot") || before.startsWith("export {initializeAuthority as initializeFixture")) continue;
       throw new Error("Guest authority graduation seam missing: " + before.slice(0, 80));
     }
     next = next.replace(before, after);
