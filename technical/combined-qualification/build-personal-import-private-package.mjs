@@ -62,6 +62,7 @@ const additions=[
   "shared/personal-migration/portable-migration.mjs",
   "shared/personal-migration/browser-legacy-export.mjs",
   "shared/personal-migration/encrypted-portable-migration.mjs",
+  "shared/personal-migration/schema-migrations.mjs",
   "shared/workout-import/browser-personal-import.mjs",
   "shared/workout-import/browser-file-intake.mjs",
   "shared/workout-import/browser-xlsx-reader.mjs",
@@ -113,6 +114,7 @@ assert.equal(cohort.entries.length,parent.entries.length+additions.length);
 assert(cohort.entries.some(entry=>entry.path==="shared/personal-migration/browser-legacy-export.mjs"),"Legacy browser export adapter must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/personal-migration/portable-migration.mjs"),"Portable migration contract must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/personal-migration/encrypted-portable-migration.mjs"),"Encrypted backup module must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="shared/personal-migration/schema-migrations.mjs"),"Personal schema migration registry must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="app/data-transfer.html"),"Browser backup page must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="app/data-transfer.mjs"),"Browser backup UI must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-training-plan-xlsx.mjs"),"Training Plan interpreter must be included in offline cohort");
