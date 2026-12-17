@@ -8,7 +8,7 @@ import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction
 import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReviewItems, rejectReviewItem, rejectSelectedReviewItems, confirmApprovedReviewSelection } from "../shared/workout-import/review-approval.mjs";
 import { createTrainingPlanNativeConversionCandidate } from "../shared/workout-import/training-plan-native-conversion-candidate.mjs";
 import { createTrainingPlanPersonalProgramCandidate } from "../shared/workout-import/training-plan-personal-program-candidate.mjs";
-import { interpretDailyColumnTrainingPlanSheet } from "../technical/workout-import/interpret-daily-column-training-plan-xlsx.mjs";
+import { interpretDailyColumnTrainingPlanSheet } from "../shared/workout-import/interpret-daily-column-training-plan-xlsx.mjs";
 
 const byId = id => document.getElementById(id);
 const fileInput=byId("workout-file"), programName=byId("program-name");
