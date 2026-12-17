@@ -1,13 +1,14 @@
 import { inspectLegacyBrowserStorage, createLegacyBrowserExport } from "../shared/personal-migration/browser-legacy-export.mjs";
-import { encryptPortableMigrationBundle, decryptPortableMigrationBundle, downloadEncryptedMigrationFile } from "../shared/personal-migration/encrypted-portable-migration.mjs";
+import { encryptPortableMigrationBundle, decryptPortableMigrationBundle, createEncryptedMigrationDownload } from "../shared/personal-migration/encrypted-portable-migration.mjs";
 import { inspectPortableMigrationBundle } from "../shared/personal-migration/portable-migration.mjs";
 
 const byId = id => document.getElementById(id);
 const status = byId("status"), summary = byId("summary"), held = byId("held");
 const exportButton = byId("export"), verifyButton = byId("verify");
 const exportResult = byId("result"), verifyResult = byId("verify-result");
-const collections = byId("collections");
+const collections = byId("collections"), downloadReady = byId("download-ready");
 const passphrase = byId("passphrase"), confirmation = byId("passphrase-confirm");
+let activeDownload = null;
 const backupFile = byId("backup-file"), unlockPassphrase = byId("unlock-passphrase");
 let inventoryReady = false;
 
@@ -27,7 +28,7 @@ function updateExportControl() {
     passphrase.value === confirmation.value;
   exportButton.disabled = !valid;
   if (inventoryReady) exportButton.textContent = valid
-    ? "Download encrypted BFit backup"
+    ? "Prepare encrypted BFit backup"
     : "Enter and confirm a 12+ character passphrase";
 }
 function updateVerifyControl() {
@@ -74,9 +75,18 @@ exportButton.addEventListener("click", async () => {
   try {
     const exported = await createLegacyBrowserExport();
     const envelope = await encryptPortableMigrationBundle(exported.bundle, passphrase.value);
-    downloadEncryptedMigrationFile(envelope);
-    exportResult.textContent = "Encrypted backup downloaded (" + exported.inventory.recordCount +
-      " records). Store the passphrase separately. Your original BFit records are still in this browser.";
+    activeDownload?.revoke();
+    const prepared = createEncryptedMigrationDownload(envelope);
+    activeDownload = prepared;
+    const link = document.createElement("a");
+    link.href = prepared.url;
+    link.download = prepared.filename;
+    link.textContent = "Save encrypted BFit backup";
+    downloadReady.replaceChildren(link);
+    downloadReady.classList.remove("hidden");
+    setTimeout(() => prepared.revoke(), 10 * 60 * 1000);
+    exportResult.textContent = "Your encrypted backup is ready (" + exported.inventory.recordCount +
+      " records). Tap Save encrypted BFit backup below. Store the passphrase separately. Your original records are unchanged.";
     passphrase.value = "";
     confirmation.value = "";
   } catch (error) {
@@ -88,6 +98,8 @@ exportButton.addEventListener("click", async () => {
     updateVerifyControl();
   }
 });
+
+addEventListener("pagehide", () => activeDownload?.revoke(), { once: true });
 
 verifyButton.addEventListener("click", async () => {
   const file = backupFile.files?.[0];
