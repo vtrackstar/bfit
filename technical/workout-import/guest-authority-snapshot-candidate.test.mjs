@@ -10,7 +10,6 @@ const routineKeys = [
   "bfit-50plus-v1", "bfit-weekend-warrior-v1"
 ];
 const nativeKeys = GUEST_AUTHORITY_ROW_KEYS.native;
-const keyToGuide = new Map(nativeKeys.map((key, i) => [key, guideNames[i]]));
 const nativeReview = snapshot => ({
   guides: guideNames.map((guide, i) => ({
     guide,
@@ -35,10 +34,27 @@ const validate = createGuestAuthoritySnapshotValidator({
   reviewNativeSnapshot: nativeReview,
   reviewRoutineSemantics: routineReview,
   validateSafetyRows(rows) {
-    return rows.every(([key, value]) =>
-      /^bfit-safety-v1:(hold|return):[A-Za-z0-9_-]{16,100}$/.test(key) &&
-      typeof value === "string" && value.length <= 2000
-    );
+    const holds = new Map();
+    const returns = [];
+    for (const [key, raw] of rows) {
+      const match = /^bfit-safety-v1:(hold|return):([A-Za-z0-9_-]{16,100})$/.exec(key);
+      if (!match || typeof raw !== "string" || raw.length > 2000) return false;
+      let value; try { value = JSON.parse(raw); } catch { return false; }
+      if (match[1] === "hold") {
+        if (!value || Object.keys(value).sort().join(",") !== "day,id,scope,source,version" ||
+            value.version !== 1 || value.id !== match[2] ||
+            !["local","broad"].includes(value.scope) ||
+            !["first-push-up","first-pull-up","first-5k","first-pistol-squat","build-mobility","build-conditioning","build-glutes","keep-moving","weekend-warrior","foundation","athleticism","gamer-fit","run-strong","conditioning-education","mobility-education","paid-hypertrophy","paid-body-recomposition","paid-tracker-preview"].includes(value.source) ||
+            !/^\\d{4}-\\d{2}-\\d{2}$/.test(value.day)) return false;
+        holds.set(match[2], value);
+      } else returns.push([match[2], value]);
+    }
+    return returns.every(([id, value]) => {
+      const hold = holds.get(id);
+      return !!hold && value && Object.keys(value).sort().join(",") === "advice,day,id,safeNow,version" &&
+        value.version === 1 && value.id === id && value.day > hold.day &&
+        value.advice === true && value.safeNow === true;
+    });
   }
 });
 const empty = () => ({ schema: 1, revision: 0, quarantined: false, rows: [] });
