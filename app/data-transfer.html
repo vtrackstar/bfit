@@ -19,6 +19,8 @@
     .warning{border-left:4px solid #e2b86b;padding:10px 12px;background:#302b20}
     button{width:100%;min-height:50px;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:650;background:#c5ead4;color:#14291f}
     button:disabled{opacity:.55}
+    label{display:block;font-weight:600;margin:14px 0 6px}
+    input{box-sizing:border-box;width:100%;min-height:48px;border:1px solid #70877b;border-radius:10px;padding:10px 12px;font:inherit;background:#0f1d17;color:#f4f7f5}
     ul{padding-left:20px}
     li{margin:6px 0}
     .counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -52,7 +54,11 @@
   <section class="panel">
     <h2>Download a private copy</h2>
     <p>The backup file may contain workout history, nutrition entries, safety notes and other information you saved. Keep it somewhere private. Do not post it publicly or send it to someone you do not trust.</p>
-    <p class="muted">The file includes an integrity check so BFit can detect accidental damage. This check does not encrypt the file.</p>
+    <label for="passphrase">Create a backup passphrase</label>
+    <input id="passphrase" type="password" autocomplete="new-password" minlength="12" maxlength="1024" placeholder="At least 12 characters">
+    <label for="passphrase-confirm">Confirm your passphrase</label>
+    <input id="passphrase-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="1024" placeholder="Enter it again">
+    <p class="muted">Your backup is encrypted with AES-256-GCM. Keep this passphrase somewhere separate from the backup file. If you forget it, BFit cannot recover the file.</p>
     <button id="export" type="button" disabled>Checking records…</button>
     <p id="result" class="muted" role="status" aria-live="polite"></p>
   </section>
