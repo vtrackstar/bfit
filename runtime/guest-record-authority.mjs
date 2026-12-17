@@ -68,7 +68,8 @@ export function validateGuestSnapshot(snapshot) {
 function verifyAdmission(snapshot, admission, conflict, expectedDestination) {
   if (!snapshot || !admission || Object.keys(admission).sort().join(",") !== "destinationObservation,kind,releaseAdmission,version" ||
       admission.version !== 1 || admission.kind !== "fresh-local" || admission.releaseAdmission !== false ||
-      !/^[a-f0-9]{64}$/.test(admission.destinationObservation) || admission.destinationObservation !== expectedDestination) fail("Guest authority admission is missing, invalid, or belongs to another destination");
+      !/^[a-f0-9]{64}$/.test(admission.destinationObservation) ||
+      !expectedDestination?.accepted?.includes(admission.destinationObservation)) fail("Guest authority admission is missing, invalid, or belongs to another destination");
   if (conflict !== undefined) {
     if (!snapshot.quarantined || !conflict || conflict.version !== 1 || conflict.kind !== "later-known-source-evidence" ||
         typeof conflict.raw !== "string" || !/^[a-f0-9]{64}$/.test(conflict.digest)) fail("Guest authority conflict requires review");
@@ -167,10 +168,20 @@ async function transact(idb, decide, { write = true, create = write, bootstrap =
   } finally { db.close(); }
 }
 
-async function destinationDigest() {
-  const source = `bfit-guest-records-v1|${location.origin}|/bfit/app/`;
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+async function destinationObservations() {
+  const digestFor = async path => {
+    const source = `bfit-guest-records-v1|${location.origin}|${path}`;
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  };
+  // New admissions use the stable app root. Accept the legacy shell-page
+  // observation written by the prior guest authority so existing local records
+  // remain readable when the user opens the importer or program library.
+  const [write, legacyShell] = await Promise.all([
+    digestFor("/bfit/app/"),
+    digestFor("/bfit/app/app/index.html")
+  ]);
+  return { write, accepted: [write, legacyShell] };
 }
 
 const EXACT_FRESH_ROWS = [
@@ -181,12 +192,13 @@ const EXACT_FRESH_ROWS = [
 export async function initializeGuestAuthority(idb, { confirmed = false, initialRows = EXACT_FRESH_ROWS } = {}) {
   if (confirmed !== true || !Array.isArray(initialRows) || !(JSON.stringify(initialRows) === JSON.stringify(EXACT_FRESH_ROWS) || JSON.stringify(initialRows) === "[]")) fail("Only the reviewed fresh guest starting records may be initialized");
   const seed = validateGuestSnapshot({ schema: 1, revision: 0, quarantined: false, rows: clone(initialRows) });
-  const destinationObservation = await destinationDigest();
+  const expectedDestination = await destinationObservations();
+  const destinationObservation = expectedDestination.write;
   const admission = { version: 1, kind: "fresh-local", destinationObservation, releaseAdmission: false };
   await transact(idb, (current, store, oldAdmission, oldConflict) => {
     if (current !== undefined || oldAdmission !== undefined || oldConflict !== undefined) fail("Guest records already exist");
     store.add(admission, ADMISSION); store.add(seed, KEY); return true;
-  }, { bootstrap: true, expectedDestination: destinationObservation });
+  }, { bootstrap: true, expectedDestination });
   const readback = await inspectGuestAuthority(idb);
   if (readback.status !== "ready" || JSON.stringify(readback.snapshot) !== JSON.stringify(seed)) fail("Guest authority initialization readback failed");
   return { status: "fresh-guest-ready", trainingAuthorized: true, restoreAuthorized: false, releaseAdmission: false };
@@ -194,7 +206,7 @@ export async function initializeGuestAuthority(idb, { confirmed = false, initial
 
 export async function inspectGuestAuthority(idb) {
   try {
-    const expectedDestination = await destinationDigest();
+    const expectedDestination = await destinationObservations();
     return await transact(idb, (snapshot, _store, admission, conflict) => {
       if (snapshot === undefined) return { status: "missing", snapshot: null };
       try { validateGuestSnapshot(snapshot); verifyAdmission(snapshot, admission, conflict, expectedDestination); }
@@ -214,7 +226,7 @@ export async function mutateGuestAuthority(idb, { expectedRevision, allowStaleSa
     ))) {
     fail("Invalid guest authority mutation");
   }
-  const expectedDestination = await destinationDigest();
+  const expectedDestination = await destinationObservations();
   return transact(idb, (snapshot, store) => {
     const current = validateGuestSnapshot(snapshot);
     if (current.quarantined) fail("Guest authority is quarantined");
@@ -277,7 +289,7 @@ export function projectGuestShellRows(snapshot) {
 
 export async function exportGuestAuthority(idb, confirmed) {
   if (confirmed !== true) fail("Explicit local record export confirmation is required");
-  const expectedDestination = await destinationDigest();
+  const expectedDestination = await destinationObservations();
   return transact(idb, snapshot => ({ kind: "bfit-local-training-records-v1", exportedAt: new Date().toISOString(), snapshot: clone(validateGuestSnapshot(snapshot)) }), { write: false, expectedDestination });
 }
 
@@ -308,7 +320,7 @@ export async function admitFreshFixture(idb, { confirmed = true, initialRows = E
   return initializeGuestAuthority(idb, { confirmed, initialRows });
 }
 export async function inspectAdmissionFixture(idb) {
-  const expectedDestination = await destinationDigest();
+  const expectedDestination = await destinationObservations();
   try {
     return await transact(idb, (snapshot, _store, admission, conflict) => ({
       snapshot: snapshot === undefined ? null : clone(snapshot), admission: admission ?? null, conflict: conflict ?? null
