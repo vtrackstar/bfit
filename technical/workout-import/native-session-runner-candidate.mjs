@@ -182,9 +182,11 @@ export function finishCurrentMovement(state, plan, reason, { recordedAt } = {}) 
 }
 
 export function finishSessionRun(state, plan, completedAt) {
-  if (!obj(state) || state.version !== "bfit-session-run-state-v1" || state.status !== "active" ||
+  if (!obj(state) || state.version !== "bfit-session-run-state-v1" ||
+      !["active", "completed"].includes(state.status) ||
+      !Array.isArray(plan?.movements) ||
       typeof completedAt !== "string" || !Number.isFinite(Date.parse(completedAt))) {
-    throw new Error("An active session and valid completion timestamp are required.");
+    throw new Error("A live session and valid completion timestamp are required.");
   }
   const next = clone(state);
   const remaining = plan.movements.slice(next.activeMovementIndex).map(item => item.name);
