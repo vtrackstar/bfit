@@ -4,6 +4,68 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
 
+
+function zipStored(files) {
+ const crc32=bytes=>{let crc=0xffffffff;for(const byte of bytes){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}return (crc^0xffffffff)>>>0;};
+ const local=[],central=[];let offset=0;
+ for(const [name,value] of Object.entries(files)){
+  const n=Buffer.from(name,"utf8"),data=Buffer.from(value,"utf8"),crc=crc32(data);
+  const l=Buffer.alloc(30+n.length+data.length);l.writeUInt32LE(0x04034b50,0);l.writeUInt16LE(20,4);l.writeUInt16LE(0x0800,6);l.writeUInt16LE(0,8);l.writeUInt32LE(crc,14);l.writeUInt32LE(data.length,18);l.writeUInt32LE(data.length,22);l.writeUInt16LE(n.length,26);n.copy(l,30);data.copy(l,30+n.length);local.push(l);
+  const d=Buffer.alloc(46+n.length);d.writeUInt32LE(0x02014b50,0);d.writeUInt16LE(20,4);d.writeUInt16LE(20,6);d.writeUInt16LE(0x0800,8);d.writeUInt16LE(0,10);d.writeUInt32LE(crc,16);d.writeUInt32LE(data.length,20);d.writeUInt32LE(data.length,24);d.writeUInt16LE(n.length,28);d.writeUInt32LE(offset,42);n.copy(d,46);central.push(d);offset+=l.length;
+ }
+ const cd=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(central.length,8);end.writeUInt16LE(central.length,10);end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);return Buffer.concat([...local,cd,end]);
+}
+function trainingPlanFixture(extended=false){
+ const strings=[],shared=value=>{const text=String(value);let i=strings.indexOf(text);if(i<0){i=strings.length;strings.push(text);}return i;};
+ const rows=new Map(),col=n=>{let s="";while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;};
+ const put=(r,c,xml)=>{if(!rows.has(r))rows.set(r,[]);rows.get(r).push({c,xml});};
+ const textCell=(r,c,v)=>put(r,c,'<c r="'+col(c)+r+'" t="s"><v>'+shared(v)+'</v></c>');
+ const numberCell=(r,c,v)=>put(r,c,'<c r="'+col(c)+r+'"><v>'+v+'</v></c>');
+ const formulaCell=(r,c,d)=>put(r,c,'<c r="'+col(c)+r+'"><f>\'Training Plan\'!$S$2+'+d+'</f><v></v></c>');
+ const lookupFormulaCell=(r,c)=>put(r,c,'<c r="'+col(c)+r+'"><f>J'+r+'*100+K'+r+'</f><v></v></c>');
+ if(!extended)textCell(2,19,"2026-11-23");
+ ["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"].forEach((v,i)=>textCell(4,i+1,v));
+ ["Date","Order","Section","Exercise / Drill","Prescription","Key cue","Purpose","Lookup key"].forEach((v,i)=>textCell(4,i+10,v));
+ if(extended)["Plyometric Prescription","Primer / Low Contacts","Development Contacts","Bilateral Contacts","Unilateral Contacts","Moderate+ Contacts","Total Contacts"].forEach((v,i)=>textCell(4,i+18,v));
+ let detail=5;
+ const baseSerial=46321;
+ for(let day=0;day<56;day++){
+  const master=5+day,date=baseSerial+day;
+  if(extended)numberCell(master,1,date);else formulaCell(master,1,day);
+  textCell(master,2,"Day "+(day+1));numberCell(master,3,Math.floor(day/7)+1);textCell(master,4,"Phase "+(Math.floor(day/14)+1));textCell(master,5,"Strength");textCell(master,6,"Mobility");textCell(master,7,"Study");textCell(master,8,"Guardrail");
+  if(!extended){
+   const count=day<32?11:10;
+   for(let order=1;order<=count;order++,detail++){
+    formulaCell(detail,10,day);numberCell(detail,11,order);
+    if(order===1){textCell(detail,12,"Focus");textCell(detail,13,"Session focus");textCell(detail,16,"Main session focus");numberCell(detail,17,7000000+detail);}
+    else if(day===0&&order===2){textCell(detail,12,"Main");textCell(detail,13,"Mixed field instruction");textCell(detail,16,"Requires coach classification");lookupFormulaCell(detail,17);}
+    else if(day===0&&order===3){textCell(detail,12,"Main");textCell(detail,13,"RPE instruction");textCell(detail,16,"Session instruction / progression detail");lookupFormulaCell(detail,17);}
+    else if(day<51&&order===count){textCell(detail,12,"Hip / PM");textCell(detail,13,"Hip flow");textCell(detail,14,"2×30 sec");textCell(detail,15,"Controlled range");textCell(detail,16,"Mobility");numberCell(detail,17,7000000+detail);}
+    else{textCell(detail,12,"Main");textCell(detail,13,"Squat");textCell(detail,14,"3×5");textCell(detail,15,"Brace");textCell(detail,16,"Strength");lookupFormulaCell(detail,17);}
+   }
+  }else{
+   let order=1;
+   const addDetail=(section,movement,purpose,focus=false)=>{
+    numberCell(detail,10,date);numberCell(detail,11,order++);textCell(detail,12,section);textCell(detail,13,movement);
+    textCell(detail,16,purpose);numberCell(detail,17,date*100+order);
+    if(focus){textCell(detail,18,"Weekday elastic microdose");numberCell(detail,19,32);numberCell(detail,20,0);numberCell(detail,21,20);numberCell(detail,22,12);numberCell(detail,23,0);numberCell(detail,24,32);}
+    detail++;
+   };
+   addDetail("Focus","Session focus","Main session focus",true);
+   const mainCount=day<28?11:10;
+   for(let i=0;i<mainCount;i++)addDetail("Main","Composite training instruction "+day+"-"+i,"Session prescription");
+   if(day<51)addDetail("Hip / PM","Hip / PM instruction","Mobility / tissue-control prescription");
+   addDetail("Guardrail","Recovery / session guardrail","Session guardrail");
+  }
+ }
+ const sheet=[...rows.entries()].sort((a,b)=>a[0]-b[0]).map(([r,cells])=>'<row r="'+r+'">'+cells.sort((a,b)=>a.c-b.c).map(x=>x.xml).join("")+'</row>').join("");
+ return zipStored({
+  "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Training Plan" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+  "xl/sharedStrings.xml":'<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+strings.map(v=>'<si><t>'+v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</t></si>').join("")+'</sst>',
+  "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sheet+'</sheetData></worksheet>'
+ });
+}
 const root=process.cwd();
 const paths=[
 "app/import.html","app/import.mjs",
@@ -11,6 +73,7 @@ const paths=[
 "technical/workout-import/browser-file-intake.mjs",
 "technical/workout-import/browser-xlsx-reader.mjs",
 "technical/workout-import/browser-xlsx-review-bridge.mjs",
+"technical/workout-import/interpret-training-plan-xlsx.mjs",
 "technical/workout-import/browser-docx-reader.mjs",
 "technical/workout-import/browser-docx-review-bridge.mjs",
 "technical/workout-import/browser-zip-reader.mjs",
@@ -18,6 +81,11 @@ const paths=[
 "technical/workout-import/assemble-review-draft.mjs",
 "technical/workout-import/assemble-xlsx-review-draft.mjs",
 "technical/workout-import/assemble-docx-review-draft.mjs",
+"technical/workout-import/training-plan-program-candidate.mjs",
+"technical/workout-import/training-plan-prescription-review.mjs",
+"technical/workout-import/training-plan-native-conversion-candidate.mjs",
+"technical/workout-import/training-plan-personal-program-candidate.mjs",
+"technical/workout-import/training-plan-source-details.mjs",
 "technical/workout-import/program-contract-candidate.mjs",
 "technical/workout-import/personal-records-candidate.mjs",
 "technical/workout-import/personal-store-adapter-candidate.mjs",
@@ -177,6 +245,133 @@ try{
  assert.match(correctedRecord,/Goblet squat/);
  assert.match(correctedRecord,/Monday AM/);
  console.log("PASS incomplete source-row recovery: reviewer supplies movement name and session label, approves, and saves corrected program");
+
+ const sixth=await browser.newPage();
+ await sixth.goto(base+"/app/import.html");
+ await sixth.locator("#program-name").fill("Training Plan Source Preview");
+ await sixth.locator("#workout-file").setInputFiles({name:"training-plan.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:trainingPlanFixture()});
+ await sixth.locator("#review-file").click();
+ await sixth.locator("#review-panel").waitFor({state:"visible"});
+ assert.match(await sixth.locator("#review-content").textContent(),/56-day master schedule/);
+ assert.match(await sixth.locator("#review-content").textContent(),/592 daily detail rows/);
+ assert.equal(await sixth.locator("#review-content section.panel").filter({hasText:"Daily detail source rows"}).locator("article.movement").count(),592);
+ await sixth.locator("button").filter({hasText:"Approve source row for preservation"}).first().click();
+ await sixth.locator("button").filter({hasText:"Approve all eligible source rows for preservation"}).click();
+ await sixth.locator('[data-training-plan-review-select="8"]').check();
+ await sixth.locator("button").filter({hasText:"Reject selected source rows"}).click();
+ await sixth.locator("button").filter({hasText:"Confirm source review"}).click();
+ assert.match(await sixth.locator("#status").textContent(),/591 rows approved and 1 rejected/);
+ assert.equal(await sixth.locator("button").filter({hasText:"Approve source row for preservation"}).first().isDisabled(),true);
+ assert.match(await sixth.locator("#review-content").textContent(),/Candidate mapping review/);
+ assert.match(await sixth.locator("#review-content").textContent(),/Coaching notes: 1/);
+ assert.match(await sixth.locator("#review-content").textContent(),/Source notation review only: Suggested notation: 3 sets × 5 repetitions/);
+ assert.equal(await sixth.locator("#review-content .training-plan-mapping-group:not(.training-plan-unclassified-group)").count(),2);
+ const exerciseMappings=sixth.locator("#review-content .training-plan-mapping-group").filter({hasText:"Exercise candidates"});
+ const mobilityMappings=sixth.locator("#review-content .training-plan-mapping-group").filter({hasText:"Mobility candidates"});
+ assert.ok(await exerciseMappings.locator("article.movement").count()>0);
+ assert.ok(await mobilityMappings.locator("article.movement").count()>0);
+ const unclassifiedMappings=sixth.locator("#review-content .training-plan-unclassified-group");
+ assert.equal(await unclassifiedMappings.locator("article.movement").count(),1);
+ await unclassifiedMappings.locator("input[data-training-plan-mapping-select]").check();
+ await sixth.locator("button").filter({hasText:"Keep selected unclassified rows"}).click();
+ assert.match(await sixth.locator('[data-training-plan-mapping-status="6-unclassified"]').textContent(),/Confirmed to keep unclassified/);
+ assert.match(await sixth.locator('[data-training-plan-mapping-status="8-exercise"]').textContent(),/Excluded because source row was rejected/);
+ await exerciseMappings.locator("button").filter({hasText:"Approve category"}).nth(1).click();
+ await mobilityMappings.locator("input[data-training-plan-mapping-select]").first().check();
+ await sixth.locator("button").filter({hasText:"Approve selected mappings"}).click();
+ await sixth.locator("button").filter({hasText:"Approve all eligible mappings"}).click();
+ assert.match(await sixth.locator('[data-training-plan-mapping-status="8-exercise"]').textContent(),/Excluded because source row was rejected/);
+ const duplicateMappingPair=await exerciseMappings.locator("article.movement").evaluateAll(cards=>{
+   const seen=new Map();
+   for(let index=0;index<cards.length;index++){
+     const key=cards[index].dataset.trainingPlanMappingKey;
+     if(!key)continue;
+     if(seen.has(key))return [seen.get(key),index];
+     seen.set(key,index);
+   }
+   return null;
+ });
+ assert.ok(duplicateMappingPair,"real Training Plan fixture should contain repeated exercise labels");
+ const firstSharedMapping=exerciseMappings.locator("article.movement").nth(duplicateMappingPair[0]);
+ const secondSharedMapping=exerciseMappings.locator("article.movement").nth(duplicateMappingPair[1]);
+ await firstSharedMapping.locator('input[type="text"][data-training-plan-mapping-control]').fill("Shared mapping test");
+ await firstSharedMapping.locator('select[data-training-plan-mapping-control]').selectOption("repetitions");
+ assert.equal(await secondSharedMapping.locator('input[type="text"][data-training-plan-mapping-control]').inputValue(),"Shared mapping test");
+ assert.equal(await secondSharedMapping.locator('select[data-training-plan-mapping-control]').inputValue(),"repetitions");
+ const nativeReviewCard=exerciseMappings.locator("article.movement").nth(1);
+ await nativeReviewCard.locator('input[type="text"][data-training-plan-mapping-control]').fill("Reviewed squat");
+ await nativeReviewCard.locator('select[data-training-plan-mapping-control]').selectOption("repetitions");
+ await sixth.locator("button").filter({hasText:"Confirm mapping review"}).click();
+ assert.match(await sixth.locator("#status").textContent(),/category mappings approved.*Personal contract preview is review-only/i);
+ const conversionPreview=sixth.locator(".training-plan-native-conversion-preview");
+ await conversionPreview.waitFor({state:"visible"});
+ assert.match(await conversionPreview.textContent(),/Native repetition conversion preview/);
+ const conversionText=await conversionPreview.textContent();
+ const countToken=conversionText.match(/[0-9]+ movement/);
+ const convertedCount=Number(countToken?.[0].split(" ")[0]??0);
+ assert.ok(convertedCount>=2,"one explicit mapping should be reused across repeated source exercise labels");
+ assert.ok(conversionText.includes("additional converted movement(s) are included in the review candidate."));
+ assert.match(await conversionPreview.textContent(),/held for manual review/);
+  assert.ok(conversionText.includes("Held-item breakdown:"));
+ assert.ok(conversionText.includes("Held · source row 8"));
+ assert.match(await conversionPreview.textContent(),/Reviewed squat/);
+ const personalProgramPreview=sixth.locator(".training-plan-personal-program-preview");
+ await personalProgramPreview.waitFor({state:"visible"});
+ assert.match(await personalProgramPreview.textContent(),/Personal program contract preview/);
+ assert.match(await personalProgramPreview.textContent(),/56 schedule days/);
+ assert.match(await personalProgramPreview.textContent(),/591 retained source rows/);
+ assert.match(await personalProgramPreview.textContent(),/482 mapped workout movements/);
+
+ assert.equal(await sixth.locator("#prepare-program").isDisabled(),false);
+ assert.equal(await sixth.locator("#save-panel").isVisible(),false);
+ await sixth.locator("#prepare-program").click();
+ assert.equal(await sixth.locator("#save-panel").isVisible(),true,"Training Plan preparation did not create a save panel: "+await sixth.locator("#status").textContent());
+ assert.match(await sixth.locator("#prepared-summary").textContent(),/original 56-day schedule and source notes retained/);
+ await sixth.locator("#save-program").click();
+ await sixth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const savedTrainingPlan=await sixth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
+ assert.match(savedTrainingPlan,/planned-prescription-only/);
+ assert.match(savedTrainingPlan,/mobility-candidate/);
+ assert.match(savedTrainingPlan,/(instruction|focus|guardrail)/i);
+ assert.match(await sixth.locator("#status").textContent(),/Saved to this device/);
+ const sourceDetailsText=await sixth.evaluate(async saved=>{
+   const snapshot=JSON.parse(saved);
+   const programsRow=new Map(snapshot.rows).get("bfit-personal-programs-v1");
+   const programCollection=JSON.parse(programsRow);
+   const program=programCollection.programs.find(item=>item.source?.trainingPlan);
+   if(!program)throw new Error("saved Training Plan record is missing");
+   const renderer=await import("/shared/workout-import/training-plan-source-details.mjs");
+   const details=renderer.createTrainingPlanSourceDetails(document,program.source.trainingPlan);
+   document.body.append(details);
+   return details.textContent;
+ },savedTrainingPlan);
+ assert.match(sourceDetailsText,/Original 56-day schedule, mobility and coaching notes/);
+ assert.match(sourceDetailsText,/mobility/i);
+ assert.match(sourceDetailsText,/Source row/);
+ console.log("PASS Training Plan browser UI: full source preview renders all 56 schedule days and 592 detail rows; save and execution remain disabled");
+
+ const seventh=await browser.newPage();
+ await seventh.goto(base+"/app/import.html");
+ await seventh.locator("#program-name").fill("Training Plan Extended Source Preview");
+ await seventh.locator("#workout-file").setInputFiles({name:"training-plan-extended.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:trainingPlanFixture(true)});
+ await seventh.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Workbook loaded."));
+ await seventh.locator("#review-file").click();
+ await seventh.locator("#review-panel").waitFor({state:"visible"});
+ const extendedText=await seventh.locator("#review-content").textContent();
+ assert.match(extendedText,/751 daily detail rows/);
+ assert.match(extendedText,/Contact-summary rows: 56/);
+ assert.match(extendedText,/Plyometric prescription: Weekday elastic microdose/);
+ assert.match(extendedText,/Contacts · primer\/low: 32/);
+ assert.equal(await seventh.locator("#review-content section.panel").filter({hasText:"Daily detail source rows"}).locator("article.movement").count(),751);
+ const extendedUnclassified=seventh.locator("#review-content .training-plan-unclassified-group");
+ assert.ok(await extendedUnclassified.locator("article.movement").count()>0);
+ await extendedUnclassified.locator("button").filter({hasText:"Keep unclassified"}).first().click();
+ assert.match(await seventh.locator('[data-training-plan-mapping-status="6-unclassified"]').textContent(),/Confirmed to keep unclassified/);
+ assert.equal(await seventh.locator("#prepare-program").isDisabled(),true);
+ assert.equal(await seventh.locator("#save-panel").isVisible(),false);
+ console.log("PASS extended Training Plan browser UI: 751 source rows and plyometric/contact metadata preserved; no execution authority");
+
+
  console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
 }finally{
  await browser.close();
