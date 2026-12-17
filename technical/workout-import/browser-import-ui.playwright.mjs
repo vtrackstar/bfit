@@ -590,7 +590,7 @@ try{
 
  const weeklyPage=await browser.newPage();
  await weeklyPage.goto(base+"/app/import.html");
- await weeklyPage.locator("#program-name").fill("Rickards Weekly Schedule");
+ await weeklyPage.locator("#program-name").fill("Synthetic Weekly Schedule");
  await weeklyPage.locator("#workout-file").setInputFiles({name:"weekly-schedules.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:simpleWeeklyScheduleFixture()});
  await waitForImportReady(weeklyPage);
  await weeklyPage.locator("#sheet-name").selectOption("Wrestling");
