@@ -16,6 +16,7 @@ const source = [
   ' return s;',
   '}',
   'export function validateFixtureSnapshot(s){return valid(s);}',
+  'const initializeAuthority=()=>{},mutateAuthority=()=>{},inspectAuthority=()=>{},exportAuthority=()=>{},stageQuarantinedAuthority=()=>{};',
   'export {initializeAuthority as initializeFixture,mutateAuthority as mutateFixture,inspectAuthority as inspectFixture,exportAuthority as exportFixture,stageQuarantinedAuthority as stageQuarantinedFixture};',
   'const shellKeys=new Set(["bfit-first-pushup-v1","bfit-first-pullup-v1"]);',
   'export function projectShellRows(snapshot){const s=valid(snapshot);return {revision:s.revision,quarantined:s.quarantined,rows:s.rows.filter(([k])=>shellKeys.has(k)||k.startsWith("bfit-safety-v1:"))};}',
