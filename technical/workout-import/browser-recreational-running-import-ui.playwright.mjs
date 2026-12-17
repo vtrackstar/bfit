@@ -40,8 +40,11 @@ const server=createServer((req,res)=>{
   else if(path.startsWith("/shared/workout-import/"))file=resolve(root,"technical/workout-import/"+path.slice("/shared/workout-import/".length));
   else if(path.startsWith("/runtime/"))file=resolve(root,"runtime/"+path.slice("/runtime/".length));
   if(!file){res.writeHead(404);res.end("not found");return;}
-  try{res.writeHead(200,{"Content-Type":file.endsWith(".html")?"text/html; charset=utf-8":"text/javascript; charset=utf-8","Cache-Control":"no-store"});res.end(readFileSync(file));}
-  catch{res.writeHead(404);res.end("not found");}
+  let body;
+  try{body=readFileSync(file);}
+  catch{res.writeHead(404);res.end("not found");return;}
+  res.writeHead(200,{"Content-Type":file.endsWith(".html")?"text/html; charset=utf-8":"text/javascript; charset=utf-8","Cache-Control":"no-store"});
+  res.end(body);
 });
 await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
 const engine=process.env.BFIT_IMPORT_BROWSER==="webkit"?webkit:chromium;
