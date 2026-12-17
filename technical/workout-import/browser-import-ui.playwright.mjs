@@ -324,7 +324,7 @@ try{
  assert.equal(await sixth.locator("#prepare-program").isDisabled(),false);
  assert.equal(await sixth.locator("#save-panel").isVisible(),false);
  await sixth.locator("#prepare-program").click();
- await sixth.locator("#save-panel").waitFor({state:"visible"});
+ assert.equal(await sixth.locator("#save-panel").isVisible(),true,"Training Plan preparation did not create a save panel: "+await sixth.locator("#status").textContent());
  assert.match(await sixth.locator("#prepared-summary").textContent(),/original 56-day schedule and source notes retained/);
  await sixth.locator("#save-program").click();
  await sixth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
