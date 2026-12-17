@@ -3,7 +3,9 @@ import { createProgramContractCandidate } from "./program-contract-candidate.mjs
 
 const plainObject = value => !!value && typeof value === "object" && !Array.isArray(value);
 const safeText = (value, max = 500) => value === null || value === undefined ||
-  typeof value === "string" && value.length <= max && !/[\u0000-\u001f\u007f]/.test(value);
+  typeof value === "string" && value.length <= max && !/[\u0000-\u001f\u007f]/.test(value) ||
+  typeof value === "number" && Number.isFinite(value);
+const asText = value => value === null || value === undefined ? null : String(value);
 const clone = value => JSON.parse(JSON.stringify(value));
 const blocked = reason => ({
   status: "HOLD", reason, candidate: null,
@@ -83,9 +85,9 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
         nonExecutableRows.push({
           sourceRow: row.sourceRow, date: day.date, order: row.order,
           kind: row.kind, disposition: decision === "approved" ? "preserved-mobility-source" : "preserved-unmapped-source",
-          section: row.section ?? null, label: row.label ?? null,
-          prescriptionText: row.prescriptionText ?? null, keyCue: row.keyCue ?? null,
-          purpose: row.purpose ?? null
+          section: asText(row.section), label: asText(row.label),
+          prescriptionText: asText(row.prescriptionText), keyCue: asText(row.keyCue),
+          purpose: asText(row.purpose)
         });
       } else if (row.kind === "unclassified-session-content") {
         if (categoryReviewBySourceRow[String(row.sourceRow)] !== "rejected") {
@@ -149,12 +151,12 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
     const dayType = movements.length ? "training" : "incomplete";
     sessions.push({
       sourceContext: {
-        phase: schedule.phase ?? null,
-        week: schedule.trainingWeek ?? null,
-        day: schedule.day ?? null,
+        phase: asText(schedule.phase),
+        week: asText(schedule.trainingWeek),
+        day: asText(schedule.day),
         date: schedule.date
       },
-      sourceSessionLabel: schedule.plannedMainSession || schedule.day || "Day " + (sessions.length + 1),
+      sourceSessionLabel: asText(schedule.plannedMainSession) || asText(schedule.day) || "Day " + (sessions.length + 1),
       dayType,
       sourceRows: rows.map(row => ({
         sourceRow: row.sourceRow, sourceId: null, source: clone(row.source), dayType
@@ -185,7 +187,13 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
   contract.candidate.source.trainingPlan = {
     schema: 1,
     scheduleSemantics: "planned-prescription-only",
-    schedule: clone(program.candidate.schedule),
+    schedule: program.candidate.schedule.map(day => ({
+      sourceRow: day.sourceRow, date: day.date, day: asText(day.day),
+      trainingWeek: asText(day.trainingWeek), phase: asText(day.phase),
+      plannedMainSession: asText(day.plannedMainSession), plannedMobility: asText(day.plannedMobility),
+      footballStudy: asText(day.footballStudy), guardrail: asText(day.guardrail),
+      source: clone(day.source)
+    })),
     nonExecutableRows
   };
 
