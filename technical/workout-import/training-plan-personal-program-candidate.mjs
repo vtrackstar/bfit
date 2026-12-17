@@ -5,7 +5,7 @@ const plainObject = value => !!value && typeof value === "object" && !Array.isAr
 const safeText = (value, max = 500) => value === null || value === undefined ||
   typeof value === "string" && value.length <= max && !/[\u0000-\u001f\u007f]/.test(value) ||
   typeof value === "number" && Number.isFinite(value);
-const asText = value => value === null || value === undefined ? null : String(value);
+const asText = value => value === null || value === undefined ? null : typeof value === "string" ? value : typeof value === "number" && Number.isFinite(value) ? String(value) : null;
 const clone = value => JSON.parse(JSON.stringify(value));
 const blocked = reason => ({
   status: "HOLD", reason, candidate: null,
@@ -46,7 +46,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
   const scheduleDates = new Set();
   for (const entry of program.candidate.schedule) {
     if (!entry || typeof entry.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) ||
-        !Number.isFinite(Date.parse(entry.date)) || !Number.isSafeInteger(entry.sourceRow) ||
+        !Number.isFinite(Date.parse(entry.date)) || new Date(entry.date).toISOString().slice(0,10) !== entry.date || !Number.isSafeInteger(entry.sourceRow) ||
         entry.sourceRow < 1 || scheduleDates.has(entry.date) || !Array.isArray(entry.source) ||
         !safeText(entry.day, 120) || !safeText(entry.trainingWeek, 120) ||
         !safeText(entry.phase, 120) || !safeText(entry.plannedMainSession, 240) ||
