@@ -15,6 +15,7 @@ const source = [
   ' for(const pair of s.rows){if(!Array.isArray(pair)||pair.length!==2||typeof pair[0]!=="string"||typeof pair[1]!=="string"||!(/^(bfit-nutrition-v1:|bfit-safety-v1:|bfit-fixture-receipt:)/.test(pair[0])||["bfit-50plus-v1","bfit-weekend-warrior-v1","bfit.conditioning.public.v1","bfit-mobility-draft-v1","bfit-glutes-v1","bfit-first-pistol-squat-v1","bfit-first-pushup-v1","bfit-first-pullup-v1","bfit-first-5k-dev-v1","bfit-fixture-5k-attempt","bfit-fixture-cutover-baseline-v1"].includes(pair[0]))||seen.has(pair[0]))fail("Invalid diagnostic row");seen.add(pair[0]);if(pair[0].startsWith("bfit-nutrition-v1:"))validateNutritionRow(pair[0],pair[1]);size+=pair[0].length+pair[1].length;if(size>8000000)fail("Diagnostic record limit");}',
   ' return s;',
   '}',
+  'function initializeAuthority(){} function mutateAuthority(){} function inspectAuthority(){} function exportAuthority(){} function stageQuarantinedAuthority(){}',
   'export function validateFixtureSnapshot(s){return valid(s);}',
   'const initializeAuthority=()=>{},mutateAuthority=()=>{},inspectAuthority=()=>{},exportAuthority=()=>{},stageQuarantinedAuthority=()=>{};',
   'export {initializeAuthority as initializeFixture,mutateAuthority as mutateFixture,inspectAuthority as inspectFixture,exportAuthority as exportFixture,stageQuarantinedAuthority as stageQuarantinedFixture};',
