@@ -144,7 +144,21 @@ export function validatePersonalProgramRecord(record) {
   if (!timeOK(record.createdAt) || !timeOK(record.updatedAt) || Date.parse(record.updatedAt) < Date.parse(record.createdAt)) throw new Error("Invalid Personal program timestamps");
   if (!sourceMetadataOK(record.source)) { const details=record.source?.trainingPlan?trainingPlanContextErrors(record.source.trainingPlan):[]; throw new Error("Invalid Personal program source metadata"+(details.length?": "+details.join("; "):"")); }
   if (!Array.isArray(record.sessions) || record.sessions.length < 1 || record.sessions.length > 500) throw new Error("Invalid Personal program session collection");
-  for (let i=0;i<record.sessions.length;i++) if(!sessionOK(record.sessions[i])) throw new Error("Invalid Personal program session at index "+i+": "+JSON.stringify(record.sessions[i]));
+  for (let i=0;i<record.sessions.length;i++) if(!sessionOK(record.sessions[i])) {
+    const session=record.sessions[i];
+    const diagnostics={
+      keys:Object.keys(session??{}),
+      identity:!!session&&idOK(session.id)&&integer(session.order,0,499),
+      context:!!session&&contextOK(session.sourceContext),
+      label:!!session&&(session.sourceSessionLabel===null||text(session.sourceSessionLabel,120)),
+      dayType:!!session&&["training","rest","blank","incomplete"].includes(session.dayType),
+      sourceRows:!!session&&Array.isArray(session.sourceRows)?session.sourceRows.length:null,
+      invalidSourceRows:!!session&&Array.isArray(session.sourceRows)?session.sourceRows.map((row,index)=>sourceRowOK(row)?null:index).filter(index=>index!==null).slice(0,5):[],
+      movementCount:!!session&&Array.isArray(session.movements)?session.movements.length:null,
+      invalidMovements:!!session&&Array.isArray(session.movements)?session.movements.map((movement,index)=>movementOK(movement)?null:index).filter(index=>index!==null).slice(0,5):[]
+    };
+    throw new Error("Invalid Personal program session at index "+i+": "+JSON.stringify(diagnostics));
+  }
   const ids = [record.id,...record.sessions.flatMap(s => [s.id,...s.movements.map(m => m.id)])];
   if (new Set(ids).size !== ids.length) throw new Error("Duplicate Personal program/session/movement ID");
   const sourceRowIds=[];
