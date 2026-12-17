@@ -1,0 +1,41 @@
+# Workout importer release readiness
+
+Status: **not approved for production deployment**. This document separates parser qualification from a deployable user feature.
+
+## What is currently qualified
+
+- The browser intake path can inspect local CSV/TSV, XLSX and DOCX files and preserve source text and coordinates for human review.
+- Specialized XLSX adapters cover a two-table Training Plan, a daily-column schedule, a weekly-calendar schedule, and common six/seven-day weekly grids.
+- Wide DOCX tables remain source-only when the layout does not support safe session mapping.
+- Review and approval controls require explicit user decisions. Unsupported or ambiguous content remains held.
+- The private package candidate is rebuilt from a hash-checked capture of the current guest package. Browser qualification covers Chromium and WebKit, mobile-width layout, explicit save flows in the candidate, IndexedDB reload and offline reopening.
+- Parser and browser qualification use synthetic/de-identified fixtures. They are not proof that every owner-supplied workbook has been reconciled cell-for-cell in the browser.
+
+## Why this is not deployable yet
+
+1. **No production import route.** The import page and modules are included in a private candidate artifact only. The live guest app does not expose the importer.
+2. **No production-native program writer.** The live guest snapshot has a strict allowlist for existing guide records. Imported-program records are not yet admitted into that production authority.
+3. **No shared production runner for imported plans.** The current app has guide-specific controllers. A review-only candidate or a successful parser test does not authorize imported workouts to run.
+4. **No release admission.** The package builder explicitly writes `releaseAdmission: false` and `deploy: false`. The import qualification workflow builds and retains a short-lived private artifact; it does not deploy.
+5. **Real-file acceptance remains incomplete.** Representative fixtures exercise the browser flow. Before launch, each supported source layout needs a private, owner-controlled reconciliation against the actual source workbook/document, including blank cells, merged ranges, formulas/cached values, hidden content and sheet selection.
+6. **Device acceptance remains outstanding.** The browser matrix is not a substitute for testing local file selection, storage, offline behavior and recovery on physical iOS and Android devices.
+
+## Required gates before a public release
+
+- [ ] Reconcile the selected worksheet and every imported row/cell against the actual owner source files in a private test session. Do not upload source files or athlete prescriptions to this public repository.
+- [ ] Confirm that merged cells remain one event with their original range and covered weekdays; do not fan one merged event out into duplicate day entries.
+- [ ] Complete a production-native program/session contract that preserves movement metric, side basis, load basis, rest, role, notes, equipment, phase/week/day and source provenance. Unsupported combinations must remain held.
+- [ ] Extend the existing local snapshot authority, schema validation, archive/export and progress read model together. Preserve existing guide, safety and nutrition records; do not create a parallel history database.
+- [ ] Qualify explicit save, revision conflict, reload, backup/export, recovery and deletion behavior against the production authority.
+- [ ] Integrate the imported-program library with one production runner. Confirm that source-only notes cannot become executable movements.
+- [ ] Add a separate staging host/path and deployment workflow. Keep it isolated from the live guest Worker and use a private access boundary for owner testing.
+- [ ] Run desktop Chromium/WebKit plus physical iOS Safari and Android Chrome checks, including offline reopening and existing-record preservation.
+- [ ] Set release admission only after all gates pass; capture the exact package seal and a rollback target. Deploy only after explicit release approval.
+
+## Deployment boundary
+
+The current importer branch is draft-only. Its CI package artifact is a test candidate, not a release artifact. No importer code has been merged into the public guest app and no importer deployment has been performed. Do not change the live `bfit-app` Worker as part of parser development.
+
+## Privacy boundary
+
+The repository is public. Commit only synthetic/de-identified fixtures, parser code and technical documentation. Never commit owner workbooks, athlete names, client notes, individual prescriptions or exported source data. Keep real-file reconciliation local or in a private, access-controlled test environment.
