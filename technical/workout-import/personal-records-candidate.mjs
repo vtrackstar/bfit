@@ -333,10 +333,10 @@ function runTests(){
  const parsed=previewImport(csv),assembled=assembleReviewDraft(parsed),candidate=createProgramContractCandidate(assembled.draft,{name:"My Personal Plan"});
  if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error("grouped program candidate diagnostic: "+JSON.stringify({preview:parsed.disposition,issues:parsed.issues,assembly:assembled.status,reason:assembled.reason,unassigned:assembled.draft?.unassignedRows,candidate}));
  const mapping={"2":"loaded-repetitions","3":"repetitions"};
- candidate.candidate.sessions[0].sourceRows.push({sourceRow:4,sourceId:null,source:[{column:1,header:"coach note",raw:"Coach cue"}],dayType:"training"});
+ candidate.candidate.sessions[0].sourceRows.push({sourceRow:4,sourceId:null,source:[{address:"A4",column:1,raw:"Coach cue",formula:null,kind:"literal"}],dayType:"training"});
  candidate.candidate.source.trainingPlan={
   schema:1,scheduleSemantics:"planned-prescription-only",
-  schedule:Array.from({length:56},(_,i)=>({sourceRow:5000+i,date:new Date(Date.UTC(2027,0,4+i)).toISOString().slice(0,10),day:"Day "+(i+1),trainingWeek:"Week "+(Math.floor(i/7)+1),phase:"Phase 1",plannedMainSession:i===0?"Strength":"Rest",plannedMobility:null,footballStudy:null,guardrail:null,source:[]})),
+  schedule:Array.from({length:56},(_,i)=>({sourceRow:5000+i,date:new Date(Date.UTC(2027,0,4+i)).toISOString().slice(0,10),day:"Day "+(i+1),trainingWeek:"Week "+(Math.floor(i/7)+1),phase:"Phase 1",plannedMainSession:i===0?"Strength":"Rest",plannedMobility:null,footballStudy:null,guardrail:null,source:[{address:"A"+(5000+i),column:1,raw:"schedule",formula:null,kind:"literal"}]})),
   nonExecutableRows:[{sourceRow:4,date:"2027-01-04",order:1,kind:"coaching-instruction",disposition:"preserved-coaching-source",section:"Main",label:"Coach cue",prescriptionText:null,keyCue:null,purpose:"Coaching instruction"}]
  };
  const program=createPersonalProgramRecord(candidate,{name:"My Personal Plan",createdAt:now,idFactory,executionMetricBySourceRow:mapping});
