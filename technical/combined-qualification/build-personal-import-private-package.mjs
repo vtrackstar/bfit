@@ -119,7 +119,7 @@ for(const [path,bytes] of files){
     throw new Error("Unrewired diagnostic authority import remains in "+path);
   }
 }
-const paths=[...parentPaths,...additions].sort();
+const paths=[...parentPaths,...additions,packagedSnapshotValidatorPath].sort();
 assert.equal(new Set(paths).size,paths.length);
 const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b))
   .map(([path,bytes])=>({path,bytes:bytes.length,sha256:hash(bytes)}));
@@ -130,7 +130,7 @@ const cohort=buildMobileCohort({
   review:{inventorySha256:preSeal,releaseAdmission:false,paths},
   readBytes:path=>files.get(path)
 });
-assert.equal(cohort.entries.length,parent.entries.length+additions.length);
+assert.equal(cohort.entries.length,parent.entries.length+additions.length+1);
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-training-plan-xlsx.mjs"),"Training Plan interpreter must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-daily-column-training-plan-xlsx.mjs"),"Daily-column Training Plan adapter must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-program-candidate.mjs"),"Training Plan review-only mapping adapter must be included in offline cohort");
