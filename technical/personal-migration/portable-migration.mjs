@@ -30,10 +30,16 @@ export async function sha256(value, cryptoProvider = globalThis.crypto) {
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+function exactKeys(value, expected) {
+  return !!value && typeof value === "object" && !Array.isArray(value) &&
+    canonicalJson(Object.keys(value).sort()) === canonicalJson([...expected].sort());
+}
 function assertRecord(record) {
-  if (!record || !text(record.collection, 128) || !text(record.id, 512) ||
+  if (!exactKeys(record, ["collection", "id", "schemaVersion", "updatedAt", "payload"]) ||
+      !text(record.collection, 128) || !text(record.id, 512) ||
       !Number.isSafeInteger(record.schemaVersion) || record.schemaVersion < 1 ||
-      !text(record.updatedAt, 40) || !jsonValue(record.payload)) throw new TypeError("Invalid Personal migration record.");
+      !text(record.updatedAt, 40) || !Number.isFinite(Date.parse(record.updatedAt)) ||
+      !jsonValue(record.payload)) throw new TypeError("Invalid Personal migration record.");
 }
 const recordKey = record => `${record.collection}\u0000${record.id}`;
 function canonicalOrigin(value) {
@@ -73,6 +79,12 @@ export async function inspectPortableMigrationBundle(bundle, {
   if (!bundle || bundle.format !== PERSONAL_MIGRATION_FORMAT) errors.push("Unsupported migration file.");
   if (bundle?.formatVersion !== PERSONAL_MIGRATION_FORMAT_VERSION) errors.push("Unsupported migration format version.");
   if (bundle?.appId !== expectedAppId) errors.push("This file belongs to a different app.");
+  if (!exactKeys(bundle, ["format", "formatVersion", "appId", "source", "manifest", "records", "integrity"])) errors.push("Migration envelope fields are invalid.");
+  if (!exactKeys(bundle?.source, ["origin", "exportedAt", "sourceRevision"])) errors.push("Migration source metadata is invalid.");
+  if (!exactKeys(bundle?.manifest, ["recordCount", "collections"])) errors.push("Migration manifest fields are invalid.");
+  if (!exactKeys(bundle?.integrity, ["algorithm", "digest"])) errors.push("Migration integrity metadata is invalid.");
+  if (!text(bundle?.source?.exportedAt, 40) || !Number.isFinite(Date.parse(bundle.source.exportedAt))) errors.push("Migration export timestamp is invalid.");
+  if (!(bundle?.source?.sourceRevision === null || Number.isSafeInteger(bundle?.source?.sourceRevision) && bundle.source.sourceRevision >= 0)) errors.push("Migration source revision is invalid.");
   let sourceOrigin = null, canonicalTargetOrigin = null;
   try { sourceOrigin = canonicalOrigin(bundle.source.origin); if (sourceOrigin !== bundle.source.origin) errors.push("Source origin is not canonical."); }
   catch { errors.push("Source origin is invalid."); }
@@ -86,6 +98,7 @@ export async function inspectPortableMigrationBundle(bundle, {
       catch { errors.push("A migration record is malformed."); }
     }
     if (bundle.manifest?.recordCount !== bundle.records.length) errors.push("Record count does not match the manifest.");
+    if (!Array.isArray(bundle.manifest?.collections) || bundle.manifest.collections.some(value => !text(value, 128))) errors.push("Migration collection manifest is invalid.");
     const collections = [...new Set(bundle.records.filter(r => r && text(r.collection)).map(r => r.collection))].sort();
     try {
       if (canonicalJson(bundle.manifest?.collections) !== canonicalJson(collections)) errors.push("Collection manifest does not match the records.");
@@ -93,7 +106,7 @@ export async function inspectPortableMigrationBundle(bundle, {
   }
   try {
     const expected = await sha256(Object.fromEntries(Object.entries(bundle ?? {}).filter(([key]) => key !== "integrity")), cryptoProvider);
-    if (bundle.integrity?.algorithm !== "sha256" || bundle.integrity?.digest !== expected) errors.push("Integrity check failed. The file may be damaged or modified.");
+    if (bundle.integrity?.algorithm !== "sha256" || !/^[a-f0-9]{64}$/.test(bundle.integrity?.digest ?? "") || bundle.integrity.digest !== expected) errors.push("Integrity check failed. The file may be damaged or modified.");
   } catch { errors.push("Migration integrity could not be verified."); }
   return {
     valid: errors.length === 0, errors, sourceOrigin,
