@@ -50,6 +50,8 @@ jobs:
         run: node technical/workout-import/docx-personal-contract-pipeline.test.mjs
       - name: Qualify review-only recreational running DOCX adapter
         run: node technical/workout-import/assemble-recreational-running-docx-review.test.mjs
+      - name: Qualify recreational running DOCX browser bridge
+        run: node technical/workout-import/browser-recreational-running-docx-review.test.mjs
       - name: Qualify explicitly mapped PDF-to-Personal program contract pipeline
         run: node technical/workout-import/pdf-personal-contract-pipeline.test.mjs
       - name: Qualify review-only Personal program contract candidate
