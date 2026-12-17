@@ -4,6 +4,7 @@ on:
     branches:
       - phase-2/personal-*
       - phase-2/xlsx-*
+      - phase-2/import-*
     paths:
       - technical/workout-import/**
       - technical/combined-qualification/**
