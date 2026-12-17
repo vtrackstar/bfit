@@ -8,7 +8,19 @@ const candidate = "athlete-first-package/candidate";
 const inventory = JSON.parse(readFileSync(candidate + "/app/package-inventory.json", "utf8"));
 const review = JSON.parse(readFileSync("athlete-first-package/review.json", "utf8"));
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
-const get = async path => fetch(base + path, { redirect: "manual", cache: "no-store" });
+const get = async path => {
+  const initial = new URL(path, base);
+  const response = await fetch(initial, { redirect: "manual", cache: "no-store" });
+  if (![301, 302, 303, 307, 308].includes(response.status)) return response;
+  const location = response.headers.get("location");
+  assert(location, "hosted asset redirect must include a Location header");
+  const target = new URL(location, initial);
+  assert.equal(target.origin, new URL(origin).origin, "hosted asset redirect must remain same-origin");
+  assert(target.pathname.startsWith("/bfit/app/"), "hosted asset redirect must remain inside the guest app path");
+  const redirected = await fetch(target, { redirect: "manual", cache: "no-store" });
+  assert(![301, 302, 303, 307, 308].includes(redirected.status), "hosted asset must not redirect more than once");
+  return redirected;
+};
 
 assert.equal(review.kind, "private-personal-import-candidate");
 assert.equal(review.stagingOrigin, "https://bfit-host-rehearsal.trainwithbfit.workers.dev");
