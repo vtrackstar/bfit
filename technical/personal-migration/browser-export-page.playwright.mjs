@@ -3,6 +3,8 @@ import { createServer } from "node:http";
 import { readFileSync, statSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { chromium, webkit } from "playwright";
+import { decryptPortableMigrationBundle } from "./encrypted-portable-migration.mjs";
+import { inspectPortableMigrationBundle } from "./portable-migration.mjs";
 
 const root = resolve("artifacts/personal-import-package/candidate");
 const basePath = "/bfit/app/";
@@ -63,18 +65,33 @@ try {
   await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("read successfully"));
   assert.equal(await page.locator("#record-count").textContent(), "7");
   assert.equal(await page.locator("#collection-count").textContent(), "5");
+  await page.locator("#passphrase").fill("BFit private backup phrase 2026");
+  await page.locator("#passphrase-confirm").fill("BFit private backup phrase 2026");
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#export").click();
   const download = await downloadPromise;
-  assert.match(download.suggestedFilename(), /^bfit-personal-export-\d{4}-\d{2}-\d{2}\.json$/);
+  assert.match(download.suggestedFilename(), /^bfit-personal-encrypted-backup-\\d{4}-\\d{2}-\\d{2}\\.json$/);
   const file = await download.path();
-  const bundle = JSON.parse(readFileSync(file, "utf8"));
-  assert.equal(bundle.format, "bfit.personal.portable-migration");
+  const envelope = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(envelope.format, "bfit.personal.encrypted-portable-migration");
+  assert.equal(envelope.cipher, "AES-256-GCM");
+  assert.equal(envelope.kdf, "PBKDF2-SHA-256");
+  assert.equal(envelope.iterations, 310000);
+  const bundle = await decryptPortableMigrationBundle(envelope, "BFit private backup phrase 2026");
+  const verification = await inspectPortableMigrationBundle(bundle, { targetOrigin: origin });
+  assert.equal(verification.valid, true);
   assert.equal(bundle.records.length, 7);
   assert.equal(bundle.source.origin, origin);
   assert.equal(bundle.integrity.algorithm, "sha256");
   assert.equal(bundle.records.some(record => record.collection === "legacy.localStorage" && record.id === "bfit-nutrition-v1:owner-1"), true);
   assert.equal(bundle.records.some(record => record.collection === "legacy.indexeddb.bfit-guest-records-v1.authority" && record.payload.value.revision === 7), true);
+  await page.locator("#backup-file").setInputFiles(file);
+  await page.locator("#verify-passphrase").fill("wrong passphrase");
+  await page.locator("#verify").click();
+  await page.waitForFunction(() => document.querySelector("#result")?.textContent.includes("could not be verified"));
+  await page.locator("#verify-passphrase").fill("BFit private backup phrase 2026");
+  await page.locator("#verify").click();
+  await page.waitForFunction(() => document.querySelector("#result")?.textContent.includes("Backup verified"));
   const afterDownload = await page.evaluate(async () => {
     const read = async (database, storeName, key) => {
       const db = await new Promise((resolve, reject) => {
