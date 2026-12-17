@@ -5,7 +5,7 @@ const plainObject = value => !!value && typeof value === "object" && !Array.isAr
 const safeText = (value, max = 500) => value === null || value === undefined ||
   typeof value === "string" && value.length <= max && !/[\u0000-\u001f\u007f]/.test(value) ||
   typeof value === "number" && Number.isFinite(value);
-const asText = value => value === null || value === undefined ? null : typeof value === "string" ? value : typeof value === "number" && Number.isFinite(value) ? String(value) : null;
+const asText = value => value === null || value === undefined ? null : typeof value === "string" ? value.trim() ? value : null : typeof value === "number" && Number.isFinite(value) ? String(value) : null;
 const clone = value => JSON.parse(JSON.stringify(value));
 const blocked = reason => ({
   status: "HOLD", reason, candidate: null,
