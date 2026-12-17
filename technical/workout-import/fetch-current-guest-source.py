@@ -48,6 +48,7 @@ def get(path):
                         ConnectionError,
                         http.client.RemoteDisconnected,
                         http.client.IncompleteRead,
+                        ssl.SSLEOFError,
                     ),
                 )
                 or attempt == 2
