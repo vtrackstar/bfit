@@ -1,5 +1,9 @@
 # BFit workout import foundation
 
+### Production-owned record validation
+
+The Personal program and session-history schema checks now also live in `technical/workout-import/personal-records.mjs`, which is packaged as `shared/workout-import/personal-records.mjs`. CI checks its behavior against the import-candidate validators so malformed source provenance, invalid attempts, and references to missing sessions are rejected consistently. This separates record validation from the import-review pipeline; it does not itself grant the storage authority permission to write new Personal rows.
+
 ## December 17 qualification and release boundary
 
 The current daily-column Training Plan candidate is at `c4ac38cf402fefa0054c6a4f40babca5e2be4dea` (PR [#194](https://github.com/vtrackstar/bfit/pull/194), still draft). Exact-head parser/package/browser qualification, coaching regression, technical foundation and synthetic PostgreSQL checks passed. The browser suite covered real-layout XLSX and DOCX reading, source review and approval, the 56-day / 592-row Training Plan, the extended contact-metadata fixture, and candidate save/reload/offline behavior.

@@ -341,7 +341,7 @@ export function athleteFirstPersonalAuthority(source) {
   };
   exact(
     'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";',
-    'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\nimport {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../shared/workout-import/personal-records-candidate.mjs";'
+    'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\nimport {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../shared/workout-import/personal-records.mjs";'
   );
   const allowed = '"bfit-fixture-5k-attempt","bfit-fixture-cutover-baseline-v1"';
   exact(allowed, allowed + ',"bfit-personal-programs-v1","bfit-personal-session-history-v1"' );
@@ -358,6 +358,7 @@ export function athleteFirstPersonalAuthority(source) {
   exact(shellKeys, 'const shellKeys=new Set(["bfit-personal-programs-v1","bfit-personal-session-history-v1","bfit-first-pushup-v1"');
   return next;
 }
+
 
 // Private Personal-first navigation seam for the reviewable file-import page.
 export function athleteFirstPersonalImportCard(source) {
