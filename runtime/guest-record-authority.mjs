@@ -16,6 +16,10 @@ const HISTORY = "bfit-personal-session-history-v1";
 const fail = message => { throw new Error(message); };
 const clone = value => structuredClone(value);
 const uuid = value => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+const ALLOWED_ORIGINS = new Set([
+  "https://bfit-app.trainwithbfit.workers.dev",
+  "https://bfit-host-rehearsal.trainwithbfit.workers.dev"
+]);
 
 const retainedKeys = new Set([
   "bfit-first-pushup-v1", "bfit-first-pullup-v1", "bfit-first-pistol-squat-v1",
@@ -73,7 +77,7 @@ function verifyAdmission(snapshot, admission, conflict, expectedDestination) {
 
 function assertSupportedOrigin() {
   const path = globalThis.location?.pathname;
-  if (globalThis.isSecureContext !== true || globalThis.location?.origin !== "https://bfit-app.trainwithbfit.workers.dev" ||
+  if (globalThis.isSecureContext !== true || !ALLOWED_ORIGINS.has(globalThis.location?.origin) ||
       typeof path !== "string" || !path.startsWith("/bfit/app/") || /[%\\]/.test(path) ||
       path.split("/").some(part => part === "." || part === "..")) fail("Unsupported guest authority origin");
 }
