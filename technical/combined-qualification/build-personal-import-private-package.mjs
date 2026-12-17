@@ -86,13 +86,23 @@ for(const path of additions){
 const packagedSnapshotValidatorPath="shared/workout-import/guest-authority-snapshot-validator.mjs";
 files.set(packagedSnapshotValidatorPath,read(join(process.cwd(),"technical/workout-import/guest-authority-snapshot-validator.mjs")));
 const nativeReviewPath="app/native-recovery-review.mjs";
-const nativeReviewSource=files.get(nativeReviewPath).toString();
+let nativeReviewSource=files.get(nativeReviewPath).toString();
 const productionOriginGuard='location.origin==="https://bfit-app.trainwithbfit.workers.dev"';
 assert(nativeReviewSource.includes(productionOriginGuard),"native review origin guard must be present");
-files.set(nativeReviewPath,Buffer.from(nativeReviewSource.replace(
+nativeReviewSource=nativeReviewSource.replace(
   productionOriginGuard,
   '(location.origin==="https://bfit-app.trainwithbfit.workers.dev"||location.origin==="https://bfit-host-rehearsal.trainwithbfit.workers.dev")'
-)));
+);
+const diagnosticValidatorImport='import {validateFixtureSnapshot} from "../runtime/common-transaction.fixture.mjs";\n';
+assert(nativeReviewSource.includes(diagnosticValidatorImport),"native reviewer diagnostic validator import must be found");
+nativeReviewSource=nativeReviewSource.replace(diagnosticValidatorImport,"");
+const diagnosticValidationCall="validateFixtureSnapshot(snapshot);";
+assert(nativeReviewSource.includes(diagnosticValidationCall),"native reviewer diagnostic validation call must be found");
+nativeReviewSource=nativeReviewSource.replace(diagnosticValidationCall,
+  'if(!snapshot||snapshot.schema!==1||!Number.isSafeInteger(snapshot.revision)||snapshot.revision<0||typeof snapshot.quarantined!=="boolean"||!Array.isArray(snapshot.rows)||snapshot.rows.length>10000||!snapshot.rows.every(row=>Array.isArray(row)&&row.length===2&&typeof row[0]==="string"&&typeof row[1]==="string"))throw Error("Native review snapshot envelope invalid");'
+);
+assert(!nativeReviewSource.includes("common-transaction.fixture.mjs"),"production native review must not import the diagnostic fixture");
+files.set(nativeReviewPath,Buffer.from(nativeReviewSource));
 const authorityPath="runtime/guest-record-authority.mjs";
 const authoritySource=files.get(authorityPath).toString();
 const sourceSnapshotValidatorImport="../technical/workout-import/guest-authority-snapshot-validator.mjs";
