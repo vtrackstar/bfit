@@ -38,21 +38,20 @@ def get(path):
             http.client.RemoteDisconnected,
             http.client.IncompleteRead,
         ) as exc:
-            reason = getattr(exc, "reason", exc)
-            if (
-                isinstance(reason, ssl.SSLCertVerificationError)
-                or not isinstance(
-                    reason,
-                    (
-                        TimeoutError,
-                        ConnectionError,
-                        http.client.RemoteDisconnected,
-                        http.client.IncompleteRead,
-                        ssl.SSLEOFError,
-                    ),
-                )
-                or attempt == 2
-            ):
+            reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+            if isinstance(reason, ssl.SSLCertVerificationError):
+                raise
+            retryable = isinstance(
+                reason,
+                (
+                    TimeoutError,
+                    ConnectionError,
+                    http.client.RemoteDisconnected,
+                    http.client.IncompleteRead,
+                    ssl.SSLEOFError,
+                ),
+            )
+            if not retryable or attempt == 2:
                 raise
             time.sleep(2 * (attempt + 1))
 
