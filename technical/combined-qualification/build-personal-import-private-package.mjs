@@ -45,6 +45,7 @@ for(const entry of parent.entries){
 const shellBefore=files.get("app/shell.mjs").toString();
 const shellAfter=athleteFirstPersonalImportCard(athleteFirstShell(shellBefore));
 assert.notEqual(shellBefore,shellAfter);
+assert(shellAfter.includes("Back up BFit data") && shellAfter.includes("./data-transfer.html"),"Guest More screen must link to the browser backup page");
 files.set("app/shell.mjs",Buffer.from(shellAfter));
 const authorityBefore=files.get("runtime/common-transaction.fixture.mjs").toString();
 const authorityAfter=athleteFirstPersonalAuthority(authorityBefore);
@@ -56,6 +57,12 @@ const additions=[
   "app/import.mjs",
   "app/programs.html",
   "app/programs.mjs",
+  "app/data-transfer.html",
+  "app/data-transfer.mjs",
+  "shared/personal-migration/portable-migration.mjs",
+  "shared/personal-migration/browser-legacy-export.mjs",
+  "shared/personal-migration/encrypted-portable-migration.mjs",
+  "shared/personal-migration/schema-migrations.mjs",
   "shared/workout-import/browser-personal-import.mjs",
   "shared/workout-import/browser-file-intake.mjs",
   "shared/workout-import/browser-xlsx-reader.mjs",
@@ -87,7 +94,8 @@ const additions=[
 ];
 for(const path of additions){
   assert(!files.has(path),"candidate addition already exists in parent inventory: "+path);
-  const sourcePath=path.startsWith("shared/workout-import/")?path.replace("shared/workout-import/","technical/workout-import/"):path.startsWith("app/")?path.replace("app/","technical/workout-import/private-app/"):path;
+  const sourcePath=path.startsWith("shared/workout-import/")?path.replace("shared/workout-import/","technical/workout-import/"):
+    path.startsWith("shared/personal-migration/")?path.replace("shared/personal-migration/","technical/personal-migration/"):path;
   const bytes=read(join(process.cwd(),sourcePath));
   files.set(path,bytes);
 }
@@ -103,6 +111,12 @@ const cohort=buildMobileCohort({
   readBytes:path=>files.get(path)
 });
 assert.equal(cohort.entries.length,parent.entries.length+additions.length);
+assert(cohort.entries.some(entry=>entry.path==="shared/personal-migration/browser-legacy-export.mjs"),"Legacy browser export adapter must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="shared/personal-migration/portable-migration.mjs"),"Portable migration contract must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="shared/personal-migration/encrypted-portable-migration.mjs"),"Encrypted backup module must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="shared/personal-migration/schema-migrations.mjs"),"Personal schema migration registry must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="app/data-transfer.html"),"Browser backup page must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="app/data-transfer.mjs"),"Browser backup UI must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-training-plan-xlsx.mjs"),"Training Plan interpreter must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/assemble-recreational-running-docx-review.mjs"),"Recreational-running DOCX adapter must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/browser-recreational-running-docx-review.mjs"),"Recreational-running browser DOCX bridge must be included in offline cohort");
@@ -140,8 +154,8 @@ const review={
   releaseAdmission:false,deploy:false,accountSync:false,paidEntitlements:false,
   notes:[
     "Personal import page and browser parsers are included in the offline cohort.",
-    "Guest authority accepts only validated Personal program/history records.",
-    "Imported programs can be started in the Personal imported-workout runner; set history is saved through the same local authority."
+    "The private candidate transform adds Personal row validation to the diagnostic guest snapshot fixture only; it does not create or admit a production Personal authority.",
+    "The private browser candidate can start imported programs and persist set history through the transformed diagnostic snapshot fixture for qualification only; this does not establish a production Personal storage authority or authorize production writes."
   ]
 };
 for(const [path,bytes] of files){
