@@ -26,6 +26,7 @@ try {
   assert(authoritySource.includes("Guest authority same-transaction readback failed"), "snapshot and sidecars must be read back before commit");
   assert(authoritySource.includes('!key.startsWith("bfit-safety-v1:") || map.has(key)'), "stale Safety writes must be new Safety rows only");
   assert(authoritySource.includes('if (allowStaleSafety) fail("Safety ledger events are append-only")'), "stale Safety mode must reject deletion");
+  assert(authoritySource.includes("Preserve the last validated rows"), "failed mutations must roll back staged partial rows before quarantine");
 
   const program = {
     schema: 1, id: "program_0001", name: "Test Plan",
