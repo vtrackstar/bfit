@@ -36,6 +36,7 @@ on:
       - .github/workflows/bfit-workout-import-foundation.yml
       - .github/workflows/bfit-personal-import-beta-rehearsal.yml
       - .github/workflows/bfit-personal-import-production.yml
+      - .github/workflows/bfit-personal-import-production.yml
   pull_request:
     paths:
       - technical/workout-import/**/*.mjs
