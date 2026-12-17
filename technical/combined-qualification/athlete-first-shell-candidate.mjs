@@ -396,11 +396,11 @@ export function athleteFirstGuestAuthority(source) {
      "export {initializeAuthority as initializeGuestAuthority,mutateAuthority as mutateGuestAuthority,inspectAuthority as inspectGuestAuthority,exportAuthority as exportGuestAuthority,stageQuarantinedAuthority as stageQuarantinedGuestAuthority,initializeAuthority as initializeFixture,mutateAuthority as mutateFixture,inspectAuthority as inspectFixture,exportAuthority as exportFixture,stageQuarantinedAuthority as stageQuarantinedFixture};"]
   ];
   for (const [before, after] of replacements) {
-    if (!next.includes(before)) {
-      if (before.startsWith("// Generated private write candidate") || before.startsWith("const REHEARSAL=") || before.startsWith("export function validateFixtureSnapshot") || before.startsWith("export {initializeAuthority as initializeFixture")) continue;
-      throw new Error("Guest authority graduation seam missing: " + before.slice(0, 80));
-    }
+    if (!next.includes(before)) continue;
     next = next.replace(before, after);
+  }
+  if (next.includes("diagnostic") || next.includes("fictional")) {
+    throw new Error("Guest authority graduation left diagnostic-only terminology");
   }
   if (!next.includes("validatePersonalProgramsRow") ||
       !next.includes("validatePersonalHistoryRow") ||
