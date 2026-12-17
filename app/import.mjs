@@ -7,6 +7,7 @@ import { prepareBrowserPersonalImport, savePreparedBrowserPersonalImport } from 
 import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
 import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReviewItems, rejectReviewItem, rejectSelectedReviewItems, confirmApprovedReviewSelection } from "../shared/workout-import/review-approval.mjs";
 import { createTrainingPlanNativeConversionCandidate } from "../shared/workout-import/training-plan-native-conversion-candidate.mjs";
+import { createTrainingPlanPersonalProgramCandidate } from "../shared/workout-import/training-plan-personal-program-candidate.mjs";
 
 const byId = id => document.getElementById(id);
 const fileInput=byId("workout-file"), programName=byId("program-name");
@@ -182,6 +183,7 @@ function renderTrainingPlanMappingReview(candidateResult){
       movementName:trainingPlanNativeNameInputs.get(String(item.sourceRow))?.value.trim()??"",
       executionMetric:trainingPlanNativeMetricInputs.get(String(item.sourceRow))?.value??""
     }]));
+    const categoryReviewBySourceRow=Object.fromEntries(trainingPlanMappingItems.map(item=>[String(item.sourceRow),item.status]));
     const conversion=createTrainingPlanNativeConversionCandidate(trainingPlanProgramCandidate,{sourceReviewByRow,movementMappingBySourceRow});
     const preview=element("section","","panel training-plan-native-conversion-preview");
     preview.append(element("h4","Native repetition conversion preview"));
@@ -205,7 +207,21 @@ function renderTrainingPlanMappingReview(candidateResult){
       }
     }
     panel.append(preview);
-    status("Mapping review confirmed: "+result.approvedIds.length+" category mappings approved and "+result.rejectedIds.length+" rejected or retained outside movement mapping. Native conversion preview is review-only; nothing was saved or enabled for execution.");
+    const personalCandidate=createTrainingPlanPersonalProgramCandidate(trainingPlanProgramCandidate,{
+      name:programName.value.trim(),sourceReviewByRow,categoryReviewBySourceRow,movementMappingBySourceRow
+    });
+    const personalPreview=element("section","","panel training-plan-personal-program-preview");
+    personalPreview.append(element("h4","Personal program contract preview"));
+    if(personalCandidate.status!=="REVIEW_REQUIRED"||!personalCandidate.candidate){
+      personalPreview.append(element("p",personalCandidate.reason??"Personal program conversion needs more review.","muted"));
+      personalPreview.append(element("p","No Personal record was created or saved.","muted"));
+    }else{
+      const summary=personalCandidate.conversionSummary;
+      personalPreview.append(element("p",summary.scheduleDays+" schedule days · "+summary.sourceDetailRows+" retained source rows · "+summary.executableMovements+" mapped workout movements · "+summary.nonExecutableSourceRows+" source-only mobility/coaching rows.","muted"));
+      personalPreview.append(element("p","The original schedule and source-only notes are retained separately from executable workout movements. This candidate still needs native record validation and an explicit save action.","muted"));
+    }
+    panel.append(personalPreview);
+    status("Mapping review confirmed: "+result.approvedIds.length+" category mappings approved and "+result.rejectedIds.length+" rejected or retained outside movement mapping. Personal contract preview is review-only; nothing was saved or enabled for execution.");
   });
   for(const kind of ["exercise","mobility"]){
     const group=element("section","","training-plan-mapping-group");
