@@ -158,3 +158,50 @@ The current pull-request head `85a372deee7fc5edf52cb04f8fbba45b04f3d538` complet
 - The same head's synthetic technical foundation workflow [50100893343](https://github.com/vtrackstar/bfit/actions/runs/50100893343) and synthetic PostgreSQL backend workflow [50100893258](https://github.com/vtrackstar/bfit/actions/runs/50100893258) passed. Coaching regression [50100893326](https://github.com/vtrackstar/bfit/actions/runs/50100893326) passed. The education release-boundary workflow was skipped as configured.
 
 This closes the current automated synthetic importer/parser/browser qualification for the review-only candidate. It does **not** close the production Personal authority, native runner, Progress projection, owner-workbook reconciliation, physical-device acceptance, staging, or release-admission gates described above. The browser save/reload checks exercise the sealed candidate fixture, not the live guest production authority. No merge, production deployment, release admission, or traffic shift is authorized or implied.
+
+
+## Current-host Personal backup and future-origin migration — December 17, 2026
+
+- A separate migration PR adds a portable, versioned Personal backup envelope with browser-native SHA-256 integrity checks, stable record identities, duplicate-safe planning and explicit conflict holds.
+- The sealed current guest package was inspected read-only. The observed legacy store includes guide/safety/nutrition rows in the guest authority snapshot, plus display preferences, local recovery drafts and offline-cohort metadata. The export adapter reads only known keys and stores; unknown BFIT keys, databases, stores, unreadable values or unsupported structured-clone values stop the export.
+- A private candidate backup page is linked from the guest More screen. It creates a passphrase-protected file using PBKDF2-SHA-256 and AES-256-GCM, and provides a read-only unlock/integrity verification step. The passphrase is not stored.
+- This is a backup/verification path only. It does not import records into a new authority, change the live app, or replace the production-authority work below. The original browser records remain untouched.
+- The package remains releaseAdmission=false and deploy=false. Browser and synthetic CI checks do not replace owner-profile reconciliation or physical-device acceptance.
+
+Before enabling this path publicly, qualify the exact backup page against a real owner browser profile on physical iOS Safari and Android Chrome. Confirm all current records are included, the encrypted file downloads and unlocks, a wrong passphrase fails closed, and no source records or revisions change. Then implement the destination-side import against the production Personal authority with verified pre-import backup, atomic revision-checked commit, restore and post-import reconciliation. Do not use the diagnostic fixture as the destination writer.
+
+## Latest exact-head qualification — 2026-12-17
+
+- Corrected candidate head: `a1ff182b92ad313b9413563bcc8f7c50e4a1af36`.
+- Workflow run: `50114044846` — bounded parser/package job and browser qualification both completed successfully.
+- Browser qualification passed in Chromium and WebKit, including XLSX/DOCX review, 390px import-review layout, explicit candidate save/readback, Personal library/runner resume, set history, service-worker offline reopen, recreational-running review, and encrypted backup export/unlock/integrity verification.
+- A separate 390px overflow assertion was then added to the backup page browser test in commit b8aa9699bac00e901aa781a742e1b03883e8c590; its fresh Chromium/WebKit run is pending.
+- The backup filename assertion was corrected in a test-only change; the generated filename was already correct.
+- Other exact-head checks passed: Personal origin migration contract (`50114044759`), technical foundation (`50114044874`), synthetic backend (`50114044902`), and coaching regression (`50114044838`).
+- These results qualify the private candidate and test fixtures only. They do not admit the diagnostic transaction fixture as production storage, prove integration with the deployed user's existing guide histories or unified Progress, qualify restore/rollback, or authorize merge/deployment.
+- Release remains blocked pending production-owned authority and validators, legacy compatibility reconciliation, unified Progress projection, and real-device acceptance.
+
+
+
+## Latest migration and backup browser qualification — December 17, 2026
+
+- Exact code head: `b8aa9699bac00e901aa781a742e1b03883e8c590`.
+- Importer/parser and browser qualification workflow `50114335531`: both jobs passed. Chromium and WebKit passed the encrypted backup page at 390px, including inventory, user-tapped download, AES-GCM unlock, wrong-passphrase rejection, integrity verification, cross-origin identification, unknown-key hold, and assertions that localStorage and all seeded IndexedDB records remain unchanged.
+- Personal origin migration contract workflow `50114335438`: passed, including strict envelope validation, deduplication/conflict planning, backup-before-atomic-commit contract, encrypted backup round-trip, earlier 12-character backup decryption compatibility, and forward-only schema migration tests.
+- Exact-head synthetic backend `50114335419`, technical foundation `50114335673`, and coaching regression `50114335476`: passed.
+- These checks qualify the private candidate and synthetic browser profiles only. They do not qualify the production Personal authority, destination-side import/restore, real owner profile reconciliation, or physical iOS/Android file handling. No merge, release admission, production deployment or traffic shift was performed.
+
+
+## Captured guest authority audit — December 17, 2026
+
+A fresh CI source-capture artifact was inspected after the browser qualification. The source-level findings and storage map are recorded in [Captured Guest Personal Authority Audit](../personal-migration/CAPTURED-GUEST-AUTHORITY-AUDIT.md). In short, the candidate's dashboard reads a revisioned, guide-specific snapshot through a diagnostic fixture boundary; its training focus database is preferences-only; and the importer private transform does not establish production Personal storage. Both captured admission manifests retain `releaseAdmission: false`.
+
+- Latest code head: `36446103227d7057423b6f166384de96b592155e`.
+- Exact-head workflow run [50116060696](https://github.com/vtrackstar/bfit/actions/runs/50116060696) (import foundation) completed successfully, including Chromium and WebKit browser qualification for source layouts, review/approval, save/reload/offline, running-specific review, mobile width, and encrypted backup export.
+- Exact-head workflow run [50116060724](https://github.com/vtrackstar/bfit/actions/runs/50116060724) (Personal migration contract) passed.
+- The same exact-head suite [50116072433](https://github.com/vtrackstar/bfit/actions/runs/50116072433) (technical foundation), [50116072639](https://github.com/vtrackstar/bfit/actions/runs/50116072639) (synthetic PostgreSQL backend), and [50116072453](https://github.com/vtrackstar/bfit/actions/runs/50116072453) (coaching regression) also passed.
+- No merge, deployment, Worker mutation, DNS change, or production-record write was performed. These green checks qualify private candidate behavior only; production admission and physical-device acceptance remain outstanding.
+
+- A captured-source contract test now runs both before and after the private importer transform. It verifies the complete package inventory, both non-release admission flags, acceptance of the captured empty guide seed and all nine legacy guide row families plus safety, receipt and valid nutrition rows, rejection of both proposed Personal collection keys by the captured fixture validator, and the guide-specific/read-only dashboard boundary. The post-transform check proves the private candidate builder leaves the captured source tree unchanged and verifies the private candidate inventory seal plus disabled release/deploy/account/paid-entitlement flags.
+
+- The guide-history compatibility inventory is documented in [Legacy Guide History Compatibility Matrix](../personal-migration/LEGACY-HISTORY-COMPATIBILITY-MATRIX.md). It keeps the nine existing guide families distinct and defines no-loss requirements before any family is converted into Personal attempts.
