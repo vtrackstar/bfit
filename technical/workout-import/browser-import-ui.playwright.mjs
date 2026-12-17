@@ -373,7 +373,7 @@ try{
  await seventh.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await seventh.locator("#program-name").fill("Training Plan Extended Source Preview");
  await seventh.locator("#workout-file").setInputFiles({name:"training-plan-extended.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:trainingPlanFixture(true)});
- await seventh.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Workbook loaded."));
+ await seventh.waitForFunction(()=>{const message=document.querySelector("#status")?.textContent??"";return message.includes("Training Plan worksheet selected.")||message.includes("Workbook loaded.");});
  await seventh.locator("#review-file").click();
  await seventh.locator("#review-panel").waitFor({state:"visible"});
  const extendedText=await seventh.locator("#review-content").textContent();
