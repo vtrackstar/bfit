@@ -138,10 +138,20 @@ export async function inspectLegacyBrowserStorage({
 }
 
 export async function createLegacyBrowserExport(options = {}) {
-  const inspection = await inspectLegacyBrowserStorage(options);
+  const exportedAt = options.exportedAt ?? new Date().toISOString();
+  const inspection = await inspectLegacyBrowserStorage({ ...options, exportedAt });
   if (!inspection.ready) {
     const error = new Error("Export held: review unmapped or unreadable browser records before creating a complete backup.");
     error.inspection = inspection;
+    throw error;
+  }
+  // Browser storage has no transaction spanning localStorage and all IndexedDB databases.
+  // Require two consecutive identical read-only inventories so a concurrent app write
+  // during the scan cannot silently produce a mixed-time backup.
+  const confirmation = await inspectLegacyBrowserStorage({ ...options, exportedAt });
+  if (!confirmation.ready || JSON.stringify(inspection.records) !== JSON.stringify(confirmation.records)) {
+    const error = new Error("Export held: browser storage changed while the backup inventory was being read. Close other BFit tabs and try again.");
+    error.inspection = confirmation;
     throw error;
   }
   const sourceOrigin = options.sourceOrigin ?? globalThis.location?.origin;
@@ -153,7 +163,7 @@ export async function createLegacyBrowserExport(options = {}) {
   const sourceRevision = Number.isSafeInteger(authorityRecord?.payload?.value?.revision)
     ? authorityRecord.payload.value.revision : null;
   const bundle = await createPortableMigrationBundle({
-    sourceOrigin, exportedAt: options.exportedAt ?? new Date().toISOString(),
+    sourceOrigin, exportedAt,
     sourceRevision, records: inspection.records,
     cryptoProvider: options.cryptoProvider
   });
