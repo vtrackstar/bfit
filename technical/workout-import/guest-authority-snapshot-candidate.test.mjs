@@ -65,6 +65,13 @@ function test(name, fn) {
 }
 function rejects(fn) { assert.throws(fn); }
 
+test("refuses to construct without an explicit Safety ledger validator", () => {
+  assert.throws(() => createGuestAuthoritySnapshotValidator({
+    validateNutritionRow: () => true,
+    reviewNativeSnapshot: nativeReview,
+    reviewRoutineSemantics: routineReview
+  }));
+});
 test("accepts a fresh empty snapshot without creating Personal records", () => {
   assert.equal(validate(empty()).revision, 0);
 });
