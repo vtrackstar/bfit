@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
-import { decryptPortableMigrationBundle } from "../../technical/personal-migration/encrypted-portable-migration.mjs";
-import { inspectPortableMigrationBundle } from "../../technical/personal-migration/portable-migration.mjs";
+import { decryptPortableMigrationBundle } from "../../candidate-archive/candidate/shared/personal-migration/encrypted-portable-migration.mjs";
+import { inspectPortableMigrationBundle } from "../../candidate-archive/candidate/shared/personal-migration/portable-migration.mjs";
 
 const origin = "http://127.0.0.1:8788";
 const basePath = "/bfit/app/";

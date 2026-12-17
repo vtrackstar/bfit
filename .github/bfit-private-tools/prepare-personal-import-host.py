@@ -34,6 +34,8 @@ required = {
     "app/import.html", "app/import.mjs",
     "app/programs.html", "app/programs.mjs",
     "app/data-transfer.html", "app/data-transfer.mjs",
+    "shared/personal-migration/encrypted-portable-migration.mjs",
+    "shared/personal-migration/portable-migration.mjs",
 }
 paths = {entry["path"] for entry in entries}
 assert required <= paths, f"missing private Personal routes: {sorted(required - paths)}"
