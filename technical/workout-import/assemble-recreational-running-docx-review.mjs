@@ -51,7 +51,7 @@ export function assembleRecreationalRunningDocxReview(document) {
       for (let ri=headerIndex+1;ri<rows.length;ri++) {
         const row=rows[ri], cells=row.cells??[];
         if (!cells.some(cell=>clean(cell.text))) continue;
-        const fields={}, source=[];
+        const fields={}, source=[], rowIssues=[];
         for (const [ci,cell] of cells.entries()) {
           const raw=String(cell.text??"");
           const field=mapped.get(ci)??null;
@@ -67,7 +67,6 @@ export function assembleRecreationalRunningDocxReview(document) {
         const distance=rawDistance===null?null:number(rawDistance);
         const duration=rawDuration===null?null:number(rawDuration);
         const distanceUnit=fields.distanceUnit??null, durationUnit=fields.durationUnit??null;
-        const rowIssues=[];
         if (!activity && !rest) rowIssues.push("RUN_TYPE_OR_ACTIVITY_MISSING");
         if (rawDistance!==null && (distance===null || !distanceUnit)) rowIssues.push("DISTANCE_VALUE_OR_UNIT_UNRESOLVED");
         if (rawDuration!==null && (duration===null || !durationUnit)) rowIssues.push("DURATION_VALUE_OR_UNIT_UNRESOLVED");
@@ -79,7 +78,7 @@ export function assembleRecreationalRunningDocxReview(document) {
           runType:activity, distance:distance===null?null:{value:distance,unit:distanceUnit,raw:rawDistance},
           duration:duration===null?null:{value:duration,unit:durationUnit,raw:rawDuration},
           pace:rawPace===null?null:{raw:rawPace,unit:fields.paceUnit??null},
-          effort:fields.effort??null,intervals:fields.intervals??null,repetitions:fields.repetitions??null,
+          effort:fields.effort??null,effortUnit:fields.effortUnit??null,intervals:fields.intervals??null,repetitions:fields.repetitions??null,
           workInterval:fields.workInterval??null,workUnit:fields.workUnit??null,
           recoveryInterval:fields.recoveryInterval??null,recoveryUnit:fields.recoveryUnit??null,
           warmup:fields.warmup??null,cooldown:fields.cooldown??null,crossTraining:fields.crossTraining??null,
