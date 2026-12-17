@@ -1,0 +1,5997 @@
+{
+  "schema": 1,
+  "status": "held-portion-evidence",
+  "releaseAdmission": false,
+  "archiveSha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+  "sourceUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+  "sourceRun": 48839850087,
+  "sourceJob": 150176519564,
+  "counts": {
+    "foods": 101,
+    "sourceRows": 312,
+    "selectedPortionCandidates": 197,
+    "foodsWithCandidates": 83,
+    "heldOtherRows": 115
+  },
+  "notes": "Conservative provisional selection; exact measured amount retained. Candidate does not mean approved or current label. Omit ambiguous yields, packages, preparation and regulatory serving claims. No mutation of current food versions.",
+  "groups": [
+    {
+      "fdcId": 167759,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "81913",
+            "fdc_id": "167759",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, pulp",
+            "gram_weight": "241",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "81914",
+            "fdc_id": "167759",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "sapodilla",
+            "gram_weight": "170",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "81913",
+        "81914"
+      ]
+    },
+    {
+      "fdcId": 167761,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "81917",
+            "fdc_id": "167761",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, pulp",
+            "gram_weight": "225",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "81918",
+            "fdc_id": "167761",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "fruit (7\" x 5-1/4\" dia)",
+            "gram_weight": "625",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "81917",
+        "81918"
+      ]
+    },
+    {
+      "fdcId": 167762,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "81919",
+            "fdc_id": "167762",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, halves",
+            "gram_weight": "152",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "81920",
+            "fdc_id": "167762",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, pureed",
+            "gram_weight": "232",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "81921",
+            "fdc_id": "167762",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, sliced",
+            "gram_weight": "166",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "81922",
+            "fdc_id": "167762",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, whole",
+            "gram_weight": "144",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "81923",
+            "fdc_id": "167762",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "extra large (1-5/8\" dia)",
+            "gram_weight": "27",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "81924",
+            "fdc_id": "167762",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "large (1-3/8\" dia)",
+            "gram_weight": "18",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "81925",
+            "fdc_id": "167762",
+            "seq_num": "7",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "medium (1-1/4\" dia)",
+            "gram_weight": "12",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "81926",
+            "fdc_id": "167762",
+            "seq_num": "8",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "pint as purchased, yields",
+            "gram_weight": "357",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "81927",
+            "fdc_id": "167762",
+            "seq_num": "9",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "small (1\" dia)",
+            "gram_weight": "7",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "81928",
+            "fdc_id": "167762",
+            "seq_num": "10",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "NLEA serving",
+            "gram_weight": "147",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "81919",
+        "81920",
+        "81921",
+        "81922",
+        "81923",
+        "81924",
+        "81925",
+        "81927"
+      ]
+    },
+    {
+      "fdcId": 168153,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "82566",
+            "fdc_id": "168153",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, sliced",
+            "gram_weight": "180",
+            "data_points": "24",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "82567",
+            "fdc_id": "168153",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "fruit (2\" dia)",
+            "gram_weight": "69",
+            "data_points": "75",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "82568",
+            "fdc_id": "168153",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "NLEA serving",
+            "gram_weight": "148",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "82566",
+        "82567"
+      ]
+    },
+    {
+      "fdcId": 168199,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "82649",
+            "fdc_id": "168199",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "118",
+            "data_points": "3",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "82650",
+            "fdc_id": "168199",
+            "seq_num": "2",
+            "amount": "10",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slices (1/4\" thick)",
+            "gram_weight": "53",
+            "data_points": "2",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "82649",
+        "82650"
+      ]
+    },
+    {
+      "fdcId": 168200,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "82651",
+            "fdc_id": "168200",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "169",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "82651"
+      ]
+    },
+    {
+      "fdcId": 168215,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "82681",
+            "fdc_id": "168215",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "plantain",
+            "gram_weight": "267",
+            "data_points": "6",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "82681"
+      ]
+    },
+    {
+      "fdcId": 168216,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "82682",
+            "fdc_id": "168216",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "137",
+            "data_points": "12",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "82682"
+      ]
+    },
+    {
+      "fdcId": 168250,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "82751",
+            "fdc_id": "168250",
+            "seq_num": "1",
+            "amount": "3",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "85",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "82752",
+            "fdc_id": "168250",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "piece, cooked, excluding refuse (yield from 1 lb raw meat with refuse)",
+            "gram_weight": "333",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "82753",
+            "fdc_id": "168250",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "roast",
+            "gram_weight": "402",
+            "data_points": "31",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 168389,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "83012",
+            "fdc_id": "168389",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "134",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "83013",
+            "fdc_id": "168389",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "spear, small (5\" long or less)",
+            "gram_weight": "12",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "83014",
+            "fdc_id": "168389",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "spear, medium (5-1/4\" to 7\" long)",
+            "gram_weight": "16",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "83015",
+            "fdc_id": "168389",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "spear, large (7-1/4\" to 8-1/2\")",
+            "gram_weight": "20",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "83016",
+            "fdc_id": "168389",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "spear, extra large (8-3/4\" to 10\" long)",
+            "gram_weight": "24",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "83017",
+            "fdc_id": "168389",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "spear tip (2\" long or less)",
+            "gram_weight": "3.5",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "83012"
+      ]
+    },
+    {
+      "fdcId": 168409,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "83049",
+            "fdc_id": "168409",
+            "seq_num": "1",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup slices",
+            "gram_weight": "52",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "83050",
+            "fdc_id": "168409",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cucumber (8-1/4\")",
+            "gram_weight": "301",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "83049"
+      ]
+    },
+    {
+      "fdcId": 168421,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "83066",
+            "fdc_id": "168421",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "21",
+            "data_points": "9",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "83066"
+      ]
+    },
+    {
+      "fdcId": 168449,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "83113",
+            "fdc_id": "168449",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, mashed",
+            "gram_weight": "245",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "83113"
+      ]
+    },
+    {
+      "fdcId": 168462,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "83132",
+            "fdc_id": "168462",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "30",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "83133",
+            "fdc_id": "168462",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "bunch",
+            "gram_weight": "340",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "83134",
+            "fdc_id": "168462",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "leaf",
+            "gram_weight": "10",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "83135",
+            "fdc_id": "168462",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "package (10 oz)",
+            "gram_weight": "284",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "83132"
+      ]
+    },
+    {
+      "fdcId": 168463,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "83136",
+            "fdc_id": "168463",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "180",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "83136"
+      ]
+    },
+    {
+      "fdcId": 168482,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "83166",
+            "fdc_id": "168482",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, cubes",
+            "gram_weight": "133",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "83167",
+            "fdc_id": "168482",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "sweetpotato, 5\" long",
+            "gram_weight": "130",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "83166"
+      ]
+    },
+    {
+      "fdcId": 168483,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "83168",
+            "fdc_id": "168483",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "200",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "83169",
+            "fdc_id": "168483",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "large",
+            "gram_weight": "180",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "83170",
+            "fdc_id": "168483",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "medium (2\" dia, 5\" long, raw)",
+            "gram_weight": "114",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "83171",
+            "fdc_id": "168483",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "small",
+            "gram_weight": "60",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "83168",
+        "83169",
+        "83170",
+        "83171"
+      ]
+    },
+    {
+      "fdcId": 168484,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "83172",
+            "fdc_id": "168484",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, mashed",
+            "gram_weight": "328",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "83173",
+            "fdc_id": "168484",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "medium",
+            "gram_weight": "151",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "83172",
+        "83173"
+      ]
+    },
+    {
+      "fdcId": 168486,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "83176",
+            "fdc_id": "168486",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, sliced",
+            "gram_weight": "132",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "83176"
+      ]
+    },
+    {
+      "fdcId": 168875,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "83925",
+            "fdc_id": "168875",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "195",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "83925"
+      ]
+    },
+    {
+      "fdcId": 168878,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "83928",
+            "fdc_id": "168878",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "158",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "83928"
+      ]
+    },
+    {
+      "fdcId": 168917,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "83990",
+            "fdc_id": "168917",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "185",
+            "data_points": "6",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "83990"
+      ]
+    },
+    {
+      "fdcId": 168928,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84008",
+            "fdc_id": "168928",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup spaghetti not packed",
+            "gram_weight": "124",
+            "data_points": "52",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "84009",
+            "fdc_id": "168928",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup spaghetti packed",
+            "gram_weight": "151",
+            "data_points": "49",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "84010",
+            "fdc_id": "168928",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup elbows not packed",
+            "gram_weight": "120",
+            "data_points": "32",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "84011",
+            "fdc_id": "168928",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup elbows packed",
+            "gram_weight": "132",
+            "data_points": "6",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "84012",
+            "fdc_id": "168928",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup penne",
+            "gram_weight": "107",
+            "data_points": "36",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "84013",
+            "fdc_id": "168928",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup rotini",
+            "gram_weight": "107",
+            "data_points": "10",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "84014",
+            "fdc_id": "168928",
+            "seq_num": "7",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup farfalle",
+            "gram_weight": "107",
+            "data_points": "9",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "84015",
+            "fdc_id": "168928",
+            "seq_num": "8",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup shells",
+            "gram_weight": "105",
+            "data_points": "22",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "84016",
+            "fdc_id": "168928",
+            "seq_num": "9",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup lasagne",
+            "gram_weight": "116",
+            "data_points": "18",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 169097,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84227",
+            "fdc_id": "169097",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, sections",
+            "gram_weight": "180",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84228",
+            "fdc_id": "169097",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "large (3-1/16\" dia)",
+            "gram_weight": "184",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84229",
+            "fdc_id": "169097",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "small (2-3/8\" dia)",
+            "gram_weight": "96",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84230",
+            "fdc_id": "169097",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "fruit (2-5/8\" dia)",
+            "gram_weight": "131",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "84227",
+        "84228",
+        "84229",
+        "84230"
+      ]
+    },
+    {
+      "fdcId": 169118,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84272",
+            "fdc_id": "169118",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, slices",
+            "gram_weight": "140",
+            "data_points": "96",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84273",
+            "fdc_id": "169118",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, cubes",
+            "gram_weight": "161",
+            "data_points": "6",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84274",
+            "fdc_id": "169118",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "small",
+            "gram_weight": "148",
+            "data_points": "64",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84275",
+            "fdc_id": "169118",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "medium",
+            "gram_weight": "178",
+            "data_points": "65",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84276",
+            "fdc_id": "169118",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "large",
+            "gram_weight": "230",
+            "data_points": "125",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84277",
+            "fdc_id": "169118",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "NLEA serving",
+            "gram_weight": "166",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "84272",
+        "84273",
+        "84274",
+        "84275",
+        "84276"
+      ]
+    },
+    {
+      "fdcId": 169124,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84287",
+            "fdc_id": "169124",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, chunks",
+            "gram_weight": "165",
+            "data_points": "34",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84288",
+            "fdc_id": "169124",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "fruit",
+            "gram_weight": "905",
+            "data_points": "26",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84289",
+            "fdc_id": "169124",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice (4-2/3\" dia x 3/4\" thick)",
+            "gram_weight": "166",
+            "data_points": "11",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84290",
+            "fdc_id": "169124",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice (3-1/2\" dia x 3/4\" thick)",
+            "gram_weight": "84",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84291",
+            "fdc_id": "169124",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice, thin (3-1/2\" dia x 1/2\" thick)",
+            "gram_weight": "56",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "84287",
+        "84288",
+        "84289",
+        "84290",
+        "84291"
+      ]
+    },
+    {
+      "fdcId": 169130,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84302",
+            "fdc_id": "169130",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "plantain",
+            "gram_weight": "270",
+            "data_points": "2",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84303",
+            "fdc_id": "169130",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, sliced",
+            "gram_weight": "148",
+            "data_points": "1",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "84302",
+        "84303"
+      ]
+    },
+    {
+      "fdcId": 169131,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84304",
+            "fdc_id": "169131",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "139",
+            "data_points": "12",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84305",
+            "fdc_id": "169131",
+            "seq_num": "2",
+            "amount": "10",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice",
+            "gram_weight": "105",
+            "data_points": "12",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "84304",
+        "84305"
+      ]
+    },
+    {
+      "fdcId": 169134,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84309",
+            "fdc_id": "169134",
+            "seq_num": "1",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup arils (seed/juice sacs)",
+            "gram_weight": "87",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84310",
+            "fdc_id": "169134",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "pomegranate (4\" dia)",
+            "gram_weight": "282",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "84309"
+      ]
+    },
+    {
+      "fdcId": 169146,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84327",
+            "fdc_id": "169146",
+            "seq_num": "1",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup slices",
+            "gram_weight": "85",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84328",
+            "fdc_id": "169146",
+            "seq_num": "2",
+            "amount": "2",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "beets (2\" dia, sphere)",
+            "gram_weight": "100",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "84327"
+      ]
+    },
+    {
+      "fdcId": 169228,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84474",
+            "fdc_id": "169228",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, cubes",
+            "gram_weight": "82",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84475",
+            "fdc_id": "169228",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "eggplant, peeled (yield from 1-1/4 lb)",
+            "gram_weight": "458",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "84476",
+            "fdc_id": "169228",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "eggplant, unpeeled (approx 1-1/4 lb)",
+            "gram_weight": "548",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "84474"
+      ]
+    },
+    {
+      "fdcId": 169229,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84477",
+            "fdc_id": "169229",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup (1\" cubes)",
+            "gram_weight": "99",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "84477"
+      ]
+    },
+    {
+      "fdcId": 169251,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84526",
+            "fdc_id": "169251",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, pieces or slices",
+            "gram_weight": "70",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84527",
+            "fdc_id": "169251",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, whole",
+            "gram_weight": "96",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84528",
+            "fdc_id": "169251",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "large",
+            "gram_weight": "23",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84529",
+            "fdc_id": "169251",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "medium",
+            "gram_weight": "18",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84530",
+            "fdc_id": "169251",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice",
+            "gram_weight": "6",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84531",
+            "fdc_id": "169251",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "small",
+            "gram_weight": "10",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84532",
+            "fdc_id": "169251",
+            "seq_num": "7",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup pieces",
+            "gram_weight": "35",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "84526",
+        "84527",
+        "84528",
+        "84529",
+        "84530",
+        "84531",
+        "84532"
+      ]
+    },
+    {
+      "fdcId": 169260,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84553",
+            "fdc_id": "169260",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "100",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84554",
+            "fdc_id": "169260",
+            "seq_num": "2",
+            "amount": "8",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "pods (3\" long)",
+            "gram_weight": "95",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "84553",
+        "84554"
+      ]
+    },
+    {
+      "fdcId": 169261,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84555",
+            "fdc_id": "169261",
+            "seq_num": "1",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup slices",
+            "gram_weight": "80",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84556",
+            "fdc_id": "169261",
+            "seq_num": "2",
+            "amount": "8",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "pods (3\" long)",
+            "gram_weight": "85",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "84555",
+        "84556"
+      ]
+    },
+    {
+      "fdcId": 169291,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84607",
+            "fdc_id": "169291",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, chopped",
+            "gram_weight": "124",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84608",
+            "fdc_id": "169291",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, sliced",
+            "gram_weight": "113",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84609",
+            "fdc_id": "169291",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "large",
+            "gram_weight": "323",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84610",
+            "fdc_id": "169291",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "medium",
+            "gram_weight": "196",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84611",
+            "fdc_id": "169291",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice",
+            "gram_weight": "9.9",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "84612",
+            "fdc_id": "169291",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "small",
+            "gram_weight": "118",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "84607",
+        "84608",
+        "84609",
+        "84610",
+        "84611",
+        "84612"
+      ]
+    },
+    {
+      "fdcId": 169308,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "84632",
+            "fdc_id": "169308",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, sliced",
+            "gram_weight": "104",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "84632"
+      ]
+    },
+    {
+      "fdcId": 169704,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "85378",
+            "fdc_id": "169704",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "202",
+            "data_points": "11",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "85378"
+      ]
+    },
+    {
+      "fdcId": 169910,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "85651",
+            "fdc_id": "169910",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup pieces",
+            "gram_weight": "165",
+            "data_points": "3",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85652",
+            "fdc_id": "169910",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "fruit without refuse",
+            "gram_weight": "336",
+            "data_points": "12",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "85651"
+      ]
+    },
+    {
+      "fdcId": 169926,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "85692",
+            "fdc_id": "169926",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup 1\" pieces",
+            "gram_weight": "145",
+            "data_points": "3",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85693",
+            "fdc_id": "169926",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, mashed",
+            "gram_weight": "230",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85694",
+            "fdc_id": "169926",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "fruit, small",
+            "gram_weight": "157",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85695",
+            "fdc_id": "169926",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "fruit, large",
+            "gram_weight": "781",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "85692",
+        "85693",
+        "85694",
+        "85695"
+      ]
+    },
+    {
+      "fdcId": 169967,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "85772",
+            "fdc_id": "169967",
+            "seq_num": "1",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, chopped",
+            "gram_weight": "78",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85773",
+            "fdc_id": "169967",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "stalk, large (11\"-12\" long)",
+            "gram_weight": "280",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85774",
+            "fdc_id": "169967",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "stalk, medium (7-1/2\" - 8\" long)",
+            "gram_weight": "180",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85775",
+            "fdc_id": "169967",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "stalk, small (5\" long)",
+            "gram_weight": "140",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85776",
+            "fdc_id": "169967",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "spear (about 5\" long)",
+            "gram_weight": "37",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "85772"
+      ]
+    },
+    {
+      "fdcId": 169975,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "85791",
+            "fdc_id": "169975",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, chopped",
+            "gram_weight": "89",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85792",
+            "fdc_id": "169975",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, shredded",
+            "gram_weight": "70",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85793",
+            "fdc_id": "169975",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "head, large (about 7\" dia)",
+            "gram_weight": "1248",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85794",
+            "fdc_id": "169975",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "leaf, large",
+            "gram_weight": "33",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85795",
+            "fdc_id": "169975",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "head, medium (about 5-3/4\" dia)",
+            "gram_weight": "908",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85796",
+            "fdc_id": "169975",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "leaf, medium",
+            "gram_weight": "23",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85797",
+            "fdc_id": "169975",
+            "seq_num": "7",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "head, small (about 4-1/2\" dia)",
+            "gram_weight": "714",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85798",
+            "fdc_id": "169975",
+            "seq_num": "8",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "leaf",
+            "gram_weight": "15",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "85791",
+        "85792"
+      ]
+    },
+    {
+      "fdcId": 169976,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "85799",
+            "fdc_id": "169976",
+            "seq_num": "1",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, shredded",
+            "gram_weight": "75",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85800",
+            "fdc_id": "169976",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "head",
+            "gram_weight": "1262",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "85799"
+      ]
+    },
+    {
+      "fdcId": 169985,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "85816",
+            "fdc_id": "169985",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "206",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85817",
+            "fdc_id": "169985",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "root",
+            "gram_weight": "408",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "85816"
+      ]
+    },
+    {
+      "fdcId": 169986,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "85818",
+            "fdc_id": "169986",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup chopped (1/2\" pieces)",
+            "gram_weight": "107",
+            "data_points": "6",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85819",
+            "fdc_id": "169986",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "floweret",
+            "gram_weight": "13",
+            "data_points": "1",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85820",
+            "fdc_id": "169986",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "head large (6-7\" dia.)",
+            "gram_weight": "840",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85821",
+            "fdc_id": "169986",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "head medium (5-6\" dia.)",
+            "gram_weight": "588",
+            "data_points": "6",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85822",
+            "fdc_id": "169986",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "head small (4\" dia.)",
+            "gram_weight": "265",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "85818",
+        "85819"
+      ]
+    },
+    {
+      "fdcId": 169999,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "85850",
+            "fdc_id": "169999",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "ear small (5-1/2\" to 6-1/2\" long)",
+            "gram_weight": "89",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85851",
+            "fdc_id": "169999",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "ear medium (6-3/4\" to 7-1/2\" long)",
+            "gram_weight": "103",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85852",
+            "fdc_id": "169999",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "ear large (7-3/4\" to 9\" long)",
+            "gram_weight": "118",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85853",
+            "fdc_id": "169999",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup cut",
+            "gram_weight": "149",
+            "data_points": "6",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85854",
+            "fdc_id": "169999",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "baby ear",
+            "gram_weight": "8",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "85853"
+      ]
+    },
+    {
+      "fdcId": 170026,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "85917",
+            "fdc_id": "170026",
+            "seq_num": "1",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, diced",
+            "gram_weight": "75",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85918",
+            "fdc_id": "170026",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "Potato large (3\" to 4-1/4\" dia)",
+            "gram_weight": "369",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85919",
+            "fdc_id": "170026",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "Potato medium (2-1/4\" to 3-1/4\" dia)",
+            "gram_weight": "213",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "85920",
+            "fdc_id": "170026",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "Potato small (1-3/4\" to 2-1/2\" dia)",
+            "gram_weight": "170",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "85917"
+      ]
+    },
+    {
+      "fdcId": 170071,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "85996",
+            "fdc_id": "170071",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, cubes",
+            "gram_weight": "150",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "85996"
+      ]
+    },
+    {
+      "fdcId": 170072,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "85997",
+            "fdc_id": "170072",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, cubes",
+            "gram_weight": "136",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "85998",
+            "fdc_id": "170072",
+            "seq_num": "2",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, cubes",
+            "gram_weight": "68",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "85997",
+        "85998"
+      ]
+    },
+    {
+      "fdcId": 170187,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "86201",
+            "fdc_id": "170187",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, chopped",
+            "gram_weight": "117",
+            "data_points": "12",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86202",
+            "fdc_id": "170187",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, ground",
+            "gram_weight": "80",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86203",
+            "fdc_id": "170187",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, in shell, edible yield (7 nuts)",
+            "gram_weight": "28",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "86204",
+            "fdc_id": "170187",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup shelled (50 halves)",
+            "gram_weight": "100",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "86205",
+            "fdc_id": "170187",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup pieces or chips",
+            "gram_weight": "120",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86206",
+            "fdc_id": "170187",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz (14 halves)",
+            "gram_weight": "28.35",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "86201",
+        "86202",
+        "86205"
+      ]
+    },
+    {
+      "fdcId": 170287,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "86370",
+            "fdc_id": "170287",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "182",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86371",
+            "fdc_id": "170287",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tbsp",
+            "gram_weight": "8.4",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "86370",
+        "86371"
+      ]
+    },
+    {
+      "fdcId": 170379,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "86528",
+            "fdc_id": "170379",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup chopped",
+            "gram_weight": "91",
+            "data_points": "9",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86529",
+            "fdc_id": "170379",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "bunch",
+            "gram_weight": "608",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "86530",
+            "fdc_id": "170379",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "spear (about 5\" long)",
+            "gram_weight": "31",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "86531",
+            "fdc_id": "170379",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "stalk",
+            "gram_weight": "151",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "86532",
+            "fdc_id": "170379",
+            "seq_num": "5",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, chopped or diced",
+            "gram_weight": "44",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86533",
+            "fdc_id": "170379",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "NLEA serving",
+            "gram_weight": "148",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "86528",
+        "86532"
+      ]
+    },
+    {
+      "fdcId": 170383,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "86540",
+            "fdc_id": "170383",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "88",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86541",
+            "fdc_id": "170383",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "sprout",
+            "gram_weight": "19",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "86540",
+        "86541"
+      ]
+    },
+    {
+      "fdcId": 170393,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "86555",
+            "fdc_id": "170393",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup chopped",
+            "gram_weight": "128",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86556",
+            "fdc_id": "170393",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup grated",
+            "gram_weight": "110",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86557",
+            "fdc_id": "170393",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup strips or slices",
+            "gram_weight": "122",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86558",
+            "fdc_id": "170393",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "large (7-1/4\" to 8-/1/2\" long)",
+            "gram_weight": "72",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86559",
+            "fdc_id": "170393",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "medium",
+            "gram_weight": "61",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86560",
+            "fdc_id": "170393",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "small (5-1/2\" long)",
+            "gram_weight": "50",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86561",
+            "fdc_id": "170393",
+            "seq_num": "7",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice",
+            "gram_weight": "3",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86562",
+            "fdc_id": "170393",
+            "seq_num": "8",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "strip large (3\" long)",
+            "gram_weight": "7",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "86563",
+            "fdc_id": "170393",
+            "seq_num": "9",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "strip medium",
+            "gram_weight": "4",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "86555",
+        "86556",
+        "86557",
+        "86558",
+        "86559",
+        "86560",
+        "86561"
+      ]
+    },
+    {
+      "fdcId": 170394,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "86564",
+            "fdc_id": "170394",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tbsp",
+            "gram_weight": "9.7",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86565",
+            "fdc_id": "170394",
+            "seq_num": "2",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup slices",
+            "gram_weight": "78",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86566",
+            "fdc_id": "170394",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "carrot",
+            "gram_weight": "46",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "86564",
+        "86565",
+        "86566"
+      ]
+    },
+    {
+      "fdcId": 170397,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "86573",
+            "fdc_id": "170397",
+            "seq_num": "1",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup (1\" pieces)",
+            "gram_weight": "62",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86574",
+            "fdc_id": "170397",
+            "seq_num": "2",
+            "amount": "3",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "flowerets",
+            "gram_weight": "54",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "86573",
+        "86574"
+      ]
+    },
+    {
+      "fdcId": 170438,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "86648",
+            "fdc_id": "170438",
+            "seq_num": "1",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "78",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86649",
+            "fdc_id": "170438",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "potato (2-1/2\" dia, sphere)",
+            "gram_weight": "136",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "86648"
+      ]
+    },
+    {
+      "fdcId": 170457,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "86681",
+            "fdc_id": "170457",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup cherry tomatoes",
+            "gram_weight": "149",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86682",
+            "fdc_id": "170457",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, chopped or sliced",
+            "gram_weight": "180",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86683",
+            "fdc_id": "170457",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "Italian tomato",
+            "gram_weight": "62",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "86684",
+            "fdc_id": "170457",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cherry",
+            "gram_weight": "17",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "86685",
+            "fdc_id": "170457",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "large whole (3\" dia)",
+            "gram_weight": "182",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86686",
+            "fdc_id": "170457",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "medium whole (2-3/5\" dia)",
+            "gram_weight": "123",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86687",
+            "fdc_id": "170457",
+            "seq_num": "7",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice, medium (1/4\" thick)",
+            "gram_weight": "20",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86688",
+            "fdc_id": "170457",
+            "seq_num": "8",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "plum tomato",
+            "gram_weight": "62",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "86689",
+            "fdc_id": "170457",
+            "seq_num": "9",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "small whole (2-2/5\" dia)",
+            "gram_weight": "91",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86690",
+            "fdc_id": "170457",
+            "seq_num": "10",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice, thick/large (1/2\" thick)",
+            "gram_weight": "27",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86691",
+            "fdc_id": "170457",
+            "seq_num": "11",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "wedge (1/4 of medium tomato)",
+            "gram_weight": "31",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "86692",
+            "fdc_id": "170457",
+            "seq_num": "12",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice, thin/small",
+            "gram_weight": "15",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86693",
+            "fdc_id": "170457",
+            "seq_num": "13",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "NLEA serving",
+            "gram_weight": "148",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "86681",
+        "86682",
+        "86685",
+        "86686",
+        "86687",
+        "86689",
+        "86690",
+        "86692"
+      ]
+    },
+    {
+      "fdcId": 170567,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "86863",
+            "fdc_id": "170567",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, whole",
+            "gram_weight": "143",
+            "data_points": "23",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86864",
+            "fdc_id": "170567",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, sliced",
+            "gram_weight": "92",
+            "data_points": "4",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86865",
+            "fdc_id": "170567",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, slivered",
+            "gram_weight": "108",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86866",
+            "fdc_id": "170567",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, ground",
+            "gram_weight": "95",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "86867",
+            "fdc_id": "170567",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz (23 whole kernels)",
+            "gram_weight": "28.35",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "86868",
+            "fdc_id": "170567",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "almond",
+            "gram_weight": "1.2",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "86863",
+        "86864",
+        "86865",
+        "86866",
+        "86868"
+      ]
+    },
+    {
+      "fdcId": 170894,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "87513",
+            "fdc_id": "170894",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "container",
+            "gram_weight": "170",
+            "data_points": "1",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 170903,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "87526",
+            "fdc_id": "170903",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "container (7 oz)",
+            "gram_weight": "200",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 171265,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "88314",
+            "fdc_id": "171265",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "244",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "88315",
+            "fdc_id": "171265",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "fl oz",
+            "gram_weight": "30.5",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "88316",
+            "fdc_id": "171265",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tbsp",
+            "gram_weight": "15",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "88317",
+            "fdc_id": "171265",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "quart",
+            "gram_weight": "976",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "88314",
+        "88315",
+        "88316"
+      ]
+    },
+    {
+      "fdcId": 171287,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "88374",
+            "fdc_id": "171287",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "large",
+            "gram_weight": "50",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "88375",
+            "fdc_id": "171287",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "extra large",
+            "gram_weight": "56",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "88376",
+            "fdc_id": "171287",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "jumbo",
+            "gram_weight": "63",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "88377",
+            "fdc_id": "171287",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup (4.86 large eggs)",
+            "gram_weight": "243",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "88378",
+            "fdc_id": "171287",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "medium",
+            "gram_weight": "44",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "88379",
+            "fdc_id": "171287",
+            "seq_num": "7",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "small",
+            "gram_weight": "38",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "88374",
+        "88375",
+        "88376",
+        "88377",
+        "88378",
+        "88379"
+      ]
+    },
+    {
+      "fdcId": 171304,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 171412,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "88664",
+            "fdc_id": "171412",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tbsp",
+            "gram_weight": "13.6",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "88665",
+            "fdc_id": "171412",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "218",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "88666",
+            "fdc_id": "171412",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tsp",
+            "gram_weight": "4.5",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "88664",
+        "88665",
+        "88666"
+      ]
+    },
+    {
+      "fdcId": 171413,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "88667",
+            "fdc_id": "171413",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tablespoon",
+            "gram_weight": "13.5",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "88668",
+            "fdc_id": "171413",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "216",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "88669",
+            "fdc_id": "171413",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tsp",
+            "gram_weight": "4.5",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "88667",
+        "88668",
+        "88669"
+      ]
+    },
+    {
+      "fdcId": 171474,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "88810",
+            "fdc_id": "171474",
+            "seq_num": "1",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "breast, bone removed (yield from 1 lb ready-to-cook chicken)",
+            "gram_weight": "87",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "88811",
+            "fdc_id": "171474",
+            "seq_num": "2",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "breast, bone removed",
+            "gram_weight": "145",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 171477,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "88817",
+            "fdc_id": "171477",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, chopped or diced",
+            "gram_weight": "140",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "88818",
+            "fdc_id": "171477",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "unit (yield from 1 lb ready-to-cook chicken)",
+            "gram_weight": "52",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "88819",
+            "fdc_id": "171477",
+            "seq_num": "3",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "breast, bone and skin removed",
+            "gram_weight": "86",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "88817"
+      ]
+    },
+    {
+      "fdcId": 171496,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "88856",
+            "fdc_id": "171496",
+            "seq_num": "1",
+            "amount": "3",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "85",
+            "data_points": "1",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "88857",
+            "fdc_id": "171496",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "breast",
+            "gram_weight": "1413",
+            "data_points": "8",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 171509,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "88883",
+            "fdc_id": "171509",
+            "seq_num": "1",
+            "amount": "4",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "113",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "88884",
+            "fdc_id": "171509",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "piece",
+            "gram_weight": "263",
+            "data_points": "11",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "88885",
+            "fdc_id": "171509",
+            "seq_num": "3",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "breast",
+            "gram_weight": "118",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 171688,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "89190",
+            "fdc_id": "171688",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, quartered or chopped",
+            "gram_weight": "125",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "89191",
+            "fdc_id": "171688",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup slices",
+            "gram_weight": "109",
+            "data_points": "60",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "89192",
+            "fdc_id": "171688",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "large (3-1/4\" dia)",
+            "gram_weight": "223",
+            "data_points": "113",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "89193",
+            "fdc_id": "171688",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "medium (3\" dia)",
+            "gram_weight": "182",
+            "data_points": "113",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "89194",
+            "fdc_id": "171688",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "small (2-3/4\" dia)",
+            "gram_weight": "149",
+            "data_points": "113",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "89195",
+            "fdc_id": "171688",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "extra small (2-1/2\" dia)",
+            "gram_weight": "101",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "89196",
+            "fdc_id": "171688",
+            "seq_num": "7",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "NLEA serving",
+            "gram_weight": "242",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "89190",
+        "89191",
+        "89192",
+        "89193",
+        "89194",
+        "89195"
+      ]
+    },
+    {
+      "fdcId": 171705,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "89223",
+            "fdc_id": "171705",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, cubes",
+            "gram_weight": "150",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "89224",
+            "fdc_id": "171705",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, pureed",
+            "gram_weight": "230",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "89225",
+            "fdc_id": "171705",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, sliced",
+            "gram_weight": "146",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "89226",
+            "fdc_id": "171705",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "avocado, NS as to Florida or California",
+            "gram_weight": "201",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "89227",
+            "fdc_id": "171705",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "NLEA Serving",
+            "gram_weight": "50",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "89223",
+        "89224",
+        "89225"
+      ]
+    },
+    {
+      "fdcId": 171719,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "89254",
+            "fdc_id": "171719",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, with pits, yields",
+            "gram_weight": "138",
+            "data_points": "20",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "89255",
+            "fdc_id": "171719",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, without pits",
+            "gram_weight": "154",
+            "data_points": "20",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "89256",
+            "fdc_id": "171719",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cherry",
+            "gram_weight": "8.2",
+            "data_points": "40",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "89257",
+            "fdc_id": "171719",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "NLEA serving",
+            "gram_weight": "140",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 171971,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "89651",
+            "fdc_id": "171971",
+            "seq_num": "1",
+            "amount": "3",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "85",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "89652",
+            "fdc_id": "171971",
+            "seq_num": "2",
+            "amount": "4",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "large",
+            "gram_weight": "22",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "89652"
+      ]
+    },
+    {
+      "fdcId": 171986,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "89684",
+            "fdc_id": "171986",
+            "seq_num": "1",
+            "amount": "3",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "85",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "89685",
+            "fdc_id": "171986",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "can",
+            "gram_weight": "165",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 172182,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "90041",
+            "fdc_id": "172182",
+            "seq_num": "1",
+            "amount": "4",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "113",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "90042",
+            "fdc_id": "172182",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup (not packed)",
+            "gram_weight": "226",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 172388,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "90511",
+            "fdc_id": "172388",
+            "seq_num": "1",
+            "amount": "3",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "85",
+            "data_points": "6",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "90512",
+            "fdc_id": "172388",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "thigh without skin",
+            "gram_weight": "116",
+            "data_points": "45",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "90513",
+            "fdc_id": "172388",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "thigh with skin",
+            "gram_weight": "137",
+            "data_points": "28",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 172421,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "90596",
+            "fdc_id": "172421",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "198",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "90597",
+            "fdc_id": "172421",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tbsp",
+            "gram_weight": "12.3",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "90596",
+        "90597"
+      ]
+    },
+    {
+      "fdcId": 172429,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "90606",
+            "fdc_id": "172429",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "196",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "90607",
+            "fdc_id": "172429",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tbsp",
+            "gram_weight": "12.2",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "90606",
+        "90607"
+      ]
+    },
+    {
+      "fdcId": 172470,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "90673",
+            "fdc_id": "172470",
+            "seq_num": "1",
+            "amount": "2",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tbsp",
+            "gram_weight": "32",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "90674",
+            "fdc_id": "172470",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "258",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "90673",
+        "90674"
+      ]
+    },
+    {
+      "fdcId": 172688,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "91108",
+            "fdc_id": "172688",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice",
+            "gram_weight": "32",
+            "data_points": "19",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "91109",
+            "fdc_id": "172688",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "28.35",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "91108"
+      ]
+    },
+    {
+      "fdcId": 173044,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "91858",
+            "fdc_id": "173044",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "165",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "91859",
+            "fdc_id": "173044",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "fruit, without refuse",
+            "gram_weight": "55",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "91858"
+      ]
+    },
+    {
+      "fdcId": 173424,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "92498",
+            "fdc_id": "173424",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, chopped",
+            "gram_weight": "136",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "92499",
+            "fdc_id": "173424",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tbsp",
+            "gram_weight": "8.5",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "92500",
+            "fdc_id": "173424",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "large",
+            "gram_weight": "50",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "92498",
+        "92499",
+        "92500"
+      ]
+    },
+    {
+      "fdcId": 173709,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "93154",
+            "fdc_id": "173709",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "28.35",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "93155",
+            "fdc_id": "173709",
+            "seq_num": "2",
+            "amount": "3",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "85",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "93156",
+            "fdc_id": "173709",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "can",
+            "gram_weight": "165",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "93157",
+            "fdc_id": "173709",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, solid or chunks",
+            "gram_weight": "154",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "93158",
+            "fdc_id": "173709",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "can (12.5 oz), drained",
+            "gram_weight": "315",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "93157"
+      ]
+    },
+    {
+      "fdcId": 173735,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "93200",
+            "fdc_id": "173735",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "172",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "93200"
+      ]
+    },
+    {
+      "fdcId": 173757,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "93226",
+            "fdc_id": "173757",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "164",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "93226"
+      ]
+    },
+    {
+      "fdcId": 173904,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "93454",
+            "fdc_id": "173904",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "81",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "93455",
+            "fdc_id": "173904",
+            "seq_num": "2",
+            "amount": "0.33",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "27",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "93454",
+        "93455"
+      ]
+    },
+    {
+      "fdcId": 173905,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "93456",
+            "fdc_id": "173905",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "234",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "93457",
+            "fdc_id": "173905",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tbsp",
+            "gram_weight": "14.6",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "93458",
+            "fdc_id": "173905",
+            "seq_num": "3",
+            "amount": "0.75",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "175",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "93456",
+        "93457",
+        "93458"
+      ]
+    },
+    {
+      "fdcId": 173944,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "93511",
+            "fdc_id": "173944",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, mashed",
+            "gram_weight": "225",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "93512",
+            "fdc_id": "173944",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, sliced",
+            "gram_weight": "150",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "93513",
+            "fdc_id": "173944",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "extra small (less than 6\" long)",
+            "gram_weight": "81",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "93514",
+            "fdc_id": "173944",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "small (6\" to 6-7/8\" long)",
+            "gram_weight": "101",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "93515",
+            "fdc_id": "173944",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "medium (7\" to 7-7/8\" long)",
+            "gram_weight": "118",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "93516",
+            "fdc_id": "173944",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "large (8\" to 8-7/8\" long)",
+            "gram_weight": "136",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "93517",
+            "fdc_id": "173944",
+            "seq_num": "7",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "extra large (9\" or longer)",
+            "gram_weight": "152",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "93518",
+            "fdc_id": "173944",
+            "seq_num": "8",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "NLEA serving",
+            "gram_weight": "126",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "93511",
+        "93512",
+        "93513",
+        "93514",
+        "93515",
+        "93516",
+        "93517"
+      ]
+    },
+    {
+      "fdcId": 174030,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "93663",
+            "fdc_id": "174030",
+            "seq_num": "1",
+            "amount": "4",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "113",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 174031,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "93664",
+            "fdc_id": "174031",
+            "seq_num": "1",
+            "amount": "3",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "85",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 174266,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "94049",
+            "fdc_id": "174266",
+            "seq_num": "1",
+            "amount": "2",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tbsp",
+            "gram_weight": "32",
+            "data_points": "7",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "94050",
+            "fdc_id": "174266",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "258",
+            "data_points": "1",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "94049",
+        "94050"
+      ]
+    },
+    {
+      "fdcId": 174299,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "94102",
+            "fdc_id": "174299",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "172",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "94102"
+      ]
+    },
+    {
+      "fdcId": 174683,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "94748",
+            "fdc_id": "174683",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "151",
+            "data_points": "24",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "94749",
+            "fdc_id": "174683",
+            "seq_num": "2",
+            "amount": "10",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "grapes",
+            "gram_weight": "49",
+            "data_points": "24",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "94750",
+            "fdc_id": "174683",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "NLEA serving",
+            "gram_weight": "126",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": [
+        "94748",
+        "94749"
+      ]
+    },
+    {
+      "fdcId": 174924,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "95169",
+            "fdc_id": "174924",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice",
+            "gram_weight": "29",
+            "data_points": "12",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "95170",
+            "fdc_id": "174924",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "28.35",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "95171",
+            "fdc_id": "174924",
+            "seq_num": "3",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, crumbs",
+            "gram_weight": "45",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "95172",
+            "fdc_id": "174924",
+            "seq_num": "4",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup, cubes",
+            "gram_weight": "35",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "95173",
+            "fdc_id": "174924",
+            "seq_num": "5",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice, large",
+            "gram_weight": "30",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "95174",
+            "fdc_id": "174924",
+            "seq_num": "6",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice",
+            "gram_weight": "25",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "95175",
+            "fdc_id": "174924",
+            "seq_num": "7",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice crust not eaten",
+            "gram_weight": "12",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "95176",
+            "fdc_id": "174924",
+            "seq_num": "8",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice, thin",
+            "gram_weight": "20",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "95177",
+            "fdc_id": "174924",
+            "seq_num": "9",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice thin, crust not eaten",
+            "gram_weight": "9",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "95178",
+            "fdc_id": "174924",
+            "seq_num": "10",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "slice, very thin",
+            "gram_weight": "15",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "95169",
+        "95171",
+        "95172",
+        "95173",
+        "95174",
+        "95176",
+        "95178"
+      ]
+    },
+    {
+      "fdcId": 175167,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "95786",
+            "fdc_id": "175167",
+            "seq_num": "1",
+            "amount": "3",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "85",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "95787",
+            "fdc_id": "175167",
+            "seq_num": "2",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "fillet",
+            "gram_weight": "198",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 175168,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "95788",
+            "fdc_id": "175168",
+            "seq_num": "1",
+            "amount": "3",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "85",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        },
+        {
+          "source": {
+            "id": "95789",
+            "fdc_id": "175168",
+            "seq_num": "2",
+            "amount": "0.5",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "fillet",
+            "gram_weight": "178",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 175177,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "95804",
+            "fdc_id": "175177",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "fillet",
+            "gram_weight": "87",
+            "data_points": "21",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 175180,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "95807",
+            "fdc_id": "175180",
+            "seq_num": "1",
+            "amount": "3",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "oz",
+            "gram_weight": "85",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "hold-more-review"
+        }
+      ],
+      "selectedIds": []
+    },
+    {
+      "fdcId": 175194,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "95822",
+            "fdc_id": "175194",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "177",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "95823",
+            "fdc_id": "175194",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tbsp",
+            "gram_weight": "11",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "95822",
+        "95823"
+      ]
+    },
+    {
+      "fdcId": 175200,
+      "foodVersion": "2018-04-2019-04-01-e1008",
+      "options": [
+        {
+          "source": {
+            "id": "95832",
+            "fdc_id": "175200",
+            "seq_num": "1",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "cup",
+            "gram_weight": "171",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        },
+        {
+          "source": {
+            "id": "95833",
+            "fdc_id": "175200",
+            "seq_num": "2",
+            "amount": "1",
+            "measure_unit_id": "9999",
+            "portion_description": "",
+            "modifier": "tbsp",
+            "gram_weight": "10.6",
+            "data_points": "",
+            "footnote": "",
+            "min_year_acquired": ""
+          },
+          "review": "candidate"
+        }
+      ],
+      "selectedIds": [
+        "95832",
+        "95833"
+      ]
+    }
+  ]
+}

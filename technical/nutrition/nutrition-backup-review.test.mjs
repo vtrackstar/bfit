@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import {emptyBundle,transition} from "./nutrition-local-adapter.mjs";
+import {note} from "./nutrition-core.mjs";
+import {createBackup,inspectBackup} from "./nutrition-backup-review.mjs";
+const owner="sample-owner",empty=emptyBundle(owner);
+const add=(state,id,text)=>transition(state,owner,state.revision,{type:"diary",action:{type:"add",entry:{id,date:"2026-12-11",meal:"Lunch",item:note(text)}}});
+const a=add(empty,"a","Sample meal"),b=add(a,"b","Another meal"),different=add(empty,"c","Different meal");
+const raw=await createBackup(a,owner);
+let r=await inspectBackup(raw,owner);
+assert.equal(r.status,"no-current-bundle");assert.equal(r.foodEntries,1);assert.equal(r.restoreAuthorized,false);assert.equal(r.identityVerified,false);assert.equal(r.completeHistoryProven,false);
+assert.equal((await inspectBackup(raw,owner,a)).status,"identical");
+assert.equal((await inspectBackup(raw,owner,b)).status,"older-copy");
+assert.equal((await inspectBackup(raw,owner,empty)).status,"newer-copy-review-required");
+assert.equal((await inspectBackup(raw,owner,different)).status,"same-revision-conflict");
+await assert.rejects(inspectBackup(raw,"other-owner"));
+await assert.rejects(inspectBackup("not json",owner));
+await assert.rejects(inspectBackup("x".repeat(2100001),owner));
+const broken=JSON.parse(raw);broken.payload.bundle=broken.payload.bundle.replace("Sample meal","Changed meal");await assert.rejects(inspectBackup(JSON.stringify(broken),owner),/checksum/);
+const extra=JSON.parse(raw);extra.payload.version=2;await assert.rejects(inspectBackup(JSON.stringify(extra),owner),/format/);
+const tampered=JSON.parse(raw);const bundle=JSON.parse(tampered.payload.bundle);bundle.nutrition.diary.entries[0].item.nutrients.kcal=1;tampered.payload.bundle=JSON.stringify(bundle);tampered.sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(tampered.payload)))),v=>v.toString(16).padStart(2,"0")).join("");await assert.rejects(inspectBackup(JSON.stringify(tampered),owner),/noncanonical/);
+assert.equal(b.nutrition.diary.entries.length,2);assert.equal(a.nutrition.diary.entries[0].item.text,"Sample meal");
+console.log("17 backup review assertions passed; no restore or identity authority");
+
+const favorite=transition(a,owner,a.revision,{type:"favorite",id:"sample-rice",version:"v1",value:true},{foodRefs:[{id:"sample-rice",version:"v1"}]});
+const favoriteRaw=await createBackup(favorite,owner);
+assert.equal((await inspectBackup(favoriteRaw,owner,favorite)).favorites,1);
+assert.equal((await inspectBackup(raw,owner)).favorites,0);
+assert.equal((await inspectBackup(favoriteRaw,owner,a)).status,"newer-copy-review-required");
