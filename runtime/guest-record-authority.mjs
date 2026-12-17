@@ -129,7 +129,36 @@ async function transact(idb, decide, { write = true, create = write, bootstrap =
             verifyAdmission(snapshot, admission, conflict, expectedDestination);
             if (bootstrap) fail("Guest authority already exists");
           }
-          value = decide(snapshot, store, admission, conflict);
+          const expectedWrites = new Map();
+          const trackedStore = new Proxy(store, {
+            get(target, property) {
+              if (property === "put" || property === "add") return (record, key) => {
+                if (key === undefined) fail("Guest authority writes require explicit keys");
+                expectedWrites.set(key, clone(record));
+                return target[property](record, key);
+              };
+              if (property === "delete") return key => {
+                expectedWrites.set(key, undefined);
+                return target.delete(key);
+              };
+              if (property === "clear") return () => fail("Clearing the guest authority store is prohibited");
+              const result = Reflect.get(target, property, target);
+              return typeof result === "function" ? result.bind(target) : result;
+            }
+          });
+          value = decide(snapshot, trackedStore, admission, conflict);
+          const expectedReadbacks = new Map([[KEY, expectedWrites.has(KEY) ? expectedWrites.get(KEY) : snapshot]]);
+          for (const [key, expected] of expectedWrites) expectedReadbacks.set(key, expected);
+          for (const [key, expected] of expectedReadbacks) {
+            const readback = store.get(key);
+            readback.onsuccess = () => {
+              if (JSON.stringify(readback.result) !== JSON.stringify(expected)) {
+                failure = new Error("Guest authority same-transaction readback failed");
+                transaction.abort();
+              }
+            };
+            readback.onerror = () => { failure = new Error("Guest authority same-transaction readback failed"); transaction.abort(); };
+          }
         } catch (error) { failure = error; transaction.abort(); }
       };
       snapshotRequest.onsuccess = admissionRequest.onsuccess = conflictRequest.onsuccess = ready;
