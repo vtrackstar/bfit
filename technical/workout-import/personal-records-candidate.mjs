@@ -93,10 +93,21 @@ const dateOnlyOK = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.t
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
 const trainingPlanContextErrors = value => {
   const errors=[];
-  if (!keys(value,["schema","scheduleSemantics","schedule","nonExecutableRows"])) return ["invalid top-level keys or object"];
+  const baseKeys=["schema","scheduleSemantics","schedule","nonExecutableRows"];
+  if (!keys(value,baseKeys) && !keys(value,[...baseKeys,"preparatoryDays"])) return ["invalid top-level keys or object"];
   if (value.schema !== 1 || value.scheduleSemantics !== "planned-prescription-only") errors.push("unsupported schema or schedule semantics");
   if (!Array.isArray(value.schedule) || value.schedule.length !== 56) return [...errors,"schedule must contain 56 days"];
   if (!Array.isArray(value.nonExecutableRows) || value.nonExecutableRows.length > 1500) return [...errors,"invalid non-executable row collection"];
+  const preparatoryDays=value.preparatoryDays??[];
+  if (!Array.isArray(preparatoryDays) || preparatoryDays.length>2) return [...errors,"invalid preparatory day collection"];
+  preparatoryDays.forEach((day,index)=>{
+    const expected=["sourceRow","date","day","week","phase","primarySession","ankleLowerLeg","sprintWork","jumpPlyo","optionalDunk","recovery","contacts","guardrail","source"];
+    if(!keys(day,expected)){errors.push("preparatoryDays["+index+"] has invalid fields");return;}
+    if(!integer(day.sourceRow,1,100000)||!dateOnlyOK(day.date)||!text(day.day,20)||
+      !["week","phase","primarySession","ankleLowerLeg","sprintWork","jumpPlyo","optionalDunk","recovery","guardrail"].every(key=>nullableText(day[key],500))||
+      !(day.contacts===null||Number.isSafeInteger(day.contacts)&&day.contacts>=0)||
+      !Array.isArray(day.source)||day.source.length>64||!day.source.every(sourceCellOK)) errors.push("preparatoryDays["+index+"] has invalid source values or provenance");
+  });
   const dates = new Set();
   value.schedule.forEach((day,index)=>{
     if (!keys(day,["sourceRow","date","day","trainingWeek","phase","plannedMainSession","plannedMobility","footballStudy","guardrail","source"])) {
