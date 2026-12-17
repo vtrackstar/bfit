@@ -155,7 +155,7 @@ const review={
   notes:[
     "Personal import page and browser parsers are included in the offline cohort.",
     "The private candidate transform adds Personal row validation to the diagnostic guest snapshot fixture only; it does not create or admit a production Personal authority.",
-    "Imported programs can be started in the Personal imported-workout runner; set history is saved through the same local authority."
+    "The private browser candidate can start imported programs and persist set history through the transformed diagnostic snapshot fixture for qualification only; this does not establish a production Personal storage authority or authorize production writes."
   ]
 };
 for(const [path,bytes] of files){
