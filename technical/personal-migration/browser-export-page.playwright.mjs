@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFileSync, statSync } from "node:fs";
+import { resolve, sep } from "node:path";
+import { chromium, webkit } from "playwright";
+
+const root = resolve("artifacts/personal-import-package/candidate");
+const basePath = "/bfit/app/";
+const type = path => ({ html:"text/html; charset=utf-8", mjs:"text/javascript; charset=utf-8", js:"text/javascript; charset=utf-8", json:"application/json", css:"text/css" })[path.toLowerCase().split(".").pop()] ?? "application/octet-stream";
+const server = createServer((request, response) => {
+  const pathname = new URL(request.url, "http://127.0.0.1").pathname;
+  if (!pathname.startsWith(basePath)) { response.writeHead(404).end(); return; }
+  const relative = decodeURIComponent(pathname.slice(basePath.length));
+  const file = resolve(root, relative);
+  if (file !== root && !file.startsWith(root + sep)) { response.writeHead(403).end(); return; }
+  try {
+    if (!statSync(file).isFile()) throw Error("not a file");
+    response.writeHead(200, { "Content-Type": type(file), "Cache-Control": "no-store" });
+    response.end(readFileSync(file));
+  } catch { response.writeHead(404).end(); }
+});
+await new Promise(resolveListen => server.listen(0, "127.0.0.1", resolveListen));
+const engine = process.env.BFIT_IMPORT_BROWSER === "webkit" ? webkit : chromium;
+const browser = await engine.launch({ headless: true, timeout: 20000 });
+const context = await browser.newContext({ acceptDownloads: true });
+const origin = "http://127.0.0.1:" + server.address().port;
+const page = await context.newPage();
+try {
+  page.on("pageerror", error => console.error("BACKUP_PAGE_ERROR", error.message));
+  await page.goto(origin + basePath + "app/data-transfer.html");
+  await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("read successfully"));
+  const seeded = await page.evaluate(async () => {
+    const open = (name, storeName) => new Promise((resolve, reject) => {
+      const request = indexedDB.open(name, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore(storeName);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    });
+    const put = async (name, storeName, key, value) => {
+      const db = await open(name, storeName);
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, "readwrite");
+          tx.objectStore(storeName).put(value, key);
+          tx.oncomplete = resolve; tx.onabort = () => reject(tx.error);
+        });
+      } finally { db.close(); }
+    };
+    localStorage.setItem("bfit-50plus-v1", JSON.stringify({ goals: ["balance"] }));
+    localStorage.setItem("bfit-safety-v1:hold:123", JSON.stringify({ version: 1, active: true }));
+    localStorage.setItem("bfit-nutrition-v1:owner-1", JSON.stringify({ owner: "owner-1", rows: [] }));
+    await put("bfit-guest-records-v1", "authority", "snapshot", {
+      schema: 1, revision: 7, quarantined: false,
+      rows: [["bfit-50plus-v1", JSON.stringify({ goals: ["balance"] })]]
+    });
+    await put("bfit-display-preferences-v1", "display", "training-focus", JSON.stringify({ schema: 1, revision: 2 }));
+    await put("bfit-local-public-unconfirmed-v1", "drafts", "first-5k", { schema: 1, action: { method: "start" } });
+    await put("bfit-fixture-cohort-metadata", "state", "current", { authoritative: true, revision: 1, selected: [], retained: [], history: {} });
+    return { databases: (await indexedDB.databases()).map(x => x.name), localKeys: Object.keys(localStorage) };
+  });
+  assert.equal(seeded.databases.length, 4);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("read successfully"));
+  assert.equal(await page.locator("#record-count").textContent(), "7");
+  assert.equal(await page.locator("#collection-count").textContent(), "5");
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#export").click();
+  const download = await downloadPromise;
+  assert.match(download.suggestedFilename(), /^bfit-personal-export-\d{4}-\d{2}-\d{2}\.json$/);
+  const file = await download.path();
+  const bundle = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(bundle.format, "bfit.personal.portable-migration");
+  assert.equal(bundle.records.length, 7);
+  assert.equal(bundle.source.origin, origin);
+  assert.equal(bundle.integrity.algorithm, "sha256");
+  assert.equal(bundle.records.some(record => record.collection === "legacy.localStorage" && record.id === "bfit-nutrition-v1:owner-1"), true);
+  assert.equal(bundle.records.some(record => record.collection === "legacy.indexeddb.bfit-guest-records-v1.authority" && record.payload.value.revision === 7), true);
+  const afterDownload = await page.evaluate(async () => ({
+    localValue: localStorage.getItem("bfit-50plus-v1"),
+    databases: (await indexedDB.databases()).map(x => x.name).sort()
+  }));
+  assert.equal(afterDownload.localValue, JSON.stringify({ goals: ["balance"] }));
+  assert.deepEqual(afterDownload.databases, seeded.databases.sort());
+
+  await page.evaluate(() => localStorage.setItem("bfit-new-unmapped-v1", "keep-me"));
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("compatibility check"));
+  assert.equal(await page.locator("#export").isDisabled(), true);
+  assert.equal(await page.locator("#held").isVisible(), true);
+  assert.equal(await page.locator("#result").textContent(), "");
+  console.log("PASS browser backup page " + (process.env.BFIT_IMPORT_BROWSER || "chromium") + ": storage inventory, private export download, integrity envelope, no source writes, unknown-key hold.");
+} finally {
+  await context.close();
+  await browser.close();
+  await new Promise(resolveClose => server.close(resolveClose));
+}
