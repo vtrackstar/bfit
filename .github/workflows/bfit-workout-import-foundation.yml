@@ -152,6 +152,8 @@ jobs:
         with:
           name: bfit-personal-import-private-package
           path: artifacts/personal-import-package
+      - name: Qualify production IndexedDB authority transactions and Safety append-only behavior
+        run: node technical/workout-import/guest-record-authority-transaction.playwright.mjs
       - name: Qualify real-program XLSX layouts in browser
         run: node technical/workout-import/browser-xlsx-reader.playwright.mjs
       - name: Qualify real-program DOCX layouts in browser
