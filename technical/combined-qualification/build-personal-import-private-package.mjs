@@ -96,6 +96,7 @@ for(const path of additions){
   assert(!files.has(path),"candidate addition already exists in parent inventory: "+path);
   const sourcePath=path.startsWith("shared/workout-import/")?path.replace("shared/workout-import/","technical/workout-import/"):
     path.startsWith("shared/personal-migration/")?path.replace("shared/personal-migration/","technical/personal-migration/"):
+    path.startsWith("app/data-transfer.")?path.replace("app/","technical/personal-migration/private-app/"):
     path.startsWith("app/")?path.replace("app/","technical/workout-import/private-app/"):path;
   const bytes=read(join(process.cwd(),sourcePath));
   files.set(path,bytes);
