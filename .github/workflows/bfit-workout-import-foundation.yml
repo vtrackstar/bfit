@@ -25,6 +25,7 @@ on:
       - technical/personal-migration/**/*.json
       - technical/personal-migration/**/*.html
       - .github/bfit-private-app/**
+      - .github/bfit-private-tools/inspect-captured-authority.mjs
       - .github/bfit-private-migration-app/**
       - .github/workflows/bfit-workout-import-foundation.yml
   pull_request:
@@ -150,6 +151,17 @@ jobs:
           python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py technical/workout-import/fetch-current-guest-source.test.py
           python3 technical/workout-import/fetch-current-guest-source.test.py
           python3 technical/workout-import/capture-current-guest-source.py
+      - name: Inspect exact captured guest Personal authority before integration
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          target = Path("bfit-private-authority-readback")
+          target.mkdir()
+          with zipfile.ZipFile("bfit-current-guest-source.zip") as archive:
+              archive.extractall(target)
+          PY
+          node .github/bfit-private-tools/inspect-captured-authority.mjs bfit-private-authority-readback
       - name: Build sealed private Personal import package candidate
         run: |
           python3 - <<'PY'
