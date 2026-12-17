@@ -1,0 +1,19 @@
+import assert from "node:assert/strict";
+import { athleteFirstShell } from "./athlete-first-shell-candidate.mjs";
+
+const route='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===location.hash)||"Home"):(location.hash==="#learn"?"Learn":"Today");';
+const originalResources='const resources=card("Existing resources","Existing resource card.");';
+const originalCopy='s.append(el("p","Your training records are stored separately in this BFit app on this device. This app starts with a new, empty record history."));';
+const source=[
+  'const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];',
+  route,
+  'if(lean&&selected==="More"){',
+  originalResources,
+  originalCopy
+].join("\n");
+const transformed=athleteFirstShell(source);
+assert.equal(transformed.split(originalResources).length-1,1,"Original resources declaration must remain intact");
+assert.equal(transformed.split("const backupResources=").length-1,1,"Backup card must use a collision-free local name");
+assert.equal(transformed.split("const resources=").length-1,1,"Shell must not redeclare resources in the same scope");
+assert(transformed.includes('external(backupResources,"Back up BFit data","./data-transfer.html")'));
+console.log("PASS guest shell transform: backup navigation does not collide with the existing resources binding.");
