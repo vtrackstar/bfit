@@ -320,11 +320,20 @@ function runTests(){
  const parsed=previewImport(csv),assembled=assembleReviewDraft(parsed),candidate=createProgramContractCandidate(assembled.draft,{name:"My Personal Plan"});
  if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error("grouped program candidate diagnostic: "+JSON.stringify({preview:parsed.disposition,issues:parsed.issues,assembly:assembled.status,reason:assembled.reason,unassigned:assembled.draft?.unassignedRows,candidate}));
  const mapping={"2":"loaded-repetitions","3":"repetitions"};
+ candidate.candidate.sessions[0].sourceRows.push({sourceRow:4,sourceId:null,source:[{column:1,header:"coach note",raw:"Coach cue"}],dayType:"training"});
+ candidate.candidate.source.trainingPlan={
+  schema:1,scheduleSemantics:"planned-prescription-only",
+  schedule:Array.from({length:56},(_,i)=>({sourceRow:5000+i,date:new Date(Date.UTC(2027,0,4+i)).toISOString().slice(0,10),day:"Day "+(i+1),trainingWeek:"Week "+(Math.floor(i/7)+1),phase:"Phase 1",plannedMainSession:i===0?"Strength":"Rest",plannedMobility:null,footballStudy:null,guardrail:null,source:[]})),
+  nonExecutableRows:[{sourceRow:4,date:"2027-01-04",order:1,kind:"coaching-instruction",disposition:"preserved-coaching-source",section:"Main",label:"Coach cue",prescriptionText:null,keyCue:null,purpose:"Coaching instruction"}]
+ };
  const program=createPersonalProgramRecord(candidate,{name:"My Personal Plan",createdAt:now,idFactory,executionMetricBySourceRow:mapping});
  const programs={schema:1,programs:[program]};
  test("creates a versioned Personal program only from a reviewed candidate",()=>program.schema===1&&program.name==="My Personal Plan"&&program.sessions.length===1);
  test("allocates distinct program, session and movement IDs after save is invoked",()=>new Set([program.id,program.sessions[0].id,...program.sessions[0].movements.map(m=>m.id)]).size===4);
  test("preserves source rows, AM label, movement order and source metric",()=>program.sessions[0].sourceSessionLabel==="AM"&&program.sessions[0].sourceRows.length===2&&program.sessions[0].movements[0].order===0&&program.sessions[0].movements[0].sourceMetric===null&&program.sessions[0].movements[0].group==="A1"&&program.sessions[0].movements[0].role==="main"&&program.sessions[0].movements[0].kind==="strength"&&program.sessions[0].movements[1].role==="supplemental"&&program.sessions[0].movements[1].group==="A2");
+ test("retains the 56-day Training Plan schedule and source-only coaching note",()=>program.source.trainingPlan.schedule.length===56&&program.source.trainingPlan.scheduleSemantics==="planned-prescription-only"&&program.source.trainingPlan.nonExecutableRows[0].sourceRow===4&&program.sessions[0].sourceRows.length===3&&program.source.sourceRowCount===4);
+ test("rejects invalid Training Plan schedule dates",()=>{const bad=JSON.parse(JSON.stringify(program));bad.source.trainingPlan.schedule[0].date="2027-02-30";try{validatePersonalProgramRecord(bad);return false;}catch{return true;}});
+ test("rejects Training Plan notes without retained detail-row provenance",()=>{const bad=JSON.parse(JSON.stringify(program));bad.sessions[0].sourceRows=bad.sessions[0].sourceRows.filter(row=>row.sourceRow!==4);try{validatePersonalProgramRecord(bad);return false;}catch{return true;}});
  test("preserves reviewed execution metrics, load basis, rest and tempo",()=>{const m=program.sessions[0].movements[0];return m.executionMetric==="loaded-repetitions"&&m.target.load.unit==="lb"&&m.target.loadBasis==="combined"&&m.target.rest.unit==="min"&&m.target.tempo==="3-1-X-0";});
  test("validates the persisted program schema",()=>validatePersonalProgramRecord(program)===program&&validatePersonalProgramsRow("bfit-personal-programs-v1",JSON.stringify(programs)).programs.length===1);
  test("rejects unknown top-level program fields",()=>{try{validatePersonalProgramRecord({...program,unsafe:true});return false;}catch{return true;}});
