@@ -8,7 +8,9 @@ const error = message => ({ ok: false, error: message, nextSnapshot: null });
 
 function validateReceipt(receipt) {
   if (receipt === null) return;
-  if (!receipt || !UUID_V4.test(receipt.id ?? "") ||
+  if (!receipt || Array.isArray(receipt) ||
+      Object.keys(receipt).sort().join(",") !== "action,id" ||
+      !UUID_V4.test(receipt.id ?? "") ||
       typeof receipt.action !== "string" || !receipt.action ||
       receipt.action.length > 32000) {
     throw new Error("Invalid authority receipt request");
@@ -49,7 +51,6 @@ export function applyGuestAuthorityMutation(snapshot, {
     };
   }
 
-  let keys = null;
   const safetyOnly = key => typeof key === "string" && key.startsWith("bfit-safety-v1:");
   const visibleKeys = () => [...map.keys()].filter(key => !allowStaleSafety || safetyOnly(key));
   const storage = {
@@ -62,13 +63,12 @@ export function applyGuestAuthorityMutation(snapshot, {
     setItem(key, value) {
       key = String(key);
       if (allowStaleSafety && !safetyOnly(key)) throw new Error("Safety action out of scope");
-      if (!map.has(key)) keys = null;
       map.set(key, String(value));
     },
     removeItem(key) {
       key = String(key);
       if (allowStaleSafety && !safetyOnly(key)) throw new Error("Safety action out of scope");
-      if (map.delete(key)) keys = null;
+      map.delete(key);
     }
   };
   const originalRows = snapshot.rows;
