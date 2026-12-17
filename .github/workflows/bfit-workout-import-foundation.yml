@@ -72,11 +72,14 @@ jobs:
         run: node technical/personal-migration/portable-migration.test.mjs
       - name: Qualify passphrase-protected Personal backups
         run: node technical/personal-migration/encrypted-portable-migration.test.mjs
+      - name: Qualify forward-only Personal schema migrations
+        run: node technical/personal-migration/schema-migrations.test.mjs
       - name: Syntax-check browser migration modules
         run: |
           node --check technical/personal-migration/portable-migration.mjs
           node --check technical/personal-migration/browser-legacy-export.mjs
           node --check technical/personal-migration/encrypted-portable-migration.mjs
+          node --check technical/personal-migration/schema-migrations.mjs
           node --check app/data-transfer.mjs
           node --check technical/personal-migration/browser-export-page.playwright.mjs
       - name: Qualify read-only browser legacy export inventory
