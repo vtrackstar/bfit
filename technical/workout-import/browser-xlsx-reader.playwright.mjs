@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { deflateRawSync } from "node:zlib";
+import { resolve } from "node:path";
+import { chromium } from "playwright";
+
+function zipDeflated(files) {
+  const crc32 = bytes => {
+    let crc=0xffffffff;
+    for(const byte of bytes){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}
+    return (crc^0xffffffff)>>>0;
+  };
+  const local=[],central=[];let offset=0;
+  for(const [name,value] of Object.entries(files)){
+    const n=Buffer.from(name,"utf8"),data=Buffer.from(value),compressed=deflateRawSync(data),crc=crc32(data);
+    const l=Buffer.alloc(30+n.length+compressed.length);
+    l.writeUInt32LE(0x04034b50,0);l.writeUInt16LE(20,4);l.writeUInt16LE(0x0800,6);
+    l.writeUInt16LE(8,8);l.writeUInt32LE(crc,14);l.writeUInt32LE(compressed.length,18);
+    l.writeUInt32LE(data.length,22);l.writeUInt16LE(n.length,26);n.copy(l,30);compressed.copy(l,30+n.length);
+    local.push(l);
+    const d=Buffer.alloc(46+n.length);
+    d.writeUInt32LE(0x02014b50,0);d.writeUInt16LE(20,4);d.writeUInt16LE(20,6);
+    d.writeUInt16LE(0x0800,8);d.writeUInt16LE(8,10);d.writeUInt32LE(crc,16);
+    d.writeUInt32LE(compressed.length,20);d.writeUInt32LE(data.length,24);d.writeUInt16LE(n.length,28);
+    d.writeUInt32LE(offset,42);n.copy(d,46);central.push(d);offset+=l.length;
+  }
+  const cd=Buffer.concat(central),end=Buffer.alloc(22),count=Object.keys(files).length;
+  end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(count,8);
+  end.writeUInt16LE(count,10);end.writeUInt32LE(cd.length,12);
+  end.writeUInt32LE(offset,16);return Buffer.concat([...local,cd,end]);
+}
+const root = process.cwd();
+const files = new Map([
+  ["/technical/workout-import/browser-xlsx-reader.mjs", "technical/workout-import/browser-xlsx-reader.mjs"],
+  ["/technical/workout-import/browser-xlsx-review-bridge.mjs", "technical/workout-import/browser-xlsx-review-bridge.mjs"],
+  ["/technical/workout-import/assemble-xlsx-review-draft.mjs", "technical/workout-import/assemble-xlsx-review-draft.mjs"],
+  ["/technical/workout-import/preview-delimited.mjs", "technical/workout-import/preview-delimited.mjs"],
+  ["/technical/workout-import/assemble-review-draft.mjs", "technical/workout-import/assemble-review-draft.mjs"],
+  ["/technical/workout-import/browser-personal-import.mjs", "technical/workout-import/browser-personal-import.mjs"],
+  ["/technical/workout-import/browser-file-intake.mjs", "technical/workout-import/browser-file-intake.mjs"],
+  ["/technical/workout-import/browser-docx-review-bridge.mjs", "technical/workout-import/browser-docx-review-bridge.mjs"],
+  ["/technical/workout-import/browser-docx-reader.mjs", "technical/workout-import/browser-docx-reader.mjs"],
+  ["/technical/workout-import/assemble-docx-review-draft.mjs", "technical/workout-import/assemble-docx-review-draft.mjs"],
+  ["/technical/workout-import/personal-store-adapter-candidate.mjs", "technical/workout-import/personal-store-adapter-candidate.mjs"],
+  ["/technical/workout-import/program-contract-candidate.mjs", "technical/workout-import/program-contract-candidate.mjs"],
+  ["/technical/workout-import/personal-records-candidate.mjs", "technical/workout-import/personal-records-candidate.mjs"],
+  ["/technical/workout-import/native-session-runner-candidate.mjs", "technical/workout-import/native-session-runner-candidate.mjs"],
+  ["/technical/workout-import/browser-zip-reader.mjs", "technical/workout-import/browser-zip-reader.mjs"]
+]);
+const server = createServer((req, res) => {
+  const path = new URL(req.url, "http://127.0.0.1").pathname;
+  const file = files.get(path);
+  if (!file) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(readFileSync(resolve(root, file)));
+});
+await new Promise(resolveListen => server.listen(0, "127.0.0.1", resolveListen));
+const browser = await chromium.launch({ headless: true });
+try {
+  const page = await browser.newPage();
+  await page.goto("http://127.0.0.1:" + server.address().port + "/");
+  const base64 = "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";
+  const result = await page.evaluate(async base64 => {
+    const { readBrowserXlsxFile } = await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const file = new File([bytes], "strength-plan.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    return await readBrowserXlsxFile(file);
+  }, base64);
+  assert.equal(result.status, "REVIEW_REQUIRED", JSON.stringify(result));
+  assert.equal(result.sheets.length, 2);
+  const strength = result.sheets[0];
+  assert.equal(strength.name, "Strength");
+  assert.equal(strength.order, 0);
+  assert.equal(strength.hidden, false);
+  assert.equal(strength.rows[1].cells[1].value, "Back squat");
+  assert.equal(strength.rows[1].cells[1].address, "B2");
+  assert.equal(strength.rows[1].cells[3].formula, "5+0");
+  assert.equal(strength.rows[1].cells[3].formulaCachedValue, "5");
+  assert.equal(strength.rows[1].cells[3].formulaWithoutCachedValue, false);
+  assert.equal(strength.rows.find(row => row.row === 4).hidden, true);
+  assert.deepEqual(strength.hiddenColumns, [{ min: 4, max: 4 }]);
+  assert.deepEqual(strength.mergedRanges, ["A1:B1"]);
+  assert.equal(result.sheets[1].hidden, true);
+  assert.equal(result.saveAuthorized, false);
+  assert.equal(result.executionAuthorized, false);
+
+  let macroState=0x31415926;
+  const fillLargeEntry=buffer=>{for(let offset=0;offset<buffer.length;offset+=32_000){const end=Math.min(offset+4_000,buffer.length);for(let i=offset;i<end;i++){macroState^=macroState<<13;macroState^=macroState>>>17;macroState^=macroState<<5;buffer[i]=macroState&255;}}};
+  const macroBytes=Buffer.alloc(60_000_000),embeddedBytes=Buffer.alloc(5_000_000);
+  fillLargeEntry(macroBytes);fillLargeEntry(embeddedBytes);
+  const simpleZip = zipDeflated({
+    "xl/workbook.xml": '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    "xl/_rels/workbook.xml.rels": '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rIdExternal" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLink" Target="https://example.invalid/source.xlsx" TargetMode="External"/></Relationships>',
+    "xl/sharedStrings.xml": '<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>ID</t></si><si><t>Day</t></si><si><t>Session</t></si><si><t>Exercise</t></si><si><t>Sets</t></si><si><t>Reps</t></si><si><t>a</t></si><si><t>Monday</t></si><si><t>AM</t></si><si><t>Squat</t></si><si><t>b</t></si><si><t>Push-up</t></si></sst>',
+    "xl/worksheets/sheet1.xml": '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>3</v></c><c r="E1" t="s"><v>4</v></c><c r="F1" t="s"><v>5</v></c></row><row r="2"><c r="A2" t="s"><v>6</v></c><c r="B2" t="s"><v>7</v></c><c r="C2" t="s"><v>8</v></c><c r="D2" t="s"><v>9</v></c><c r="E2"><v>3</v></c><c r="F2"><v>5</v></c></row><row r="3"><c r="A3" t="s"><v>10</v></c><c r="B3" t="s"><v>7</v></c><c r="C3" t="s"><v>8</v></c><c r="D3" t="s"><v>11</v></c><c r="E3"><v>2</v></c><c r="F3"><v>8</v></c></row><row r="4"/></sheetData></worksheet>',
+    "xl/vbaProject.bin": macroBytes,
+    "xl/externalLinks/externalLink1.xml": "<externalLink/>",
+    "xl/embeddings/oleObject1.bin": embeddedBytes
+  });
+  const simpleBase64 = simpleZip.toString("base64");
+  const reviewResult = await page.evaluate(async base64 => {
+    const { assembleBrowserXlsxReviewDraft } = await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const file = new File([bytes], "personal.xlsm");
+    return await assembleBrowserXlsxReviewDraft(file, { sheetName: "Personal" });
+  }, simpleBase64);
+  assert.equal(reviewResult.status, "REVIEW_REQUIRED", JSON.stringify(reviewResult));
+  assert.equal(reviewResult.draft.sourceKind, "xlsx");
+  assert.equal(reviewResult.workbook.file.extension, ".xlsm");
+  assert.ok(reviewResult.workbook.file.bytes > 1_000_000);
+  assert.ok(reviewResult.workbook.file.declaredExpandedBytes > 65_000_000);
+  assert.ok(reviewResult.workbook.file.extractedXmlBytes < 1_000_000);
+  assert.ok(reviewResult.workbook.warnings.some(w => w.includes("VBA macro project")));
+  assert.ok(reviewResult.workbook.warnings.some(w => w.includes("External workbook links")));
+  assert.ok(reviewResult.workbook.warnings.some(w => w.includes("Embedded objects")));
+  assert.equal(reviewResult.draft.sourceSheet, "Personal");
+  assert.equal(reviewResult.draft.sessions.length, 1);
+  assert.equal(reviewResult.draft.sessions[0].movements.length, 2);
+  assert.equal(reviewResult.draft.sourceRowCount, 3);
+  assert.equal(reviewResult.saveAuthorized, false);
+  assert.equal(reviewResult.executionAuthorized, false);
+  console.log("PASS browser XLSX review bridge: explicit sheet selection, shared session assembly and source-row retention");
+  const personalResult = await page.evaluate(async base64 => {
+    const { prepareBrowserPersonalImport } = await import("/technical/workout-import/browser-personal-import.mjs");
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const file = new File([bytes], "personal.xlsm");
+    let id=0;
+    return await prepareBrowserPersonalImport(file, {
+      name:"Imported XLSX Program", sheetName:"Personal",
+      executionMetricBySourceRow:{"2":"repetitions","3":"repetitions"},
+      now:"2026-12-15T18:00:00.000Z",
+      idFactory:()=> "bfitxlsx" + String(++id).padStart(8,"0")
+    });
+  }, simpleBase64);
+  assert.equal(personalResult.status, "READY_FOR_EXPLICIT_SAVE", JSON.stringify(personalResult));
+  assert.equal(personalResult.program.source.kind, "xlsx");
+  assert.equal(personalResult.program.sessions.length, 1);
+  assert.equal(personalResult.program.sessions[0].movements.length, 2);
+  assert.equal(personalResult.saveAuthorized, false);
+  assert.equal(personalResult.executionAuthorized, false);
+  console.log("PASS browser XLSX-to-Personal pipeline: review assembly, metric mapping and validated record preparation");
+} finally {
+  await browser.close();
+  await new Promise(resolveClose => server.close(resolveClose));
+}
