@@ -685,3 +685,4 @@ fileInput.addEventListener("change",inspectSelectedFile);
 reviewButton.addEventListener("click",reviewSelectedFile);
 prepareButton.addEventListener("click",prepareProgram);
 saveButton.addEventListener("click",saveProgram);
+document.documentElement.dataset.importerReady="true";
