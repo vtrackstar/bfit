@@ -59,15 +59,16 @@ jobs:
           conclusion=""
           for i in $(seq 1 90); do
             runs="$(gh api "repos/vtrackstar/bfit/actions/runs?head_sha=$COMMIT_SHA&per_page=100")"
-            exact="$(printf '%s' "$runs" | jq -c --arg sha "$COMMIT_SHA" '[.workflow_runs[] | select(.head_sha == $sha and .name == "BFit workout import foundation")][0] // empty')"
-            if [ -n "$exact" ]; then
-              run_id="$(printf '%s' "$exact" | jq -r '.id')"
-              status="$(printf '%s' "$exact" | jq -r '.status')"
-              conclusion="$(printf '%s' "$exact" | jq -r '.conclusion // empty')"
-              if [ "$status" = "completed" ]; then break; fi
+            exact_success="$(printf '%s' "$runs" | jq -c --arg sha "$COMMIT_SHA" '[.workflow_runs[] | select(.head_sha == $sha and .name == "BFit workout import foundation" and .status == "completed" and .conclusion == "success")][0] // empty')"
+            if [ -n "$exact_success" ]; then
+              run_id="$(printf '%s' "$exact_success" | jq -r '.id')"
+              status="completed"
+              conclusion="success"
+              echo "Using exact successful importer qualification run $run_id for $COMMIT_SHA."
+              break
             elif [ "$requires_exact" = "0" ]; then
               branch_runs="$(gh api "repos/vtrackstar/bfit/actions/runs?branch=$GITHUB_REF_NAME&per_page=100")"
-              prior="$(printf '%s' "$branch_runs" | jq -c '[.workflow_runs[] | select(.name == "BFit workout import foundation" and .conclusion == "success")][0] // empty')"
+              prior="$(printf '%s' "$branch_runs" | jq -c '[.workflow_runs[] | select(.name == "BFit workout import foundation" and .status == "completed" and .conclusion == "success")][0] // empty')"
               if [ -n "$prior" ]; then
                 prior_sha="$(printf '%s' "$prior" | jq -r '.head_sha')"
                 relation="$(gh api "repos/vtrackstar/bfit/compare/$prior_sha...$COMMIT_SHA" --jq '.status')"
@@ -75,6 +76,7 @@ jobs:
                   run_id="$(printf '%s' "$prior" | jq -r '.id')"
                   status="completed"
                   conclusion="success"
+                  echo "Using ancestor-qualified importer run $run_id at $prior_sha for host-only commit $COMMIT_SHA."
                   break
                 fi
               fi
