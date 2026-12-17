@@ -189,8 +189,14 @@ function renderTrainingPlanMappingReview(candidateResult){
       for(const movement of converted){
         preview.append(element("p","Source row "+movement.sourceRow+" · "+movement.name+" · "+movement.prescription.sets.min+"–"+movement.prescription.sets.max+" sets × "+movement.prescription.reps.min+"–"+movement.prescription.reps.max+" reps","source"));
       }
-      for(const item of held){
-        preview.append(element("p","Held · source row "+item.sourceRow+" · "+item.reason,"source"));
+      const heldReasons=new Map();
+      for(const item of held)heldReasons.set(item.reason,(heldReasons.get(item.reason)??0)+1);
+      if(held.length){
+        preview.append(element("p","Held-item breakdown: "+[...heldReasons.entries()].map(([reason,count])=>count+" · "+reason).join(" | "),"muted"));
+        for(const item of held.slice(0,10)){
+          preview.append(element("p","Held · source row "+item.sourceRow+" · "+item.reason,"source"));
+        }
+        if(held.length>10)preview.append(element("p",(held.length-10)+" additional held row(s) are summarized above.","muted"));
       }
     }
     panel.append(preview);
