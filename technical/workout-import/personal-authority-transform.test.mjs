@@ -40,7 +40,7 @@ assert.ok(graduated.includes("releaseAdmission:false"));
 assert.ok(!graduated.includes("diagnostic"));
 assert.ok(!graduated.includes("fictional"));
 assert.equal(athleteFirstGuestAuthority(graduated), graduated);
-const importBlock = 'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\nimport {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../shared/workout-import/personal-records-candidate.mjs";';
+const importBlock = 'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\nimport {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../shared/workout-import/personal-records.mjs";';
 const stubs = 'const validateNutritionRow=()=>true;\nconst validatePersonalProgramsRow=(key,raw)=>{const v=JSON.parse(raw);if(v.schema!==1||!Array.isArray(v.programs))throw Error("bad programs");return v;};\nconst validatePersonalHistoryRow=(key,raw,programs)=>{const v=JSON.parse(raw);if(v.schema!==1||!Array.isArray(v.attempts)||!programs)throw Error("bad history");return v;};';
 const executable = transformed.replace(importBlock, stubs) + "\nexport { valid };";
 const module = await import("data:text/javascript;base64," + Buffer.from(executable).toString("base64"));
