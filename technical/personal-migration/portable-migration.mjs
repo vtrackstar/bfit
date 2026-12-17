@@ -2,7 +2,7 @@ export const PERSONAL_MIGRATION_FORMAT = "bfit.personal.portable-migration";
 export const PERSONAL_MIGRATION_FORMAT_VERSION = 1;
 
 const text = (value, max = 512) => typeof value === "string" && value.trim().length > 0 &&
-  value.length <= max && !/[\\u0000-\\u001f\\u007f]/.test(value);
+  value.length <= max && !/[\u0000-\u001f\u007f]/.test(value);
 const jsonValue = (value, depth = 0) => {
   if (depth > 32) return false;
   if (value === null || typeof value === "string" || typeof value === "boolean") return true;
