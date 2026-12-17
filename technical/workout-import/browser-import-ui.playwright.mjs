@@ -336,7 +336,9 @@ try{
  assert.match(await sixth.locator("#status").textContent(),/Saved to this device/);
  const sourceDetailsText=await sixth.evaluate(async saved=>{
    const snapshot=JSON.parse(saved);
-   const program=snapshot.programs.find(item=>item.source?.trainingPlan);
+   const programsRow=new Map(snapshot.rows).get("bfit-personal-programs-v1");
+   const programCollection=JSON.parse(programsRow);
+   const program=programCollection.programs.find(item=>item.source?.trainingPlan);
    if(!program)throw new Error("saved Training Plan record is missing");
    const renderer=await import("/bfit/app/shared/workout-import/training-plan-source-details.mjs");
    const details=renderer.createTrainingPlanSourceDetails(document,program.source.trainingPlan);
