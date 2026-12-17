@@ -86,12 +86,12 @@ try {
   assert.equal(bundle.records.some(record => record.collection === "legacy.localStorage" && record.id === "bfit-nutrition-v1:owner-1"), true);
   assert.equal(bundle.records.some(record => record.collection === "legacy.indexeddb.bfit-guest-records-v1.authority" && record.payload.value.revision === 7), true);
   await page.locator("#backup-file").setInputFiles(file);
-  await page.locator("#verify-passphrase").fill("wrong passphrase");
+  await page.locator("#unlock-passphrase").fill("wrong passphrase");
   await page.locator("#verify").click();
   await page.waitForFunction(() => document.querySelector("#result")?.textContent.includes("Could not unlock"));
-  await page.locator("#verify-passphrase").fill("BFit private backup phrase 2026");
+  await page.locator("#unlock-passphrase").fill("BFit private backup phrase 2026");
   await page.locator("#verify").click();
-  await page.waitForFunction(() => document.querySelector("#result")?.textContent.includes("Backup verified"));
+  await page.waitForFunction(() => document.querySelector("#verify-result")?.textContent.includes("Backup verified"));
   const afterDownload = await page.evaluate(async () => {
     const read = async (database, storeName, key) => {
       const db = await new Promise((resolve, reject) => {
