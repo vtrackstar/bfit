@@ -57,7 +57,7 @@ try {
     });
     await put("bfit-display-preferences-v1", "display", "training-focus", JSON.stringify({ schema: 1, revision: 2 }));
     await put("bfit-local-public-unconfirmed-v1", "drafts", "first-5k", { schema: 1, action: { method: "start" } });
-    await put("bfit-fixture-cohort-metadata", "state", "current", { authoritative: true, revision: 1, selected: [], retained: [], history: {} });
+    await put("bfit-fixture-cohort-metadata", "state", "current", { authoritative: true, revision: 1, active: null, selected: [], retained: [], history: {}, everCommitted: [], staging: [] });
     return { databases: (await indexedDB.databases()).map(x => x.name), localKeys: Object.keys(localStorage) };
   });
   assert.equal(seeded.databases.length, 4);
