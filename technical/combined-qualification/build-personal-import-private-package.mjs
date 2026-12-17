@@ -105,6 +105,18 @@ for(const path of additions){
   const bytes=read(join(process.cwd(),sourcePath));
   files.set(path,bytes);
 }
+// The new import and store-adapter modules are additions, so rewrite their
+// authority import paths after they have joined the package map as well.
+for(const [path,bytes] of [...files]){
+  if(path==="runtime/guest-local-authority.mjs")continue;
+  const source=bytes.toString();
+  if(source.includes("common-transaction.fixture.mjs")){
+    files.set(path,Buffer.from(source.replaceAll("common-transaction.fixture.mjs","guest-local-authority.mjs")));
+  }
+}
+for(const [path,bytes] of files){
+  assert(!bytes.toString().includes("common-transaction.fixture.mjs"),"Candidate still imports fixture authority: "+path);
+}
 const paths=[...parentPaths,...additions,"runtime/guest-local-authority.mjs"].sort();
 assert.equal(new Set(paths).size,paths.length);
 const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b))
@@ -138,7 +150,11 @@ const final=entries();
 const changed=final.filter(entry=>entry.sha256!==old.entries.find(previous=>previous.path===entry.path)?.sha256);
 for(const removed of old.entries.filter(entry=>!files.has(entry.path)))changed.push({...removed,removed:true});
 const expectedChanged=[
-  "app/shell.mjs","runtime/common-transaction.fixture.mjs","runtime/guest-local-authority.mjs",
+  "app/combined-local-archive-ui.mjs","app/native-recovery-review.mjs","app/shell.mjs","app/training-dashboard.mjs",
+  "nutrition/full-session-preview.mjs","nutrition/nutrition-local-adapter.mjs",
+  "runtime/common-5k-lifecycle.fixture.mjs","runtime/common-pistol-adapter.fixture.mjs","runtime/common-safety-actions.mjs",
+  "runtime/common-transaction.fixture.mjs","runtime/guest-local-authority.mjs","runtime/local-record-backup.fixture.mjs",
+  "runtime/native-snapshot-workout-runtime.mjs","runtime/pistol-action-recovery.fixture.mjs","runtime/routine-transaction-runtime.mjs",
   "install-worker.js","install/download-info.json",...additions
 ].sort();
 assert.deepEqual(changed.map(entry=>entry.path).sort(),expectedChanged);
