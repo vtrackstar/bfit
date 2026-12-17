@@ -28,9 +28,28 @@
 <body>
 <main>
   <header><a href="./index.html#personal">← BFIT Personal</a><span class="muted">Coach Bryan</span></header>
-  <h1>My imported workouts</h1>
-  <p>Open a saved plan, start or resume a session, and record each set. Progress is saved on this device.</p>
-  <section id="library" aria-label="Saved programs"></section>
+  <h1>My workouts</h1>
+  <p>Build one workout, import a longer plan, or open a workout you already saved. All approved workouts use the same Personal library and session tracker.</p>
+  <section class="panel" id="create-workout">
+    <h2>Build one workout</h2>
+    <p class="muted">Create a single session at a time. Add the exercises, set the targets, then save it to your Personal library.</p>
+    <label for="manual-workout-name">Workout name</label>
+    <input id="manual-workout-name" maxlength="100" placeholder="e.g. Full Body Strength">
+    <label for="manual-workout-type">What kind of workout?</label>
+    <select id="manual-workout-type">
+      <option value="strength">Strength</option><option value="running">Running</option><option value="speed-power">Speed &amp; Power</option><option value="conditioning">Conditioning</option><option value="mobility">Mobility</option><option value="mixed">Mixed</option>
+    </select>
+    <div id="manual-movements"></div>
+    <button id="add-manual-movement" type="button" class="secondary">Add exercise or activity</button>
+    <button id="save-manual-workout" type="button">Save one workout</button>
+    <p class="muted">This builder saves one session, not a multi-week schedule. Use Import for a source file containing as many weeks or sessions as you need.</p>
+  </section>
+  <section class="panel">
+    <h2>Bring in a workout or training plan</h2>
+    <p>Import a spreadsheet or document of any supported duration, review its sessions, then save the approved plan.</p>
+    <a class="action" href="./import.html">Import a workout or plan</a>
+  </section>
+  <section id="library" aria-label="Saved Personal workouts"></section>
   <section id="runner" class="hidden" aria-label="Workout session"></section>
   <section id="history" class="panel" aria-label="Imported workout history">
     <h2>Imported workout progress</h2>
