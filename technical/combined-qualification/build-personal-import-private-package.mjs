@@ -61,6 +61,7 @@ const additions=[
   "shared/workout-import/browser-xlsx-reader.mjs",
   "shared/workout-import/browser-xlsx-review-bridge.mjs",
   "shared/workout-import/interpret-training-plan-xlsx.mjs",
+  "shared/workout-import/interpret-daily-column-training-plan-xlsx.mjs",
   "shared/workout-import/training-plan-program-candidate.mjs",
   "shared/workout-import/training-plan-prescription-review.mjs",
   "shared/workout-import/training-plan-native-conversion-candidate.mjs",
@@ -99,6 +100,7 @@ const cohort=buildMobileCohort({
 });
 assert.equal(cohort.entries.length,parent.entries.length+additions.length);
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-training-plan-xlsx.mjs"),"Training Plan interpreter must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-daily-column-training-plan-xlsx.mjs"),"Daily-column Training Plan adapter must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-program-candidate.mjs"),"Training Plan review-only mapping adapter must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-prescription-review.mjs"),"Training Plan prescription review must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-native-conversion-candidate.mjs"),"Training Plan native conversion candidate must be included in offline cohort");
