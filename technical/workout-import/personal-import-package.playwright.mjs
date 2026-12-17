@@ -226,6 +226,26 @@ try{
  assert.equal(offlineReadback.revision,7);
  assert.ok(offlineReadback.keys.includes("bfit-personal-programs-v1"));
  assert.ok(offlineReadback.keys.includes("bfit-personal-session-history-v1"));
+ const offlineTrainingPlanAdapter=await page.evaluate(async()=>{
+  const response=await fetch("/bfit/app/shared/workout-import/training-plan-program-candidate.mjs");
+  const module=await import("/bfit/app/shared/workout-import/training-plan-program-candidate.mjs");
+  return {status:response.status,hasFactory:typeof module.createTrainingPlanProgramCandidate==="function"};
+ });
+ assert.deepEqual(offlineTrainingPlanAdapter,{status:200,hasFactory:true});
+ const offlinePrescriptionReview=await page.evaluate(async()=>{
+  const parser=await import("/bfit/app/shared/workout-import/training-plan-prescription-review.mjs");
+  const converter=await import("/bfit/app/shared/workout-import/training-plan-native-conversion-candidate.mjs");
+  const personalBridge=await import("/bfit/app/shared/workout-import/training-plan-personal-program-candidate.mjs");
+  const sourceDetails=await import("/bfit/app/shared/workout-import/training-plan-source-details.mjs");
+  return {
+   parser:typeof parser.interpretTrainingPlanPrescription==="function",
+   converter:typeof converter.createTrainingPlanNativeConversionCandidate==="function",
+   personalBridge:typeof personalBridge.createTrainingPlanPersonalProgramCandidate==="function",
+   sourceDetails:typeof sourceDetails.createTrainingPlanSourceDetails==="function",
+   timedHold:parser.interpretTrainingPlanPrescription("2×20 sec/side").kind
+  };
+ });
+ assert.deepEqual(offlinePrescriptionReview,{parser:true,converter:true,personalBridge:true,sourceDetails:true,timedHold:"timed-hold"});
  const offlineProgramPage=await page.goto(origin+basePath+"app/programs.html",{waitUntil:"domcontentloaded"});
  assert.equal(offlineProgramPage?.status(),200);
  assert.match(await page.title(),/My imported workouts/);

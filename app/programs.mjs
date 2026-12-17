@@ -1,6 +1,7 @@
 import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
+import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
 import { prepareSavedPersonalSession, restoreActivePersonalSession } from "../shared/workout-import/saved-program-runner.mjs";
 import { startSessionRun, recordSet, skipCurrentSet, finishCurrentMovement, finishSessionRun } from "../shared/workout-import/native-session-runner-candidate.mjs";
 
@@ -39,14 +40,16 @@ function renderLibrary(data){
   for(const program of data.programs){
     const panel=el("section","","panel");
     panel.append(el("h2",program.name),el("p",program.sessions.length+" saved session(s) · Imported "+formatDate(program.createdAt),"muted"));
+    const trainingPlan=program.source?.trainingPlan;
+    if(trainingPlan)panel.append(createTrainingPlanSourceDetails(document,trainingPlan));
     for(const session of [...program.sessions].sort((a,b)=>a.order-b.order)){
       const section=el("div","","movement");
       const title=session.sourceSessionLabel??("Session "+(session.order+1));
       section.append(el("h3",title));
       const context=[session.sourceContext?.phase? "Phase "+session.sourceContext.phase:null,session.sourceContext?.week? "Week "+session.sourceContext.week:null,session.sourceContext?.day??session.sourceContext?.date??null].filter(Boolean).join(" · ");
       section.append(el("p",context||session.dayType,"muted"));
-      if(session.dayType!=="training"||!session.movements.length){
-        section.append(el("p","This is a rest or non-executable day. No workout was created for it.","muted"));
+      if(session.dayType==="incomplete"||session.dayType!=="training"||!session.movements.length){
+        section.append(el("p",session.dayType==="incomplete"?"Source day retained, but no executable movements were mapped. See the original schedule and notes above.":"This is a rest or blank day. No workout was created for it.","muted"));
       }else{
         const attempts=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id);
         const active=attempts.filter(a=>a.status==="active");
