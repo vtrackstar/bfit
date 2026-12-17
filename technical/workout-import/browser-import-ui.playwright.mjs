@@ -224,7 +224,8 @@ try{
  const after=await page.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(after,1);
 
- const second=await browser.newPage();
+ await page.close();
+  const second=await browser.newPage();
  await second.goto(base+"/app/import.html");
  await second.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await second.locator("#program-name").fill("Sprint Plan");
@@ -244,7 +245,8 @@ try{
  assert.equal(afterHeld,0);
  assert.match(await second.locator("#status").textContent(),/unsupported|review/i);
 
- const third=await browser.newPage();
+ await second.close();
+  const third=await browser.newPage();
  await third.goto(base+"/app/import.html");
  await third.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await third.locator("#program-name").fill("Flat Workout Plan");
@@ -266,7 +268,8 @@ try{
  await third.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
  const finalRevision=await third.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(finalRevision,1);
- const fourth=await browser.newPage();
+ await third.close();
+  const fourth=await browser.newPage();
  await fourth.goto(base+"/app/import.html");
  await fourth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await fourth.locator("#program-name").fill("Mixed Quality Plan");
@@ -292,7 +295,8 @@ try{
  const mixedRevision=await fourth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(mixedRevision,1);
 
- const fifth=await browser.newPage();
+ await fourth.close();
+  const fifth=await browser.newPage();
  await fifth.goto(base+"/app/import.html");
  await fifth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await fifth.locator("#program-name").fill("Corrected Incomplete Plan");
@@ -317,7 +321,8 @@ try{
  assert.match(correctedRecord,/Monday AM/);
  console.log("PASS incomplete source-row recovery: reviewer supplies movement name and session label, approves, and saves corrected program");
 
- const sixth=await browser.newPage();
+ await fifth.close();
+  const sixth=await browser.newPage();
  await sixth.goto(base+"/app/import.html");
  await sixth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await sixth.locator("#program-name").fill("Training Plan Source Preview");
@@ -422,7 +427,8 @@ try{
  assert.match(sourceDetailsText,/Source row/);
  console.log("PASS Training Plan browser UI: full source preview renders all 56 schedule days and 592 detail rows; save and execution remain disabled");
 
- const seventh=await browser.newPage();
+ await sixth.close();
+  const seventh=await browser.newPage();
  await seventh.goto(base+"/app/import.html");
  await seventh.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await seventh.locator("#program-name").fill("Training Plan Extended Source Preview");
@@ -445,9 +451,15 @@ try{
  console.log("PASS extended Training Plan browser UI: 751 source rows and plyometric/contact metadata preserved; no execution authority");
 
 
-   const eighth=await browser.newPage();
+   await seventh.close();
+  const eighth=await browser.newPage();
   await eighth.goto(base+"/app/import.html");
-  await eighth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
+  const eighthErrors=[],eighthConsole=[],eighthFailed=[];
+   eighth.on("pageerror",error=>eighthErrors.push(String(error?.stack??error)));
+   eighth.on("console",message=>{if(message.type()==="error")eighthConsole.push(message.text());});
+   eighth.on("requestfailed",request=>eighthFailed.push(request.url()+" :: "+request.failure()?.errorText));
+   try{await eighth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});}
+   catch(error){throw new Error("Daily-column importer page did not initialize. Page errors: "+eighthErrors.join(" | ")+". Console errors: "+eighthConsole.join(" | ")+". Failed requests: "+eighthFailed.join(" | ")+". Cause: "+error.message);}
   await eighth.locator("#program-name").fill("College Jumper 56-Day Foundation");
   await eighth.locator("#workout-file").setInputFiles({name:"College_Jumper_56_Day_Foundation_Workbook.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:dailyColumnTrainingPlanFixture()});
   assert.equal(await eighth.locator("#sheet-name").inputValue(),"Training Plan","the workbook's named Training Plan sheet should be preferred among its six worksheets");
