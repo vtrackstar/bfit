@@ -55,6 +55,12 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: 'false'
         run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-personal-import-host/wrangler.jsonc --outdir local-personal-import-dry-run
+      - name: Install pinned Chromium for Worker-host interaction smoke
+        run: |
+          set -euo pipefail
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
       - name: Verify local Worker runtime and every hosted candidate asset
         shell: bash
         run: |
@@ -70,6 +76,7 @@ jobs:
           test "$ready" = 1
           test -s /tmp/bfit-import-page.html
           node .github/bfit-private-tools/check-personal-import-host.mjs
+          node .github/bfit-private-tools/personal-import-host.playwright.mjs
       - name: Retain exact nondeployable Personal import host package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
