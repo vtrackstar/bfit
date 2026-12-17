@@ -11,8 +11,12 @@ const browser = await browserType.launch({ headless: true });
 
 async function openIsolatedAuthorityPage() {
   const context = await browser.newContext();
-  await context.route(origin + "/bfit/app/**", async route => {
+  const diagnostics = { responses: [], failures: [] };
+  context.on("requestfailed", request => diagnostics.failures.push(request.url() + " :: " + request.failure()?.errorText));
+  context.on("response", response => { if (response.url().startsWith(origin + "/bfit/app/")) diagnostics.responses.push(response.status() + " " + response.url()); });
+  await context.route("**/*", async route => {
     const url = new URL(route.request().url());
+    if (url.origin !== origin || !url.pathname.startsWith("/bfit/app/")) { await route.continue(); return; }
     const relative = url.pathname.replace(/^\/bfit\/app\//, "");
     if (relative === "authority-transaction-test.html") {
       await route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><meta charset=utf-8><title>Authority transaction test</title><body>ready</body>" });
@@ -26,7 +30,8 @@ async function openIsolatedAuthorityPage() {
   const page = await context.newPage();
   await page.goto(origin + "/bfit/app/authority-transaction-test.html");
   assert.equal(await page.evaluate(() => isSecureContext), true);
-  await page.evaluate(async () => { await import("/bfit/app/runtime/guest-record-authority.mjs"); });
+  try { await page.evaluate(async () => { await import("/bfit/app/runtime/guest-record-authority.mjs"); }); }
+  catch (error) { throw new Error("Production authority module import failed. Responses: " + diagnostics.responses.join(" | ") + ". Failed requests: " + diagnostics.failures.join(" | ") + ". Cause: " + error.message); }
   return { context, page };
 }
 
