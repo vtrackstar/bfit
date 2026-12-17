@@ -87,6 +87,12 @@ const unsupported = await inspectLegacyBrowserStorage({
 });
 assert.equal(unsupported.ready, false);
 assert.equal(unsupported.held.some(item => item.type === "unmapped-indexeddb-database"), true);
+const missingStore = await inspectLegacyBrowserStorage({
+  localStorageRef: makeStorage(storageEntries),
+  indexedDBRef: makeIndexedDB({ "bfit-guest-records-v1": { unexpected: [] } }), exportedAt
+});
+assert.equal(missingStore.ready, false);
+assert.equal(missingStore.held.some(item => item.type === "missing-expected-indexeddb-store"), true);
 
 const bundleResult = await createLegacyBrowserExport({
   localStorageRef: makeStorage(storageEntries), indexedDBRef: makeIndexedDB(dbs),
