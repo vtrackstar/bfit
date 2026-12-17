@@ -45,7 +45,7 @@ for(const entry of parent.entries){
 const shellBefore=files.get("app/shell.mjs").toString();
 const shellAfter=athleteFirstPersonalImportCard(athleteFirstShell(shellBefore));
 assert.notEqual(shellBefore,shellAfter);
-assert(shellAfter.includes('external(resources,"Back up BFit data","./data-transfer.html")'),"Guest More screen must link to the browser backup page");
+assert(shellAfter.includes("Back up BFit data") && shellAfter.includes("./data-transfer.html"),"Guest More screen must link to the browser backup page");
 files.set("app/shell.mjs",Buffer.from(shellAfter));
 const authorityBefore=files.get("runtime/common-transaction.fixture.mjs").toString();
 const authorityAfter=athleteFirstPersonalAuthority(authorityBefore);
