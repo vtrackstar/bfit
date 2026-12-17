@@ -79,7 +79,7 @@ A record newer than the current app, a missing migration, an unknown collection 
 
 ## Backup, recovery and origin migration
 
-Before a destructive schema upgrade or bulk import, require a verified, user-controlled backup. The current encrypted portable backup is an export foundation; its browser qualification and real-device acceptance remain separate gates.
+Before a destructive schema upgrade or bulk import, require a verified, user-controlled backup. The current encrypted portable backup has passed candidate browser qualification in Chromium and WebKit and a local Worker-host rehearsal. It remains an export foundation, not a production restore path; real-device acceptance remains a separate gate.
 
 Restore/import must:
 - validate app identity, format, digest and all collection schemas before writing;
@@ -110,7 +110,7 @@ No dual-write across origins. Keep the current canonical origin until export/imp
 - The candidate store adapter is not wired to a proven production authority.
 - Existing guide history has not been reconciled against a production Personal schema.
 - The schema registry has no production collection migrations registered yet.
-- Browser export/backup qualification and real-device acceptance remain outstanding.
+- Candidate encrypted browser backup export is qualified in Chromium/WebKit and the local Worker-host rehearsal; production restore/import/rollback and physical-device acceptance remain outstanding.
 - Import commit, restore/rollback and public release integration remain disabled.
 
 No production data, origin, Worker, DNS or deployment is changed by this specification.
