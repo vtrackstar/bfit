@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { deflateRawSync } from "node:zlib";
-import { readSafeZip } from "./browser-zip-reader.mjs";
+import { readSafeZip, SafeZipLimits } from "./browser-zip-reader.mjs";
+
+assert.equal(SafeZipLimits.maxArchiveBytes, 2_500_000);
+assert.equal(SafeZipLimits.maxTotalBytes, 10_000_000);
 
 const fixture = Buffer.from("UEsDBBQAAAAIAKCMj13niI2aGQAAAB4AAAAPAAAAeGwvd29ya2Jvb2sueG1ssynPL8pOys/PtrMpzkhNLSnWt7PRh4sBAFBLAQIUAxQAAAAIAKCMj13niI2aGQAAAB4AAAAPAAAAAAAAAAAAAACAAQAAAAB4bC93b3JrYm9vay54bWxQSwUGAAAAAAEAAQA9AAAARgAAAAAA", "base64");
 const archive = await readSafeZip(new Uint8Array(fixture));
