@@ -19,13 +19,13 @@ const rel=path=>relative(root,path).replaceAll("\\","/");
 const lines=(path)=>readFileSync(path,"utf8").split("\n");
 const output=[];
 const emit=s=>output.push(s);
-const focus=["runtime/common-transaction.fixture.mjs","runtime/native-snapshot-workout-runtime.mjs","app/training-dashboard.mjs","shared/focused-workout.mjs"];
+const focus=["runtime/active-authority-admission-policy.mjs","runtime/common-transaction.fixture.mjs","runtime/native-snapshot-workout-runtime.mjs","app/shell.mjs","app/training-dashboard.mjs","runtime/local-record-backup.fixture.mjs","runtime/routine-transaction-runtime.mjs","shared/focused-workout.mjs"];
 for(const name of focus){
  const path=join(root,name);
  if(!existsSync(path)){emit("\n=== MISSING "+name+" ===");continue;}
  const content=readFileSync(path,"utf8"),ls=content.split("\n");
  emit("\n=== "+name+" ("+ls.length+" lines, "+Buffer.byteLength(content)+" bytes) ===");
- if(name==="runtime/common-transaction.fixture.mjs" || name==="runtime/native-snapshot-workout-runtime.mjs"){
+ if(name==="runtime/active-authority-admission-policy.mjs" || name==="runtime/common-transaction.fixture.mjs" || name==="runtime/native-snapshot-workout-runtime.mjs"){
   emit(content);
  }else{
   const hit=new Set();
