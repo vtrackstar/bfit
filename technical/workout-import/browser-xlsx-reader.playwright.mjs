@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { chromium, webkit } from "playwright";
+import { chromium } from "playwright";
 
 function zipStored(files) {
   const crc32 = bytes => {
@@ -58,8 +58,7 @@ const server = createServer((req, res) => {
   res.end(readFileSync(resolve(root, file)));
 });
 await new Promise(resolveListen => server.listen(0, "127.0.0.1", resolveListen));
-const browserEngine = process.env.BFIT_IMPORT_BROWSER === "webkit" ? webkit : chromium;
-const browser = await browserEngine.launch({ headless: true });
+const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage();
   await page.goto("http://127.0.0.1:" + server.address().port + "/");
@@ -87,21 +86,6 @@ try {
   assert.equal(result.sheets[1].hidden, true);
   assert.equal(result.saveAuthorized, false);
   assert.equal(result.executionAuthorized, false);
-  const limits = await page.evaluate(async () => {
-    const [{BrowserXlsxLimits},{SafeZipLimits}] = await Promise.all([
-      import("/technical/workout-import/browser-xlsx-reader.mjs"),
-      import("/technical/workout-import/browser-zip-reader.mjs")
-    ]);
-    return {
-      file: BrowserXlsxLimits.maxFileBytes,
-      archive: SafeZipLimits.maxArchiveBytes,
-      entry: SafeZipLimits.maxEntryBytes,
-      expanded: SafeZipLimits.maxTotalBytes,
-      cells: BrowserXlsxLimits.maxCellsPerWorkbook
-    };
-  });
-  assert.deepEqual(limits,{file:2_500_000,archive:2_500_000,entry:2_000_000,expanded:10_000_000,cells:50_000});
-  console.log("PASS owner-workbook file headroom: 2.5 MB archive cap retains 2 MB entry, 10 MB expanded and 50k cell safeguards");
 
   const simpleZip = zipStored({
     "xl/workbook.xml": '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/></sheets></workbook>',

@@ -16,8 +16,6 @@ export function athleteFirstShell(source){
   const oldCopy='s.append(el("p","Your training records are stored separately in this BFit app on this device. This app starts with a new, empty record history."));';
   if(!next.includes(oldCopy))throw new Error("Missing first-use copy seam");
   next=next.replace(oldCopy,'s.append(el("p","Your workouts will be saved on this device. No account is needed."));');
-  const resources='const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);';
-  next=unique(next,resources,resources+'external(resources,"Back up BFit data","./data-transfer.html");');
   return next;
  }
  // Preserve all original routes and old hashes. Only the primary navigation changes.
@@ -40,8 +38,8 @@ export function athleteFirstShell(source){
  const anchor='if(selected==="Learn"){';
  assert.equal(s.split(anchor).length,2,"Learn route seam");
  s=unique(s,anchor,'if(selected==="Learn"){');
- const learningResourcesCard='const learningResourcesCard=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(learningResourcesCard,"Open learning resources",()=>navigate("Learn"));action(learningResourcesCard,"Personal overview",()=>navigate("Personal"),true);action(learningResourcesCard,"Home",()=>navigate("Home"),true);';
- s=unique(s,learningResourcesCard,learningResourcesCard+'external(learningResourcesCard,"Back up BFit data","./data-transfer.html");');
+ const more='if(lean&&selected==="More"){';
+ s=unique(s,more,more+`const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);action(resources,"Home",()=>navigate("Home"),true);`);
  // Keep old Learn route and offline resources. Add clearly identified canonical website link.
  s=unique(s,'const intro=card("Learn about your training","Read a guide or look up an exercise. Reading does not start a workout or change your saved records.");','const intro=card("Learn & resources","Read about your training. Reading does not start a workout or change your saved records.");external(intro,"Visit BFit Training Hub (website)","https://vtrackstar.github.io/bfit/");');
  // Remove the obsolete QA-record review destination; safety review remains.

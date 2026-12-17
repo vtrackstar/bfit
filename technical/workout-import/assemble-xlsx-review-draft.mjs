@@ -59,14 +59,13 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
         cellType:cell.cellType??null,
         address:cell.address,
         kind:cell.kind??"literal",
-        formula:cell.formula??null,
-        hyperlink:cell.hyperlink??null
+        formula:cell.formula??null
       }));
     }
     parsed.issues=mappedIssues;
     parsed.blankRows = blanks.map(row=>({
       sourceRow:row.sourceRow,
-      source:row.sourceCells.map(cell=>({column:cell.column,header:cell.header??null,raw:String(cell.raw??""),rawValue:cell.raw??null,rawType:cell.cellType??(cell.raw===null||cell.raw===undefined?"null":typeof cell.raw),cellType:cell.cellType??null,address:cell.address,kind:cell.kind??"literal",formula:cell.formula??null,hyperlink:cell.hyperlink??null}))
+      source:row.sourceCells.map(cell=>({column:cell.column,header:cell.header??null,raw:String(cell.raw??""),rawValue:cell.raw??null,rawType:cell.cellType??(cell.raw===null||cell.raw===undefined?"null":typeof cell.raw),cellType:cell.cellType??null,address:cell.address,kind:cell.kind??"literal",formula:cell.formula??null}))
     }));
     const assembled = assembleReviewDraft(parsed,options);
     if (assembled.status !== "REVIEW_REQUIRED") return assembled;

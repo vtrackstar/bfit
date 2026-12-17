@@ -74,7 +74,7 @@ function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,opt
         sourceCells.push({
           address:cell.address,column:col,
           header:mapped.get(col)??(col===pairingColumn?"Adjacent source context":col===first+1?"Muscle group":null),
-          raw:cell.value,kind:cellKind(cell),cellType:cell.rawType,formula:cell.formula,hyperlink:cell.hyperlink??null,
+          raw:cell.value,kind:cellKind(cell),cellType:cell.rawType,formula:cell.formula,
           sourceBlock:blockIndex
         });
       }
@@ -121,26 +121,22 @@ function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,opt
 export function normalizeBrowserXlsxSheet(sheet, options = {}) {
   const held = reason => ({ disposition:"HOLD", reason, rows:[], authority:"none" });
   if (!sheet || sheet.hidden || !Array.isArray(sheet.rows)) return held("sheet-not-visible-or-invalid");
-  const cells = new Map(), cellsByRow = new Map();
+  const cells = new Map();
   let lastRow = 0;
   for (const row of sheet.rows) {
     lastRow = Math.max(lastRow, row.row);
-    const rowCells = [];
     for (const cell of row.cells) {
       const key = row.row + ":" + cell.column;
       if (cells.has(key)) return held("duplicate-cell-coordinate");
-      const normalizedCell = { ...cell, kind:cellKind(cell) };
-      cells.set(key, normalizedCell);
-      rowCells.push(normalizedCell);
+      cells.set(key, { ...cell, kind:cellKind(cell) });
     }
-    cellsByRow.set(row.row, rowCells.sort((a,b)=>a.column-b.column));
   }
   const hiddenRows = sheet.rows.filter(row => row.hidden).map(row => [row.row,row.row]);
   const hiddenColumns = sheet.hiddenColumns ?? [];
   const headerCandidates = [];
   for (let row = 1; row <= Math.min(lastRow,25); row++) {
     if (hiddenRows.some(([a,b])=>row>=a&&row<=b)) continue;
-    const rowCells = (cellsByRow.get(row)??[]).filter(cell=>cell.value!==null&&cell.value!=="").map(cell=>[row+":"+cell.column,cell]);
+    const rowCells = [...cells.entries()].filter(([key,cell])=>Number(key.split(":")[0])===row && cell.value!==null && cell.value!=="");
     if (!rowCells.length) continue;
     const mapped = new Map();
     let invalid = false;
@@ -187,10 +183,11 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
   }
   const rows = [], issues = [];
   for (let rowNumber=headerRow+1;rowNumber<=lastRow;rowNumber++) {
-    const rowCells = (cellsByRow.get(rowNumber)??[]).map(cell=>({...cell,column:cell.column}));
+    const rowCells = [...cells.entries()].filter(([key])=>Number(key.split(":")[0])===rowNumber)
+      .map(([key,cell])=>({column:Number(key.split(":")[1]),...cell})).sort((a,b)=>a.column-b.column);
     const sourceCells = rowCells.map(cell=>({
       address:cell.address,column:cell.column,header:(String(cells.get(headerRow+":"+cell.column)?.value??"").trim()||null),field:mapped.get(cell.column)??null,
-      raw:cell.value,kind:cell.kind,cellType:cell.rawType,formula:cell.formula,hyperlink:cell.hyperlink??null
+      raw:cell.value,kind:cell.kind,cellType:cell.rawType,formula:cell.formula
     }));
     if (isHidden(rowNumber,hiddenRows)) {
       rows.push({sourceRow:rowNumber,disposition:"HIDDEN_SOURCE_ROW",fields:{},sourceCells});
@@ -223,33 +220,27 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
 }
 
 export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
-  let metadataWorkbook = options.metadataWorkbook;
-  if (!metadataWorkbook) metadataWorkbook = await readBrowserXlsxFile(file,{metadataOnly:true});
-  if (metadataWorkbook.status !== "REVIEW_REQUIRED") return hold(metadataWorkbook.reason ?? "workbook extraction failed", { workbook:metadataWorkbook });
+  const workbook = await readBrowserXlsxFile(file);
+  if (workbook.status !== "REVIEW_REQUIRED") return hold(workbook.reason ?? "workbook extraction failed", { workbook });
   const requested = options.sheetName;
-  if (metadataWorkbook.sheets.length > 1 && typeof requested !== "string") {
+  if (workbook.sheets.length > 1 && typeof requested !== "string") {
     return hold("choose a worksheet explicitly; sheets are never selected silently", {
-      workbook:metadataWorkbook, availableSheets:metadataWorkbook.sheets.map(s=>({name:s.name,state:s.state,order:s.order}))
+      workbook, availableSheets:workbook.sheets.map(s=>({name:s.name,state:s.state,order:s.order}))
     });
   }
-  const selectedName = typeof requested === "string" ? requested : metadataWorkbook.sheets[0]?.name;
-  if (!selectedName || !metadataWorkbook.sheets.some(s=>s.name===selectedName)) return hold("selected worksheet does not exist", { workbook:metadataWorkbook });
-  const metadataSheet = metadataWorkbook.sheets.find(s=>s.name===selectedName);
-  const workbook = metadataSheet.loaded ? metadataWorkbook : await readBrowserXlsxFile(file,{sheetName:selectedName});
-  if (workbook.status !== "REVIEW_REQUIRED") return hold(workbook.reason ?? "selected worksheet could not be read", { workbook });
-  const sheet = workbook.sheets.find(s=>s.name===selectedName&&s.loaded);
-  if (!sheet) return hold("selected worksheet data was not loaded", { workbook });
+  const sheet = typeof requested === "string" ? workbook.sheets.find(s=>s.name===requested) : workbook.sheets[0];
+  if (!sheet) return hold("selected worksheet does not exist", { workbook });
   const specializedReview = sheet.name === "Training Plan" ? interpretTrainingPlanWorkbookSheet(sheet) : null;
   if (specializedReview) {
     if (specializedReview.status !== "REVIEW_REQUIRED") {
-      const reason = specializedReview.reason ?? "Training Plan source requires review";
-      return { ...hold(reason, { workbook, specializedReview }), workbook, specializedReview };
+      return hold(specializedReview.reason ?? "Training Plan source requires review", { workbook, specializedReview });
     }
     const programCandidate = createTrainingPlanProgramCandidate(specializedReview);
     if (programCandidate.status !== "REVIEW_REQUIRED") {
-      const reason = programCandidate.reason ?? "Training Plan mapping candidate requires review";
-      return { ...hold(reason, { workbook, specializedReview, programCandidate }), workbook, specializedReview, programCandidate };
+      return hold(programCandidate.reason ?? "Training Plan mapping candidate requires review", { workbook, specializedReview, programCandidate });
     }
+    // The dedicated two-table interpreter owns this layout. Do not pass it through
+    // the generic flat-table mapper, which could misclassify Focus/Guardrail rows.
     return {
       status: "REVIEW_REQUIRED",
       workbook,
@@ -264,10 +255,7 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
     };
   }
   const normalized = normalizeBrowserXlsxSheet(sheet, options);
-  if (normalized.disposition !== "REVIEW_REQUIRED") {
-    const reason = normalized.reason ?? "worksheet needs source review";
-    return { ...hold(reason, { workbook, normalized, specializedReview: specializedReview ?? null }), workbook, normalized, specializedReview: specializedReview ?? null };
-  }
+  if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized, specializedReview: specializedReview ?? null });
   const assembly = assembleXlsxReviewDraft(normalized, options);
   return {
     status:assembly.status, reason:assembly.reason ?? null,
