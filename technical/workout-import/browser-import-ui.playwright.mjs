@@ -59,12 +59,17 @@ function trainingPlanFixture(extended=false){
   }
  }
  const sheet=[...rows.entries()].sort((a,b)=>a[0]-b[0]).map(([r,cells])=>'<row r="'+r+'">'+cells.sort((a,b)=>a.c-b.c).map(x=>x.xml).join("")+'</row>').join("");
- return zipStored({
-  "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Training Plan" sheetId="1" r:id="rId1"/></sheets></workbook>',
-  "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
-  "xl/sharedStrings.xml":'<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+strings.map(v=>'<si><t>'+v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</t></si>').join("")+'</sst>',
-  "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sheet+'</sheetData></worksheet>'
+ const names=["Mobile","Today","Training Plan","Movement Benchmarks","Summary","Nutrition Tracker"];
+ const files={
+  "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+names.map((name,i)=>'<sheet name="'+name+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+'</sheets></workbook>',
+  "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+names.map((name,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'</Relationships>'
+ };
+ names.forEach((name,i)=>{
+  const xml=i===2?sheet:'<row r="1"><c r="A1" t="s"><v>'+shared(name+" worksheet")+'</v></c></row>';
+  files["xl/worksheets/sheet"+(i+1)+".xml"]='<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+xml+'</sheetData></worksheet>';
  });
+ files["xl/sharedStrings.xml"]='<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+strings.map(v=>'<si><t>'+v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</t></si>').join("")+'</sst>';
+ return zipStored(files);
 }
 function dailyColumnTrainingPlanFixture(){
  const strings=[],shared=value=>{const text=String(value);let i=strings.indexOf(text);if(i<0){i=strings.length;strings.push(text);}return i;};
@@ -437,6 +442,7 @@ try{
   await eighth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
   await eighth.locator("#program-name").fill("College Jumper 56-Day Foundation");
   await eighth.locator("#workout-file").setInputFiles({name:"College_Jumper_56_Day_Foundation_Workbook.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:dailyColumnTrainingPlanFixture()});
+  assert.equal(await eighth.locator("#sheet-name").inputValue(),"Training Plan","the workbook's named Training Plan sheet should be preferred among its six worksheets");
   await eighth.locator("#review-file").click();
   await eighth.locator("#review-panel").waitFor({state:"visible"});
   const dailyColumnText=await eighth.locator("#review-content").textContent();
