@@ -93,7 +93,7 @@ const paths=[
 "technical/workout-import/review-approval.mjs",
 "technical/workout-import/native-session-runner-candidate.mjs"
 ];
-const files=new Map(paths.map(path=>["/"+path,path]));
+const files=new Map(paths.map(path=>["/"+path,path.startsWith("app/")?path.replace("app/",".github/bfit-private-app/"):path]));
 for(const path of paths.filter(p=>p.startsWith("technical/workout-import/"))){files.set("/"+path.replace("technical/workout-import/","shared/workout-import/"),path);}
 const runtimeMock=[
 'let snapshot={schema:1,revision:0,quarantined:false,rows:[]};',
