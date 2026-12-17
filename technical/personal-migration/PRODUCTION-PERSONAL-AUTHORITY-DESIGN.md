@@ -51,6 +51,8 @@ The transaction adapter must serialize concurrent tabs using IndexedDB transacti
 
 ## Compatibility and projection
 
+The captured guide-family semantics and field-level conversion cautions are catalogued in [Legacy Guide History Compatibility Matrix](./LEGACY-HISTORY-COMPATIBILITY-MATRIX.md). Treat it as a read-only inventory; it does not authorize conversion.
+
 Legacy guide history remains readable through its existing guide-specific read models. The new Personal library must not hide, reset, rename or reinterpret it.
 
 The production qualification suite must seed representative snapshots containing:
