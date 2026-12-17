@@ -146,9 +146,15 @@ export async function createLegacyBrowserExport(options = {}) {
   }
   const sourceOrigin = options.sourceOrigin ?? globalThis.location?.origin;
   if (!sourceOrigin) throw new Error("Current app origin is unavailable.");
+  const authorityRecord = inspection.records.find(record =>
+    record.collection === "legacy.indexeddb.bfit-guest-records-v1.authority" &&
+    record.payload?.key === "snapshot"
+  );
+  const sourceRevision = Number.isSafeInteger(authorityRecord?.payload?.value?.revision)
+    ? authorityRecord.payload.value.revision : null;
   const bundle = await createPortableMigrationBundle({
     sourceOrigin, exportedAt: options.exportedAt ?? new Date().toISOString(),
-    sourceRevision: null, records: inspection.records,
+    sourceRevision, records: inspection.records,
     cryptoProvider: options.cryptoProvider
   });
   const serializedBytes = new TextEncoder().encode(JSON.stringify(bundle)).byteLength;
