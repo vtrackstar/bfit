@@ -27,7 +27,10 @@ This is a private structural preflight, not browser acceptance. It does not prov
 - A separate review-only adapter now maps synthetic DOCX table fixtures into recreational-running events. It preserves run type, distance/unit, duration/unit, pace/unit, effort, intervals, repetitions, work/recovery wording, warm-up/cool-down, cross-training, mobility, notes, and source-cell coordinates without translating them into lifting sets/reps.
 - Explicit numeric distance and duration are normalized only when the corresponding unit is present. Pace and effort remain separate source fields. Ambiguous or incomplete rows are marked HOLD; unknown content is not guessed.
 - Synthetic tests cover easy and long runs, interval wording, mixed distance units, rest days, independent pace/effort fields, incomplete prescriptions, and the absence of strength-specific execution fields.
-- This is a parser candidate only. It is not yet connected to the DOCX intake UI, review controls, Personal record schema, production runner, or Progress. It does not authorize save or execution. Owner-held source documents remain private and require a separate local reconciliation before any broader claim of support.
+- This is a parser candidate only. It does not authorize save or execution. Owner-held source documents remain private and require a separate local reconciliation before any broader claim of support.
+- The recreational-running adapter now has a browser DOCX bridge that reads the same bounded local DOCX inventory as the existing intake path and dispatches into the separate running review draft. The adapter and bridge are included in the private offline package candidate, with dedicated synthetic bridge tests in the importer workflow. This is parser/intake plumbing only: there is still no running-specific review UI, Personal record contract, native run-session runner, or Progress integration.
+- Additional safeguards hold unmapped source columns and complex table cells, and interpret a negative rest flag as a scheduled run rather than a rest day. Unknown source wording remains visible with provenance and requires human review.
+
 
 ## Why this is not deployable yet
 
