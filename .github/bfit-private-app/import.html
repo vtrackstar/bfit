@@ -34,6 +34,12 @@
   <section class="panel">
     <label for="program-name">Program name</label>
     <input id="program-name" maxlength="100" placeholder="e.g. Off-season strength plan">
+    <label for="import-profile">Plan type</label>
+    <select id="import-profile">
+      <option value="general">General workout / strength plan</option>
+      <option value="recreational-running">Recreational running plan (review only)</option>
+    </select>
+    <p class="muted">Choose the running option for recreational running DOCX plans. It keeps pace, distance, duration, effort and intervals separate and does not convert them into lifting workouts.</p>
     <label for="workout-file">Workout file</label>
     <input id="workout-file" type="file" accept=".csv,.tsv,.xlsx,.docx">
     <p class="muted">Accepted in this build: CSV, TSV, XLSX and DOCX. CSV/TSV up to 500 KB; XLSX/DOCX up to 2 MB. Excel and Google Sheets exports are supported as XLSX. PDF is not enabled in this browser flow yet.</p>
@@ -44,7 +50,7 @@
     <div id="session-controls" class="hidden"></div>
     <label for="default-session">Default session label (optional; imported session labels can be corrected and unassigned rows grouped during review)</label>
     <input id="default-session" maxlength="120" placeholder="e.g. Monday AM">
-    <button id="review-file" type="button" disabled>Review file</button>
+    <button id="review-file" type="button">Review file</button>
   </section>
   <section id="review-panel" class="panel hidden">
     <h2>Review the workout</h2>
