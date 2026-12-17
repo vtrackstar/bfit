@@ -1,19 +1,13 @@
 import { readSafeZip } from "./browser-zip-reader.mjs";
 
 export const BrowserXlsxLimits = Object.freeze({
-  maxFileBytes: 25_000_000,
+  maxFileBytes: 2_500_000,
   maxSheets: 50,
   maxRowsPerSheet: 5_000,
   maxColumnsPerSheet: 256,
-  maxCellsPerWorkbook: 100_000,
+  maxCellsPerWorkbook: 50_000,
   maxXmlBytes: 4_000_000,
-  maxCellCharacters: 8_192,
-  maxZipEntries: 3_000,
-  maxDeclaredEntryBytes: 64_000_000,
-  maxDeclaredTotalBytes: 128_000_000,
-  maxSelectedEntryBytes: 4_000_000,
-  maxSelectedTotalBytes: 32_000_000,
-  maxCompressionRatio: 200
+  maxCellCharacters: 8_192
 });
 const fail = message => { throw new Error("Workbook held for review: " + message); };
 const MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -60,8 +54,8 @@ function columnNumber(reference) {
 }
 function boolAttr(value) { return value === "1" || value === "true"; }
 
-async function readSharedStrings(zip) {
-  const bytes = await zip.get("xl/sharedStrings.xml");
+function readSharedStrings(zip) {
+  const bytes = zip.get("xl/sharedStrings.xml");
   if (!bytes) return [];
   const doc = xmlDocument(bytes, "shared strings");
   return elements(doc, "si").map(si => {
@@ -70,24 +64,31 @@ async function readSharedStrings(zip) {
     return value;
   });
 }
-async function readRelationships(zip) {
-  const bytes = await zip.get("xl/_rels/workbook.xml.rels");
-  if (!bytes) fail("workbook relationships are missing");
-  const doc = xmlDocument(bytes, "workbook relationships");
-  const map = new Map(), seen = new Set();
-  let externalCount = 0;
+function readRelationships(zip, relationshipPath="xl/_rels/workbook.xml.rels", options={}) {
+  const bytes = zip.get(relationshipPath);
+  if (!bytes) fail("relationships are missing: " + relationshipPath);
+  const doc = xmlDocument(bytes, "relationships " + relationshipPath);
+  const map = new Map();
   for (const rel of elements(doc, "Relationship", PKG_REL_NS)) {
     const id = attr(rel, "Id"), target = attr(rel, "Target"), type = attr(rel, "Type");
-    const targetMode = attr(rel, "TargetMode");
-    if (!id || !target || !type || seen.has(id) || (targetMode && targetMode !== "External" && targetMode !== "Internal")) fail("invalid workbook relationship");
-    seen.add(id);
-    if (targetMode === "External") { externalCount++; continue; }
-    map.set(id, { target, type });
+    const targetMode = attr(rel, "TargetMode") || null;
+    if (!id || !target || !type || map.has(id) || (!options.allowExternal && targetMode === "External")) fail("invalid relationship entry");
+    map.set(id, { target, type, targetMode });
   }
-  return { map, externalCount };
+  return map;
 }
-async function readSheet(zip, path, sharedStrings, name, state, globalCount) {
-  const bytes = await zip.get(path);
+function relationshipPartPath(partPath) {
+  const slash=partPath.lastIndexOf("/");
+  return partPath.slice(0,slash)+"/_rels/"+partPath.slice(slash+1)+".rels";
+}
+function safeHttpUrl(value) {
+  try {
+    const url=new URL(value);
+    return url.protocol==="https:"||url.protocol==="http:" ? url.href : null;
+  } catch { return null; }
+}
+function readSheet(zip, path, sharedStrings, name, state, globalCount) {
+  const bytes = zip.get(path);
   if (!bytes) fail("worksheet part is missing: " + path);
   const doc = xmlDocument(bytes, "worksheet " + name);
   const sheetData = elements(doc, "sheetData")[0];
@@ -155,61 +156,91 @@ async function readSheet(zip, path, sharedStrings, name, state, globalCount) {
     if (typeof ref !== "string" || !/^[A-Z]{1,3}[1-9]\d*(?::[A-Z]{1,3}[1-9]\d*)?$/.test(ref)) fail("merged cell range is invalid");
     return ref;
   });
+  const relPath=relationshipPartPath(path);
+  const sheetRelationships=zip.has(relPath)?readRelationships(zip,relPath,{allowExternal:true}):new Map();
+  const linksByAddress=new Map();
+  let hyperlinkCount=0,unsafeHyperlinkCount=0;
+  for(const node of elements(doc,"hyperlink")){
+    const ref=attr(node,"ref");
+    if(typeof ref!=="string"||!ref)continue;
+    const address=ref.split(":")[0].toUpperCase();
+    const id=attr(node,"id",REL_NS);
+    const relationship=id?sheetRelationships.get(id):null;
+    const validRelationship=relationship?.type.endsWith("/hyperlink")?relationship:null;
+    const target=validRelationship?.target??null;
+    const targetMode=validRelationship?.targetMode??null;
+    const location=attr(node,"location")??null;
+    const safeUrl=targetMode==="External"?safeHttpUrl(target):null;
+    const hyperlink={target,targetMode,safeUrl,display:attr(node,"display")??null,location};
+    linksByAddress.set(address,hyperlink);
+    hyperlinkCount++;
+    if((id&&!validRelationship)||(target&&!safeUrl))unsafeHyperlinkCount++;
+  }
+  for(const row of rows)for(const cell of row.cells)if(linksByAddress.has(cell.address))cell.hyperlink=linksByAddress.get(cell.address);
   return {
     name, state: state === "hidden" || state === "veryHidden" ? state : "visible",
     hidden: state === "hidden" || state === "veryHidden",
-    path, rows, hiddenColumns, mergedRanges, cellCount
+    path, rows, hiddenColumns, mergedRanges, cellCount, hyperlinkCount, unsafeHyperlinkCount
   };
 }
 
-export async function readBrowserXlsxFile(file) {
+export async function readBrowserXlsxFile(file, options = {}) {
   try {
-    if (!file || typeof file.name !== "string" || !/\.(xlsx|xlsm)$/i.test(file.name) ||
-        typeof file.size !== "number" || typeof file.arrayBuffer !== "function") fail("a local XLSX or XLSM file is required");
-    if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > BrowserXlsxLimits.maxFileBytes) fail("file size is outside the 25 MB limit");
+    if (!file || typeof file.name !== "string" || !/\.xlsx$/i.test(file.name) ||
+        typeof file.size !== "number" || typeof file.arrayBuffer !== "function") fail("a local .xlsx file is required");
+    if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > BrowserXlsxLimits.maxFileBytes) fail("file size is outside the 2.5 MB limit");
+    const metadataOnly = options.metadataOnly === true;
+    const selectedName = typeof options.sheetName === "string" && options.sheetName.length ? options.sheetName : null;
     const raw = await file.arrayBuffer();
     if (!(raw instanceof ArrayBuffer) || raw.byteLength !== file.size || raw.byteLength > BrowserXlsxLimits.maxFileBytes) fail("file changed while being read");
-    const zip = await readSafeZip(new Uint8Array(raw), {
-      maxArchiveBytes: BrowserXlsxLimits.maxFileBytes, maxEntries: BrowserXlsxLimits.maxZipEntries,
-      maxDeclaredEntryBytes: BrowserXlsxLimits.maxDeclaredEntryBytes, maxDeclaredTotalBytes: BrowserXlsxLimits.maxDeclaredTotalBytes,
-      maxSelectedEntryBytes: BrowserXlsxLimits.maxSelectedEntryBytes, maxSelectedTotalBytes: BrowserXlsxLimits.maxSelectedTotalBytes,
-      maxCompressionRatio: BrowserXlsxLimits.maxCompressionRatio, lazyEntries: true
-    });
+    const zip = await readSafeZip(new Uint8Array(raw));
     if (!zip.has("xl/workbook.xml")) fail("workbook.xml is missing");
-    const workbook = xmlDocument(await zip.get("xl/workbook.xml"), "workbook");
-    const relationshipReview = await readRelationships(zip);
-    const relationships = relationshipReview.map;
-    const sharedStrings = await readSharedStrings(zip);
+    const workbook = xmlDocument(zip.get("xl/workbook.xml"), "workbook");
+    const relationships = readRelationships(zip,"xl/_rels/workbook.xml.rels");
+    const sharedStrings = metadataOnly ? [] : readSharedStrings(zip);
     const sheetsNode = elements(workbook, "sheets")[0];
     if (!sheetsNode) fail("workbook has no sheets");
     const sheetNodes = direct(sheetsNode, "sheet");
     if (!sheetNodes.length || sheetNodes.length > BrowserXlsxLimits.maxSheets) fail("sheet count is outside supported bounds");
     const sheets = [], seenIds = new Set();
-    let totalCells = 0;
+    let totalCells = 0, foundSelected = false;
     for (const sheetNode of sheetNodes) {
       const name = attr(sheetNode, "name"), id = attr(sheetNode, "id", REL_NS);
       if (!name || name.length > 128 || !id || seenIds.has(id)) fail("invalid or duplicate worksheet identity");
       seenIds.add(id);
       const rel = relationships.get(id);
       if (!rel || !rel.type.endsWith("/worksheet")) fail("worksheet relationship is missing or invalid");
-      const parsed = await readSheet(zip, partPath(rel.target), sharedStrings, name, attr(sheetNode, "state") || "visible", totalCells);
+      const path = partPath(rel.target);
+      const state = attr(sheetNode, "state") || "visible";
+      const shouldLoad = !metadataOnly && (!selectedName || name === selectedName);
+      if (!shouldLoad) {
+        sheets.push({
+          order:sheets.length,name,state:state==="hidden"||state==="veryHidden"?state:"visible",
+          hidden:state==="hidden"||state==="veryHidden",path,rows:[],hiddenColumns:[],
+          mergedRanges:[],cellCount:0,loaded:false
+        });
+        continue;
+      }
+      if (name === selectedName) foundSelected = true;
+      const parsed = readSheet(zip, path, sharedStrings, name, state, totalCells);
       totalCells += parsed.cellCount;
-      sheets.push({ order: sheets.length, ...parsed });
+      sheets.push({ order:sheets.length, ...parsed, loaded:true });
     }
+    if (selectedName && !foundSelected) fail("selected worksheet does not exist");
     return {
       status: "REVIEW_REQUIRED",
       sourceKind: "xlsx",
-      file: { name: file.name, bytes: raw.byteLength, extension: file.name.toLowerCase().endsWith(".xlsm") ? ".xlsm" : ".xlsx", declaredExpandedBytes: zip.declaredTotalBytes, extractedXmlBytes: zip.extractedBytes },
+      file: { name: file.name, bytes: raw.byteLength },
       sheets,
+      metadataOnly,
+      selectedSheetName:selectedName,
       warnings: [
         ...(sheets.some(s => s.hidden) ? ["Workbook contains hidden or very-hidden sheets; review them before choosing import content."] : []),
-        ...(sheets.some(s => s.hiddenColumns.length) ? ["Workbook contains hidden columns; their contents are preserved in the source inventory."] : []),
-        ...(sheets.some(s => s.rows.some(r => r.hidden)) ? ["Workbook contains hidden rows; their contents are preserved in the source inventory."] : []),
-        ...(sheets.some(s => s.rows.some(r => r.cells.some(c => c.formula !== null))) ? ["Formula text and cached results are retained; formulas are never executed."] : []),
-        ...(zip.has("xl/vbaProject.bin") ? ["VBA macro project detected; macros are not opened or executed."] : []),
-        ...(relationshipReview.externalCount || zip.names.some(name => name.startsWith("xl/externalLinks/")) ? ["External workbook links are detected; linked workbooks are not opened or refreshed."] : []),
-        ...(zip.names.some(name => name.startsWith("xl/embeddings/") || name.startsWith("xl/activeX/")) ? ["Embedded objects or ActiveX content are detected and are not opened or executed."] : []),
-        ...(zip.names.some(name => name === "xl/connections.xml" || name.startsWith("xl/queryTables/")) ? ["Workbook connections or query tables are detected; no external data refresh is performed."] : [])
+        ...(sheets.some(s => s.loaded && s.hiddenColumns.length) ? ["Selected worksheet contains hidden columns; their contents are preserved in the source inventory."] : []),
+        ...(sheets.some(s => s.loaded && s.rows.some(r => r.hidden)) ? ["Selected worksheet contains hidden rows; their contents are preserved in the source inventory."] : []),
+        ...(sheets.some(s => s.loaded && s.rows.some(r => r.cells.some(c => c.formula !== null))) ? ["Formula text and cached results are retained; formulas are never executed."] : []),
+        ...(sheets.some(s => s.loaded && s.hyperlinkCount>0) ? ["Selected worksheet hyperlinks are preserved for review; external links are never opened automatically."] : []),
+        ...(sheets.some(s => s.loaded && s.unsafeHyperlinkCount>0) ? ["Non-HTTP or invalid hyperlink targets are preserved as text but are not made clickable."] : [])
       ],
       authority: "none",
       saveAuthorized: false,
