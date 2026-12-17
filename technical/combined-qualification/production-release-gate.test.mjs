@@ -21,6 +21,7 @@ assert(workflow.includes("Rollback to previous production version"), "failed pos
 assert(workflow.includes("steps.preflight.outcome == 'success'"), "rollback must use the captured production baseline");
 assert(workflow.indexOf("Stage exact candidate for release admission") < workflow.indexOf("Admit exact candidate after explicit release and device acceptance"));
 assert(workflow.indexOf("Admit exact candidate after explicit release and device acceptance") < workflow.indexOf("Prepare production Worker host layout"));
+assert(workflow.includes('path = Path("athlete-first-package/review.json")'), "release admission must update the staged review consumed by the production host builder");
 assert(prepare.includes('if target == "rehearsal":'));
 assert(prepare.includes('assert review["releaseAdmission"] is False'));
 assert(prepare.includes('assert review["deploy"] is False'));
