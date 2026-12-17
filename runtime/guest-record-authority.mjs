@@ -15,7 +15,7 @@ const PROGRAMS = "bfit-personal-programs-v1";
 const HISTORY = "bfit-personal-session-history-v1";
 const fail = message => { throw new Error(message); };
 const clone = value => structuredClone(value);
-const uuid = value => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+const uuid = value => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
 const ALLOWED_ORIGINS = new Set([
   "https://bfit-app.trainwithbfit.workers.dev",
   "https://bfit-host-rehearsal.trainwithbfit.workers.dev"
@@ -207,7 +207,11 @@ export async function inspectGuestAuthority(idb) {
 }
 
 export async function mutateGuestAuthority(idb, { expectedRevision, allowStaleSafety = false, decide, receipt = null } = {}) {
-  if (typeof decide !== "function" || (receipt !== null && (!uuid(receipt.id) || typeof receipt.action !== "string" || receipt.action.length > 32000 || allowStaleSafety))) {
+  if (typeof decide !== "function" || (receipt !== null && (
+      !receipt || Object.keys(receipt).sort().join(",") !== "action,id" ||
+      !uuid(receipt.id) || typeof receipt.action !== "string" || !receipt.action ||
+      receipt.action.length > 32000 || allowStaleSafety
+    ))) {
     fail("Invalid guest authority mutation");
   }
   const expectedDestination = await destinationDigest();
