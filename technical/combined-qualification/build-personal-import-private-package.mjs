@@ -65,6 +65,7 @@ const additions=[
   "shared/workout-import/training-plan-prescription-review.mjs",
   "shared/workout-import/training-plan-native-conversion-candidate.mjs",
   "shared/workout-import/training-plan-personal-program-candidate.mjs",
+  "shared/workout-import/training-plan-source-details.mjs",
   "shared/workout-import/browser-docx-reader.mjs",
   "shared/workout-import/browser-docx-review-bridge.mjs",
   "shared/workout-import/browser-zip-reader.mjs",
@@ -102,6 +103,7 @@ assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-p
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-prescription-review.mjs"),"Training Plan prescription review must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-native-conversion-candidate.mjs"),"Training Plan native conversion candidate must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-personal-program-candidate.mjs"),"Training Plan Personal program bridge must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-source-details.mjs"),"Training Plan source-details renderer must be included in offline cohort");
 assert.deepEqual(cohort.entries.map(e=>e.path).sort(),paths);
 assert.notEqual(cohort.id,parent.id);
 assert(!paths.includes("install-worker.js")&&!paths.includes("install/download-info.json"));
