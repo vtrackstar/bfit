@@ -1,13 +1,18 @@
 export const PERSONAL_MIGRATION_FORMAT = "bfit.personal.portable-migration";
 export const PERSONAL_MIGRATION_FORMAT_VERSION = 1;
 
-const text = value => typeof value === "string" && value.trim().length > 0;
-const jsonValue = value => {
+const text = (value, max = 512) => typeof value === "string" && value.trim().length > 0 &&
+  value.length <= max && !/[\\u0000-\\u001f\\u007f]/.test(value);
+const jsonValue = (value, depth = 0) => {
+  if (depth > 32) return false;
   if (value === null || typeof value === "string" || typeof value === "boolean") return true;
   if (typeof value === "number") return Number.isFinite(value);
-  if (Array.isArray(value)) return value.every(jsonValue);
+  if (Array.isArray(value)) return value.length <= 50000 && value.every(item => jsonValue(item, depth + 1));
   if (!value || typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype) return false;
-  return Object.values(value).every(jsonValue);
+  const keys = Object.keys(value);
+  return keys.length <= 2000 && keys.every(key =>
+    !["__proto__", "prototype", "constructor"].includes(key) && jsonValue(value[key], depth + 1)
+  );
 };
 
 export function canonicalJson(value) {
@@ -26,9 +31,9 @@ export async function sha256(value, cryptoProvider = globalThis.crypto) {
 }
 
 function assertRecord(record) {
-  if (!record || !text(record.collection) || !text(record.id) ||
+  if (!record || !text(record.collection, 128) || !text(record.id, 512) ||
       !Number.isSafeInteger(record.schemaVersion) || record.schemaVersion < 1 ||
-      !text(record.updatedAt) || !jsonValue(record.payload)) throw new TypeError("Invalid Personal migration record.");
+      !text(record.updatedAt, 40) || !jsonValue(record.payload)) throw new TypeError("Invalid Personal migration record.");
 }
 const recordKey = record => `${record.collection}\u0000${record.id}`;
 function canonicalOrigin(value) {
