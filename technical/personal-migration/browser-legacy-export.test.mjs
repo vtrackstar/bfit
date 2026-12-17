@@ -94,6 +94,20 @@ const missingStore = await inspectLegacyBrowserStorage({
 assert.equal(missingStore.ready, false);
 assert.equal(missingStore.held.some(item => item.type === "missing-expected-indexeddb-store"), true);
 
+const changingStorage = {
+  length: 1,
+  key(index) { return index === 0 ? "bfit-50plus-v1" : null; },
+  reads: 0,
+  getItem() { this.reads++; return this.reads === 1 ? "{\\"version\\":1}" : "{\\"version\\":2}"; }
+};
+await assert.rejects(
+  createLegacyBrowserExport({
+    localStorageRef: changingStorage, indexedDBRef: makeIndexedDB({}),
+    sourceOrigin: "https://bfit-app.trainwithbfit.workers.dev", exportedAt
+  }),
+  /storage changed while the backup inventory was being read/
+);
+
 const bundleResult = await createLegacyBrowserExport({
   localStorageRef: makeStorage(storageEntries), indexedDBRef: makeIndexedDB(dbs),
   sourceOrigin: "https://bfit-app.trainwithbfit.workers.dev", exportedAt
