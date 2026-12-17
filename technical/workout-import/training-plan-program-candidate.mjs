@@ -1,3 +1,4 @@
+import { interpretTrainingPlanPrescription } from "./training-plan-prescription-review.mjs";
 // Review-only Training Plan adapter. It keeps planned schedule, exercise candidates,
 // mobility candidates and coaching metadata separate; it never grants save/run authority.
 const clone=v=>JSON.parse(JSON.stringify(v));
@@ -15,7 +16,8 @@ export function createTrainingPlanProgramCandidate(review){
  for(const r of review.dailyDetails){
   if(!r||!dates.has(r.date)||!Number.isSafeInteger(r.sourceRow)||r.sourceRow<5||seen.has(r.sourceRow)||!Number.isSafeInteger(r.order)||r.order<1||!Array.isArray(r.source)||!["exercise-candidate","mobility-candidate","session-focus","session-guardrail","coaching-instruction","unclassified-session-content"].includes(r.rowKind))return hold("invalid detail row, date link, category, or duplicate provenance");
   seen.add(r.sourceRow);
-  const item={sourceRow:r.sourceRow,order:r.order,section:r.section,label:r.exerciseOrDrill??null,prescriptionText:r.prescriptionText??null,keyCue:r.keyCue??null,purpose:r.purpose??null,lookupKey:r.lookupKey??null,plyometricPrescription:r.plyometricPrescription??null,contactCounts:clone(r.contactCounts??null),additionalFields:clone(r.additionalFields??{}),requiresHumanClassification:r.requiresHumanClassification===true,source:clone(r.source)};
+  const prescriptionReview=interpretTrainingPlanPrescription(r.prescriptionText);
+  const item={sourceRow:r.sourceRow,order:r.order,section:r.section,label:r.exerciseOrDrill??null,prescriptionText:r.prescriptionText??null,prescriptionReview,keyCue:r.keyCue??null,purpose:r.purpose??null,lookupKey:r.lookupKey??null,plyometricPrescription:r.plyometricPrescription??null,contactCounts:clone(r.contactCounts??null),additionalFields:clone(r.additionalFields??{}),requiresHumanClassification:r.requiresHumanClassification===true,source:clone(r.source)};
   const day=days.get(r.date);
   if(r.rowKind==="exercise-candidate")day.exerciseCandidates.push(item);
   else if(r.rowKind==="mobility-candidate")day.mobilityCandidates.push(item);
@@ -39,7 +41,7 @@ function runTests(){
  ]};
  const r=createTrainingPlanProgramCandidate(review),d=r.candidate?.days[0];
  const tests=[["review-only, no authority",r.status==="REVIEW_REQUIRED"&&!r.saveAuthorized&&!r.executionAuthorized],["56-day schedule retained",r.candidate?.schedule.length===56&&r.candidate.days.length===56],["exercise and mobility separated",d?.exerciseCandidates.length===1&&d.mobilityCandidates.length===1],["focus and guardrail remain coaching metadata",d?.coachingInstructions.filter(item=>item.instructionType==="session-focus"||item.instructionType==="session-guardrail").length===2],
- ["explicit instruction rows join coaching metadata",d?.coachingInstructions.some(item=>item.instructionType==="session-instruction"&&item.purpose==="Session instruction / progression detail")],["unknown content remains unclassified",d?.unclassified.length===1],["original prescription and provenance retained",d?.exerciseCandidates[0].prescriptionText==="3×5"&&d.exerciseCandidates[0].source[0].address==="A6"],["no IDs, assignment or execution",r.candidate?.nativeIdsAllocated===false&&r.candidate.assignment===null&&r.candidate.execution===null],["duplicate source rows held",(()=>{const x=clone(review);x.dailyDetails[1].sourceRow=5;return createTrainingPlanProgramCandidate(x).status==="HOLD"})()],["unlinked dates held",(()=>{const x=clone(review);x.dailyDetails[1].date="2027-02-01";return createTrainingPlanProgramCandidate(x).status==="HOLD"})()]];
+ ["explicit instruction rows join coaching metadata",d?.coachingInstructions.some(item=>item.instructionType==="session-instruction"&&item.purpose==="Session instruction / progression detail")],["unknown content remains unclassified",d?.unclassified.length===1],["original prescription and provenance retained",d?.exerciseCandidates[0].prescriptionText==="3×5"&&d.exerciseCandidates[0].source[0].address==="A6"],["prescription notation is interpreted without runner authority",d?.exerciseCandidates[0].prescriptionReview.kind==="sets-and-repetitions"&&d.exerciseCandidates[0].prescriptionReview.target.min===5&&d.exerciseCandidates[0].prescriptionReview.executionAuthorized===false],["no IDs, assignment or execution",r.candidate?.nativeIdsAllocated===false&&r.candidate.assignment===null&&r.candidate.execution===null],["duplicate source rows held",(()=>{const x=clone(review);x.dailyDetails[1].sourceRow=5;return createTrainingPlanProgramCandidate(x).status==="HOLD"})()],["unlinked dates held",(()=>{const x=clone(review);x.dailyDetails[1].date="2027-02-01";return createTrainingPlanProgramCandidate(x).status==="HOLD"})()]];
  return tests.map(([name,pass])=>({name,pass}));
 }
 export {runTests};
