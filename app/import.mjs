@@ -3,21 +3,30 @@ import { readBrowserXlsxFile } from "../shared/workout-import/browser-xlsx-reade
 import { assembleBrowserXlsxReviewDraft } from "../shared/workout-import/browser-xlsx-review-bridge.mjs";
 import { readBrowserDocxFile } from "../shared/workout-import/browser-docx-reader.mjs";
 import { assembleBrowserDocxReviewDraft } from "../shared/workout-import/browser-docx-review-bridge.mjs";
-import { prepareBrowserPersonalImport, savePreparedBrowserPersonalImport } from "../shared/workout-import/browser-personal-import.mjs";
+import { prepareBrowserPersonalImport, prepareReviewedPersonalProgramCandidate, savePreparedBrowserPersonalImport } from "../shared/workout-import/browser-personal-import.mjs";
 import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
 import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReviewItems, rejectReviewItem, rejectSelectedReviewItems, confirmApprovedReviewSelection } from "../shared/workout-import/review-approval.mjs";
+import { createTrainingPlanNativeConversionCandidate } from "../shared/workout-import/training-plan-native-conversion-candidate.mjs";
+import { createTrainingPlanPersonalProgramCandidate } from "../shared/workout-import/training-plan-personal-program-candidate.mjs";
 
 const byId = id => document.getElementById(id);
 const fileInput=byId("workout-file"), programName=byId("program-name");
 const sheetControls=byId("sheet-controls"), sheetSelect=byId("sheet-name");
 const sessionControls=byId("session-controls"), defaultSession=byId("default-session");
 const reviewButton=byId("review-file"), prepareButton=byId("prepare-program"), saveButton=byId("save-program");
+reviewButton.disabled=true;
 const reviewPanel=byId("review-panel"), savePanel=byId("save-panel");
 const reviewContent=byId("review-content"), statusNode=byId("status"), preparedSummary=byId("prepared-summary");
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
 let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
+let trainingPlanReviewItems=[], trainingPlanReviewConfirmed=false,trainingPlanMappingItems=[],trainingPlanMappingConfirmed=false,refreshTrainingPlanMappingReview=null;
+let trainingPlanProgramCandidate=null,trainingPlanPersonalProgramCandidate=null,trainingPlanExecutionMetricBySourceRow={},trainingPlanNativeNameInputs=new Map(),trainingPlanNativeMetricInputs=new Map(),trainingPlanNativeMappingGroups=new Map();
 
 function status(message){statusNode.textContent=String(message??"");}
+function trainingPlanMappingKey(row){
+  const label=String(row.label??"").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
+  return label?label:"source-row:"+String(row.sourceRow);
+}
 function element(tag,text,className){
   const node=document.createElement(tag);
   if(text!==undefined)node.textContent=String(text);
@@ -30,7 +39,7 @@ function optionsFor(file){
   return ext===".csv"||ext===".tsv"?500_000:2_000_000;
 }
 function clearReview(){
-  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];
+  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;trainingPlanProgramCandidate=null;trainingPlanPersonalProgramCandidate=null;trainingPlanExecutionMetricBySourceRow={};trainingPlanNativeNameInputs=new Map();trainingPlanNativeMetricInputs=new Map();trainingPlanNativeMappingGroups=new Map();
   reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");
   reviewContent.replaceChildren();
 }
@@ -48,6 +57,7 @@ function showSessionInputs(blocks){
   }
 }
 async function inspectSelectedFile(){
+  reviewButton.disabled=true;
   selectedFile=fileInput.files?.[0]??null;workbook=null;documentInventory=null;clearReview();
   sheetControls.classList.add("hidden");sheetSelect.replaceChildren();sessionControls.classList.add("hidden");sessionControls.replaceChildren();
   if(!selectedFile){status("Choose a file to begin.");return;}
@@ -68,13 +78,16 @@ async function inspectSelectedFile(){
       }
       if(workbook.sheets.length>1){sheetSelect.value="";status("Choose the worksheet you want to review. No sheet is selected automatically.");}
       else {sheetSelect.value=workbook.sheets[0]?.name??"";status("Workbook loaded. Press Review file to inspect its contents.");}
+      reviewButton.disabled=false;
     }else if(ext===".docx"){
       documentInventory=await readBrowserDocxFile(selectedFile);
       if(documentInventory.status!=="REVIEW_REQUIRED"){status(documentInventory.reason??"Document could not be reviewed.");return;}
       showSessionInputs(documentInventory.blocks);
       status("Word document loaded. You can label whole tables now or assign ungrouped rows individually during review.");
+      reviewButton.disabled=false;
     }else if(ext===".csv"||ext===".tsv"){
       status("File loaded. Press Review file to inspect its rows.");
+      reviewButton.disabled=false;
     }else{
       status("This browser import screen currently accepts CSV, TSV, XLSX and DOCX files.");
     }
@@ -85,10 +98,312 @@ function draftForDisplay(result,ext){
   if(ext===".csv"||ext===".tsv")return {draft:result.draft?.draft??null,reason:result.reason};
   return {draft:result.draft??null,reason:result.reason};
 }
+
+function syncTrainingPlanMappingBlockers(){
+  if(!trainingPlanMappingItems.length)return;
+  trainingPlanMappingItems=trainingPlanMappingItems.map(row=>{
+    const source=trainingPlanReviewItems.find(item=>item.sourceRow===row.sourceRow);
+    if(source?.status==="rejected")return {...row,blockers:["Source row rejected from preservation; mapping excluded"],status:"rejected",sourceExcluded:true};
+    const classificationBlockers=row.requiresExplicitUnclassifiedDisposition&&row.status==="pending"?["Explicitly confirm that this content stays unclassified"]:[];
+    if(source?.status==="approved")return {...row,blockers:classificationBlockers,status:row.sourceExcluded?"pending":row.status,sourceExcluded:false};
+    return {...row,blockers:["Approve the source row for preservation first",...classificationBlockers],status:row.sourceExcluded?"pending":row.status,sourceExcluded:false};
+  });
+  refreshTrainingPlanMappingReview?.();
+}
+
+function renderTrainingPlanMappingReview(candidateResult){
+  const candidate=candidateResult?.candidate;
+  trainingPlanProgramCandidate=candidateResult;
+  if(!candidate){status("Training Plan source was interpreted, but the separate mapping candidate is unavailable. No mapping approval is possible.");return;}
+  const rows=[];
+  for(const day of candidate.days??[]){
+    for(const [kind,items] of [["exercise",day.exerciseCandidates??[]],["mobility",day.mobilityCandidates??[]],["unclassified",day.unclassified??[]]]){
+      for(const row of items)rows.push({
+        id:"training-plan-map-"+kind+"-"+row.sourceRow,
+        sourceRow:row.sourceRow,date:day.date,kind,label:row.label,
+        prescriptionText:row.prescriptionText,prescriptionReview:row.prescriptionReview,keyCue:row.keyCue,purpose:row.purpose,
+        source:row.source??[],requiresExplicitUnclassifiedDisposition:kind==="unclassified",blockers:kind==="unclassified"?["Explicitly confirm that this content stays unclassified"]:[],status:"pending"
+      });
+    }
+  }
+  trainingPlanMappingItems=rows.map(row=>{const source=trainingPlanReviewItems.find(item=>item.sourceRow===row.sourceRow);return {...row,blockers:source?.status==="approved"?[]:["Approve the source row for preservation first"],sourceExcluded:source?.status==="rejected",status:source?.status==="rejected"?"rejected":"pending"};});trainingPlanMappingConfirmed=false;
+  const panel=element("section","","panel training-plan-mapping-review");
+  panel.append(element("h3","Candidate mapping review"));
+  panel.append(element("p","This is a separate decision from accepting source rows for preservation. Exercise candidates and mobility candidates stay in different groups. Approval confirms only the proposed category; it does not create a BFIT movement, assign a native ID, save a program, or enable execution.","muted"));
+  const counts=element("p","","source");
+  const refresh=()=>{
+    const approved=trainingPlanMappingItems.filter(x=>x.status==="approved").length;
+    const rejected=trainingPlanMappingItems.filter(x=>x.status==="rejected").length;
+    const pending=trainingPlanMappingItems.filter(x=>x.status==="pending").length;
+    counts.textContent="Mapping candidates: "+trainingPlanMappingItems.length+" · Approved: "+approved+" · Rejected: "+rejected+" · Pending: "+pending;
+    for(const row of trainingPlanMappingItems){
+      const node=panel.querySelector('[data-training-plan-mapping-status="'+row.sourceRow+'-'+row.kind+'"]');
+      if(node)node.textContent=row.sourceExcluded?"Excluded because source row was rejected":row.kind==="unclassified"&&row.status==="rejected"?"Confirmed to keep unclassified":row.status==="approved"?"Category approved for review":row.status==="rejected"?"Candidate rejected":"Pending category review";
+    }
+    for(const row of trainingPlanMappingItems){const node=panel.querySelector('[data-training-plan-mapping-status="'+row.sourceRow+"-"+row.kind+'"]');if(node&&row.blockers.length&&row.status==="pending"&&!row.sourceExcluded)node.textContent="Blocked: "+row.blockers.join(", ");}
+    if(trainingPlanMappingConfirmed)for(const control of panel.querySelectorAll("[data-training-plan-mapping-control]"))control.disabled=true;
+  };
+  refreshTrainingPlanMappingReview=refresh;
+  panel.append(counts);
+  const actions=element("div","","source-review-actions");
+  const approveSelected=element("button","Approve selected mappings");approveSelected.type="button";
+  const rejectSelected=element("button","Reject selected mappings");rejectSelected.type="button";
+  const approveAll=element("button","Approve all eligible mappings");approveAll.type="button";
+  const keepSelected=element("button","Keep selected unclassified rows");keepSelected.type="button";
+  const confirm=element("button","Confirm mapping review");confirm.type="button";
+  for(const control of [approveSelected,rejectSelected,approveAll,keepSelected,confirm])control.dataset.trainingPlanMappingControl="true";
+  actions.append(approveSelected,rejectSelected,approveAll,keepSelected,confirm);panel.append(actions);
+  const selectedIds=()=>[...panel.querySelectorAll("[data-training-plan-mapping-select]:checked")].map(input=>input.dataset.trainingPlanMappingSelect);
+  approveSelected.addEventListener("click",()=>{
+    try{syncTrainingPlanMappingBlockers();trainingPlanMappingItems=approveSelectedReviewItems(trainingPlanMappingItems,selectedIds());refresh();status("Selected category mappings approved for review only.");}
+    catch(error){status("Select one or more mapping candidates first: "+String(error?.message??error));}
+  });
+  rejectSelected.addEventListener("click",()=>{
+    try{trainingPlanMappingItems=rejectSelectedReviewItems(trainingPlanMappingItems,selectedIds());refresh();status("Selected category mappings rejected.");}
+    catch(error){status("Select one or more mapping candidates first: "+String(error?.message??error));}
+  });
+  approveAll.addEventListener("click",()=>{syncTrainingPlanMappingBlockers();trainingPlanMappingItems=approveAllEligibleReviewItems(trainingPlanMappingItems);refresh();status("All eligible exercise and mobility category mappings approved for review only. Unclassified content still needs an explicit disposition.");});
+  keepSelected.addEventListener("click",()=>{
+    const ids=selectedIds().filter(id=>id.includes("-unclassified-"));
+    try{trainingPlanMappingItems=rejectSelectedReviewItems(trainingPlanMappingItems,ids);refresh();status("Selected rows confirmed to remain unclassified source content; they will not become exercises or mobility.");}
+    catch(error){status("Select one or more unclassified rows first: "+String(error?.message??error));}
+  });
+  confirm.addEventListener("click",()=>{
+    if(!trainingPlanReviewConfirmed){status("Confirm the source-preservation review before confirming category mappings.");return;}
+    syncTrainingPlanMappingBlockers();
+    const unresolved=trainingPlanMappingItems.filter(item=>item.status==="pending");
+    if(unresolved.length){status("Mapping review is not confirmed: "+unresolved.length+" candidate(s) still need a decision. Approve, reject, or explicitly keep unclassified content.");return;}
+    const result=trainingPlanMappingItems.length
+      ? {status:"CONFIRMED_FOR_REVIEW",approvedIds:trainingPlanMappingItems.filter(item=>item.status==="approved").map(item=>item.id),rejectedIds:trainingPlanMappingItems.filter(item=>item.status==="rejected").map(item=>item.id)}
+      : {status:"CONFIRMED_FOR_REVIEW",approvedIds:[],rejectedIds:[]};
+    trainingPlanMappingConfirmed=true;refresh();
+    const sourceReviewByRow=Object.fromEntries(trainingPlanReviewItems.map(item=>[String(item.sourceRow),item.status]));
+    const movementMappingBySourceRow=Object.fromEntries(trainingPlanMappingItems.filter(item=>item.kind==="exercise").map(item=>[String(item.sourceRow),{
+      status:item.status,
+      movementName:trainingPlanNativeNameInputs.get(String(item.sourceRow))?.value.trim()??"",
+      executionMetric:trainingPlanNativeMetricInputs.get(String(item.sourceRow))?.value??""
+    }]));
+    const categoryReviewBySourceRow=Object.fromEntries(trainingPlanMappingItems.map(item=>[String(item.sourceRow),item.status]));
+    const conversion=createTrainingPlanNativeConversionCandidate(trainingPlanProgramCandidate,{sourceReviewByRow,movementMappingBySourceRow});
+    const preview=element("section","","panel training-plan-native-conversion-preview");
+    preview.append(element("h4","Native repetition conversion preview"));
+    if(conversion.status!=="REVIEW_REQUIRED"||!conversion.candidate){
+      preview.append(element("p",conversion.reason??"Conversion preview is unavailable.","muted"));
+    }else{
+      const converted=conversion.candidate.movements,held=conversion.candidate.held;
+      preview.append(element("p",converted.length+" movement(s) prepared for native review · "+held.length+" held for manual review. This preview does not save or authorize execution.","muted"));
+      for(const movement of converted.slice(0,10)){
+        preview.append(element("p","Source row "+movement.sourceRow+" · "+movement.name+" · "+movement.prescription.sets.min+"–"+movement.prescription.sets.max+" sets × "+movement.prescription.reps.min+"–"+movement.prescription.reps.max+" reps","source"));
+      }
+      if(converted.length>10)preview.append(element("p",(converted.length-10)+" additional converted movement(s) are included in the review candidate.","muted"));
+      const heldReasons=new Map();
+      for(const item of held)heldReasons.set(item.reason,(heldReasons.get(item.reason)??0)+1);
+      if(held.length){
+        preview.append(element("p","Held-item breakdown: "+[...heldReasons.entries()].map(([reason,count])=>count+" · "+reason).join(" | "),"muted"));
+        for(const item of held.slice(0,10)){
+          preview.append(element("p","Held · source row "+item.sourceRow+" · "+item.reason,"source"));
+        }
+        if(held.length>10)preview.append(element("p",(held.length-10)+" additional held row(s) are summarized above.","muted"));
+      }
+    }
+    panel.append(preview);
+    const personalCandidate=createTrainingPlanPersonalProgramCandidate(trainingPlanProgramCandidate,{
+      name:programName.value.trim(),sourceReviewByRow,categoryReviewBySourceRow,movementMappingBySourceRow
+    });
+    trainingPlanPersonalProgramCandidate=personalCandidate.status==="REVIEW_REQUIRED"?personalCandidate:null;
+    trainingPlanExecutionMetricBySourceRow=Object.fromEntries(Object.entries(movementMappingBySourceRow).filter(([,mapping])=>mapping.status==="approved").map(([row,mapping])=>[row,mapping.executionMetric]));
+    prepareButton.disabled=!trainingPlanPersonalProgramCandidate;
+    const personalPreview=element("section","","panel training-plan-personal-program-preview");
+    personalPreview.append(element("h4","Personal program contract preview"));
+    if(personalCandidate.status!=="REVIEW_REQUIRED"||!personalCandidate.candidate){
+      personalPreview.append(element("p",personalCandidate.reason??"Personal program conversion needs more review.","muted"));
+      personalPreview.append(element("p","No Personal record was created or saved.","muted"));
+    }else{
+      const summary=personalCandidate.conversionSummary;
+      personalPreview.append(element("p",summary.scheduleDays+" schedule days · "+summary.sourceDetailRows+" retained source rows · "+summary.executableMovements+" mapped workout movements · "+summary.nonExecutableSourceRows+" source-only mobility/coaching rows.","muted"));
+      personalPreview.append(element("p","The original schedule and source-only notes are retained separately from executable workout movements. This candidate still needs native record validation and an explicit save action.","muted"));
+    }
+    panel.append(personalPreview);
+    status("Mapping review confirmed: "+result.approvedIds.length+" category mappings approved and "+result.rejectedIds.length+" rejected or retained outside movement mapping. Personal contract preview is review-only; nothing was saved or enabled for execution.");
+  });
+  for(const kind of ["exercise","mobility"]){
+    const group=element("section","","training-plan-mapping-group");
+    group.append(element("h4",kind==="exercise"?"Exercise candidates":"Mobility candidates"));
+    const subset=rows.filter(row=>row.kind===kind);
+    if(kind==="exercise")group.append(element("p","Repeated exact source exercise labels share one mapping. Editing the name or tracking method on any matching row updates the others.","muted"));
+    group.append(element("p",subset.length+" candidate(s) retained in this category.","source"));
+    for(const row of subset){
+      const card=element("article","","movement");
+      const mappingKey=trainingPlanMappingKey(row);
+      if(kind==="exercise")card.dataset.trainingPlanMappingKey=mappingKey;
+      card.append(element("strong",row.date+" · "+(row.label??"Unlabelled candidate")));
+      card.append(element("p","Source row "+row.sourceRow+" · Proposed category: "+kind,"source"));
+      if(row.prescriptionText)card.append(element("p","Original prescription: "+row.prescriptionText,"source"));
+      if(kind==="exercise"){
+        const nameLabel=element("label","BFit movement name for native review");
+        const nameInput=element("input");nameInput.type="text";nameInput.maxLength=160;nameInput.placeholder="Enter the reviewed movement name";nameInput.dataset.trainingPlanMappingControl="true";
+        nameLabel.append(nameInput);card.append(nameLabel);trainingPlanNativeNameInputs.set(String(row.sourceRow),nameInput);
+        const metricLabel=element("label","BFit tracking method");
+        const metricSelect=element("select");const emptyOption=element("option","Choose tracking method");emptyOption.value="";metricSelect.append(emptyOption);
+        const repetitionOption=element("option","Repetitions");repetitionOption.value="repetitions";metricSelect.append(repetitionOption);
+        metricSelect.dataset.trainingPlanMappingControl="true";metricLabel.append(metricSelect);card.append(metricLabel);
+        trainingPlanNativeMetricInputs.set(String(row.sourceRow),metricSelect);
+        const mappingGroup=trainingPlanNativeMappingGroups.get(mappingKey)??[];
+        mappingGroup.push({nameInput,metricSelect});
+        trainingPlanNativeMappingGroups.set(mappingKey,mappingGroup);
+        nameInput.addEventListener("input",()=>{for(const control of mappingGroup)if(control.nameInput!==nameInput)control.nameInput.value=nameInput.value;});
+        metricSelect.addEventListener("change",()=>{for(const control of mappingGroup)if(control.metricSelect!==metricSelect)control.metricSelect.value=metricSelect.value;});
+      }
+      const parsed=row.prescriptionReview;
+      if(parsed&&parsed.kind!=="missing"){
+        let summary="Format needs manual interpretation";
+        if(parsed.kind==="sets-and-repetitions")summary="Suggested notation: "+parsed.sets.min+(parsed.sets.max!==parsed.sets.min?"–"+parsed.sets.max:"")+" sets × "+parsed.target.min+(parsed.target.max!==parsed.target.min?"–"+parsed.target.max:"")+" "+parsed.targetUnit+(parsed.sideBasis?" · "+parsed.sideBasis:"");
+        else if(parsed.kind==="timed-hold")summary="Suggested notation: "+parsed.sets.min+" sets × "+parsed.target.min+(parsed.target.max!==parsed.target.min?"–"+parsed.target.max:"")+" seconds"+(parsed.sideBasis?" · "+parsed.sideBasis:"");
+        else if(parsed.kind==="work-rest-interval")summary="Suggested interval: "+parsed.workSeconds+" sec work / "+parsed.restSeconds+" sec rest";
+        else if(parsed.kind==="total-repetitions")summary="Suggested target: "+parsed.reps.min+(parsed.reps.max!==parsed.reps.min?"–"+parsed.reps.max:"")+" total repetitions";
+        card.append(element("p","Source notation review only: "+summary+". Not approved for workout execution.","muted"));
+      }
+      if(row.keyCue)card.append(element("p","Key cue: "+row.keyCue,"source"));
+      if(row.purpose)card.append(element("p","Purpose: "+row.purpose,"source"));
+      const provenance=(row.source??[]).map(cell=>cell.address).filter(Boolean).join(", ");
+      if(provenance)card.append(element("p","Source cells: "+provenance,"source"));
+      const checkLabel=element("label","Select mapping");const check=element("input");check.type="checkbox";check.dataset.trainingPlanMappingSelect=row.id;check.dataset.trainingPlanMappingControl="true";checkLabel.append(check);card.append(checkLabel);
+      const rowActions=element("div","","source-review-row-actions");
+      const accept=element("button","Approve category");accept.type="button";accept.dataset.trainingPlanMappingControl="true";
+      const reject=element("button","Reject candidate");reject.type="button";reject.dataset.trainingPlanMappingControl="true";
+      accept.addEventListener("click",()=>{if(trainingPlanMappingConfirmed)return;syncTrainingPlanMappingBlockers();trainingPlanMappingItems=approveReviewItem(trainingPlanMappingItems,row.id);refresh();});
+      reject.addEventListener("click",()=>{if(trainingPlanMappingConfirmed)return;trainingPlanMappingItems=rejectReviewItem(trainingPlanMappingItems,row.id);refresh();});
+      rowActions.append(accept,reject);card.append(rowActions);
+      const state=element("p","Pending category review","muted");state.dataset.trainingPlanMappingStatus=row.sourceRow+"-"+row.kind;card.append(state);
+      group.append(card);
+    }
+    panel.append(group);
+  }
+  const unresolved=(candidate.days??[]).flatMap(day=>(day.unclassified??[]).map(row=>({date:day.date,...row})));
+  if(unresolved.length){
+    const held=element("section","","panel");
+    held.append(element("h4","Unclassified content held for human classification"));
+    held.append(element("p",unresolved.length+" row(s) remain outside exercise and mobility categories. They cannot be approved as either category until explicitly classified.","muted"));
+    for(const row of unresolved)held.append(element("p",row.date+" · source row "+row.sourceRow+" · "+(row.label??row.prescriptionText??"Unclassified source content"),"source"));
+    panel.append(held);
+  }
+  const unclassifiedRows=rows.filter(row=>row.kind==="unclassified");
+  if(unclassifiedRows.length){
+    const group=element("section","","training-plan-mapping-group training-plan-unclassified-group");
+    group.append(element("h4","Unclassified content requiring a decision"));
+    group.append(element("p",unclassifiedRows.length+" row(s) are not confidently exercise or mobility candidates. You can explicitly keep them as unclassified source content; they will not become executable movements.","muted"));
+    for(const row of unclassifiedRows){
+      const card=element("article","","movement");
+      card.append(element("strong",row.date+" · "+(row.label??"Unclassified source content")));
+      card.append(element("p","Source row "+row.sourceRow+" · Proposed category: unclassified","source"));
+      if(row.prescriptionText)card.append(element("p","Original prescription: "+row.prescriptionText,"source"));
+      if(row.keyCue)card.append(element("p","Key cue: "+row.keyCue,"source"));
+      if(row.purpose)card.append(element("p","Purpose: "+row.purpose,"source"));
+      const checkLabel=element("label","Select unclassified row");const check=element("input");check.type="checkbox";check.dataset.trainingPlanMappingSelect=row.id;check.dataset.trainingPlanMappingControl="true";checkLabel.append(check);card.append(checkLabel);
+      const keep=element("button","Keep unclassified");keep.type="button";keep.dataset.trainingPlanMappingControl="true";
+      keep.addEventListener("click",()=>{if(trainingPlanMappingConfirmed)return;trainingPlanMappingItems=rejectReviewItem(trainingPlanMappingItems,row.id);refresh();status("This row is explicitly retained as unclassified source content, not mapped to a movement.");});
+      card.append(keep);
+      const state=element("p","Pending explicit unclassified decision","muted");state.dataset.trainingPlanMappingStatus=row.sourceRow+"-"+row.kind;card.append(state);
+      group.append(card);
+    }
+    panel.append(group);
+  }
+  panel.append(element("p","Focus, guardrails, and explicitly labeled coaching instructions remain coaching metadata, not executable movements. Planned prescriptions remain separate from actual completed performance.","muted"));
+  refresh();reviewContent.append(panel);
+}
+
+function renderTrainingPlanSourceReview(review,candidateResult){
+  currentDraft=null;currentPrepared=null;reviewItems=[];selectedReviewRows=new Set();currentApprovedRows=[];trainingPlanPersonalProgramCandidate=null;trainingPlanExecutionMetricBySourceRow={};
+  trainingPlanReviewItems=(review.dailyDetails??[]).map(row=>({id:"training-plan-row-"+row.sourceRow,sourceRow:row.sourceRow,blockers:[],status:"pending"}));
+  trainingPlanReviewConfirmed=false;
+  prepareButton.disabled=true;savePanel.classList.add("hidden");reviewContent.replaceChildren();
+  const summary=review.summary??{};
+  const overview=element("section","","panel");
+  overview.append(element("h3","Training Plan source interpretation"));
+  overview.append(element("p",review.anchorDate+" start date · "+summary.masterDays+" schedule days · "+summary.detailRows+" daily detail rows","source"));
+  overview.append(element("p","This stage approves or rejects source rows for preservation only. It does not classify a row as an executable exercise or convert prescriptions into sets, reps, loads, or runner targets. Local save and workout execution remain disabled.","muted"));
+  const counts=element("p","Focus: "+(summary.sessionFocusRows??0)+" · Guardrails: "+(summary.guardrailRows??0)+" · Coaching notes: "+(summary.coachingInstructionRows??0)+" · Exercise candidates: "+(summary.exerciseCandidates??0)+" · Mobility candidates: "+(summary.mobilityCandidates??0)+" · Unclassified: "+(summary.unclassifiedRows??0)+" · Contact-summary rows: "+(summary.contactSummaryRows??0),"source");
+  overview.append(counts);
+  const reviewCounts=element("p","Source rows: "+trainingPlanReviewItems.length+" · Accepted: 0 · Rejected: 0 · Pending: "+trainingPlanReviewItems.length,"source");
+  overview.append(reviewCounts);reviewContent.append(overview);
+  const schedule=element("section","","panel");schedule.append(element("h3","56-day master schedule"));
+  for(const day of review.masterSchedule??[]){
+    const line=[day.date,day.day,day.trainingWeek,day.phase,day.mainSession,day.hipPm,day.footballIq,day.guardrail].filter(Boolean).join(" · ");
+    schedule.append(element("p",line,"source"));
+  }
+  reviewContent.append(schedule);
+  const details=element("section","","panel");details.append(element("h3","Daily detail source rows"));
+  const actions=element("div","","source-review-actions");
+  const acceptSelected=element("button","Approve selected source rows for preservation");acceptSelected.type="button";acceptSelected.dataset.trainingPlanReviewControl="true";
+  const rejectSelected=element("button","Reject selected source rows");rejectSelected.type="button";rejectSelected.dataset.trainingPlanReviewControl="true";
+  const acceptAll=element("button","Approve all eligible source rows for preservation");acceptAll.type="button";acceptAll.dataset.trainingPlanReviewControl="true";
+  const confirm=element("button","Confirm source review");confirm.type="button";confirm.dataset.trainingPlanReviewControl="true";
+  actions.append(acceptSelected,rejectSelected,acceptAll,confirm);details.append(actions);
+  const rowsById=new Map(trainingPlanReviewItems.map(item=>[item.id,item]));
+  const updateReviewDisplay=()=>{
+    const accepted=trainingPlanReviewItems.filter(item=>item.status==="approved").length;
+    const rejected=trainingPlanReviewItems.filter(item=>item.status==="rejected").length;
+    const pending=trainingPlanReviewItems.filter(item=>item.status==="pending").length;
+    reviewCounts.textContent="Source rows: "+trainingPlanReviewItems.length+" · Accepted: "+accepted+" · Rejected: "+rejected+" · Pending: "+pending;
+    for(const item of trainingPlanReviewItems){
+      const node=reviewContent.querySelector('[data-training-plan-status="'+item.sourceRow+'"]');
+      if(node)node.textContent=item.status==="approved"?"Approved for source preservation":item.status==="rejected"?"Rejected from source preservation":"Pending source review";
+    }
+    syncTrainingPlanMappingBlockers();
+    if(trainingPlanReviewConfirmed){
+      for(const control of reviewContent.querySelectorAll("[data-training-plan-review-control]"))control.disabled=true;
+    }
+  };
+  const selectedIds=()=>[...reviewContent.querySelectorAll("[data-training-plan-review-select]:checked")].map(input=>rowsById.get("training-plan-row-"+input.dataset.trainingPlanReviewSelect)?.id).filter(Boolean);
+  acceptSelected.addEventListener("click",()=>{
+    try{const ids=selectedIds();trainingPlanReviewItems=approveSelectedReviewItems(trainingPlanReviewItems,ids);updateReviewDisplay();status("Selected rows approved for source preservation only. They are not approved for workout execution.");}
+    catch(error){status("Select one or more source rows first: "+String(error?.message??error));}
+  });
+  rejectSelected.addEventListener("click",()=>{
+    try{const ids=selectedIds();trainingPlanReviewItems=rejectSelectedReviewItems(trainingPlanReviewItems,ids);updateReviewDisplay();status("Selected rows rejected from source preservation.");}
+    catch(error){status("Select one or more source rows first: "+String(error?.message??error));}
+  });
+  acceptAll.addEventListener("click",()=>{
+    trainingPlanReviewItems=approveAllEligibleReviewItems(trainingPlanReviewItems);updateReviewDisplay();
+    status("All eligible source rows approved for preservation. Review each row or reject unwanted rows before confirmation.");
+  });
+  confirm.addEventListener("click",()=>{
+    const result=confirmApprovedReviewSelection(trainingPlanReviewItems,{purpose:"source"});
+    if(result.status!=="CONFIRMED_FOR_REVIEW"){status("Source review is not confirmed: "+result.reason+". Resolve every pending row and approve at least one row.");return;}
+    trainingPlanReviewConfirmed=true;updateReviewDisplay();
+    status("Source review confirmed: "+result.approvedIds.length+" rows approved and "+result.rejectedIds.length+" rejected. This confirms source preservation only; workout mapping, local save and execution remain disabled.");
+  });
+  for(const row of review.dailyDetails??[]){
+    const item=element("article","","movement");
+    item.append(element("strong",row.date+" · "+row.section+" · #"+row.order+" · "+(row.exerciseOrDrill??"No movement label")));
+    item.append(element("p","Source row "+row.sourceRow+" · "+row.rowKind,"source"));
+    if(row.prescriptionText)item.append(element("p","Prescription: "+row.prescriptionText,"source"));
+    if(row.keyCue)item.append(element("p","Key cue: "+row.keyCue,"source"));
+    if(row.purpose)item.append(element("p","Purpose: "+row.purpose,"source"));
+    if(row.lookupKey)item.append(element("p","Lookup key: "+row.lookupKey,"source"));
+    if(row.plyometricPrescription)item.append(element("p","Plyometric prescription: "+row.plyometricPrescription,"source"));
+    if(row.contactCounts&&Object.values(row.contactCounts).some(value=>value!=null))item.append(element("p","Contacts · primer/low: "+(row.contactCounts.primerLow??"—")+" · development: "+(row.contactCounts.development??"—")+" · bilateral: "+(row.contactCounts.bilateral??"—")+" · unilateral: "+(row.contactCounts.unilateral??"—")+" · moderate+: "+(row.contactCounts.moderatePlus??"—")+" · total: "+(row.contactCounts.total??"—"),"source"));
+    const rowActions=element("div","","source-review-row-actions");
+    const select=element("input");select.type="checkbox";select.dataset.trainingPlanReviewSelect=String(row.sourceRow);select.dataset.trainingPlanReviewControl="true";
+    const accept=element("button","Approve source row for preservation");accept.type="button";accept.dataset.trainingPlanReviewControl="true";
+    const reject=element("button","Reject source row");reject.type="button";reject.dataset.trainingPlanReviewControl="true";
+    const state=element("p","Pending source review","muted");state.dataset.trainingPlanStatus=String(row.sourceRow);
+    const id="training-plan-row-"+row.sourceRow;
+    accept.addEventListener("click",()=>{if(trainingPlanReviewConfirmed)return;trainingPlanReviewItems=approveReviewItem(trainingPlanReviewItems,id);updateReviewDisplay();});
+    reject.addEventListener("click",()=>{if(trainingPlanReviewConfirmed)return;trainingPlanReviewItems=rejectReviewItem(trainingPlanReviewItems,id);updateReviewDisplay();});
+    rowActions.append(select,accept,reject);item.append(rowActions,state);
+    item.append(element("p",row.requiresHumanClassification?"Classification is still unresolved; accepting this row preserves it as source content only.":"Candidate only; tracking and prescription mapping still require a separate review.","muted"));
+    details.append(item);
+  }
+  reviewContent.append(details);renderTrainingPlanMappingReview(candidateResult);reviewPanel.classList.remove("hidden");
+  status("Training Plan source review loaded. You can accept or reject rows individually or in bulk. Confirmation does not create a workout, save locally, or enable execution.");
+}
 async function reviewSelectedFile(){
   clearReview();
   if(!selectedFile){status("Choose a workout file first.");return;}
-  const ext=extension(selectedFile),opts={defaultSessionLabel:defaultSession.value.trim()||undefined};
+  const ext=extension(selectedFile);
+  if(ext===".xlsx"&&workbook?.status!=="REVIEW_REQUIRED"){status("Wait for workbook inspection to finish before reviewing it.");return;}
+  const opts={defaultSessionLabel:defaultSession.value.trim()||undefined};
   try{
     let result;
     if(ext===".csv"||ext===".tsv")result=await readDelimitedWorkoutFile(selectedFile,opts);
@@ -100,6 +415,11 @@ async function reviewSelectedFile(){
       const labels={};for(const [key,input] of sessionInputs)if(input.value.trim())labels[key]=input.value.trim();
       result=await assembleBrowserDocxReviewDraft(selectedFile,{...opts,sessionLabelByBlock:labels});
     }else{status("Unsupported file type.");return;}
+    const trainingPlanReview=result.specializedReview??result.details?.specializedReview;
+    if(trainingPlanReview?.status==="REVIEW_REQUIRED"){
+      renderTrainingPlanSourceReview(trainingPlanReview,result.programCandidate);
+      return;
+    }
     const view=draftForDisplay(result,ext);
     if(!view.draft){status(view.reason??"This file needs more review before it can be assembled.");return;}
     currentDraft=view.draft;
@@ -284,6 +604,25 @@ function renderDraft(draft){
   prepareButton.disabled=true;
 }
 async function prepareProgram(){
+  if(trainingPlanPersonalProgramCandidate){
+    if(!programName.value.trim()){status("Enter a program name first.");return;}
+    try{
+      currentPrepared=prepareReviewedPersonalProgramCandidate(trainingPlanPersonalProgramCandidate,{
+        name:programName.value.trim(),
+        executionMetricBySourceRow:trainingPlanExecutionMetricBySourceRow,
+        idFactory:()=> "bfit_import_"+crypto.randomUUID()
+      });
+      if(currentPrepared.status!=="READY_FOR_EXPLICIT_SAVE"){
+        savePanel.classList.add("hidden");
+        status(currentPrepared.reason??"Training Plan record preparation needs more review.");
+        return;
+      }
+      preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" retained day(s) · "+currentPrepared.program.sessions.reduce((n,s)=>n+s.movements.length,0)+" workout movement(s) · original 56-day schedule and source notes retained.";
+      savePanel.classList.remove("hidden");
+      status("Training Plan Personal record validated. Nothing has been saved yet.");
+    }catch(error){status("Training Plan preparation stopped safely: "+String(error?.message??error));}
+    return;
+  }
   if(!selectedFile||!currentDraft){status("Review a file before preparing it.");return;}
   if(!programName.value.trim()){status("Enter a program name first.");return;}
   const executionMetricBySourceRow={};
