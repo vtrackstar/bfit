@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { chromium, webkit } from "playwright";
+
+function zipStored(files) {
+  const crc32=bytes=>{let crc=0xffffffff;for(const byte of bytes){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}return (crc^0xffffffff)>>>0;};
+  const local=[],central=[];let offset=0;
+  for(const [name,value] of Object.entries(files)){
+    const n=Buffer.from(name,"utf8"),data=Buffer.from(value,"utf8"),crc=crc32(data);
+    const l=Buffer.alloc(30+n.length+data.length);
+    l.writeUInt32LE(0x04034b50,0);l.writeUInt16LE(20,4);l.writeUInt16LE(0x0800,6);l.writeUInt16LE(0,8);
+    l.writeUInt32LE(crc,14);l.writeUInt32LE(data.length,18);l.writeUInt32LE(data.length,22);l.writeUInt16LE(n.length,26);
+    n.copy(l,30);data.copy(l,30+n.length);local.push(l);
+    const d=Buffer.alloc(46+n.length);d.writeUInt32LE(0x02014b50,0);d.writeUInt16LE(20,4);d.writeUInt16LE(20,6);
+    d.writeUInt16LE(0x0800,8);d.writeUInt16LE(0,10);d.writeUInt32LE(crc,16);d.writeUInt32LE(data.length,20);
+    d.writeUInt32LE(data.length,24);d.writeUInt16LE(n.length,28);d.writeUInt32LE(offset,42);n.copy(d,46);
+    central.push(d);offset+=l.length;
+  }
+  const cd=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);
+  end.writeUInt16LE(central.length,8);end.writeUInt16LE(central.length,10);end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);
+  return Buffer.concat([...local,cd,end]);
+}
+const esc=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const cell=value=>"<w:tc><w:p><w:r><w:t>"+esc(value)+"</w:t></w:r></w:p></w:tc>";
+const row=values=>"<w:tr>"+values.map(cell).join("")+"</w:tr>";
+const docx=zipStored({"word/document.xml":'<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Increase gradually and keep easy days easy.</w:t></w:r></w:p><w:tbl>'+[
+  ["Week","Day","Run Type","Distance","Distance Unit","Pace","Pace Unit","Effort","Warm Up","Cool Down","Notes"],
+  ["1","Mon","Easy","3","mi","10:00","min/mi","Conversational","5 min walk","5 min walk","Relaxed route"],
+  ["1","Wed","Intervals","","","","","Controlled","","","6 x 2 min, 2 min easy jog recovery"],
+  ["1","Fri","Rest","","","","","","","",""]
+].map(row).join("")+'</w:tbl><w:sectPr/></w:body></w:document>'});
+
+const root=process.cwd();
+const server=createServer((req,res)=>{
+  const path=new URL(req.url,"http://127.0.0.1").pathname;
+  let file=null;
+  if(path==="/app/import.html"||path==="/app/import.mjs")file=resolve(root,path.slice(1));
+  else if(path.startsWith("/shared/workout-import/"))file=resolve(root,"technical/workout-import/"+path.slice("/shared/workout-import/".length));
+  else if(path.startsWith("/runtime/"))file=resolve(root,"runtime/"+path.slice("/runtime/".length));
+  if(!file){res.writeHead(404);res.end("not found");return;}
+  try{res.writeHead(200,{"Content-Type":file.endsWith(".html")?"text/html; charset=utf-8":"text/javascript; charset=utf-8","Cache-Control":"no-store"});res.end(readFileSync(file));}
+  catch{res.writeHead(404);res.end("not found");}
+});
+await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
+const engine=process.env.BFIT_IMPORT_BROWSER==="webkit"?webkit:chromium;
+const browser=await engine.launch({headless:true});
+try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const errors=[];page.on("pageerror",error=>errors.push(String(error)));
+  await page.goto("http://127.0.0.1:"+server.address().port+"/app/import.html");
+  await page.locator("#import-profile").selectOption("recreational-running");
+  await page.locator("#workout-file").setInputFiles({name:"recreational-run-plan.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer:docx});
+  await page.locator("#review-file").click();
+  await page.getByText("Recreational running plan",{exact:true}).waitFor();
+  const text=await page.locator("#review-content").innerText();
+  assert.match(text,/Easy/);
+  assert.match(text,/3 mi/);
+  assert.match(text,/10:00 min\/mi/);
+  assert.match(text,/Conversational/);
+  assert.match(text,/6 x 2 min, 2 min easy jog recovery/);
+  assert.match(text,/Rest day/);
+  assert.match(text,/Original source cells/);
+  assert.equal(await page.locator("#prepare-program").isDisabled(),true);
+  assert.equal(await page.locator("#save-panel").isVisible(),false);
+  assert.equal(await page.locator("#status").innerText().then(v=>v.includes("does not save or start workouts")),true);
+  assert.deepEqual(errors,[]);
+  console.log("PASS recreational-running DOCX import UI: mobile preview, source provenance, no lifting conversion and no save/execute controls");
+}finally{await browser.close();server.close();}
