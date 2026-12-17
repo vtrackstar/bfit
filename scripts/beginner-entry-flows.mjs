@@ -32,7 +32,7 @@ try{
   assert.equal(await freeDiscovery.count(),1,'Expected one free discovery link');
   assert.equal(await p.locator('a.personalized-discovery[href="https://bfittraining.tiiny.site/"]').count(),1,'Expected one personalized discovery link');
   await freeDiscovery.click();
-  assert.match(p.url(),/\\/start\\/$/);
+  assert.ok(p.url().includes('/start/'));
   const before=await p.evaluate(()=>JSON.stringify(localStorage));
   const wizard=p.locator('#guided-start');
   assert.equal(await wizard.locator('#guided-options .guided-choice').count(),4,'First question should show four broad paths');
@@ -83,7 +83,7 @@ try{
    await p.waitForURL('**/app-guide/');
    assert.equal(await p.locator('h1').innerText(),'The BFit App');
    await p.goBack();
-   assert.match(p.url(),/\\/start\\//);
+   assert.ok(p.url().includes('/start/'));
   }
   assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
@@ -92,7 +92,7 @@ try{
   assert.notEqual(await p.locator('#browse-directory').getAttribute('open'),null,'A direct category deep link should expand the directory');
   assert.ok(await p.locator('#learn').isVisible());
   await p.locator('#learn article a[href="../guides/foundation/example-week.html"]').first().click();
-  assert.match(p.url(),/\\/guides\\/foundation\\/example-week\\.html$/);
+  assert.ok(p.url().endsWith('/guides/foundation/example-week.html'));
  });
  await check('Every guide exposes one clearly labeled Hub return',async p=>{
   for(const guide of [...paths,...mobilityPaths]){
