@@ -279,6 +279,23 @@ try{
  await sixth.locator("button").filter({hasText:"Approve selected mappings"}).click();
  await sixth.locator("button").filter({hasText:"Approve all eligible mappings"}).click();
  assert.match(await sixth.locator('[data-training-plan-mapping-status="8-exercise"]').textContent(),/Excluded because source row was rejected/);
+ const duplicateMappingPair=await exerciseMappings.locator("article.movement").evaluateAll(cards=>{
+   const seen=new Map();
+   for(let index=0;index<cards.length;index++){
+     const key=cards[index].dataset.trainingPlanMappingKey;
+     if(!key)continue;
+     if(seen.has(key))return [seen.get(key),index];
+     seen.set(key,index);
+   }
+   return null;
+ });
+ assert.ok(duplicateMappingPair,"real Training Plan fixture should contain repeated exercise labels");
+ const firstSharedMapping=exerciseMappings.locator("article.movement").nth(duplicateMappingPair[0]);
+ const secondSharedMapping=exerciseMappings.locator("article.movement").nth(duplicateMappingPair[1]);
+ await firstSharedMapping.locator('input[type="text"][data-training-plan-mapping-control]').fill("Shared mapping test");
+ await firstSharedMapping.locator('select[data-training-plan-mapping-control]').selectOption("repetitions");
+ assert.equal(await secondSharedMapping.locator('input[type="text"][data-training-plan-mapping-control]').inputValue(),"Shared mapping test");
+ assert.equal(await secondSharedMapping.locator('select[data-training-plan-mapping-control]').inputValue(),"repetitions");
  const nativeReviewCard=exerciseMappings.locator("article.movement").nth(1);
  await nativeReviewCard.locator('input[type="text"][data-training-plan-mapping-control]').fill("Reviewed squat");
  await nativeReviewCard.locator('select[data-training-plan-mapping-control]').selectOption("repetitions");
