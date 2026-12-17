@@ -287,13 +287,15 @@ try{
  const conversionPreview=sixth.locator(".training-plan-native-conversion-preview");
  await conversionPreview.waitFor({state:"visible"});
  assert.match(await conversionPreview.textContent(),/Native repetition conversion preview/);
- assert.match(await conversionPreview.textContent(),/movement\\(s\\) prepared for native review/);
+ assert.match(await conversionPreview.textContent(),/1 movement\(s\) prepared for native review/);
  assert.match(await conversionPreview.textContent(),/held for manual review/);
+  assert.match(await conversionPreview.textContent(),/Held-item breakdown:/);
+  assert.match(await conversionPreview.textContent(),/additional held row\(s\) are summarized above/);
  assert.match(await conversionPreview.textContent(),/Reviewed squat/);
 
  assert.equal(await sixth.locator("#prepare-program").isDisabled(),true);
  assert.equal(await sixth.locator("#save-panel").isVisible(),false);
- assert.match(await sixth.locator("#status").textContent(),/does not authorize saving or workout execution/);
+ assert.match(await sixth.locator("#status").textContent(),/Native conversion preview is review-only; nothing was saved or enabled for execution/);
  console.log("PASS Training Plan browser UI: full source preview renders all 56 schedule days and 592 detail rows; save and execution remain disabled");
 
  const seventh=await browser.newPage();
