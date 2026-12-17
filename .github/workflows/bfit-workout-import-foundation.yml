@@ -192,3 +192,9 @@ jobs:
         env:
           BFIT_IMPORT_BROWSER: webkit
         run: node technical/workout-import/browser-recreational-running-import-ui.playwright.mjs
+      - name: Qualify Personal browser backup export in Chromium
+        run: node technical/personal-migration/browser-export-page.playwright.mjs
+      - name: Qualify Personal browser backup export in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
+        run: node technical/personal-migration/browser-export-page.playwright.mjs
