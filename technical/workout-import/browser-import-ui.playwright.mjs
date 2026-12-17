@@ -123,6 +123,7 @@ const paths=[
 "technical/workout-import/training-plan-native-conversion-candidate.mjs",
 "technical/workout-import/browser-recreational-running-docx-review.mjs",
 "technical/workout-import/assemble-recreational-running-docx-review.mjs",
+"technical/workout-import/assemble-recreational-running-docx-review.mjs",
 "technical/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs",
 "technical/workout-import/interpret-simple-weekly-schedule-xlsx.mjs",
 "technical/workout-import/training-plan-personal-program-candidate.mjs",
@@ -135,6 +136,7 @@ const paths=[
 ];
 const files=new Map(paths.map(path=>["/"+path,path.startsWith("app/")?path.replace("app/",".github/bfit-private-app/"):path]));
 for(const path of paths.filter(p=>p.startsWith("technical/workout-import/"))){files.set("/"+path.replace("technical/workout-import/","shared/workout-import/"),path);}
+files.set("/shared/workout-import/preview-delimited.mjs","technical/workout-import/preview-delimited.mjs");
 const runtimeMock=[
 'let snapshot={schema:1,revision:0,quarantined:false,rows:[]};',
 'const clone=x=>JSON.parse(JSON.stringify(x));',
