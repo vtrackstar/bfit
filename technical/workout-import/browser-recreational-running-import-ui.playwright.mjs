@@ -56,7 +56,14 @@ try{
   await page.locator("#import-profile").selectOption("recreational-running");
   await page.locator("#workout-file").setInputFiles({name:"recreational-run-plan.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer:docx});
   await page.locator("#review-file").click();
-  await page.getByText("Recreational running plan",{exact:true}).waitFor();
+  try {
+    await page.getByText("Recreational running plan",{exact:true}).waitFor({timeout:5000});
+  } catch {
+    const diagnostic={status:await page.locator("#status").innerText().catch(()=>"<missing status>"),
+      review:await page.locator("#review-content").innerText().catch(()=>"<missing review>"),
+      pageErrors:errors};
+    throw new Error("Running DOCX review did not render: "+JSON.stringify(diagnostic));
+  }
   const text=await page.locator("#review-content").innerText();
   assert.match(text,/Easy/);
   assert.match(text,/3 mi/);
