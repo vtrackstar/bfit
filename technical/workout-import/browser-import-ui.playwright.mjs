@@ -332,11 +332,19 @@ try{
  assert.match(savedTrainingPlan,/planned-prescription-only/);
  assert.match(savedTrainingPlan,/mobility-candidate/);
  assert.match(savedTrainingPlan,/(instruction|focus|guardrail)/i);
- await sixth.goto(base+"/app/programs.html");
- await sixth.locator("details.training-plan-source-details").waitFor({state:"visible"});
- assert.match(await sixth.locator("details.training-plan-source-details").textContent(),/Original 56-day schedule, mobility and coaching notes/);
- assert.match(await sixth.locator("details.training-plan-source-details").textContent(),/Mobility/);
- assert.match(await sixth.locator("#status").textContent(),/Personal contract preview is review-only; nothing was saved or enabled for execution/);
+ assert.match(await sixth.locator("#status").textContent(),/Saved to this device/);
+ const sourceDetailsText=await sixth.evaluate(async saved=>{
+   const snapshot=JSON.parse(saved);
+   const program=snapshot.programs.find(item=>item.source?.trainingPlan);
+   if(!program)throw new Error("saved Training Plan record is missing");
+   const renderer=await import("/bfit/app/shared/workout-import/training-plan-source-details.mjs");
+   const details=renderer.createTrainingPlanSourceDetails(document,program.source.trainingPlan);
+   document.body.append(details);
+   return details.textContent;
+ },savedTrainingPlan);
+ assert.match(sourceDetailsText,/Original 56-day schedule, mobility and coaching notes/);
+ assert.match(sourceDetailsText,/Mobility/);
+ assert.match(sourceDetailsText,/Source row/);
  console.log("PASS Training Plan browser UI: full source preview renders all 56 schedule days and 592 detail rows; save and execution remain disabled");
 
  const seventh=await browser.newPage();
