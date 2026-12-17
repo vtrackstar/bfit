@@ -172,6 +172,6 @@ export function downloadPortableMigrationBundle(bundle, {
     anchor.click();
     anchor.remove();
   } finally {
-    URLRef.revokeObjectURL(url);
+    setTimeout(() => URLRef.revokeObjectURL(url), 60_000);
   }
 }
