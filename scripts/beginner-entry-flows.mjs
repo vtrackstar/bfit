@@ -26,28 +26,89 @@ try{
   for(const guide of [...paths,...mobilityPaths]){const route='guides/'+guide+'/'+(guide==='build-your-mobility'?'':guide==='gamer-fit'?'walkthrough.html':'example-week.html');assert.equal(await p.locator('a.card[href="'+route+'"]').count(),1);}
   assert.match(await p.locator('.library-cta').innerText(),/Exercise Library/i);
  });
- await check('Discovery provides direct recommendations without setup or storage writes',async p=>{
+ await check('Guided start asks one question at a time and recommends existing resources',async p=>{
   await p.goto(host+'/',{waitUntil:'domcontentloaded'});
   const freeDiscovery=p.locator('a.start-discovery[href="start/"]');
   assert.equal(await freeDiscovery.count(),1,'Expected one free discovery link');
   assert.equal(await p.locator('a.personalized-discovery[href="https://bfittraining.tiiny.site/"]').count(),1,'Expected one personalized discovery link');
   await freeDiscovery.click();
-  assert.match(p.url(),/\/start\/$/);
+  assert.ok(p.url().includes('/start/'));
   const before=await p.evaluate(()=>JSON.stringify(localStorage));
+  const wizard=p.locator('#guided-start');
+  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),4,'First question should show four broad paths');
+  assert.equal(await wizard.locator('#guided-progress').innerText(),'Question 1 of 2');
+  await wizard.getByRole('button',{name:'I want to learn about fitness'}).click();
+  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),6,'Learning question should show learning topics only');
+  await wizard.getByRole('button',{name:"I'm new to strength training"}).click();
+  assert.equal(await wizard.locator('#guided-result a').first().getAttribute('href'),'../guides/foundation/example-week.html');
+  await wizard.getByRole('button',{name:'Back to choices'}).click();
+  await wizard.getByRole('button',{name:'Back',exact:true}).click();
+  await wizard.getByRole('button',{name:'I want a workout routine'}).click();
+  assert.equal(await wizard.locator('#guided-progress').innerText(),'Question 2 of 2');
+  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),8,'Routine question should show relevant choices only');
+  assert.equal(await wizard.locator('#guided-result').isVisible(),false);
+  await wizard.getByRole('button',{name:'My workweek is busy'}).click();
+  assert.equal(await wizard.locator('#guided-result a').count(),2,'Personalized option should remain secondary to a free recommendation');
+  assert.equal(await wizard.locator('#guided-result a').first().getAttribute('href'),'../guides/foundation/example-week.html');
+  assert.equal(await wizard.locator('#guided-result a').nth(1).getAttribute('href'),'https://bfittraining.tiiny.site/#weekend_warrior');
+  await wizard.getByRole('button',{name:'Back to choices'}).click();
+  await wizard.getByRole('button',{name:'I want to follow workouts and save progress'}).click();
+  assert.equal(await wizard.locator('#guided-result').isVisible(),true);
+  assert.match(await wizard.locator('#guided-result').innerText(),/Use the BFit App/);
+  assert.equal(await wizard.locator('#guided-result a').first().getAttribute('href'),'../app-guide/');
+  await wizard.getByRole('button',{name:'Back to choices'}).click();
+  await wizard.getByRole('button',{name:'Back',exact:true}).click();
+  assert.equal(await wizard.locator('#guided-progress').innerText(),'Question 1 of 2');
+  await wizard.getByRole('button',{name:'I have a specific goal'}).click();
+  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),4);
+  await wizard.getByRole('button',{name:'My first 5K'}).click();
+  assert.match(await wizard.locator('#guided-result').innerText(),/Build toward your first 5K/);
+  assert.equal(await wizard.locator('#guided-result a').first().getAttribute('href'),'../milestones/first-5k/');
+  await wizard.getByRole('button',{name:'Start over'}).click();
+  await wizard.getByRole('button',{name:'I need help with an exercise or term'}).click();
+  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),2,'Exercise help should offer the two relevant tools');
+  await wizard.getByRole('button',{name:"I don't understand a fitness term"}).click();
+  assert.equal(await wizard.locator('#guided-result a').first().getAttribute('href'),'../exercise-library/?term=hypertrophy');
+  await wizard.getByRole('button',{name:'Start over'}).click();
+  assert.equal(await wizard.locator('#guided-progress').innerText(),'Question 1 of 2');
+  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),4);
+  assert.equal(await p.locator('form,input,select,textarea').count(),0,'The walkthrough should not ask for personal data');
+  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before,'The walkthrough must not write user records');
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Start page should not overflow a phone viewport');
+ });
+ await check('Direct topic browsing and existing app and guide links remain available',async p=>{
+  await p.goto(host+'/start/',{waitUntil:'domcontentloaded'});
+  const before=await p.evaluate(()=>JSON.stringify(localStorage));
+  const directory=p.locator('#browse-directory');
+  assert.equal(await directory.getAttribute('open'),null,'Full directory should start collapsed');
+  await directory.locator(':scope > summary').click();
   for(const id of ['learn','train','goals','exercise']){
    await p.locator('.category-links a[href="#'+id+'"]').click();
    assert.equal(new URL(p.url()).hash,'#'+id);
-   assert.ok(await p.locator('#'+id+' article a').count()>0);
+   assert.ok(await p.locator('#'+id+' article a').count()>0,'Existing direct links should remain in '+id);
   }
   const appLive=JSON.parse(readFileSync('config/bfit-app-guide.json','utf8')).release.status==='available';
   const appPath=p.locator('#train [data-bfit-app-path] a[href="../app-guide/"]');
   assert.equal(await appPath.count(),appLive?1:0);
-  if(appLive){assert.match(await appPath.innerText(),/Explore the BFit App/);await appPath.focus();assert.equal(await appPath.evaluate(el=>el===document.activeElement),true);await p.keyboard.press('Enter');await p.waitForURL('**/app-guide/');assert.equal(await p.locator('h1').innerText(),'The BFit App');await p.goBack();assert.match(p.url(),/\/start\//);}
-  assert.equal(await p.locator('form,input,select,textarea').count(),0);
+  if(appLive){
+   assert.match(await appPath.innerText(),/Explore the BFit App/);
+   await appPath.focus();
+   assert.equal(await appPath.evaluate(el=>el===document.activeElement),true);
+   await p.keyboard.press('Enter');
+   await p.waitForURL('**/app-guide/');
+   assert.equal(await p.locator('h1').innerText(),'The BFit App');
+   await p.goBack();
+   assert.ok(p.url().includes('/start/'));
+  }
   assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
-  await p.locator('a[href="../guides/foundation/example-week.html"]').first().click();
-  assert.match(p.url(),/\/guides\/foundation\/example-week\.html$/);
+  await p.goto(host+'/',{waitUntil:'domcontentloaded'});
+  const deepLink=await p.goto(host+'/start/#learn',{waitUntil:'domcontentloaded'});
+  assert.equal(deepLink.status(),200);
+  assert.notEqual(await p.locator('#browse-directory').getAttribute('open'),null,'A direct category deep link should expand the directory');
+  assert.ok(await p.locator('#learn').isVisible());
+  await p.locator('#learn article a[href="../guides/foundation/example-week.html"]').first().click();
+  assert.ok(p.url().endsWith('/guides/foundation/example-week.html'));
  });
  await check('Every guide exposes one clearly labeled Hub return',async p=>{
   for(const guide of [...paths,...mobilityPaths]){
