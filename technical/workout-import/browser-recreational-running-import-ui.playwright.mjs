@@ -40,9 +40,26 @@ async function waitForDocxIntake(page){
   const status=await page.locator("#status").innerText();
   assert.equal(await page.locator("#review-file").isEnabled(),true,"DOCX intake did not enable review: "+status);
 }
+const runtimeMock=[
+'let snapshot={schema:1,revision:0,quarantined:false,rows:[]};',
+'const clone=x=>JSON.parse(JSON.stringify(x));',
+'export async function inspectAuthority(){return {status:"ready",snapshot:clone(snapshot)};}',
+'export async function mutateAuthority(_idb,{expectedRevision,decide}){',
+' if(expectedRevision!==snapshot.revision)return {ok:false,revision:snapshot.revision,error:"Record changed; review again"};',
+' const map=new Map(snapshot.rows);',
+' const storage={getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(String(key),String(value)),removeItem:key=>map.delete(key)};',
+' const result=decide(storage);',
+' if(!result?.ok)return {...result,revision:snapshot.revision};',
+' snapshot={schema:1,revision:snapshot.revision+1,quarantined:false,rows:[...map]};',
+' return {...result,revision:snapshot.revision};',
+'}',
+'export function mockRevision(){return snapshot.revision;}',
+'export function mockSnapshot(){return clone(snapshot);}'
+].join("\n");
 const root=process.cwd();
 const server=createServer((req,res)=>{
   const path=new URL(req.url,"http://127.0.0.1").pathname;
+  if(path==="/runtime/common-transaction.fixture.mjs"){res.writeHead(200,{"Content-Type":"text/javascript"});res.end(runtimeMock);return;}
   let file=null;
   if(path==="/app/import.html"||path==="/app/import.mjs")file=resolve(root,path.slice(1));
   else if(path==="/shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs")file=resolve(root,"shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs");
