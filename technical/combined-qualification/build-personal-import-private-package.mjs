@@ -80,6 +80,7 @@ const additions=[
   "shared/workout-import/browser-recreational-running-docx-review.mjs",
   "shared/workout-import/program-contract-candidate.mjs",
   "shared/workout-import/personal-records-candidate.mjs",
+  "shared/workout-import/personal-records.mjs",
   "shared/workout-import/personal-store-adapter-candidate.mjs",
   "shared/workout-import/review-approval.mjs",
   "shared/workout-import/native-session-runner-candidate.mjs",
