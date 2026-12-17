@@ -3,15 +3,18 @@ import { readBrowserXlsxFile } from "../shared/workout-import/browser-xlsx-reade
 import { assembleBrowserXlsxReviewDraft } from "../shared/workout-import/browser-xlsx-review-bridge.mjs";
 import { readBrowserDocxFile } from "../shared/workout-import/browser-docx-reader.mjs";
 import { assembleBrowserDocxReviewDraft } from "../shared/workout-import/browser-docx-review-bridge.mjs";
+import { assembleBrowserRecreationalRunningDocxReview } from "../shared/workout-import/browser-recreational-running-docx-review.mjs";
 import { prepareBrowserPersonalImport, prepareReviewedPersonalProgramCandidate, savePreparedBrowserPersonalImport } from "../shared/workout-import/browser-personal-import.mjs";
 import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
 import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReviewItems, rejectReviewItem, rejectSelectedReviewItems, confirmApprovedReviewSelection } from "../shared/workout-import/review-approval.mjs";
 import { createTrainingPlanNativeConversionCandidate } from "../shared/workout-import/training-plan-native-conversion-candidate.mjs";
 import { createTrainingPlanPersonalProgramCandidate } from "../shared/workout-import/training-plan-personal-program-candidate.mjs";
 import { interpretDailyColumnTrainingPlanSheet } from "../shared/workout-import/interpret-daily-column-training-plan-xlsx.mjs";
+import { interpretWeeklyCalendarTrainingPlanSheet } from "../shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs";
+import { interpretSimpleWeeklyScheduleSheet } from "../shared/workout-import/interpret-simple-weekly-schedule-xlsx.mjs";
 
 const byId = id => document.getElementById(id);
-const fileInput=byId("workout-file"), programName=byId("program-name");
+const fileInput=byId("workout-file"), programName=byId("program-name"), importProfile=byId("import-profile");
 const sheetControls=byId("sheet-controls"), sheetSelect=byId("sheet-name");
 const sessionControls=byId("session-controls"), defaultSession=byId("default-session");
 const reviewButton=byId("review-file"), prepareButton=byId("prepare-program"), saveButton=byId("save-program");
@@ -37,11 +40,12 @@ function element(tag,text,className){
 function extension(file){return file.name.toLowerCase().match(/(\.[a-z0-9]+)$/)?.[1]??"";}
 function optionsFor(file){
   const ext=extension(file);
-  return ext===".csv"||ext===".tsv"?500_000:2_000_000;
+  if(ext===".csv"||ext===".tsv")return 500_000;
+  return ext===".xlsx"?2_500_000:2_000_000;
 }
 function clearReview(){
   currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;trainingPlanProgramCandidate=null;trainingPlanPersonalProgramCandidate=null;trainingPlanExecutionMetricBySourceRow={};trainingPlanNativeNameInputs=new Map();trainingPlanNativeMetricInputs=new Map();trainingPlanNativeMappingGroups=new Map();
-  reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");
+  reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");prepareButton.disabled=false;saveButton.disabled=false;
   reviewContent.replaceChildren();
 }
 function showSessionInputs(blocks){
@@ -66,7 +70,7 @@ async function inspectSelectedFile(){
   const ext=extension(selectedFile);
   try{
     if(ext===".xlsx"){
-      workbook=await readBrowserXlsxFile(selectedFile);
+      workbook=await readBrowserXlsxFile(selectedFile,{metadataOnly:true});
       if(workbook.status!=="REVIEW_REQUIRED"){status(workbook.reason??"Workbook could not be reviewed.");return;}
       sheetControls.classList.remove("hidden");
       if(workbook.sheets.length>1){
@@ -96,6 +100,53 @@ async function inspectSelectedFile(){
     }
   }catch(error){status("File could not be reviewed: "+String(error?.message??error));}
 }
+
+function renderRecreationalRunningReview(result){
+  currentDraft=null;currentPrepared=null;savePanel.classList.add("hidden");reviewContent.replaceChildren();
+  const draft=result?.draft;
+  if(result?.status!=="REVIEW_REQUIRED"||!draft||draft.sport!=="recreational-running"){
+    status(result?.reason??"This running plan needs manual review before it can be displayed.");return;
+  }
+  const overview=element("section","","panel");
+  overview.append(element("h3","Recreational running plan"));
+  overview.append(element("p",draft.events.length+" schedule entries · "+draft.events.filter(x=>x.dayType==="run").length+" run entries · "+draft.events.filter(x=>x.dayType==="rest").length+" rest days · "+draft.events.filter(x=>x.dayType==="other").length+" other activities","source"));
+  overview.append(element("p","This is a source-preserving review preview. Pace, distance, duration and effort are kept separate. Held or ambiguous rows are not converted into workouts. Saving and running are disabled for this adapter until the running-specific Personal record and runner are qualified.","muted"));
+  reviewContent.append(overview);
+  if(draft.scheduleOutline?.length){
+    const outline=element("details");outline.append(element("summary","Weekly schedule outline"));
+    for(const day of draft.scheduleOutline)if(day.summary)outline.append(element("p",day.day+": "+day.summary,"source"));
+    reviewContent.append(outline);
+  }
+  for(const [index,event] of draft.events.entries()){
+    const card=element("article","","movement");
+    card.append(element("strong",(event.week?"Week "+event.week+" · ":"")+(event.day??event.date??"Schedule entry")+" · "+(event.runType??(event.dayType==="rest"?"Rest day":event.dayType==="other"?"Other activity":"Run"))));
+    card.append(element("p",event.disposition==="HOLD"?"HOLD · manual clarification required":event.dayType==="rest"?"Rest day preserved":"Review required","source"));
+    const fields=[
+      ["Distance",event.distance?event.distance.raw+" "+event.distance.unit:null],
+      ["Duration",event.duration?event.duration.raw+" "+event.duration.unit:null],
+      ["Pace",event.pace?[event.pace.raw,event.pace.unit].filter(Boolean).join(" "):null],
+      ["Effort",event.effort],["Effort unit",event.effortUnit],["Intervals",event.intervals],
+      ["Repetitions",event.repetitions],["Work interval",event.workInterval?[event.workInterval,event.workUnit].filter(Boolean).join(" "):null],
+      ["Recovery",event.recoveryInterval?[event.recoveryInterval,event.recoveryUnit].filter(Boolean).join(" "):null],
+      ["Warm-up",event.warmup],["Cool-down",event.cooldown],["Cross-training",event.crossTraining],
+      ["Mobility",event.mobility],["Notes",event.notes]
+    ];
+    for(const [label,value] of fields)if(value!==null&&value!==undefined&&String(value).trim())card.append(element("p",label+": "+String(value),"source"));
+    if(event.issues?.length)card.append(element("p","Review flags: "+event.issues.join(", "),"source"));
+    const source=element("details");source.append(element("summary","Original source cells ("+event.source.length+")"));
+    for(const cell of event.source)source.append(element("p",(cell.header??"Unmapped column")+(cell.column?" · column "+cell.column:"")+": "+cell.raw,"source"));
+    card.append(source);reviewContent.append(card);
+  }
+  if(draft.sourceNotes?.length){
+    const notes=element("details");notes.append(element("summary","Document notes ("+draft.sourceNotes.length+")"));
+    for(const note of draft.sourceNotes)notes.append(element("p",note.text,"source"));
+    reviewContent.append(notes);
+  }
+  reviewPanel.classList.remove("hidden");
+  for(const button of [prepareButton,saveButton])button.disabled=true;
+  status("Running plan preview loaded. Review the preserved source entries below. This adapter does not save or start workouts.");
+}
+
 function draftForDisplay(result,ext){
   if(result.status!=="REVIEW_REQUIRED")return {draft:null,reason:result.reason??"File needs correction before it can be assembled."};
   if(ext===".csv"||ext===".tsv")return {draft:result.draft?.draft??null,reason:result.reason};
@@ -271,7 +322,12 @@ function renderTrainingPlanMappingReview(candidateResult){
       const provenance=(row.source??[]).map(cell=>cell.address).filter(Boolean).join(", ");
       if(provenance)card.append(element("p","Source cells: "+provenance,"source"));
       const checkLabel=element("label","Select mapping");const check=element("input");check.type="checkbox";check.dataset.trainingPlanMappingSelect=row.id;check.dataset.trainingPlanMappingControl="true";checkLabel.append(check);card.append(checkLabel);
-      const rowActions=element("div","","source-review-row-actions");
+      if(row.additionalFields&&typeof row.additionalFields==="object"){
+      const sourceFields=element("details");sourceFields.append(element("summary","All original source columns"));
+      for(const [label,value] of Object.entries(row.additionalFields))if(value!=null&&String(value).trim()!=="")sourceFields.append(element("p",label+": "+String(value),"source"));
+      item.append(sourceFields);
+    }
+    const rowActions=element("div","","source-review-row-actions");
       const accept=element("button","Approve category");accept.type="button";accept.dataset.trainingPlanMappingControl="true";
       const reject=element("button","Reject candidate");reject.type="button";reject.dataset.trainingPlanMappingControl="true";
       accept.addEventListener("click",()=>{if(trainingPlanMappingConfirmed)return;syncTrainingPlanMappingBlockers();trainingPlanMappingItems=approveReviewItem(trainingPlanMappingItems,row.id);refresh();});
@@ -322,21 +378,34 @@ function renderTrainingPlanSourceReview(review,candidateResult){
   prepareButton.disabled=true;savePanel.classList.add("hidden");reviewContent.replaceChildren();
   const summary=review.summary??{};
   const overview=element("section","","panel");
-  overview.append(element("h3","Training Plan source interpretation"));
-  overview.append(element("p",review.anchorDate+" start date · "+summary.masterDays+" schedule days · "+summary.detailRows+" daily detail rows","source"));
+  const simpleWeekly=review.profile==="simple-weekly-schedule-v1";
+  const weeklyCalendar=review.profile==="weekly-calendar-v1";
+  const weeklySource=weeklyCalendar||simpleWeekly;
+  overview.append(element("h3",simpleWeekly?"Weekly schedule source interpretation":weeklyCalendar?"Weekly calendar source interpretation":"Training Plan source interpretation"));
+  overview.append(element("p",simpleWeekly
+    ?summary.weeklyRows+" weekly periods · "+summary.populatedDayCells+" populated day entries · "+summary.emptyDaySlots+" blank day slots"
+    :weeklyCalendar
+      ?review.anchorDate+" first week · "+summary.weeklyRows+" weekly rows · "+summary.populatedDayCells+" populated weekday cells · "+summary.emptyDaySlots+" blank weekday slots"
+      :review.anchorDate+" start date · "+summary.masterDays+" schedule days · "+summary.detailRows+" daily detail rows","source"));
   overview.append(element("p","This stage approves or rejects source rows for preservation only. It does not classify a row as an executable exercise or convert prescriptions into sets, reps, loads, or runner targets. Local save and workout execution remain disabled.","muted"));
   if(review.preparatoryDays?.length)overview.append(element("p","Preserved separately: "+review.preparatoryDays.map(day=>day.day+" · "+day.date+" · "+day.primarySession).join(" | ")+" · These two re-entry days are not counted among the 56 numbered program days.","source"));
-  const counts=element("p","Focus: "+(summary.sessionFocusRows??0)+" · Guardrails: "+(summary.guardrailRows??0)+" · Coaching notes: "+(summary.coachingInstructionRows??0)+" · Exercise candidates: "+(summary.exerciseCandidates??0)+" · Mobility candidates: "+(summary.mobilityCandidates??0)+" · Unclassified: "+(summary.unclassifiedRows??0)+" · Contact-summary rows: "+(summary.contactSummaryRows??0),"source");
+  const counts=element("p",simpleWeekly
+    ?"Period labels: "+summary.firstPeriodLabel+" through "+summary.lastPeriodLabel+" · Day columns: "+(summary.dayHeaders??[]).join(", ")+" · Additional columns: "+(summary.extraHeaders??[]).join(", ")+" · Preamble rows: "+summary.preambleRows+" · Unassigned rows: "+summary.unassignedRows
+    :weeklyCalendar
+      ?"Weeks "+summary.firstWeek+"–"+summary.lastWeek+" · Last week begins "+summary.lastWeekOf+" · Phase rows: "+Object.entries(summary.phaseCounts??{}).map(([name,count])=>name.replace(/\n/g," ")+" ("+count+")").join(", ")
+      :"Focus: "+(summary.sessionFocusRows??0)+" · Guardrails: "+(summary.guardrailRows??0)+" · Coaching notes: "+(summary.coachingInstructionRows??0)+" · Exercise candidates: "+(summary.exerciseCandidates??0)+" · Mobility candidates: "+(summary.mobilityCandidates??0)+" · Unclassified: "+(summary.unclassifiedRows??0)+" · Contact-summary rows: "+(summary.contactSummaryRows??0),"source");
   overview.append(counts);
   const reviewCounts=element("p","Source rows: "+trainingPlanReviewItems.length+" · Accepted: 0 · Rejected: 0 · Pending: "+trainingPlanReviewItems.length,"source");
   overview.append(reviewCounts);reviewContent.append(overview);
-  const schedule=element("section","","panel");schedule.append(element("h3","56-day master schedule"));
+  const schedule=element("section","","panel");schedule.append(element("h3",simpleWeekly?"Weekly schedule":weeklyCalendar?"Weekly master calendar":"56-day master schedule"));
   for(const day of review.masterSchedule??[]){
-    const line=[day.date,day.day,day.trainingWeek,day.phase,day.mainSession,day.hipPm,day.footballIq,day.guardrail].filter(Boolean).join(" · ");
+    const line=simpleWeekly?[day.periodLabel,day.weekOf?"Week of "+day.weekOf:null,day.weeklyMetadataSummary].filter(Boolean).join(" · "):[day.date,day.day,day.trainingWeek,day.phase,day.mainSession,day.hipPm,day.footballIq,day.guardrail].filter(Boolean).join(" · ");
     schedule.append(element("p",line,"source"));
+    if(simpleWeekly&&day.dayAnnotations&&Object.keys(day.dayAnnotations).length){const notes=element("details");notes.append(element("summary","Day categories"));for(const [dayName,values] of Object.entries(day.dayAnnotations))notes.append(element("p",dayName+": "+values.join(" · "),"source"));schedule.append(notes);}
+    if(simpleWeekly&&day.weeklyMetadata?.length){const metadata=element("details");metadata.append(element("summary","Other weekly columns"));for(const field of day.weeklyMetadata)metadata.append(element("p",field.label+": "+(field.value??(field.formula?"formula "+field.formula:"unavailable")),"source"));schedule.append(metadata);}
   }
   reviewContent.append(schedule);
-  const details=element("section","","panel");details.append(element("h3","Daily detail source rows"));
+  const details=element("section","","panel");details.append(element("h3",simpleWeekly?"Populated weekly schedule entries":weeklyCalendar?"Populated weekday source cells":"Daily detail source rows"));
   const actions=element("div","","source-review-actions");
   const acceptSelected=element("button","Approve selected source rows for preservation");acceptSelected.type="button";acceptSelected.dataset.trainingPlanReviewControl="true";
   const rejectSelected=element("button","Reject selected source rows");rejectSelected.type="button";rejectSelected.dataset.trainingPlanReviewControl="true";
@@ -379,14 +448,19 @@ function renderTrainingPlanSourceReview(review,candidateResult){
   });
   for(const row of review.dailyDetails??[]){
     const item=element("article","","movement");
-    item.append(element("strong",row.date+" · "+row.section+" · #"+row.order+" · "+(row.exerciseOrDrill??"No movement label")));
-    item.append(element("p","Source row "+row.sourceRow+" · "+row.rowKind,"source"));
+    item.append(element("strong",row.date+" · "+row.section+(weeklySource?"":" · #"+row.order)+" · "+(row.exerciseOrDrill??"No movement label")));
+    item.append(element("p",weeklySource?"Source cell "+(row.source?.[0]?.address??"unknown")+" · "+row.rowKind:"Source row "+row.sourceRow+" · "+row.rowKind,"source"));
     if(row.prescriptionText)item.append(element("p","Prescription: "+row.prescriptionText,"source"));
     if(row.keyCue)item.append(element("p","Key cue: "+row.keyCue,"source"));
     if(row.purpose)item.append(element("p","Purpose: "+row.purpose,"source"));
     if(row.lookupKey)item.append(element("p","Lookup key: "+row.lookupKey,"source"));
     if(row.plyometricPrescription)item.append(element("p","Plyometric prescription: "+row.plyometricPrescription,"source"));
     if(row.contactCounts&&Object.values(row.contactCounts).some(value=>value!=null))item.append(element("p","Contacts · primer/low: "+(row.contactCounts.primerLow??"—")+" · development: "+(row.contactCounts.development??"—")+" · bilateral: "+(row.contactCounts.bilateral??"—")+" · unilateral: "+(row.contactCounts.unilateral??"—")+" · moderate+: "+(row.contactCounts.moderatePlus??"—")+" · total: "+(row.contactCounts.total??"—"),"source"));
+    if(row.additionalFields&&typeof row.additionalFields==="object"){
+      const sourceFields=element("details");sourceFields.append(element("summary","All original source columns"));
+      for(const [label,value] of Object.entries(row.additionalFields))if(value!=null&&String(value).trim()!=="")sourceFields.append(element("p",label+": "+String(value),"source"));
+      item.append(sourceFields);
+    }
     const rowActions=element("div","","source-review-row-actions");
     const select=element("input");select.type="checkbox";select.dataset.trainingPlanReviewSelect=String(row.sourceRow);select.dataset.trainingPlanReviewControl="true";
     const accept=element("button","Approve source row for preservation");accept.type="button";accept.dataset.trainingPlanReviewControl="true";
@@ -403,28 +477,41 @@ function renderTrainingPlanSourceReview(review,candidateResult){
   status("Training Plan source review loaded. You can accept or reject rows individually or in bulk. Confirmation does not create a workout, save locally, or enable execution.");
 }
 async function reviewSelectedFile(){
+  try{
+  status("Reviewing file…");
   clearReview();
   if(!selectedFile){status("Choose a workout file first.");return;}
   const ext=extension(selectedFile);
   if(ext===".xlsx"&&workbook?.status!=="REVIEW_REQUIRED"){status("Wait for workbook inspection to finish before reviewing it.");return;}
   const opts={defaultSessionLabel:defaultSession.value.trim()||undefined};
-  try{
     let result;
     if(ext===".csv"||ext===".tsv")result=await readDelimitedWorkoutFile(selectedFile,opts);
     else if(ext===".xlsx"){
       if(workbook?.sheets?.length>1&&!sheetSelect.value){status("Choose a worksheet before continuing.");return;}
-      result=await assembleBrowserXlsxReviewDraft(selectedFile,{...opts,sheetName:sheetSelect.value||undefined});
+      result=await assembleBrowserXlsxReviewDraft(selectedFile,{...opts,sheetName:sheetSelect.value||undefined,metadataWorkbook:workbook});
+    }
+    else if(ext===".docx"&&importProfile?.value==="recreational-running"){
+      result=await assembleBrowserRecreationalRunningDocxReview(selectedFile);
+      renderRecreationalRunningReview(result);
+      return;
     }
     else if(ext===".docx"){
       const labels={};for(const [key,input] of sessionInputs)if(input.value.trim())labels[key]=input.value.trim();
       result=await assembleBrowserDocxReviewDraft(selectedFile,{...opts,sessionLabelByBlock:labels});
     }else{status("Unsupported file type.");return;}
     if(ext===".xlsx"){
-      const chosenSheet=workbook?.sheets?.find(sheet=>sheet.name===(sheetSelect.value||workbook.sheets[0]?.name));
-      const dailyColumnReview=interpretDailyColumnTrainingPlanSheet(chosenSheet);
-      if(dailyColumnReview.profile==="daily-column-training-plan-v1"){
-        result.specializedReview=dailyColumnReview;
-        result.programCandidate=createTrainingPlanProgramCandidate(dailyColumnReview);
+      const chosenSheet=result.workbook?.sheets?.find(sheet=>sheet.name===(sheetSelect.value||result.workbook.sheets[0]?.name));
+      const weeklyCalendarReview=interpretWeeklyCalendarTrainingPlanSheet(chosenSheet);
+      if(weeklyCalendarReview.profile==="weekly-calendar-v1"){
+        result.specializedReview=weeklyCalendarReview;
+      }else{
+        const dailyColumnReview=interpretDailyColumnTrainingPlanSheet(chosenSheet);
+        if(dailyColumnReview.profile==="daily-column-training-plan-v1"){
+          result.specializedReview=dailyColumnReview;
+        }else{
+          const simpleWeeklyReview=interpretSimpleWeeklyScheduleSheet(chosenSheet);
+          if(simpleWeeklyReview.profile==="simple-weekly-schedule-v1")result.specializedReview=simpleWeeklyReview;
+        }
       }
     }
     const trainingPlanReview=result.specializedReview??result.details?.specializedReview;
@@ -491,6 +578,12 @@ function renderDraft(draft){
     if(movement.prescription&&Object.keys(movement.prescription).length)item.append(element("div",JSON.stringify(movement.prescription),"source"));
     const sourceCells=movement.source??[];const sourceSummary=sourceCells.map(cell=>{const locator=cell.address??(Number.isInteger(cell.sourceTableRow)?"Table "+(Number.isInteger(cell.sourceBlock)?cell.sourceBlock+1:"")+" row "+cell.sourceTableRow+" col "+cell.column:"Column "+cell.column);return locator+" · "+(cell.header||"Source")+": "+String(cell.raw??"");}).filter(x=>!x.endsWith(": ")).join(" · ");
     if(sourceSummary)item.append(element("div","Original cells: "+sourceSummary.slice(0,700),"source"));
+    const sourceLinks=sourceCells.filter(cell=>cell.hyperlink?.safeUrl);
+    if(sourceLinks.length){
+      const links=element("details");links.append(element("summary","Source demo links"));
+      for(const cell of sourceLinks){const link=element("a",(cell.header??"Source link")+": "+(cell.raw||cell.hyperlink.display||cell.hyperlink.safeUrl));link.href=cell.hyperlink.safeUrl;link.target="_blank";link.rel="noopener noreferrer";links.append(link);}
+      item.append(links);
+    }
     if(movement.reviewIssues?.length)item.append(element("div","Needs correction before approval: "+movement.reviewIssues.map(issue=>issue.code).join(", "),"source"));
     if(requiresSession){
       const label=element("label","Assign this row to a session");
