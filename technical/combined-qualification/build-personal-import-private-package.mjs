@@ -56,6 +56,10 @@ const additions=[
   "app/import.mjs",
   "app/programs.html",
   "app/programs.mjs",
+  "app/data-transfer.html",
+  "app/data-transfer.mjs",
+  "shared/personal-migration/portable-migration.mjs",
+  "shared/personal-migration/browser-legacy-export.mjs",
   "shared/workout-import/browser-personal-import.mjs",
   "shared/workout-import/browser-file-intake.mjs",
   "shared/workout-import/browser-xlsx-reader.mjs",
@@ -87,7 +91,8 @@ const additions=[
 ];
 for(const path of additions){
   assert(!files.has(path),"candidate addition already exists in parent inventory: "+path);
-  const sourcePath=path.startsWith("shared/workout-import/")?path.replace("shared/workout-import/","technical/workout-import/"):path;
+  const sourcePath=path.startsWith("shared/workout-import/")?path.replace("shared/workout-import/","technical/workout-import/"):
+    path.startsWith("shared/personal-migration/")?path.replace("shared/personal-migration/","technical/personal-migration/"):path;
   const bytes=read(join(process.cwd(),sourcePath));
   files.set(path,bytes);
 }
@@ -103,6 +108,10 @@ const cohort=buildMobileCohort({
   readBytes:path=>files.get(path)
 });
 assert.equal(cohort.entries.length,parent.entries.length+additions.length);
+assert(cohort.entries.some(entry=>entry.path==="shared/personal-migration/browser-legacy-export.mjs"),"Legacy browser export adapter must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="shared/personal-migration/portable-migration.mjs"),"Portable migration contract must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="app/data-transfer.html"),"Browser backup page must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="app/data-transfer.mjs"),"Browser backup UI must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-training-plan-xlsx.mjs"),"Training Plan interpreter must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/assemble-recreational-running-docx-review.mjs"),"Recreational-running DOCX adapter must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/browser-recreational-running-docx-review.mjs"),"Recreational-running browser DOCX bridge must be included in offline cohort");
