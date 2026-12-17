@@ -111,7 +111,7 @@ try {
   assert.equal(await page.locator("#export").isDisabled(), true);
   assert.equal(await page.locator("#held").isVisible(), true);
   assert.equal(await page.locator("#result").textContent(), "");
-  console.log("PASS browser backup page " + (process.env.BFIT_IMPORT_BROWSER || "chromium") + ": storage inventory, private export download, integrity envelope, no source writes, unknown-key hold.");
+  console.log("PASS browser backup page " + (process.env.BFIT_IMPORT_BROWSER || "chromium") + ": storage inventory, AES-256-GCM encrypted download, passphrase unlock, integrity verification, no source writes, unknown-key hold.");
 } finally {
   await context.close();
   await browser.close();
