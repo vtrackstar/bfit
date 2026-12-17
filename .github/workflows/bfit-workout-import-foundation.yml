@@ -34,6 +34,7 @@ on:
       - app/programs.html
       - app/programs.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
+      - .github/workflows/bfit-personal-import-beta-rehearsal.yml
   pull_request:
     paths:
       - technical/workout-import/**/*.mjs
@@ -61,6 +62,7 @@ on:
       - app/programs.html
       - app/programs.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
+      - .github/workflows/bfit-personal-import-beta-rehearsal.yml
 permissions:
   contents: read
 jobs:
