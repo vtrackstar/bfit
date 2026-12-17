@@ -86,14 +86,19 @@ export class PersonalSchemaMigrationRegistry {
   migrateRecords(records, options = {}) {
     if (!Array.isArray(records) || records.length > 50000) throw new TypeError("Schema migration record list is invalid.");
     const results = records.map(record => this.migrateRecord(record, options));
+    const ready = results.every(result => result.status !== "held");
     return {
-      ready: results.every(result => result.status !== "held"),
-      records: results.filter(result => result.status !== "held").map(result => result.record),
+      ready,
+      // Never expose a partial record batch as migration-ready. A caller must
+      // not accidentally commit the valid subset while silently dropping held
+      // records from the same snapshot.
+      records: ready ? results.map(result => result.record) : [],
       held: results.filter(result => result.status === "held").map(result => ({
         collection: result.record.collection, id: result.record.id, reason: result.reason
       })),
-      migratedCount: results.filter(result => result.status === "migrated").length,
-      currentCount: results.filter(result => result.status === "current").length
+      // These are diagnostic counts for the preview only, not commit authority.
+      proposedMigratedCount: results.filter(result => result.status === "migrated").length,
+      proposedCurrentCount: results.filter(result => result.status === "current").length
     };
   }
 }
