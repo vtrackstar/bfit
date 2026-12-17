@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { deflateRawSync } from "node:zlib";
 import { chromium } from "playwright";
 
 function zipStored(files) {
@@ -22,6 +23,35 @@ function zipStored(files) {
     d.writeUInt32LE(0x02014b50,0);d.writeUInt16LE(20,4);d.writeUInt16LE(20,6);
     d.writeUInt16LE(0x0800,8);d.writeUInt16LE(0,10);d.writeUInt32LE(crc,16);
     d.writeUInt32LE(data.length,20);d.writeUInt32LE(data.length,24);d.writeUInt16LE(n.length,28);
+    d.writeUInt32LE(offset,42);n.copy(d,46);central.push(d);offset+=l.length;
+  }
+  const cd=Buffer.concat(central),end=Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(central.length,8);
+  end.writeUInt16LE(central.length,10);end.writeUInt32LE(cd.length,12);
+  end.writeUInt32LE(offset,16);return Buffer.concat([...local,cd,end]);
+}
+function zipDeflated(files) {
+  const crc32 = bytes => {
+    let crc=0xffffffff;
+    for(const byte of bytes){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}
+    return (crc^0xffffffff)>>>0;
+  };
+  const local=[],central=[];let offset=0;
+  for(const [name,value] of Object.entries(files)){
+    const n=Buffer.from(name,"utf8"),data=Buffer.isBuffer(value)?value:Buffer.from(value,"utf8");
+    const compressed=deflateRawSync(data),crc=crc32(data),method=8;
+    const l=Buffer.alloc(30+n.length+compressed.length+16);
+    l.writeUInt32LE(0x04034b50,0);l.writeUInt16LE(20,4);l.writeUInt16LE(0x0808,6);
+    l.writeUInt16LE(method,8);l.writeUInt32LE(0,14);l.writeUInt32LE(0,18);
+    l.writeUInt32LE(0,22);l.writeUInt16LE(n.length,26);n.copy(l,30);compressed.copy(l,30+n.length);
+    const descriptor=30+n.length+compressed.length;
+    l.writeUInt32LE(0x08074b50,descriptor);l.writeUInt32LE(crc,descriptor+4);
+    l.writeUInt32LE(compressed.length,descriptor+8);l.writeUInt32LE(data.length,descriptor+12);
+    local.push(l);
+    const d=Buffer.alloc(46+n.length);
+    d.writeUInt32LE(0x02014b50,0);d.writeUInt16LE(20,4);d.writeUInt16LE(20,6);
+    d.writeUInt16LE(0x0808,8);d.writeUInt16LE(method,10);d.writeUInt32LE(crc,16);
+    d.writeUInt32LE(compressed.length,20);d.writeUInt32LE(data.length,24);d.writeUInt16LE(n.length,28);
     d.writeUInt32LE(offset,42);n.copy(d,46);central.push(d);offset+=l.length;
   }
   const cd=Buffer.concat(central),end=Buffer.alloc(22);
@@ -86,6 +116,113 @@ try {
   assert.equal(result.saveAuthorized, false);
   assert.equal(result.executionAuthorized, false);
 
+  const metadataOnly=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"strength-plan.xlsx"),{inventoryOnly:true});
+  },base64);
+  assert.equal(metadataOnly.status,"REVIEW_REQUIRED");
+  assert.equal(metadataOnly.sheets.length,2);
+  assert.equal(metadataOnly.sheets[0].name,"Strength");
+  assert.equal(metadataOnly.sheets[0].rows,undefined);
+  assert.equal(metadataOnly.sheets[1].hidden,true);
+  const selectedOnly=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"strength-plan.xlsx"),{sheetName:"Strength"});
+  },base64);
+  assert.equal(selectedOnly.status,"REVIEW_REQUIRED");
+  assert.equal(selectedOnly.sheets.length,2);
+  assert.equal(selectedOnly.sheets[0].rows[1].cells[1].value,"Back squat");
+  assert.equal(selectedOnly.sheets[1].rows,undefined);
+  const hiddenSelected=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"strength-plan.xlsx"),{sheetName:"Recovery"});
+  },base64);
+  assert.equal(hiddenSelected.status,"HOLD");
+  const bridgeNoSelection=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"strength-plan.xlsx"));
+  },base64);
+  assert.ok(["HOLD","REVIEW_REQUIRED"].includes(bridgeNoSelection.status));
+  const bridgeSelectedWorkbook=bridgeNoSelection.workbook??bridgeNoSelection.details?.workbook;
+  assert.equal(bridgeSelectedWorkbook.selectedSheetName,"Strength");
+  assert.ok(bridgeSelectedWorkbook.sheets[0].rows);
+  assert.equal(bridgeSelectedWorkbook.sheets[1].rows,undefined);
+  console.log("PASS XLSX inventory/selection: metadata is available without worksheet rows; only selected visible sheet is parsed");
+  const largeWorkbookZip=zipDeflated({
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Selected" sheetId="1" r:id="rId1"/><sheet name="Large" sheetId="2" r:id="rId2"/></sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLink" Target="https://example.invalid/source.xlsx" TargetMode="External"/></Relationships>',
+    "xl/sharedStrings.xml":'<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Name</t></si><si><t>Test movement</t></si></sst>',
+    "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c></row><row r="2"><c r="A2" t="s"><v>1</v></c></row></sheetData></worksheet>',
+    "xl/worksheets/sheet2.xml":'<worksheet><sheetData>'+("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>".repeat(100000))+'</sheetData></worksheet>',
+    "xl/vbaProject.bin":Buffer.concat([Buffer.from("MZ"),Buffer.alloc(120000,0x41)]),
+    "xl/externalLinks/externalLink1.xml":'<externalLink/>',
+    "xl/drawings/drawing1.xml":"<drawing>"+("D".repeat(3_000_000))+"</drawing>"
+  });
+  const largeBase64=largeWorkbookZip.toString("base64");
+  const inventory=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"fau-static.xlsm"),{inventoryOnly:true});
+  },largeBase64);
+  assert.equal(inventory.status,"REVIEW_REQUIRED",JSON.stringify(inventory));
+  assert.equal(inventory.sourceKind,"xlsm");
+  assert.equal(inventory.sheets.length,2);
+  assert.equal(inventory.sheets[0].rows,undefined);
+  assert.equal(inventory.workbookFlags.hasVbaProject,true);
+  assert.equal(inventory.workbookFlags.hasExternalLinks,true);
+  assert.equal(inventory.workbookFlags.hasDrawings,true);
+  const bridgeMultipleVisible=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"fau-static.xlsm"));
+  },largeBase64);
+  assert.equal(bridgeMultipleVisible.status,"HOLD");
+  assert.ok(bridgeMultipleVisible.reason.includes("choose a worksheet explicitly"));
+  assert.equal(bridgeMultipleVisible.details.workbook.sheets[0].rows,undefined);
+
+  assert.ok(inventory.warnings.some(x=>x.includes("macros are never executed")));
+  const selectedLargeWorkbook=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"fau-static.xlsm"),{sheetName:"Selected"});
+  },largeBase64);
+  assert.equal(selectedLargeWorkbook.status,"REVIEW_REQUIRED",JSON.stringify(selectedLargeWorkbook));
+  assert.equal(selectedLargeWorkbook.sheets.length,2);
+  assert.equal(selectedLargeWorkbook.sheets[0].rows[1].cells[0].value,"Test movement");
+  assert.equal(selectedLargeWorkbook.sheets[1].rows,undefined);
+  assert.equal(selectedLargeWorkbook.workbookFlags.hasVbaProject,true);
+  assert.ok(selectedLargeWorkbook.warnings.some(x=>x.includes("External workbook links")));
+  const fullLargeWorkbook=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"fau-static.xlsm"));
+  },largeBase64);
+  assert.equal(fullLargeWorkbook.status,"HOLD");
+  const oversizedSelected=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"fau-static.xlsm"),{sheetName:"Large"});
+  },largeBase64);
+  assert.equal(oversizedSelected.status,"HOLD");
+  console.log("PASS selective XLSX/XLSM reader: metadata-only inventory and one-sheet parse skip oversized unselected sheets, drawings, VBA and external links while selected-sheet limits remain enforced");
+
+  const date1904Zip=zipStored({
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr date1904="1"/><sheets><sheet name="Selected" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Schedule</t></is></c></row></sheetData></worksheet>'
+  });
+  const date1904Result=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"date1904.xlsx"),{sheetName:"Selected"});
+  },date1904Zip.toString("base64"));
+  assert.equal(date1904Result.status,"REVIEW_REQUIRED");
+  assert.equal(date1904Result.dateSystem,"1904");
+  assert.ok(date1904Result.warnings.some(x=>x.includes("1904 date system")));
   const simpleZip = zipStored({
     "xl/workbook.xml": '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/></sheets></workbook>',
     "xl/_rels/workbook.xml.rels": '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
@@ -107,7 +244,30 @@ try {
   assert.equal(reviewResult.draft.sourceRowCount, 3);
   assert.equal(reviewResult.saveAuthorized, false);
   assert.equal(reviewResult.executionAuthorized, false);
+  const xlsmReviewResult=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"personal.xlsm"),{sheetName:"Personal"});
+  },simpleBase64);
+  assert.equal(xlsmReviewResult.status,"REVIEW_REQUIRED",JSON.stringify(xlsmReviewResult));
+  assert.equal(xlsmReviewResult.draft.sourceKind,"xlsm");
   console.log("PASS browser XLSX review bridge: explicit sheet selection, shared session assembly and source-row retention");
+  const xlsmPersonalResult=await page.evaluate(async base64=>{
+    const {prepareBrowserPersonalImport}=await import("/technical/workout-import/browser-personal-import.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    let id=0;
+    return await prepareBrowserPersonalImport(new File([bytes],"personal.xlsm"),{
+      name:"Imported XLSM Program",sheetName:"Personal",
+      executionMetricBySourceRow:{"2":"repetitions","3":"repetitions"},
+      approvedSourceRows:[2,3],now:"2026-12-15T18:00:00.000Z",
+      idFactory:()=>"bfitxlsm"+String(++id).padStart(8,"0")
+    });
+  },simpleBase64);
+  assert.equal(xlsmPersonalResult.status,"READY_FOR_EXPLICIT_SAVE",JSON.stringify(xlsmPersonalResult));
+  assert.equal(xlsmPersonalResult.program.source.kind,"xlsm");
+  assert.equal(xlsmPersonalResult.saveAuthorized,false);
+  assert.equal(xlsmPersonalResult.executionAuthorized,false);
+  console.log("PASS XLSM-to-Personal pipeline: static selected-sheet content retains XLSM provenance and remains behind explicit save");
   const personalResult = await page.evaluate(async base64 => {
     const { prepareBrowserPersonalImport } = await import("/technical/workout-import/browser-personal-import.mjs");
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
