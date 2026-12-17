@@ -1,5 +1,5 @@
 const validText = value => typeof value === "string" && value.trim().length > 0 &&
-  value.length <= 512 && !/[\\u0000-\\u001f\\u007f]/.test(value);
+  value.length <= 512 && !/[\u0000-\u001f\u007f]/.test(value);
 const validVersion = value => Number.isSafeInteger(value) && value >= 1;
 const jsonValue = (value, depth = 0) => {
   if (depth > 32) return false;
@@ -37,7 +37,7 @@ export class PersonalSchemaMigrationRegistry {
 
   migrateRecord(record, { targetVersions, maxSteps = 20 } = {}) {
     if (!record || !validText(record.collection) || !validText(record.id) ||
-        !validVersion(record.schemaVersion) || !text(record.updatedAt) ||
+        !validVersion(record.schemaVersion) || !validText(record.updatedAt) ||
         !Number.isFinite(Date.parse(record.updatedAt)) || !jsonValue(record.payload) ||
         !record.payload || typeof record.payload !== "object" || Array.isArray(record.payload)) {
       throw new TypeError("Invalid Personal record for schema migration.");
