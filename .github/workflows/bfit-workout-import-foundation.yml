@@ -2,7 +2,7 @@ name: BFit workout import foundation
 on:
   push:
     branches:
-      - phase-2/personal-workout-import-*
+      - phase-2/personal-*
     paths:
       - technical/workout-import/**
       - .github/workflows/bfit-workout-import-foundation.yml
@@ -14,7 +14,7 @@ permissions:
   contents: read
 jobs:
   bounded-import-parsers:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,6 +24,8 @@ jobs:
         run: node technical/workout-import/preview-delimited.mjs
       - name: Qualify source session assembly
         run: node technical/workout-import/assemble-review-draft.mjs
+      - name: Qualify review-only Personal program contract candidate
+        run: node technical/workout-import/program-contract-candidate.mjs
       - name: Qualify Personal XLSX header discovery
         run: node technical/workout-import/suggest-xlsx-headers.mjs
       - name: Qualify read-only XLSX and DOCX inventory
