@@ -63,6 +63,7 @@ export function applyGuestAuthorityMutation(snapshot, {
     setItem(key, value) {
       key = String(key);
       if (allowStaleSafety && !safetyOnly(key)) throw new Error("Safety action out of scope");
+      if (allowStaleSafety && map.has(key)) throw new Error("Safety ledger events are append-only");
       map.set(key, String(value));
     },
     removeItem(key) {
