@@ -122,6 +122,7 @@ const paths=[
 "technical/workout-import/training-plan-prescription-review.mjs",
 "technical/workout-import/training-plan-native-conversion-candidate.mjs",
 "technical/workout-import/browser-recreational-running-docx-review.mjs",
+"technical/workout-import/assemble-recreational-running-docx-review.mjs",
 "technical/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs",
 "technical/workout-import/interpret-simple-weekly-schedule-xlsx.mjs",
 "technical/workout-import/training-plan-personal-program-candidate.mjs",
