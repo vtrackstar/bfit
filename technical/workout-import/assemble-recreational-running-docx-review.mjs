@@ -13,7 +13,6 @@ const aliases = Object.freeze({
   cooldown:"cooldown", "cross training":"crossTraining", mobility:"mobility", notes:"notes",
   rest:"rest", "rest day":"rest"
 });
-const allowed = new Set(Object.values(aliases));
 const safeText = value => typeof value === "string" && value.length <= 8192 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
 const number = value => /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value) && Number.isFinite(Number(value)) ? Number(value) : null;
 
@@ -58,7 +57,8 @@ export function assembleRecreationalRunningDocxReview(document) {
           const field=mapped.get(ci)??null;
           source.push({sourceBlock:block.order,sourceTableRow:ri,column:ci+1,header:field,raw,span:String(cell.gridSpan??1),verticalMerge:cell.verticalMerge??null,nestedTable:cell.hasNestedTable===true});
           if (field && raw.trim()) fields[field]=raw.trim();
-          if (cell.hasNestedTable || cell.verticalMerge || Number(cell.gridSpan??1)!==1) issues.push({sourceBlock:block.order,sourceTableRow:ri,code:"COMPLEX_CELL_REQUIRES_REVIEW"});
+          if (!field && raw.trim()) rowIssues.push("UNMAPPED_SOURCE_COLUMN_REQUIRES_REVIEW");
+          if (cell.hasNestedTable || cell.verticalMerge || Number(cell.gridSpan??1)!==1) rowIssues.push("COMPLEX_CELL_REQUIRES_REVIEW");
         }
         const activity=fields.activity??fields.runType??null;
         const rest=fields.rest!==undefined || /^rest(?:\s+day)?$/i.test(activity??"");
