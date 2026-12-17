@@ -69,7 +69,7 @@ export function createGuestAuthoritySnapshotValidator({
   validateNutritionRow,
   reviewNativeSnapshot,
   reviewRoutineSemantics,
-  validateSafetyRows = () => true
+  validateSafetyRows
 } = {}) {
   if (typeof validateNutritionRow !== "function" ||
       typeof reviewNativeSnapshot !== "function" ||
