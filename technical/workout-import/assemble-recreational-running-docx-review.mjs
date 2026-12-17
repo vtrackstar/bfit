@@ -183,5 +183,17 @@ export function runRecreationalRunningDocxTests() {
   const incompleteDocument={status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[{order:0,kind:"table",table:{rows:[{cells:["Week","Day","Run Type","Distance","Distance Unit"].map(cell)},{cells:["1","Tue","Recovery","",""].map(cell)}]}}]};
   const incomplete=assembleRecreationalRunningDocxReview(incompleteDocument);
   checks.push(["holds incomplete run prescription instead of guessing",incomplete.draft?.events[0]?.disposition==="HOLD"]);
+
+  const weeklyCell=text=>({text,gridSpan:1,verticalMerge:null,hasNestedTable:false});
+  const weekly=assembleRecreationalRunningDocxReview({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[
+    {order:0,kind:"table",table:{rows:[
+      {cells:["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map(weeklyCell)},
+      {cells:["","AM: Strength session"+String.fromCharCode(10)+"PM: Running","AM: Running","AM: Easy Run","AM: Recovery","AM: Strength","AM: Long Run","Rest"].map(weeklyCell)},
+      {cells:["Week 1","AM: Strength session"+String.fromCharCode(10)+"PM: Running","AM(1): Fartlek, 20 minutes alternating hard and easy","AM: Easy Run","AM: Recovery run, 30 minutes","AM: Strength circuit","AM: Long Run, 60 minutes","Rest"].map(weeklyCell)}
+    ]}}
+  ]});
+  checks.push(["recognizes a recreational-runner weekly calendar",weekly.draft?.profile==="weekly-calendar-v1"&&weekly.draft.events.length===8]);
+  checks.push(["splits AM and PM activities without turning strength into running",weekly.draft?.events.some(x=>x.day==="Monday"&&x.dayType==="other"&&x.sessionPeriod==="AM")&&weekly.draft?.events.some(x=>x.day==="Monday"&&x.dayType==="run"&&x.sessionPeriod==="PM")]);
+  checks.push(["preserves fartlek, source wording, weekly outline and holds incomplete runs",weekly.draft?.events.some(x=>x.day==="Tuesday"&&x.runType==="fartlek")&&weekly.draft?.events.some(x=>x.day==="Wednesday"&&x.disposition==="HOLD")&&weekly.draft?.scheduleOutline.some(x=>x.day==="Monday"&&x.summary?.includes("Running"))]);
   return checks.map(([name,pass])=>({name,pass}));
 }
