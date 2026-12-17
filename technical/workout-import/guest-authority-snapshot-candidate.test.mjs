@@ -103,6 +103,22 @@ test("rejects malformed Nutrition rows", () => {
   snapshot.rows.push(["bfit-nutrition-v1:owner_1", "bad"]);
   rejects(() => validate(snapshot));
 });
+test("accepts explicit empty Personal program and attempt collections", () => {
+  const snapshot = empty();
+  snapshot.rows.push(
+    ["bfit-personal-programs-v1", JSON.stringify({ schema: 1, programs: [] })],
+    ["bfit-personal-session-history-v1", JSON.stringify({ schema: 1, attempts: [] })]
+  );
+  assert.equal(validate(snapshot), snapshot);
+});
+test("accepts a canonical idempotency receipt at the committed revision", () => {
+  const snapshot = empty();
+  snapshot.revision = 1;
+  const id = "00000000-0000-4000-8000-000000000000";
+  snapshot.rows.push([ "bfit-authority-receipt:" + id,
+    JSON.stringify({ id, action: "personal:save-program", revision: 1 }) ]);
+  assert.equal(validate(snapshot), snapshot);
+});
 test("rejects malformed Personal program rows", () => {
   const snapshot = empty();
   snapshot.rows.push(["bfit-personal-programs-v1", "{"]);
