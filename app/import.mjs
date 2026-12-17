@@ -112,9 +112,14 @@ function renderRecreationalRunningReview(result){
   overview.append(element("p",draft.events.length+" schedule entries · "+draft.events.filter(x=>x.dayType==="run").length+" run entries · "+draft.events.filter(x=>x.dayType==="rest").length+" rest days","source"));
   overview.append(element("p","This is a source-preserving review preview. Pace, distance, duration and effort are kept separate. Held or ambiguous rows are not converted into workouts. Saving and running are disabled for this adapter until the running-specific Personal record and runner are qualified.","muted"));
   reviewContent.append(overview);
+  if(draft.scheduleOutline?.length){
+    const outline=element("details");outline.append(element("summary","Weekly schedule outline"));
+    for(const day of draft.scheduleOutline)if(day.summary)outline.append(element("p",day.day+": "+day.summary,"source"));
+    reviewContent.append(outline);
+  }
   for(const [index,event] of draft.events.entries()){
     const card=element("article","","movement");
-    card.append(element("strong",(event.week?"Week "+event.week+" · ":"")+(event.day??event.date??"Schedule entry")+" · "+(event.runType??(event.dayType==="rest"?"Rest day":"Run"))));
+    card.append(element("strong",(event.week?"Week "+event.week+" · ":"")+(event.day??event.date??"Schedule entry")+" · "+(event.runType??(event.dayType==="rest"?"Rest day":event.dayType==="other"?"Other activity":"Run"))));
     card.append(element("p",event.disposition==="HOLD"?"HOLD · manual clarification required":event.dayType==="rest"?"Rest day preserved":"Review required","source"));
     const fields=[
       ["Distance",event.distance?event.distance.raw+" "+event.distance.unit:null],
