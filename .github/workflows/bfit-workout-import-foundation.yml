@@ -2,6 +2,7 @@ name: BFit workout import foundation
 on:
   push:
     branches:
+      - main
       - phase-2/personal-*
       - phase-2/xlsx-*
       - phase-2/import-*
@@ -9,6 +10,8 @@ on:
       - technical/workout-import/**
       - technical/combined-qualification/**
       - technical/personal-migration/**
+      - .github/bfit-private-app/**
+      - .github/bfit-private-migration-app/**
       - .github/workflows/bfit-workout-import-foundation.yml
   pull_request:
     paths:
