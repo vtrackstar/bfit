@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { athleteFirstPersonalAuthority, athleteFirstPersonalImportCard } from "../combined-qualification/athlete-first-shell-candidate.mjs";
+import { athleteFirstPersonalAuthority, athleteFirstGuestAuthority, athleteFirstPersonalImportCard } from "../combined-qualification/athlete-first-shell-candidate.mjs";
 const source = [
   'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";',
   'const fail=message=>{throw Error(message)};',
@@ -29,6 +29,16 @@ assert.ok(transformed.includes("validatePersonalHistoryRow"));
 assert.ok(transformed.includes('"bfit-personal-programs-v1"'));
 assert.ok(transformed.includes('"bfit-personal-session-history-v1"'));
 assert.equal(athleteFirstPersonalAuthority(transformed), transformed);
+
+const graduated = athleteFirstGuestAuthority(source);
+assert.ok(graduated.includes("BFit local guest authority"));
+assert.ok(graduated.includes("validateGuestSnapshot"));
+assert.ok(graduated.includes("validatePersonalProgramsRow"));
+assert.ok(graduated.includes("validatePersonalHistoryRow"));
+assert.ok(graduated.includes("releaseAdmission:false"));
+assert.ok(!graduated.includes("diagnostic"));
+assert.ok(!graduated.includes("fictional"));
+assert.equal(athleteFirstGuestAuthority(graduated), graduated);
 const importBlock = 'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\nimport {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../shared/workout-import/personal-records-candidate.mjs";';
 const stubs = 'const validateNutritionRow=()=>true;\nconst validatePersonalProgramsRow=(key,raw)=>{const v=JSON.parse(raw);if(v.schema!==1||!Array.isArray(v.programs))throw Error("bad programs");return v;};\nconst validatePersonalHistoryRow=(key,raw,programs)=>{const v=JSON.parse(raw);if(v.schema!==1||!Array.isArray(v.attempts)||!programs)throw Error("bad history");return v;};';
 const executable = transformed.replace(importBlock, stubs) + "\nexport { valid };";
