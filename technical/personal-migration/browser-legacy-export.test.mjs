@@ -97,4 +97,5 @@ const checked = await inspectPortableMigrationBundle(bundleResult.bundle, {
 });
 assert.equal(checked.valid, true);
 assert.equal(bundleResult.inventory.recordCount, bundleResult.bundle.records.length);
+assert.equal(bundleResult.bundle.source.sourceRevision, 7);
 console.log("PASS browser legacy exporter: allowlisted localStorage, read-only IndexedDB, unknown-key holds, complete bundle integrity.");
