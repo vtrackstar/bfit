@@ -167,7 +167,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
       sourceSessionLabel: asText(schedule.plannedMainSession) || asText(schedule.day) || "Day " + (sessions.length + 1),
       dayType,
       sourceRows: rows.map(row => ({
-        sourceRow: row.sourceRow, sourceId: null, cells: clone(row.source), dayType
+        sourceRow: row.sourceRow, sourceId: null, source: clone(row.source), dayType
       })).sort((a, b) => a.sourceRow - b.sourceRow),
       movements
     });
