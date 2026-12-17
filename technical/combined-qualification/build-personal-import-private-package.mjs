@@ -8,8 +8,7 @@ import { buildMobileCohort } from "../mobile-offline/build-mobile-cohort.mjs";
 import {
   athleteFirstShell,
   athleteFirstPersonalImportCard,
-  athleteFirstPersonalAuthority,
-  athleteFirstPersonalRunner
+  athleteFirstPersonalAuthority
 } from "./athlete-first-shell-candidate.mjs";
 
 const root=process.argv[2];
@@ -44,7 +43,7 @@ for(const entry of parent.entries){
   assert.equal(hash(bytes),entry.sha256);
 }
 const shellBefore=files.get("app/shell.mjs").toString();
-const shellAfter=athleteFirstPersonalRunner(athleteFirstPersonalImportCard(athleteFirstShell(shellBefore)));
+const shellAfter=athleteFirstPersonalImportCard(athleteFirstShell(shellBefore));
 assert.notEqual(shellBefore,shellAfter);
 files.set("app/shell.mjs",Buffer.from(shellAfter));
 const authorityBefore=files.get("runtime/common-transaction.fixture.mjs").toString();
@@ -55,6 +54,8 @@ files.set("runtime/common-transaction.fixture.mjs",Buffer.from(authorityAfter));
 const additions=[
   "app/import.html",
   "app/import.mjs",
+  "app/programs.html",
+  "app/programs.mjs",
   "shared/workout-import/browser-personal-import.mjs",
   "shared/workout-import/browser-file-intake.mjs",
   "shared/workout-import/browser-xlsx-reader.mjs",
@@ -69,8 +70,9 @@ const additions=[
   "shared/workout-import/program-contract-candidate.mjs",
   "shared/workout-import/personal-records-candidate.mjs",
   "shared/workout-import/personal-store-adapter-candidate.mjs",
+  "shared/workout-import/review-approval.mjs",
   "shared/workout-import/native-session-runner-candidate.mjs",
-  "shared/workout-import/personal-workout-bridge-candidate.mjs"
+  "shared/workout-import/saved-program-runner.mjs"
 ];
 for(const path of additions){
   assert(!files.has(path),"candidate addition already exists in parent inventory: "+path);
@@ -117,7 +119,7 @@ const review={
   notes:[
     "Personal import page and browser parsers are included in the offline cohort.",
     "Guest authority accepts only validated Personal program/history records.",
-    "The private Personal screen lists imported programs, runs reviewed rep-based sessions, persists each set through the existing guest authority, and replays saved active attempts after reload."
+    "Imported programs can be started in the Personal imported-workout runner; set history is saved through the same local authority."
   ]
 };
 for(const [path,bytes] of files){
