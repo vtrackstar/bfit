@@ -12,7 +12,6 @@ const contentType=path=>{
  return ({html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",js:"text/javascript; charset=utf-8",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})[ext]??"application/octet-stream";
 };
 const sha256=bytes=>createHash("sha256").update(bytes).digest("hex");
-let workerInstallObserved=false;
 function testAuthorityBytes(bytes){
  const source=bytes.toString();
  const guard='if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");';
@@ -24,16 +23,8 @@ function testAuthorityBytes(bytes){
  return Buffer.from(patched);
 }
 
-function testNativeReviewBytes(bytes){
- const source=bytes.toString();
- const guard='if(!(globalThis.isSecureContext===true&&location.origin==="https://bfit-app.trainwithbfit.workers.dev"&&location.pathname.startsWith("/bfit/app/")&&!/[\\\\%]/.test(location.pathname)))throw Error("Local diagnostic only");';
- assert.equal(source.split(guard).length,2,"Expected exact native-review origin guard");
- return Buffer.from(source.replace(guard,'if(!(globalThis.isSecureContext===true&&location.pathname.startsWith("/bfit/app/")&&!/[\\\\%]/.test(location.pathname)))throw Error("Local diagnostic only");'));
-}
-
 const server=createServer((req,res)=>{
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
- if(workerInstallObserved){console.log("WORKER_FETCH_REQUEST "+pathname);res.on("finish",()=>console.log("WORKER_FETCH_RESPONSE "+res.statusCode+" "+pathname));}
  if(!pathname.startsWith(basePath)){res.writeHead(404);res.end();return;}
  const rel=decodeURIComponent(pathname.slice(basePath.length));
  const file=resolve(root,rel);
@@ -46,11 +37,6 @@ const server=createServer((req,res)=>{
    // below to hash these exact served bytes, so this remains a valid cohort test.
    bytes=testAuthorityBytes(bytes);
   }
-  if(rel==="app/native-recovery-review.mjs"){
-   // This review module also guards the production origin. Relax only the
-   // hostname in this isolated browser test; preserve secure-context/path checks.
-   bytes=testNativeReviewBytes(bytes);
-  }
   if(rel==="install-worker.js"){
    // Keep the exact production scope/path checks while serving localhost in CI.
    const source=bytes.toString();
@@ -61,14 +47,10 @@ const server=createServer((req,res)=>{
    assert(lines[0].startsWith("const COHORT=")&&lines[0].endsWith(";"),"Expected static cohort manifest");
    const cohort=JSON.parse(lines[0].slice("const COHORT=".length,-1));
    const authorityEntry=cohort.entries.find(entry=>entry.path==="runtime/common-transaction.fixture.mjs");
-   const nativeReviewEntry=cohort.entries.find(entry=>entry.path==="app/native-recovery-review.mjs");
-   assert(authorityEntry&&nativeReviewEntry,"Worker cohort must include the guest authority and native review modules");
+   assert(authorityEntry,"Worker cohort must include the guest authority module");
    const servedAuthority=testAuthorityBytes(readFileSync(resolve(root,"runtime/common-transaction.fixture.mjs")));
    authorityEntry.bytes=servedAuthority.length;
    authorityEntry.sha256=sha256(servedAuthority);
-   const servedNativeReview=testNativeReviewBytes(readFileSync(resolve(root,"app/native-recovery-review.mjs")));
-   nativeReviewEntry.bytes=servedNativeReview.length;
-   nativeReviewEntry.sha256=sha256(servedNativeReview);
    cohort.id=sha256(Buffer.from(JSON.stringify(cohort.entries)));
    lines[0]="const COHORT="+JSON.stringify(cohort)+";";
    bytes=Buffer.from(lines.join("\n"));
@@ -105,8 +87,13 @@ try{
  });
  await page.locator("#review-file").click();
  await page.locator("#review-panel").waitFor({state:"visible"});
+ await page.locator('input[data-session-index="0"]').fill("Monday AM");
  await page.locator('select[data-source-row="2"]').selectOption("repetitions");
  await page.locator('select[data-source-row="3"]').selectOption("repetitions");
+ await page.locator('button').filter({hasText:"Approve this movement"}).first().click();
+ await page.locator('input[data-review-select="3"]').check();
+ await page.locator("button").filter({hasText:"Approve selected eligible rows"}).click();
+ await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  await page.locator("#prepare-program").click();
  await page.locator("#save-panel").waitFor({state:"visible"});
  stage("explicitly save reviewed program");
@@ -127,55 +114,73 @@ try{
  assert.equal(readback.programs.length,1);
  assert.equal(readback.programs[0].source.kind,"delimited-text");
  assert.equal(readback.programs[0].sessions[0].movements.length,2);
+ assert.equal(readback.programs[0].sessions[0].sourceSessionLabel,"Monday AM");
  assert.equal(readback.attempts.length,0);
 
- stage("open saved import in Personal library");
- await page.goto(origin+basePath+"app/index.html");
- await page.locator('[data-tab="More"]').click();
- await page.getByRole("button",{name:"Personal overview"}).click();
- await page.getByRole("heading",{name:"Personal",exact:true}).waitFor({state:"visible"});
- console.log("PERSONAL_LIBRARY_TEXT "+(await page.locator("#screen").innerText()).slice(0,1800));
- await page.getByText("Personal Strength Plan").waitFor({state:"visible"});
- await page.getByRole("button",{name:"Start workout"}).click();
- await page.waitForFunction(()=>document.getElementById("status")?.textContent==="Workout ready.");
- await page.getByText("Squat",{exact:true}).waitFor({state:"visible"});
- await page.locator('input[type="number"]').first().fill("5");
- await page.getByRole("button",{name:"Save set"}).click();
- await page.getByText("Set 2 of 3").waitFor({state:"visible"});
- stage("reload and resume saved in-progress workout");
- await page.reload();
- await page.getByText("Personal Strength Plan").waitFor({state:"visible"});
- await page.getByRole("button",{name:"Continue saved session"}).click();
- await page.waitForFunction(()=>document.getElementById("status")?.textContent==="Workout ready.");
- console.log("PERSONAL_RESUME_TEXT "+(await page.locator("#screen").innerText()).slice(0,1400));
- console.log("PERSONAL_RESUME_STATUS "+await page.locator("#status").innerText());
- await page.getByText("Set 2 of 3").waitFor({state:"visible"});
- stage("complete imported workout and verify Personal progress");
- const nextSetLabels=["Set 3 of 3","Set 1 of 2","Set 2 of 2"];
- for(let i=0;i<4;i++){
-  await page.locator('input[type="number"]').first().fill(i<2?"5":"8");
-  await page.getByRole("button",{name:"Save set"}).click();
-  if(i<3)await page.getByText(nextSetLabels[i]).waitFor({state:"visible"});
-  else await page.getByText("My imported programs",{exact:true}).waitFor({state:"visible"});
- }
- await page.locator('[data-tab="Progress"]').click();
- await page.getByText(/5 set\(s\) saved/).waitFor({state:"visible"});
- const executed=await page.evaluate(async()=>{
+ stage("open the saved-workout library from Personal");
+ await page.goto(origin+basePath+"app/index.html#personal");
+ await page.locator('a[href="./programs.html"]').waitFor({state:"visible"});
+ await page.goto(origin+basePath+"app/programs.html");
+ await page.locator("#library").getByText("Personal Strength Plan").waitFor();
+ await page.locator("#library").getByText("Monday AM").waitFor();
+ await page.locator("#library button").filter({hasText:"Start session"}).first().click();
+ await page.locator("#actual-reps").fill("5");
+ await page.locator("#runner button").filter({hasText:"Save set"}).click();
+ await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+
+ stage("reload and resume the saved session");
+ const activeReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
   const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
   const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
-  return {revision:inspected.snapshot.revision,attempts:history.attempts.map(a=>({status:a.status,entries:a.entries.length,completedAt:a.completedAt}))};
+  return {revision:inspected.snapshot.revision,attempts:history.attempts};
  });
- assert.equal(executed.attempts.length,1);
- assert.equal(executed.attempts[0].status,"completed");
- assert.equal(executed.attempts[0].entries,5);
- assert.ok(executed.attempts[0].completedAt);
+ assert.equal(activeReadback.revision,3);
+ assert.equal(activeReadback.attempts.length,1);
+ assert.equal(activeReadback.attempts[0].status,"active");
+ assert.equal(activeReadback.attempts[0].entries.length,1);
+ await page.reload();
+ await page.locator("#library button").filter({hasText:"Resume session"}).first().click();
+ await page.locator("#runner").getByText("Set 2 of 3").waitFor();
 
+ stage("complete remaining sets through the saved Personal runner");
+ const expectedRunnerStates=["Set 3 of 3","Push-up","Set 2 of 2","Session completed and saved."];
+ for(const [index,reps] of [5,5,8,8].entries()){
+  await page.locator("#actual-reps").waitFor({state:"visible"});
+  await page.locator("#actual-reps").fill(String(reps));
+  const previousStatus=await page.locator("#status").textContent();
+  await page.locator("#runner button").filter({hasText:"Save set"}).click();
+  await page.waitForFunction(({expected,previousStatus})=>{
+   const message=document.querySelector("#status").textContent;
+   const runnerText=document.querySelector("#runner").textContent;
+   return (runnerText.includes(expected)&&message.includes("Set saved to this device"))||(message!==previousStatus&&!message.includes("Saving set to this device"));
+  },{expected:expectedRunnerStates[index],previousStatus});
+  const runnerSaveStatus=await page.locator("#status").textContent();
+  const runnerText=await page.locator("#runner").textContent();
+  console.log("RUNNER SAVE RESULT",index,runnerSaveStatus,runnerText.slice(-500));
+  assert.match(runnerSaveStatus,/Set saved to this device/);
+  assert.ok(runnerText.includes(expectedRunnerStates[index]));
+ }
+ await page.locator("#runner").getByText("Session completed and saved.").waitFor();
+ const completedReadback=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/common-transaction.fixture.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  return {revision:inspected.snapshot.revision,programs:programs.programs,attempts:history.attempts};
+ });
+ assert.equal(completedReadback.revision,7);
+ assert.equal(completedReadback.programs.length,1);
+ assert.equal(completedReadback.attempts.length,1);
+ assert.equal(completedReadback.attempts[0].status,"completed");
+ assert.equal(completedReadback.attempts[0].entries.length,5);
+
+ await page.goto(origin+basePath+"app/import.html");
  stage("register offline worker");
- workerInstallObserved=true;
- const registration=await Promise.race([page.evaluate(async()=>{
+ const registration=await page.evaluate(async()=>{
   const timeout=ms=>new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service worker registration exceeded "+ms+"ms")),ms));
   const r=await Promise.race([navigator.serviceWorker.register("/bfit/app/install-worker.js"),timeout(20000)]);
   const worker=r.installing??r.waiting??r.active;
@@ -190,7 +195,7 @@ try{
    }),timeout(60000)]).catch(error=>{throw new Error(error.message+"; state="+JSON.stringify(state()));});
   }
   return state();
- }),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Node watchdog: service-worker install did not settle within 45s")),45000))]);
+ });
  console.log("SERVICE_WORKER_REGISTRATION "+JSON.stringify(registration));
  assert.ok(registration.scope.endsWith("/bfit/app/"));
  assert.equal(registration.active,"activated","Service worker did not reach activated state: "+JSON.stringify(registration));
@@ -207,8 +212,6 @@ try{
   console.log("SERVICE_WORKER_CONTROL_DIAGNOSTICS "+JSON.stringify(diagnostics));
   throw error;
  }
- stage("open import page before offline verification");
- await page.goto(origin+basePath+"app/import.html");
  stage("reopen app offline and verify saved records");
  await context.setOffline(true);
  const response=await page.reload({waitUntil:"domcontentloaded"});
@@ -220,11 +223,15 @@ try{
   return {status:inspected.status,revision:inspected.snapshot.revision,keys:inspected.snapshot.rows.map(row=>row[0])};
  });
  assert.equal(offlineReadback.status,"ready");
- assert.equal(offlineReadback.revision,executed.revision);
+ assert.equal(offlineReadback.revision,7);
  assert.ok(offlineReadback.keys.includes("bfit-personal-programs-v1"));
  assert.ok(offlineReadback.keys.includes("bfit-personal-session-history-v1"));
+ const offlineProgramPage=await page.goto(origin+basePath+"app/programs.html",{waitUntil:"domcontentloaded"});
+ assert.equal(offlineProgramPage?.status(),200);
+ assert.match(await page.title(),/My imported workouts/);
+ assert.match(await page.locator("#history-content").textContent(),/Completed/);
  await context.setOffline(false);
- console.log("PASS sealed Personal import package: actual guest IndexedDB initialization, import, save, validated readback, reload and offline reopening");
+ console.log("PASS sealed Personal candidate: import review and approval, local save, Personal library, runner resume, set history, reload and offline reopening");
 }finally{
  await context.setOffline(false).catch(()=>{});
  await browser.close();
