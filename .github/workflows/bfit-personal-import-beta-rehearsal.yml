@@ -5,6 +5,7 @@ on:
       - phase-2/production-*
     paths:
       - .github/workflows/bfit-personal-import-beta-rehearsal.yml
+      - .github/workflows/bfit-personal-import-production.yml
       - .github/workflows/bfit-workout-import-foundation.yml
       - .github/workflows/bfit-personal-import-production.yml
       - technical/combined-qualification/build-personal-import-private-package.mjs
@@ -48,7 +49,7 @@ jobs:
           requires_exact=0
           while IFS= read -r path; do
             case "$path" in
-              .github/workflows/bfit-workout-import-foundation.yml|.github/workflows/bfit-personal-import-beta-rehearsal.yml|technical/workout-import/*|technical/combined-qualification/build-personal-import-private-package.mjs|runtime/guest-record-authority.mjs|app/import.html|app/import.mjs|app/programs.mjs|.github/bfit-private-app/*|.github/bfit-private-migration-app/*)
+              .github/workflows/bfit-workout-import-foundation.yml|.github/workflows/bfit-personal-import-beta-rehearsal.yml|.github/workflows/bfit-personal-import-production.yml|technical/workout-import/*|technical/combined-qualification/build-personal-import-private-package.mjs|runtime/guest-record-authority.mjs|app/import.html|app/import.mjs|app/programs.mjs|.github/bfit-private-app/*|.github/bfit-private-migration-app/*)
                 requires_exact=1
                 ;;
             esac
