@@ -7,21 +7,47 @@ on:
       - phase-2/xlsx-*
       - phase-2/import-*
     paths:
-      - technical/workout-import/**
-      - technical/combined-qualification/**
-      - technical/personal-migration/**
+      - technical/workout-import/**/*.mjs
+      - technical/workout-import/**/*.js
+      - technical/workout-import/**/*.py
+      - technical/workout-import/**/*.html
+      - technical/workout-import/**/*.json
+      - technical/workout-import/**/*.csv
+      - technical/workout-import/**/*.xlsx
+      - technical/workout-import/**/*.docx
+      - technical/combined-qualification/**/*.mjs
+      - technical/combined-qualification/**/*.js
+      - technical/combined-qualification/**/*.py
+      - technical/combined-qualification/**/*.json
+      - technical/personal-migration/**/*.mjs
+      - technical/personal-migration/**/*.js
+      - technical/personal-migration/**/*.py
+      - technical/personal-migration/**/*.json
+      - technical/personal-migration/**/*.html
       - .github/bfit-private-app/**
       - .github/bfit-private-migration-app/**
       - .github/workflows/bfit-workout-import-foundation.yml
   pull_request:
     paths:
-      - technical/workout-import/**
-      - technical/combined-qualification/**
-      - technical/personal-migration/**
-      - app/data-transfer.html
-      - .github/bfit-private-migration-app/**
-      - app/import.html
+      - technical/workout-import/**/*.mjs
+      - technical/workout-import/**/*.js
+      - technical/workout-import/**/*.py
+      - technical/workout-import/**/*.html
+      - technical/workout-import/**/*.json
+      - technical/workout-import/**/*.csv
+      - technical/workout-import/**/*.xlsx
+      - technical/workout-import/**/*.docx
+      - technical/combined-qualification/**/*.mjs
+      - technical/combined-qualification/**/*.js
+      - technical/combined-qualification/**/*.py
+      - technical/combined-qualification/**/*.json
+      - technical/personal-migration/**/*.mjs
+      - technical/personal-migration/**/*.js
+      - technical/personal-migration/**/*.py
+      - technical/personal-migration/**/*.json
+      - technical/personal-migration/**/*.html
       - .github/bfit-private-app/**
+      - .github/bfit-private-migration-app/**
       - .github/workflows/bfit-workout-import-foundation.yml
 permissions:
   contents: read
