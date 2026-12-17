@@ -59,3 +59,18 @@ The repository is public. Commit only synthetic/de-identified fixtures, parser c
 - PR #196 remains open and draft. The current head includes documentation only after the tested code commit; the tested code commit is its direct parent. No importer code is merged or routed from the public app.
 
 These checks qualify the synthetic candidate and CI environment only. They do not close owner-file browser reconciliation, production-native Personal authority/runner integration, physical-device acceptance, or release admission.
+
+## Next adapter priority: recreational running plans
+
+The next source-specific qualification priority is the recreational running DOCX. It must not be forced through the strength-and-conditioning assumptions used by the existing lifting-oriented parser and runner candidate.
+
+The running adapter should preserve the source plan first, then require explicit review for the fields actually present. Candidate concepts to investigate against the original document include:
+- run type and intent (easy, long, recovery, workout, race, or other source wording);
+- distance and unit, duration, pace and unit, and effort cues as separate fields;
+- interval/repetition structure, work and recovery segments, and warm-up/cool-down where stated;
+- weekly frequency, rest days, and progression across weeks;
+- optional cross-training or mobility notes without converting them into runs.
+
+Do not invent missing mileage, pace, duration, interval recovery, or training zones. Do not convert pace into speed or distance into time unless the source explicitly supports the conversion and the user approves the interpretation. Preserve original wording and units beside any normalized value. Unknown or ambiguous prescriptions remain review-only/HOLD rather than being mapped to lifting sets/reps or the current repetition-only runner.
+
+Acceptance must include a recreational-runner review flow and realistic synthetic fixtures for easy/long runs, interval sessions, mixed units, rest days, and incomplete prescriptions. It must also test that no lifting-specific load, sets/reps, or strength-session assumptions leak into the running record. The actual owner-held DOCX remains private and must be tested locally against original bytes; never commit it or send it to public CI.
