@@ -37,8 +37,16 @@ const get = async path => {
 assert.equal(review.kind, "private-personal-import-candidate");
 assert.equal(review.stagingOrigin, "https://bfit-host-rehearsal.trainwithbfit.workers.dev");
 assert.deepEqual(review.allowedOrigins, ["https://bfit-app.trainwithbfit.workers.dev", "https://bfit-host-rehearsal.trainwithbfit.workers.dev"]);
-assert.equal(review.releaseAdmission, false);
-assert.equal(review.deploy, false);
+if (target === "rehearsal") {
+  assert.equal(review.releaseAdmission, false);
+  assert.equal(review.deploy, false);
+} else {
+  assert.equal(review.releaseAdmission, true);
+  assert.equal(review.deploy, true);
+  assert.equal(review.productionApproval?.confirmation, "DEPLOY-BFIT-GUEST-BETA");
+  assert.equal(review.productionApproval?.deviceAcceptance, "IPHONE-BETA-ACCEPTED");
+  assert(review.productionApproval?.runId && review.productionApproval?.actor);
+}
 assert.equal(review.accountSync, false);
 assert.equal(review.paidEntitlements, false);
 assert.equal(inventory.entries.length, review.stats.files);
@@ -109,6 +117,6 @@ console.log("BFIT_PERSONAL_IMPORT_HOST_RUNTIME_PASS " + JSON.stringify({
   apiDenied: true,
   encodedApiDenied: true,
   unknownPath404: true,
-  releaseAdmission: false,
-  deploy: false
+  releaseAdmission: review.releaseAdmission,
+  deploy: review.deploy
 }));
