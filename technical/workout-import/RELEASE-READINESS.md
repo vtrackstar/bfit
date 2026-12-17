@@ -147,3 +147,14 @@ The launch experience should provide three entry paths: Import a workout, Create
 This is approved product direction and launch-plan scope, **not an implemented feature or a release gate already passed**. It follows the importer qualification and the production Personal authority/runner/Progress work. Implement one complete strength workflow first, then enable other modality-specific execution only after their handlers are qualified. Add multi-workout plan creation after the single-workout experience is stable. Coach/Team, accounts and cloud sync remain outside the guest-only launch unless separately approved.
 
 The existing production Personal authority blocker remains unchanged. Do not route the builder into the diagnostic fixture, widen its allowlist as a shortcut, or introduce a parallel workout/history store. Preserve existing guest guide, nutrition and safety records. No merge, release admission or deployment is authorized by this product decision.
+
+
+## Exact-head browser and parser qualification — December 17, 2026 (run 50100893257)
+
+The current pull-request head `85a372deee7fc5edf52cb04f8fbba45b04f3d538` completed the import foundation workflow [50100893257](https://github.com/vtrackstar/bfit/actions/runs/50100893257):
+
+- The bounded parser/package job passed, including CSV/TSV, XLSX, DOCX, PDF candidate pipelines, Personal program/session-history contract candidates, local-authority adapter candidate, review controls, schedule adapters, and sealed private package construction.
+- The browser qualification job passed in Chromium and WebKit, including XLSX/DOCX layouts, review/approval, candidate IndexedDB save/reload/offline checks, mobile-width review, and recreational-running DOCX review UI in both engines.
+- The same head's synthetic technical foundation workflow [50100893343](https://github.com/vtrackstar/bfit/actions/runs/50100893343) and synthetic PostgreSQL backend workflow [50100893258](https://github.com/vtrackstar/bfit/actions/runs/50100893258) passed. Coaching regression [50100893326](https://github.com/vtrackstar/bfit/actions/runs/50100893326) passed. The education release-boundary workflow was skipped as configured.
+
+This closes the current automated synthetic importer/parser/browser qualification for the review-only candidate. It does **not** close the production Personal authority, native runner, Progress projection, owner-workbook reconciliation, physical-device acceptance, staging, or release-admission gates described above. The browser save/reload checks exercise the sealed candidate fixture, not the live guest production authority. No merge, production deployment, release admission, or traffic shift is authorized or implied.
