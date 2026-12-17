@@ -124,6 +124,8 @@ await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage();
+ const pageErrors=[];
+ page.on("pageerror",error=>pageErrors.push(String(error?.stack??error)));
  const base="http://127.0.0.1:"+server.address().port;
  await page.goto(base+"/app/import.html");
  await page.locator("#program-name").fill("Personal Strength Plan");
@@ -135,7 +137,11 @@ try{
  await page.waitForFunction(()=>document.querySelector("#review-file")?.disabled===false,{timeout:10000});
  const initialStatus=await page.locator("#status").textContent();
  await page.locator("#review-file").click();
- await page.waitForFunction(before=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message!==before;},initialStatus,{timeout:10000});
+ try{
+  await page.waitForFunction(before=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message!==before;},initialStatus,{timeout:10000});
+ }catch(error){
+  throw new Error("Review click did not complete. Status: "+await page.locator("#status").textContent()+". Review button disabled: "+await page.locator("#review-file").isDisabled()+". Selected file: "+await page.locator("#workout-file").evaluate(node=>node.files?.[0]?.name??"none")+". Page errors: "+pageErrors.join(" | ")+". Cause: "+error.message);
+ }
  assert.equal(await page.locator("#review-panel").isVisible(),true,"Initial review panel did not open: "+await page.locator("#status").textContent());
  await page.locator('input[data-session-index="0"]').fill("Monday AM");
  await page.locator('select[data-source-row="2"]').selectOption("repetitions");
