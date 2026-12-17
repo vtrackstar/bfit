@@ -447,7 +447,7 @@ try{
   assert.equal(await dailyUnclassified.locator("article.movement").count(),56,"all daily-column prescriptions must remain unclassified source content before review");
   await eighth.locator("#review-content button").filter({hasText:"Approve all eligible source rows for preservation"}).click();
   await eighth.locator("#review-content button").filter({hasText:"Confirm source review"}).click();
-  await dailyUnclassified.locator("input[data-training-plan-mapping-select]").evaluateAll(inputs=>inputs.forEach(input=>{input.checked=true;}));
+  await dailyUnclassified.locator("input[data-training-plan-mapping-select]").evaluateAll(inputs=>inputs.forEach(input=>{input.checked=true;input.dispatchEvent(new Event("change",{bubbles:true}));}));
   await eighth.locator("#review-content button").filter({hasText:"Keep selected unclassified rows"}).click();
   assert.match(await eighth.locator('[data-training-plan-mapping-status="7-unclassified"]').textContent(),/Confirmed to keep unclassified/);
   await eighth.locator("#review-content button").filter({hasText:"Confirm mapping review"}).click();
