@@ -1,3 +1,4 @@
+import { inspectPortableMigrationBundle } from "./portable-migration.mjs";
 export const ENCRYPTED_MIGRATION_FORMAT = "bfit.personal.encrypted-portable-migration";
 export const ENCRYPTED_MIGRATION_VERSION = 1;
 export const PBKDF2_ITERATIONS = 310_000;
@@ -35,6 +36,8 @@ export async function encryptPortableMigrationBundle(bundle, passphrase, {
   validatePassphrase(passphrase);
   if (!cryptoProvider?.subtle || typeof cryptoProvider.getRandomValues !== "function") throw new Error("Web Crypto encryption is unavailable.");
   if (!bundle || bundle.format !== "bfit.personal.portable-migration" || !bundle.integrity?.digest) throw new TypeError("A verified portable migration bundle is required.");
+  const verified = await inspectPortableMigrationBundle(bundle, { targetOrigin: bundle.source?.origin, cryptoProvider });
+  if (!verified.valid) throw new TypeError("Portable migration bundle integrity must pass before encryption.");
   const salt = cryptoProvider.getRandomValues(new Uint8Array(16));
   const iv = cryptoProvider.getRandomValues(new Uint8Array(12));
   const key = await deriveKey(passphrase, salt, cryptoProvider);
@@ -56,14 +59,16 @@ export async function decryptPortableMigrationBundle(envelope, passphrase, {
   if (!envelope || envelope.format !== ENCRYPTED_MIGRATION_FORMAT ||
       envelope.formatVersion !== ENCRYPTED_MIGRATION_VERSION || envelope.cipher !== "AES-256-GCM" ||
       envelope.kdf !== "PBKDF2-SHA-256" || envelope.iterations !== PBKDF2_ITERATIONS ||
-      !text(envelope.createdAt)) throw new TypeError("Unsupported encrypted BFit backup.");
+      !text(envelope.createdAt) || !Number.isFinite(Date.parse(envelope.createdAt))) throw new TypeError("Unsupported encrypted BFit backup.");
   const salt = fromBase64(envelope.salt), iv = fromBase64(envelope.iv), ciphertext = fromBase64(envelope.ciphertext);
   if (salt.length !== 16 || iv.length !== 12 || ciphertext.length < 17 || ciphertext.length > 25_000_016) throw new TypeError("Encrypted backup dimensions are invalid.");
   try {
     const key = await deriveKey(passphrase, salt, cryptoProvider);
     const plaintext = await cryptoProvider.subtle.decrypt({ name: "AES-GCM", iv, additionalData: AAD, tagLength: 128 }, key, ciphertext);
-    const bundle = JSON.parse(new TextDecoder().decode(plaintext));
+    const bundle = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(plaintext));
     if (bundle?.format !== "bfit.personal.portable-migration") throw new Error("Wrong payload.");
+    const verified = await inspectPortableMigrationBundle(bundle, { targetOrigin: bundle.source?.origin, cryptoProvider });
+    if (!verified.valid) throw new Error("Invalid migration payload.");
     return bundle;
   } catch {
     throw new Error("Could not unlock this BFit backup. Check the passphrase and keep the original file unchanged.");
