@@ -5,6 +5,7 @@ const route='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===locat
 const originalResources='const resources=card("Existing resources","Existing resource card.");';
 const originalCopy='s.append(el("p","Your training records are stored separately in this BFit app on this device. This app starts with a new, empty record history."));';
 const source=[
+  'const mode="Your training starts here"; const admit=admitFreshFixture;',
   'const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];',
   route,
   'external(s,"Review existing training records","../destination-record-review.html");',
