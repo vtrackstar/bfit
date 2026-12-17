@@ -46,9 +46,25 @@ const snapshot = rows => ({ schema: 1, revision: 0, quarantined: false, rows });
 assert.equal(validateFixtureSnapshot(snapshot(emptyRows)).rows.length, emptyRows.length,
   "The captured fresh guide seed must remain valid.");
 
+const guideKeys = [
+  "bfit-first-pushup-v1", "bfit-first-pullup-v1", "bfit-first-pistol-squat-v1",
+  "bfit-first-5k-dev-v1", "bfit-glutes-v1", "bfit-mobility-draft-v1",
+  "bfit.conditioning.public.v1", "bfit-50plus-v1", "bfit-weekend-warrior-v1"
+];
+const legacy = new Map(emptyRows);
+for (const key of guideKeys) if (!legacy.has(key)) legacy.set(key, "{}");
+legacy.set("bfit-safety-v1:ci-contract", "{}");
+legacy.set("bfit-fixture-receipt:ci-contract", "{}");
+const nutrition = await import(pathToFileURL(resolve(root, "nutrition/nutrition-local-adapter.mjs")).href);
+legacy.set("bfit-nutrition-v1:ci-owner",
+  nutrition.encodeBundle(nutrition.emptyBundle("ci-owner"), "ci-owner"));
+const legacyRows = [...legacy];
+assert.equal(validateFixtureSnapshot(snapshot(legacyRows)).rows.length, legacyRows.length,
+  "All captured legacy guide, safety, receipt and valid nutrition row families must remain admitted.");
+
 for (const key of ["bfit-personal-programs-v1", "bfit-personal-session-history-v1"]) {
   assert.throws(
-    () => validateFixtureSnapshot(snapshot([...emptyRows, [key, "{}"]])),
+    () => validateFixtureSnapshot(snapshot([...legacyRows, [key, "{}"]])),
     undefined,
     `Captured guest authority unexpectedly admitted ${key}`
   );
@@ -93,6 +109,7 @@ console.log("CAPTURED_GUEST_AUTHORITY_CONTRACT " + JSON.stringify({
   bytes,
   releaseAdmission: false,
   freshGuideSeedAccepted: true,
+  legacyGuideSafetyReceiptAndNutritionRowsAccepted: true,
   personalProgramKeyRejected: true,
   personalSessionHistoryKeyRejected: true,
   dashboardRemainsGuideSpecific: true,
