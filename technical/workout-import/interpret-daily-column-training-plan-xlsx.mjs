@@ -23,6 +23,7 @@ function sourceCell(sheet,row,column,index){
 export function interpretDailyColumnTrainingPlanSheet(sheet){
   if(!sheet||sheet.hidden||!Array.isArray(sheet.rows)) return hold("visible daily-column Training Plan worksheet required");
   if(sheet.rows.some(r=>r.hidden)) return hold("hidden rows require an explicit include/exclude decision");
+  if(sheet.hiddenColumns?.some(range=>range.min<=12&&range.max>=1)) return hold("hidden columns in the recognized 12-column source require explicit review");
   const index=new Map(sheet.rows.map(r=>[r.row,r]));
   let headerRow=null, headers=null;
   for(let row=1;row<=15;row++){
@@ -93,7 +94,8 @@ export function runDailyColumnTrainingPlanTests(){
     ["preserves each source category and contacts",r.dailyDetails?.[0]?.additionalFields?.["Ankle / Lower Leg"]==="Ankle 1"&&r.dailyDetails?.[0]?.additionalFields?.["Sprint Work"]==="Sprint 1"&&r.dailyDetails?.[0]?.contactCounts.total===12],
     ["retains source cell provenance",r.dailyDetails?.[0]?.source?.length===12&&r.dailyDetails?.[0]?.source?.[0]?.address==="A6"],
     ["grants no save or execution authority",r.authority==="none"&&r.saveAuthorized===false&&r.executionAuthorized===false],
-    ["holds missing rows",interpretDailyColumnTrainingPlanSheet({...testSheet(),rows:testSheet().rows.slice(0,-1)}).status==="HOLD"]
+    ["holds missing rows",interpretDailyColumnTrainingPlanSheet({...testSheet(),rows:testSheet().rows.slice(0,-1)}).status==="HOLD"],
+    ["holds hidden source columns",interpretDailyColumnTrainingPlanSheet({...testSheet(),hiddenColumns:[{min:11,max:11}]}).status==="HOLD"]
   ];
   return tests.map(([name,pass])=>({name,pass}));
 }
