@@ -123,3 +123,27 @@ The current importer branch head `b0ce6eddf8c21045467cac1d1c7f4f362733aecf` has 
 - Read-only Cloudflare deployment histories still show the active `bfit-app` and `bfit-host-rehearsal` deployments created December 15, 2026, each at 100% traffic. No new Worker version, deployment or traffic shift resulted from this PR head.
 
 This closes the automated synthetic parser, browser and coaching qualification gates for the private review-only candidate. It does **not** close the production Personal integration blocker described above. The live guest package still lacks a verified generic Personal program/session-history authority and a shared native runner/Progress projection. Owner-file browser reconciliation, production-native integration, physical-device acceptance, protected staging and release admission remain outstanding. The importer remains private/review-only; no merge, release admission, production deployment or traffic shift is authorized or performed.
+
+
+## Guided Create Your Own Workout added to launch plan — December 17, 2026
+
+Product direction is approved for the guest-first Personal experience. The full UX, copy/terminology audit, architecture constraints and acceptance criteria are recorded in [GUIDED-WORKOUT-CREATOR-SPEC.md](./GUIDED-WORKOUT-CREATOR-SPEC.md).
+
+The guided entry asks **“What kind of workout do you want to make?”** and offers Strength, Running, Speed & power, Conditioning, Mobility and Mixed workout. The choice adapts the visible fields; advanced controls stay under More options. A separate distinction keeps a single workout/template simple and prevents it from being confused with a multi-week Training plan.
+
+The launch experience should provide three entry paths: Import a workout, Create a workout and Start an empty workout. All three must converge on the same production Personal program model, runner and history. The builder must support custom exercises, ordering, supersets/circuits, drafts, previous performance and reusable templates. During-session changes must clearly distinguish “Just this workout,” “Update saved workout” and “Save as a new workout.”
+
+### Language audit decisions
+
+- Use plain, action-led prompts and visible units; explain training terms when needed.
+- Prefer “weight” and “reps” in the beginner path; reserve “load,” RPE/RIR, tempo and percentage for optional advanced controls.
+- Distinguish workout (one session), saved workout (reusable template) and training plan (multiple scheduled workouts).
+- Do not use jargon-heavy or vague labels where a concrete action is possible.
+- Do not claim cloud sync or cross-device backup in the guest-only launch.
+- Clearly disclose when a prescription can be saved but its execution handler is not yet available.
+
+### Scope and release sequencing
+
+This is approved product direction and launch-plan scope, **not an implemented feature or a release gate already passed**. It follows the importer qualification and the production Personal authority/runner/Progress work. Implement one complete strength workflow first, then enable other modality-specific execution only after their handlers are qualified. Add multi-workout plan creation after the single-workout experience is stable. Coach/Team, accounts and cloud sync remain outside the guest-only launch unless separately approved.
+
+The existing production Personal authority blocker remains unchanged. Do not route the builder into the diagnostic fixture, widen its allowlist as a shortcut, or introduce a parallel workout/history store. Preserve existing guest guide, nutrition and safety records. No merge, release admission or deployment is authorized by this product decision.
