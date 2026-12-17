@@ -117,7 +117,14 @@ export function interpretTrainingPlanWorkbookSheet(sheet) {
     lastOrderByDate.set(date, order);
     const masterDay = masterByDate.get(date);
     if (!masterDay) return hold("daily-detail row has no matching master schedule date at row " + row);
-    if (values.slice(1).some(cell => cell.kind !== "literal")) return hold("formula/error in daily-detail content requires review at row " + row);
+    const lookupCell = values[7];
+    const lookupFormula = text(lookupCell.formula).replace(/^=/, "");
+    const lookupFormulaIsSupported = lookupCell.kind !== "formula" || lookupFormula === "J" + row + "*100+K" + row;
+    if (values.slice(1, 7).some(cell => cell.kind !== "literal") ||
+        lookupCell.kind === "error" || !lookupFormulaIsSupported ||
+        values.slice(8).some(cell => cell.kind !== "literal")) {
+      return hold("formula/error in daily-detail content requires review at row " + row);
+    }
     const movement = text(values[3].value), prescription = text(values[4].value);
     const cue = text(values[5].value), purpose = text(values[6].value);
     const rowKind = section === "Focus" ? "session-focus"
@@ -140,7 +147,8 @@ export function interpretTrainingPlanWorkbookSheet(sheet) {
       sourceRow: row, date, day: masterDay.day, trainingWeek: masterDay.trainingWeek, phase: masterDay.phase,
       order, section, rowKind, exerciseOrDrill: movement || null,
       prescriptionText: prescription || null, keyCue: cue || null, purpose: purpose || null,
-      lookupKey: text(values[7].value) || null,
+      lookupKey: lookupCell.kind === "literal" ? text(lookupCell.value) || null : null,
+      lookupKeyFormula: lookupCell.kind === "formula" ? lookupCell.formula : null,
       plyometricPrescription: hasExtendedColumns ? text(values[8].value) || null : null,
       contactCounts,
       additionalFields,
@@ -185,6 +193,7 @@ export function trainingPlanInterpreterTests() {
       const count=i<32?11:10;
       for(let order=1;order<=count;order++,detailRow++){
         put(detailRow,10,null,f);put(detailRow,11,order);
+        put(detailRow,17,null,"J"+detailRow+"*100+K"+detailRow);
         if(order===1){put(detailRow,12,"Focus");put(detailRow,13,"Session focus");}
         else {put(detailRow,12,"Main");put(detailRow,13,"Squat");put(detailRow,14,"3×5");put(detailRow,15,"Brace");put(detailRow,16,"Strength");}
       }
@@ -236,6 +245,18 @@ export function trainingPlanInterpreterTests() {
   check("recognizes two-table layout and resolves only safe date formulas", () => {
     const result=interpretTrainingPlanWorkbookSheet(makeSheet());
     return result.status==="REVIEW_REQUIRED"&&result.masterSchedule.length===56&&result.dailyDetails.length===592&&result.dailyDetails[1].date==="2026-11-23"&&result.dailyDetails[1].rowKind==="exercise-candidate";
+  });
+  check("retains lookup-key formulas as inert provenance without evaluating them", () => {
+    const result = interpretTrainingPlanWorkbookSheet(makeSheet());
+    const row = result.dailyDetails[1];
+    const cell = row.source.find(item => item.column === 17);
+    return result.status === "REVIEW_REQUIRED" && row.lookupKey === null &&
+      row.lookupKeyFormula === "J6*100+K6" && cell.formula === "J6*100+K6" && cell.kind === "formula";
+  });
+  check("rejects lookup-key formulas outside the exact inert source pattern", () => {
+    const sheet = makeSheet();
+    sheet.rows.find(row => row.row === 6).cells.find(cell => cell.column === 17).formula = "TODAY()";
+    return interpretTrainingPlanWorkbookSheet(sheet).status === "HOLD";
   });
   check("preserves composite prescription without inventing sets or reps", () => {
     const result=interpretTrainingPlanWorkbookSheet(makeSheet());
