@@ -310,8 +310,8 @@ try{
  assert.ok(convertedCount>=2,"one explicit mapping should be reused across repeated source exercise labels");
  assert.ok(conversionText.includes("additional converted movement(s) are included in the review candidate."));
  assert.match(await conversionPreview.textContent(),/held for manual review/);
-  assert.match(await conversionPreview.textContent(),/Held-item breakdown:/);
-  assert.match(await conversionPreview.textContent(),/additional held row\(s\) are summarized above/);
+  assert.ok(conversionText.includes("Held-item breakdown:"));
+ assert.ok(conversionText.includes("Held · source row 8"));
  assert.match(await conversionPreview.textContent(),/Reviewed squat/);
 
  assert.equal(await sixth.locator("#prepare-program").isDisabled(),true);
