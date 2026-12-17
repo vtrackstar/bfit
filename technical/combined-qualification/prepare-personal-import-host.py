@@ -36,7 +36,7 @@ for entry in entries:
 
 changed = {entry["path"] for entry in review["changed"]}
 required_changed = {
-    "app/shell.mjs", "app/import.html", "app/import.mjs", "app/programs.html", "app/programs.mjs",
+    "app/shell.mjs", "app/import.html", "app/import.mjs", "app/programs.html", "app/programs.mjs", "app/native-recovery-review.mjs",
     "runtime/guest-record-authority.mjs",
     "shared/workout-import/guest-authority-snapshot-validator.mjs",
     "shared/workout-import/personal-records.mjs",
@@ -133,6 +133,7 @@ config = {
 (out / "wrangler.jsonc").write_text(json.dumps(config, indent=2) + "\n")
 receipt = {
     "status": "host-layout-staged-only",
+    "stagingOrigin": review["stagingOrigin"],
     "candidateSeal": review["candidateSeal"],
     "parentSeal": review["parentSeal"],
     "files": len(entries),
