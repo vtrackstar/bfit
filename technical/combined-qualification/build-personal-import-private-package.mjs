@@ -60,6 +60,13 @@ for(const [path,bytes] of [...files]){
     files.set(path,Buffer.from(source.replaceAll("common-transaction.fixture.mjs","guest-local-authority.mjs")));
   }
 }
+assert(!files.has("runtime/common-transaction.fixture.mjs"));
+const guestAuthority=files.get("runtime/guest-local-authority.mjs")?.toString()??"";
+assert(guestAuthority.includes("validatePersonalProgramsRow")&&guestAuthority.includes("validatePersonalHistoryRow"));
+assert(guestAuthority.includes("releaseAdmission:false")&&guestAuthority.includes("trainingAuthorized:true"));
+for(const [path,bytes] of files){
+  assert(!bytes.toString().includes("common-transaction.fixture.mjs"),"Candidate still imports fixture authority: "+path);
+}
 
 const additions=[
   "app/import.html",
