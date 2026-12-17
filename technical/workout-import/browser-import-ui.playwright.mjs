@@ -66,6 +66,42 @@ function trainingPlanFixture(extended=false){
   "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sheet+'</sheetData></worksheet>'
  });
 }
+function dailyColumnTrainingPlanFixture(){
+ const strings=[],shared=value=>{const text=String(value);let i=strings.indexOf(text);if(i<0){i=strings.length;strings.push(text);}return i;};
+ const rows=new Map(),col=n=>{let s="";while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;};
+ const put=(r,c,xml)=>{if(!rows.has(r))rows.set(r,[]);rows.get(r).push({c,xml});};
+ const textCell=(r,c,v)=>put(r,c,'<c r="'+col(c)+r+'" t="s"><v>'+shared(v)+'</v></c>');
+ const numberCell=(r,c,v)=>put(r,c,'<c r="'+col(c)+r+'"><v>'+v+'</v></c>');
+ textCell(1,1,"COLLEGE JUMPER 56-DAY FOUNDATION");
+ textCell(2,1,"Daily-column schedule retained for human review");
+ ["Date","Day","Week","Phase","Primary Session","Ankle / Lower Leg","Sprint Work","Jump / Plyo","Optional Dunk","Recovery","Contacts","Guardrail"].forEach((v,i)=>textCell(4,i+1,v));
+ const baseSerial=Math.round((Date.UTC(2026,9,3)-Date.UTC(1899,11,30))/86400000);
+ for(let index=0;index<58;index++){
+  const row=5+index,preparatory=index<2,day=index-1;
+  numberCell(row,1,baseSerial+index);
+  if(index===0)textCell(row,2,"R1");
+  else if(index===1)textCell(row,2,"R2");
+  else numberCell(row,2,day);
+  numberCell(row,3,preparatory?0:Math.floor((day-1)/7)+1);
+  textCell(row,4,preparatory?"Re-entry":"Tissue capacity + control");
+  textCell(row,5,preparatory?"Re-entry / easy conditioning":"Strength + acceleration session "+day);
+  textCell(row,6,"Calf + soleus capacity work");
+  textCell(row,7,"4×10 m @ 70–75%");
+  textCell(row,8,"3×10 bilateral pogos");
+  textCell(row,9,"Optional standing jumps 3×2");
+  textCell(row,10,"Full rest between speed reps; check next morning");
+  numberCell(row,11,preparatory?0:30);
+  textCell(row,12,"Speed quality first; no grinders");
+ }
+ const sheet=[...rows.entries()].sort((a,b)=>a[0]-b[0]).map(([r,cells])=>'<row r="'+r+'">'+cells.sort((a,b)=>a.c-b.c).map(x=>x.xml).join("")+'</row>').join("");
+ return zipStored({
+  "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Training Plan" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+  "xl/sharedStrings.xml":'<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+strings.map(v=>'<si><t>'+v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</t></si>').join("")+'</sst>',
+  "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sheet+'</sheetData></worksheet>'
+ });
+}
+
 const root=process.cwd();
 const paths=[
 "app/import.html","app/import.mjs",
@@ -394,7 +430,48 @@ try{
  console.log("PASS extended Training Plan browser UI: 751 source rows and plyometric/contact metadata preserved; no execution authority");
 
 
- console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
+   const eighth=await browser.newPage();
+  await eighth.goto(base+"/app/import.html");
+  await eighth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
+  await eighth.locator("#program-name").fill("College Jumper 56-Day Foundation");
+  await eighth.locator("#workout-file").setInputFiles({name:"College_Jumper_56_Day_Foundation_Workbook.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:dailyColumnTrainingPlanFixture()});
+  await eighth.locator("#review-file").click();
+  await eighth.locator("#review-panel").waitFor({state:"visible"});
+  const dailyColumnText=await eighth.locator("#review-content").textContent();
+  assert.match(dailyColumnText,/56-day master schedule/);
+  assert.match(dailyColumnText,/56 schedule days/);
+  assert.match(dailyColumnText,/56 daily detail rows/);
+  assert.match(dailyColumnText,/R1.*R2/s);
+  assert.equal(await eighth.locator("#review-content section.panel").filter({hasText:"Daily detail source rows"}).locator("article.movement").count(),56);
+  const dailyUnclassified=eighth.locator("#review-content .training-plan-unclassified-group");
+  assert.equal(await dailyUnclassified.locator("article.movement").count(),56,"all daily-column prescriptions must remain unclassified source content before review");
+  await eighth.locator("#review-content button").filter({hasText:"Approve all eligible source rows for preservation"}).click();
+  await eighth.locator("#review-content button").filter({hasText:"Confirm source review"}).click();
+  await dailyUnclassified.locator("input[data-training-plan-mapping-select]").evaluateAll(inputs=>inputs.forEach(input=>{input.checked=true;}));
+  await eighth.locator("#review-content button").filter({hasText:"Keep selected unclassified rows"}).click();
+  assert.match(await eighth.locator('[data-training-plan-mapping-status="7-unclassified"]').textContent(),/Confirmed to keep unclassified/);
+  await eighth.locator("#review-content button").filter({hasText:"Confirm mapping review"}).click();
+  const dailyPersonalPreview=eighth.locator(".training-plan-personal-program-preview");
+  await dailyPersonalPreview.waitFor({state:"visible"});
+  const dailyPreviewText=await dailyPersonalPreview.textContent();
+  assert.match(dailyPreviewText,/56 schedule days/);
+  assert.match(dailyPreviewText,/56 retained source rows/);
+  assert.match(dailyPreviewText,/0 mapped workout movements/);
+  assert.match(dailyPreviewText,/56 source-only rows/);
+  assert.match(dailyPreviewText,/56 unclassified/);
+  assert.equal(await eighth.locator("#prepare-program").isDisabled(),false);
+  await eighth.locator("#prepare-program").click();
+  await eighth.locator("#save-panel").waitFor({state:"visible"});
+  assert.match(await eighth.locator("#prepared-summary").textContent(),/original 56-day schedule and source notes retained/);
+  await eighth.locator("#save-program").click();
+  await eighth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+  const dailySaved=await eighth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
+  assert.match(dailySaved,/College Jumper 56-Day Foundation/);
+  assert.match(dailySaved,/planned-prescription-only/);
+  assert.match(dailySaved,/preserved-unclassified-source/);
+  assert.match(await eighth.locator("#status").textContent(),/Saved to this device/);
+  console.log("PASS daily-column College Jumper browser UI: 2 re-entry days and 56 program days reviewed, retained as 56 source-only sessions, saved locally without executable movements");
+  console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
 }finally{
  await browser.close();
  await new Promise(resolveClose=>server.close(resolveClose));
