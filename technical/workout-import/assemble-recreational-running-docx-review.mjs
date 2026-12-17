@@ -18,13 +18,13 @@ const number = value => /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value) && Number.isFini
 
 const weekdayNames = new Map([["monday","Monday"],["tuesday","Tuesday"],["wednesday","Wednesday"],["thursday","Thursday"],["friday","Friday"],["saturday","Saturday"],["sunday","Sunday"]]);
 function splitCalendarSessions(raw) {
-  const lines=String(raw??"").split(/\\r?\\n/), starts=[];
-  for(let i=0;i<lines.length;i++)if(/^\\s*(AM|PM)(?:\\s*\\([^)]*\\))?\\s*:/i.test(lines[i]))starts.push(i);
-  if(!starts.length)return [{period:null,text:lines.map(x=>x.trim()).filter(Boolean).join("\\n")}].filter(x=>x.text);
+  const lines=String(raw??"").split(/\r?\n/), starts=[];
+  for(let i=0;i<lines.length;i++)if(/^\s*(AM|PM)(?:\s*\([^)]*\))?\s*:/i.test(lines[i]))starts.push(i);
+  if(!starts.length)return [{period:null,text:lines.map(x=>x.trim()).filter(Boolean).join("\n")}].filter(x=>x.text);
   return starts.map((start,index)=>{
     const end=starts[index+1]??lines.length;
-    const first=lines[start].match(/^\\s*(AM|PM)(?:\\s*\\(([^)]*)\\))?\\s*:/i);
-    return {period:first?.[1]?.toUpperCase()??null,periodDetail:first?.[2]??null,text:lines.slice(start,end).map(x=>x.trim()).filter(Boolean).join("\\n")};
+    const first=lines[start].match(/^\s*(AM|PM)(?:\s*\(([^)]*)\))?\s*:/i);
+    return {period:first?.[1]?.toUpperCase()??null,periodDetail:first?.[2]??null,text:lines.slice(start,end).map(x=>x.trim()).filter(Boolean).join("\n")};
   }).filter(x=>x.text);
 }
 function interpretWeeklyCalendarTable(block) {
@@ -41,8 +41,8 @@ function interpretWeeklyCalendarTable(block) {
   }
   if(headerIndex<0)return null;
   const following=rows.slice(headerIndex+1);
-  const summaryRow=following.find(row=>!/^week\\b/i.test(clean(row.cells?.[0]?.text))&&dayColumns.some(col=>clean(row.cells?.[col.index]?.text)));
-  const weekRows=following.filter(row=>/^week\\b/i.test(clean(row.cells?.[0]?.text)));
+  const summaryRow=following.find(row=>!/^week\b/i.test(clean(row.cells?.[0]?.text))&&dayColumns.some(col=>clean(row.cells?.[col.index]?.text)));
+  const weekRows=following.filter(row=>/^week\b/i.test(clean(row.cells?.[0]?.text)));
   if(!weekRows.length)return {status:"HOLD",reason:"A weekday calendar was detected, but no explicit week rows were found.",events:[],scheduleOutline:[]};
   const scheduleOutline=dayColumns.map(col=>({
     day:col.day,summary:clean(summaryRow?.cells?.[col.index]?.text)||null,
@@ -56,16 +56,16 @@ function interpretWeeklyCalendarTable(block) {
       if(!raw)continue;
       for(const [sessionIndex,session] of splitCalendarSessions(raw).entries()){
         const text=session.text;
-        const rest=/^(?:rest|off)(?:\\b|\\s|$)/i.test(text)||/\\brest day\\b/i.test(text);
-        const runType=/\\blong\\s+run\\b/i.test(text)?"long run"
-          :/\\beasy\\s+run\\b/i.test(text)?"easy run"
-          :/\\brecovery\\s+run\\b/i.test(text)?"recovery run"
-          :/\\bfartlek\\b/i.test(text)?"fartlek"
-          :/\\btempo\\b/i.test(text)?"tempo"
-          :/\\bintervals?\\b/i.test(text)?"interval session"
-          :/\\b(running|run|jog)\\b/i.test(text)?"run":null;
+        const rest=/^(?:rest|off)(?:\b|\s|$)/i.test(text)||/\brest day\b/i.test(text);
+        const runType=/\blong\s+run\b/i.test(text)?"long run"
+          :/\beasy\s+run\b/i.test(text)?"easy run"
+          :/\brecovery\s+run\b/i.test(text)?"recovery run"
+          :/\bfartlek\b/i.test(text)?"fartlek"
+          :/\btempo\b/i.test(text)?"tempo"
+          :/\bintervals?\b/i.test(text)?"interval session"
+          :/\b(running|run|jog)\b/i.test(text)?"run":null;
         const dayType=rest?"rest":runType?"run":"other";
-        const hasRunTarget=dayType!=="run"||/\\b\\d+(?:\\.\\d+)?\\s*(?:mi|miles?|km|kilometers?|meters?|metres?|m)\\b/i.test(text)||/\\b\\d+(?:\\.\\d+)?\\s*(?:min|minutes?|sec|seconds?|hr|hours?)\\b/i.test(text);
+        const hasRunTarget=dayType!=="run"||/\b\d+(?:\.\d+)?\s*(?:mi|miles?|km|kilometers?|meters?|metres?|m)\b/i.test(text)||/\b\d+(?:\.\d+)?\s*(?:min|minutes?|sec|seconds?|hr|hours?)\b/i.test(text);
         const rowIssues=dayType==="run"&&!hasRunTarget?["RUN_TARGET_NOT_STRUCTURED"]:[];
         const source=[{sourceBlock:block.order,sourceTableRow:rowIndex,column:col.index+1,header:col.day,raw,sessionIndex:sessionIndex+1,period:session.period,periodDetail:session.periodDetail,gridSpan:cell?.gridSpan??1,verticalMerge:cell?.verticalMerge??null}];
         events.push({sourceBlock:block.order,sourceTableRow:rowIndex,source,week,day:col.day,sessionPeriod:session.period,sessionPeriodDetail:session.periodDetail,dayType,runType,activity:text,sourceText:text,notes:text,distance:null,duration:null,pace:null,effort:null,intervals:null,repetitions:null,warmup:null,cooldown:null,crossTraining:null,mobility:null,requiresReview:true,disposition:rowIssues.length?"HOLD":"REVIEW_REQUIRED",issues:rowIssues});
