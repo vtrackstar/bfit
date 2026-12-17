@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
+const target = process.env.HOST_TARGET || "rehearsal";
+assert(["rehearsal", "production"].includes(target));
 const origin = process.env.HOST_ORIGIN || "http://127.0.0.1:8787";
 const base = origin + "/bfit/app/";
 const candidate = "athlete-first-package/candidate";
@@ -11,8 +13,10 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 
 // The rehearsal Worker is intended for public beta testers; a Cloudflare Access login redirect is a release-blocking failure.
 if (process.env.HOST_ORIGIN) {
+  const expectedOrigin = target === "production" ? review.origin : review.stagingOrigin;
+  assert.equal(new URL(origin).origin, expectedOrigin, "hosted package must be checked against the selected Worker");
   const probe = await fetch(new URL("app/index.html", base), { redirect: "manual", cache: "no-store" });
-  assert.equal(probe.status, 200, "public beta rehearsal must not redirect to Cloudflare Access or another login");
+  assert.equal(probe.status, 200, "public beta host must not redirect to Cloudflare Access or another login");
 }
 const get = async path => {
   const initial = new URL(path, base);
@@ -93,6 +97,7 @@ for (let i = 0; i < inventory.entries.length; i += 12) {
   verified += paths.length;
 }
 console.log("BFIT_PERSONAL_IMPORT_HOST_RUNTIME_PASS " + JSON.stringify({
+  target,
   files: verified,
   offlineAssets: cohort.entries.length,
   productionOwnedAuthority: true,
