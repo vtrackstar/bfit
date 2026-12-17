@@ -16,10 +16,69 @@ const aliases = Object.freeze({
 const safeText = value => typeof value === "string" && value.length <= 8192 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
 const number = value => /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value) && Number.isFinite(Number(value)) ? Number(value) : null;
 
+const weekdayNames = new Map([["monday","Monday"],["tuesday","Tuesday"],["wednesday","Wednesday"],["thursday","Thursday"],["friday","Friday"],["saturday","Saturday"],["sunday","Sunday"]]);
+function splitCalendarSessions(raw) {
+  const lines=String(raw??"").split(/\\r?\\n/), starts=[];
+  for(let i=0;i<lines.length;i++)if(/^\\s*(AM|PM)(?:\\s*\\([^)]*\\))?\\s*:/i.test(lines[i]))starts.push(i);
+  if(!starts.length)return [{period:null,text:lines.map(x=>x.trim()).filter(Boolean).join("\\n")}].filter(x=>x.text);
+  return starts.map((start,index)=>{
+    const end=starts[index+1]??lines.length;
+    const first=lines[start].match(/^\\s*(AM|PM)(?:\\s*\\(([^)]*)\\))?\\s*:/i);
+    return {period:first?.[1]?.toUpperCase()??null,periodDetail:first?.[2]??null,text:lines.slice(start,end).map(x=>x.trim()).filter(Boolean).join("\\n")};
+  }).filter(x=>x.text);
+}
+function interpretWeeklyCalendarTable(block) {
+  const rows=block.table?.rows;
+  if(!Array.isArray(rows)||rows.length<2)return null;
+  let headerIndex=-1,dayColumns=[];
+  for(let ri=0;ri<Math.min(rows.length,12);ri++){
+    const found=[];
+    for(const [ci,cell] of (rows[ri].cells??[]).entries()){
+      const day=weekdayNames.get(key(cell.text));
+      if(day)found.push({index:ci,day});
+    }
+    if(found.length>=5&&new Set(found.map(x=>x.day)).size===found.length){headerIndex=ri;dayColumns=found;break;}
+  }
+  if(headerIndex<0)return null;
+  const following=rows.slice(headerIndex+1);
+  const summaryRow=following.find(row=>!/^week\\b/i.test(clean(row.cells?.[0]?.text))&&dayColumns.some(col=>clean(row.cells?.[col.index]?.text)));
+  const weekRows=following.filter(row=>/^week\\b/i.test(clean(row.cells?.[0]?.text)));
+  if(!weekRows.length)return {status:"HOLD",reason:"A weekday calendar was detected, but no explicit week rows were found.",events:[],scheduleOutline:[]};
+  const scheduleOutline=dayColumns.map(col=>({
+    day:col.day,summary:clean(summaryRow?.cells?.[col.index]?.text)||null,
+    source:summaryRow?{sourceBlock:block.order,sourceTableRow:rows.indexOf(summaryRow),column:col.index+1,raw:summaryRow.cells?.[col.index]?.text??""}:null
+  }));
+  const events=[];
+  for(const weekRow of weekRows){
+    const week=clean(weekRow.cells?.[0]?.text),rowIndex=rows.indexOf(weekRow);
+    for(const col of dayColumns){
+      const cell=weekRow.cells?.[col.index],raw=String(cell?.text??"").trim();
+      if(!raw)continue;
+      for(const [sessionIndex,session] of splitCalendarSessions(raw).entries()){
+        const text=session.text;
+        const rest=/^(?:rest|off)(?:\\b|\\s|$)/i.test(text)||/\\brest day\\b/i.test(text);
+        const runType=/\\blong\\s+run\\b/i.test(text)?"long run"
+          :/\\beasy\\s+run\\b/i.test(text)?"easy run"
+          :/\\brecovery\\s+run\\b/i.test(text)?"recovery run"
+          :/\\bfartlek\\b/i.test(text)?"fartlek"
+          :/\\btempo\\b/i.test(text)?"tempo"
+          :/\\bintervals?\\b/i.test(text)?"interval session"
+          :/\\b(running|run|jog)\\b/i.test(text)?"run":null;
+        const dayType=rest?"rest":runType?"run":"other";
+        const hasRunTarget=dayType!=="run"||/\\b\\d+(?:\\.\\d+)?\\s*(?:mi|miles?|km|kilometers?|meters?|metres?|m)\\b/i.test(text)||/\\b\\d+(?:\\.\\d+)?\\s*(?:min|minutes?|sec|seconds?|hr|hours?)\\b/i.test(text);
+        const rowIssues=dayType==="run"&&!hasRunTarget?["RUN_TARGET_NOT_STRUCTURED"]:[];
+        const source=[{sourceBlock:block.order,sourceTableRow:rowIndex,column:col.index+1,header:col.day,raw,sessionIndex:sessionIndex+1,period:session.period,periodDetail:session.periodDetail,gridSpan:cell?.gridSpan??1,verticalMerge:cell?.verticalMerge??null}];
+        events.push({sourceBlock:block.order,sourceTableRow:rowIndex,source,week,day:col.day,sessionPeriod:session.period,sessionPeriodDetail:session.periodDetail,dayType,runType,activity:text,sourceText:text,notes:text,distance:null,duration:null,pace:null,effort:null,intervals:null,repetitions:null,warmup:null,cooldown:null,crossTraining:null,mobility:null,requiresReview:true,disposition:rowIssues.length?"HOLD":"REVIEW_REQUIRED",issues:rowIssues});
+      }
+    }
+  }
+  return {status:"REVIEW_REQUIRED",events,scheduleOutline};
+}
+
 export function assembleRecreationalRunningDocxReview(document) {
   try {
     if (!document || document.sourceKind !== "docx" || document.status !== "REVIEW_REQUIRED" || !Array.isArray(document.blocks)) return hold("DOCX extraction is not cleared for review.");
-    const events=[], sourceNotes=[], issues=[];
+    const events=[], sourceNotes=[], issues=[], scheduleOutline=[];
     for (const block of document.blocks) {
       if (block.kind === "paragraph") {
         const p=block.paragraph;
@@ -30,6 +89,13 @@ export function assembleRecreationalRunningDocxReview(document) {
         continue;
       }
       if (block.kind !== "table") return hold("Unsupported DOCX content must be reviewed outside the running adapter.");
+      const calendar=interpretWeeklyCalendarTable(block);
+      if(calendar){
+        if(calendar.status==="HOLD")return hold(calendar.reason);
+        events.push(...calendar.events);scheduleOutline.push(...calendar.scheduleOutline);
+        for(const event of calendar.events)if(event.issues?.length)issues.push(...event.issues.map(code=>({sourceBlock:block.order,sourceTableRow:event.sourceTableRow,code})));
+        continue;
+      }
       const rows=block.table?.rows;
       if (!Array.isArray(rows) || rows.length < 2) return hold("A running table needs a recognizable header and at least one data row.");
       let headerIndex=-1, mapped=null;
@@ -88,7 +154,7 @@ export function assembleRecreationalRunningDocxReview(document) {
       }
     }
     if (!events.length) return hold("No running sessions were found in the DOCX tables.");
-    return {status:"REVIEW_REQUIRED",draft:{version:"bfit-running-import-review-v1",sourceKind:"docx",sport:"recreational-running",events,sourceNotes,issues,requiresReview:true},authority:"none",saveAuthorized:false,executionAuthorized:false};
+    return {status:"REVIEW_REQUIRED",draft:{version:"bfit-running-import-review-v1",sourceKind:"docx",sport:"recreational-running",profile:scheduleOutline.length?"weekly-calendar-v1":"running-table-v1",events,scheduleOutline,sourceNotes,issues,requiresReview:true},authority:"none",saveAuthorized:false,executionAuthorized:false};
   } catch { return hold("Invalid recreational-running DOCX review input."); }
 }
 
