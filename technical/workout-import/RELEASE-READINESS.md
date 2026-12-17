@@ -169,3 +169,14 @@ This closes the current automated synthetic importer/parser/browser qualificatio
 - The package remains releaseAdmission=false and deploy=false. Browser and synthetic CI checks do not replace owner-profile reconciliation or physical-device acceptance.
 
 Before enabling this path publicly, qualify the exact backup page against a real owner browser profile on physical iOS Safari and Android Chrome. Confirm all current records are included, the encrypted file downloads and unlocks, a wrong passphrase fails closed, and no source records or revisions change. Then implement the destination-side import against the production Personal authority with verified pre-import backup, atomic revision-checked commit, restore and post-import reconciliation. Do not use the diagnostic fixture as the destination writer.
+
+## Latest exact-head qualification — 2026-12-17
+
+- Corrected candidate head: `a1ff182b92ad313b9413563bcc8f7c50e4a1af36`.
+- Workflow run: `50114044846` — bounded parser/package job and browser qualification both completed successfully.
+- Browser qualification passed in Chromium and WebKit, including XLSX/DOCX review, 390px mobile layout, explicit candidate save/readback, Personal library/runner resume, set history, service-worker offline reopen, recreational-running review, and encrypted backup export/unlock/integrity verification.
+- The backup filename assertion was corrected in a test-only change; the generated filename was already correct.
+- Other exact-head checks passed: Personal origin migration contract (`50114044759`), technical foundation (`50114044874`), synthetic backend (`50114044902`), and coaching regression (`50114044838`).
+- These results qualify the private candidate and test fixtures only. They do not admit the diagnostic transaction fixture as production storage, prove integration with the deployed user's existing guide histories or unified Progress, qualify restore/rollback, or authorize merge/deployment.
+- Release remains blocked pending production-owned authority and validators, legacy compatibility reconciliation, unified Progress projection, and real-device acceptance.
+
