@@ -65,6 +65,10 @@ jobs:
         run: node technical/workout-import/personal-store-adapter-candidate.mjs
       - name: Qualify portable Personal origin migration contract
         run: node technical/personal-migration/portable-migration.test.mjs
+      - name: Syntax-check browser migration modules
+        run: |
+          node --check technical/personal-migration/portable-migration.mjs
+          node --check technical/personal-migration/browser-legacy-export.mjs
       - name: Qualify read-only browser legacy export inventory
         run: node technical/personal-migration/browser-legacy-export.test.mjs
       - name: Qualify individual and bulk review approval rules
