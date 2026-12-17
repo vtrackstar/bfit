@@ -225,6 +225,8 @@ export function runTests() {
     prescriptionText: "2×20–30 sec/side", source: source(101) };
   const instruction = { sourceRow: 102, order: 3, section: "Main", label: "Keep reps crisp",
     prescriptionText: null, purpose: "Coaching instruction", source: source(102) };
+  const mobilityOnly = { sourceRow: 104, order: 1, section: "Hip / PM", label: "Evening mobility",
+    prescriptionText: "2×20 sec/side", source: source(104) };
   const unclassified = { sourceRow: 103, order: 4, section: "Main", label: "Coach note",
     prescriptionText: null, source: source(103) };
   const program = {
@@ -234,15 +236,16 @@ export function runTests() {
       days: schedule.map((entry, index) => ({
         date: entry.date,
         exerciseCandidates: index === 0 ? [exercise] : [],
-        mobilityCandidates: index === 0 ? [mobility] : [],
+        mobilityCandidates: index === 0 ? [mobility] : index === 1 ? [mobilityOnly] : [],
         coachingInstructions: index === 0 ? [instruction] : [],
         unclassified: index === 0 ? [unclassified] : []
       }))
     }
   };
-  const sourceReview = Object.fromEntries([100, 101, 102, 103].map(row => [String(row), "approved"]));
-  const categoryReview = { "100": "approved", "101": "approved", "103": "rejected" };
+  const sourceReview = Object.fromEntries([100, 101, 102, 103, 104].map(row => [String(row), "approved"]));
+  const categoryReview = { "100": "approved", "101": "approved", "103": "rejected", "104": "approved" };
   const mappings = { "100": { status: "approved", movementName: "Reviewed squat", executionMetric: "repetitions" } };
+  const before = JSON.stringify(program);
   const result = createTrainingPlanPersonalProgramCandidate(program, {
     name: "Washed to World Class", sourceReviewByRow: sourceReview,
     categoryReviewBySourceRow: categoryReview, movementMappingBySourceRow: mappings
@@ -252,15 +255,15 @@ export function runTests() {
     ["creates a 56-day Personal contract candidate without save or execution authority", result.status === "REVIEW_REQUIRED" && candidate?.sessions.length === 56 && result.saveAuthorized === false && result.executionAuthorized === false],
     ["maps only explicitly approved plain repetition work", candidate?.sessions[0].movements.length === 1 && candidate.sessions[0].movements[0].exercise === "Reviewed squat" && candidate.sessions[0].movements[0].prescription.sets.join(",") === "3,3"],
     ["preserves 56 master schedule rows and planned schedule semantics", candidate?.source.trainingPlan.schedule.length === 56 && candidate.source.trainingPlan.scheduleSemantics === "planned-prescription-only"],
-    ["preserves mobility, coaching and explicitly unclassified rows outside runner movements", candidate?.source.trainingPlan.nonExecutableRows.length === 3 && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "mobility-candidate") && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "coaching-instruction") && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "unclassified-session-content")],
+    ["preserves mobility, coaching and explicitly unclassified rows outside runner movements", candidate?.source.trainingPlan.nonExecutableRows.length === 4 && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "mobility-candidate") && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "coaching-instruction") && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "unclassified-session-content")],
     ["preserves original source cell provenance", candidate?.sessions[0].sourceRows.length === 4 && candidate.sessions[0].sourceRows[0].source[0].raw === "row-100" && candidate.source.trainingPlan.schedule[0].source[0].raw === "row-5"],
-    ["marks mobility-only days as non-executable rather than inventing rest", candidate?.sessions[1].dayType === "rest" && candidate.sessions[1].movements.length === 0],
+    ["marks mobility-only days as incomplete rather than inventing rest", candidate?.sessions[1].dayType === "incomplete" && candidate.sessions[1].movements.length === 0 && candidate.sessions[1].sourceRows.length === 1],
     ["holds when an exercise candidate lacks source approval", (() => { const map = { ...sourceReview, "100": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: map, categoryReviewBySourceRow: categoryReview, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
     ["holds when an exercise candidate lacks explicit category approval", (() => { const map = { ...categoryReview, "100": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: map, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
     ["holds unclassified content without explicit source-only disposition", (() => { const map = { ...categoryReview, "103": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: map, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
     ["holds mobility rows without an explicit category decision", (() => { const map = { ...categoryReview, "101": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: map, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
     ["holds unsupported prescriptions instead of dropping them", (() => { const altered = clone(program); altered.candidate.days[0].exerciseCandidates[0].prescriptionText = "1–2×6/leg"; return createTrainingPlanPersonalProgramCandidate(altered, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: categoryReview, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
-    ["does not mutate the source candidate", JSON.stringify(program).includes("Squat")]
+    ["does not mutate the source candidate", JSON.stringify(program) === before]
   ];
   return tests.map(([name, pass]) => ({ name, pass }));
 }
