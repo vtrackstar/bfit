@@ -143,7 +143,7 @@ export function prepareReviewedPersonalProgramCandidate(candidateResult, {
     };
   } catch(error) {
     return {
-      status:"HOLD",reason:String(error?.message??error).slice(0,240),
+      status:"HOLD",reason:String(error?.message??error).slice(0,1200),
       intake:null,candidate:candidateResult,program:null,
       authority:"none",saveAuthorized:false,executionAuthorized:false
     };
