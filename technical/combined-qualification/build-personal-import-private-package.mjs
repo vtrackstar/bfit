@@ -93,6 +93,7 @@ const additions=[
   "shared/workout-import/assemble-docx-review-draft.mjs",
   "shared/workout-import/program-contract-candidate.mjs",
   "shared/workout-import/personal-records-candidate.mjs",
+  "shared/workout-import/personal-records.mjs",
   "shared/workout-import/personal-store-adapter-candidate.mjs",
   "shared/workout-import/review-approval.mjs",
   "shared/workout-import/native-session-runner-candidate.mjs",
@@ -123,6 +124,7 @@ assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-p
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-native-conversion-candidate.mjs"),"Training Plan native conversion candidate must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-personal-program-candidate.mjs"),"Training Plan Personal program bridge must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-source-details.mjs"),"Training Plan source-details renderer must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/personal-records.mjs"),"Production-owned Personal record validators must be included in offline cohort");
 assert.deepEqual(cohort.entries.map(e=>e.path).sort(),paths);
 assert.notEqual(cohort.id,parent.id);
 assert(!paths.includes("install-worker.js")&&!paths.includes("install/download-info.json"));
