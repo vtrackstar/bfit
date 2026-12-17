@@ -54,6 +54,10 @@ try {
       }, firstEvent);
       assert.equal(first.ok, true);
       assert.equal(first.revision, 1);
+      const postWriteSidecars = await page.evaluate(async () => (await (await import("/bfit/app/runtime/guest-record-authority.mjs")).inspectAdmissionFixture(indexedDB)));
+      assert.equal(postWriteSidecars.admission.kind, "fresh-local", "admission sidecar must survive a successful authority mutation");
+      assert.equal(postWriteSidecars.admission.releaseAdmission, false);
+      assert.equal(postWriteSidecars.conflict, null);
       const second = await page.evaluate(async event => {
         const m = await import("/bfit/app/runtime/guest-record-authority.mjs");
         return m.mutateGuestAuthority(indexedDB, { expectedRevision: 0, allowStaleSafety: true, decide(storage) { storage.setItem("bfit-safety-v1:hold:qrstuvwxyzabcdef", JSON.stringify(event)); return { ok: true }; } });
