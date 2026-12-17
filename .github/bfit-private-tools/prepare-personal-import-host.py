@@ -23,7 +23,7 @@ assert len({entry["path"] for entry in entries}) == len(entries)
 
 for entry in entries:
     rel = PurePosixPath(entry["path"])
-    assert not rel.is_absolute() and ".." not in rel.parts and "\\\\" not in entry["path"]
+    assert not rel.is_absolute() and ".." not in rel.parts and "\\" not in entry["path"]
     path = (candidate / pathlib.Path(*rel.parts)).resolve()
     assert path.is_relative_to(candidate.resolve())
     raw = path.read_bytes()
