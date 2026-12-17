@@ -6,6 +6,7 @@ import { assembleBrowserDocxReviewDraft } from "../shared/workout-import/browser
 import { prepareBrowserPersonalImport, savePreparedBrowserPersonalImport } from "../shared/workout-import/browser-personal-import.mjs";
 import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
 import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReviewItems, rejectReviewItem, rejectSelectedReviewItems, confirmApprovedReviewSelection } from "../shared/workout-import/review-approval.mjs";
+import { createTrainingPlanNativeConversionCandidate } from "../shared/workout-import/training-plan-native-conversion-candidate.mjs";
 
 const byId = id => document.getElementById(id);
 const fileInput=byId("workout-file"), programName=byId("program-name");
@@ -18,6 +19,7 @@ const reviewContent=byId("review-content"), statusNode=byId("status"), preparedS
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
 let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
 let trainingPlanReviewItems=[], trainingPlanReviewConfirmed=false,trainingPlanMappingItems=[],trainingPlanMappingConfirmed=false,refreshTrainingPlanMappingReview=null;
+let trainingPlanProgramCandidate=null,trainingPlanNativeNameInputs=new Map(),trainingPlanNativeMetricInputs=new Map();
 
 function status(message){statusNode.textContent=String(message??"");}
 function element(tag,text,className){
@@ -32,7 +34,7 @@ function optionsFor(file){
   return ext===".csv"||ext===".tsv"?500_000:2_000_000;
 }
 function clearReview(){
-  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;
+  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;trainingPlanProgramCandidate=null;trainingPlanNativeNameInputs=new Map();trainingPlanNativeMetricInputs=new Map();
   reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");
   reviewContent.replaceChildren();
 }
@@ -106,6 +108,7 @@ function syncTrainingPlanMappingBlockers(){
 
 function renderTrainingPlanMappingReview(candidateResult){
   const candidate=candidateResult?.candidate;
+  trainingPlanProgramCandidate=candidateResult;
   if(!candidate){status("Training Plan source was interpreted, but the separate mapping candidate is unavailable. No mapping approval is possible.");return;}
   const rows=[];
   for(const day of candidate.days??[]){
@@ -169,7 +172,29 @@ function renderTrainingPlanMappingReview(candidateResult){
       ? {status:"CONFIRMED_FOR_REVIEW",approvedIds:trainingPlanMappingItems.filter(item=>item.status==="approved").map(item=>item.id),rejectedIds:trainingPlanMappingItems.filter(item=>item.status==="rejected").map(item=>item.id)}
       : {status:"CONFIRMED_FOR_REVIEW",approvedIds:[],rejectedIds:[]};
     trainingPlanMappingConfirmed=true;refresh();
-    status("Mapping review confirmed: "+result.approvedIds.length+" category mappings approved and "+result.rejectedIds.length+" rejected or retained outside movement mapping. This still does not authorize saving or workout execution.");
+    const sourceReviewByRow=Object.fromEntries(trainingPlanReviewItems.map(item=>[String(item.sourceRow),item.status]));
+    const movementMappingBySourceRow=Object.fromEntries(trainingPlanMappingItems.filter(item=>item.kind==="exercise").map(item=>[String(item.sourceRow),{
+      status:item.status,
+      movementName:trainingPlanNativeNameInputs.get(String(item.sourceRow))?.value.trim()??"",
+      executionMetric:trainingPlanNativeMetricInputs.get(String(item.sourceRow))?.value??""
+    }]));
+    const conversion=createTrainingPlanNativeConversionCandidate(trainingPlanProgramCandidate,{sourceReviewByRow,movementMappingBySourceRow});
+    const preview=element("section","","panel training-plan-native-conversion-preview");
+    preview.append(element("h4","Native repetition conversion preview"));
+    if(conversion.status!=="REVIEW_REQUIRED"||!conversion.candidate){
+      preview.append(element("p",conversion.reason??"Conversion preview is unavailable.","muted"));
+    }else{
+      const converted=conversion.candidate.movements,held=conversion.candidate.held;
+      preview.append(element("p",converted.length+" movement(s) prepared for native review · "+held.length+" held for manual review. This preview does not save or authorize execution.","muted"));
+      for(const movement of converted){
+        preview.append(element("p","Source row "+movement.sourceRow+" · "+movement.name+" · "+movement.prescription.sets.min+"–"+movement.prescription.sets.max+" sets × "+movement.prescription.reps.min+"–"+movement.prescription.reps.max+" reps","source"));
+      }
+      for(const item of held){
+        preview.append(element("p","Held · source row "+item.sourceRow+" · "+item.reason,"source"));
+      }
+    }
+    panel.append(preview);
+    status("Mapping review confirmed: "+result.approvedIds.length+" category mappings approved and "+result.rejectedIds.length+" rejected or retained outside movement mapping. Native conversion preview is review-only; nothing was saved or enabled for execution.");
   });
   for(const kind of ["exercise","mobility"]){
     const group=element("section","","training-plan-mapping-group");
@@ -181,6 +206,16 @@ function renderTrainingPlanMappingReview(candidateResult){
       card.append(element("strong",row.date+" · "+(row.label??"Unlabelled candidate")));
       card.append(element("p","Source row "+row.sourceRow+" · Proposed category: "+kind,"source"));
       if(row.prescriptionText)card.append(element("p","Original prescription: "+row.prescriptionText,"source"));
+      if(kind==="exercise"){
+        const nameLabel=element("label","BFit movement name for native review");
+        const nameInput=element("input");nameInput.type="text";nameInput.maxLength=160;nameInput.placeholder="Enter the reviewed movement name";nameInput.dataset.trainingPlanMappingControl="true";
+        nameLabel.append(nameInput);card.append(nameLabel);trainingPlanNativeNameInputs.set(String(row.sourceRow),nameInput);
+        const metricLabel=element("label","BFit tracking method");
+        const metricSelect=element("select");const emptyOption=element("option","Choose tracking method");emptyOption.value="";metricSelect.append(emptyOption);
+        const repetitionOption=element("option","Repetitions");repetitionOption.value="repetitions";metricSelect.append(repetitionOption);
+        metricSelect.dataset.trainingPlanMappingControl="true";metricLabel.append(metricSelect);card.append(metricLabel);
+        trainingPlanNativeMetricInputs.set(String(row.sourceRow),metricSelect);
+      }
       const parsed=row.prescriptionReview;
       if(parsed&&parsed.kind!=="missing"){
         let summary="Format needs manual interpretation";
