@@ -90,7 +90,9 @@ try {
   assert.equal(bundle.records.length, 7);
   assert.equal(bundle.source.origin, origin);
   assert.equal(bundle.integrity.algorithm, "sha256");
+  assert.equal(bundle.records.some(record => record.collection === "legacy.localStorage" && record.id === "bfit-safety-v1:hold:123"), true);
   assert.equal(bundle.records.some(record => record.collection === "legacy.localStorage" && record.id === "bfit-nutrition-v1:owner-1"), true);
+  assert.equal(bundle.records.some(record => record.collection === "legacy.indexeddb.bfit-fixture-cohort-metadata.state" && record.id === "s:current"), true);
   assert.equal(bundle.records.some(record => record.collection === "legacy.indexeddb.bfit-guest-records-v1.authority" && record.payload.value.revision === 7), true);
   await page.locator("#backup-file").setInputFiles(file);
   await page.locator("#unlock-passphrase").fill("wrong passphrase");
@@ -116,18 +118,24 @@ try {
     };
     return {
       localValue: localStorage.getItem("bfit-50plus-v1"),
+      safetyValue: localStorage.getItem("bfit-safety-v1:hold:123"),
+      nutritionValue: localStorage.getItem("bfit-nutrition-v1:owner-1"),
       databases: (await indexedDB.databases()).map(x => x.name).sort(),
       authority: await read("bfit-guest-records-v1", "authority", "snapshot"),
       focus: await read("bfit-display-preferences-v1", "display", "training-focus"),
-      draft: await read("bfit-local-public-unconfirmed-v1", "drafts", "first-5k")
+      draft: await read("bfit-local-public-unconfirmed-v1", "drafts", "first-5k"),
+      cohort: await read("bfit-fixture-cohort-metadata", "state", "current")
     };
   });
   assert.equal(afterDownload.localValue, JSON.stringify({ goals: ["balance"] }));
+  assert.equal(afterDownload.safetyValue, JSON.stringify({ version: 1, active: true }));
+  assert.equal(afterDownload.nutritionValue, JSON.stringify({ owner: "owner-1", rows: [] }));
   assert.deepEqual(afterDownload.databases, seeded.databases.sort());
   assert.equal(afterDownload.authority.revision, 7);
   assert.equal(afterDownload.authority.rows.length, 1);
   assert.equal(afterDownload.focus, JSON.stringify({ schema: 1, revision: 2 }));
   assert.deepEqual(afterDownload.draft, { schema: 1, action: { method: "start" } });
+  assert.deepEqual(afterDownload.cohort, { authoritative: true, revision: 1, active: null, selected: [], retained: [], history: {}, everCommitted: [], staging: [] });
 
   await page.evaluate(() => localStorage.setItem("bfit-new-unmapped-v1", "keep-me"));
   await page.reload();
