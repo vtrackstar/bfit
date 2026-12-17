@@ -32,6 +32,7 @@ A local, read-only audit of an owner-supplied 16-sheet workbook (the source file
 A read-only audit of the 592 real detail rows found 329 nonblank prescription cells: 219 in set/rep notation, 72 work/rest intervals, 6 total-repetition targets, and 32 freeform/conditional/alternative prescriptions. The other 263 cells are blank, many because the row is a focus or coaching-instruction entry. These are notation-shape counts, not approved workout targets. No parsed prescription is executable until a separate native movement/metric review explicitly maps it.
 
 The private Training Plan review screen now provides a second, explicit native mapping step for exercise candidates: the reviewer supplies the BFit movement name and selects the BFit repetition metric. After source and category review are confirmed, the screen renders a native conversion preview showing converted candidates and held rows. The preview remains review-only and cannot save, start, or authorize a workout. This is a private development importer path, not a live public guest-app feature.
+Repeated exact source exercise labels now share the same explicit movement-name and tracking-method mapping: editing one matching row updates the others. This reduces duplicate review work without guessing across labels that differ. The browser qualification checks the shared mapping behavior against the real Training Plan fixture.
 
 ### Conservative native conversion candidate
 
