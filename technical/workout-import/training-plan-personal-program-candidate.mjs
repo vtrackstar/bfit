@@ -125,7 +125,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
   });
   if (conversion.status !== "REVIEW_REQUIRED" || !conversion.candidate ||
       conversion.candidate.held.length ||
-      conversion.candidate.movements.length !== allExerciseRows.length || conversion.candidate.movements.length === 0) {
+      conversion.candidate.movements.length !== allExerciseRows.length) {
     return blocked("Every exercise candidate must have an approved, lossless repetition mapping; unsupported prescriptions remain held.");
   }
 
@@ -202,7 +202,8 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
       footballStudy: asText(day.footballStudy), guardrail: asText(day.guardrail),
       source: clone(day.source)
     })),
-    nonExecutableRows
+    nonExecutableRows,
+    preparatoryDays: clone(program.candidate.preparatoryDays ?? [])
   };
 
   return {
@@ -276,7 +277,7 @@ export function runTests() {
     ["retains mobility-only days as non-executable sessions while keeping empty schedule days in the 56-day context", candidate?.sessions[2].dayType === "incomplete" && candidate.sessions[2].movements.length === 0 && candidate.sessions[2].sourceRows.length === 1 && candidate.source.trainingPlan.schedule.length === 56],
     ["holds when an exercise candidate lacks source approval", (() => { const map = { ...sourceReview, "100": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: map, categoryReviewBySourceRow: categoryReview, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
     ["excludes explicitly rejected source rows while retaining the rest of the plan", (() => { const map = { ...sourceReview, "100": "rejected" }; const partial = createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: map, categoryReviewBySourceRow: categoryReview, movementMappingBySourceRow: mappings }); return partial.status === "REVIEW_REQUIRED" && partial.conversionSummary.sourceDetailRows === 5 && partial.conversionSummary.executableMovements === 1; })()],
-    ["holds a source-only plan with no executable workout movements", (() => { const map = { ...sourceReview, "100": "rejected", "105": "rejected" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: map, categoryReviewBySourceRow: categoryReview, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
+    ["permits a source-only plan with no executable workout movements after explicit disposition", (() => { const map = { ...sourceReview, "100": "rejected", "105": "rejected" }; const result=createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: map, categoryReviewBySourceRow: categoryReview, movementMappingBySourceRow: mappings }); return result.status === "REVIEW_REQUIRED" && result.candidate.sessions.every(session=>session.movements.length===0); })()],
     ["holds when an exercise candidate lacks explicit category approval", (() => { const map = { ...categoryReview, "100": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: map, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
     ["holds unclassified content without explicit source-only disposition", (() => { const map = { ...categoryReview, "103": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: map, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
     ["preserves unclassified content as source-only after an explicit approved or rejected disposition", (() => { const map = { ...categoryReview, "103": "approved" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: map, movementMappingBySourceRow: mappings }).status === "REVIEW_REQUIRED"; })()],
