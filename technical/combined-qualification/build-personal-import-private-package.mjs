@@ -83,7 +83,7 @@ const additions=[
   "shared/workout-import/personal-store-adapter-candidate.mjs",
   "shared/workout-import/review-approval.mjs",
   "shared/workout-import/native-session-runner-candidate.mjs",
-  "shared/workout-import/saved-program-runner.mjs"
+  "shared/workout-import/saved-program-runner.mjs",
   "runtime/guest-record-authority.mjs"
 ];
 for(const path of additions){
