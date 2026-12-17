@@ -202,7 +202,8 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
       footballStudy: asText(day.footballStudy), guardrail: asText(day.guardrail),
       source: clone(day.source)
     })),
-    nonExecutableRows
+    nonExecutableRows,
+    preparatoryDays: clone(program.candidate.preparatoryDays ?? [])
   };
 
   return {
