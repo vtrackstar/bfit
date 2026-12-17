@@ -70,6 +70,24 @@ for (const key of ["bfit-personal-programs-v1", "bfit-personal-session-history-v
   );
 }
 
+const admissionPolicy = await import(
+  pathToFileURL(resolve(root, "runtime/active-authority-admission-policy.mjs")).href
+);
+const freshReview = admissionPolicy.reviewFreshAdmission({
+  confirmed: true,
+  existingRecordsDeclaration: "no-known-previous-bfit-training",
+  destinationObservation: "a".repeat(64)
+});
+assert.equal(freshReview.status, "fresh-candidate-only");
+for (const field of ["trainingAuthorized", "restoreAuthorized", "releaseAdmission", "productionWrites", "completeHistoryProven"]) {
+  assert.equal(freshReview[field], false, `Fresh admission review must not grant ${field}.`);
+}
+const incompleteImportReview = admissionPolicy.reviewImportAdmission();
+assert.equal(incompleteImportReview.status, "review-required");
+for (const field of ["trainingAuthorized", "restoreAuthorized", "releaseAdmission", "productionWrites", "completeHistoryProven"]) {
+  assert.equal(incompleteImportReview[field], false, `Incomplete import review must not grant ${field}.`);
+}
+
 const readModel = read("app/training-read-model.mjs").toString("utf8");
 assert(readModel.includes("trainingAuthorized:false"),
   "The captured read model must not grant training write authority.");
