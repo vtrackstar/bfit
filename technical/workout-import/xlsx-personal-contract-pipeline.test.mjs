@@ -8,8 +8,8 @@ const cells=[
  ["A2","Prep","phase"],["B2","1","week"],["C2","Monday","day"],["D2","AM","session"],
  ["E2","Back squat","exercise"],["F2","3","sets"],["G2","5","reps"],["H2","100","load"],
  ["I2","lb","loadUnit"],["J2","combined","loadBasis"],["K2","total","sideBasis"],
- ["L2","2","rest"],["M2","min","restUnit"],["N2","3-1-X-0","tempo"],["O2","main","role"],["P2","strength","kind"]
-].map(([address,raw,header],i)=>({address,column:i+1,raw,rawValue:raw,rawType:[5,6,7,11].includes(i)?"n":"inlineStr",cellType:[5,6,7,11].includes(i)?"n":"inlineStr",header,kind:"literal",formula:null}));
+ ["L2","2","rest"],["M2","min","restUnit"],["N2","3-1-X-0","tempo"],["O2","main","role"],["P2","strength","kind"],["Q2","Open demo","demo"]
+].map(([address,raw,header],i)=>({address,column:i+1,raw,rawValue:raw,rawType:[5,6,7,11].includes(i)?"n":"inlineStr",cellType:[5,6,7,11].includes(i)?"n":"inlineStr",header,kind:"literal",formula:null,hyperlink:address==="Q2"?{target:"https://example.com/demo",targetMode:"External",safeUrl:"https://example.com/demo",display:"Open demo",location:null}:null}));
 const normalized={
  disposition:"REVIEW_REQUIRED",authority:"none",sheetName:"Strength",
  rows:[{sourceRow:2,disposition:"REVIEW_REQUIRED",fields:{
@@ -32,6 +32,7 @@ async function main(){
   check("program contract retains XLSX as the source kind",()=>candidate.status==="REVIEW_REQUIRED"&&candidate.candidate.source.kind==="xlsx"),
   check("Personal program record accepts XLSX source provenance",()=>program?.source.kind==="xlsx"&&validatePersonalProgramRecord(program)===program),
   check("original cell address and typed value survive into the Personal record",()=>program?.sessions[0].sourceRows[0].cells.some(c=>c.address==="H2"&&c.raw==="100"&&c.rawValue==="100"&&c.rawType==="n"&&c.cellType==="n")),
+  check("safe demo hyperlink survives into Personal source provenance",()=>program?.sessions[0].sourceRows[0].cells.some(c=>c.address==="Q2"&&c.hyperlink?.target==="https://example.com/demo"&&c.hyperlink.safeUrl==="https://example.com/demo")),
   check("blank XLSX rows remain in saved source provenance",()=>program?.source.sourceRowCount===2&&program.source.blankRows.length===1&&program.source.blankRows[0].sourceRow===3&&program.source.blankRows[0].cells[0].address==="A3"),
   check("native session retains reviewed load basis and tempo",()=>program?.sessions[0].movements[0].target.metric==="loaded-repetitions"&&program.sessions[0].movements[0].target.loadBasis==="combined"&&program.sessions[0].movements[0].target.tempo==="3-1-X-0"),
   check("candidate remains review-only before explicit save",()=>draftResult.authority==="none"&&draftResult.saveAuthorized===false&&draftResult.executionAuthorized===false&&candidate.authority==="none")
@@ -55,6 +56,7 @@ async function main(){
  const reloaded=await store.read(null);
  results.push(check("reviewed XLSX program saves through the Personal local-store adapter",()=>initial.status==="ready"&&saved.ok&&saved.revision===1));
  results.push(check("Personal library reload retains XLSX source and cell provenance",()=>reloaded.status==="ready"&&reloaded.programs.length===1&&reloaded.programs[0].source.kind==="xlsx"&&reloaded.programs[0].sessions[0].sourceRows[0].cells.some(x=>x.address==="H2")));
+ results.push(check("Personal library reload retains XLSX demo hyperlink",()=>reloaded.status==="ready"&&reloaded.programs[0].sessions[0].sourceRows[0].cells.some(x=>x.address==="Q2"&&x.hyperlink?.safeUrl==="https://example.com/demo")));
  results.push(check("save is revisioned and import does not grant execution authority",()=>reloaded.revision===1&&draftResult.executionAuthorized===false&&candidate.executionAuthorized===false));
  results.push(check("Personal record validator rejects malformed XLSX cell addresses",()=>{const bad=JSON.parse(JSON.stringify(program));bad.sessions[0].sourceRows[0].cells[0].address="H0";try{validatePersonalProgramRecord(bad);return false;}catch{return true;}}));
  console.log(JSON.stringify({results,stages:{draft:draftResult.status,candidate:candidate.status,sourceKind:program?.source.kind,store:reloaded.status}},null,2));
