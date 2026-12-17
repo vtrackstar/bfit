@@ -1,6 +1,7 @@
 import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
 import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
+import { createManualWorkoutProgramCandidate } from "../shared/workout-import/manual-workout-candidate.mjs";
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
@@ -67,27 +68,16 @@ async function saveManualWorkoutRecord(){
     const rows=[...manualMovements.querySelectorAll(".manual-movement")];
     if(!name||!rows.length)throw new Error("Enter a workout name and add at least one exercise or activity.");
     if(rows.length>30)throw new Error("A single workout can contain up to 30 items.");
-    const sourceRows=[],movements=[],executionMetricBySourceRow={};
-    rows.forEach((row,index)=>{
+    const movements=rows.map((row,index)=>{
       const fields=[...row.querySelectorAll("input")];
       const [exercise,setsInput,repsInput,loadInput,restInput,tempoInput]=fields;
-      const metric=row.querySelector("select").value;
-      const sets=Number(setsInput.value),reps=Number(repsInput.value),restSeconds=Number(restInput.value);
-      if(!exercise.value.trim()||!Number.isSafeInteger(sets)||sets<1||sets>100||!Number.isSafeInteger(reps)||reps<1||reps>10000||!Number.isFinite(restSeconds)||restSeconds<0||restSeconds>7200)throw new Error("Check the name, sets, reps and rest for item "+(index+1)+".");
-      const sourceRow=index+2;
-      const unit=row.querySelectorAll("select")[1]?.value??"lb";
-      const load=Number(loadInput.value);
-      if(metric==="loaded-repetitions"&&(!Number.isFinite(load)||load<0||load>100000))throw new Error("Enter a valid weight for item "+(index+1)+".");
-      const cells=[{column:1,header:"exercise",raw:exercise.value.trim()},{column:2,header:"sets",raw:String(sets)},{column:3,header:"reps",raw:String(reps)},{column:4,header:"tracking",raw:metric}];
-      const prescription={sets,reps,rest:{value:restSeconds,unit:"s"},tempo:tempoInput.value.trim()||null};
-      if(metric==="loaded-repetitions"){cells.push({column:5,header:"load",raw:String(load)},{column:6,header:"unit",raw:unit});Object.assign(prescription,{load:{value:load,unit},loadBasis:"combined",sideBasis:"total"});}
-      sourceRows.push({sourceRow,sourceId:null,source:cells,dayType:"training"});
-      movements.push({sourceRow,exercise:exercise.value.trim(),metric:null,role:"main",kind:manualType.value,group:null,dayType:"training",prescription});
-      executionMetricBySourceRow[String(sourceRow)]=metric;
+      const selects=row.querySelectorAll("select"),metric=selects[0].value,unit=selects[1]?.value??"lb";
+      return {name:exercise.value.trim(),sets:Number(setsInput.value),reps:Number(repsInput.value),metric,
+        load:Number(loadInput.value),unit,restSeconds:Number(restInput.value),tempo:tempoInput.value.trim()||null};
     });
-    const draft={version:"bfit-import-draft-v1",requiresReview:true,requiresSessionBoundaryReview:false,unassignedRows:[],blankRows:[],sourceKind:"manual",sourceNotes:[],sessions:[{sourceContext:{phase:null,week:null,day:"One workout",date:null},sourceSessionLabel:"Workout",dayType:"training",sourceRows,movements}]};
-    const candidate=createProgramContractCandidate(draft,{name});
+    const candidate=createManualWorkoutProgramCandidate({name,workoutType:manualType.value,movements});
     if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error(candidate.reason??"This workout needs correction before saving.");
+    const executionMetricBySourceRow=candidate.executionMetricBySourceRow;
     const data=await store.read(indexedDB);
     if(data.status!=="ready")throw new Error("Your Personal records need review before another workout can be saved. No changes were made.");
     const program=createPersonalProgramRecord(candidate,{name,createdAt:now(),idFactory:()=>makeId("bfit_manual"),executionMetricBySourceRow});
