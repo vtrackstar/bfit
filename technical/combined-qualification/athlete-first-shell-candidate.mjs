@@ -16,8 +16,8 @@ export function athleteFirstShell(source){
   const oldCopy='s.append(el("p","Your training records are stored separately in this BFit app on this device. This app starts with a new, empty record history."));';
   if(!next.includes(oldCopy))throw new Error("Missing first-use copy seam");
   next=next.replace(oldCopy,'s.append(el("p","Your workouts will be saved on this device. No account is needed."));');
-  const more='if(lean&&selected==="More"){';
-  next=unique(next,more,more+`const backupResources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(backupResources,"Open learning resources",()=>navigate("Learn"));action(backupResources,"Personal overview",()=>navigate("Personal"),true);external(backupResources,"Back up BFit data","./data-transfer.html");`);
+  const resources='const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);';
+  next=unique(next,resources,resources+'external(resources,"Back up BFit data","./data-transfer.html");');
   return next;
  }
  // Preserve all original routes and old hashes. Only the primary navigation changes.
