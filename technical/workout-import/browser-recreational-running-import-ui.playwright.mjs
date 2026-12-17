@@ -77,6 +77,7 @@ try{
   await page.locator("#workout-file").setInputFiles({name:"weekly-run-plan.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer:weeklyDocx});
   await page.locator("#review-file").click();
   await page.getByText("Weekly schedule outline",{exact:true}).waitFor();
+  await page.locator("#review-content details").first().locator("summary").click();
   const weeklyText=await page.locator("#review-content").innerText();
   assert.match(weeklyText,/Monday: AM: Strength session/);
   assert.match(weeklyText,/Fartlek/);
