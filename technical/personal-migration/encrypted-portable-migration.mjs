@@ -25,8 +25,8 @@ async function deriveKey(passphrase, salt, cryptoProvider) {
   );
 }
 function validatePassphrase(passphrase) {
-  if (typeof passphrase !== "string" || [...passphrase].length < 12 || passphrase.length > 1024) {
-    throw new TypeError("Use a passphrase with at least 12 characters.");
+  if (typeof passphrase !== "string" || [...passphrase].length < 16 || passphrase.length > 1024) {
+    throw new TypeError("Use a passphrase with at least 16 characters.");
   }
 }
 
