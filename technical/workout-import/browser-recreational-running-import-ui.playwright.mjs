@@ -66,5 +66,24 @@ try{
   assert.equal(await page.locator("#save-panel").isVisible(),false);
   assert.equal(await page.locator("#status").innerText().then(v=>v.includes("does not save or start workouts")),true);
   assert.deepEqual(errors,[]);
-  console.log("PASS recreational-running DOCX import UI: mobile preview, source provenance, no lifting conversion and no save/execute controls");
+
+  const calendarCell=value=>"<w:tc><w:p><w:r><w:t>"+esc(value)+"</w:t></w:r></w:p></w:tc>";
+  const calendarRow=values=>"<w:tr>"+values.map(calendarCell).join("")+"</w:tr>";
+  const weeklyDocx=zipStored({"word/document.xml":'<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Progress gradually.</w:t></w:r></w:p><w:tbl>'+[
+    ["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
+    ["","AM: Strength session\\nPM: Running","AM: Running","AM: Easy Run","AM: Recovery","AM: Strength","AM: Long Run","Rest"],
+    ["Week 1","AM: Strength session\\nPM: Running","AM(1): Fartlek, 20 minutes alternating hard and easy","AM: Easy Run","AM: Recovery run, 30 minutes","AM: Strength circuit","AM: Long Run, 60 minutes","Rest"]
+  ].map(calendarRow).join("")+'</w:tbl><w:sectPr/></w:body></w:document>'});
+  await page.locator("#workout-file").setInputFiles({name:"weekly-run-plan.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer:weeklyDocx});
+  await page.locator("#review-file").click();
+  await page.getByText("Weekly schedule outline",{exact:true}).waitFor();
+  const weeklyText=await page.locator("#review-content").innerText();
+  assert.match(weeklyText,/Monday: AM: Strength session/);
+  assert.match(weeklyText,/Fartlek/);
+  assert.match(weeklyText,/Other activity/);
+  assert.match(weeklyText,/Long Run/);
+  assert.match(weeklyText,/Rest day/);
+  assert.equal(await page.locator("#prepare-program").isDisabled(),true);
+  assert.equal(await page.locator("#save-panel").isVisible(),false);
+  console.log("PASS recreational-running DOCX import UI: row-based and weekly-calendar plans, mobile preview, source provenance, no lifting conversion and no save/execute controls");
 }finally{await browser.close();server.close();}
