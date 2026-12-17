@@ -18,7 +18,9 @@ export function buildMobileCohort({inventory,inventorySha256,review,readBytes,ma
   bytes+=e.bytes;if(!Number.isSafeInteger(bytes)||bytes>maxBytes)throw Error("Cohort exceeds reviewed byte budget");
   entries.push({path,bytes:e.bytes,sha256:e.sha256});
  }
- for(const p of ["app/index.html","app/shell.mjs","app/empty-records.json","runtime/common-transaction.fixture.mjs"])if(!seen.has(p))throw Error("Missing required entry: "+p);
+ for(const p of ["app/index.html","app/shell.mjs","app/empty-records.json"])if(!seen.has(p))throw Error("Missing required entry: "+p);
+ const authorityPaths=["runtime/common-transaction.fixture.mjs","runtime/guest-local-authority.mjs"].filter(path=>seen.has(path));
+ if(authorityPaths.length!==1)throw Error("Cohort must contain exactly one recognized local guest authority module");
  entries.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
  return {id:digest(JSON.stringify(entries)),entries,bytes,inventorySha256,releaseAdmission:false};
 }
