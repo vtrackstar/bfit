@@ -19,6 +19,8 @@ const publicPaths = [
 for (const path of publicPaths) {
   assert.equal(existsSync(path), false, "Private candidate must not be published from the repository Pages root: " + path);
 }
+assert.equal(existsSync("technical/workout-import/private-app"), false, "Candidate import/program UI directory must not exist in the Pages root");
+assert.equal(existsSync("technical/personal-migration/private-app"), false, "Candidate backup UI directory must not exist in the Pages root");
 const privatePaths = [
   ".github/bfit-private-app/import.html",
   ".github/bfit-private-app/import.mjs",
