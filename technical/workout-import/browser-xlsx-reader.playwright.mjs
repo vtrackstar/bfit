@@ -87,6 +87,21 @@ try {
   assert.equal(result.sheets[1].hidden, true);
   assert.equal(result.saveAuthorized, false);
   assert.equal(result.executionAuthorized, false);
+  const limits = await page.evaluate(async () => {
+    const [{BrowserXlsxLimits},{SafeZipLimits}] = await Promise.all([
+      import("/technical/workout-import/browser-xlsx-reader.mjs"),
+      import("/technical/workout-import/browser-zip-reader.mjs")
+    ]);
+    return {
+      file: BrowserXlsxLimits.maxFileBytes,
+      archive: SafeZipLimits.maxArchiveBytes,
+      entry: SafeZipLimits.maxEntryBytes,
+      expanded: SafeZipLimits.maxTotalBytes,
+      cells: BrowserXlsxLimits.maxCellsPerWorkbook
+    };
+  });
+  assert.deepEqual(limits,{file:2_500_000,archive:2_500_000,entry:2_000_000,expanded:8_000_000,cells:50_000});
+  console.log("PASS owner-workbook file headroom: 2.5 MB archive cap retains 2 MB entry, 8 MB expanded and 50k cell safeguards");
 
   const simpleZip = zipStored({
     "xl/workbook.xml": '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/></sheets></workbook>',
