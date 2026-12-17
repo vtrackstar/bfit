@@ -35,7 +35,7 @@ assert.equal(registry.migrateRecord(original, { targetVersions: {} }).reason, "t
 assert.equal(registry.migrateRecord(original, { targetVersions: { "personal.programs": 3 }, maxSteps: 1 }).reason, "schema-migration-step-limit");
 assert.throws(() => registry.register({ collection: "personal.programs", fromVersion: 1, toVersion: 2, migrate: x => x }), /already registered/);
 assert.throws(() => registry.register({ collection: "personal.programs", fromVersion: 1, toVersion: 3, migrate: x => x }), /advance one version/);
-assert.throws(() => new PersonalSchemaMigrationRegistry().migrateRecord({ ...original, id: "" }, { targetVersions: { "personal.programs": 3 } }), /Invalid Personal record/));
+assert.throws(() => new PersonalSchemaMigrationRegistry().migrateRecord({ ...original, id: "" }, { targetVersions: { "personal.programs": 3 } }), /Invalid Personal record/);
 
 const mixed = registry.migrateRecords([
   original,
