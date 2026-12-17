@@ -1,8 +1,8 @@
 const LIMITS = Object.freeze({
-  maxArchiveBytes: 2_000_000,
+  maxArchiveBytes: 2_500_000,
   maxEntries: 1_000,
   maxEntryBytes: 2_000_000,
-  maxTotalBytes: 8_000_000,
+  maxTotalBytes: 10_000_000,
   maxCompressionRatio: 100,
   lazyEntries: false
 });
