@@ -124,12 +124,15 @@ await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage();
- const pageErrors=[];
+ const pageErrors=[],failedRequests=[],responses=[];
  page.on("pageerror",error=>pageErrors.push(String(error?.stack??error)));
+ page.on("requestfailed",request=>failedRequests.push(request.url()+" :: "+request.failure()?.errorText));
+ page.on("response",response=>{if(/import\\.mjs|workout-import|common-transaction/.test(response.url()))responses.push(response.status()+" "+response.url());});
  const base="http://127.0.0.1:"+server.address().port;
  await page.goto(base+"/app/import.html");
  // Wait for the module to attach its event handlers before interacting.
- await page.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
+ try{await page.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});}
+ catch(error){throw new Error("Importer module did not initialize. Page errors: "+pageErrors.join(" | ")+". Failed requests: "+failedRequests.join(" | ")+". Module responses: "+responses.join(" | ")+". Script source: "+await page.locator('script[type=module]').getAttribute("src")+". Cause: "+error.message);}
  await page.locator("#program-name").fill("Personal Strength Plan");
  await page.locator("#workout-file").setInputFiles({
   name:"strength.csv",mimeType:"text/csv",
