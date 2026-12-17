@@ -76,6 +76,8 @@ const additions=[
   "shared/workout-import/assemble-review-draft.mjs",
   "shared/workout-import/assemble-xlsx-review-draft.mjs",
   "shared/workout-import/assemble-docx-review-draft.mjs",
+  "shared/workout-import/assemble-recreational-running-docx-review.mjs",
+  "shared/workout-import/browser-recreational-running-docx-review.mjs",
   "shared/workout-import/program-contract-candidate.mjs",
   "shared/workout-import/personal-records-candidate.mjs",
   "shared/workout-import/personal-store-adapter-candidate.mjs",
@@ -102,6 +104,8 @@ const cohort=buildMobileCohort({
 });
 assert.equal(cohort.entries.length,parent.entries.length+additions.length);
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-training-plan-xlsx.mjs"),"Training Plan interpreter must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/assemble-recreational-running-docx-review.mjs"),"Recreational-running DOCX adapter must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/browser-recreational-running-docx-review.mjs"),"Recreational-running browser DOCX bridge must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-daily-column-training-plan-xlsx.mjs"),"Daily-column Training Plan adapter must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs"),"Weekly-calendar Training Plan adapter must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-simple-weekly-schedule-xlsx.mjs"),"Common weekly schedule adapter must be included in offline cohort");
