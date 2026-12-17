@@ -6,6 +6,8 @@ on:
       - .github/bfit-private-app/**
       - .github/bfit-private-migration-app/**
       - .github/bfit-private-tools/**
+      - technical/workout-import/**
+      - technical/personal-migration/**
       - technical/workout-import/private-app-publication-boundary.test.mjs
       - .github/workflows/bfit-pages-publication-boundary.yml
   workflow_dispatch:
