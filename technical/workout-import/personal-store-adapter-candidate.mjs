@@ -79,8 +79,12 @@ function tests() {
     catch (error) { results.push({ name, pass: false, error: String(error) }); }
   };
   const cloneState = x => JSON.parse(JSON.stringify(x));
+  const legacyRows = [
+    ["bfit-first-5k-dev-v1", JSON.stringify({ fixture: "opaque-legacy-guide", history: [{ id: "legacy-run-1", time: "19:40" }] })],
+    ["bfit-nutrition-v1:owner-1", JSON.stringify({ fixture: "opaque-legacy-nutrition", entries: [{ day: "2026-12-15", value: 1 }] })]
+  ];
   function memoryAuthority() {
-    let snapshot = { schema: 1, revision: 0, quarantined: false, rows: [] };
+    let snapshot = { schema: 1, revision: 0, quarantined: false, rows: legacyRows.map(([key, value]) => [key, value]) };
     return {
       inspectAuthority: async () => ({ status: "ready", snapshot: cloneState(snapshot) }),
       mutateAuthority: async (_idb, { expectedRevision, decide }) => {
@@ -158,11 +162,21 @@ function tests() {
     test("updates an in-progress attempt by stable attempt ID instead of duplicating it", () => update.ok && update.revision === 3);
     const afterUpdate = await store.read(null);
     test("attempt updates replace the same history record", () => afterUpdate.attempts.length === 1 && afterUpdate.attempts[0].status === "completed-with-skips");
+    const committed = await authority.inspectAuthority();
+    const committedRows = new Map(committed.snapshot.rows);
+    test("opaque legacy guide and nutrition rows remain byte-identical", () => legacyRows.every(([key, value]) => committedRows.get(key) === value));
     const conflict = await store.saveAttempt(null, attempt, { expectedRevision: 0 });
     test("stale attempt saves are rejected", () => conflict.ok === false && conflict.revision === 3);
     const invalid = { ...attempt, programId: "unknown-program" };
-    try { await store.saveAttempt(null, invalid, { expectedRevision: afterUpdate.revision }); test("unknown program references are refused", () => false); }
-    catch { test("unknown program references are refused", () => true); }
+    let invalidRejected = false;
+    try { await store.saveAttempt(null, invalid, { expectedRevision: afterUpdate.revision }); }
+    catch { invalidRejected = true; }
+    test("unknown program references are refused", () => invalidRejected);
+    const afterInvalid = await store.read(null);
+    test("invalid attempt write leaves revision and history unchanged", () =>
+      afterInvalid.revision === afterUpdate.revision &&
+      afterInvalid.attempts.length === 1 &&
+      afterInvalid.attempts[0].status === "completed-with-skips");
     return results;
   });
 }
