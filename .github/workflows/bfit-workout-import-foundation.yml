@@ -68,6 +68,10 @@ jobs:
         run: node technical/workout-import/interpret-training-plan-xlsx.mjs
       - name: Qualify daily-column College Jumper Training Plan adapter
         run: node technical/workout-import/interpret-daily-column-training-plan-xlsx.mjs
+      - name: Qualify weekly-calendar Training Plan adapter
+        run: node technical/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs
+      - name: Qualify common weekly schedule adapter
+        run: node technical/workout-import/interpret-simple-weekly-schedule-xlsx.mjs
       - name: Qualify review-only Training Plan program mapping contract
         run: node technical/workout-import/training-plan-program-candidate.mjs
       - name: Qualify conservative Training Plan prescription notation review
@@ -119,7 +123,7 @@ jobs:
   personal-import-browser-qualification:
     needs: bounded-import-parsers
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -136,7 +140,7 @@ jobs:
           cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm audit --audit-level=high --registry=https://registry.npmjs.org
-          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright install --with-deps chromium webkit
       - name: Download sealed private Personal import package
         uses: actions/download-artifact@v4
         with:
@@ -149,5 +153,21 @@ jobs:
       - name: Qualify import review controls and approval flow in browser
         run: node technical/workout-import/browser-import-ui.playwright.mjs
       - name: Qualify sealed candidate IndexedDB fixture, save, reload and offline import
+        timeout-minutes: 5
+        run: node technical/workout-import/personal-import-package.playwright.mjs
+
+      - name: Qualify compressed XLSX and DOCX extraction in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
+        run: |
+          node technical/workout-import/browser-xlsx-reader.playwright.mjs
+          node technical/workout-import/browser-docx-reader.playwright.mjs
+      - name: Qualify mobile-width import review and approval in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
+        run: node technical/workout-import/browser-import-ui.playwright.mjs
+      - name: Qualify IndexedDB save, reload and offline import in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
         timeout-minutes: 5
         run: node technical/workout-import/personal-import-package.playwright.mjs
