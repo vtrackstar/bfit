@@ -15,6 +15,8 @@ assert review["kind"] == "private-personal-import-candidate"
 assert review["candidateSeal"] == digest(inventory_raw)
 assert review["parentSeal"] == "ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42"
 assert review["origin"] == "https://bfit-app.trainwithbfit.workers.dev"
+assert review["stagingOrigin"] == "https://bfit-host-rehearsal.trainwithbfit.workers.dev"
+assert review["allowedOrigins"] == ["https://bfit-app.trainwithbfit.workers.dev", "https://bfit-host-rehearsal.trainwithbfit.workers.dev"]
 assert review["basePath"] == "/bfit/app/"
 assert review["releaseAdmission"] is False
 assert review["deploy"] is False
@@ -115,6 +117,7 @@ export default {async fetch(request,env){
 (out / "worker.mjs").write_text(worker_source)
 config = {
     "name": "bfit-host-rehearsal",
+    "account_id": "02a8df9eec3319ed55c6da346580efcf",
     "main": "worker.mjs",
     "compatibility_date": "2026-12-08",
     "workers_dev": True,
