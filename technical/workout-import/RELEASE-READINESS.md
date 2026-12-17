@@ -190,3 +190,14 @@ Before enabling this path publicly, qualify the exact backup page against a real
 - Personal origin migration contract workflow `50114335438`: passed, including strict envelope validation, deduplication/conflict planning, backup-before-atomic-commit contract, encrypted backup round-trip, earlier 12-character backup decryption compatibility, and forward-only schema migration tests.
 - Exact-head synthetic backend `50114335419`, technical foundation `50114335673`, and coaching regression `50114335476`: passed.
 - These checks qualify the private candidate and synthetic browser profiles only. They do not qualify the production Personal authority, destination-side import/restore, real owner profile reconciliation, or physical iOS/Android file handling. No merge, release admission, production deployment or traffic shift was performed.
+
+
+## Captured guest authority audit — December 17, 2026
+
+A fresh CI source-capture artifact was inspected after the browser qualification. The source-level findings and storage map are recorded in [Captured Guest Personal Authority Audit](../personal-migration/CAPTURED-GUEST-AUTHORITY-AUDIT.md). In short, the candidate's dashboard reads a revisioned, guide-specific snapshot through a diagnostic fixture boundary; its training focus database is preferences-only; and the importer private transform does not establish production Personal storage. Both captured admission manifests retain `releaseAdmission: false`.
+
+- Latest code head: `36446103227d7057423b6f166384de96b592155e`.
+- Exact-head workflow run [50116060696](https://github.com/vtrackstar/bfit/actions/runs/50116060696) (import foundation) completed successfully, including Chromium and WebKit browser qualification for source layouts, review/approval, save/reload/offline, running-specific review, mobile width, and encrypted backup export.
+- Exact-head workflow run [50116060724](https://github.com/vtrackstar/bfit/actions/runs/50116060724) (Personal migration contract) passed.
+- The same exact-head suite [50116072433](https://github.com/vtrackstar/bfit/actions/runs/50116072433) (technical foundation), [50116072639](https://github.com/vtrackstar/bfit/actions/runs/50116072639) (synthetic PostgreSQL backend), and [50116072453](https://github.com/vtrackstar/bfit/actions/runs/50116072453) (coaching regression) also passed.
+- No merge, deployment, Worker mutation, DNS change, or production-record write was performed. These green checks qualify private candidate behavior only; production admission and physical-device acceptance remain outstanding.
