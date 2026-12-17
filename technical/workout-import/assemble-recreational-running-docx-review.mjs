@@ -61,7 +61,8 @@ export function assembleRecreationalRunningDocxReview(document) {
           if (cell.hasNestedTable || cell.verticalMerge || Number(cell.gridSpan??1)!==1) rowIssues.push("COMPLEX_CELL_REQUIRES_REVIEW");
         }
         const activity=fields.activity??fields.runType??null;
-        const rest=fields.rest!==undefined || /^rest(?:\s+day)?$/i.test(activity??"");
+        const restFlag=String(fields.rest??"").trim().toLowerCase();
+        const rest=/^rest(?:\s+day)?$/i.test(activity??"") || ["yes","true","1","x","rest","rest day"].includes(restFlag);
         const rawDistance=fields.distance??null, rawDuration=fields.duration??null, rawPace=fields.pace??null;
         const distance=rawDistance===null?null:number(rawDistance);
         const duration=rawDuration===null?null:number(rawDuration);
