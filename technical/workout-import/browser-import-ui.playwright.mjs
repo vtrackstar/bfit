@@ -314,6 +314,12 @@ try{
   assert.ok(conversionText.includes("Held-item breakdown:"));
  assert.ok(conversionText.includes("Held · source row 8"));
  assert.match(await conversionPreview.textContent(),/Reviewed squat/);
+ const personalProgramPreview=sixth.locator(".training-plan-personal-program-preview");
+ await personalProgramPreview.waitFor({state:"visible"});
+ assert.match(await personalProgramPreview.textContent(),/Personal program contract preview/);
+ assert.match(await personalProgramPreview.textContent(),/56 schedule days/);
+ assert.match(await personalProgramPreview.textContent(),/591 retained source rows/);
+ assert.match(await personalProgramPreview.textContent(),/482 mapped workout movements/);
 
  assert.equal(await sixth.locator("#prepare-program").isDisabled(),true);
  assert.equal(await sixth.locator("#save-panel").isVisible(),false);
