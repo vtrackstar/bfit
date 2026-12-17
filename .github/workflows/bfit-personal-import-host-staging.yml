@@ -6,12 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       package_run_id:
-        description: "Successful main-branch importer qualification run ID"
+        description: "Successful main-branch or explicitly allowed PR #194 qualification run ID"
         required: true
         type: string
 permissions:
   contents: read
   actions: read
+  pull-requests: read
 concurrency:
   group: bfit-personal-import-host-staging
   cancel-in-progress: false
@@ -20,8 +21,10 @@ jobs:
     if: >-
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main') ||
-      github.event_name == 'workflow_dispatch'
+       (github.event.workflow_run.head_branch == 'main' ||
+        (github.event.workflow_run.head_branch == 'phase-2/import-daily-column-training-plan-2026-12-17' &&
+         github.event.workflow_run.pull_requests[0].number == 194))) ||
+      (github.event_name == 'workflow_dispatch' && inputs.package_run_id != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -40,11 +43,27 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$PACKAGE_RUN_ID"
-          test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.name')" = "BFit workout import foundation"
-          test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.conclusion')" = success
-          test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.head_branch')" = main
-          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
-            test "$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID" --jq '.head_sha')" = "${{ github.event.workflow_run.head_sha }}"
+          RUN_JSON="$(gh api "repos/vtrackstar/bfit/actions/runs/$PACKAGE_RUN_ID")"
+          test "$(printf '%s' "$RUN_JSON" | jq -r '.name')" = "BFit workout import foundation"
+          test "$(printf '%s' "$RUN_JSON" | jq -r '.conclusion')" = success
+          RUN_BRANCH="$(printf '%s' "$RUN_JSON" | jq -r '.head_branch')"
+          RUN_SHA="$(printf '%s' "$RUN_JSON" | jq -r '.head_sha')"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ] && [ "$RUN_BRANCH" = main ]; then
+            test "$RUN_SHA" = "${{ github.event.workflow_run.head_sha }}"
+          else
+            # Explicit private staging exception: only the still-open draft PR #194
+            # may supply a non-main artifact. This workflow never deploys it.
+            test "$RUN_BRANCH" = "phase-2/import-daily-column-training-plan-2026-12-17"
+            test "$(printf '%s' "$RUN_JSON" | jq -r '.pull_requests[0].number')" = 194
+            if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
+              test "$RUN_SHA" = "${{ github.event.workflow_run.head_sha }}"
+            fi
+            PR_JSON="$(gh api repos/vtrackstar/bfit/pulls/194)"
+            test "$(printf '%s' "$PR_JSON" | jq -r '.state')" = open
+            test "$(printf '%s' "$PR_JSON" | jq -r '.draft')" = true
+            test "$(printf '%s' "$PR_JSON" | jq -r '.head.ref')" = "$RUN_BRANCH"
+            test "$(printf '%s' "$PR_JSON" | jq -r '.head.sha')" = "$RUN_SHA"
+            test "$(printf '%s' "$PR_JSON" | jq -r '.base.ref')" = "phase-2/import-training-plan-review-2026-12-15"
           fi
           gh run download "$PACKAGE_RUN_ID" --repo vtrackstar/bfit --name bfit-personal-import-private-package -D candidate-archive
           test -f candidate-archive/review.json
