@@ -115,6 +115,41 @@ export async function prepareBrowserPersonalImport(file, {
   }
 }
 
+export function prepareReviewedPersonalProgramCandidate(candidateResult, {
+  name,
+  executionMetricBySourceRow,
+  now = new Date().toISOString(),
+  idFactory
+} = {}) {
+  if (!candidateResult || candidateResult.status !== "REVIEW_REQUIRED" ||
+      candidateResult.authority !== "none" || candidateResult.saveAuthorized !== false ||
+      candidateResult.executionAuthorized !== false || !candidateResult.candidate ||
+      candidateResult.candidate.version !== "bfit-program-contract-candidate-v1") {
+    return { status:"HOLD", reason:"A reviewed Personal program contract candidate is required", candidate:candidateResult??null, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  if (!executionMetricBySourceRow || typeof executionMetricBySourceRow !== "object" ||
+      Array.isArray(executionMetricBySourceRow)) {
+    return { status:"HOLD", reason:"Every executable movement needs an explicit BFit tracking method", candidate:candidateResult, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  if (typeof idFactory !== "function") {
+    return { status:"HOLD", reason:"A unique local ID allocator is required before record preparation", candidate:candidateResult, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
+  }
+  try {
+    const program=createPersonalProgramRecord(candidateResult,{name,createdAt:now,idFactory,executionMetricBySourceRow});
+    validatePersonalProgramRecord(program);
+    return {
+      status:"READY_FOR_EXPLICIT_SAVE",reason:null,intake:null,candidate:candidateResult,
+      program,authority:"none",saveAuthorized:false,executionAuthorized:false
+    };
+  } catch(error) {
+    return {
+      status:"HOLD",reason:String(error?.message??error).slice(0,240),
+      intake:null,candidate:candidateResult,program:null,
+      authority:"none",saveAuthorized:false,executionAuthorized:false
+    };
+  }
+}
+
 export async function savePreparedBrowserPersonalImport(prepared, {
   idb,
   expectedRevision,
