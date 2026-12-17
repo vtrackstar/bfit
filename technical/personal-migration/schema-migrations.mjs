@@ -86,16 +86,32 @@ export class PersonalSchemaMigrationRegistry {
   migrateRecords(records, options = {}) {
     if (!Array.isArray(records) || records.length > 50000) throw new TypeError("Schema migration record list is invalid.");
     const results = records.map(record => this.migrateRecord(record, options));
-    const ready = results.every(result => result.status !== "held");
+    const identity = record => record.collection + "\\u0000" + record.id;
+    const seen = new Set(), duplicates = new Set();
+    for (const result of results) {
+      if (result.status === "held") continue;
+      const key = identity(result.record);
+      if (seen.has(key)) duplicates.add(key);
+      seen.add(key);
+    }
+    const held = results.filter(result => result.status === "held").map(result => ({
+      collection: result.record.collection, id: result.record.id, reason: result.reason
+    }));
+    for (const result of results) {
+      if (result.status !== "held" && duplicates.has(identity(result.record))) {
+        held.push({
+          collection: result.record.collection, id: result.record.id,
+          reason: "duplicate-record-identity"
+        });
+      }
+    }
+    const ready = held.length === 0;
     return {
       ready,
       // Never expose a partial record batch as migration-ready. A caller must
-      // not accidentally commit the valid subset while silently dropping held
-      // records from the same snapshot.
+      // not accidentally commit a valid subset while dropping held records.
       records: ready ? results.map(result => result.record) : [],
-      held: results.filter(result => result.status === "held").map(result => ({
-        collection: result.record.collection, id: result.record.id, reason: result.reason
-      })),
+      held,
       // These are diagnostic counts for the preview only, not commit authority.
       proposedMigratedCount: results.filter(result => result.status === "migrated").length,
       proposedCurrentCount: results.filter(result => result.status === "current").length
