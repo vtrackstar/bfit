@@ -50,3 +50,12 @@ The current importer branch is draft-only. Its CI package artifact is a test can
 ## Privacy boundary
 
 The repository is public. Commit only synthetic/de-identified fixtures, parser code and technical documentation. Never commit owner workbooks, athlete names, client notes, individual prescriptions or exported source data. Keep real-file reconciliation local or in a private, access-controlled test environment.
+
+## Latest qualification and deployment readback — December 17, 2026
+
+- The importer workflow run [49990325414](https://github.com/vtrackstar/bfit/actions/runs/49990325414) completed successfully on code commit `c9add1014bd2e2faa1e390e1064aace13e32d38f`. Both jobs passed: bounded parser/package qualification and browser qualification. The browser job completed Chromium intake/review/save-reload/offline checks, WebKit XLSX/DOCX extraction, mobile-width review/approval, and WebKit IndexedDB save/reload/offline checks.
+- The docs-only branch head is `334c04ead218306eb22f8d87d21c5c76bdb2f8fc`. Its exact-head workflow set [49990446009](https://github.com/vtrackstar/bfit/actions/runs/49990446009) (import foundation), [49990446057](https://github.com/vtrackstar/bfit/actions/runs/49990446057) (technical foundation), [49990446041](https://github.com/vtrackstar/bfit/actions/runs/49990446041) (synthetic PostgreSQL backend), and [49990446082](https://github.com/vtrackstar/bfit/actions/runs/49990446082) (coaching regression) all completed successfully. The education-release boundary workflow was skipped as expected.
+- A read-only Cloudflare API check after the branch update found the active `bfit-app` deployment still at its December 15 deployment/version (100% traffic), and `bfit-host-rehearsal` likewise remained at its December 15 deployment/version (100% traffic). The PR received Cloudflare Workers build-bot success comments, but those comments did not correspond to a new active Worker traffic deployment in the API readback. No Worker deployment or production traffic change was performed by this importer work.
+- PR #196 remains open and draft. The current head includes documentation only after the tested code commit; the tested code commit is its direct parent. No importer code is merged or routed from the public app.
+
+These checks qualify the synthetic candidate and CI environment only. They do not close owner-file browser reconciliation, production-native Personal authority/runner integration, physical-device acceptance, or release admission.
