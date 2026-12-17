@@ -109,7 +109,7 @@ function dailyColumnTrainingPlanFixture(){
 
 const root=process.cwd();
 const paths=[
-"app/import.html","app/import.mjs",
+"app/import.html","app/import.mjs","app/programs.html","app/programs.mjs",
 "technical/workout-import/browser-personal-import.mjs",
 "technical/workout-import/browser-file-intake.mjs",
 "technical/workout-import/browser-xlsx-reader.mjs",
@@ -135,6 +135,11 @@ const paths=[
 "technical/workout-import/program-contract-candidate.mjs",
 "technical/workout-import/personal-records-candidate.mjs",
 "technical/workout-import/personal-store-adapter-candidate.mjs",
+"technical/workout-import/manual-workout-candidate.mjs",
+"technical/workout-import/saved-program-runner.mjs",
+"technical/workout-import/personal-records-candidate.mjs",
+"technical/workout-import/program-contract-candidate.mjs",
+"technical/workout-import/training-plan-source-details.mjs",
 "technical/workout-import/review-approval.mjs",
 "technical/workout-import/native-session-runner-candidate.mjs"
 ];
@@ -482,6 +487,31 @@ try{
   assert.match(dailySaved,/preserved-unclassified-source/);
   assert.match(await eighth.locator("#status").textContent(),/Saved to this device/);
   console.log("PASS daily-column College Jumper browser UI: 2 re-entry days and 56 program days reviewed, retained as 56 source-only sessions, saved locally without executable movements");
+  const builder=await browser.newPage();
+  await builder.goto(base+"/app/programs.html");
+  await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("imported program(s) available on this device"),{timeout:10000});
+  await builder.locator("#manual-workout-name").fill("One Workout Builder Test");
+  await builder.locator("#manual-workout-type").selectOption("strength");
+  const movement=builder.locator(".manual-movement").first();
+  await movement.locator("input").nth(0).fill("Goblet squat");
+  await movement.locator("input").nth(1).fill("2");
+  await movement.locator("input").nth(2).fill("8");
+  await movement.locator("input").nth(4).fill("60");
+  await builder.locator("#save-manual-workout").click();
+  await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("One workout saved to your Personal library"),{timeout:10000});
+  const manualSnapshot=await builder.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockSnapshot();});
+  const manualRows=new Map(manualSnapshot.rows);
+  const manualPrograms=JSON.parse(manualRows.get("bfit-personal-programs-v1")).programs;
+  assert.equal(manualPrograms.length,1);
+  assert.equal(manualPrograms[0].sessions.length,1,"manual builder must create exactly one workout session");
+  assert.equal(manualPrograms[0].sessions[0].movements.length,1);
+  assert.equal(manualPrograms[0].sessions[0].movements[0].name,"Goblet squat");
+  await builder.locator("#library button").filter({hasText:"Start session"}).click();
+  await builder.locator("#runner").waitFor({state:"visible"});
+  await builder.locator("#actual-reps").fill("8");
+  await builder.locator("#runner button").filter({hasText:"Save set"}).click();
+  await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Set saved to this device"),{timeout:10000});
+  console.log("PASS Personal one-workout builder: one session saved to shared Personal library and started in shared runner");
   console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
 }finally{
  await browser.close();
