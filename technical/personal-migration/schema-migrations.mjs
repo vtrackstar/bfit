@@ -1,5 +1,17 @@
-const validText = value => typeof value === "string" && value.trim().length > 0 && value.length <= 128;
+const validText = value => typeof value === "string" && value.trim().length > 0 &&
+  value.length <= 512 && !/[\\u0000-\\u001f\\u007f]/.test(value);
 const validVersion = value => Number.isSafeInteger(value) && value >= 1;
+const jsonValue = (value, depth = 0) => {
+  if (depth > 32) return false;
+  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (Array.isArray(value)) return value.length <= 50000 && value.every(item => jsonValue(item, depth + 1));
+  if (!value || typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype) return false;
+  const keys = Object.keys(value);
+  return keys.length <= 2000 && keys.every(key =>
+    !["__proto__", "prototype", "constructor"].includes(key) && jsonValue(value[key], depth + 1)
+  );
+};
 const cloneJson = value => JSON.parse(JSON.stringify(value));
 
 /**
@@ -25,8 +37,9 @@ export class PersonalSchemaMigrationRegistry {
 
   migrateRecord(record, { targetVersions, maxSteps = 20 } = {}) {
     if (!record || !validText(record.collection) || !validText(record.id) ||
-        !validVersion(record.schemaVersion) || !record.payload ||
-        typeof record.payload !== "object" || Array.isArray(record.payload)) {
+        !validVersion(record.schemaVersion) || !text(record.updatedAt) ||
+        !Number.isFinite(Date.parse(record.updatedAt)) || !jsonValue(record.payload) ||
+        !record.payload || typeof record.payload !== "object" || Array.isArray(record.payload)) {
       throw new TypeError("Invalid Personal record for schema migration.");
     }
     const targetVersion = targetVersions?.[record.collection];
@@ -54,7 +67,7 @@ export class PersonalSchemaMigrationRegistry {
       const beforeVersion = current.schemaVersion;
       const beforeIdentity = current.collection + "\u0000" + current.id;
       const nextPayload = migrate(cloneJson(current.payload), cloneJson(current));
-      if (!nextPayload || typeof nextPayload !== "object" || Array.isArray(nextPayload)) {
+      if (!nextPayload || typeof nextPayload !== "object" || Array.isArray(nextPayload) || !jsonValue(nextPayload)) {
         throw new TypeError("Schema migration must return an object payload.");
       }
       current = {
