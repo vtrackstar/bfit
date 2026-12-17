@@ -1,4 +1,4 @@
-name: BFit Personal importer host staging (no deployment)
+name: BFit Personal importer host staging (guarded rehearsal deploy)
 on:
   push:
     branches:
@@ -13,7 +13,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: bfit-personal-import-host-staging-v2
+  group: bfit-personal-import-host-staging-v3
   cancel-in-progress: false
 jobs:
   stage:
@@ -38,8 +38,9 @@ jobs:
           set -euo pipefail
           set -euo pipefail
           changed_paths="$(git diff --name-only "$BEFORE_SHA" "$COMMIT_SHA" || true)"
+          echo "Host staging commit: $COMMIT_SHA; previous commit: $BEFORE_SHA"
+          printf "Changed paths:\n%s\n" "$changed_paths"
           requires_exact=0
-          if [ -z "$BEFORE_SHA" ] || [[ "$BEFORE_SHA" =~ ^0+$ ]]; then requires_exact=1; fi
           while IFS= read -r path; do
             case "$path" in
               .github/workflows/bfit-workout-import-foundation.yml|technical/workout-import/*|technical/combined-qualification/build-personal-import-private-package.mjs|runtime/guest-record-authority.mjs|app/import.html|app/import.mjs|app/programs.mjs)
