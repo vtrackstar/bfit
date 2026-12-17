@@ -69,6 +69,7 @@ const dbs = {
 const inspection = await inspectLegacyBrowserStorage({
   localStorageRef: makeStorage(storageEntries), indexedDBRef: makeIndexedDB(dbs), exportedAt
 });
+console.log("DEBUG_INSPECTION", JSON.stringify({held:inspection.held,inventory:inspection.inventory}));
 assert.equal(inspection.ready, true);
 assert.equal(inspection.inventory.recordCount, 6);
 assert.equal(inspection.records.filter(r => r.collection === "legacy.localStorage").length, 3);
