@@ -24,12 +24,12 @@ function showInventory(inventory) {
   summary.classList.remove("hidden");
 }
 function updateExportControl() {
-  const valid = inventoryReady && [...passphrase.value].length >= 12 &&
+  const valid = inventoryReady && [...passphrase.value].length >= 16 &&
     passphrase.value === confirmation.value;
   exportButton.disabled = !valid;
   if (inventoryReady) exportButton.textContent = valid
     ? "Prepare encrypted BFit backup"
-    : "Enter and confirm a 12+ character passphrase";
+    : "Enter and confirm a 16+ character passphrase";
 }
 function updateVerifyControl() {
   const file = backupFile.files?.[0];
