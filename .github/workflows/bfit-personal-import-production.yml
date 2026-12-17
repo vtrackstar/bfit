@@ -97,7 +97,7 @@ jobs:
           import json
           import os
           from pathlib import Path
-          path = Path("candidate-archive/review.json")
+          path = Path("athlete-first-package/review.json")
           review = json.loads(path.read_text())
           assert review["releaseAdmission"] is False and review["deploy"] is False
           assert review["accountSync"] is False and review["paidEntitlements"] is False
