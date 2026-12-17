@@ -127,8 +127,12 @@ export function interpretTrainingPlanWorkbookSheet(sheet) {
     }
     const movement = text(values[3].value), prescription = text(values[4].value);
     const cue = text(values[5].value), purpose = text(values[6].value);
+    const isExplicitCoachingInstruction =
+      (section === "Main" && purpose === "Session instruction / progression detail") ||
+      (section === "Hip / PM" && purpose === "Hip / PM instruction");
     const rowKind = section === "Focus" ? "session-focus"
       : section === "Guardrail" ? "session-guardrail"
+      : isExplicitCoachingInstruction ? "coaching-instruction"
       : section === "Hip / PM" && movement && (prescription || cue) ? "mobility-candidate"
       : section === "Main" && movement && (prescription || cue) ? "exercise-candidate"
       : "unclassified-session-content";
@@ -168,6 +172,7 @@ export function interpretTrainingPlanWorkbookSheet(sheet) {
       mobilityCandidates: details.filter(item => item.rowKind === "mobility-candidate").length,
       sessionFocusRows: details.filter(item => item.rowKind === "session-focus").length,
       guardrailRows: details.filter(item => item.rowKind === "session-guardrail").length,
+      coachingInstructionRows: details.filter(item => item.rowKind === "coaching-instruction").length,
       unclassifiedRows: details.filter(item => item.requiresHumanClassification).length,
       contactSummaryRows: details.filter(item => item.contactCounts && Object.values(item.contactCounts).some(value => value != null)).length
     },
@@ -279,6 +284,17 @@ export function trainingPlanInterpreterTests() {
   check("formula outside exact grammar is held", () => {
     const sheet=makeSheet();sheet.rows.find(r=>r.row===5).cells.find(c=>c.column===1).formula="=TODAY()";
     return interpretTrainingPlanWorkbookSheet(sheet).status==="HOLD";
+  });
+  check("classifies exact source-defined instruction purposes as coaching metadata", () => {
+    const sheet = makeSheet();
+    const row = sheet.rows.find(item => item.row === 6);
+    row.cells.find(cell => cell.column === 13).value = "RPE instruction";
+    row.cells.find(cell => cell.column === 14).value = null;
+    row.cells.find(cell => cell.column === 15).value = null;
+    row.cells.find(cell => cell.column === 16).value = "Session instruction / progression detail";
+    const result = interpretTrainingPlanWorkbookSheet(sheet);
+    return result.status === "REVIEW_REQUIRED" && result.dailyDetails[1].rowKind === "coaching-instruction" &&
+      result.summary.coachingInstructionRows === 1 && !result.dailyDetails[1].requiresHumanClassification;
   });
   check("ambiguous Main content remains unclassified", () => {
     const sheet=makeSheet();const row=sheet.rows.find(r=>r.row===6);row.cells.find(c=>c.column===14).value=null;row.cells.find(c=>c.column===15).value=null;row.cells.find(c=>c.column===16).value=null;
