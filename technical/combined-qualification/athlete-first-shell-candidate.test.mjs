@@ -7,6 +7,11 @@ const originalCopy='s.append(el("p","Your training records are stored separately
 const source=[
   'const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];',
   route,
+  'external(s,"Review existing training records","../destination-record-review.html");',
+  'action(s,"Check a previously saved file",()=>navigate("More"),true);',
+  'action(q,"Check a previously saved file",()=>navigate("More"),true);',
+  'action(resources,"Home",()=>navigate("Home"),true);',
+  'action(helpWrap,"Switch mode",()=>navigate("Home"),true);',
   'if(lean&&selected==="More"){',
   originalResources,
   originalCopy
