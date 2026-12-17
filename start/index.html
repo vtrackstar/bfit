@@ -261,12 +261,12 @@ function makeButton(label,handler){
  const button=document.createElement("button");button.type="button";button.className="guided-choice";button.textContent=label;button.addEventListener("click",handler);return button;
 }
 function focusTitle(){title.focus({preventScroll:true});}
-function renderFirst(){
+function renderFirst(shouldFocus=false){
  state="first";selected=null;progress.textContent="Question 1 of 2";title.textContent="What would you like help with?";copy.textContent="Choose the closest fit. I’ll point you to a useful next step.";
  options.replaceChildren(
   ...[["learn","I want to learn about fitness"],["train","I want a workout routine"],["goals","I have a specific goal"],["exercise","I need help with an exercise or term"]].map(([key,label])=>makeButton(label,()=>{selected=key;renderSecond();}))
  );
- result.hidden=true;result.replaceChildren();controls.hidden=true;focusTitle();
+ result.hidden=true;result.replaceChildren();controls.hidden=true;if(shouldFocus)focusTitle();
 }
 function renderSecond(){
  state="second";const path=paths[selected];progress.textContent="Question 2 of 2";title.textContent=path.question;copy.textContent="Choose the one that sounds closest. You can go back and change your answer.";
@@ -283,8 +283,8 @@ function renderResult(choice){
  if(choice.secondaryHref){const secondary=document.createElement("a");secondary.href=choice.secondaryHref;secondary.textContent=choice.secondaryAction;links.append(secondary);}
  result.append(heading,description,links);controls.hidden=false;back.textContent="Back to choices";focusTitle();
 }
-back.addEventListener("click",()=>state==="result"?renderSecond():renderFirst());
-reset.addEventListener("click",renderFirst);
+back.addEventListener("click",()=>state==="result"?renderSecond():renderFirst(true));
+reset.addEventListener("click",()=>renderFirst(true));
 renderFirst();
 function openBrowseFromHash(){
  const id=location.hash.slice(1);
