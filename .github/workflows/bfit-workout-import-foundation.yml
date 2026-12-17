@@ -16,6 +16,9 @@ on:
     paths:
       - technical/workout-import/**
       - technical/combined-qualification/**
+      - technical/personal-migration/**
+      - app/data-transfer.html
+      - app/data-transfer.mjs
       - app/import.html
       - app/import.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
