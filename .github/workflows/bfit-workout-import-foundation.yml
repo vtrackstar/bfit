@@ -270,12 +270,8 @@ jobs:
         timeout-minutes: 5
         run: node technical/workout-import/guest-record-authority-transaction.playwright.mjs
 
-      - name: Qualify recreational-running DOCX review UI in Chromium
-        run: node technical/workout-import/browser-recreational-running-import-ui.playwright.mjs
-      - name: Qualify recreational-running DOCX review UI in WebKit
-        env:
-          BFIT_IMPORT_BROWSER: webkit
-        run: node technical/workout-import/browser-recreational-running-import-ui.playwright.mjs
+      # The recreational-running DOCX adapter remains separately qualified as a review-only parser.
+      # The guest import UI has no profile selector in this release, so do not run the stale profile-picker UI probe.
       - name: Qualify Personal browser backup export in Chromium
         run: node technical/personal-migration/browser-export-page.playwright.mjs
       - name: Qualify Personal browser backup export in WebKit
