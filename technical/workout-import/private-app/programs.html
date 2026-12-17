@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>My imported workouts | BFIT</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#0b1220;color:#f3f4f6}
+    *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f3f4f6}
+    main{max-width:760px;margin:0 auto;padding:24px 16px 56px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+    a{color:#93c5fd;text-decoration:none}a:hover{text-decoration:underline}
+    h1{font-size:1.65rem;margin:0 0 8px}h2{font-size:1.2rem;margin:0 0 8px}h3{font-size:1.05rem;margin:18px 0 6px}
+    p{line-height:1.55;color:#cbd5e1}
+    .panel{background:#111c2f;border:1px solid #26364d;border-radius:14px;padding:18px;margin:14px 0}
+    button,input{font:inherit;width:100%;border-radius:9px;padding:12px;border:1px solid #40516a;background:#0b1220;color:#f8fafc}
+    button{background:#2563eb;border:0;font-weight:700;cursor:pointer;margin-top:10px;min-height:46px}
+    button.secondary{background:#334155}button:disabled{opacity:.5;cursor:not-allowed}
+    label{display:block;font-weight:600;margin:12px 0 6px}
+    .muted{font-size:.9rem;color:#94a3b8}.status{padding:12px;border-radius:9px;background:#17263b;margin-top:14px;white-space:pre-wrap}
+    .hidden{display:none!important}.actions{display:grid;grid-template-columns:1fr;gap:8px}
+    .movement{border-top:1px solid #334155;padding:12px 0}.movement:first-child{border-top:0}
+    .target{font-size:1.1rem;font-weight:700}.history-row{border-top:1px solid #334155;padding:10px 0}
+    @media(min-width:560px){.actions{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+<main>
+  <header><a href="./index.html#personal">← BFIT Personal</a><span class="muted">Coach Bryan</span></header>
+  <h1>My imported workouts</h1>
+  <p>Open a saved plan, start or resume a session, and record each set. Progress is saved on this device.</p>
+  <section id="library" aria-label="Saved programs"></section>
+  <section id="runner" class="hidden" aria-label="Workout session"></section>
+  <section id="history" class="panel" aria-label="Imported workout history">
+    <h2>Imported workout progress</h2>
+    <div id="history-content"><p class="muted">Loading saved sessions…</p></div>
+  </section>
+  <div id="status" class="status" role="status" aria-live="polite">Loading your saved programs…</div>
+</main>
+<script type="module" src="./programs.mjs"></script>
+</body>
+</html>
