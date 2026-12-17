@@ -26,7 +26,7 @@ export function createTrainingPlanProgramCandidate(review){
   else day.unclassified.push(item);
  }
  for(const d of days.values())for(const k of ["exerciseCandidates","mobilityCandidates","coachingInstructions","unclassified"])d[k].sort((a,b)=>a.order-b.order);
- return {status:"REVIEW_REQUIRED",authority:"none",saveAuthorized:false,executionAuthorized:false,candidate:{version:"bfit-training-plan-program-candidate-v1",source:{kind:"xlsx",sheetName:review.sheetName,profile:review.profile,anchorDate:review.anchorDate},scheduleSemantics:"planned-prescription-only",schedule,days:[...days.values()],reviewRequirements:{sourceRowsRequireIndividualOrBulkReview:true,exerciseMappingApprovalRequired:true,mobilityMappingApprovalRequired:true,unclassifiedRowsMustBeResolved:true,coachingInstructionsAreNotExercises:true,actualPerformanceMustBeRecordedSeparately:true},nativeIdsAllocated:false,assignment:null,execution:null}};
+ return {status:"REVIEW_REQUIRED",authority:"none",saveAuthorized:false,executionAuthorized:false,candidate:{version:"bfit-training-plan-program-candidate-v1",source:{kind:"xlsx",sheetName:review.sheetName,profile:review.profile,anchorDate:review.anchorDate},scheduleSemantics:"planned-prescription-only",schedule,days:[...days.values()],preparatoryDays:clone(review.preparatoryDays??[]),reviewRequirements:{sourceRowsRequireIndividualOrBulkReview:true,exerciseMappingApprovalRequired:true,mobilityMappingApprovalRequired:true,unclassifiedRowsMustBeResolved:true,coachingInstructionsAreNotExercises:true,actualPerformanceMustBeRecordedSeparately:true},nativeIdsAllocated:false,assignment:null,execution:null}};
 }
 function runTests(){
  const src=n=>[{address:"A"+n,column:1,raw:"x",formula:null,kind:"literal"}];
