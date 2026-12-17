@@ -139,6 +139,7 @@ try {
     return await prepareBrowserPersonalImport(file, {
       name:"Imported DOCX Program", sessionLabelByBlock:{"1":"Monday AM"},
       executionMetricBySourceRow:{"2":"repetitions","3":"repetitions"},
+      approvedSourceRows:[2,3],
       now:"2026-12-15T18:00:00.000Z",
       idFactory:()=> "bfitdocx" + String(++id).padStart(8,"0")
     });
@@ -154,6 +155,49 @@ try {
   assert.equal(personalResult.saveAuthorized, false);
   assert.equal(personalResult.executionAuthorized, false);
   console.log("PASS browser DOCX-to-Personal pipeline: session mapping, source note provenance and validated record preparation");
+
+  // Real-program wide-table fixtures transcribed from the user's M.C. and L.P. Word programs.
+  const xmlEscape=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const xmlCell=value=>"<w:tc><w:p><w:r><w:t>"+xmlEscape(value)+"</w:t></w:r></w:p></w:tc>";
+  const xmlRow=values=>"<w:tr>"+values.map(xmlCell).join("")+"</w:tr>";
+  const makeWideDocx=(heading,rows)=>zipStored({
+    "word/document.xml":'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>'+xmlEscape(heading)+'</w:t></w:r></w:p><w:tbl>'+rows.map(xmlRow).join("")+'</w:tbl><w:sectPr/></w:body></w:document>'
+  });
+  const mcWide=makeWideDocx("GPP - Phase I",[
+    ["D","Monday","Tuesday","Thursday","Friday","Wednesday/Saturday"],
+    ["W","Warm up / static and dynamic mobility / isometrics / core / jump rope / jump drills","Warm up / mobility / strength","Warm up / reactive jumps","Warm up / strength","Warm up / hip mobility"],
+    ["","Explosive Plyo Circuit - 2x Ascending Plyo Ladder","Barbell Deadlift from Elevated Platform 3x6 @ 80% / Barbell Split Squat 3x6 per leg","Multi-directional Single Leg Pogos 10 meters","Single arm Dumbbell power snatch 6x2 per arm @ 60lb","Hip Mobility - Fire Hydrant Lifts 3x10 per leg"]
+  ]);
+  const mcWideResult=await page.evaluate(async base64=>{
+    const {assembleBrowserDocxReviewDraft}=await import("/technical/workout-import/browser-docx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserDocxReviewDraft(new File([bytes],"mc-wide-program.docx"));
+  },mcWide.toString("base64"));
+  assert.equal(mcWideResult.status,"REVIEW_REQUIRED",JSON.stringify(mcWideResult));
+  assert.equal(mcWideResult.draft.unassignedRows.length,10);
+  assert.equal(mcWideResult.draft.sessions.length,0);
+  assert.ok(mcWideResult.draft.sourceNotes.some(note=>note.text==="GPP - Phase I"));
+  assert.ok(mcWideResult.draft.unassignedRows.some(row=>row.item.source.some(cell=>cell.raw.includes("3x6 @ 80%"))));
+  assert.ok(mcWideResult.draft.unassignedRows.every(row=>row.item.reviewIssues.some(issue=>issue.code==="MANUAL_COLUMN_MAPPING_REQUIRED")));
+
+  const lpWide=makeWideDocx("Sample workout for college freshman female former athlete",[
+    ["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
+    ["","AM: Full Body / PM: Running","AM: Running / PM: Upper Body","AM: Running / PM: Active Recovery","AM: Cardio / PM: Active Recovery","AM: Legs / PM: Active Recovery","AM: Full Body / PM: Running","AM: Long Run / PM: Active Recovery"],
+    ["Week 1","AM: Landmine Squat to Press (4x8) / Dumbbell Bent Over Row (3x8 per arm) / Dumbbell Reverse Lunges (3x5 per leg)","AM(1): Fartlek intervals / AM(2): Tempo Run","AM: Easy Run / PM: Yoga, Pilates, Swimming, etc","35 seconds work / 15 seconds rest / 3 sets per station / 2 laps","Heavy Sumo Squats (5x5) / Single Leg RDL (3x8 per leg)","Dumbbell Clean (6x3 per arm) / Dumbbell Upright Row (3x10)","AM: Long Run / PM: Active Recovery"]
+  ]);
+  const lpWideResult=await page.evaluate(async base64=>{
+    const {assembleBrowserDocxReviewDraft}=await import("/technical/workout-import/browser-docx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserDocxReviewDraft(new File([bytes],"lp-weekly-grid.docx"));
+  },lpWide.toString("base64"));
+  assert.equal(lpWideResult.status,"REVIEW_REQUIRED",JSON.stringify(lpWideResult));
+  assert.equal(lpWideResult.draft.unassignedRows.length,14);
+  assert.equal(lpWideResult.draft.sessions.length,0);
+  assert.ok(lpWideResult.draft.sourceNotes.some(note=>note.text.includes("college freshman")));
+  assert.ok(lpWideResult.draft.unassignedRows.some(row=>row.item.source.some(cell=>cell.raw.includes("Fartlek"))));
+  assert.ok(lpWideResult.draft.unassignedRows.some(row=>row.item.source.some(cell=>cell.raw.includes("5x5"))));
+  assert.ok(lpWideResult.draft.unassignedRows.every(row=>row.item.reviewIssues.some(issue=>issue.code==="MANUAL_COLUMN_MAPPING_REQUIRED")));
+  console.log("PASS real M.C. and L.P. wide DOCX layouts: table text and original cell coordinates stay reviewable; no day/session or executable movements are invented");
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
