@@ -14,7 +14,7 @@ export function createTrainingPlanProgramCandidate(review){
  const days=new Map(schedule.map(d=>[d.date,{date:d.date,exerciseCandidates:[],mobilityCandidates:[],coachingInstructions:[],unclassified:[]}]));
  const seen=new Set();
  for(const r of review.dailyDetails){
-  if(!r||!dates.has(r.date)||!Number.isSafeInteger(r.sourceRow)||r.sourceRow<5||seen.has(r.sourceRow)||!Number.isSafeInteger(r.order)||r.order<1||!Array.isArray(r.source)||!["exercise-candidate","mobility-candidate","session-focus","session-guardrail","coaching-instruction","unclassified-session-content"].includes(r.rowKind))return hold("invalid detail row, date link, category, or duplicate provenance");
+  if(!r||!dates.has(r.date)||!Number.isSafeInteger(r.sourceRow)||r.sourceRow<1||seen.has(r.sourceRow)||!Number.isSafeInteger(r.order)||r.order<1||!Array.isArray(r.source)||!["exercise-candidate","mobility-candidate","session-focus","session-guardrail","coaching-instruction","unclassified-session-content"].includes(r.rowKind))return hold("invalid detail row, date link, category, or duplicate provenance");
   seen.add(r.sourceRow);
   const prescriptionReview=interpretTrainingPlanPrescription(r.prescriptionText);
   const item={sourceRow:r.sourceRow,order:r.order,section:r.section,label:r.exerciseOrDrill??null,prescriptionText:r.prescriptionText??null,prescriptionReview,keyCue:r.keyCue??null,purpose:r.purpose??null,lookupKey:r.lookupKey??null,plyometricPrescription:r.plyometricPrescription??null,contactCounts:clone(r.contactCounts??null),additionalFields:clone(r.additionalFields??{}),requiresHumanClassification:r.requiresHumanClassification===true,source:clone(r.source)};
@@ -26,7 +26,7 @@ export function createTrainingPlanProgramCandidate(review){
   else day.unclassified.push(item);
  }
  for(const d of days.values())for(const k of ["exerciseCandidates","mobilityCandidates","coachingInstructions","unclassified"])d[k].sort((a,b)=>a.order-b.order);
- return {status:"REVIEW_REQUIRED",authority:"none",saveAuthorized:false,executionAuthorized:false,candidate:{version:"bfit-training-plan-program-candidate-v1",source:{kind:"xlsx",sheetName:review.sheetName,profile:review.profile,anchorDate:review.anchorDate},scheduleSemantics:"planned-prescription-only",schedule,days:[...days.values()],reviewRequirements:{sourceRowsRequireIndividualOrBulkReview:true,exerciseMappingApprovalRequired:true,mobilityMappingApprovalRequired:true,unclassifiedRowsMustBeResolved:true,coachingInstructionsAreNotExercises:true,actualPerformanceMustBeRecordedSeparately:true},nativeIdsAllocated:false,assignment:null,execution:null}};
+ return {status:"REVIEW_REQUIRED",authority:"none",saveAuthorized:false,executionAuthorized:false,candidate:{version:"bfit-training-plan-program-candidate-v1",source:{kind:"xlsx",sheetName:review.sheetName,profile:review.profile,anchorDate:review.anchorDate},scheduleSemantics:"planned-prescription-only",schedule,days:[...days.values()],preparatoryDays:clone(review.preparatoryDays??[]),reviewRequirements:{sourceRowsRequireIndividualOrBulkReview:true,exerciseMappingApprovalRequired:true,mobilityMappingApprovalRequired:true,unclassifiedRowsMustBeResolved:true,coachingInstructionsAreNotExercises:true,actualPerformanceMustBeRecordedSeparately:true},nativeIdsAllocated:false,assignment:null,execution:null}};
 }
 function runTests(){
  const src=n=>[{address:"A"+n,column:1,raw:"x",formula:null,kind:"literal"}];
