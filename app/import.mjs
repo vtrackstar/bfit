@@ -190,9 +190,10 @@ function renderTrainingPlanMappingReview(candidateResult){
     }else{
       const converted=conversion.candidate.movements,held=conversion.candidate.held;
       preview.append(element("p",converted.length+" movement(s) prepared for native review · "+held.length+" held for manual review. This preview does not save or authorize execution.","muted"));
-      for(const movement of converted){
+      for(const movement of converted.slice(0,10)){
         preview.append(element("p","Source row "+movement.sourceRow+" · "+movement.name+" · "+movement.prescription.sets.min+"–"+movement.prescription.sets.max+" sets × "+movement.prescription.reps.min+"–"+movement.prescription.reps.max+" reps","source"));
       }
+      if(converted.length>10)preview.append(element("p",(converted.length-10)+" additional converted movement(s) are included in the review candidate.","muted"));
       const heldReasons=new Map();
       for(const item of held)heldReasons.set(item.reason,(heldReasons.get(item.reason)??0)+1);
       if(held.length){
