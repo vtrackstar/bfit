@@ -109,7 +109,7 @@ function renderRecreationalRunningReview(result){
   }
   const overview=element("section","","panel");
   overview.append(element("h3","Recreational running plan"));
-  overview.append(element("p",draft.events.length+" schedule entries · "+draft.events.filter(x=>x.dayType==="run").length+" run entries · "+draft.events.filter(x=>x.dayType==="rest").length+" rest days","source"));
+  overview.append(element("p",draft.events.length+" schedule entries · "+draft.events.filter(x=>x.dayType==="run").length+" run entries · "+draft.events.filter(x=>x.dayType==="rest").length+" rest days · "+draft.events.filter(x=>x.dayType==="other").length+" other activities","source"));
   overview.append(element("p","This is a source-preserving review preview. Pace, distance, duration and effort are kept separate. Held or ambiguous rows are not converted into workouts. Saving and running are disabled for this adapter until the running-specific Personal record and runner are qualified.","muted"));
   reviewContent.append(overview);
   if(draft.scheduleOutline?.length){
