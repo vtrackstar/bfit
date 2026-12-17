@@ -196,8 +196,19 @@ export async function mutateGuestAuthority(idb, { expectedRevision, allowStaleSa
       get length() { return map.size; },
       key(index) { return (keys ??= [...map.keys()])[index] ?? null; },
       getItem(key) { return map.get(String(key)) ?? null; },
-      setItem(key, value) { key = String(key); if (!map.has(key)) keys = null; map.set(key, String(value)); },
-      removeItem(key) { if (map.delete(String(key))) keys = null; }
+      setItem(key, value) {
+        key = String(key);
+        if (allowStaleSafety && (!key.startsWith("bfit-safety-v1:") || map.has(key))) {
+          fail("Stale Safety writes may append new Safety events only");
+        }
+        if (!map.has(key)) keys = null;
+        map.set(key, String(value));
+      },
+      removeItem(key) {
+        key = String(key);
+        if (allowStaleSafety) fail("Safety ledger events are append-only");
+        if (map.delete(key)) keys = null;
+      }
     };
     let result;
     try {
