@@ -57,12 +57,12 @@ jobs:
         run: node technical/workout-import/personal-records-candidate.mjs
       - name: Qualify Personal local authority adapter candidate
         run: node technical/workout-import/personal-store-adapter-candidate.mjs
-      - name: Qualify saved Personal program to native runner and history bridge
-        run: node technical/workout-import/personal-workout-bridge-candidate.test.mjs
+      - name: Qualify individual and bulk review approval rules
+        run: node technical/workout-import/review-approval.mjs
+      - name: Qualify saved Personal session preparation and resume
+        run: node technical/workout-import/saved-program-runner.mjs
       - name: Qualify Personal XLSX header discovery
         run: node technical/workout-import/suggest-xlsx-headers.mjs
-      - name: Qualify two-table Training Plan workbook interpretation
-        run: node technical/workout-import/interpret-training-plan-xlsx.mjs
       - name: Install bounded PDF extraction and fixture dependencies
         run: python -m pip install 'pypdf>=5,<7' 'reportlab>=4,<5'
       - name: Qualify read-only XLSX and DOCX inventory
@@ -118,14 +118,17 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm audit --audit-level=high --registry=https://registry.npmjs.org
           npx --no-install playwright install --with-deps chromium
-      - name: Qualify selective extraction of large macro-enabled XLSM workbooks
-        timeout-minutes: 3
-        run: node technical/workout-import/browser-xlsx-reader.playwright.mjs
       - name: Download sealed private Personal import package
         uses: actions/download-artifact@v4
         with:
           name: bfit-personal-import-private-package
           path: artifacts/personal-import-package
-      - name: Qualify actual guest IndexedDB, save, reload and offline import
+      - name: Qualify real-program XLSX layouts in browser
+        run: node technical/workout-import/browser-xlsx-reader.playwright.mjs
+      - name: Qualify real-program DOCX layouts in browser
+        run: node technical/workout-import/browser-docx-reader.playwright.mjs
+      - name: Qualify import review controls and approval flow in browser
+        run: node technical/workout-import/browser-import-ui.playwright.mjs
+      - name: Qualify sealed candidate IndexedDB fixture, save, reload and offline import
         timeout-minutes: 5
         run: node technical/workout-import/personal-import-package.playwright.mjs
