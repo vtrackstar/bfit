@@ -104,6 +104,7 @@ jobs:
           done
           test "$ready" = 1
           test -s /tmp/bfit-personal-host-index.html
+          curl --silent --show-error --dump-header - --output /dev/null "$HOST_ORIGIN/bfit/app/app/index.html" | head -20
           node technical/combined-qualification/check-personal-import-host.mjs
       - name: Deploy only to the dedicated rehearsal Worker when credentials are configured
         env:
