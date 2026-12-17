@@ -61,6 +61,7 @@ jobs:
           cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
+          node --check .github/bfit-private-tools/personal-import-host.playwright.mjs
       - name: Verify local Worker runtime and every hosted candidate asset
         shell: bash
         run: |
