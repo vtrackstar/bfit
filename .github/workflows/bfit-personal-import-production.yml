@@ -73,6 +73,15 @@ jobs:
           repository: vtrackstar/bfit
           run-id: ${{ inputs.qualification_run_id }}
           github-token: ${{ github.token }}
+      - name: Stage exact candidate for release admission
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f candidate-archive/review.json
+          test -f candidate-archive/candidate/app/package-inventory.json
+          mkdir -p athlete-first-package
+          cp -R candidate-archive/candidate athlete-first-package/candidate
+          cp candidate-archive/review.json athlete-first-package/review.json
       - name: Admit exact candidate after explicit release and device acceptance
         env:
           RELEASE_CONFIRMATION: ${{ inputs.release_confirmation }}
@@ -86,6 +95,7 @@ jobs:
           test "$DEVICE_CONFIRMATION" = "IPHONE-BETA-ACCEPTED"
           python3 - <<'PY'
           import json
+          import os
           from pathlib import Path
           path = Path("athlete-first-package/review.json")
           review = json.loads(path.read_text())
@@ -96,23 +106,15 @@ jobs:
           review["productionApproval"] = {
               "confirmation": "DEPLOY-BFIT-GUEST-BETA",
               "deviceAcceptance": "IPHONE-BETA-ACCEPTED",
-              "runId": "${{ github.run_id }}",
-              "actor": "${{ github.actor }}"
+              "runId": os.environ["RELEASE_RUN_ID"],
+              "actor": os.environ["RELEASE_ACTOR"]
           }
           path.write_text(json.dumps(review, indent=2) + "\n")
           PY
       - name: Prepare production Worker host layout
         env:
           BFIT_HOST_TARGET: production
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f candidate-archive/review.json
-          test -f candidate-archive/candidate/app/package-inventory.json
-          mkdir -p athlete-first-package
-          cp -R candidate-archive/candidate athlete-first-package/candidate
-          cp candidate-archive/review.json athlete-first-package/review.json
-          python3 technical/combined-qualification/prepare-personal-import-host.py
+        run: python3 technical/combined-qualification/prepare-personal-import-host.py
       - name: Validate production host layout without deploying
         env:
           WRANGLER_SEND_METRICS: 'false'
