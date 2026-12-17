@@ -3,7 +3,7 @@ import { readBrowserXlsxFile } from "../shared/workout-import/browser-xlsx-reade
 import { assembleBrowserXlsxReviewDraft } from "../shared/workout-import/browser-xlsx-review-bridge.mjs";
 import { readBrowserDocxFile } from "../shared/workout-import/browser-docx-reader.mjs";
 import { assembleBrowserDocxReviewDraft } from "../shared/workout-import/browser-docx-review-bridge.mjs";
-import { prepareBrowserPersonalImport, savePreparedBrowserPersonalImport } from "../shared/workout-import/browser-personal-import.mjs";
+import { prepareBrowserPersonalImport, prepareReviewedPersonalProgramCandidate, savePreparedBrowserPersonalImport } from "../shared/workout-import/browser-personal-import.mjs";
 import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
 import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReviewItems, rejectReviewItem, rejectSelectedReviewItems, confirmApprovedReviewSelection } from "../shared/workout-import/review-approval.mjs";
 import { createTrainingPlanNativeConversionCandidate } from "../shared/workout-import/training-plan-native-conversion-candidate.mjs";
@@ -20,7 +20,7 @@ const reviewContent=byId("review-content"), statusNode=byId("status"), preparedS
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
 let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
 let trainingPlanReviewItems=[], trainingPlanReviewConfirmed=false,trainingPlanMappingItems=[],trainingPlanMappingConfirmed=false,refreshTrainingPlanMappingReview=null;
-let trainingPlanProgramCandidate=null,trainingPlanNativeNameInputs=new Map(),trainingPlanNativeMetricInputs=new Map(),trainingPlanNativeMappingGroups=new Map();
+let trainingPlanProgramCandidate=null,trainingPlanPersonalProgramCandidate=null,trainingPlanExecutionMetricBySourceRow={},trainingPlanNativeNameInputs=new Map(),trainingPlanNativeMetricInputs=new Map(),trainingPlanNativeMappingGroups=new Map();
 
 function status(message){statusNode.textContent=String(message??"");}
 function trainingPlanMappingKey(row){
@@ -39,7 +39,7 @@ function optionsFor(file){
   return ext===".csv"||ext===".tsv"?500_000:2_000_000;
 }
 function clearReview(){
-  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;trainingPlanProgramCandidate=null;trainingPlanNativeNameInputs=new Map();trainingPlanNativeMetricInputs=new Map();trainingPlanNativeMappingGroups=new Map();
+  currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;trainingPlanProgramCandidate=null;trainingPlanPersonalProgramCandidate=null;trainingPlanExecutionMetricBySourceRow={};trainingPlanNativeNameInputs=new Map();trainingPlanNativeMetricInputs=new Map();trainingPlanNativeMappingGroups=new Map();
   reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");
   reviewContent.replaceChildren();
 }
@@ -210,6 +210,9 @@ function renderTrainingPlanMappingReview(candidateResult){
     const personalCandidate=createTrainingPlanPersonalProgramCandidate(trainingPlanProgramCandidate,{
       name:programName.value.trim(),sourceReviewByRow,categoryReviewBySourceRow,movementMappingBySourceRow
     });
+    trainingPlanPersonalProgramCandidate=personalCandidate.status==="REVIEW_REQUIRED"?personalCandidate:null;
+    trainingPlanExecutionMetricBySourceRow=Object.fromEntries(Object.entries(movementMappingBySourceRow).filter(([,mapping])=>mapping.status==="approved").map(([row,mapping])=>[row,mapping.executionMetric]));
+    prepareButton.disabled=!trainingPlanPersonalProgramCandidate;
     const personalPreview=element("section","","panel training-plan-personal-program-preview");
     personalPreview.append(element("h4","Personal program contract preview"));
     if(personalCandidate.status!=="REVIEW_REQUIRED"||!personalCandidate.candidate){
@@ -601,6 +604,25 @@ function renderDraft(draft){
   prepareButton.disabled=true;
 }
 async function prepareProgram(){
+  if(trainingPlanPersonalProgramCandidate){
+    if(!programName.value.trim()){status("Enter a program name first.");return;}
+    try{
+      currentPrepared=prepareReviewedPersonalProgramCandidate(trainingPlanPersonalProgramCandidate,{
+        name:programName.value.trim(),
+        executionMetricBySourceRow:trainingPlanExecutionMetricBySourceRow,
+        idFactory:()=> "bfit_import_"+crypto.randomUUID()
+      });
+      if(currentPrepared.status!=="READY_FOR_EXPLICIT_SAVE"){
+        savePanel.classList.add("hidden");
+        status(currentPrepared.reason??"Training Plan record preparation needs more review.");
+        return;
+      }
+      preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" retained day(s) · "+currentPrepared.program.sessions.reduce((n,s)=>n+s.movements.length,0)+" workout movement(s) · original 56-day schedule and source notes retained.";
+      savePanel.classList.remove("hidden");
+      status("Training Plan Personal record validated. Nothing has been saved yet.");
+    }catch(error){status("Training Plan preparation stopped safely: "+String(error?.message??error));}
+    return;
+  }
   if(!selectedFile||!currentDraft){status("Review a file before preparing it.");return;}
   if(!programName.value.trim()){status("Enter a program name first.");return;}
   const executionMetricBySourceRow={};
