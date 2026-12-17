@@ -9,10 +9,6 @@ on:
       - technical/workout-import/**
       - technical/combined-qualification/**
       - technical/personal-migration/**
-      - app/data-transfer.html
-      - app/data-transfer.mjs
-      - app/import.html
-      - app/import.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
   pull_request:
     paths:
@@ -111,10 +107,10 @@ jobs:
       - name: Qualify Training Plan to Personal program contract bridge
         run: node technical/workout-import/training-plan-personal-program-candidate.mjs
       - name: Syntax-check browser import screen
-        run: node --check app/import.mjs
+        run: node --check technical/workout-import/private-app/import.mjs
       - name: Syntax-check Personal program library and Training Plan source renderer
         run: |
-          node --check app/programs.mjs
+          node --check technical/workout-import/private-app/programs.mjs
           node --check technical/workout-import/training-plan-source-details.mjs
       - name: Install bounded PDF extraction and fixture dependencies
         run: python -m pip install 'pypdf>=5,<7' 'reportlab>=4,<5'
