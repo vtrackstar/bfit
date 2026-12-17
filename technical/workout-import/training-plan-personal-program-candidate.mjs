@@ -96,17 +96,17 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
         nonExecutableRows.push({
           sourceRow: row.sourceRow, date: day.date, order: row.order,
           kind: row.kind, disposition: "preserved-unclassified-source",
-          section: row.section ?? null, label: row.label ?? null,
-          prescriptionText: row.prescriptionText ?? null, keyCue: row.keyCue ?? null,
-          purpose: row.purpose ?? null
+          section: asText(row.section), label: asText(row.label),
+          prescriptionText: asText(row.prescriptionText), keyCue: asText(row.keyCue),
+          purpose: asText(row.purpose)
         });
       } else {
         nonExecutableRows.push({
           sourceRow: row.sourceRow, date: day.date, order: row.order,
           kind: row.kind, disposition: "preserved-coaching-source",
-          section: row.section ?? null, label: row.label ?? null,
-          prescriptionText: row.prescriptionText ?? null, keyCue: row.keyCue ?? null,
-          purpose: row.purpose ?? null
+          section: asText(row.section), label: asText(row.label),
+          prescriptionText: asText(row.prescriptionText), keyCue: asText(row.keyCue),
+          purpose: asText(row.purpose)
         });
       }
     }
