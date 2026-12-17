@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { prepareBrowserPersonalImport, savePreparedBrowserPersonalImport } from "./browser-personal-import.mjs";
+import { prepareBrowserPersonalImport, prepareReviewedPersonalProgramCandidate, savePreparedBrowserPersonalImport } from "./browser-personal-import.mjs";
 
 const bytes = new TextEncoder().encode(
   "id,day,session,exercise,sets,reps\n" +
@@ -115,5 +115,49 @@ const incompleteCorrected=await prepareBrowserPersonalImport(incompleteFile,{
 assert.equal(incompleteCorrected.status,"READY_FOR_EXPLICIT_SAVE");
 assert.equal(incompleteCorrected.program.sessions[0].sourceSessionLabel,"Monday AM");
 assert.equal(incompleteCorrected.program.sessions[0].movements[0].name,"Goblet squat");
+
+const trainingPlanSchedule=Array.from({length:56},(_,i)=>({
+  sourceRow:5000+i,date:new Date(Date.UTC(2027,0,4+i)).toISOString().slice(0,10),
+  day:"Day "+(i+1),trainingWeek:"Week "+(Math.floor(i/7)+1),phase:"Phase 1",
+  plannedMainSession:i===0?"Strength":"Rest",plannedMobility:"Hip PM",
+  footballStudy:null,guardrail:"Keep quality high",source:[]
+}));
+const trainingPlanCandidate={
+  status:"REVIEW_REQUIRED",authority:"none",saveAuthorized:false,executionAuthorized:false,
+  candidate:{
+    version:"bfit-program-contract-candidate-v1",name:"Training Plan bridge test",
+    source:{kind:"xlsx",mode:"prescription",provenance:"source-row-and-cell",notes:[],trainingPlan:{
+      schema:1,scheduleSemantics:"planned-prescription-only",schedule:trainingPlanSchedule,
+      nonExecutableRows:[{sourceRow:101,date:"2027-01-04",order:2,kind:"coaching-instruction",disposition:"preserved-coaching-source",section:"Main",label:"Keep reps crisp",prescriptionText:null,keyCue:null,purpose:"Coaching instruction"}]
+    }},
+    sessions:[{
+      sourceContext:{phase:"Phase 1",week:"Week 1",day:"Day 1",date:"2027-01-04"},
+      sourceSessionLabel:"Strength",dayType:"training",
+      sourceRows:[
+        {sourceRow:100,sourceId:null,cells:[{column:1,header:"exercise",raw:"Back squat"}],dayType:"training"},
+        {sourceRow:101,sourceId:null,cells:[{column:2,header:"cue",raw:"Keep reps crisp"}],dayType:"training"}
+      ],
+      movements:[{sourceRow:100,order:0,name:"Back squat",metric:null,role:"main",kind:"strength",pairingGroup:null,prescription:{sets:3,reps:5}}]
+    }],
+    blankRows:[],requiresNativeCompatibilityReview:true,nativeIdsAllocated:false,assignment:null,execution:null
+  }
+};
+const trainingPlanPrepared=prepareReviewedPersonalProgramCandidate(trainingPlanCandidate,{
+  name:"Training Plan bridge test",now:"2026-12-15T18:00:00.000Z",
+  idFactory:(()=>{let n=0;return()=>"bfit-training-plan-"+String(++n).padStart(8,"0");})(),
+  executionMetricBySourceRow:{"100":"repetitions"}
+});
+assert.equal(trainingPlanPrepared.status,"READY_FOR_EXPLICIT_SAVE");
+assert.equal(trainingPlanPrepared.saveAuthorized,false);
+assert.equal(trainingPlanPrepared.executionAuthorized,false);
+assert.equal(trainingPlanPrepared.program.source.trainingPlan.schedule.length,56);
+assert.equal(trainingPlanPrepared.program.source.trainingPlan.nonExecutableRows[0].sourceRow,101);
+const trainingPlanSaved=await savePreparedBrowserPersonalImport(trainingPlanPrepared,{
+  idb:{},expectedRevision:1,inspectAuthority,mutateAuthority
+});
+assert.equal(trainingPlanSaved.ok,true);
+assert.equal(trainingPlanSaved.readback.programs.length,2);
+assert.equal(trainingPlanSaved.readback.programs[1].source.trainingPlan.schedule.length,56);
+assert.equal(trainingPlanSaved.readback.programs[1].source.trainingPlan.nonExecutableRows[0].sourceRow,101);
 
 console.log("PASS browser Personal import preparation, explicit save, readback, stale revision, session correction and incomplete-row recovery");
