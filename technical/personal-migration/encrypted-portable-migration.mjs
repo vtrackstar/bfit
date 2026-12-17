@@ -93,3 +93,14 @@ export function downloadEncryptedMigrationFile(envelope, {
     setTimeout(() => URLRef.revokeObjectURL(url), 60_000);
   }
 }
+
+export function createEncryptedMigrationDownload(envelope, { URLRef = globalThis.URL } = {}) {
+  if (!URLRef?.createObjectURL) throw new Error("File download is unavailable in this browser.");
+  const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: "application/json" });
+  const url = URLRef.createObjectURL(blob);
+  return {
+    url,
+    filename: `bfit-personal-encrypted-backup-${new Date().toISOString().slice(0, 10)}.json`,
+    revoke: () => URLRef.revokeObjectURL(url)
+  };
+}
