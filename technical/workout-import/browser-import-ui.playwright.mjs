@@ -74,6 +74,7 @@ const paths=[
 "technical/workout-import/browser-xlsx-reader.mjs",
 "technical/workout-import/browser-xlsx-review-bridge.mjs",
 "technical/workout-import/interpret-training-plan-xlsx.mjs",
+"technical/workout-import/interpret-daily-column-training-plan-xlsx.mjs",
 "technical/workout-import/browser-docx-reader.mjs",
 "technical/workout-import/browser-docx-review-bridge.mjs",
 "technical/workout-import/browser-zip-reader.mjs",
@@ -124,16 +125,28 @@ await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage();
+ const pageErrors=[],failedRequests=[],responses=[];
+ page.on("pageerror",error=>pageErrors.push(String(error?.stack??error)));
+ page.on("requestfailed",request=>failedRequests.push(request.url()+" :: "+request.failure()?.errorText));
+ page.on("response",response=>{if(/import\\.mjs|workout-import|common-transaction/.test(response.url()))responses.push(response.status()+" "+response.url());});
  const base="http://127.0.0.1:"+server.address().port;
  await page.goto(base+"/app/import.html");
+ // Wait for the module to attach its event handlers before interacting.
+ try{await page.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});}
+ catch(error){throw new Error("Importer module did not initialize. Page errors: "+pageErrors.join(" | ")+". Failed requests: "+failedRequests.join(" | ")+". Module responses: "+responses.join(" | ")+". Script source: "+await page.locator('script[type=module]').getAttribute("src")+". Cause: "+error.message);}
  await page.locator("#program-name").fill("Personal Strength Plan");
  await page.locator("#workout-file").setInputFiles({
   name:"strength.csv",mimeType:"text/csv",
   buffer:Buffer.from("id,day,session,exercise,sets,reps\na,Monday,AM,Squat,3,5\nb,Monday,AM,Push-up,2,8")
  });
+ await page.waitForFunction(()=>document.querySelector("#review-file")?.disabled===false&&document.querySelector("#status")?.textContent==="File loaded. Press Review file to inspect its rows.",{timeout:10000});
  const initialStatus=await page.locator("#status").textContent();
  await page.locator("#review-file").click();
- await page.waitForFunction(before=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message!==before;},initialStatus,{timeout:10000});
+ try{
+  await page.waitForFunction(before=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||message!==before;},initialStatus,{timeout:10000});
+ }catch(error){
+  throw new Error("Review click did not complete. Status: "+await page.locator("#status").textContent()+". Review button disabled: "+await page.locator("#review-file").isDisabled()+". Selected file: "+await page.locator("#workout-file").evaluate(node=>node.files?.[0]?.name??"none")+". Page errors: "+pageErrors.join(" | ")+". Cause: "+error.message);
+ }
  assert.equal(await page.locator("#review-panel").isVisible(),true,"Initial review panel did not open: "+await page.locator("#status").textContent());
  await page.locator('input[data-session-index="0"]').fill("Monday AM");
  await page.locator('select[data-source-row="2"]').selectOption("repetitions");
@@ -159,6 +172,7 @@ try{
 
  const second=await browser.newPage();
  await second.goto(base+"/app/import.html");
+ await second.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await second.locator("#program-name").fill("Sprint Plan");
  await second.locator("#workout-file").setInputFiles({
   name:"sprint.csv",mimeType:"text/csv",
@@ -178,6 +192,7 @@ try{
 
  const third=await browser.newPage();
  await third.goto(base+"/app/import.html");
+ await third.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await third.locator("#program-name").fill("Flat Workout Plan");
  await third.locator("#workout-file").setInputFiles({
   name:"flat.csv",mimeType:"text/csv",
@@ -199,6 +214,7 @@ try{
  assert.equal(finalRevision,1);
  const fourth=await browser.newPage();
  await fourth.goto(base+"/app/import.html");
+ await fourth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await fourth.locator("#program-name").fill("Mixed Quality Plan");
  await fourth.locator("#workout-file").setInputFiles({
   name:"mixed-quality.csv",mimeType:"text/csv",
@@ -224,6 +240,7 @@ try{
 
  const fifth=await browser.newPage();
  await fifth.goto(base+"/app/import.html");
+ await fifth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await fifth.locator("#program-name").fill("Corrected Incomplete Plan");
  await fifth.locator("#workout-file").setInputFiles({
   name:"incomplete.csv",mimeType:"text/csv",
@@ -248,6 +265,7 @@ try{
 
  const sixth=await browser.newPage();
  await sixth.goto(base+"/app/import.html");
+ await sixth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await sixth.locator("#program-name").fill("Training Plan Source Preview");
  await sixth.locator("#workout-file").setInputFiles({name:"training-plan.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:trainingPlanFixture()});
  await sixth.locator("#review-file").click();
@@ -352,9 +370,10 @@ try{
 
  const seventh=await browser.newPage();
  await seventh.goto(base+"/app/import.html");
+ await seventh.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await seventh.locator("#program-name").fill("Training Plan Extended Source Preview");
  await seventh.locator("#workout-file").setInputFiles({name:"training-plan-extended.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:trainingPlanFixture(true)});
- await seventh.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Workbook loaded."));
+ await seventh.waitForFunction(()=>{const message=document.querySelector("#status")?.textContent??"";return message.includes("Training Plan worksheet selected.")||message.includes("Workbook loaded.");});
  await seventh.locator("#review-file").click();
  await seventh.locator("#review-panel").waitFor({state:"visible"});
  const extendedText=await seventh.locator("#review-content").textContent();

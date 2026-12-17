@@ -8,6 +8,7 @@ import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction
 import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReviewItems, rejectReviewItem, rejectSelectedReviewItems, confirmApprovedReviewSelection } from "../shared/workout-import/review-approval.mjs";
 import { createTrainingPlanNativeConversionCandidate } from "../shared/workout-import/training-plan-native-conversion-candidate.mjs";
 import { createTrainingPlanPersonalProgramCandidate } from "../shared/workout-import/training-plan-personal-program-candidate.mjs";
+import { interpretDailyColumnTrainingPlanSheet } from "../shared/workout-import/interpret-daily-column-training-plan-xlsx.mjs";
 
 const byId = id => document.getElementById(id);
 const fileInput=byId("workout-file"), programName=byId("program-name");
@@ -76,7 +77,9 @@ async function inspectSelectedFile(){
         if(sheet.hidden)option.textContent += " (hidden)";
         sheetSelect.append(option);
       }
-      if(workbook.sheets.length>1){sheetSelect.value="";status("Choose the worksheet you want to review. No sheet is selected automatically.");}
+      const preferredTrainingPlan=workbook.sheets.find(sheet=>sheet.name==="Training Plan"&&!sheet.hidden);
+      if(preferredTrainingPlan){sheetSelect.value=preferredTrainingPlan.name;status("Training Plan worksheet selected. Only this worksheet will be reviewed.");}
+      else if(workbook.sheets.length>1){sheetSelect.value="";status("Choose the worksheet you want to review. No sheet is selected automatically.");}
       else {sheetSelect.value=workbook.sheets[0]?.name??"";status("Workbook loaded. Press Review file to inspect its contents.");}
       reviewButton.disabled=false;
     }else if(ext===".docx"){
@@ -322,6 +325,7 @@ function renderTrainingPlanSourceReview(review,candidateResult){
   overview.append(element("h3","Training Plan source interpretation"));
   overview.append(element("p",review.anchorDate+" start date · "+summary.masterDays+" schedule days · "+summary.detailRows+" daily detail rows","source"));
   overview.append(element("p","This stage approves or rejects source rows for preservation only. It does not classify a row as an executable exercise or convert prescriptions into sets, reps, loads, or runner targets. Local save and workout execution remain disabled.","muted"));
+  if(review.preparatoryDays?.length)overview.append(element("p","Preserved separately: "+review.preparatoryDays.map(day=>day.day+" · "+day.date+" · "+day.primarySession).join(" | ")+" · These two re-entry days are not counted among the 56 numbered program days.","source"));
   const counts=element("p","Focus: "+(summary.sessionFocusRows??0)+" · Guardrails: "+(summary.guardrailRows??0)+" · Coaching notes: "+(summary.coachingInstructionRows??0)+" · Exercise candidates: "+(summary.exerciseCandidates??0)+" · Mobility candidates: "+(summary.mobilityCandidates??0)+" · Unclassified: "+(summary.unclassifiedRows??0)+" · Contact-summary rows: "+(summary.contactSummaryRows??0),"source");
   overview.append(counts);
   const reviewCounts=element("p","Source rows: "+trainingPlanReviewItems.length+" · Accepted: 0 · Rejected: 0 · Pending: "+trainingPlanReviewItems.length,"source");
@@ -415,6 +419,14 @@ async function reviewSelectedFile(){
       const labels={};for(const [key,input] of sessionInputs)if(input.value.trim())labels[key]=input.value.trim();
       result=await assembleBrowserDocxReviewDraft(selectedFile,{...opts,sessionLabelByBlock:labels});
     }else{status("Unsupported file type.");return;}
+    if(ext===".xlsx"){
+      const chosenSheet=workbook?.sheets?.find(sheet=>sheet.name===(sheetSelect.value||workbook.sheets[0]?.name));
+      const dailyColumnReview=interpretDailyColumnTrainingPlanSheet(chosenSheet);
+      if(dailyColumnReview.profile==="daily-column-training-plan-v1"){
+        result.specializedReview=dailyColumnReview;
+        result.programCandidate=createTrainingPlanProgramCandidate(dailyColumnReview);
+      }
+    }
     const trainingPlanReview=result.specializedReview??result.details?.specializedReview;
     if(trainingPlanReview?.status==="REVIEW_REQUIRED"){
       renderTrainingPlanSourceReview(trainingPlanReview,result.programCandidate);
@@ -673,3 +685,4 @@ fileInput.addEventListener("change",inspectSelectedFile);
 reviewButton.addEventListener("click",reviewSelectedFile);
 prepareButton.addEventListener("click",prepareProgram);
 saveButton.addEventListener("click",saveProgram);
+document.documentElement.dataset.importerReady="true";
