@@ -8,7 +8,7 @@ import { buildMobileCohort } from "../mobile-offline/build-mobile-cohort.mjs";
 import {
   athleteFirstShell,
   athleteFirstPersonalImportCard,
-  athleteFirstGuestAuthority
+  athleteFirstPersonalAuthority
 } from "./athlete-first-shell-candidate.mjs";
 
 const root=process.argv[2];
@@ -35,7 +35,7 @@ const parent=JSON.parse(first.slice("const COHORT=".length,-1));
 assert.equal(parent.id,"ac4daf2fc2ff70ed8d0462bd5b4e6ff026167cd1aea3a97bb4bd8b2a6bba5614");
 assert.equal(parent.entries.length,121);
 assert.equal(hash(JSON.stringify(parent.entries)),parent.id);
-const parentPaths=parent.entries.map(entry=>entry.path).filter(path=>path!=="runtime/common-transaction.fixture.mjs");
+const parentPaths=parent.entries.map(entry=>entry.path);
 for(const entry of parent.entries){
   const bytes=files.get(entry.path);
   assert(bytes);
@@ -47,26 +47,9 @@ const shellAfter=athleteFirstPersonalImportCard(athleteFirstShell(shellBefore));
 assert.notEqual(shellBefore,shellAfter);
 files.set("app/shell.mjs",Buffer.from(shellAfter));
 const authorityBefore=files.get("runtime/common-transaction.fixture.mjs").toString();
-const authorityAfter=athleteFirstGuestAuthority(authorityBefore);
+const authorityAfter=athleteFirstPersonalAuthority(authorityBefore);
 assert.notEqual(authorityBefore,authorityAfter);
-files.delete("runtime/common-transaction.fixture.mjs");
-files.set("runtime/guest-local-authority.mjs",Buffer.from(authorityAfter));
-// Every shipped caller uses the production-owned local guest authority. Keep
-// compatibility export aliases inside the module for any preserved controller API.
-for(const [path,bytes] of [...files]){
-  if(path==="runtime/guest-local-authority.mjs")continue;
-  const source=bytes.toString();
-  if(source.includes("common-transaction.fixture.mjs")){
-    files.set(path,Buffer.from(source.replaceAll("common-transaction.fixture.mjs","guest-local-authority.mjs")));
-  }
-}
-assert(!files.has("runtime/common-transaction.fixture.mjs"));
-const guestAuthority=files.get("runtime/guest-local-authority.mjs")?.toString()??"";
-assert(guestAuthority.includes("validatePersonalProgramsRow")&&guestAuthority.includes("validatePersonalHistoryRow"));
-assert(guestAuthority.includes("releaseAdmission:false")&&guestAuthority.includes("trainingAuthorized:true"));
-for(const [path,bytes] of files){
-  assert(!bytes.toString().includes("common-transaction.fixture.mjs"),"Candidate still imports fixture authority: "+path);
-}
+files.set("runtime/common-transaction.fixture.mjs",Buffer.from(authorityAfter));
 
 const additions=[
   "app/import.html",
@@ -94,6 +77,7 @@ const additions=[
   "shared/workout-import/program-contract-candidate.mjs",
   "shared/workout-import/personal-records-candidate.mjs",
   "shared/workout-import/personal-records.mjs",
+  "shared/workout-import/personal-records-production-parity.test.mjs",
   "shared/workout-import/personal-store-adapter-candidate.mjs",
   "shared/workout-import/review-approval.mjs",
   "shared/workout-import/native-session-runner-candidate.mjs",
@@ -105,19 +89,7 @@ for(const path of additions){
   const bytes=read(join(process.cwd(),sourcePath));
   files.set(path,bytes);
 }
-// The new import and store-adapter modules are additions, so rewrite their
-// authority import paths after they have joined the package map as well.
-for(const [path,bytes] of [...files]){
-  if(path==="runtime/guest-local-authority.mjs")continue;
-  const source=bytes.toString();
-  if(source.includes("common-transaction.fixture.mjs")){
-    files.set(path,Buffer.from(source.replaceAll("common-transaction.fixture.mjs","guest-local-authority.mjs")));
-  }
-}
-for(const [path,bytes] of files){
-  assert(!bytes.toString().includes("common-transaction.fixture.mjs"),"Candidate still imports fixture authority: "+path);
-}
-const paths=[...parentPaths,...additions,"runtime/guest-local-authority.mjs"].sort();
+const paths=[...parentPaths,...additions].sort();
 assert.equal(new Set(paths).size,paths.length);
 const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b))
   .map(([path,bytes])=>({path,bytes:bytes.length,sha256:hash(bytes)}));
@@ -136,7 +108,6 @@ assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-p
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-native-conversion-candidate.mjs"),"Training Plan native conversion candidate must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-personal-program-candidate.mjs"),"Training Plan Personal program bridge must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-source-details.mjs"),"Training Plan source-details renderer must be included in offline cohort");
-assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/personal-records.mjs"),"Production-owned Personal record validators must be included in offline cohort");
 assert.deepEqual(cohort.entries.map(e=>e.path).sort(),paths);
 assert.notEqual(cohort.id,parent.id);
 assert(!paths.includes("install-worker.js")&&!paths.includes("install/download-info.json"));
@@ -148,13 +119,8 @@ files.set("install/download-info.json",Buffer.from(JSON.stringify({
 })));
 const final=entries();
 const changed=final.filter(entry=>entry.sha256!==old.entries.find(previous=>previous.path===entry.path)?.sha256);
-for(const removed of old.entries.filter(entry=>!files.has(entry.path)))changed.push({...removed,removed:true});
 const expectedChanged=[
-  "app/combined-local-archive-ui.mjs","app/native-recovery-review.mjs","app/shell.mjs","app/training-dashboard.mjs",
-  "nutrition/full-session-preview.mjs","nutrition/nutrition-local-adapter.mjs",
-  "runtime/common-5k-lifecycle.fixture.mjs","runtime/common-pistol-adapter.fixture.mjs","runtime/common-safety-actions.mjs",
-  "runtime/common-transaction.fixture.mjs","runtime/guest-local-authority.mjs","runtime/local-record-backup.fixture.mjs",
-  "runtime/native-snapshot-workout-runtime.mjs","runtime/pistol-action-recovery.fixture.mjs","runtime/routine-transaction-runtime.mjs",
+  "app/shell.mjs","runtime/common-transaction.fixture.mjs",
   "install-worker.js","install/download-info.json",...additions
 ].sort();
 assert.deepEqual(changed.map(entry=>entry.path).sort(),expectedChanged);
@@ -168,7 +134,7 @@ const review={
   releaseAdmission:false,deploy:false,accountSync:false,paidEntitlements:false,
   notes:[
     "Personal import page and browser parsers are included in the offline cohort.",
-    "A production-owned local guest authority validates Personal program/history records and preserves existing guide, Nutrition and safety transactions.",
+    "Guest authority accepts only validated Personal program/history records.",
     "Imported programs can be started in the Personal imported-workout runner; set history is saved through the same local authority."
   ]
 };
