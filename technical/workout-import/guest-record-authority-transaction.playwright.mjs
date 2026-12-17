@@ -44,6 +44,10 @@ try {
     try {
       const initialized = await page.evaluate(async () => await (await import("/bfit/app/runtime/guest-record-authority.mjs")).initializeGuestAuthority(indexedDB, { confirmed: true }));
       assert.equal(initialized.status, "fresh-guest-ready");
+      const sidecars = await page.evaluate(async () => (await (await import("/bfit/app/runtime/guest-record-authority.mjs")).inspectAdmissionFixture(indexedDB)));
+      assert.equal(sidecars.admission.kind, "fresh-local");
+      assert.equal(sidecars.admission.releaseAdmission, false);
+      assert.equal(sidecars.conflict, null, "fresh authority has no external conflict sidecar");
       const first = await page.evaluate(async event => {
         const m = await import("/bfit/app/runtime/guest-record-authority.mjs");
         return m.mutateGuestAuthority(indexedDB, { expectedRevision: 0, decide(storage) { storage.setItem("bfit-safety-v1:hold:abcdefghijklmnop", JSON.stringify(event)); return { ok: true }; } });
