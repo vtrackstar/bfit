@@ -75,7 +75,7 @@ export function athleteFirstShell(source){
 export const athleteShellCSS=`
 @media screen{
  nav[data-athlete-primary]{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px;width:100%;max-width:760px;margin-inline:auto;box-sizing:border-box}
- nav[data-athlete-primary] :is(a,button){min-width:0;min-height:48px;white-space:normal;font-size:14px}
+ nav[data-athlete-primary] :is(a,button){min-width:0;min-height:48px;white-space:normal;font-size:14px}\n nav[data-athlete-primary] .bfit-learn-link{display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px solid var(--bfit-line,#75938b);border-radius:var(--bfit-control-radius,10px);padding:8px 4px;text-decoration:none;font-weight:700;background:var(--bfit-card,#1b2832);color:var(--bfit-text,#f7f7f4)}\n nav[data-athlete-primary] .bfit-learn-link:focus-visible{outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:3px}
  #screen :is(button,a.button){min-height:44px}
  html[data-bfit-launch="local-first"] header{padding:10px 16px}\n html[data-bfit-launch="local-first"] header p{margin:2px 0;font-size:14px}\n #screen>h1{margin:8px 0 12px;font-size:clamp(26px,5vw,30px)}\n #screen .home-back{min-height:44px}\n #screen .athlete-dashboard-tools{margin:12px 0;padding:8px 12px;border:1px solid var(--border);border-radius:12px}\n #screen .athlete-dashboard-tools summary{min-height:44px;padding:8px 0;cursor:pointer}
  #screen{min-width:0;overflow-wrap:break-word}
@@ -100,7 +100,7 @@ export function athleteFirstDashboard(source){
 }
 export function athleteFirstIndex(source){
  if(source.includes('data-athlete-primary'))return source;
- const old='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
+ const old='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="More">More</button><a class="bfit-learn-link" href="https://vtrackstar.github.io/bfit/" target="_blank" rel="noopener">Learn</a></nav>';
  const next='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
  let s=unique(source,old,next);
  // Keep offline and nutrition destinations before the sticky primary navigation.
