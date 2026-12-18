@@ -55,13 +55,20 @@ const browserName=process.env.BFIT_IMPORT_BROWSER==="webkit"?"webkit":"chromium"
 const browser=await (browserName==="webkit"?webkit:chromium).launch({headless:true});
 try{
   const page=await browser.newPage();
-  const errors=[];
+  const errors=[],consoleErrors=[];
   page.on("pageerror",error=>errors.push(String(error)));
+  page.on("console",message=>{if(message.type()==="error")consoleErrors.push(message.text());});
   await page.goto(url);
+  await page.waitForFunction(()=>document.documentElement.dataset.transferReady==="true",{timeout:10000}).catch(()=>{});
+  assert.equal(await page.locator("#transfer-file").count(),1,"recipient transfer page did not render");
+  assert.equal(await page.locator("#transfer-file").isVisible(),true);
+  assert.equal(await page.locator("#review-transfer").isDisabled(),true);
   await page.locator("#transfer-file").setInputFiles({
     name:"coach-program.bfitprogram",mimeType:"application/vnd.bfit.program+json",
     buffer:Buffer.from(encoded.text,"utf8")
   });
+  await page.waitForFunction(()=>!document.querySelector("#review-transfer")?.disabled,{timeout:5000})
+    .catch(()=>{throw new Error("File selection did not enable Review. Page errors: "+errors.join(" | ")+"; console errors: "+consoleErrors.join(" | "));});
   await page.locator("#review-transfer").click();
   await page.locator("#review-panel").waitFor({state:"visible"});
   await page.getByText("Recipient UI Test Program",{exact:true}).waitFor();
@@ -74,7 +81,8 @@ try{
   assert.match(await page.locator("#status").textContent(),/Press Save to add it to this device/);
   assert.equal(await page.locator("#save-transfer").isVisible(),true);
   assert.equal(await page.locator("#save-transfer").isEnabled(),true);
-  assert.deepEqual(errors,[]);
+  assert.deepEqual(errors,[], "browser page errors: "+errors.join(" | "));
+  assert.deepEqual(consoleErrors,[], "browser console errors: "+consoleErrors.join(" | "));
   console.log(browserName+" recipient transfer page review, recipient consent, explicit metric mapping and explicit-save boundary passed.");
 }finally{
   await browser.close();
