@@ -2,9 +2,9 @@
 
 ## December 18 current release candidate
 
-**Current Personal importer beta PR #216 head:** `3078427183c34c2f20620fca70d9f68e5b39fe6d`.
+**Current Personal importer beta PR #216 branch head:** `0d7b474bf3a9e564205a88c21212bdb51635050b` (release-ledger documentation update; application code is unchanged from qualified code head `5b7d08495432084584c2969fa47a41b7536ff317`).
 
-The exact-head importer qualification passed in [run 50193267926](https://github.com/vtrackstar/bfit/actions/runs/50193267926). The same code head also passed:
+The qualified application code head passed importer qualification in [run 50193267926](https://github.com/vtrackstar/bfit/actions/runs/50193267926). Exact-head qualification is being rerun for the documentation-only branch head so the production release workflow can bind to the precise merged SHA. The same code head also passed:
 - Private rehearsal Worker deployment and remote runtime verification: [run 50193255165](https://github.com/vtrackstar/bfit/actions/runs/50193255165).
 - Unified guest sealed rebuild and offline/browser qualification: [run 50193267968](https://github.com/vtrackstar/bfit/actions/runs/50193267968).
 - Coaching regression: [run 50193267869](https://github.com/vtrackstar/bfit/actions/runs/50193267869).
