@@ -133,10 +133,14 @@ const trainingPlanContextErrors = value => {
   return errors.slice(0,12);
 };
 const trainingPlanContextOK = value => trainingPlanContextErrors(value).length === 0;
+const catalogSourceOK = value => keys(value,["catalogKey","catalogRevision"]) &&
+  text(value.catalogKey,120) && /^[A-Za-z0-9][A-Za-z0-9._-]{1,119}$/.test(value.catalogKey) &&
+  integer(value.catalogRevision,1,1000000);
 const sourceMetadataOK = source => obj(source) &&
   ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
-  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan"].includes(key)) &&
+  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan","catalog"].includes(key)) &&
   ["manual","delimited-text","xlsx","docx","pdf","generated","catalog"].includes(source.kind) &&
+  (source.kind === "catalog" ? catalogSourceOK(source.catalog) : source.catalog === undefined) &&
   integer(source.sourceRowCount,0,5000) &&
   (source.blankRows === undefined || Array.isArray(source.blankRows) && source.blankRows.length <= 5000 && source.blankRows.every(row=>sourceRowOK(row))) &&
   (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK)) &&
@@ -313,7 +317,7 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
   });
   const record={
     schema:1,id:idFactory(),name:name.trim(),createdAt,updatedAt:createdAt,
-    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[]),...(candidate.source.trainingPlan?{trainingPlan:clone(candidate.source.trainingPlan)}:{})},sessions
+    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[]),...(candidate.source.trainingPlan?{trainingPlan:clone(candidate.source.trainingPlan)}:{}),...(candidate.source.catalog?{catalog:clone(candidate.source.catalog)}:{})},sessions
   };
   validatePersonalProgramRecord(record);
   return record;
@@ -374,7 +378,7 @@ function runTests(){
  test("rejects Training Plan notes without retained detail-row provenance",()=>{const bad=JSON.parse(JSON.stringify(program));bad.sessions[0].sourceRows=bad.sessions[0].sourceRows.filter(row=>row.sourceRow!==4);try{validatePersonalProgramRecord(bad);return false;}catch{return true;}});
  test("preserves reviewed execution metrics, load basis, rest and tempo",()=>{const m=program.sessions[0].movements[0];return m.executionMetric==="loaded-repetitions"&&m.target.load.unit==="lb"&&m.target.loadBasis==="combined"&&m.target.rest.unit==="min"&&m.target.tempo==="3-1-X-0";});
  test("validates the persisted program schema",()=>validatePersonalProgramRecord(program)===program&&validatePersonalProgramsRow("bfit-personal-programs-v1",JSON.stringify(programs)).programs.length===1);
- test("persists and validates a purchased BFIT catalog program source",()=>{const c={...candidate,candidate:{...candidate.candidate,source:{...candidate.candidate.source,kind:"catalog"}}};const p=createPersonalProgramRecord(c,{name:"Purchased BFIT Program",createdAt:now,idFactory,executionMetricBySourceRow:mapping});return validatePersonalProgramRecord(p).source.kind==="catalog";});
+ test("persists and validates a purchased BFIT catalog program source",()=>{const c={...candidate,candidate:{...candidate.candidate,source:{...candidate.candidate.source,kind:"catalog",catalog:{catalogKey:"general-fitness",catalogRevision:1}}}};const p=createPersonalProgramRecord(c,{name:"Purchased BFIT Program",createdAt:now,idFactory,executionMetricBySourceRow:mapping});return validatePersonalProgramRecord(p).source.kind==="catalog"&&p.source.catalog.catalogKey==="general-fitness"&&p.source.catalog.catalogRevision===1;});
  test("persists and validates a generated program source",()=>{const c={...candidate,candidate:{...candidate.candidate,source:{...candidate.candidate.source,kind:"generated"}}};const p=createPersonalProgramRecord(c,{name:"Generated Program",createdAt:now,idFactory,executionMetricBySourceRow:mapping});return validatePersonalProgramRecord(p).source.kind==="generated";});
  test("rejects unknown top-level program fields",()=>{try{validatePersonalProgramRecord({...program,unsafe:true});return false;}catch{return true;}});
  test("rejects duplicate native IDs",()=>{try{validatePersonalProgramRecord({...program,sessions:[{...program.sessions[0],movements:[program.sessions[0].movements[0],{...program.sessions[0].movements[1],id:program.sessions[0].movements[0].id}]}]});return false;}catch{return true;}});
