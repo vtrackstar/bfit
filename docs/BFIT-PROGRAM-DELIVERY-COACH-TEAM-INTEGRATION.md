@@ -40,7 +40,19 @@ The order and program branches meet at assignment. They must not be collapsed in
 
 Use stable IDs, immutable release versions, explicit status transitions, timestamps, actor IDs, and append-only correction events. Do not overwrite a purchased or previously assigned program when the source changes.
 
-## 3. Importer integration
+## 3. Repository audit: reuse boundaries
+
+The existing repository audit does **not** show a production Coach/Team persistence layer that can safely receive real customer assignments:
+
+- `technical/sql/010_programming.sql` is a small synthetic dose-bookkeeping fixture, not a program/release schema.
+- `technical/sql/012_coach_registry.sql` stores explicitly synthetic decision records and immutable test fixtures; it is not a coach account or client registry.
+- `technical/sql/015_product_lifecycle.sql` and `technical/bfit/product_lifecycle.py` are disposable synthetic product/commitment simulations, not the commercial order ledger or a fulfillment service.
+- `technical/bfit/coach_registry.py` is explicitly fictional and does not confer actual owner approval.
+- The existing private Personal `programs.mjs` screen and local-store adapter manage the current device's Personal library. They are not a coach-owned library or multi-recipient database.
+
+Therefore, reuse the importer’s normalized program contract and validation logic, but do not promote these synthetic fixtures into live customer records or attach Coach/Team behavior to Personal local storage. The first Coach library requires its own real persistence and access-control design, migrations, audit trail, and tests. Team Mode then builds on recipient-scoped assignments and dated roster snapshots. This is a deliberate boundary, not a reason to duplicate the parser.
+
+## 4. Importer integration
 
 ### Current verified boundary
 The current importer work is a **Personal local-import beta**. Its program candidate contract explicitly returns `assignment: null`, `execution: null`, `saveAuthorized: false`, and `executionAuthorized: false`. The private rehearsal work is separate from the public guest app. The existing Personal store adapter is not a Coach/Team repository.
