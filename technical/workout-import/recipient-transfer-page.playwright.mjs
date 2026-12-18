@@ -45,7 +45,11 @@ const server=createServer((req,res)=>{
   if(path!==root&&!path.startsWith(root+sep)){res.writeHead(403);res.end();return;}
   try{
     const bytes=readFileSync(path);
-    const type=extname(path)===".mjs"?"text/javascript":extname(path)===".html"?"text/html":"application/octet-stream";
+    const extension=extname(path).toLowerCase();
+    const type=extension===".mjs"||extension===".js"?"text/javascript; charset=utf-8":
+      extension===".html"?"text/html; charset=utf-8":
+      extension===".json"?"application/json; charset=utf-8":
+      extension===".css"?"text/css; charset=utf-8":"application/octet-stream";
     res.writeHead(200,{"content-type":type,"cache-control":"no-store"});res.end(bytes);
   }catch{res.writeHead(404);res.end("not found");}
 });
