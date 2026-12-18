@@ -44,7 +44,8 @@ if (target === "rehearsal") {
   assert.equal(review.releaseAdmission, true);
   assert.equal(review.deploy, true);
   assert.equal(review.productionApproval?.confirmation, "DEPLOY-BFIT-GUEST-BETA");
-  assert.equal(review.productionApproval?.deviceAcceptance, "IPHONE-BETA-ACCEPTED");
+  // Closed-beta deployment precedes physical-device CBT; acceptance is intentionally post-deployment.
+  assert.equal(review.productionApproval?.acceptanceStage, "closed-beta-cbt-after-deployment");
   assert(review.productionApproval?.runId && review.productionApproval?.actor);
 }
 assert.equal(review.accountSync, false);
