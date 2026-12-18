@@ -30,7 +30,7 @@ try{
     assert.equal(await page.locator('.hero-actions a.hero-secondary[href="guides/"]').count(),1);
     assert.equal(await page.locator('.discovery-paths > a').count(),2);
     assert.equal(await page.locator('.discovery-paths [data-app-guide]').count(),1);
-    assert.equal(await page.locator('.discovery-paths .personalized-discovery[href="https://bfittraining.tiiny.site/"]').count(),1);
+    assert.equal(await page.locator('.discovery-paths .personalized-discovery[href="services/"]').count(),1);
     assert.equal(await page.locator('.preview-grid a').count(),2);
     assert.equal(await page.locator('#guides-content .cards').count(),0,'Full guide catalog belongs on the Browse Free Guides page');
     assert.equal(await page.locator('#your-first-content .cards').count(),0,'Full milestone catalog belongs on the Browse Free Guides page');
@@ -106,7 +106,7 @@ try{
    await page.goto(host+'/',{waitUntil:'load'});
    await page.locator('.discovery-paths a[href="app-guide/"]').click();await page.waitForURL('**/app-guide/');
    await page.goto(host+'/',{waitUntil:'load'});
-   assert.equal(await page.locator('.discovery-paths a.personalized-discovery').getAttribute('href'),'https://bfittraining.tiiny.site/');
+   assert.equal(await page.locator('.discovery-paths a.personalized-discovery').getAttribute('href'),'services/');
   }finally{await page.close()}
  });
 }finally{if(browser)await browser.close();server.kill()}
