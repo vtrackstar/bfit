@@ -37,6 +37,8 @@ on:
       - .github/workflows/bfit-workout-import-foundation.yml
       - .github/workflows/bfit-personal-import-beta-rehearsal.yml
       - .github/workflows/bfit-personal-import-production.yml
+      - docs/BFIT-PERSONAL-IMPORT-IPHONE-ACCEPTANCE.md
+      - docs/BFIT-PROGRAM-DELIVERY-COACH-TEAM-INTEGRATION.md
       - .github/workflows/bfit-personal-import-production.yml
   pull_request:
     paths:
@@ -68,6 +70,8 @@ on:
       - .github/workflows/bfit-workout-import-foundation.yml
       - .github/workflows/bfit-personal-import-beta-rehearsal.yml
       - .github/workflows/bfit-personal-import-production.yml
+      - docs/BFIT-PERSONAL-IMPORT-IPHONE-ACCEPTANCE.md
+      - docs/BFIT-PROGRAM-DELIVERY-COACH-TEAM-INTEGRATION.md
 permissions:
   contents: read
 jobs:
