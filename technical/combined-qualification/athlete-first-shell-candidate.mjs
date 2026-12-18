@@ -6,18 +6,27 @@ export function athleteFirstShell(source){
  const routes='const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];';
  const deployedDefaultRoute='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===location.hash)||"Home"):(location.hash==="#learn"?"Learn":"Today");';
  if(source.includes("Your training starts here")&&source.includes("admitFreshFixture")){
-  let next=unique(source,deployedDefaultRoute,deployedDefaultRoute.replace('||"Home"','||"Today"'));
-  const remove=snippet=>{if(!next.includes(snippet))throw new Error("Missing guest simplification seam: "+snippet);next=next.replaceAll(snippet,"");};
+  let next=source;
+  const currentDefaultRoute=deployedDefaultRoute.replace('||"Home"','||"Today"');
+  if(next.includes(deployedDefaultRoute))next=unique(next,deployedDefaultRoute,currentDefaultRoute);
+  else if(!next.includes(currentDefaultRoute))throw new Error("Missing supported guest default-route seam");
+  const remove=snippet=>{next=next.replaceAll(snippet,"");};
   remove('external(s,"Review existing training records","../destination-record-review.html");');
   remove('action(s,"Check a previously saved file",()=>navigate("More"),true);');
   remove('action(q,"Check a previously saved file",()=>navigate("More"),true);');
   remove('action(resources,"Home",()=>navigate("Home"),true);');
   remove('action(helpWrap,"Switch mode",()=>navigate("Home"),true);');
   const oldCopy='s.append(el("p","Your training records are stored separately in this BFit app on this device. This app starts with a new, empty record history."));';
-  if(!next.includes(oldCopy))throw new Error("Missing first-use copy seam");
-  next=next.replace(oldCopy,'s.append(el("p","Your workouts will be saved on this device. No account is needed."));');
+  const newCopy='s.append(el("p","Your workouts will be saved on this device. No account is needed."));
+  if(next.includes(oldCopy))next=next.replace(oldCopy,newCopy);
+  else if(!next.includes(newCopy))throw new Error("Missing supported first-use copy seam");
   const resources='const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);';
-  next=unique(next,resources,resources+'external(resources,"Back up BFit data","./data-transfer.html");');
+  const backupResources='const resources=card("Backup and records","Download a private copy of your training records.");external(resources,"Back up BFit data","./data-transfer.html");';
+  if(next.includes(resources))next=unique(next,resources,backupResources);
+  else if(!next.includes(backupResources))throw new Error("Missing supported More-screen learning/backup seam");
+  remove('const historyCard=card("My progress","Review the training you have saved on this device.");action(historyCard,"View my progress",()=>navigate("Progress"));');
+  remove('const services=card("Programs and coaching","Want a plan built around your goals? See my programs, prices and coaching options. Orders and program delivery are handled on the BFit services site.");external(services,"Open BFit storefront","https://bfittraining.tiiny.site/");');
+  remove('const hub=card("Training Hub and community","Browse public resources or join the BFit community.");external(hub,"Open Training Hub","https://vtrackstar.github.io/bfit/");external(hub,"Join BFit Discord","https://discord.gg/9yfqjvZPg");');
   return next;
  }
  // Preserve all original routes and old hashes. Only the primary navigation changes.
@@ -90,21 +99,26 @@ export const athleteShellCSS=`
 // Refine only the actual dashboard presentation. The same original alert,
 // route, refresh and preferences handlers are called in the same render.
 export function athleteFirstDashboard(source){
- if(source.includes('athlete-dashboard-tools'))return source;
- const refresh='if(tab==="Today"||tab==="Progress")button(host,"Refresh saved training",()=>controls.refresh());';
- let out=unique(source,refresh,'if(tab==="Progress")button(host,"Refresh saved training",()=>controls.refresh());');
- const manage='  manage(host,data,controls);return;';
- assert.equal(out.split(manage).length,2,"Exact Today management seam");
- out=unique(out,manage,'  manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;');
- return out;
+ if(source.includes("data-bfit-progress-on-today"))return source;
+ const hidden='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}';
+ const hiddenOnToday='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is included below.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));}';
+ if(source.includes(hidden))source=unique(source,hidden,hiddenOnToday);
+ const anchor='manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;';
+ const progress=[
+ 'const progress=section(host,"Your progress",copy.progressIntro);progress.dataset.bfitProgressOnToday="true";',
+ 'const field=el("label",copy.filter),select=el("select");select.id="progress-program-filter";',
+ 'for(const [id,title] of [["all",copy.all],...registry.map(x=>[x.id,x.title])]){const opt=el("option",title);opt.value=id;select.append(opt);}field.htmlFor=select.id;progress.append(field,select);',
+ 'const rangeLabel=el("label","Show entries from"),range=el("select");range.id="progress-date-filter";rangeLabel.htmlFor=range.id;for(const [value,label] of [["all","Any time"],["week","Last 7 days"],["month","Last 30 days"],["undated","Entries without a date"]]){const option=el("option",label);option.value=value;range.append(option);}progress.append(rangeLabel,range,el("p","Totals are for all saved training in each guide. The date choice changes the recent entries shown. Some guides save a week or visit instead of a date."));',
+ 'const count=el("p");count.className="training-filter-status";count.setAttribute("role","status");count.setAttribute("aria-live","polite");progress.append(count);const result=el("div");result.className="training-progress-results";progress.append(result);',
+ 'function drawProgress(){result.replaceChildren();const filtered=organizeTraining(view,p,select.value);for(const x of filtered.progress)renderItem(result,x,{metrics:true,range:range.value});count.textContent=select.value==="all"?"Showing all training guides.":"Showing "+filtered.progress[0].title+".";}select.onchange=range.onchange=drawProgress;drawProgress();'
+ ].join("\n");
+ return unique(source,anchor,progress+"\n"+anchor);
 }
 export function athleteFirstIndex(source){
- if(source.includes('data-athlete-primary'))return source;
- const old='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
+ if(source.includes('class="bfit-learn-link"'))return source;
+ const old='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
  const next='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="More">More</button><a class="bfit-learn-link" href="https://vtrackstar.github.io/bfit/" target="_blank" rel="noopener">Learn</a></nav>';
  let s=unique(source,old,next);
- // Keep offline and nutrition destinations before the sticky primary navigation.
- // This prevents short screens from placing utility links below the tab bar.
  s=unique(s,next,"");
  s=unique(s,"</body>",next+"</body>");
  return unique(s,"</head>",'<style id="bfit-athlete-first-shell">'+athleteShellCSS+'</style></head>');
