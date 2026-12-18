@@ -15,13 +15,13 @@ for(const phrase of [
   "does not confirm payment or connect it to an online account",
   "Make sure Coach Bryan sent this file to you",
   "another person's private information",
-  "How should you track this exercise?",
   "I checked this workout and want to save it to My workouts on this device.",
   "Review before saving",
   "Save to My workouts on this device"
 ]) assert(html.includes(phrase), "Missing or changed customer wording: "+phrase);
 
 for(const phrase of [
+  "How should you track this exercise?",
   "Planned:",
   "sets",
   "reps per set",
