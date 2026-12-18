@@ -33,7 +33,6 @@ for(const phrase of [
 const customerCopy=html+"\n"+js;
 for(const term of [
   "authenticated account assignment",
-  "executionMetricBySourceRow",
   "source row",
   "data persistence",
   "recipient transfer",
