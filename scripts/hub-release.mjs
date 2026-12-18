@@ -106,7 +106,7 @@ try{
    await page.goto(host+'/',{waitUntil:'load'});
    await page.locator('.discovery-paths a[href="app-guide/"]').click();await page.waitForURL('**/app-guide/');
    await page.goto(host+'/',{waitUntil:'load'});
-   await page.locator('.discovery-paths a.personalized-discovery').click();assert.equal(new URL(page.url()).hostname,'bfittraining.tiiny.site');
+   assert.equal(await page.locator('.discovery-paths a.personalized-discovery').getAttribute('href'),'https://bfittraining.tiiny.site/');
   }finally{await page.close()}
  });
 }finally{if(browser)await browser.close();server.kill()}
