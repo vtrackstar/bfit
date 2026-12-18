@@ -25,7 +25,7 @@ console.log("PASS guest shell transform: backup navigation does not collide with
 
 const navSource='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
 const {athleteFirstIndex}=await import("./athlete-first-shell-candidate.mjs");
-const index=athleteFirstIndex(navSource+"<main></main></body>");
+const index=athleteFirstIndex(navSource+"</head><main></main></body>");
 assert.match(index,/data-tab="Today"/);
 assert.match(index,/data-tab="Train"/);
 assert.match(index,/data-tab="More"/);
