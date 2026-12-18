@@ -17,7 +17,7 @@ function validProgramDefinition(definition) {
       definition.version !== "bfit-program-contract-candidate-v1" ||
       !text(definition.name, 100) ||
       !exactKeys(definition.source, ["kind","mode","provenance","notes"]) ||
-      !["delimited-text","xlsx","docx","pdf","manual"].includes(definition.source.kind) ||
+      !["delimited-text","xlsx","docx","pdf","manual","generated","catalog"].includes(definition.source.kind) ||
       definition.source.mode !== "prescription" || definition.source.provenance !== "source-row-and-cell" ||
       !Array.isArray(definition.source.notes) || definition.source.notes.length > 5000 ||
       definition.scheduleSemantics !== "source-context-only" ||
