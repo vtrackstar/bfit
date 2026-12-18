@@ -36,7 +36,7 @@ const hidden='if(o.hidden.length){const s=section(host,copy.hidden,"Your progres
 const refresh='manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;';
 const dashboardSource='if(tab==="Today"){'+hidden+refresh+'} if(tab==="Progress"){section(host,"Your saved training",copy.progressIntro);}';
 const dashboard=athleteFirstDashboard(dashboardSource);
-assert.match(dashboard,/data-bfit-progress-on-today/);
+assert.match(dashboard,/bfitProgressOnToday/);
 assert.match(dashboard,/progress-program-filter/);
 assert.match(dashboard,/progress-date-filter/);
 assert.doesNotMatch(dashboard,/View my progress/);
