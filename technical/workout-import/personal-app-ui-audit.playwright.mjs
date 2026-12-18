@@ -4,7 +4,7 @@ import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve, sep, dirname } from "node:path";
 import { chromium } from "playwright";
 
-const root=resolve("artifacts/personal-import-package/candidate/app");
+const root=resolve("artifacts/personal-import-package/candidate");
 const output=resolve("artifacts/bfit-app-ui-audit");
 mkdirSync(output,{recursive:true});
 const types={html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",js:"text/javascript; charset=utf-8",css:"text/css; charset=utf-8",svg:"image/svg+xml",png:"image/png",webp:"image/webp",woff2:"font/woff2",woff:"font/woff",json:"application/json"};
@@ -24,7 +24,7 @@ const server=createServer((req,res)=>{
 await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
 const browser=await chromium.launch({headless:true,timeout:20000});
 const findings=[];
-const pages=["index.html","programs.html","import.html"];
+const pages=["app/index.html","app/programs.html","app/import.html"];
 const viewports=[{name:"mobile",width:390,height:844},{name:"tablet",width:768,height:1024},{name:"desktop",width:1440,height:900}];
 const add=(page,viewport,category,detail)=>findings.push({page,viewport,category,detail});
 try{
@@ -32,11 +32,30 @@ try{
  for(const name of pages){
   for(const viewport of viewports){
    const page=await browser.newPage({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:1});
+   const runtimeErrors=[];
+   page.on("pageerror",error=>runtimeErrors.push(error.message));
    await page.goto(origin+name,{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>{
-    const status=document.querySelector('[role="status"]');
-    return !status||!/(loading|checking|initializing)/i.test(status.textContent||"");
-   },null,{timeout:7000}).catch(()=>{});
+    const screen=document.querySelector("#screen");
+    const text=document.body?.innerText||"";
+    return !!document.body&&screen?.getAttribute("aria-busy")!=="true"&&!/(loading|checking|initializing)/i.test(text);
+   },null,{timeout:12000});
+   if(name==="app/index.html"){
+    const start=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
+    if(await start.count()){
+     await start.click();
+     await page.waitForFunction(()=>{
+      const screen=document.querySelector("#screen"),text=screen?.innerText||"";
+      return screen?.getAttribute("aria-busy")!=="true"&&text.includes("Your progress")&&!/(loading|checking|initializing)/i.test(text);
+     },null,{timeout:12000});
+    }
+    const labels=(await page.locator("nav.navigation > *").allTextContents()).map(x=>x.trim());
+    assert.deepEqual(labels,["Today","Train","More","Learn"],"Primary navigation must be workout-first with Learn as the external Hub link.");
+    assert.equal((await page.locator("#screen h1").innerText()).trim(),"Today","Today must be the default app screen.");
+    assert((await page.locator("#screen").innerText()).includes("Your progress"),"Today must contain the saved-training progress overview.");
+    assert.equal(await page.locator("nav.navigation .bfit-learn-link").getAttribute("href"),"https://vtrackstar.github.io/bfit/","Learn must link to the mobile-responsive Hub website.");
+   }
+   assert.deepEqual(runtimeErrors,[],"Packaged app must not produce browser runtime errors.");
    const result=await page.evaluate(()=>{
     const visible=el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden";};
     const rect=el=>{const r=el.getBoundingClientRect();return {width:Math.round(r.width),height:Math.round(r.height)};};
@@ -87,7 +106,7 @@ try{
     const focus=await page.evaluate(()=>{const el=document.activeElement,s=getComputedStyle(el);return {tag:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||"").trim().slice(0,60),outlineStyle:s.outlineStyle,outlineWidth:s.outlineWidth,boxShadow:s.boxShadow};});
     if(focus.tag==="BODY"||(focus.outlineStyle==="none"&&focus.boxShadow==="none"))add(name,viewport.name,"keyboard-focus","First tab stop has no visible focus indicator: "+JSON.stringify(focus));
    }
-   await page.screenshot({path:resolve(output,name.replace(".html","")+"-"+viewport.name+".png"),fullPage:true});
+   await page.screenshot({path:resolve(output,name.replace("app/","").replace(".html","")+"-"+viewport.name+".png"),fullPage:true});
    if(viewport.name==="mobile")console.log("BFIT_APP_UI_AUDIT "+JSON.stringify({page:name,viewport:viewport.name,...result}));
    await page.close();
   }
