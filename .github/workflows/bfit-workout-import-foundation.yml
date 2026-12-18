@@ -269,6 +269,12 @@ jobs:
       - name: Qualify sealed candidate IndexedDB fixture, save, reload and offline import
         timeout-minutes: 5
         run: node technical/workout-import/personal-import-package.playwright.mjs
+      - name: Qualify recipient transfer page review and explicit local-save preparation in Chromium
+        run: node technical/workout-import/recipient-transfer-page.playwright.mjs
+      - name: Qualify recipient transfer page review and explicit local-save preparation in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
+        run: node technical/workout-import/recipient-transfer-page.playwright.mjs
 
       - name: Qualify compressed XLSX and DOCX extraction in WebKit
         env:
