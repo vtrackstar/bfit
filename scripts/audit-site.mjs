@@ -120,9 +120,11 @@ for (const [path, html] of pages) {
   }
 }
 // Keep discovery documents synchronized with published homepage cards.
+const catalog = fs.readFileSync('README.md','utf8');
+const sitemap = fs.readFileSync('sitemap.xml','utf8');
 const hub = pages.get('index.html');
 const hubMarkup=staticMarkup(hub);
-const discoveryAnchors=[...hubMarkup.matchAll(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi)].map(m=>m[0]);
+const discoveryAnchors=[...hubMarkup.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map(m=>m[0]);
 const startEntry=discoveryAnchors.filter(s=>s.includes('class="action action-primary"')&&s.includes('href="start/"'));
 const browseEntry=discoveryAnchors.filter(s=>s.includes('href="free-guides/"')&&s.includes('Browse free guides'));
 const appEntry=discoveryAnchors.filter(s=>s.includes('href="app-guide/"')&&s.includes('The BFit App'));
@@ -133,18 +135,16 @@ if(appEntry.length!==1)add('index.html','missing single app discovery path');
 if(serviceEntry.length!==1)add('index.html','missing single personalized coaching path');
 const libraryPage=pages.get('free-guides/index.html');
 if(!libraryPage)add('free-guides/index.html','dedicated free-guides destination missing');
-for (const match of (libraryPage||'').matchAll(/<a\\b[^>]*class="card[^"]*"[^>]*href="(?:\\.\\.\\/)?((?:guides|milestones)\\/[^"]+(?:\\/|\\.html))"/g)) {
+for (const match of (libraryPage||'').matchAll(/<a\b[^>]*class="card[^"]*"[^>]*href="(?:\.\.\/)?((?:guides|milestones)\/[^"]+(?:\/|\.html))"/g)) {
   const route=match[1];
   for (const [name,source,needle] of [['README.md',catalog,']('+route+')'],['sitemap.xml',sitemap,'<loc>'+base+route+'</loc>'],['scripts/public-links.mjs',publicLinks,base+route]]) {
     if (!source.includes(needle)) add(name,'missing published resource route: '+route);
   }
   if(route.startsWith('milestones/')){
     const slug=route.split('/')[1];
-    if(!milestoneReadme.split('\\n').some(line=>line.includes('| Published |')&&line.includes(']('+slug+'/index.html)'))) add('milestones/README.md','missing published milestone: '+slug);
+    if(!milestoneReadme.split('\n').some(line=>line.includes('| Published |')&&line.includes(']('+slug+'/index.html)'))) add('milestones/README.md','missing published milestone: '+slug);
   }
 }
-const catalog = fs.readFileSync('README.md','utf8');
-const sitemap = fs.readFileSync('sitemap.xml','utf8');
 // Search discovery contract: require accurate, distinct metadata for all sitemap URLs.
 // This verifies repository source, not hosted indexing or ranking.
 const seoUrls=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1].trim());
