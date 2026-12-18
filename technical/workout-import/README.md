@@ -12,7 +12,7 @@ The exact-head importer qualification passed in [run 50193267926](https://github
 - Synthetic PostgreSQL backend checks: [run 50193267858](https://github.com/vtrackstar/bfit/actions/runs/50193267858).
 - Unified guest source checks: [run 50193267992](https://github.com/vtrackstar/bfit/actions/runs/50193267992).
 - Personal origin migration contract: [run 50193267963](https://github.com/vtrackstar/bfit/actions/runs/50193267963).
-- Site smoke tests: [run 50193267972](https://github.com/vtrackstar/bfit/actions/runs/50193267972) — guide/URL audit still running; the importer-specific browser and sealed-guest lanes have passed.
+- Site smoke tests: [run 50193267972](https://github.com/vtrackstar/bfit/actions/runs/50193267972) — passed.
 
 The latest rehearsal Worker version is `3a57bf9a-d7f5-4232-8a54-e3a4a297f335` at https://bfit-host-rehearsal.trainwithbfit.workers.dev. Its remote runtime verification passed: 218 hosted files, 163 offline assets, Personal importer and program library present, Nutrition present, API and encoded API paths denied, unknown paths return 404, and both production release admission and production deployment remain false. The rehearsal URL is not password-protected. `noindex` is not access control; share it only with intended beta testers and use synthetic or de-identified workout files.
 
