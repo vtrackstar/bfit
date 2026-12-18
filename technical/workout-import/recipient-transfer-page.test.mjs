@@ -24,7 +24,7 @@ assert.match(script, /executionMetricBySourceRow/);
 assert.match(script, /savePreparedBrowserPersonalImport/);
 assert.match(script, /inspectAuthority/);
 assert.match(script, /mutateAuthority/);
-assert.match(script, /The transfer file itself cannot verify your identity or purchase/);
+assert.match(html, /The transfer file itself cannot verify your identity or purchase/);
 
 assert.match(library, /href="\.\/transfer\.html"/);
 for (const path of [
