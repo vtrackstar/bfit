@@ -27,27 +27,27 @@
 <main>
   <header><a href="./programs.html">← My workouts</a><span class="muted">Coach Bryan</span></header>
   <h1>Receive a BFIT workout</h1>
-  <p>Use this page when Coach Bryan gives you a BFIT program transfer file. Review the program and choose how each movement should be tracked before saving it to this device.</p>
+  <p>Use this page when Coach Bryan sends you a workout file. Check the sessions and exercises, choose how to track each exercise, then save the program to My workouts.</p>
   <section class="panel">
     <label for="transfer-file">BFIT program file</label>
     <input id="transfer-file" type="file" accept=".bfitprogram,application/vnd.bfit.program+json">
-    <p class="muted">Only validated .bfitprogram files up to 2 MB are accepted. This is a manual file handoff, not proof of purchase or an authenticated account assignment.</p>
+    <p class="muted">Choose a BFIT workout file up to 2 MB. Saving a file here does not confirm payment or connect it to an online account.</p>
     <button id="review-transfer" type="button" disabled>Review program file</button>
   </section>
   <section id="review-panel" class="panel hidden">
     <h2 id="program-title">Program review</h2>
     <p id="program-summary" class="muted"></p>
-    <p class="warning">Check that Coach Bryan intended this file for you. The transfer file itself cannot verify your identity or purchase. Do not import a file containing someone else's private information.</p>
+    <p class="warning">Make sure Coach Bryan sent this file to you. This file cannot confirm who paid for the program. Do not open or save a file that contains another person's private information.</p>
     <div id="movement-review"></div>
-    <label><input id="recipient-acceptance" type="checkbox"> I reviewed this program, confirm it was intended for me, and want to prepare it for saving to this device.</label>
-    <button id="prepare-transfer" type="button" disabled>Prepare Personal program</button>
+    <label><input id="recipient-acceptance" type="checkbox"> I checked this workout and want to save it to My workouts on this device.</label>
+    <button id="prepare-transfer" type="button" disabled>Review before saving</button>
   </section>
   <section id="save-panel" class="panel hidden">
-    <h2>Ready to save</h2>
+    <h2>Review your saved workout</h2>
     <p id="save-summary"></p>
-    <button id="save-transfer" type="button">Save to Personal library on this device</button>
+    <button id="save-transfer" type="button">Save to My workouts on this device</button>
   </section>
-  <div id="status" class="status" role="status" aria-live="polite">Choose a BFIT program transfer file to begin. Nothing is saved until you press Save.</div>
+  <div id="status" class="status" role="status" aria-live="polite">Choose a BFIT workout file to begin. Nothing is saved until you press Save.</div>
 </main>
 <script type="module" src="./transfer.mjs"></script>
 </body>
