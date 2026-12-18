@@ -57,7 +57,7 @@ def run():
     entries = json.loads(raw)["entries"]
     print("Observed live guest inventory entry count:", len(entries), flush=True)
     print("Observed live guest inventory paths:", json.dumps([entry.get("path") for entry in entries]), flush=True)
-    assert len(entries) == 176 and len({entry["path"] for entry in entries}) == 176
+    assert len(entries) == 218 and len({entry["path"] for entry in entries}) == 218
     by_path = {entry["path"]: entry for entry in entries}
     assert set(SELECTED) <= set(by_path)
     for entry in entries:
@@ -86,6 +86,7 @@ def run():
     first = worker.splitlines()[0]
     assert first.startswith("const COHORT=") and first.endswith(";")
     cohort = json.loads(first[len("const COHORT="):-1])
+    print("Observed live offline cohort:", cohort["id"], "entries:", len(cohort["entries"]), flush=True)
     assert cohort["id"] == COHORT and len(cohort["entries"]) == 121
     cohort_paths = [entry["path"] for entry in cohort["entries"]]
     assert len(set(cohort_paths)) == 121
