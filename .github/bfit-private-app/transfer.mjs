@@ -67,7 +67,7 @@ async function reviewFile(){
   reviewButton.disabled=false;
 }
 acceptance.addEventListener("change",()=>{
-  prepareButton.disabled=!acceptance.checked||metricInputs.size===0||[...metricInputs.values()].some(input=>!input.value);
+  prepareButton.disabled=!acceptance.checked||[...metricInputs.values()].some(input=>!input.value);
 });
 async function prepare(){
   if(!selectedFile||!decodedPackage||!acceptance.checked){status("Review the file and explicitly accept it before preparing.");return;}
