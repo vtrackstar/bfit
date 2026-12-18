@@ -82,6 +82,14 @@ def run():
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         captured = list(pool.map(capture, entries))
 
+    for source_path in ("app/shell.mjs", "app/index.html", "app/training-dashboard.mjs"):
+        lines = (output / source_path).read_text(encoding="utf-8").splitlines()
+        print("LIVE UI SOURCE MARKERS:", source_path, flush=True)
+        markers = ("const tabs=", "const initialTab=", "<nav", "data-tab=", "tab===", "selected===", "Progress", "Today")
+        for number, line in enumerate(lines, 1):
+            if any(marker in line for marker in markers):
+                print(f"{number}: {line[:600]}", flush=True)
+
     worker = (output / "install-worker.js").read_text(encoding="utf-8")
     first = worker.splitlines()[0]
     assert first.startswith("const COHORT=") and first.endswith(";")
