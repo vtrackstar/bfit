@@ -169,9 +169,10 @@ jobs:
         run: node technical/workout-import/training-plan-native-conversion-candidate.mjs
       - name: Qualify Training Plan to Personal program contract bridge
         run: node technical/workout-import/training-plan-personal-program-candidate.mjs
-      - name: Syntax-check browser import and Personal workout builder screens
+      - name: Syntax-check browser import, recipient transfer, and Personal workout builder screens
         run: |
           node --check .github/bfit-private-app/import.mjs
+          node --check .github/bfit-private-app/transfer.mjs
           node --check .github/bfit-private-app/programs.mjs
       - name: Syntax-check Personal program library and Training Plan source renderer
         run: |
