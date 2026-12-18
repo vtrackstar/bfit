@@ -16,7 +16,7 @@ _spec.loader.exec_module(_fetch)
 get, sha256 = _fetch.get, _fetch.sha256
 
 SEAL = "599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3"
-COHORT = "ac4daf2fc2ff70ed8d0462bd5b4e6ff026167cd1aea3a97bb4bd8b2a6bba5614"
+COHORT = "06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc"
 INVENTORY = "app/package-inventory.json"
 SELECTED = (
     "app/index.html",
@@ -87,12 +87,12 @@ def run():
     assert first.startswith("const COHORT=") and first.endswith(";")
     cohort = json.loads(first[len("const COHORT="):-1])
     print("Observed live offline cohort:", cohort["id"], "entries:", len(cohort["entries"]), flush=True)
-    assert cohort["id"] == COHORT and len(cohort["entries"]) == 121
+    assert cohort["id"] == COHORT and len(cohort["entries"]) == 163
     cohort_paths = [entry["path"] for entry in cohort["entries"]]
-    assert len(set(cohort_paths)) == 121
+    assert len(set(cohort_paths)) == 163
     assert "app/account.html" not in cohort_paths
     download_info = json.loads((output / "install/download-info.json").read_text(encoding="utf-8"))
-    assert download_info["files"] == 121
+    assert download_info["files"] == 163
 
     archive = pathlib.Path("bfit-current-guest-source.zip")
     with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as z:
