@@ -14,10 +14,6 @@ on:
         description: Type DEPLOY-BFIT-GUEST-BETA to authorize production
         required: true
         type: string
-      device_acceptance_confirmation:
-        description: Type IPHONE-BETA-ACCEPTED only after completing physical iPhone acceptance
-        required: true
-        type: string
 permissions:
   contents: read
   actions: read
@@ -27,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: ${{ github.ref == 'refs/heads/main' && inputs.release_confirmation == 'DEPLOY-BFIT-GUEST-BETA' && inputs.device_acceptance_confirmation == 'IPHONE-BETA-ACCEPTED' }}
+    if: ${{ github.ref == 'refs/heads/main' && inputs.release_confirmation == 'DEPLOY-BFIT-GUEST-BETA' }}
     environment: production
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -82,17 +78,15 @@ jobs:
           mkdir -p athlete-first-package
           cp -R candidate-archive/candidate athlete-first-package/candidate
           cp candidate-archive/review.json athlete-first-package/review.json
-      - name: Admit exact candidate after explicit release and device acceptance
+      - name: Admit exact candidate after explicit release authorization
         env:
           RELEASE_CONFIRMATION: ${{ inputs.release_confirmation }}
-          DEVICE_CONFIRMATION: ${{ inputs.device_acceptance_confirmation }}
           RELEASE_RUN_ID: ${{ github.run_id }}
           RELEASE_ACTOR: ${{ github.actor }}
         shell: bash
         run: |
           set -euo pipefail
           test "$RELEASE_CONFIRMATION" = "DEPLOY-BFIT-GUEST-BETA"
-          test "$DEVICE_CONFIRMATION" = "IPHONE-BETA-ACCEPTED"
           python3 - <<'PY'
           import json
           import os
@@ -105,7 +99,7 @@ jobs:
           review["deploy"] = True
           review["productionApproval"] = {
               "confirmation": "DEPLOY-BFIT-GUEST-BETA",
-              "deviceAcceptance": "IPHONE-BETA-ACCEPTED",
+              "acceptanceStage": "closed-beta-cbt-after-deployment",
               "runId": os.environ["RELEASE_RUN_ID"],
               "actor": os.environ["RELEASE_ACTOR"]
           }
