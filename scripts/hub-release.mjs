@@ -88,7 +88,7 @@ try{
       await all.click();assert.equal(await all.getAttribute('aria-expanded'),'false');
      }
     }
-    if(screen.width===390){const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.deepEqual(axe.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length})),[],'Resource library axe violations')}
+    if(screen.width===390){const violations=await axeViolations(page);assert.deepEqual(violations,[],'Resource library axe violations')}
     await page.screenshot({path:path.join('qa-screenshots','hub-library-'+screen.label+'.png'),fullPage:true,animations:'disabled'});
     assert.deepEqual(errors,[],'Resource library JavaScript errors');
    }finally{await page.close()}
@@ -104,7 +104,7 @@ try{
     for(const href of ['https://www.instagram.com/_trainwithbfit/','https://www.tiktok.com/@_trainwithbfit','https://discord.gg/9yfqjvZPg'])assert.equal(await page.locator('.social-links a[href="'+href+'"]').count(),1);
     assert.equal(await page.locator('a[href="../services/"]').count(),2,'Services appears in the page navigation and story CTA');
     await noOverflow(page,screen.width,'About / Connect');
-    if(screen.width===390){const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.deepEqual(axe.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length})),[],'About page axe violations');}
+    if(screen.width===390){const violations=await axeViolations(page);assert.deepEqual(violations,[],'About page axe violations');}
     await page.screenshot({path:path.join('qa-screenshots','hub-about-'+screen.label+'.png'),fullPage:true,animations:'disabled'});
    }finally{await page.close()}
   }
