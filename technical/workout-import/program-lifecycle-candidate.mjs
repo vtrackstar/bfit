@@ -95,13 +95,22 @@ export function validateRecipientTransferPackage(value) {
         !text(value.releaseRef, 120) || !text(value.assignmentRef, 120) ||
         !text(value.recipientRef, 120) || !value.release ||
         Object.keys(value.release).sort().join(",") !==
-        "approval,assignment,destination,definition,execution,lifecycle,schema" ||
+        "approval,assignment,definition,destination,execution,lifecycle,schema" ||
         value.release.schema !== "bfit-program-release-v1" ||
         value.release.lifecycle !== "approved-release-candidate" ||
         value.release.assignment !== null || value.release.destination !== null ||
         value.release.execution !== null || !value.release.definition ||
         value.release.definition.version !== "bfit-program-contract-candidate-v1" ||
-        !value.release.approval || value.release.approval.nativeCompatibilityReviewed !== true ||
+        !text(value.release.definition.name, 100) ||
+        !Array.isArray(value.release.definition.sessions) || value.release.definition.sessions.length === 0 ||
+        value.release.definition.sessions.length > 500 ||
+        !Array.isArray(value.release.definition.blankRows) ||
+        value.release.definition.assignment !== null || value.release.definition.execution !== null ||
+        !value.release.approval ||
+        Object.keys(value.release.approval).sort().join(",") !== "approvedAt,coachId,heldItemsResolved,nativeCompatibilityReviewed,reviewRevision" ||
+        !text(value.release.approval.coachId, 120) || !isoDateTime(value.release.approval.approvedAt) ||
+        !text(value.release.approval.reviewRevision, 80) ||
+        value.release.approval.nativeCompatibilityReviewed !== true ||
         value.release.approval.heldItemsResolved !== true) return { valid: false, reason: "invalid or unsupported transfer package" };
     return { valid: true, reason: null };
   } catch {
@@ -151,6 +160,12 @@ function runTests() {
       validateRecipientTransferPackage(pkg.candidate).valid &&
       !serialized.includes("buyerEmail") && !serialized.includes("must-not-be-copied") &&
       !serialized.includes("payment");
+  });
+  test("accepts a valid recipient transfer package", () => {
+    const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
+      releaseRef: "r", assignmentRef: "a", recipientRef: "p"
+    }).candidate;
+    return validateRecipientTransferPackage(pkg).valid === true;
   });
   test("rejects transfer from unapproved program", () =>
     createRecipientTransferPackage({ status: "REVIEW_REQUIRED" }, {
