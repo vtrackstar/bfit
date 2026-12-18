@@ -75,6 +75,26 @@ try{
      }finally{await context.close();}
    }
  }
+ // The About page is a new destination in this Hub redesign. Capture it explicitly
+ // rather than relying only on DOM assertions from the general navigation test.
+ for(const width of [390,1366]){
+   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+   try{
+     await context.route('**/*',r=>r.request().url().startsWith(host)||r.request().url().startsWith('data:')?r.continue():r.abort());
+     const page=await context.newPage(),errors=[];
+     page.on('pageerror',e=>errors.push(e.message));
+     await page.goto(host+'/about/',{waitUntil:'load'});
+     assert.equal(await page.locator('h1').innerText(),'Meet Coach Bryan.');
+     assert.equal(await page.locator('[data-bfit-photo-slot]').count(),3,'About page must retain all three original-photo placements');
+     for(const href of ['https://www.instagram.com/_trainwithbfit/','https://www.tiktok.com/@_trainwithbfit','https://discord.gg/9yfqjvZPg'])
+       assert.equal(await page.locator('a[href="'+href+'"]').count(),1,'Missing social destination '+href);
+     assert.ok(await page.locator('body').evaluate(el=>el.scrollWidth<=window.innerWidth),'About page horizontal overflow at '+width+'px');
+     assert.deepEqual(errors,[]);
+     await page.screenshot({path:output+'/about-entry-'+width+'.png',fullPage:true,animations:'disabled'});
+     console.log('PASS About page visual evidence '+width);
+   }finally{await context.close();}
+ }
+
 }finally{
  if(browser)await browser.close();server.kill();
  fs.mkdirSync(output,{recursive:true});
