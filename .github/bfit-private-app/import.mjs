@@ -511,6 +511,7 @@ async function reviewSelectedFile(){
           result.specializedReview=dailyColumnReview;
           result.programCandidate=createTrainingPlanProgramCandidate(dailyColumnReview);
         }else{
+          if(dailyColumnReview.status==="HOLD")result.dailyColumnHoldReason=dailyColumnReview.reason;
           const simpleWeeklyReview=interpretSimpleWeeklyScheduleSheet(chosenSheet);
           if(simpleWeeklyReview.profile==="simple-weekly-schedule-v1")result.specializedReview=simpleWeeklyReview;
         }
@@ -522,7 +523,12 @@ async function reviewSelectedFile(){
       return;
     }
     const view=draftForDisplay(result,ext);
-    if(!view.draft){status(view.reason??"This file needs more review before it can be assembled.");return;}
+    if(!view.draft){
+      status(result.dailyColumnHoldReason
+        ?"Daily-column Training Plan review held: "+result.dailyColumnHoldReason
+        :(view.reason??"This file needs more review before it can be assembled."));
+      return;
+    }
     currentDraft=view.draft;
     renderDraft(currentDraft);
     reviewPanel.classList.remove("hidden");
