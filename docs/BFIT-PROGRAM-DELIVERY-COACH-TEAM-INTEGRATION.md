@@ -85,6 +85,8 @@ Keep the current Personal adapter unchanged for its beta. Add a separate `coach-
 
 For the guest-only beta, if recipient accounts/cloud sync are still disabled, the honest handoff is a customer-specific portable program package that the customer imports into Personal, or a supervised on-device import. A save on Coach Bryan's device does **not** place the program on the customer's device. The app must clearly show which handoff is available; never imply cross-device sync.
 
+**Current implementation status:** the branch now has pure release and recipient-package candidate/validation contracts, but it does not yet have a downloadable package exporter or a Personal JSON-package import screen. Until that UI round trip is implemented and qualified, only supervised import on the customer's own device is an available honest handoff. Do not describe the candidate contract as a live delivery feature.
+
 ### Later: automated payment and entitlement
 Integrate Stripe only after the order/terms/fulfillment contract, webhook verification, refund/dispute behavior, idempotency, and recipient identity are implemented and tested. Verify processor event authenticity and reconcile amount, currency, product, and order ID. An order can create an entitlement; an entitlement can authorize assignment; neither may auto-approve unsafe or incompatible program content. Repeated webhook delivery must not create duplicate orders or assignments. Refund, dispute, cancellation, expiry, and replacement need explicit policy and audit events.
 
