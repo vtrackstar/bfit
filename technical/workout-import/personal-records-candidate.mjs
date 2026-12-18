@@ -25,13 +25,6 @@ const targetOK = t => {
 const sourceCellBaseOK = c => obj(c) && integer(c.column,1,64) &&
   (c.header === undefined || c.header === null || text(c.header,120)) &&
   (c.raw === null || typeof c.raw === "string" && c.raw.length <= 8192 || typeof c.raw === "number" && Number.isFinite(c.raw) || typeof c.raw === "boolean");
-const sourceHyperlinkOK = value => value === undefined || value === null || obj(value) &&
-  Object.keys(value).every(key=>["target","targetMode","safeUrl","display","location"].includes(key)) &&
-  (value.target === undefined || value.target === null || text(value.target,8192)) &&
-  (value.targetMode === undefined || value.targetMode === null || value.targetMode === "External") &&
-  (value.safeUrl === undefined || value.safeUrl === null || text(value.safeUrl,8192) && /^https?:\/\/[^\s]+$/i.test(value.safeUrl)) &&
-  (value.display === undefined || value.display === null || text(value.display,500)) &&
-  (value.location === undefined || value.location === null || text(value.location,8192));
 const docxParagraphOK = p => obj(p) &&
   integer(p.index,0,10000) && typeof p.text === "string" && p.text.length <= 8192 &&
   (p.style === null || p.style === undefined || text(p.style,120)) &&
@@ -43,7 +36,7 @@ const docxParagraphOK = p => obj(p) &&
 const sourceCellOK = c => {
   if (!sourceCellBaseOK(c)) return false;
   if (Object.hasOwn(c,"address") && !Object.hasOwn(c,"cellType") && !Object.hasOwn(c,"rawValue")) {
-    return (keys(c,["address","column","raw","formula","kind"]) || keys(c,["address","column","raw","formula","kind","hyperlink"])) && sourceHyperlinkOK(c.hyperlink) &&
+    return keys(c,["address","column","raw","formula","kind"]) &&
       (c.address === null || typeof c.address === "string" && /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(c.address)) &&
       ["literal","formula","error"].includes(c.kind) &&
       (c.formula === null || typeof c.formula === "string" && c.formula.length <= 8192);
@@ -53,7 +46,7 @@ const sourceCellOK = c => {
       integer(c.page,1,500) && integer(c.line,1,100000);
   }
   if (Object.hasOwn(c,"address") || Object.hasOwn(c,"cellType")) {
-    return (keys(c,["column","header","raw","rawValue","rawType","cellType","address","kind","formula"]) || keys(c,["column","header","raw","rawValue","rawType","cellType","address","kind","formula","hyperlink"])) && sourceHyperlinkOK(c.hyperlink) &&
+    return keys(c,["column","header","raw","rawValue","rawType","cellType","address","kind","formula"]) &&
       typeof c.address === "string" && /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(c.address) &&
       ["literal","formula","error"].includes(c.kind) &&
       (c.rawValue === null || typeof c.rawValue === "string" || typeof c.rawValue === "number") &&
@@ -69,8 +62,8 @@ const sourceCellOK = c => {
       (c.verticalMerge === null || typeof c.verticalMerge === "string" && c.verticalMerge.length <= 16) &&
       typeof c.nestedTable === "boolean";
   }
-  return (keys(c,["column","header","raw"]) || keys(c,["column","header","raw","key"]) || keys(c,["column","header","raw","hyperlink"]) || keys(c,["column","header","raw","key","hyperlink"])) &&
-    (c.key === undefined || c.key === null || text(c.key,120)) && sourceHyperlinkOK(c.hyperlink);
+  return keys(c,["column","header","raw"]) || keys(c,["column","header","raw","key"]) &&
+    (c.key === undefined || c.key === null || text(c.key,120));
 };
 const sourceRowOK = r => keys(r,["sourceRow","sourceId","cells","dayType"]) &&
   integer(r.sourceRow,2) && (r.sourceId === null || text(r.sourceId,160)) &&

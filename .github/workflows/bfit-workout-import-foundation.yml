@@ -6,8 +6,12 @@ on:
       - phase-2/personal-*
       - phase-2/xlsx-*
       - phase-2/import-*
+      - phase-2/production-*
     paths:
+      - technical/workout-import/**
       - technical/workout-import/**/*.mjs
+      - technical/workout-import/README.md
+      - technical/workout-import/*.mjs
       - technical/workout-import/**/*.js
       - technical/workout-import/**/*.py
       - technical/workout-import/**/*.html
@@ -27,10 +31,23 @@ on:
       - .github/bfit-private-app/**
       - .github/bfit-private-tools/inspect-captured-authority.mjs
       - .github/bfit-private-migration-app/**
+      - runtime/guest-record-authority.mjs
+      - app/import.html
+      - app/import.mjs
+      - app/programs.html
+      - app/programs.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
+      - .github/workflows/bfit-personal-import-beta-rehearsal.yml
+      - .github/workflows/bfit-personal-import-production.yml
+      - docs/BFIT-PERSONAL-IMPORT-IPHONE-ACCEPTANCE.md
+      - docs/BFIT-PROGRAM-DELIVERY-COACH-TEAM-INTEGRATION.md
+      - .github/workflows/bfit-personal-import-production.yml
   pull_request:
     paths:
+      - technical/workout-import/**
       - technical/workout-import/**/*.mjs
+      - technical/workout-import/README.md
+      - technical/workout-import/*.mjs
       - technical/workout-import/**/*.js
       - technical/workout-import/**/*.py
       - technical/workout-import/**/*.html
@@ -49,7 +66,16 @@ on:
       - technical/personal-migration/**/*.html
       - .github/bfit-private-app/**
       - .github/bfit-private-migration-app/**
+      - runtime/guest-record-authority.mjs
+      - app/import.html
+      - app/import.mjs
+      - app/programs.html
+      - app/programs.mjs
       - .github/workflows/bfit-workout-import-foundation.yml
+      - .github/workflows/bfit-personal-import-beta-rehearsal.yml
+      - .github/workflows/bfit-personal-import-production.yml
+      - docs/BFIT-PERSONAL-IMPORT-IPHONE-ACCEPTANCE.md
+      - docs/BFIT-PROGRAM-DELIVERY-COACH-TEAM-INTEGRATION.md
 permissions:
   contents: read
 jobs:
@@ -72,6 +98,10 @@ jobs:
         run: node technical/workout-import/browser-zip-reader.test.mjs
       - name: Qualify Personal local-authority allowlist and validator transform
         run: node technical/workout-import/personal-authority-transform.test.mjs
+      - name: Qualify production guest authority snapshot validation
+        run: node technical/workout-import/guest-authority-snapshot-candidate.test.mjs
+      - name: Qualify pure atomic guest authority mutation planner
+        run: node technical/workout-import/guest-authority-mutation-candidate.test.mjs
       - name: Qualify source session assembly
         run: node technical/workout-import/assemble-review-draft.mjs
       - name: Qualify XLSX-to-shared-session review assembly
@@ -90,6 +120,8 @@ jobs:
         run: node technical/workout-import/pdf-personal-contract-pipeline.test.mjs
       - name: Qualify review-only Personal program contract candidate
         run: node technical/workout-import/program-contract-candidate.mjs
+      - name: Qualify one-workout-at-a-time Personal builder contract
+        run: node technical/workout-import/manual-workout-candidate.test.mjs
       - name: Qualify review-only native session runner candidate
         run: node technical/workout-import/native-session-runner-candidate.mjs
       - name: Qualify versioned Personal program and session-history record candidate
@@ -98,6 +130,8 @@ jobs:
         run: node technical/workout-import/personal-store-adapter-candidate.mjs
       - name: Qualify guest shell backup navigation binding
         run: node technical/combined-qualification/athlete-first-shell-candidate.test.mjs
+      - name: Qualify explicit production release and device acceptance gate
+        run: node technical/combined-qualification/production-release-gate.test.mjs
       - name: Qualify portable Personal origin migration contract
         run: node technical/personal-migration/portable-migration.test.mjs
       - name: Qualify passphrase-protected Personal backups
@@ -136,8 +170,10 @@ jobs:
         run: node technical/workout-import/training-plan-native-conversion-candidate.mjs
       - name: Qualify Training Plan to Personal program contract bridge
         run: node technical/workout-import/training-plan-personal-program-candidate.mjs
-      - name: Syntax-check browser import screen
-        run: node --check .github/bfit-private-app/import.mjs
+      - name: Syntax-check browser import and Personal workout builder screens
+        run: |
+          node --check .github/bfit-private-app/import.mjs
+          node --check .github/bfit-private-app/programs.mjs
       - name: Syntax-check Personal program library and Training Plan source renderer
         run: |
           node --check .github/bfit-private-app/programs.mjs
@@ -151,6 +187,9 @@ jobs:
           python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py technical/workout-import/fetch-current-guest-source.test.py
           python3 technical/workout-import/fetch-current-guest-source.test.py
           python3 technical/workout-import/capture-current-guest-source.py
+          node --check runtime/guest-record-authority.mjs
+          node --check technical/workout-import/guest-authority-snapshot-validator.mjs
+          node technical/workout-import/guest-record-authority-validation.test.mjs
       - name: Inspect exact captured guest Personal authority before integration
         run: |
           python3 - <<'PY'
@@ -217,15 +256,27 @@ jobs:
         with:
           name: bfit-personal-import-private-package
           path: artifacts/personal-import-package
+      - name: Qualify production IndexedDB authority transactions and Safety append-only behavior
+        run: node technical/workout-import/guest-record-authority-transaction.playwright.mjs
       - name: Qualify real-program XLSX layouts in browser
         run: node technical/workout-import/browser-xlsx-reader.playwright.mjs
       - name: Qualify real-program DOCX layouts in browser
         run: node technical/workout-import/browser-docx-reader.playwright.mjs
-      - name: Qualify import review controls and approval flow in browser
+      - name: Qualify import review controls and all specialized Training Plan adapter fallbacks in browser
         run: node technical/workout-import/browser-import-ui.playwright.mjs
       - name: Qualify sealed candidate IndexedDB fixture, save, reload and offline import
         timeout-minutes: 5
         run: node technical/workout-import/personal-import-package.playwright.mjs
+      - name: Audit packaged Personal app visual system, mobile layouts and accessibility
+        run: node technical/workout-import/personal-app-ui-audit.playwright.mjs
+      - name: Retain Personal app UI audit screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-personal-app-ui-audit
+          path: artifacts/bfit-app-ui-audit/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Qualify compressed XLSX and DOCX extraction in WebKit
         env:
@@ -242,6 +293,11 @@ jobs:
           BFIT_IMPORT_BROWSER: webkit
         timeout-minutes: 5
         run: node technical/workout-import/personal-import-package.playwright.mjs
+      - name: Qualify production guest authority transactions in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
+        timeout-minutes: 5
+        run: node technical/workout-import/guest-record-authority-transaction.playwright.mjs
 
       - name: Qualify recreational-running DOCX review UI in Chromium
         run: node technical/workout-import/browser-recreational-running-import-ui.playwright.mjs

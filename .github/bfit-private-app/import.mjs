@@ -10,6 +10,7 @@ import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReview
 import { createTrainingPlanNativeConversionCandidate } from "../shared/workout-import/training-plan-native-conversion-candidate.mjs";
 import { createTrainingPlanPersonalProgramCandidate } from "../shared/workout-import/training-plan-personal-program-candidate.mjs";
 import { interpretDailyColumnTrainingPlanSheet } from "../shared/workout-import/interpret-daily-column-training-plan-xlsx.mjs";
+import { createTrainingPlanProgramCandidate } from "../shared/workout-import/training-plan-program-candidate.mjs";
 import { interpretWeeklyCalendarTrainingPlanSheet } from "../shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs";
 import { interpretSimpleWeeklyScheduleSheet } from "../shared/workout-import/interpret-simple-weekly-schedule-xlsx.mjs";
 
@@ -274,7 +275,7 @@ function renderTrainingPlanMappingReview(candidateResult){
       personalPreview.append(element("p","No Personal record was created or saved.","muted"));
     }else{
       const summary=personalCandidate.conversionSummary;
-      personalPreview.append(element("p",summary.scheduleDays+" schedule days · "+summary.sourceDetailRows+" retained source rows · "+summary.executableMovements+" mapped workout movements · "+summary.nonExecutableSourceRows+" source-only mobility/coaching rows.","muted"));
+      personalPreview.append(element("p",summary.scheduleDays+" schedule days · "+summary.sourceDetailRows+" retained source rows · "+summary.executableMovements+" mapped workout movements · "+summary.nonExecutableSourceRows+" source-only rows ("+summary.mobilityRows+" mobility · "+summary.coachingRows+" coaching · "+summary.unclassifiedRows+" unclassified).","muted"));
       personalPreview.append(element("p","The original schedule and source-only notes are retained separately from executable workout movements. This candidate still needs native record validation and an explicit save action.","muted"));
     }
     panel.append(personalPreview);
@@ -508,7 +509,9 @@ async function reviewSelectedFile(){
         const dailyColumnReview=interpretDailyColumnTrainingPlanSheet(chosenSheet);
         if(dailyColumnReview.profile==="daily-column-training-plan-v1"){
           result.specializedReview=dailyColumnReview;
+          result.programCandidate=createTrainingPlanProgramCandidate(dailyColumnReview);
         }else{
+          if(dailyColumnReview.status==="HOLD")result.dailyColumnHoldReason=dailyColumnReview.reason;
           const simpleWeeklyReview=interpretSimpleWeeklyScheduleSheet(chosenSheet);
           if(simpleWeeklyReview.profile==="simple-weekly-schedule-v1")result.specializedReview=simpleWeeklyReview;
         }
@@ -520,7 +523,12 @@ async function reviewSelectedFile(){
       return;
     }
     const view=draftForDisplay(result,ext);
-    if(!view.draft){status(view.reason??"This file needs more review before it can be assembled.");return;}
+    if(!view.draft){
+      status(result.dailyColumnHoldReason
+        ?"Daily-column Training Plan review held: "+result.dailyColumnHoldReason
+        :(view.reason??"This file needs more review before it can be assembled."));
+      return;
+    }
     currentDraft=view.draft;
     renderDraft(currentDraft);
     reviewPanel.classList.remove("hidden");
@@ -778,3 +786,4 @@ fileInput.addEventListener("change",inspectSelectedFile);
 reviewButton.addEventListener("click",reviewSelectedFile);
 prepareButton.addEventListener("click",prepareProgram);
 saveButton.addEventListener("click",saveProgram);
+document.documentElement.dataset.importerReady="true";

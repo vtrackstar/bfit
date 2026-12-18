@@ -6,31 +6,33 @@
   <meta name="theme-color" content="#111827">
   <title>Import a workout | BFIT</title>
   <style>
-    :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#0b1220;color:#f3f4f6}
-    *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f3f4f6}
+    :root{color-scheme:dark;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#101820;color:#f7f7f4;--bfit-bg:#101820;--bfit-card:#1b2832;--bfit-heading:#b8ddf2;--bfit-text:#f7f7f4;--bfit-muted:#c0cbd0;--bfit-line:#75938b;--bfit-action:#a7e3aa;--bfit-focus:#b8ddf2}
+    *{box-sizing:border-box}body{margin:0;background:var(--bfit-bg);color:var(--bfit-text);line-height:1.6}
     main{max-width:760px;margin:0 auto;padding:24px 16px 56px}
     header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
-    a{color:#93c5fd;text-decoration:none}a:hover{text-decoration:underline}
-    h1{font-size:1.65rem;margin:0 0 8px}h2{font-size:1.1rem;margin:24px 0 12px}
-    p{line-height:1.55;color:#cbd5e1}
-    .panel{background:#111c2f;border:1px solid #26364d;border-radius:14px;padding:18px;margin:14px 0}
+    a{color:var(--bfit-action);text-decoration:none;text-underline-offset:3px}a:hover{text-decoration:underline}
+    .back-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 0}
+    a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+    h1{font-size:1.65rem;margin:0 0 8px;color:var(--bfit-heading)}h2{font-size:1.1rem;margin:24px 0 12px;color:var(--bfit-heading)}
+    p{line-height:1.55;color:var(--bfit-muted)}
+    .panel{background:var(--bfit-card);border:1px solid #35444c;border-radius:18px;padding:18px;margin:14px 0}
     label{display:block;font-weight:600;margin:14px 0 7px}
-    input,select,button{font:inherit;width:100%;border-radius:9px;padding:12px;border:1px solid #40516a;background:#0b1220;color:#f8fafc}
+    input,select,button{font:inherit;width:100%;min-height:44px;border-radius:9px;padding:12px;border:1px solid #49645d;background:var(--bfit-bg);color:var(--bfit-text)}
     input[type=file]{padding:10px}
-    button{background:#2563eb;border:0;font-weight:700;cursor:pointer;margin-top:12px}
-    button.secondary{background:#334155}button:disabled{opacity:.5;cursor:not-allowed}
-    .muted{font-size:.9rem;color:#94a3b8}.status{padding:12px;border-radius:9px;background:#17263b;margin-top:14px;white-space:pre-wrap}
-    .movement{border-top:1px solid #334155;padding:12px 0}.movement:first-child{border-top:0}
-    .movement strong{display:block;margin-bottom:4px}.source{font-size:.85rem;color:#94a3b8;overflow-wrap:anywhere}
+    button{background:var(--bfit-action);color:#14251a;border:0;font-weight:750;cursor:pointer;margin-top:12px;min-height:48px}
+    button.secondary{background:#253745;color:var(--bfit-text);border:1px solid #49645d}button:disabled{opacity:.5;cursor:not-allowed}
+    .muted{font-size:.9rem;color:var(--bfit-muted)}.status{padding:12px;border-radius:9px;background:#182630;margin-top:14px;white-space:pre-wrap}
+    .movement{border-top:1px solid #35444c;padding:12px 0}.movement:first-child{border-top:0}
+    .movement strong{display:block;margin-bottom:4px}.source{font-size:.85rem;color:var(--bfit-muted);overflow-wrap:anywhere}
     .hidden{display:none!important}.actions{display:grid;grid-template-columns:1fr;gap:8px}
     @media(min-width:560px){.actions{grid-template-columns:1fr 1fr}}
   </style>
 </head>
 <body>
 <main>
-  <header><a href="./index.html#personal">← BFIT Personal</a><span class="muted">Coach Bryan</span></header>
+  <header><a class="back-link" href="./programs.html">← My workouts</a><span class="muted">Coach Bryan</span></header>
   <h1>Import a workout</h1>
-  <p>Upload a workout file, review the extracted rows, assign any missing session labels, approve or reject rows individually or in bulk, then save the confirmed program to this device.</p>
+  <p>Upload a workout or a training plan of up to 500 sessions, review the extracted sessions, correct any ambiguous details, then save the approved plan to your Personal library. Want to create just one workout manually? <a href="./programs.html#create-workout">Build one workout</a>.</p>
   <section class="panel">
     <label for="program-name">Program name</label>
     <input id="program-name" maxlength="100" placeholder="e.g. Off-season strength plan">
@@ -42,7 +44,7 @@
     <p class="muted">Choose the running option for recreational running DOCX plans. It keeps pace, distance, duration, effort and intervals separate and does not convert them into lifting workouts.</p>
     <label for="workout-file">Workout file</label>
     <input id="workout-file" type="file" accept=".csv,.tsv,.xlsx,.docx">
-    <p class="muted">Accepted in this build: CSV, TSV, XLSX and DOCX. CSV/TSV up to 500 KB; XLSX/DOCX up to 2 MB. Excel and Google Sheets exports are supported as XLSX. PDF is not enabled in this browser flow yet.</p>
+    <p class="muted">Accepted in this build: CSV, TSV, XLSX and DOCX. Up to 500 sessions per plan; CSV/TSV up to 500 KB; XLSX/DOCX up to 2 MB. Excel and Google Sheets exports are supported as XLSX. PDF is not enabled in this browser flow yet.</p>
     <div id="sheet-controls" class="hidden">
       <label for="sheet-name">Worksheet</label>
       <select id="sheet-name"></select>

@@ -1,6 +1,58 @@
 # Workout importer release readiness
 
-Status: **not approved for production deployment**. This document separates parser qualification from a deployable user feature.
+**Current status (December 18, 2026): private integrated Personal-import candidate qualified; production release not approved.** This addendum supersedes older statements below that say the importer, Personal writer, or shared runner are not integrated. Those statements describe an earlier development stage.
+
+## Current integrated Personal workflow
+
+Draft PR [#216](https://github.com/vtrackstar/bfit/pull/216) contains a sealed private Worker package that adds the Personal import screen and My Workouts library to the existing guest app, rewires guest record callers to an independent production-owned local authority, and admits validated Personal program/session-history records without promoting the diagnostic fixture.
+
+The private candidate includes this end-to-end path:
+
+1. Select a supported local file and inspect its source.
+2. Review source rows, assign session labels and explicit BFit tracking methods, approve/reject content, and retain held source-only material.
+3. Prepare a validated Personal program and explicitly save it to this device.
+4. Open the saved program from My Workouts and start a supported session in the shared Personal runner.
+5. Record actual reps and, where applicable, load; save each set with revision checks and readback.
+6. Reload and resume an unfinished session; complete it and verify saved history.
+7. Reopen the app offline and verify Personal program and session-history records remain available.
+
+The exact-head browser qualification exercises the complete CSV-to-runner path, including explicit save, IndexedDB readback, reload/resume, completion, service-worker control, and offline record persistence. Separate parser and browser review qualifications cover XLSX and DOCX structures and review behavior. The daily-column College Jumper fixture is intentionally retained as 56 source-only sessions with zero executable movements until a coach classifies them; no compound prescription is silently converted.
+
+## Current supported import boundary
+
+- **CSV and TSV:** browser upload, review, explicit save, and supported native execution when every movement is explicitly mapped.
+- **XLSX:** browser upload and worksheet/source review for supported layouts; ambiguous/complex structures remain held. Parser and review qualification exist, but the complete save-and-run journey is not yet independently qualified across representative XLSX layouts.
+- **DOCX:** browser upload and table/paragraph review for supported layouts; ambiguous/free-form content remains held. Parser and review qualification exist, but the complete save-and-run journey is not yet independently qualified across representative DOCX layouts.
+- **PDF:** not enabled in the browser importer. Existing PDF extraction and page/line mapping are development/qualification components, not a user-facing import path.
+- Running prescriptions, timed holds, intervals, mobility instructions, and other unsupported execution metrics remain source-only or held unless a separately qualified native runner mapping exists.
+
+Do not advertise PDF import as available. Google Sheets files must be exported to XLSX or CSV before import.
+
+## Exact-head automated evidence
+
+PR #216 head `d6cdf9dafe7d1575f34a10f726a5d2466473337c` has the following exact-head evidence:
+- Workout importer foundation: [run 50207952461](https://github.com/vtrackstar/bfit/actions/runs/50207952461) — bounded parser and Personal browser qualification both passed.
+- Unified guest sealed rebuild/offline qualification: [run 50207952434](https://github.com/vtrackstar/bfit/actions/runs/50207952434) — passed.
+- Unified guest source checks: [run 50207952447](https://github.com/vtrackstar/bfit/actions/runs/50207952447) — passed.
+- Personal origin migration contract: [run 50207952427](https://github.com/vtrackstar/bfit/actions/runs/50207952427) — passed.
+- Coaching regression: [run 50207952405](https://github.com/vtrackstar/bfit/actions/runs/50207952405) — passed.
+- Synthetic technical foundation: [run 50207952445](https://github.com/vtrackstar/bfit/actions/runs/50207952445) — passed.
+- Synthetic PostgreSQL backend: [run 50207952426](https://github.com/vtrackstar/bfit/actions/runs/50207952426) — passed. Synthetic fixtures are not live customer-account or assignment validation.
+- Site smoke/audit: [run 50207952575](https://github.com/vtrackstar/bfit/actions/runs/50207952575) — purpose journeys and first-5K browser jobs passed; broad audit job was still running at the time of this update.
+- Production deployment workflow: [run 50207952454](https://github.com/vtrackstar/bfit/actions/runs/50207952454) — skipped as required for pull-request events.
+- The separate rehearsal Worker is active on version `c15770ba-eae5-4971-881f-95033a45486a` at 100% traffic. Rehearsal URL: https://bfit-host-rehearsal.trainwithbfit.workers.dev/bfit/app/app/index.html. The URL is not password-protected; noindex is not access control.
+- Cloudflare provider readback confirms the public `bfit-app` Worker remains on version `e332d613-0f39-4277-9417-c56dd062e40a` at 100% traffic. The importer PR has not changed the public deployment.
+
+## Remaining release gates
+
+1. Complete owner-controlled representative XLSX/DOCX reconciliation and expand full import-to-save-to-run browser coverage for the supported real-world layouts.
+2. Run the documented physical-iPhone acceptance on the private rehearsal app: install/Add to Home Screen, launch offline, import, review, save, reopen, execute/log, and verify records persist without accounts or cloud sync.
+3. Resolve any device findings, rerun exact-head qualification, and verify the rehearsal package and offline cohort.
+4. Obtain explicit owner release approval and satisfy the protected production workflow confirmations `IPHONE-BETA-ACCEPTED` and `DEPLOY-BFIT-GUEST-BETA`.
+5. Only then consider production deployment. No merge, production deploy, account activation, cloud sync, paid entitlement, or Coach/Team activation is authorized by passing automated tests.
+
+The detailed historical assessment and earlier parser-stage notes below are retained for provenance; where they conflict with this current addendum, this addendum and the exact PR/provider evidence take precedence.
+
 
 ## What is currently qualified
 
@@ -207,3 +259,8 @@ A fresh CI source-capture artifact was inspected after the browser qualification
 - A captured-source contract test now runs both before and after the private importer transform. It verifies the complete package inventory, both non-release admission flags, acceptance of the captured empty guide seed and all nine legacy guide row families plus safety, receipt and valid nutrition rows, rejection of both proposed Personal collection keys by the captured fixture validator, and the guide-specific/read-only dashboard boundary. The post-transform check proves the private candidate builder leaves the captured source tree unchanged and verifies the private candidate inventory seal plus disabled release/deploy/account/paid-entitlement flags.
 
 - The guide-history compatibility inventory is documented in [Legacy Guide History Compatibility Matrix](../personal-migration/LEGACY-HISTORY-COMPATIBILITY-MATRIX.md). It keeps the nine existing guide families distinct and defines no-loss requirements before any family is converted into Personal attempts.
+
+
+## Launch-path correction — December 18, 2026
+
+The owner clarified that a remote rehearsal deployment is not needed yet. The host workflow has therefore been changed in commit `0387615c86923cd7fc34428801e67e3fbdd85c78` to retain only sealed-package verification, local Wrangler dry-run/runtime checks, and private artifact retention. It no longer deploys or remotely verifies a rehearsal Worker. The earlier isolated rehearsal deployment remains separate and is not part of the required launch path; no further deployment to it is intended. Production remains unchanged. Continue with exact-head automated qualification and production-readiness work; production release still requires the owner-controlled device acceptance and explicit release authorization.

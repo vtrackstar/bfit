@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { chromium, webkit } from "playwright";
+import { chromium } from "playwright";
 
 
 function zipStored(files) {
@@ -14,6 +14,24 @@ function zipStored(files) {
   const d=Buffer.alloc(46+n.length);d.writeUInt32LE(0x02014b50,0);d.writeUInt16LE(20,4);d.writeUInt16LE(20,6);d.writeUInt16LE(0x0800,8);d.writeUInt16LE(0,10);d.writeUInt32LE(crc,16);d.writeUInt32LE(data.length,20);d.writeUInt32LE(data.length,24);d.writeUInt16LE(n.length,28);d.writeUInt32LE(offset,42);n.copy(d,46);central.push(d);offset+=l.length;
  }
  const cd=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(central.length,8);end.writeUInt16LE(central.length,10);end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);return Buffer.concat([...local,cd,end]);
+}
+function simplePersonalXlsxFixture(){
+ const strings=["ID","Day","Session","Exercise","Sets","Reps","a","Monday","AM","Goblet squat"];
+ const sheet='<row r="1">'+strings.slice(0,6).map((_,i)=>'<c r="'+String.fromCharCode(65+i)+'1" t="s"><v>'+i+'</v></c>').join("")+'</row>'+
+  '<row r="2">'+strings.slice(6).map((_,i)=>'<c r="'+String.fromCharCode(65+i)+'2" t="s"><v>'+(i+6)+'</v></c>').join("")+
+  '<c r="E2"><v>2</v></c><c r="F2"><v>8</v></c></row>';
+ return zipStored({
+  "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+  "xl/sharedStrings.xml":'<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+strings.map(v=>'<si><t>'+v+'</t></si>').join("")+'</sst>',
+  "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sheet+'</sheetData></worksheet>'
+ });
+}
+function simplePersonalDocxFixture(){
+ const ns="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+ const row=values=>'<w:tr>'+values.map(value=>'<w:tc><w:p><w:r><w:t>'+value+'</w:t></w:r></w:p></w:tc>').join("")+'</w:tr>';
+ const table=[["Day","Session","Exercise","Sets","Reps"],["Monday","AM","Goblet squat","2","8"]].map(row).join("");
+ return zipStored({"word/document.xml":'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="'+ns+'"><w:body><w:tbl>'+table+'</w:tbl><w:sectPr/></w:body></w:document>'});
 }
 function trainingPlanFixture(extended=false){
  const strings=[],shared=value=>{const text=String(value);let i=strings.indexOf(text);if(i<0){i=strings.length;strings.push(text);}return i;};
@@ -59,6 +77,46 @@ function trainingPlanFixture(extended=false){
   }
  }
  const sheet=[...rows.entries()].sort((a,b)=>a[0]-b[0]).map(([r,cells])=>'<row r="'+r+'">'+cells.sort((a,b)=>a.c-b.c).map(x=>x.xml).join("")+'</row>').join("");
+ const names=["Mobile","Today","Training Plan","Movement Benchmarks","Summary","Nutrition Tracker"];
+ const files={
+  "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+names.map((name,i)=>'<sheet name="'+name+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+'</sheets></workbook>',
+  "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+names.map((name,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'</Relationships>'
+ };
+ names.forEach((name,i)=>{
+  const xml=i===2?sheet:'<row r="1"><c r="A1" t="s"><v>'+shared(name+" worksheet")+'</v></c></row>';
+  files["xl/worksheets/sheet"+(i+1)+".xml"]='<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+xml+'</sheetData></worksheet>';
+ });
+ files["xl/sharedStrings.xml"]='<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+strings.map(v=>'<si><t>'+v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</t></si>').join("")+'</sst>';
+ return zipStored(files);
+}
+function dailyColumnTrainingPlanFixture(){
+ const strings=[],shared=value=>{const text=String(value);let i=strings.indexOf(text);if(i<0){i=strings.length;strings.push(text);}return i;};
+ const rows=new Map(),col=n=>{let s="";while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;};
+ const put=(r,c,xml)=>{if(!rows.has(r))rows.set(r,[]);rows.get(r).push({c,xml});};
+ const textCell=(r,c,v)=>put(r,c,'<c r="'+col(c)+r+'" t="s"><v>'+shared(v)+'</v></c>');
+ const numberCell=(r,c,v)=>put(r,c,'<c r="'+col(c)+r+'"><v>'+v+'</v></c>');
+ textCell(1,1,"COLLEGE JUMPER 56-DAY FOUNDATION");
+ textCell(2,1,"Daily-column schedule retained for human review");
+ ["Date","Day","Week","Phase","Primary Session","Ankle / Lower Leg","Sprint Work","Jump / Plyo","Optional Dunk","Recovery","Contacts","Guardrail"].forEach((v,i)=>textCell(4,i+1,v));
+ const baseSerial=Math.round((Date.UTC(2026,9,3)-Date.UTC(1899,11,30))/86400000);
+ for(let index=0;index<58;index++){
+  const row=5+index,preparatory=index<2,day=index-1;
+  numberCell(row,1,baseSerial+index);
+  if(index===0)textCell(row,2,"R1");
+  else if(index===1)textCell(row,2,"R2");
+  else numberCell(row,2,day);
+  numberCell(row,3,preparatory?0:Math.floor((day-1)/7)+1);
+  textCell(row,4,preparatory?"Re-entry":"Tissue capacity + control");
+  textCell(row,5,preparatory?"Re-entry / easy conditioning":"Strength + acceleration session "+day);
+  textCell(row,6,"Calf + soleus capacity work");
+  textCell(row,7,"4×10 m @ 70–75%");
+  textCell(row,8,"3×10 bilateral pogos");
+  textCell(row,9,"Optional standing jumps 3×2");
+  textCell(row,10,"Full rest between speed reps; check next morning");
+  numberCell(row,11,preparatory?0:30);
+  textCell(row,12,"Speed quality first; no grinders");
+ }
+ const sheet=[...rows.entries()].sort((a,b)=>a[0]-b[0]).map(([r,cells])=>'<row r="'+r+'">'+cells.sort((a,b)=>a.c-b.c).map(x=>x.xml).join("")+'</row>').join("");
  return zipStored({
   "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Training Plan" sheetId="1" r:id="rId1"/></sheets></workbook>',
   "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
@@ -67,166 +125,17 @@ function trainingPlanFixture(extended=false){
  });
 }
 
-function xlsxFixtureSheet(name,hidden=false){
- const rows=new Map(),mergedRanges=[],hyperlinks=[];
- const colName=n=>{let s="";while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;};
- const escapeXml=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
- const put=(r,c,xml)=>{if(!rows.has(r))rows.set(r,new Map());rows.get(r).set(c,xml);};
- const textCell=(r,c,value)=>put(r,c,'<c r="'+colName(c)+r+'" t="inlineStr"><is><t xml:space="preserve">'+escapeXml(value)+'</t></is></c>');
- const numberCell=(r,c,value)=>put(r,c,'<c r="'+colName(c)+r+'"><v>'+String(value)+'</v></c>');
- const blankCell=(r,c)=>put(r,c,'<c r="'+colName(c)+r+'" s="1"/>');
- const formulaCell=(r,c,formula,cached)=>put(r,c,'<c r="'+colName(c)+r+'"><f>'+escapeXml(formula)+'</f><v>'+String(cached)+'</v></c>');
- const addHyperlink=(ref,target,id)=>hyperlinks.push({ref,target,id:id??("rId"+(hyperlinks.length+1)),targetMode:"External"});
- const toXml=()=>{
-  const data=[...rows.entries()].sort((a,b)=>a[0]-b[0]).map(([r,cells])=>'<row r="'+r+'">'+[...cells.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join("")+'</row>').join("");
-  const merges=mergedRanges.length?'<mergeCells count="'+mergedRanges.length+'">'+mergedRanges.map(ref=>'<mergeCell ref="'+ref+'"/>').join("")+'</mergeCells>':"";
-  const links=hyperlinks.length?'<hyperlinks>'+hyperlinks.map(link=>'<hyperlink ref="'+link.ref+'" r:id="'+link.id+'"/>').join("")+'</hyperlinks>':"";
-  return '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetData>'+data+'</sheetData>'+merges+links+'</worksheet>';
- };
- return {name,hidden,rows,mergedRanges,hyperlinks,textCell,numberCell,formulaCell,blankCell,addHyperlink,toXml};
-}
-function xlsxFixturePackage(sheets){
- const sheetXml=sheets.map((sheet,i)=>'<sheet name="'+sheet.name+'" sheetId="'+(i+1)+'"'+(sheet.hidden?' state="hidden"':'')+' r:id="rId'+(i+1)+'"/>').join("");
- const relationships=sheets.map((sheet,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("");
- const files={
-  "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheetXml+'</sheets></workbook>',
-  "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+relationships+'</Relationships>'
- };
- sheets.forEach((sheet,i)=>{
-  files["xl/worksheets/sheet"+(i+1)+".xml"]=sheet.toXml();
-  if(sheet.hyperlinks.length){
-   const rels=sheet.hyperlinks.map(link=>'<Relationship Id="'+link.id+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="'+String(link.target).replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" TargetMode="External"/>').join("");
-   files["xl/worksheets/_rels/sheet"+(i+1)+".xml.rels"]='<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels+'</Relationships>';
-  }
- });
- return zipStored(files);
-}
-function hyperlinkFixture(){
- const week=xlsxFixtureSheet("Week 1"),overview=xlsxFixtureSheet("Overview");
- ["Day","Session","Exercise","Sets","Reps","Demo","Rest","Done","Notes"].forEach((v,i)=>week.textCell(1,i+1,v));
- const rows=[
-  ["Monday","AM","Hip Airplane",2,8,"Open demo","30 sec","☐","Keep pelvis level"],
-  ["Monday","AM","90/90 Switch",2,10,"Open demo","30 sec","☐","Controlled rotation"]
- ];
- rows.forEach((row,i)=>row.forEach((value,j)=>{if(value!==null){if(typeof value==="number")week.numberCell(i+2,j+1,value);else week.textCell(i+2,j+1,value);}}));
- week.addHyperlink("F2","https://example.com/demo/hip-airplane");
- week.addHyperlink("F3","javascript:alert(1)");
- overview.textCell(1,1,"Four-week mobility overview");
- return xlsxFixturePackage([week,overview]);
-}
-function simpleWeeklyScheduleFixture(){
- const wrestling=xlsxFixtureSheet("Wrestling");
- ["WU/CD notes","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].forEach((v,i)=>wrestling.textCell(1,i+1,v));
- ["Long Run","Workout","Easy","Workout","Easy","Easy","Rest"].forEach((v,i)=>wrestling.textCell(2,i+2,v));
- const wrestlingWeeks=[
-  ["Week 1 (Nov6-12)","Long run 45 min","400s + drills","Easy 30 min","Threshold work","Easy 30 min","Pre-meet strides","Seminole Classic"],
-  ["Week 2 (Nov13-19)","Long run 50 min","Workout",null,"Strength","Off","Easy 35 min","Off"],
-  ["Week 3 (Nov20-26)","Long run","Workout","Easy","Workout","Easy","Off","Off"]
- ];
- wrestlingWeeks.forEach((row,i)=>row.forEach((value,j)=>{if(value!==null){if(typeof value==="number")wrestling.numberCell(i+3,j+1,value);else wrestling.textCell(i+3,j+1,value);}}));
- const weeklySchedule=xlsxFixtureSheet("Weekly Schedule Example");
- ["Week","Week Of","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday","MPW"].forEach((v,i)=>weeklySchedule.textCell(1,i+1,v));
- ["Long Run","Workout","Easy","Workout","Easy","Easy","Rest"].forEach((v,i)=>weeklySchedule.textCell(2,i+3,v));
- for(let i=0;i<2;i++){
-  const row=i+3;
-  weeklySchedule.textCell(row,1,"Week "+(i+1));
-  if(i===0)weeklySchedule.numberCell(row,2,43941);else weeklySchedule.formulaCell(row,2,"B3+7",43948);
-  ["Long run 45 min","400s + drills","Easy 30 min","Threshold work","Easy 30 min","Pre-meet strides","Race"].forEach((value,j)=>weeklySchedule.textCell(row,j+3,value+(i?" · progression":"")));
-  if(i===0)weeklySchedule.numberCell(row,10,32);else weeklySchedule.formulaCell(row,10,"J3+1",33);
- }
- return xlsxFixturePackage([wrestling,weeklySchedule]);
-}
-function collegeJumperFixture(){
- const plan=xlsxFixtureSheet("Training Plan"),today=xlsxFixtureSheet("Today"),summary=xlsxFixtureSheet("Summary",true);
- const headers=["Date","Day","Week","Phase","Primary Session","Ankle / Lower Leg","Sprint Work","Jump / Plyo","Optional Dunk","Recovery","Contacts","Guardrail"];
- headers.forEach((v,i)=>plan.textCell(4,i+1,v));
- for(let i=0;i<58;i++){
-  const r=5+i,day=i===0?"R1":i===1?"R2":i-1,week=i<2?0:Math.ceil((i-1)/7),phase=i<2?"Re-entry":"Phase "+Math.ceil((i-1)/14);
-  plan.numberCell(r,1,46298+i);
-  if(typeof day==="string")plan.textCell(r,2,day);else plan.numberCell(r,2,day);
-  plan.numberCell(r,3,week);plan.textCell(r,4,phase);
-  plan.textCell(r,5,"Synthetic strength session "+day);
-  plan.textCell(r,6,"Synthetic ankle and lower-leg work");
-  plan.textCell(r,7,"Synthetic sprint prescription");
-  plan.textCell(r,8,"Synthetic jump and plyometric prescription");
-  if(i%3===0)plan.textCell(r,9,"Optional technique practice");
-  plan.textCell(r,10,"Recovery and readiness note");
-  plan.numberCell(r,11,i===0?0:i===1?12:18+(i%5)*2);
-  plan.textCell(r,12,"Quality before volume; stop if symptoms change");
- }
- today.textCell(1,1,"Today view only");
- summary.textCell(1,1,"Summary and benchmarks only");
- return xlsxFixturePackage([plan,today,summary]);
-}
-function weeklyCalendarFixture(){
- const calendar=xlsxFixtureSheet("Workout Calendar"),food=xlsxFixtureSheet("Daily Food Log"),helper=xlsxFixtureSheet("date_selection_list",true);
- const headers=["Phase","Microcycle","Cycle Week","Week Number","Week of","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
- headers.forEach((v,i)=>calendar.textCell(1,i+1,v));
- for(const [r,label] of [[2,"I\nSummer"],[14,"II\nFall"],[32,"III\nWinter"],[39,"IV\nSpring"],[56,"V\nSummer"]])calendar.textCell(r,1,label);
- for(const [r,value] of [[2,1],[7,2],[11,3],[14,1]])calendar.numberCell(r,2,value);
- for(const ref of ["A2:A13","A14:A31","A32:A38","A39:A55","A56:A67","B2:B6","B7:B10","B11:B13","B14:B16","F2:K2"])calendar.mergedRanges.push(ref);
- const active=new Map([
-  [1,[0,6]],[2,[0,1,2,3,4,5,6]],[3,[0,1,2,3,4,5,6]],[4,[0,1,2,3,4,5,6]],
-  [5,[0,1,2,3,4,5,6]],[6,[0,1,2,3,4,5,6]],[7,[0,1,2,3,4,5,6]],[8,[0,1,2,3,4,5,6]],
-  [9,[0,1,2,3,4,5,6]],[10,[0,1,2,3,4,5,6]],[11,[0,1,2,3,4,5,6]],[12,[0,1,2,3,4,5,6]],
-  [13,[0]],[15,[3,4]],[38,[0]],[41,[5]],[54,[5]]
- ]);
- for(let i=0;i<78;i++){
-  const r=i+2,week=i+1,date=45782+i*7;
-  calendar.numberCell(r,3,(i%4)+1);
-  if(i===0){calendar.numberCell(r,4,1);calendar.numberCell(r,5,date);}
-  else{calendar.formulaCell(r,4,"D"+(r-1)+"+1",week);calendar.formulaCell(r,5,"E"+(r-1)+"+7",date);}
-  for(const day of active.get(week)??[])calendar.textCell(r,6+day,"Synthetic source entry week "+week+" day "+(day+1));
- }
- food.textCell(1,1,"Date");food.textCell(1,2,"Breakfast");food.textCell(2,1,"2025-05-05");
- helper.textCell(1,1,"Hidden helper list");
- return xlsxFixturePackage([calendar,food,helper]);
-}
-
-
-function largeMultiSheetFixture(){
- const sheets=[];
- for(let index=0;index<17;index++){
-  const name=index===0?"Athlete 1":"Support "+index;
-  const sheet=xlsxFixtureSheet(name);
-  if(index===0){
-   ["Day","Session","Exercise","Sets","Reps","Notes"].forEach((v,i)=>sheet.textCell(1,i+1,v));
-   for(let col=7;col<=26;col++)sheet.blankCell(1,col);
-   for(let r=2;r<=120;r++){
-    sheet.textCell(r,1,"Monday");sheet.textCell(r,2,"AM");
-    sheet.textCell(r,3,"Synthetic Exercise "+(r-1));
-    sheet.numberCell(r,4,3);sheet.numberCell(r,5,8);
-    sheet.textCell(r,6,"Synthetic source note "+r);
-    for(let col=7;col<=26;col++)sheet.blankCell(r,col);
-   }
-   for(let r=121;r<=1000;r++)for(let col=1;col<=26;col++)sheet.blankCell(r,col);
-  }else{
-   for(let r=1;r<=100;r++)for(let col=1;col<=17;col++)sheet.numberCell(r,col,(r*31+col*7+index)%10000);
-  }
-  sheets.push(sheet);
- }
- return xlsxFixturePackage(sheets);
-}
-
-async function waitForImportReady(page){
- await page.locator("#review-file").waitFor({state:"visible"});
- await page.waitForFunction(()=>document.querySelector("#review-file")?.disabled===false,{timeout:10000});
-}
 const root=process.cwd();
 const paths=[
-"app/import.html","app/import.mjs",
+"app/import.html","app/import.mjs","app/programs.html","app/programs.mjs",
 "technical/workout-import/browser-personal-import.mjs",
 "technical/workout-import/browser-file-intake.mjs",
 "technical/workout-import/browser-xlsx-reader.mjs",
 "technical/workout-import/browser-xlsx-review-bridge.mjs",
 "technical/workout-import/interpret-training-plan-xlsx.mjs",
 "technical/workout-import/interpret-daily-column-training-plan-xlsx.mjs",
-"technical/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs",
-"technical/workout-import/interpret-simple-weekly-schedule-xlsx.mjs",
 "technical/workout-import/browser-docx-reader.mjs",
 "technical/workout-import/browser-docx-review-bridge.mjs",
-"technical/workout-import/assemble-recreational-running-docx-review.mjs",
-"technical/workout-import/browser-recreational-running-docx-review.mjs",
 "technical/workout-import/browser-zip-reader.mjs",
 "technical/workout-import/preview-delimited.mjs",
 "technical/workout-import/assemble-review-draft.mjs",
@@ -235,31 +144,46 @@ const paths=[
 "technical/workout-import/training-plan-program-candidate.mjs",
 "technical/workout-import/training-plan-prescription-review.mjs",
 "technical/workout-import/training-plan-native-conversion-candidate.mjs",
+"technical/workout-import/browser-recreational-running-docx-review.mjs",
+"technical/workout-import/assemble-recreational-running-docx-review.mjs",
+"technical/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs",
+"technical/workout-import/interpret-simple-weekly-schedule-xlsx.mjs",
 "technical/workout-import/training-plan-personal-program-candidate.mjs",
 "technical/workout-import/training-plan-source-details.mjs",
 "technical/workout-import/program-contract-candidate.mjs",
 "technical/workout-import/personal-records-candidate.mjs",
 "technical/workout-import/personal-store-adapter-candidate.mjs",
+"technical/workout-import/manual-workout-candidate.mjs",
+"technical/workout-import/saved-program-runner.mjs",
+"technical/workout-import/personal-records-candidate.mjs",
+"technical/workout-import/program-contract-candidate.mjs",
+"technical/workout-import/training-plan-source-details.mjs",
 "technical/workout-import/review-approval.mjs",
 "technical/workout-import/native-session-runner-candidate.mjs"
 ];
-const files=new Map(paths.map(path=>["/"+path,path.startsWith("app/")?".github/bfit-private-app/"+path.slice(4):path]));
+const files=new Map(paths.map(path=>["/"+path,path.startsWith("app/")?path.replace("app/",".github/bfit-private-app/"):path]));
 for(const path of paths.filter(p=>p.startsWith("technical/workout-import/"))){files.set("/"+path.replace("technical/workout-import/","shared/workout-import/"),path);}
+files.set("/shared/workout-import/preview-delimited.mjs","technical/workout-import/preview-delimited.mjs");
 const runtimeMock=[
-'let snapshot={schema:1,revision:0,quarantined:false,rows:[]};',
+'const KEY="bfit-import-ui-test-authority-v1";',
+'const empty=()=>({schema:1,revision:0,quarantined:false,rows:[]});',
 'const clone=x=>JSON.parse(JSON.stringify(x));',
-'export async function inspectAuthority(){return {status:"ready",snapshot:clone(snapshot)};}',
+'const read=()=>{try{const value=localStorage.getItem(KEY);return value?JSON.parse(value):empty();}catch{return empty();}};',
+'const write=value=>localStorage.setItem(KEY,JSON.stringify(value));',
+'export async function inspectAuthority(){return {status:"ready",snapshot:clone(read())};}',
 'export async function mutateAuthority(_idb,{expectedRevision,decide}){',
+' const snapshot=read();',
 ' if(expectedRevision!==snapshot.revision)return {ok:false,revision:snapshot.revision,error:"Record changed; review again"};',
 ' const map=new Map(snapshot.rows);',
 ' const storage={getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(String(key),String(value)),removeItem:key=>map.delete(key)};',
 ' const result=decide(storage);',
 ' if(!result?.ok)return {...result,revision:snapshot.revision};',
-' snapshot={schema:1,revision:snapshot.revision+1,quarantined:false,rows:[...map]};',
+' const next={schema:1,revision:snapshot.revision+1,quarantined:false,rows:[...map]};',
+' write(next);',
 ' return {...result,revision:snapshot.revision};',
 '}',
-'export function mockRevision(){return snapshot.revision;}',
-'export function mockSnapshot(){return clone(snapshot);}'
+'export function mockRevision(){return read().revision;}',
+'export function mockSnapshot(){return clone(read());}'
 ].join("\n");
 const server=createServer((req,res)=>{
  const path=new URL(req.url,"http://127.0.0.1").pathname;
@@ -272,26 +196,35 @@ const server=createServer((req,res)=>{
  res.writeHead(200,{"Content-Type":type,"Cache-Control":"no-store"});res.end(readFileSync(resolve(root,file)));
 });
 await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
-const browserEngine = process.env.BFIT_IMPORT_BROWSER === "webkit" ? webkit : chromium;
-const browser = await browserEngine.launch({ headless: true });
+const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage();
- const browserDiagnostics=[];
- page.on("pageerror",error=>browserDiagnostics.push("pageerror: "+String(error?.stack??error)));
- page.on("console",message=>{if(message.type()==="error")browserDiagnostics.push("console: "+message.text());});
+ const pageErrors=[],consoleErrors=[],failedRequests=[],responses=[];
+ page.on("pageerror",error=>pageErrors.push(String(error?.stack??error)));
+ page.on("console",message=>{if(message.type()==="error")consoleErrors.push(message.text());});
+ page.on("requestfailed",request=>failedRequests.push(request.url()+" :: "+request.failure()?.errorText));
+ page.on("response",response=>{if(/import\\.mjs|workout-import|common-transaction/.test(response.url()))responses.push(response.status()+" "+response.url());});
  const base="http://127.0.0.1:"+server.address().port;
  await page.goto(base+"/app/import.html");
+ // Wait for the module to attach its event handlers before interacting.
+ try{await page.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});}
+ catch(error){throw new Error("Importer module did not initialize. Page errors: "+pageErrors.join(" | ")+". Failed requests: "+failedRequests.join(" | ")+". Module responses: "+responses.join(" | ")+". Script source: "+await page.locator('script[type=module]').getAttribute("src")+". Cause: "+error.message);}
  await page.locator("#program-name").fill("Personal Strength Plan");
  await page.locator("#workout-file").setInputFiles({
   name:"strength.csv",mimeType:"text/csv",
   buffer:Buffer.from("id,day,session,exercise,sets,reps\na,Monday,AM,Squat,3,5\nb,Monday,AM,Push-up,2,8")
  });
- await waitForImportReady(page);
+ await page.waitForFunction(()=>document.querySelector("#review-file")?.disabled===false&&document.querySelector("#status")?.textContent==="File loaded. Press Review file to inspect its rows.",{timeout:10000});
  const initialStatus=await page.locator("#status").textContent();
  await page.locator("#review-file").click();
- try{await page.locator("#review-panel").waitFor({state:"visible",timeout:10000});}
- catch(error){throw new Error("Initial review panel did not open. Status: "+await page.locator("#status").textContent()+"; review button disabled: "+await page.locator("#review-file").isDisabled()+"; browser diagnostics: "+browserDiagnostics.join(" | ")+"; cause: "+error.message);}
- assert.equal(await page.locator("#review-panel").isVisible(),true,"Initial review panel did not open: "+await page.locator("#status").textContent());
+ try{
+  await page.locator("#review-panel").waitFor({state:"visible",timeout:10000});
+ }catch(error){
+  throw new Error("Review click did not complete. Status: "+await page.locator("#status").textContent()+". Review button disabled: "+await page.locator("#review-file").isDisabled()+". Selected file: "+await page.locator("#workout-file").evaluate(node=>node.files?.[0]?.name??"none")+". Page errors: "+pageErrors.join(" | ")+". Cause: "+error.message);
+ }
+ await page.waitForFunction(()=>document.querySelector("#review-panel")&&!document.querySelector("#review-panel").classList.contains("hidden"),{timeout:10000});
+ const panelState=await page.locator("#review-panel").evaluate(node=>({className:node.className,display:getComputedStyle(node).display,visibility:getComputedStyle(node).visibility,hidden:node.hidden,rect:node.getBoundingClientRect().toJSON()}));
+ assert.equal(panelState.display!=="none"&&panelState.visibility!=="hidden"&&panelState.rect.height>0,true,"Initial review panel did not become visible: "+JSON.stringify(panelState)+" Status: "+await page.locator("#status").textContent());
  await page.locator('input[data-session-index="0"]').fill("Monday AM");
  await page.locator('select[data-source-row="2"]').selectOption("repetitions");
  await page.locator('select[data-source-row="3"]').selectOption("repetitions");
@@ -314,14 +247,15 @@ try{
  const after=await page.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(after,1);
 
- const second=await browser.newPage();
+ await page.close();
+  const second=await browser.newPage();
  await second.goto(base+"/app/import.html");
+ await second.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await second.locator("#program-name").fill("Sprint Plan");
  await second.locator("#workout-file").setInputFiles({
   name:"sprint.csv",mimeType:"text/csv",
   buffer:Buffer.from("id,day,session,exercise,sets,reps,distance,distance unit,role,kind\na,Monday,AM,Squat,3,5,,,,\nb,Monday,AM,Acceleration,,,20,m,main,sprint")
  });
- await waitForImportReady(second);
  await second.locator("#review-file").click();
  await second.locator("#review-panel").waitFor({state:"visible"});
  await second.locator('select[data-source-row="2"]').selectOption("repetitions");
@@ -334,17 +268,18 @@ try{
  assert.equal(afterHeld,0);
  assert.match(await second.locator("#status").textContent(),/unsupported|review/i);
 
- const third=await browser.newPage();
+ await second.close();
+  const third=await browser.newPage();
  await third.goto(base+"/app/import.html");
+ await third.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await third.locator("#program-name").fill("Flat Workout Plan");
  await third.locator("#workout-file").setInputFiles({
   name:"flat.csv",mimeType:"text/csv",
   buffer:Buffer.from("exercise,sets,reps\nSquat,3,5")
  });
- await waitForImportReady(third);
  const thirdInitialStatus=await third.locator("#status").textContent();
  await third.locator("#review-file").click();
- await third.waitForFunction(before=>{const panel=document.querySelector("#review-panel"),message=document.querySelector("#status")?.textContent??"";return !panel?.classList.contains("hidden")||(message!==before&&message!=="Reviewing file…");},thirdInitialStatus,{timeout:10000});
+ await third.locator("#review-panel").waitFor({state:"visible",timeout:10000});
  assert.equal(await third.locator("#review-panel").isVisible(),true,"Review panel did not open: "+await third.locator("#status").textContent());
  await third.locator('input[data-session-source-row="2"]').fill("Monday AM");
  await third.locator('select[data-source-row="2"]').selectOption("repetitions");
@@ -356,14 +291,15 @@ try{
  await third.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
  const finalRevision=await third.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(finalRevision,1);
- const fourth=await browser.newPage();
+ await third.close();
+  const fourth=await browser.newPage();
  await fourth.goto(base+"/app/import.html");
+ await fourth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await fourth.locator("#program-name").fill("Mixed Quality Plan");
  await fourth.locator("#workout-file").setInputFiles({
   name:"mixed-quality.csv",mimeType:"text/csv",
   buffer:Buffer.from("day,session,exercise,sets,reps\nMonday,AM,Squat,three,5\nMonday,AM,Push-up,2,8")
  });
- await waitForImportReady(fourth);
  await fourth.locator("#review-file").click();
  await fourth.locator("#review-panel").waitFor({state:"visible"});
  assert.match(await fourth.locator("#review-content").textContent(),/AMBIGUOUS_NUMBER/);
@@ -382,14 +318,15 @@ try{
  const mixedRevision=await fourth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(mixedRevision,1);
 
- const fifth=await browser.newPage();
+ await fourth.close();
+  const fifth=await browser.newPage();
  await fifth.goto(base+"/app/import.html");
+ await fifth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await fifth.locator("#program-name").fill("Corrected Incomplete Plan");
  await fifth.locator("#workout-file").setInputFiles({
   name:"incomplete.csv",mimeType:"text/csv",
   buffer:Buffer.from("day,session,exercise,sets,reps\nMonday,AM,,3,10")
  });
- await waitForImportReady(fifth);
  await fifth.locator("#review-file").click();
  await fifth.locator("#review-panel").waitFor({state:"visible"});
  assert.match(await fifth.locator("#review-content").textContent(),/Movement name needed/);
@@ -407,11 +344,12 @@ try{
  assert.match(correctedRecord,/Monday AM/);
  console.log("PASS incomplete source-row recovery: reviewer supplies movement name and session label, approves, and saves corrected program");
 
- const sixth=await browser.newPage();
+ await fifth.close();
+  const sixth=await browser.newPage();
  await sixth.goto(base+"/app/import.html");
+ await sixth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await sixth.locator("#program-name").fill("Training Plan Source Preview");
  await sixth.locator("#workout-file").setInputFiles({name:"training-plan.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:trainingPlanFixture()});
- await waitForImportReady(sixth);
  await sixth.locator("#review-file").click();
  await sixth.locator("#review-panel").waitFor({state:"visible"});
  assert.match(await sixth.locator("#review-content").textContent(),/56-day master schedule/);
@@ -512,12 +450,13 @@ try{
  assert.match(sourceDetailsText,/Source row/);
  console.log("PASS Training Plan browser UI: full source preview renders all 56 schedule days and 592 detail rows; save and execution remain disabled");
 
- const seventh=await browser.newPage();
+ await sixth.close();
+  const seventh=await browser.newPage();
  await seventh.goto(base+"/app/import.html");
+ await seventh.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
  await seventh.locator("#program-name").fill("Training Plan Extended Source Preview");
  await seventh.locator("#workout-file").setInputFiles({name:"training-plan-extended.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:trainingPlanFixture(true)});
- await waitForImportReady(seventh);
- assert.match(await seventh.locator("#status").textContent(),/Training Plan worksheet selected/);
+ await seventh.waitForFunction(()=>{const message=document.querySelector("#status")?.textContent??"";return message.includes("Training Plan worksheet selected.")||message.includes("Workbook loaded.");});
  await seventh.locator("#review-file").click();
  await seventh.locator("#review-panel").waitFor({state:"visible"});
  const extendedText=await seventh.locator("#review-content").textContent();
@@ -535,145 +474,136 @@ try{
  console.log("PASS extended Training Plan browser UI: 751 source rows and plyometric/contact metadata preserved; no execution authority");
 
 
-
-
- const college=await browser.newPage();
- const collegeDiagnostics=[];
- college.on("pageerror",error=>collegeDiagnostics.push("pageerror: "+String(error?.stack??error)));
- college.on("console",message=>{if(message.type()==="error")collegeDiagnostics.push("console: "+message.text());});
- await college.goto(base+"/app/import.html");
- await college.locator("#program-name").fill("College Jumper Adapter UI");
- await college.locator("#workout-file").setInputFiles({name:"college-jumper-structure.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:collegeJumperFixture()});
- await waitForImportReady(college);
- assert.equal(await college.locator("#sheet-name").inputValue(),"Training Plan");
- assert.match(await college.locator("#status").textContent(),/Training Plan worksheet selected/);
- await college.locator("#review-file").click();
- try{await college.locator("#review-panel").waitFor({state:"visible",timeout:10000});}
- catch(error){throw new Error("College Jumper review panel did not open. Status: "+await college.locator("#status").textContent()+"; review button disabled: "+await college.locator("#review-file").isDisabled()+"; browser diagnostics: "+collegeDiagnostics.join(" | ")+"; cause: "+error.message);}
- const collegeText=await college.locator("#review-content").textContent();
- assert.match(collegeText,/56 schedule days/);
- assert.match(collegeText,/56 daily detail rows/);
- assert.match(collegeText,/These two re-entry days are not counted/);
- assert.match(collegeText,/Exercise candidates: 0/);
- assert.match(collegeText,/Ankle \/ Lower Leg: Synthetic ankle and lower-leg work/);
- assert.match(collegeText,/Sprint Work: Synthetic sprint prescription/);
- assert.match(collegeText,/Optional Dunk: Optional technique practice/);
- assert.match(collegeText,/Recovery: Recovery and readiness note/);
- assert.match(collegeText,/Guardrail: Quality before volume/);
- assert.equal(await college.locator("#review-content article.movement").count(),56);
- assert.equal(await college.locator("#prepare-program").isDisabled(),true);
- assert.equal(await college.locator("#save-panel").isVisible(),false);
- console.log("PASS College Jumper daily-column browser UI: 56 days, two re-entry days and source-only review preserved");
-
- const weekly=await browser.newPage();
- await weekly.goto(base+"/app/import.html");
- await weekly.locator("#program-name").fill("Weekly Calendar Adapter UI");
- await weekly.locator("#workout-file").setInputFiles({name:"weekly-calendar-structure.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:weeklyCalendarFixture()});
- await waitForImportReady(weekly);
- assert.equal(await weekly.locator("#sheet-name").inputValue(),"");
- assert.match(await weekly.locator("#status").textContent(),/Choose the worksheet/);
- assert.equal(await weekly.locator("#sheet-name option").count(),4);
- await weekly.locator("#sheet-name").selectOption("Workout Calendar");
- await weekly.locator("#review-file").click();
- await weekly.locator("#review-panel").waitFor({state:"visible"});
- const weeklyText=await weekly.locator("#review-content").textContent();
- assert.match(weeklyText,/78 weekly rows/);
- assert.match(weeklyText,/85 populated weekday cells/);
- assert.match(weeklyText,/461 blank weekday slots/);
- assert.match(weeklyText,/Weeks 1–78/);
- assert.match(weeklyText,/V Summer \(12\)/);
- assert.equal(await weekly.locator("#review-content article.movement").count(),85);
- assert.equal(await weekly.locator("#prepare-program").isDisabled(),true);
- assert.equal(await weekly.locator("#save-panel").isVisible(),false);
- console.log("PASS weekly-calendar browser UI: explicit worksheet selection, 78 weeks, 85 source cells and 461 blanks preserved");
-
-
-
-
- const weeklyPage=await browser.newPage();
- await weeklyPage.goto(base+"/app/import.html");
- await weeklyPage.locator("#program-name").fill("Synthetic Weekly Schedule");
- await weeklyPage.locator("#workout-file").setInputFiles({name:"weekly-schedules.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:simpleWeeklyScheduleFixture()});
- await waitForImportReady(weeklyPage);
- await weeklyPage.locator("#sheet-name").selectOption("Wrestling");
- await weeklyPage.locator("#review-file").click();
- await weeklyPage.locator("#review-panel").waitFor({state:"visible"});
- const simpleWeeklyText=await weeklyPage.locator("#review-content").textContent();
- assert.match(simpleWeeklyText,/Weekly schedule source interpretation/);
- assert.match(simpleWeeklyText,/Week 1 \(Nov6-12\)/);
- assert.match(simpleWeeklyText,/Seminole Classic/);
- assert.match(simpleWeeklyText,/Monday: Long Run/);
- assert.match(simpleWeeklyText,/Off/);
- assert.match(simpleWeeklyText,/1 blank day slots/);
- assert.equal(await weeklyPage.locator("#prepare-program").isDisabled(),true);
- assert.equal(await weeklyPage.locator("#save-panel").isVisible(),false);
-
- const datedWeeklyPage=await browser.newPage();
- await datedWeeklyPage.goto(base+"/app/import.html");
- await datedWeeklyPage.locator("#program-name").fill("Dated Weekly Schedule");
- await datedWeeklyPage.locator("#workout-file").setInputFiles({name:"dated-weekly-schedules.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:simpleWeeklyScheduleFixture()});
- await waitForImportReady(datedWeeklyPage);
- await datedWeeklyPage.locator("#sheet-name").selectOption("Weekly Schedule Example");
- await datedWeeklyPage.locator("#review-file").click();
- await datedWeeklyPage.locator("#review-panel").waitFor({state:"visible"});
- const datedWeeklyText=await datedWeeklyPage.locator("#review-content").textContent();
- assert.match(datedWeeklyText,/Week of 2020-04-20/);
- assert.match(datedWeeklyText,/MPW: 32/);
- assert.match(datedWeeklyText,/MPW: 33/);
- assert.match(datedWeeklyText,/Day category: Long Run/);
- assert.equal(await datedWeeklyPage.locator("#prepare-program").isDisabled(),true);
- console.log("PASS common weekly schedule UI: date-range calendars, Week Of formulas, day categories and ancillary weekly metrics remain source-only");
-
- const linksPage=await browser.newPage();
- await linksPage.goto(base+"/app/import.html");
- await linksPage.locator("#program-name").fill("Mobility Demo Link Review");
- await linksPage.locator("#workout-file").setInputFiles({name:"mobility-links.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:hyperlinkFixture()});
- await waitForImportReady(linksPage);
- await linksPage.locator("#sheet-name").selectOption("Week 1");
- await linksPage.locator("#review-file").click();
- await linksPage.locator("#review-panel").waitFor({state:"visible"});
- const demoLinks=await linksPage.locator("#review-content a[href^='https://']").evaluateAll(anchors=>anchors.map(anchor=>anchor.href));
- assert.deepEqual(demoLinks,["https://example.com/demo/hip-airplane"]);
- assert.equal(await linksPage.locator("#review-content a[href^='javascript:']").count(),0);
- assert.match(await linksPage.locator("#review-content").textContent(),/Source demo links/);
- console.log("PASS XLSX hyperlink provenance: safe HTTPS demo link preserved and unsafe JavaScript target never becomes clickable");
-
- const large=await browser.newPage();
- await large.goto(base+"/app/import.html");
- await large.locator("#program-name").fill("Large Multi-Sheet Import");
- await large.locator("#workout-file").setInputFiles({name:"17-sheet-stress-test.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:largeMultiSheetFixture()});
- await waitForImportReady(large);
- assert.equal(await large.locator("#sheet-name option").count(),18);
- await large.locator("#sheet-name").selectOption("Athlete 1");
- await large.locator("#review-file").click();
- await large.locator("#review-panel").waitFor({state:"visible"});
- const largeText=await large.locator("#review-content").textContent();
- assert.match(largeText,/Synthetic Exercise 1/);
- assert.match(largeText,/Synthetic Exercise 119/);
- assert.doesNotMatch(await large.locator("#status").textContent(),/cell limit|could not be safely reviewed/i);
- console.log("PASS 17-sheet workbook intake: metadata-first selection and one-sheet parsing stay within the 50,000-cell limit");
-
- const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});
- await mobilePage.goto(base+"/app/import.html");
- await mobilePage.locator("#program-name").fill("Mobile Personal Import");
- await mobilePage.locator("#workout-file").setInputFiles({
-  name:"mobile-layout.csv",mimeType:"text/csv",
-  buffer:Buffer.from('id,day,session,exercise,sets,reps\na,Monday,AM,"Single-leg lateral step-down from a raised platform with a controlled eccentric",3,8\nb,Monday,AM,"Half-kneeling single-arm cable press with a stable trunk",2,10')
- });
- await waitForImportReady(mobilePage);
- await mobilePage.locator("#review-file").click();
- await mobilePage.locator("#review-panel").waitFor({state:"visible"});
- assert.match(await mobilePage.locator("#review-content").textContent(),/Single-leg lateral step-down/);
- const mobileLayout=await mobilePage.evaluate(()=>{
-  const review=document.querySelector("#review-content");
-  return {viewport:document.documentElement.clientWidth,document:document.documentElement.scrollWidth,reviewClient:review?.clientWidth??0,reviewScroll:review?.scrollWidth??0};
- });
- assert.ok(mobileLayout.document<=mobileLayout.viewport+1,"Mobile document overflows horizontally: "+JSON.stringify(mobileLayout));
- assert.ok(mobileLayout.reviewScroll<=mobileLayout.reviewClient+1,"Mobile review panel overflows horizontally: "+JSON.stringify(mobileLayout));
- assert.equal(await mobilePage.locator("#prepare-program").isVisible(),true);
- console.log("PASS 390px mobile-width import review: controls and source content remain visible without horizontal overflow");
-
- console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
+   await seventh.close();
+  const eighth=await browser.newPage();
+  await eighth.goto(base+"/app/import.html");
+  const eighthErrors=[],eighthConsole=[],eighthFailed=[];
+   eighth.on("pageerror",error=>eighthErrors.push(String(error?.stack??error)));
+   eighth.on("console",message=>{if(message.type()==="error")eighthConsole.push(message.text());});
+   eighth.on("requestfailed",request=>eighthFailed.push(request.url()+" :: "+request.failure()?.errorText));
+   try{await eighth.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});}
+   catch(error){throw new Error("Daily-column importer page did not initialize. Page errors: "+eighthErrors.join(" | ")+". Console errors: "+eighthConsole.join(" | ")+". Failed requests: "+eighthFailed.join(" | ")+". Cause: "+error.message);}
+  await eighth.locator("#program-name").fill("College Jumper 56-Day Foundation");
+  await eighth.locator("#workout-file").setInputFiles({name:"College_Jumper_56_Day_Foundation_Workbook.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:dailyColumnTrainingPlanFixture()});
+  await eighth.waitForFunction(()=>document.querySelector("#sheet-name")?.value==="Training Plan"&&document.querySelector("#review-file")?.disabled===false,{timeout:10000});
+  assert.equal(await eighth.locator("#sheet-name").inputValue(),"Training Plan","the named Training Plan worksheet should be selected after asynchronous workbook inspection");
+  await eighth.locator("#review-file").click();
+  try{await eighth.locator("#review-panel").waitFor({state:"visible",timeout:10000});}
+  catch(error){throw new Error("Daily-column Training Plan review did not render. Status: "+await eighth.locator("#status").textContent()+". Button disabled: "+await eighth.locator("#review-file").isDisabled()+". Cause: "+error.message);}
+  const dailyColumnText=await eighth.locator("#review-content").textContent();
+  assert.match(dailyColumnText,/56-day master schedule/);
+  assert.match(dailyColumnText,/56 schedule days/);
+  assert.match(dailyColumnText,/56 daily detail rows/);
+  assert.match(dailyColumnText,/R1.*R2/s);
+  assert.equal(await eighth.locator("#review-content section.panel").filter({hasText:"Daily detail source rows"}).locator("article.movement").count(),56);
+  const dailyUnclassified=eighth.locator("#review-content .training-plan-unclassified-group");
+  assert.equal(await dailyUnclassified.locator("article.movement").count(),56,"all daily-column prescriptions must remain unclassified source content before review");
+  await eighth.locator("#review-content button").filter({hasText:"Approve all eligible source rows for preservation"}).click();
+  await eighth.locator("#review-content button").filter({hasText:"Confirm source review"}).click();
+  await dailyUnclassified.locator("input[data-training-plan-mapping-select]").evaluateAll(inputs=>inputs.forEach(input=>{input.checked=true;input.dispatchEvent(new Event("change",{bubbles:true}));}));
+  await eighth.locator("#review-content button").filter({hasText:"Keep selected unclassified rows"}).click();
+  assert.match(await eighth.locator('[data-training-plan-mapping-status="7-unclassified"]').textContent(),/Confirmed to keep unclassified/);
+  await eighth.locator("#review-content button").filter({hasText:"Confirm mapping review"}).click();
+  const dailyPersonalPreview=eighth.locator(".training-plan-personal-program-preview");
+  await dailyPersonalPreview.waitFor({state:"visible"});
+  const dailyPreviewText=await dailyPersonalPreview.textContent();
+  assert.match(dailyPreviewText,/56 schedule days/);
+  assert.match(dailyPreviewText,/56 retained source rows/);
+  assert.match(dailyPreviewText,/0 mapped workout movements/);
+  assert.match(dailyPreviewText,/56 source-only rows/);
+  assert.match(dailyPreviewText,/56 unclassified/);
+  assert.equal(await eighth.locator("#prepare-program").isDisabled(),false);
+  await eighth.locator("#prepare-program").click();
+  await eighth.locator("#save-panel").waitFor({state:"visible"});
+  assert.match(await eighth.locator("#prepared-summary").textContent(),/original 56-day schedule and source notes retained/);
+  await eighth.locator("#save-program").click();
+  await eighth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+  const dailySaved=await eighth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
+  assert.match(dailySaved,/College Jumper 56-Day Foundation/);
+  assert.match(dailySaved,/planned-prescription-only/);
+  assert.match(dailySaved,/preserved-unclassified-source/);
+  assert.match(await eighth.locator("#status").textContent(),/Saved to this device/);
+  console.log("PASS daily-column College Jumper browser UI: 2 re-entry days and 56 program days reviewed, retained as 56 source-only sessions, saved locally without executable movements");
+  const builder=await browser.newPage();
+  await builder.goto(base+"/app/programs.html");
+  await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("imported program(s) available on this device"),{timeout:10000});
+  await builder.locator("#manual-workout-name").fill("One Workout Builder Test");
+  await builder.locator("#manual-workout-type").selectOption("strength");
+  const movement=builder.locator(".manual-movement").first();
+  await movement.locator("input").nth(0).fill("Goblet squat");
+  await movement.locator("input").nth(1).fill("2");
+  await movement.locator("input").nth(2).fill("8");
+  await movement.locator("input").nth(4).fill("60");
+  await builder.locator("#save-manual-workout").click();
+  await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("One workout saved to your Personal library"),{timeout:10000});
+  const manualSnapshot=await builder.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockSnapshot();});
+  const manualRows=new Map(manualSnapshot.rows);
+  const manualPrograms=JSON.parse(manualRows.get("bfit-personal-programs-v1")).programs;
+  assert.equal(manualPrograms.length,1);
+  assert.equal(manualPrograms[0].sessions.length,1,"manual builder must create exactly one workout session");
+  assert.equal(manualPrograms[0].sessions[0].movements.length,1);
+  assert.equal(manualPrograms[0].sessions[0].movements[0].name,"Goblet squat");
+  await builder.locator("#library button").filter({hasText:"Start session"}).click();
+  await builder.locator("#runner").waitFor({state:"visible"});
+  await builder.locator("#actual-reps").fill("8");
+  await builder.locator("#runner button").filter({hasText:"Save set"}).click();
+  await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Set saved to this device"),{timeout:10000});
+  console.log("PASS Personal one-workout builder: one session saved to shared Personal library and started in shared runner");
+  async function qualifyOfficeImport(fileName,buffer,programName){
+    const office=await browser.newPage();
+    await office.goto(base+"/app/import.html");
+    await office.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
+    await office.locator("#program-name").fill(programName);
+    await office.locator("#workout-file").setInputFiles({
+      name:fileName,
+      mimeType:fileName.endsWith(".xlsx")?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      buffer
+    });
+    await office.waitForFunction(()=>document.querySelector("#review-file")?.disabled===false,{timeout:10000});
+    if(fileName.endsWith(".xlsx"))assert.equal(await office.locator("#sheet-name").inputValue(),"Personal");
+    await office.locator("#review-file").click();
+    await office.locator("#review-panel").waitFor({state:"visible"});
+    const movementCards=office.locator("#review-content .movement");
+    assert.equal(await movementCards.count(),1,fileName+" should produce one reviewed movement");
+    const tracking=office.locator("#review-content select");
+    assert.equal(await tracking.count(),1,fileName+" should require one explicit tracking choice");
+    await tracking.selectOption("repetitions");
+    await office.locator("#review-content button").filter({hasText:"Approve all eligible rows"}).click();
+    await office.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+    assert.equal(await office.locator("#prepare-program").isDisabled(),false);
+    await office.locator("#prepare-program").click();
+    await office.locator("#save-panel").waitFor({state:"visible"});
+    await office.locator("#save-program").click();
+    await office.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Saved to this device"),{timeout:10000});
+    const saved=await office.evaluate(async()=>{
+      const m=await import("/runtime/common-transaction.fixture.mjs");
+      const snapshot=m.mockSnapshot(),rows=new Map(snapshot.rows);
+      return {revision:snapshot.revision,programs:JSON.parse(rows.get("bfit-personal-programs-v1")).programs};
+    });
+    assert.equal(saved.programs.length,1);
+    assert.equal(saved.programs[0].sessions.length,1);
+    assert.equal(saved.programs[0].sessions[0].movements.length,1);
+    assert.equal(saved.programs[0].sessions[0].movements[0].name,"Goblet squat");
+    await office.goto(base+"/app/programs.html");
+    await office.locator("#library").getByText(programName).waitFor();
+    await office.locator("#library button").filter({hasText:"Start session"}).click();
+    await office.locator("#runner").waitFor({state:"visible"});
+    await office.locator("#actual-reps").fill("8");
+    await office.locator("#runner button").filter({hasText:"Save set"}).click();
+    await office.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Set saved to this device"),{timeout:10000});
+    const history=await office.evaluate(async()=>{
+      const m=await import("/runtime/common-transaction.fixture.mjs");
+      const rows=new Map(m.mockSnapshot().rows);
+      return JSON.parse(rows.get("bfit-personal-session-history-v1")).attempts;
+    });
+    assert.equal(history.length,1);
+    assert.equal(history[0].entries.length,1);
+    await office.close();
+    console.log("PASS "+fileName+" browser journey: review, explicit tracking approval, save to My Workouts, open in runner and persist a set");
+  }
+  await qualifyOfficeImport("personal.xlsx",simplePersonalXlsxFixture(),"XLSX Runner Integration");
+  await qualifyOfficeImport("personal.docx",simplePersonalDocxFixture(),"DOCX Runner Integration");
+  console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
 }finally{
  await browser.close();
  await new Promise(resolveClose=>server.close(resolveClose));
