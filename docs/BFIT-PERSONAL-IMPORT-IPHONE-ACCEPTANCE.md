@@ -1,12 +1,12 @@
 # BFIT Personal Import Beta: Physical iPhone Acceptance
 
-**Purpose:** record real-device acceptance of the exact guest beta candidate before production traffic is changed.
+**Purpose:** record real-device acceptance during the closed-beta CBT after the qualified guest beta has been deployed.
 
-**Current state:** no current device-test endpoint is part of the launch path. The public production Worker remains on its existing release. The previously used rehearsal Worker is not maintained as a release candidate and must not be used for acceptance. This checklist does not authorize creating another rehearsal deployment or changing production traffic.
+**Sequence:** automated qualification and protected production deployment happen first. Physical iPhone testing is a post-deployment CBT activity for the owner and invited family/friends. Use the live guest app at `https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html`. Do not create or use a rehearsal deployment. If production verification fails, stop CBT invitations and use the deployment rollback procedure.
 
 ## Before testing
 
-- The owner must first explicitly authorize a specific device-test candidate endpoint and confirm its exact build/commit.
+- Confirm the deployment receipt identifies the deployed commit/version and that the production smoke verification passed.
 - Use an iPhone with Safari.
 - Use a synthetic or de-identified workout file. Do not upload athlete health information, client contact details, or private records during beta acceptance.
 - Keep the file on the phone so it can be imported while offline if the app shell has already been cached.
@@ -14,7 +14,7 @@
 
 ## Acceptance sequence
 
-1. Open the explicitly authorized candidate endpoint in Safari while online. Confirm the Personal importer page loads and identifies the coach-facing BFIT experience.
+1. Open the live guest app in Safari while online. Confirm the app shell and Personal importer route load and identify the BFIT experience.
 2. Use Share → Add to Home Screen. Launch the installed icon and confirm the same importer page opens.
 3. With the page loaded, enable Airplane Mode. Fully close the Home Screen app, relaunch it, and confirm the cached app shell and Personal importer remain available.
 4. Import a small CSV or TSV workout file. The following one-session sample is suitable:
@@ -44,4 +44,4 @@
 
 Mark each sequence step Pass / Fail. For any failure, record the exact status message and attach a screenshot with names, emails, and athlete identifiers removed. Do not repeatedly retry a failed save if the app cannot confirm whether it completed; first reload the library and check whether the program is already present.
 
-**Release gate:** physical iPhone acceptance is complete only after this sequence has actually been performed against the exact authorized candidate and the result recorded. Automated Chromium/WebKit qualification does not substitute for this device test. Production remains gated by explicit release approval and the repository's production confirmation controls.
+**CBT gate:** record physical-device acceptance after deployment, against the exact live version recorded in the deployment receipt. Automated Chromium/WebKit qualification does not substitute for this device test, and device testing does not authorize changing production. Findings should be logged as CBT defects, prioritized, fixed, and requalified before subsequent updates. Keep the initial group small; do not describe this as broad public launch or full customer rollout.
