@@ -8,6 +8,7 @@ on:
       - phase-2/import-*
       - phase-2/production-*
     paths:
+      - technical/workout-import/**
       - technical/workout-import/**/*.mjs
       - technical/workout-import/README.md
       - technical/workout-import/*.mjs
@@ -43,6 +44,7 @@ on:
       - .github/workflows/bfit-personal-import-production.yml
   pull_request:
     paths:
+      - technical/workout-import/**
       - technical/workout-import/**/*.mjs
       - technical/workout-import/README.md
       - technical/workout-import/*.mjs
