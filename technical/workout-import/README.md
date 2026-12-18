@@ -1,6 +1,27 @@
 # BFit workout import foundation
 
-## December 17 qualification and release boundary
+## December 18 current release candidate
+
+**Current Personal importer beta PR #216 head:** `3078427183c34c2f20620fca70d9f68e5b39fe6d`.
+
+The exact-head importer qualification passed in [run 50192110408](https://github.com/vtrackstar/bfit/actions/runs/50192110408). The same code head also passed:
+- Private rehearsal Worker deployment and remote runtime verification: [run 50192103768](https://github.com/vtrackstar/bfit/actions/runs/50192103768).
+- Unified guest sealed rebuild and offline/browser qualification: [run 50192110405](https://github.com/vtrackstar/bfit/actions/runs/50192110405).
+- Site smoke tests: [run 50192110524](https://github.com/vtrackstar/bfit/actions/runs/50192110524).
+- Coaching regression: [run 50192110475](https://github.com/vtrackstar/bfit/actions/runs/50192110475).
+- Technical foundation: [run 50192110409](https://github.com/vtrackstar/bfit/actions/runs/50192110409).
+- Synthetic PostgreSQL backend checks: [run 50192110434](https://github.com/vtrackstar/bfit/actions/runs/50192110434).
+- Unified guest source checks: [run 50192110412](https://github.com/vtrackstar/bfit/actions/runs/50192110412).
+- Personal origin migration contract: [run 50192110516](https://github.com/vtrackstar/bfit/actions/runs/50192110516).
+
+The rehearsal Worker version is `72120b6b-b9aa-45eb-afd6-1b623aae8816` at https://bfit-host-rehearsal.trainwithbfit.workers.dev. Its remote runtime verification passed: 218 hosted files, 163 offline assets, Personal importer and program library present, Nutrition present, API and encoded API paths denied, unknown paths return 404, and both production release admission and production deployment remain false.
+
+**Production has not been deployed.** The production workflow was correctly skipped on the pull-request event. PR #216 remains draft/unmerged. The remaining release gate is physical iPhone acceptance using the sequence in [BFIT-PERSONAL-IMPORT-IPHONE-ACCEPTANCE.md](../../docs/BFIT-PERSONAL-IMPORT-IPHONE-ACCEPTANCE.md), followed by the repository's explicit production release confirmations. Chromium/WebKit automation and the private rehearsal do not substitute for that physical-device test.
+
+The separate shared lifecycle integration is being developed in [PR #218](https://github.com/vtrackstar/bfit/pull/218). It is not part of this Personal beta release and does not enable Coach Mode, Team Mode, accounts, cloud sync, Stripe entitlements, or cross-device delivery.
+
+## December 17 qualification history
+
 
 The current daily-column Training Plan candidate is at `1f57dabc260145e387af38f5988c3faa60bb47bd` (PR [#194](https://github.com/vtrackstar/bfit/pull/194), still draft). The exact-head bounded importer/parser/package stage passed in [run 50172862265](https://github.com/vtrackstar/bfit/actions/runs/50172862265); private browser qualification is queued. The previous code head `8c3e03a6fa0707dfe74cc96b24d8980f47601844` passed all four lanes, including browser XLSX/DOCX, review/approval, candidate save/reload/offline, coaching, technical and synthetic PostgreSQL checks ([importer 50171831192](https://github.com/vtrackstar/bfit/actions/runs/50171831192), [coaching 50171831134](https://github.com/vtrackstar/bfit/actions/runs/50171831134), [technical 50171831128](https://github.com/vtrackstar/bfit/actions/runs/50171831128), [backend 50171831228](https://github.com/vtrackstar/bfit/actions/runs/50171831228)).
 
