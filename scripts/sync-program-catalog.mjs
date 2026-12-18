@@ -16,34 +16,12 @@ function renderCatalog(catalog,hub,source){
  const newHub=`<section id="more-training-plans" class="home-services" aria-labelledby="plans-title">
   <p class="eyebrow">Personalized support</p>
   <h2 id="plans-title">When you want more support</h2>
-  <p>Free guides help you learn and train independently. If you want a plan built around your situation, movement feedback, or ongoing coaching, choose the level of support that fits.</p>
-  <div class="paid-services-grid">
-    <article class="paid-service-card">
-      <p class="paid-service-type">Train independently</p>
-      <h3>Personalized Training Programs</h3>
-      <p>A structured plan built around your goals, experience, schedule and equipment.</p>
-      <p class="paid-service-price">From ${minimum}</p>
-      <p class="paid-service-detail">One-time purchase · 4, 8 or 12 weeks</p>
-      <a href="services/#training-programs">Compare programs and prices →</a>
-    </article>
-    <article class="paid-service-card">
-      <p class="paid-service-type">Get movement feedback</p>
-      <h3>Video Reviews</h3>
-      <p>Get feedback on a movement you already practice, without ongoing coaching.</p>
-      <p class="paid-service-price">From $30</p>
-      <p class="paid-service-detail">Individual reviews and review packages</p>
-      <a href="services/#video-reviews">Explore video review options →</a>
-    </article>
-    <article class="paid-service-card">
-      <p class="paid-service-type">Work with Coach Bryan</p>
-      <h3>Individual Coaching</h3>
-      <p>Get regular check-ins, progress reviews, training adjustments and nutrition habit support.</p>
-      <p class="paid-service-price">From $199 every 30 days</p>
-      <p class="paid-service-detail">Premium and Elite coaching</p>
-      <a href="coaching/">Compare coaching and learn how I work →</a>
-    </article>
+  <p>Free guides are a place to learn and train independently. If you want a plan built around your situation, movement feedback, or ongoing coaching, explore the options available from Coach Bryan.</p>
+  <div class="home-service-actions">
+    <a href="services/">Explore personalized services</a>
+    <a href="coaching/">Individual coaching</a>
   </div>
-  <p class="paid-services-note">Not sure what you need yet? Start with the free guides or use <a href="start/">Help me get started</a>. You can explore paid support whenever you’re ready.</p>
+  <p class="paid-services-note">Not sure what you need yet? Start with the free guides or use <a href="start/">Help me get started</a>.</p>
   <span class="legacy-service-anchor" id="video-reviews"></span><span class="legacy-service-anchor" id="individual-coaching"></span>${catalog.groups.map(g=>'<span class="legacy-service-anchor" id="hub-'+esc(g.slug)+'"></span><span class="legacy-service-anchor" id="hub-'+esc(g.slug)+'-title"></span>').join("")}
 </section>`;
  const servicesPage=`<!doctype html>
