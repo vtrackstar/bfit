@@ -109,6 +109,18 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
     if (!["delimited-text", "xlsx", "docx", "pdf", "manual", "generated", "catalog"].includes(sourceKind)) {
       return hold("unsupported import source kind");
     }
+    const catalogSource = reviewDraft.catalogSource ?? null;
+    const catalogSourceOK = catalogSource && typeof catalogSource === "object" &&
+      !Array.isArray(catalogSource) &&
+      Object.keys(catalogSource).sort().join(",") === "catalogKey,catalogRevision" &&
+      typeof catalogSource.catalogKey === "string" &&
+      /^[A-Za-z0-9][A-Za-z0-9._-]{1,119}$/.test(catalogSource.catalogKey) &&
+      Number.isSafeInteger(catalogSource.catalogRevision) &&
+      catalogSource.catalogRevision >= 1 && catalogSource.catalogRevision <= 1000000;
+    if ((sourceKind === "catalog" && !catalogSourceOK) ||
+        (sourceKind !== "catalog" && reviewDraft.catalogSource !== undefined && reviewDraft.catalogSource !== null)) {
+      return hold("purchased catalog programs require a stable catalog key and revision only");
+    }
     const sourceNotes = reviewDraft.sourceNotes ?? [];
     const sourceNoteOK = note => note && Number.isSafeInteger(note.sourceBlock) && note.sourceBlock >= 0 &&
       Object.keys(note).every(k=>["sourceBlock","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
@@ -130,7 +142,11 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
         kind: sourceKind,
         mode: "prescription",
         provenance: "source-row-and-cell",
-        notes: clone(sourceNotes)
+        notes: clone(sourceNotes),
+        ...(sourceKind === "catalog" ? { catalog: {
+          catalogKey: catalogSource.catalogKey,
+          catalogRevision: catalogSource.catalogRevision
+        } } : {})
       },
       scheduleSemantics: "source-context-only",
       sessions,
@@ -289,10 +305,22 @@ function runTests() {
     const result = create(draft);
     return result.status === "REVIEW_REQUIRED" && result.candidate.source.kind === "generated";
   });
+  test("holds purchased catalog programs without a stable catalog revision", () => {
+    const draft = clone(base); draft.sourceKind = "catalog";
+    return create(draft).status === "HOLD";
+  });
+  test("rejects payment or buyer details as catalog source metadata", () => {
+    const draft = clone(base); draft.sourceKind = "catalog";
+    draft.catalogSource = { catalogKey: "general-fitness", catalogRevision: 1, buyerEmail: "private@example.com" };
+    return create(draft).status === "HOLD";
+  });
   test("preserves purchased catalog-program provenance without mixing purchase authority", () => {
     const draft = clone(base); draft.sourceKind = "catalog";
+    draft.catalogSource = { catalogKey: "general-fitness", catalogRevision: 1 };
     const result = create(draft);
     return result.status === "REVIEW_REQUIRED" && result.candidate.source.kind === "catalog" &&
+      result.candidate.source.catalog.catalogKey === "general-fitness" &&
+      result.candidate.source.catalog.catalogRevision === 1 &&
       result.candidate.assignment === null && result.candidate.execution === null;
   });
   test("input remains unchanged and output deterministic", () => {
