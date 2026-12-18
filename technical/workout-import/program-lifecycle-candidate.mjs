@@ -22,6 +22,16 @@ const validSourceNote = note => plain(note) &&
       typeof value === "string" && value.length <= 32)) &&
   (note.breaks === undefined || Array.isArray(note.breaks) && note.breaks.length <= 100 &&
     note.breaks.every(item => exactKeys(item,["type"]) && ["page","column","line"].includes(item.type)));
+const validDocxParagraph = paragraph => exactKeys(paragraph, ["index","text","style","numbering","breaks"]) &&
+  Number.isSafeInteger(paragraph.index) && paragraph.index >= 0 && paragraph.index <= 10000 &&
+  typeof paragraph.text === "string" && paragraph.text.length <= 8192 &&
+  !/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/.test(paragraph.text) &&
+  (paragraph.style === null || text(paragraph.style,120)) &&
+  (paragraph.numbering === null || exactKeys(paragraph.numbering,["id","level"]) &&
+    [paragraph.numbering.id,paragraph.numbering.level].every(value =>
+      value === null || typeof value === "string" && value.length <= 32)) &&
+  Array.isArray(paragraph.breaks) && paragraph.breaks.length <= 100 &&
+  paragraph.breaks.every(item => exactKeys(item,["type"]) && ["page","column","line"].includes(item.type));
 const validSourceCell = cell => {
   const allowed = new Set(["column","header","raw","key","address","formula","kind","rawValue",
     "rawType","cellType","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge",
@@ -50,8 +60,9 @@ const validSourceCell = cell => {
     if (!Number.isSafeInteger(cell.sourceBlock) || cell.sourceBlock < 0 ||
         !Number.isSafeInteger(cell.sourceTableRow) || cell.sourceTableRow < 0 ||
         !Array.isArray(cell.cellParagraphs) || cell.cellParagraphs.length > 100 ||
-        typeof cell.span !== "string" || cell.span.length > 8 ||
-        !(cell.verticalMerge === null || typeof cell.verticalMerge === "string" && cell.verticalMerge.length <= 16) ||
+        cell.cellParagraphs.some(paragraph => !validDocxParagraph(paragraph)) ||
+        typeof cell.span !== "string" || !/^(?:[1-9]|[1-9][0-9]|1[0-9]{2}|2[0-5][0-6])$/.test(cell.span) ||
+        !(cell.verticalMerge === null || ["restart","continue"].includes(cell.verticalMerge)) ||
         typeof cell.nestedTable !== "boolean") return false;
   }
   return true;
@@ -419,6 +430,24 @@ function runTests() {
       cellParagraphs: [], span: "1x1", verticalMerge: null, nestedTable: false
     };
     return createApprovedProgramRelease(candidate, approval).status === "APPROVED_RELEASE_CANDIDATE";
+  });
+  test("accepts structured DOCX paragraph metadata", () => {
+    const candidate = clone(imported);
+    candidate.candidate.sessions[0].sourceRows[0].cells[0] = {
+      column: 1, header: "Exercise", raw: "Sprint", sourceBlock: 0, sourceTableRow: 0,
+      cellParagraphs: [{index:0,text:"Sprint",style:null,numbering:null,breaks:[]}],
+      span: "1", verticalMerge: null, nestedTable: false
+    };
+    return createApprovedProgramRelease(candidate, approval).status === "APPROVED_RELEASE_CANDIDATE";
+  });
+  test("rejects unvalidated nested DOCX paragraph metadata", () => {
+    const candidate = clone(imported);
+    candidate.candidate.sessions[0].sourceRows[0].cells[0] = {
+      column: 1, header: "Exercise", raw: "Sprint", sourceBlock: 0, sourceTableRow: 0,
+      cellParagraphs: [{index:0,text:"Sprint",style:null,numbering:null,breaks:[],privateNotes:"x"}],
+      span: "1", verticalMerge: null, nestedTable: false
+    };
+    return createApprovedProgramRelease(candidate, approval).status === "HOLD";
   });
   test("accepts PDF page and line provenance", () => {
     const candidate = clone(imported);
