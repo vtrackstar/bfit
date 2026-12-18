@@ -10,7 +10,7 @@ import {
 const draft = {
   version: "bfit-import-draft-v1", requiresReview: true,
   requiresSessionBoundaryReview: false, unassignedRows: [], blankRows: [],
-  sourceKind: "manual", sourceNotes: [],
+  sourceKind: "catalog", catalogSource: { catalogKey: "general-fitness-4wk", catalogRevision: 2 }, sourceNotes: [],
   sessions: [{
     sourceContext: { phase: null, week: "1", day: "Monday", date: null },
     sourceSessionLabel: "Week 1 - Day 1", dayType: "training",
