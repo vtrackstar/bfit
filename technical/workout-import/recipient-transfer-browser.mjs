@@ -89,7 +89,8 @@ export async function prepareRecipientTransferFileForPersonalImport(file, option
 export function downloadRecipientTransfer(download, {
   BlobCtor = globalThis.Blob,
   URLApi = globalThis.URL,
-  documentRef = globalThis.document
+  documentRef = globalThis.document,
+  schedule = globalThis.setTimeout
 } = {}) {
   if (!download || download.status !== "TRANSFER_DOWNLOAD_READY" ||
       typeof download.text !== "string" || typeof BlobCtor !== "function" ||
@@ -108,10 +109,12 @@ export function downloadRecipientTransfer(download, {
     documentRef.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
+    const revoke = () => URLApi.revokeObjectURL(url);
+    if (typeof schedule === "function") schedule(revoke, 1000);
+    else revoke();
     return { status: "DOWNLOAD_STARTED", filename: download.filename, authority: "none" };
   } catch {
-    return hold("The browser could not start the download");
-  } finally {
     URLApi.revokeObjectURL(url);
+    return hold("The browser could not start the download");
   }
 }
