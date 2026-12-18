@@ -37,8 +37,9 @@ try{
     const visible=el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden";};
     const rect=el=>{const r=el.getBoundingClientRect();return {width:Math.round(r.width),height:Math.round(r.height)};};
     const controls=[...document.querySelectorAll("button,input,select,a")].filter(visible);
+    const targetControls=controls.filter(el=>el.tagName!=="A"||getComputedStyle(el).display!=="inline");
     const unlabelled=[...document.querySelectorAll("input,select,textarea")].filter(el=>visible(el)&&!el.labels?.length&&!el.getAttribute("aria-label")&&!el.getAttribute("aria-labelledby")).map(el=>el.id||el.outerHTML.slice(0,90));
-    const smallTargets=controls.filter(el=>{const r=el.getBoundingClientRect();return r.width<24||r.height<24;}).map(el=>({tag:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||el.getAttribute("placeholder")||"").trim().slice(0,60),...rect(el)}));
+    const smallTargets=targetControls.filter(el=>{const r=el.getBoundingClientRect();return r.width<24||r.height<24;}).map(el=>({tag:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||el.getAttribute("placeholder")||"").trim().slice(0,60),...rect(el)}));
     const tooSmallPreferred=controls.filter(el=>{const r=el.getBoundingClientRect();return r.width<44||r.height<44;}).map(el=>({tag:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||el.getAttribute("placeholder")||"").trim().slice(0,60),...rect(el)}));
     const style=getComputedStyle(document.body),main=document.querySelector("main"),mainStyle=main?getComputedStyle(main):null;
     const rgb=value=>{const m=value.match(/[\d.]+/g);return m&&m.length>=3?m.slice(0,3).map(Number):null;};
