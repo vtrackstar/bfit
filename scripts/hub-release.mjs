@@ -57,7 +57,7 @@ try{
     assert.equal(await page.locator('h1').count(),1);
     assert.equal(await page.locator('#guides-content .cards > a.card').count(),8);
     assert.equal(await page.locator('#your-first-content .cards > a.card').count(),6);
-    assert.equal(await page.locator('#guides-content .cards > a.card').first().getAttribute('href'),'guides/foundation/example-week.html');
+    assert.equal(await page.locator('#guides-content .cards > a.card').first().getAttribute('href'),'foundation/example-week.html');
     assert.equal(await page.locator('#guides-content .cards > a.card').first().evaluate(el=>el.classList.contains('card--featured')),true);
     assert.equal(await page.locator('#your-first').isVisible(),true);
     assert.equal(await page.locator('#exercise-library').isVisible(),true);
