@@ -79,8 +79,8 @@ try{
       const next=tools.locator('[data-scroll="1"]'),previous=tools.locator('[data-scroll="-1"]');
       await row.evaluate(el=>el.scrollTo({left:0,behavior:'instant'}));
       assert.equal(await previous.isDisabled(),true);assert.equal(await next.isEnabled(),true);
-      await next.click();await page.waitForFunction(id=>document.querySelector('#'+id+' .cards').scrollLeft>2,id);
-      assert.equal(await previous.isEnabled(),true);await previous.click();await page.waitForFunction(id=>document.querySelector('#'+id+' [data-scroll="-1"]').disabled,id);
+      await next.click();await page.waitForFunction(id=>{const row=document.querySelector('#'+id+' .cards'),previous=document.querySelector('#'+id+' [data-scroll="-1"]');return row.scrollLeft>2&&!previous.disabled},id);
+      assert.equal(await previous.isEnabled(),true);await previous.click();await page.waitForFunction(id=>{const row=document.querySelector('#'+id+' .cards'),previous=document.querySelector('#'+id+' [data-scroll="-1"]');return row.scrollLeft<=1&&previous.disabled},id);
       const all=tools.locator('.bfit-view-all');assert.equal(await all.isVisible(),true);
       await all.click();assert.equal(await all.getAttribute('aria-expanded'),'true');assert.equal((await all.innerText()).trim(),'Show scrolling row');
       const expanded=await row.evaluate(el=>{const r=el.getBoundingClientRect();return [...el.children].map(c=>{const b=c.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1})});
