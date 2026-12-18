@@ -279,8 +279,19 @@ function runTests() {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
       releaseRef: "r", assignmentRef: "a", recipientRef: "p"
     }).candidate;
-    pkg.release.definition.sessions[0].movements[0].privateNotes = "unexpected";
-    return validateRecipientTransferPackage(pkg).valid === false;
+    const movement = pkg.release.definition.sessions[0].movements[0];
+    movement.privateNotes = "unexpected";
+    if (!Object.keys(movement).includes("privateNotes")) {
+      throw new Error("test fixture did not add the nested field");
+    }
+    if (validProgramDefinition(pkg.release.definition)) {
+      throw new Error("program definition validator accepted movement keys: " + Object.keys(movement).join(","));
+    }
+    const validation = validateRecipientTransferPackage(pkg);
+    if (validation.valid) {
+      throw new Error("transfer validator accepted nested movement keys: " + Object.keys(movement).join(","));
+    }
+    return true;
   });
   test("rejects package with execution or assignment injected", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
