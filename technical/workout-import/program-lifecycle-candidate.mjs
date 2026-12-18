@@ -75,9 +75,17 @@ function validProgramDefinition(definition) {
       "requiresNativeCompatibilityReview","nativeIdsAllocated","assignment","execution"]) ||
       definition.version !== "bfit-program-contract-candidate-v1" ||
       !text(definition.name, 100) ||
-      !exactKeys(definition.source, ["kind","mode","provenance","notes"]) ||
+      !exactKeys(definition.source, definition.source?.kind === "catalog"
+        ? ["kind","mode","provenance","notes","catalog"] : ["kind","mode","provenance","notes"]) ||
       !["delimited-text","xlsx","docx","pdf","manual","generated","catalog"].includes(definition.source.kind) ||
       definition.source.mode !== "prescription" || definition.source.provenance !== "source-row-and-cell" ||
+      (definition.source.kind === "catalog" ?
+        !(exactKeys(definition.source.catalog,["catalogKey","catalogRevision"]) &&
+          text(definition.source.catalog.catalogKey,120) &&
+          /^[A-Za-z0-9][A-Za-z0-9._-]{1,119}$/.test(definition.source.catalog.catalogKey) &&
+          Number.isSafeInteger(definition.source.catalog.catalogRevision) &&
+          definition.source.catalog.catalogRevision >= 1 && definition.source.catalog.catalogRevision <= 1000000) :
+        definition.source.catalog !== undefined) ||
       !Array.isArray(definition.source.notes) || definition.source.notes.length > 5000 ||
       definition.source.notes.some(note => !validSourceNote(note)) ||
       definition.scheduleSemantics !== "source-context-only" ||
@@ -333,11 +341,17 @@ function runTests() {
       release.candidate.definition.source.kind === "manual";
   });
   test("purchased BFIT catalog programs use the same approved-release contract", () => {
-    const catalog = clone(imported); catalog.candidate.source.kind = "catalog";
+    const catalog = clone(imported); catalog.candidate.source.kind = "catalog"; catalog.candidate.source.catalog = { catalogKey: "general-fitness", catalogRevision: 1 };
     const release = createApprovedProgramRelease(catalog, approval);
     return release.status === "APPROVED_RELEASE_CANDIDATE" &&
       release.candidate.definition.source.kind === "catalog" &&
+      release.candidate.definition.source.catalog.catalogKey === "general-fitness" &&
+      release.candidate.definition.source.catalog.catalogRevision === 1 &&
       release.candidate.assignment === null;
+  });
+  test("rejects catalog programs without stable catalog revision metadata", () => {
+    const catalog = clone(imported); catalog.candidate.source.kind = "catalog";
+    return createApprovedProgramRelease(catalog, approval).status === "HOLD";
   });
   test("generated programs use the same approved-release contract", () => {
     const generated = clone(imported); generated.candidate.source.kind = "generated";
