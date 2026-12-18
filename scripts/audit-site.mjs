@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 
 const base = 'https://vtrackstar.github.io/bfit/';
-const paths = ['index.html', ...['guides','milestones','coaching','resources','exercise-library','start','services','app-guide'].flatMap(dir =>
+const paths = ['index.html', ...['guides','milestones','coaching','resources','exercise-library','start','services','app-guide','about'].flatMap(dir =>
   fs.readdirSync(dir,{recursive:true}).filter(file=>file.endsWith('.html')).map(file=>dir+'/'+file)
 )];
 const pages = new Map(paths.map(path => [path, fs.readFileSync(path, 'utf8')]));
@@ -37,7 +37,7 @@ for (const [path, html] of pages) {
   if (!html.includes('<link rel="canonical" href="' + expected + '">')) add(path, 'missing or wrong canonical');
   if (!/<\/html>\s*$/i.test(html)) add(path, 'missing end tag');
   if (path !== 'index.html' && !html.includes(base)) add(path, 'missing hub link');
-  const sharedFooter = path === 'index.html' || /^guides\/(foundation|athleticism|gamer-fit|run-strong|50-plus|weekend-warrior)\//.test(path);
+  const sharedFooter = path === 'about/index.html' || /^guides\/(foundation|athleticism|gamer-fit|run-strong|50-plus|weekend-warrior)\//.test(path);
   if (path !== 'guides/gamer-fit/index.html' && /href=["']https?:\/\/(?:www\.)?twitch\.tv\//i.test(html)) add(path,'Twitch is paused (Gamer Fit excluded from this release)');
   if (/https:\/\/forms\.gle\/f11PGA7PCUKaxrgq9/.test(html)) add(path, 'old form linked directly; use coaching page');
   if (path === 'coaching/index.html') {
@@ -47,7 +47,7 @@ for (const [path, html] of pages) {
     'https://www.instagram.com/_trainwithbfit/',
     'https://www.tiktok.com/@_trainwithbfit',
     'https://discord.gg/9yfqjvZPg',
-    path === 'index.html' ? 'href="services/"' : 'https://vtrackstar.github.io/bfit/coaching/'
+    path === 'about/index.html' ? 'href="../services/"' : 'https://vtrackstar.github.io/bfit/coaching/'
   ]) {
     if (!html.includes(required)) add(path, 'missing shared social, community or coaching destination: '+required);
   }
@@ -126,6 +126,13 @@ const hubMarkup=staticMarkup(hub);
 const discoveryAnchors=[...hubMarkup.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map(m=>m[0]);
 const freeEntry=discoveryAnchors.filter(s=>s.includes('class="start-discovery"')&&s.includes('href="start/"')).map(s=>[s]);
 const serviceEntry=discoveryAnchors.filter(s=>s.includes('class="start-discovery personalized-discovery"')&&s.includes('href="services/"'));
+const aboutEntry=discoveryAnchors.filter(s=>s.includes('href="about/"'));
+if(aboutEntry.length!==1)add('index.html','missing Coach Bryan About destination');
+if(hub.includes('Why are the guides free?'))add('index.html','free-resource philosophy belongs on the resource library page');
+if(hub.includes('https://www.instagram.com/_trainwithbfit/'))add('index.html','social links belong on the About / Connect page');
+const about=pages.get('about/index.html');
+if(!about)add('about/index.html','missing About / Connect page');
+else for(const required of ['Meet Coach Bryan','https://www.instagram.com/_trainwithbfit/','https://www.tiktok.com/@_trainwithbfit','https://discord.gg/9yfqjvZPg'])if(!about.includes(required))add('about/index.html','missing About / Connect content: '+required);
 const storeEntry=discoveryAnchors.filter(s=>s.includes('href="https://bfittraining.tiiny.site/"')&&s.includes('>Explore personalized services</a>'));
 if(freeEntry.length!==1||!freeEntry[0][0].includes('Help me get started'))add('index.html','missing free internal starting-point action');
 if(serviceEntry.length!==1)add('index.html','missing personalized-services information path');
