@@ -462,7 +462,8 @@ try{
    catch(error){throw new Error("Daily-column importer page did not initialize. Page errors: "+eighthErrors.join(" | ")+". Console errors: "+eighthConsole.join(" | ")+". Failed requests: "+eighthFailed.join(" | ")+". Cause: "+error.message);}
   await eighth.locator("#program-name").fill("College Jumper 56-Day Foundation");
   await eighth.locator("#workout-file").setInputFiles({name:"College_Jumper_56_Day_Foundation_Workbook.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:dailyColumnTrainingPlanFixture()});
-  assert.equal(await eighth.locator("#sheet-name").inputValue(),"Training Plan","the workbook's named Training Plan sheet should be preferred among its six worksheets");
+  await eighth.waitForFunction(()=>document.querySelector("#sheet-name")?.value==="Training Plan"&&document.querySelector("#review-file")?.disabled===false,{timeout:10000});
+  assert.equal(await eighth.locator("#sheet-name").inputValue(),"Training Plan","the named Training Plan worksheet should be selected after asynchronous workbook inspection");
   await eighth.locator("#review-file").click();
   try{await eighth.locator("#review-panel").waitFor({state:"visible",timeout:10000});}
   catch(error){throw new Error("Daily-column Training Plan review did not render. Status: "+await eighth.locator("#status").textContent()+". Button disabled: "+await eighth.locator("#review-file").isDisabled()+". Cause: "+error.message);}
