@@ -162,6 +162,24 @@ html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
 .home-preview{margin:28px 0;padding:26px;border:1px solid #35444c;border-radius:18px;background:#182630}.home-preview h2{margin:0 0 6px}.home-preview>p{margin:0 0 18px}.preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.preview-card{display:flex;flex-direction:column;gap:6px;min-height:150px;padding:20px;border:1px solid #75938b;border-radius:12px;background:#1b2832;text-decoration:none}.preview-card strong{color:#b8ddf2;font-size:1.15rem}.preview-card span{color:#c0cbd0}.preview-card em{margin-top:auto;color:#a7e3aa;font-style:normal;font-weight:750}.home-mission{margin:28px 0;padding:22px 0;border-top:1px solid #35444c;border-bottom:1px solid #35444c}.home-mission h2{margin:0 0 6px}.home-mission p{margin:0;max-width:760px}.home-services{margin:28px 0;padding:24px;border:1px solid #35444c;border-radius:18px;background:#182630}.home-services h2{margin:0 0 8px}.home-services p{margin:0 0 12px}.home-services a{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border:1px solid #668675;border-radius:10px;color:#a7e3aa;text-decoration:none;font-weight:700}.nav-more{position:relative}.nav-more summary{display:inline-flex;align-items:center;min-height:44px;padding:4px 8px;cursor:pointer;color:inherit}.nav-more>div{position:absolute;z-index:5;right:0;top:100%;display:grid;min-width:210px;padding:8px;border:1px solid #75938b;border-radius:12px;background:#1b2832;box-shadow:0 8px 24px #0005}.nav-more>div a{padding:8px 10px;justify-content:flex-start}.nav-more summary:focus-visible,.nav-more a:focus-visible{outline:3px solid #b8ddf2;outline-offset:3px}
 @media(max-width:680px){.preview-grid{grid-template-columns:1fr}.home-preview{padding:20px}.nav-more>div{left:0;right:auto}.site-nav-links{justify-content:flex-start}}
 </style>
+<style id="hub-paid-service-balance">
+#more-training-plans{margin:28px 0;padding:26px;border:1px solid #35444c;border-radius:18px;background:#182630;scroll-margin-top:20px}
+#more-training-plans>.eyebrow{margin:0 0 6px;color:#a7e3aa;font-size:.78rem;font-weight:750;letter-spacing:.1em;text-transform:uppercase}
+#more-training-plans>h2{margin:0 0 8px;color:#b8ddf2}
+#more-training-plans>p:not(.eyebrow){margin:0 0 16px;max-width:780px}
+.paid-services-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.paid-service-card{display:flex;flex-direction:column;min-width:0;padding:18px;border:1px solid #75938b;border-top:3px solid #a7e3aa;border-radius:12px;background:#1b2832}
+.paid-service-card h3{margin:2px 0 6px;color:#f7f7f4;font-size:1.2rem;line-height:1.25}
+.paid-service-card>p{margin:5px 0;max-width:none}
+.paid-service-card .paid-service-type{color:#b8ddf2;font-size:.78rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.paid-service-card .paid-service-price{margin-top:12px;color:#a7e3aa;font-size:1.25rem;font-weight:800}
+.paid-service-card .paid-service-detail{color:#c0cbd0;font-size:.88rem}
+.paid-service-card>a{display:flex;align-items:center;min-height:44px;margin-top:auto;padding-top:14px;color:#a7e3aa;font-weight:750;text-underline-offset:3px}
+#more-training-plans .paid-services-note{margin:18px 0 0;padding-top:14px;border-top:1px solid #35444c;font-size:.92rem}
+#more-training-plans .paid-services-note a{color:#b8ddf2;text-underline-offset:3px}
+@media(max-width:760px){.paid-services-grid{grid-template-columns:1fr}#more-training-plans{padding:20px}.paid-service-card{padding:17px}}
+@media(prefers-reduced-motion:reduce){#more-training-plans a{scroll-behavior:auto}}
+</style>
 </head>
 <body><a class="skip-to-content" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
@@ -171,10 +189,42 @@ html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
 <div class="discovery-paths"><a class="start-discovery app-discovery" href="app-guide/" data-app-guide="available"><strong id="upcoming-title">The BFit App</strong><span class="app-beta-label">Public beta</span><span>Start a free program, log meals and review your local progress.</span><span class="start-action">Explore the BFit App →</span></a><a class="start-discovery personalized-discovery" href="services/"><strong>Want personalized help?</strong><span>Explore personalized training programs, video reviews and individual coaching.</span><span class="start-action">Explore personalized services →</span></a></div></header>
 <span id="guides" hidden></span><span id="guides-content" hidden></span><span id="your-first" hidden></span><span id="your-first-content" hidden></span><span id="exercise-library" hidden></span>
 <section class="home-preview" aria-labelledby="preview-title"><h2 id="preview-title">Learn first. Train with purpose.</h2><p>Start with the fundamentals or choose a milestone. The full library is organized in one place so you can find what fits.</p><div class="preview-grid"><a class="preview-card" href="guides/#guides"><strong>Free Training Guides</strong><span>Learn how to train, understand the basics and explore example weeks.</span><em>Explore all free guides →</em></a><a class="preview-card" href="guides/#your-first"><strong>Your First Milestones</strong><span>Build toward a first push-up, pull-up, 5K and other goals.</span><em>Explore Your First →</em></a></div></section>
-<section class="home-mission" aria-labelledby="why-free"><h2 id="why-free">Why are the guides free?</h2><p>I want you to understand how to train, whether you work with me or not. The guides help you learn and practice independently. When you want more direction, the milestone resources and personalized coaching offer a next step.</p></section>
 <!-- BFit:paid-hub:start -->
-<section id="more-training-plans" aria-labelledby="plans-title"><h2 id="plans-title">Want personalized help?</h2><p>If you’d like help putting what you’ve learned into practice, I offer personalized programs, video feedback and ongoing coaching.</p><p class="program-preview">Explore prices and choose a program or video review, then pay through Stripe and complete your questionnaire. For individual coaching, complete the questionnaire first so I can review your goals and availability.</p><details id="paid-program-disclosure"><summary>What’s the difference?</summary><div class="service-explanations"><h3>Personalized Training Programs</h3><p>I’ll write a plan around your goals, schedule and equipment that you can follow on your own.</p><h3>Video Reviews</h3><p>Send me a video of a movement you already know. I’ll explain what you’re doing well and what you can work on.</p><h3>Individual Coaching</h3><p>I’ll work with you regularly, review your progress and adjust your training as you go.</p></div></details><div class="collection-nav paid-store-link"><a href="https://bfittraining.tiiny.site/">Explore personalized services</a></div><span class="legacy-service-anchor" id="video-reviews"></span><span class="legacy-service-anchor" id="individual-coaching"></span><span class="legacy-service-anchor" id="hub-general-fitness"></span><span class="legacy-service-anchor" id="hub-general-fitness-title"></span><span class="legacy-service-anchor" id="hub-physical-development"></span><span class="legacy-service-anchor" id="hub-physical-development-title"></span><span class="legacy-service-anchor" id="hub-athletic-development"></span><span class="legacy-service-anchor" id="hub-athletic-development-title"></span><span class="legacy-service-anchor" id="hub-sports-performance"></span><span class="legacy-service-anchor" id="hub-sports-performance-title"></span></section>
+<section id="more-training-plans" class="home-services" aria-labelledby="plans-title">
+  <p class="eyebrow">Personalized support</p>
+  <h2 id="plans-title">When you want more support</h2>
+  <p>Free guides help you learn and train independently. If you want a plan built around your situation, movement feedback, or ongoing coaching, choose the level of support that fits.</p>
+  <div class="paid-services-grid">
+    <article class="paid-service-card">
+      <p class="paid-service-type">Train independently</p>
+      <h3>Personalized Training Programs</h3>
+      <p>A structured plan built around your goals, experience, schedule and equipment.</p>
+      <p class="paid-service-price">From $39.99</p>
+      <p class="paid-service-detail">One-time purchase · 4, 8 or 12 weeks</p>
+      <a href="services/#training-programs">Compare programs and prices →</a>
+    </article>
+    <article class="paid-service-card">
+      <p class="paid-service-type">Get movement feedback</p>
+      <h3>Video Reviews</h3>
+      <p>Get feedback on a movement you already practice, without ongoing coaching.</p>
+      <p class="paid-service-price">From $30</p>
+      <p class="paid-service-detail">Individual reviews and review packages</p>
+      <a href="services/#video-reviews">Explore video review options →</a>
+    </article>
+    <article class="paid-service-card">
+      <p class="paid-service-type">Work with Coach Bryan</p>
+      <h3>Individual Coaching</h3>
+      <p>Get regular check-ins, progress reviews, training adjustments and nutrition habit support.</p>
+      <p class="paid-service-price">From $199 every 30 days</p>
+      <p class="paid-service-detail">Premium and Elite coaching</p>
+      <a href="coaching/">Compare coaching and learn how I work →</a>
+    </article>
+  </div>
+  <p class="paid-services-note">Not sure what you need yet? Start with the free guides or use <a href="start/">Help me get started</a>. You can explore paid support whenever you’re ready.</p>
+  <span class="legacy-service-anchor" id="video-reviews"></span><span class="legacy-service-anchor" id="individual-coaching"></span><span class="legacy-service-anchor" id="hub-general-fitness"></span><span class="legacy-service-anchor" id="hub-general-fitness-title"></span><span class="legacy-service-anchor" id="hub-physical-development"></span><span class="legacy-service-anchor" id="hub-physical-development-title"></span><span class="legacy-service-anchor" id="hub-athletic-development"></span><span class="legacy-service-anchor" id="hub-athletic-development-title"></span><span class="legacy-service-anchor" id="hub-sports-performance"></span><span class="legacy-service-anchor" id="hub-sports-performance-title"></span>
+</section>
 <!-- BFit:paid-hub:end -->
+<section class="home-mission" aria-labelledby="why-free"><h2 id="why-free">Why are the guides free?</h2><p>I want you to understand how to train, whether you work with me or not. The guides help you learn and practice independently. When you want more direction, the milestone resources and personalized coaching offer a next step.</p></section>
 <section class="about" id="coaching" aria-labelledby="coaching-title"><h2 id="coaching-title">Meet Coach Bryan</h2><p class="coaching-intro">Hi, I’m Coach Bryan. I’m a strength and conditioning coach, and I’ve been coaching since 2017. I’ve helped athletes get stronger and faster and worked with people one-on-one and in group fitness classes. I wrote these free guides so you can find a workout you can do today and understand why each exercise is there.</p><div id="connect"><h3>Find me online</h3><div class="connect-links"><a href="https://www.instagram.com/_trainwithbfit/" target="_blank" rel="noopener noreferrer">Instagram ↗</a><a href="https://www.tiktok.com/@_trainwithbfit" target="_blank" rel="noopener noreferrer">TikTok ↗</a><a href="https://discord.gg/9yfqjvZPg" target="_blank" rel="noopener noreferrer">BFit Lounge on Discord ↗</a></div></div><h3 id="why-coaching">Why pay for coaching if the guides are free?</h3><p>If the free guides are helping you make progress on your own, keep using them. If you’d like me to spend time on your individual goals, <a href="https://bfittraining.tiiny.site/">explore personalized services</a> to find the kind of help that fits.</p></section>
 <footer class="foot"><strong>BFit Training</strong><p>Free training guides and fitness milestones. Learn on your own or explore personalized services.</p><a class="back-to-top" href="#main-content"><span aria-hidden="true">↑</span> Back to top</a></footer>
 </main><script>
