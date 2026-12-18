@@ -1,4 +1,4 @@
-// Focused publishing checks for the two-page BFit Hub experience.
+// Focused publishing checks for the multi-destination BFit Hub experience.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import assert from 'node:assert/strict';
@@ -37,8 +37,12 @@ try{
     assert.equal(await page.locator('nav a[href="guides/"]').count(),1);
     assert.equal(await page.locator('nav a[href="guides/#your-first"]').count(),1);
     assert.equal(await page.locator('nav a[href="app-guide/"]').count(),1);
+    assert.equal(await page.locator('nav a[href="about/"]').count(),1);
+    assert.equal(await page.locator('.about-preview a[href="about/"]').count(),1);
+    assert.equal(await page.locator('#why-free').count(),0,'Free-resource philosophy belongs on the library page');
+    assert.equal(await page.locator('#connect').count(),0,'Social links belong on About / Connect');
     await page.locator('.nav-more > summary').click();assert.equal(await page.locator('.nav-more a[href="services/"]').isVisible(),true);assert.equal(await page.locator('.nav-more a[href="guides/#exercise-library"]').isVisible(),true);
-    assert.equal(await page.locator('#coaching').isVisible(),true);assert.equal(await page.locator('#connect').isVisible(),true);
+    assert.equal(await page.locator('.about-preview').isVisible(),true);
     const nav=await page.locator('nav').first().evaluate(el=>[...el.querySelectorAll('a,summary')].filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.height}).map(el=>({text:el.textContent.trim(),box:el.getBoundingClientRect().toJSON()})));
     for(const item of nav){assert.ok(item.box.height>=44,'Navigation target under 44px: '+item.text);assert.ok(item.box.left>=-1&&item.box.right<=screen.width+1,'Navigation clipped: '+item.text)}
     if(screen.width<=390)for(let i=0;i<nav.length;i++)for(const other of nav.slice(i+1)){const a=nav[i].box,b=other.box;assert.ok(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top,'Navigation targets overlap')}
@@ -63,6 +67,7 @@ try{
     assert.equal(await page.locator('#exercise-library').isVisible(),true);
     assert.equal(await page.locator('.library-cta').getAttribute('href'),'../exercise-library/');
     assert.equal(await page.locator('a.bfit-common-hub').innerText(),'BFit Hub');
+    assert.equal(await page.locator('#why-free').isVisible(),true,'Why-free explanation should appear on the resource library');
     await noOverflow(page,screen.width,'resource library');
     for(const id of ['guides-content','your-first-content']){
      const section=page.locator('#'+id),row=section.locator('.cards'),tools=row.locator('xpath=preceding-sibling::*[1]');
@@ -87,6 +92,19 @@ try{
    }finally{await page.close()}
   });
  }
+ await check('About / Connect page keeps the longer Coach Bryan story and social links',async()=>{
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  try{
+   const response=await page.goto(host+'/about/',{waitUntil:'load'});assert.equal(response.status(),200);
+   assert.equal(await page.locator('h1').innerText(),'Meet Coach Bryan.');
+   assert.equal(await page.locator('.social-links a').count(),3);
+   for(const href of ['https://www.instagram.com/_trainwithbfit/','https://www.tiktok.com/@_trainwithbfit','https://discord.gg/9yfqjvZPg'])assert.equal(await page.locator('.social-links a[href="'+href+'"]').count(),1);
+   assert.equal(await page.locator('a[href="../services/"]').count(),1);
+   await noOverflow(page,390,'About / Connect');
+   const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.deepEqual(axe.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length})),[],'About page axe violations');
+   await page.screenshot({path:path.join('qa-screenshots','hub-about-phone.png'),fullPage:true,animations:'disabled'});
+  }finally{await page.close()}
+ });
  await check('Direct browsing and legacy Hub fragments reach the resource library',async()=>{
   const page=await browser.newPage({viewport:{width:390,height:844}});
   try{
@@ -113,4 +131,4 @@ try{
   }finally{await page.close()}
  });
 }finally{if(browser)await browser.close();server.kill()}
-if(failures.length){for(const failure of failures)console.error('FAIL '+failure);process.exitCode=1}else console.log('PASS BFit two-page Hub responsive, navigation, collection, keyboard and accessibility checks');
+if(failures.length){for(const failure of failures)console.error('FAIL '+failure);process.exitCode=1}else console.log('PASS BFit Hub homepage, resource library, About / Connect, navigation, collection, keyboard and accessibility checks');
