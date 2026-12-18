@@ -59,7 +59,6 @@ const additions=[
   "shared/personal-migration/encrypted-portable-migration.mjs",
   "shared/personal-migration/schema-migrations.mjs",
   "shared/workout-import/browser-personal-import.mjs",
-  "shared/workout-import/program-contract-candidate.mjs",
   "shared/workout-import/program-lifecycle-candidate.mjs",
   "shared/workout-import/recipient-transfer-personal-adapter.mjs",
   "shared/workout-import/recipient-transfer-browser.mjs",
