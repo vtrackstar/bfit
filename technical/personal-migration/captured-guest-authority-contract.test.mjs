@@ -124,8 +124,10 @@ if (candidatePath) {
     "Candidate must verify same-transaction readback.");
   assert(!candidateAuthority.includes("common-transaction.fixture.mjs"),
     "Production authority must not import the diagnostic fixture.");
-  assert(review.changed.some(entry => entry.path === "runtime/guest-record-authority.mjs"),
-    "Private candidate review must disclose the production-owned authority.");
+  assert.equal(candidateAuthority, read("runtime/guest-record-authority.mjs").toString("utf8"),
+    "UI-only candidate must preserve the exact captured guest authority.");
+  assert(!review.changed.some(entry => entry.path === "runtime/guest-record-authority.mjs"),
+    "UI-only candidate must not rewrite the production-owned authority.");
 }
 
 console.log("CAPTURED_GUEST_AUTHORITY_CONTRACT " + JSON.stringify({
