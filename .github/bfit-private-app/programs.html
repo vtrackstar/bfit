@@ -6,21 +6,21 @@
   <meta name="theme-color" content="#111827">
   <title>My imported workouts | BFIT</title>
   <style>
-    :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#0b1220;color:#f3f4f6}
-    *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f3f4f6}
+    :root{color-scheme:dark;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#101820;color:#f7f7f4;--bfit-bg:#101820;--bfit-card:#1b2832;--bfit-heading:#b8ddf2;--bfit-text:#f7f7f4;--bfit-muted:#c0cbd0;--bfit-line:#75938b;--bfit-action:#a7e3aa;--bfit-focus:#b8ddf2}
+    *{box-sizing:border-box}body{margin:0;background:var(--bfit-bg);color:var(--bfit-text);line-height:1.6}
     main{max-width:760px;margin:0 auto;padding:24px 16px 56px}
     header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
-    a{color:#93c5fd;text-decoration:none}a:hover{text-decoration:underline}\n    .back-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 0}\n    a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
-    h1{font-size:1.65rem;margin:0 0 8px}h2{font-size:1.2rem;margin:0 0 8px}h3{font-size:1.05rem;margin:18px 0 6px}
-    p{line-height:1.55;color:#cbd5e1}
-    .panel{background:#111c2f;border:1px solid #26364d;border-radius:14px;padding:18px;margin:14px 0}
-    button,input,select{font:inherit;width:100%;min-height:44px;border-radius:9px;padding:12px;border:1px solid #40516a;background:#0b1220;color:#f8fafc}
-    button{background:#2563eb;border:0;font-weight:700;cursor:pointer;margin-top:10px;min-height:48px}
-    button.secondary{background:#334155}button:disabled{opacity:.5;cursor:not-allowed}
+    a{color:var(--bfit-action);text-decoration:none;text-underline-offset:3px}a:hover{text-decoration:underline}\n    .back-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 0}\n    a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+    h1{font-size:1.65rem;margin:0 0 8px;color:var(--bfit-heading)}h2{font-size:1.2rem;margin:0 0 8px;color:var(--bfit-heading)}h3{font-size:1.05rem;margin:18px 0 6px}
+    p{line-height:1.55;color:var(--bfit-muted)}
+    .panel{background:var(--bfit-card);border:1px solid #35444c;border-radius:18px;padding:18px;margin:14px 0}
+    button,input,select{font:inherit;width:100%;min-height:44px;border-radius:9px;padding:12px;border:1px solid #49645d;background:var(--bfit-bg);color:var(--bfit-text)}
+    button{background:var(--bfit-action);color:#14251a;border:0;font-weight:750;cursor:pointer;margin-top:10px;min-height:48px}
+    button.secondary{background:#253745;color:var(--bfit-text);border:1px solid #49645d}button:disabled{opacity:.5;cursor:not-allowed}
     label{display:block;font-weight:600;margin:12px 0 6px}
-    .muted{font-size:.9rem;color:#94a3b8}.status{padding:12px;border-radius:9px;background:#17263b;margin-top:14px;white-space:pre-wrap}
+    .muted{font-size:.9rem;color:var(--bfit-muted)}.status{padding:12px;border-radius:9px;background:#182630;margin-top:14px;white-space:pre-wrap}
     .hidden{display:none!important}.actions{display:grid;grid-template-columns:1fr;gap:8px}
-    .movement{border-top:1px solid #334155;padding:12px 0}.movement:first-child{border-top:0}
+    .movement{border-top:1px solid #35444c;padding:12px 0}.movement:first-child{border-top:0}
     .target{font-size:1.1rem;font-weight:700}.history-row{border-top:1px solid #334155;padding:10px 0}
     @media(min-width:560px){.actions{grid-template-columns:1fr 1fr}}
   </style>
