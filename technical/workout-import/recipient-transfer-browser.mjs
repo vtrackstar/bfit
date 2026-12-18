@@ -28,7 +28,7 @@ function validFileShape(file) {
 // persist, assign, send, or prove purchase. Privacy review remains an explicit input.
 export function prepareRecipientTransferDownload(releaseResult, handoff = {}) {
   const packaged = createRecipientTransferPackage(releaseResult, handoff);
-  if (packaged.status !== "TRANSFER_PACKAGE_READY" || packaged.authority !== "none") {
+  if (packaged.status !== "TRANSFER_PACKAGE_CANDIDATE" || packaged.authority !== "none") {
     return hold(packaged.reason ?? "A valid, privacy-reviewed approved release is required");
   }
   const encoded = encodeRecipientTransferPackage(packaged);
