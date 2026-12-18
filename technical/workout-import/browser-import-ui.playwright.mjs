@@ -134,6 +134,7 @@ const paths=[
 "technical/workout-import/training-plan-source-details.mjs",
 "technical/workout-import/program-lifecycle-candidate.mjs",
 "technical/workout-import/recipient-transfer-browser.mjs",
+"technical/workout-import/recipient-transfer-personal-adapter.mjs",
 "technical/workout-import/program-contract-candidate.mjs",
 "technical/workout-import/personal-records-candidate.mjs",
 "technical/workout-import/personal-store-adapter-candidate.mjs",
