@@ -42,7 +42,7 @@ try{
     assert.equal(await page.locator('.about-preview a[href="about/"]').count(),1);
     assert.equal(await page.locator('#why-free').count(),0,'Free-resource philosophy belongs on the library page');
     assert.equal(await page.locator('#connect').count(),0,'Social links belong on About / Connect');
-    await page.locator('.nav-more > summary').click();assert.equal(await page.locator('.nav-more a[href="services/"]').isVisible(),true);assert.equal(await page.locator('.nav-more a[href="guides/#exercise-library"]').isVisible(),true);
+    await page.locator('.nav-more > summary').click();assert.equal(await page.locator('.nav-more a[href="services/"]').isVisible(),true);assert.equal(await page.locator('.nav-more a[href="guides/#exercise-library"]').isVisible(),true);await page.locator('.nav-more > summary').click();assert.equal(await page.locator('.nav-more a[href="services/"]').isVisible(),false,'More menu should be closed for the clean homepage screenshot');
     assert.equal(await page.locator('.about-preview').isVisible(),true);
     const nav=await page.locator('nav').first().evaluate(el=>[...el.querySelectorAll('a,summary')].filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.height}).map(el=>({text:el.textContent.trim(),box:el.getBoundingClientRect().toJSON()})));
     for(const item of nav){assert.ok(item.box.height>=44,'Navigation target under 44px: '+item.text);assert.ok(item.box.left>=-1&&item.box.right<=screen.width+1,'Navigation clipped: '+item.text)}
