@@ -8,6 +8,20 @@ const text = (value, max = 160) => typeof value === "string" && value.trim().len
 const opaqueRef = value => text(value, 120) && value.length >= 16 && /^[A-Za-z][A-Za-z0-9_-]{15,119}$/.test(value);
 const plain = value => !!value && typeof value === "object" && !Array.isArray(value);
 const exactKeys = (value, keys) => plain(value) && Object.keys(value).sort().join(",") === [...keys].sort().join(",");
+const validSourceNote = note => plain(note) &&
+  Number.isSafeInteger(note.sourceBlock) && note.sourceBlock >= 0 &&
+  Object.keys(note).every(key => ["sourceBlock","style","text","paragraphIndex","numbering","breaks"].includes(key)) &&
+  (note.style === null || text(note.style,120)) &&
+  typeof note.text === "string" && note.text.trim().length > 0 && note.text.length <= 8192 &&
+  !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note.text) &&
+  (note.paragraphIndex === undefined || note.paragraphIndex === null ||
+    Number.isSafeInteger(note.paragraphIndex) && note.paragraphIndex >= 0 && note.paragraphIndex <= 10000) &&
+  (note.numbering === undefined || note.numbering === null || plain(note.numbering) &&
+    Object.keys(note.numbering).every(key => ["id","level"].includes(key)) &&
+    [note.numbering.id,note.numbering.level].every(value => value === null || value === undefined ||
+      typeof value === "string" && value.length <= 32)) &&
+  (note.breaks === undefined || Array.isArray(note.breaks) && note.breaks.length <= 100 &&
+    note.breaks.every(item => exactKeys(item,["type"]) && ["page","column","line"].includes(item.type)));
 const validSourceCell = cell => {
   const allowed = new Set(["column","header","raw","key","address","formula","kind","rawValue",
     "rawType","cellType","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge",
@@ -54,6 +68,7 @@ function validProgramDefinition(definition) {
       !["delimited-text","xlsx","docx","pdf","manual","generated","catalog"].includes(definition.source.kind) ||
       definition.source.mode !== "prescription" || definition.source.provenance !== "source-row-and-cell" ||
       !Array.isArray(definition.source.notes) || definition.source.notes.length > 5000 ||
+      definition.source.notes.some(note => !validSourceNote(note)) ||
       definition.scheduleSemantics !== "source-context-only" ||
       definition.requiresNativeCompatibilityReview !== true || definition.nativeIdsAllocated !== false ||
       definition.assignment !== null || definition.execution !== null ||
@@ -377,6 +392,18 @@ function runTests() {
       releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
     }).candidate;
     return validateRecipientTransferPackage({ ...pkg, buyerEmail: "private" }).valid === false;
+  });
+  test("accepts validated imported source notes", () => {
+    const candidate = clone(imported);
+    candidate.candidate.source.notes = [{ sourceBlock: 0, style: "Heading 2", text: "Week one" }];
+    return createApprovedProgramRelease(candidate, approval).status === "APPROVED_RELEASE_CANDIDATE";
+  });
+  test("rejects unexpected private fields in source notes", () => {
+    const candidate = clone(imported);
+    candidate.candidate.source.notes = [{
+      sourceBlock: 0, style: null, text: "Week one", buyerEmail: "private@example.com"
+    }];
+    return createApprovedProgramRelease(candidate, approval).status === "HOLD";
   });
   test("accepts XLSX source-cell provenance", () => {
     const candidate = clone(imported);
