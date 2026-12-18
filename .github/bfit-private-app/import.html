@@ -64,8 +64,19 @@
 <body>
 <main>
   <header><a class="back-link" href="./programs.html">← My workouts</a><span class="muted">Coach Bryan</span></header>
-  <h1>Import a workout</h1>
-  <p>Upload a workout or a training plan of up to 500 sessions, review the extracted sessions, correct any ambiguous details, then save the approved plan to your Personal library. Want to create just one workout manually? <a href="./programs.html#create-workout">Build one workout</a>.</p>
+  <h1>Bring your workout into BFIT</h1>
+  <p>You do not need to type your whole program again. Choose the workout file you already have, check what BFIT reads, and save it to your Personal library.</p>
+  <section class="panel" aria-label="How workout import works">
+    <h2>How this works</h2>
+    <ol>
+      <li><strong>Find the file.</strong> Use the workout attachment Coach Bryan sent you, or export your spreadsheet as an Excel file (.xlsx). You can also use CSV, TSV or DOCX.</li>
+      <li><strong>Choose it below.</strong> On iPhone, tap the file picker, choose Browse, then find the file in Downloads, iCloud Drive or On My iPhone.</li>
+      <li><strong>Review before saving.</strong> BFIT shows the sessions it found. Check the exercise names and workout details, fix anything unclear, then prepare and save the plan.</li>
+    </ol>
+    <p class="muted"><strong>Important:</strong> Choosing a file does not upload it to a coach or publish it online. Your import is reviewed first. It is not saved to your workout library until you choose Save.</p>
+    <p class="muted">If your workout is only in Google Sheets, open it there and download it as Microsoft Excel (.xlsx) first. PDF import is not available in this browser flow yet.</p>
+  </section>
+  <p class="muted">Want to create just one workout instead of importing a plan? <a href="./programs.html#create-workout">Build one workout manually</a>.</p>
   <section class="panel">
     <label for="program-name">Program name</label>
     <input id="program-name" maxlength="100" placeholder="e.g. Off-season strength plan">
@@ -98,7 +109,7 @@
     <p id="prepared-summary"></p>
     <button id="save-program" type="button">Save to Personal library on this device</button>
   </section>
-  <div id="status" class="status" role="status" aria-live="polite">Choose a file to begin. Nothing is saved until you press Save.</div>
+  <div id="status" class="status" role="status" aria-live="polite">Step 1 of 3: Choose your workout file. BFIT will show you a review before anything is saved.</div>
 </main>
 <script type="module" src="./import.mjs"></script>
 </body>
