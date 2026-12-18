@@ -1,7 +1,7 @@
 # BFit program delivery integration: importer, purchases, Coach Mode and Team Mode
 
 **Status:** architecture decision / implementation plan only  
-**Branch base:** importer PR #216 head `89f3456f5070953714b607358231bca5f911dd42`  
+**Branch base:** importer PR #216 head `68f926ea173a770ab361a44bb7a99d950c21e170`  
 **Release boundary:** this document does not enable accounts, cloud sync, paid entitlements, Coach Mode, Team Mode, or production deployment.
 
 ## 1. Product decision
