@@ -150,6 +150,15 @@ for(const width of [320,390,1366]){
  await integrated.goto(base+'/guides/');
  await integrated.locator('#your-first a[href="build-your-mobility/"]').click();
  await integrated.waitForURL('**/guides/build-your-mobility/');
+ await integrated.goto(base+'/about/');
+ assert.equal(await integrated.locator('h1').innerText(),'Meet Coach Bryan.');
+ assert.equal(await integrated.locator('[data-bfit-photo-slot]').count(),3,'About page keeps three original-photo placements');
+ for(const slot of ['about-coach-portrait','about-coaching-action','about-training-candid'])assert.equal(await integrated.locator('[data-bfit-photo-slot="'+slot+'"]').count(),1);
+ for(const url of ['https://www.instagram.com/_trainwithbfit/','https://www.tiktok.com/@_trainwithbfit','https://discord.gg/9yfqjvZPg'])assert.equal(await integrated.locator('a[href="'+url+'"]').count(),1);
+ assert.ok(await integrated.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'About page overflow at '+width);
+ await integrated.goto(base+'/');
+ assert.equal(await integrated.locator('[data-bfit-photo-slot="home-coach-portrait"]').count(),1,'Homepage retains its original Coach Bryan portrait placement');
+ assert.ok(await integrated.locator('.about-preview a[href="about/"]').isVisible());
 }
 await integrated.goto(base+'/exercise-library/#BFIT-00229');
 await integrated.waitForFunction(()=>document.querySelector('#feed-status').textContent.startsWith('Exercise list checked'));
