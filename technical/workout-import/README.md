@@ -4,17 +4,17 @@
 
 **Current Personal importer beta PR #216 head:** `3078427183c34c2f20620fca70d9f68e5b39fe6d`.
 
-The exact-head importer qualification passed in [run 50192110408](https://github.com/vtrackstar/bfit/actions/runs/50192110408). The same code head also passed:
-- Private rehearsal Worker deployment and remote runtime verification: [run 50192103768](https://github.com/vtrackstar/bfit/actions/runs/50192103768).
-- Unified guest sealed rebuild and offline/browser qualification: [run 50192110405](https://github.com/vtrackstar/bfit/actions/runs/50192110405).
-- Site smoke tests: [run 50192110524](https://github.com/vtrackstar/bfit/actions/runs/50192110524).
-- Coaching regression: [run 50192110475](https://github.com/vtrackstar/bfit/actions/runs/50192110475).
-- Technical foundation: [run 50192110409](https://github.com/vtrackstar/bfit/actions/runs/50192110409).
-- Synthetic PostgreSQL backend checks: [run 50192110434](https://github.com/vtrackstar/bfit/actions/runs/50192110434).
-- Unified guest source checks: [run 50192110412](https://github.com/vtrackstar/bfit/actions/runs/50192110412).
-- Personal origin migration contract: [run 50192110516](https://github.com/vtrackstar/bfit/actions/runs/50192110516).
+The exact-head importer qualification passed in [run 50193267926](https://github.com/vtrackstar/bfit/actions/runs/50193267926). The same code head also passed:
+- Private rehearsal Worker deployment and remote runtime verification: [run 50193255165](https://github.com/vtrackstar/bfit/actions/runs/50193255165).
+- Unified guest sealed rebuild and offline/browser qualification: [run 50193267968](https://github.com/vtrackstar/bfit/actions/runs/50193267968).
+- Coaching regression: [run 50193267869](https://github.com/vtrackstar/bfit/actions/runs/50193267869).
+- Technical foundation: [run 50193267935](https://github.com/vtrackstar/bfit/actions/runs/50193267935).
+- Synthetic PostgreSQL backend checks: [run 50193267858](https://github.com/vtrackstar/bfit/actions/runs/50193267858).
+- Unified guest source checks: [run 50193267992](https://github.com/vtrackstar/bfit/actions/runs/50193267992).
+- Personal origin migration contract: [run 50193267963](https://github.com/vtrackstar/bfit/actions/runs/50193267963).
+- Site smoke tests: [run 50193267972](https://github.com/vtrackstar/bfit/actions/runs/50193267972) — guide/URL audit still running; the importer-specific browser and sealed-guest lanes have passed.
 
-The rehearsal Worker version is `72120b6b-b9aa-45eb-afd6-1b623aae8816` at https://bfit-host-rehearsal.trainwithbfit.workers.dev. Its remote runtime verification passed: 218 hosted files, 163 offline assets, Personal importer and program library present, Nutrition present, API and encoded API paths denied, unknown paths return 404, and both production release admission and production deployment remain false.
+The latest rehearsal Worker version is `3a57bf9a-d7f5-4232-8a54-e3a4a297f335` at https://bfit-host-rehearsal.trainwithbfit.workers.dev. Its remote runtime verification passed: 218 hosted files, 163 offline assets, Personal importer and program library present, Nutrition present, API and encoded API paths denied, unknown paths return 404, and both production release admission and production deployment remain false. The rehearsal URL is not password-protected. `noindex` is not access control; share it only with intended beta testers and use synthetic or de-identified workout files.
 
 **Production has not been deployed.** The production workflow was correctly skipped on the pull-request event. PR #216 remains draft/unmerged. The remaining release gate is physical iPhone acceptance using the sequence in [BFIT-PERSONAL-IMPORT-IPHONE-ACCEPTANCE.md](../../docs/BFIT-PERSONAL-IMPORT-IPHONE-ACCEPTANCE.md), followed by the repository's explicit production release confirmations. Chromium/WebKit automation and the private rehearsal do not substitute for that physical-device test.
 
