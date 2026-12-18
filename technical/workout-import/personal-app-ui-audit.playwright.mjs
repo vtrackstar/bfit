@@ -11,7 +11,7 @@ const types={html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8
 const server=createServer((req,res)=>{
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
  const prefix="/bfit/app/";
- const relative=pathname.startsWith(prefix)?pathname.slice(prefix.length):pathname.replace(/^\\//,"");
+ const relative=pathname.startsWith(prefix)?pathname.slice(prefix.length):pathname.slice(1);
  const file=resolve(root,"."+relative);
  if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403);res.end();return;}
  try{
