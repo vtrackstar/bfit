@@ -6,6 +6,7 @@ import { INQUIRY_URL } from './coaching-inquiry-contract.mjs';
 // Run: node scripts/public-links.mjs
 const urls = [
   ['Hub', 'https://vtrackstar.github.io/bfit/'],
+  ['Free Guides', 'https://vtrackstar.github.io/bfit/free-guides/'],
   ['foundation example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/foundation/example-week.html'],
   ['athleticism example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/athleticism/example-week.html'],
   ['gamer-fit example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/gamer-fit/walkthrough.html'],
@@ -53,7 +54,7 @@ async function probeCatalogParity(){
   let catalog;
   try{catalog=JSON.parse(fs.readFileSync('config/bfit-program-catalog.json','utf8'));}catch(e){console.log('REVIEW Hosted catalog parity: canonical catalog unavailable');return;}
   const offers=catalog.groups.flatMap(g=>g.items.map(p=>({key:p.id,price:(g.priceCents/100).toFixed(2),weeks:g.weeks,state:p.state})));
-  const sites=[['Hub','https://vtrackstar.github.io/bfit/','hub'],['Current Tiiny','https://bfittraining.tiiny.site/','store']];
+  const sites=[['Free Guides','https://vtrackstar.github.io/bfit/free-guides/','hub'],['Current Tiiny','https://bfittraining.tiiny.site/','store']];
   for(const [name,url,kind] of sites){
     try{
       const response=await fetch(url,{redirect:'follow',cache:'no-store',signal:AbortSignal.timeout(15000)});
