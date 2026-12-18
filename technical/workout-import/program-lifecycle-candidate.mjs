@@ -67,7 +67,7 @@ function validProgramDefinition(definition) {
         !["training","rest","blank","incomplete"].includes(session.dayType) ||
         !["phase","week","day","date"].every(key => session.sourceContext[key] === null ||
           typeof session.sourceContext[key] === "string" && session.sourceContext[key].length <= 120) ||
-        !(session.sourceContext.date === null || /^\\d{4}-\\d{2}-\\d{2}$/.test(session.sourceContext.date) &&
+        !(session.sourceContext.date === null || /^\d{4}-\d{2}-\d{2}$/.test(session.sourceContext.date) &&
           Number.isFinite(Date.parse(session.sourceContext.date)) &&
           new Date(session.sourceContext.date).toISOString().slice(0,10) === session.sourceContext.date) ||
         !text(session.sourceSessionLabel, 120) ||
