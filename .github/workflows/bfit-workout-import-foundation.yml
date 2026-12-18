@@ -77,6 +77,7 @@ on:
       - docs/BFIT-PERSONAL-IMPORT-IPHONE-ACCEPTANCE.md
       - docs/BFIT-PROGRAM-DELIVERY-COACH-TEAM-INTEGRATION.md
 permissions:
+  actions: read
   contents: read
 jobs:
   bounded-import-parsers:
@@ -311,3 +312,48 @@ jobs:
         env:
           BFIT_IMPORT_BROWSER: webkit
         run: node technical/personal-migration/browser-export-page.playwright.mjs
+
+
+  personal-app-ui-audit-existing-qualified-artifact:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned browser audit dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Download exact release-qualified private package
+        uses: actions/download-artifact@v4
+        with:
+          name: bfit-personal-import-private-package
+          repository: vtrackstar/bfit
+          run-id: 50362848245
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/personal-import-package
+      - name: Verify exact package layout and run corrected UI audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s artifacts/personal-import-package/candidate/app/index.html
+          test -s artifacts/personal-import-package/candidate/app/programs.html
+          test -s artifacts/personal-import-package/candidate/app/import.html
+          test -s artifacts/personal-import-package/candidate/shared/workout-import/manual-workout-candidate.mjs
+          test -s artifacts/personal-import-package/candidate/runtime/guest-record-authority.mjs
+          node technical/workout-import/personal-app-ui-audit.playwright.mjs
+      - name: Retain corrected UI audit screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-personal-app-ui-audit-corrected
+          path: artifacts/bfit-app-ui-audit/
+          if-no-files-found: warn
+          retention-days: 7
