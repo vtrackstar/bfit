@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { resolve, sep, dirname } from "node:path";
+import { chromium } from "playwright";
+
+const root=resolve("artifacts/personal-import-package/candidate/app");
+const output=resolve("artifacts/bfit-app-ui-audit");
+mkdirSync(output,{recursive:true});
+const types={html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",js:"text/javascript; charset=utf-8",css:"text/css; charset=utf-8",svg:"image/svg+xml"};
+const server=createServer((req,res)=>{
+ const pathname=new URL(req.url,"http://127.0.0.1").pathname;
+ const file=resolve(root,"."+pathname);
+ if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403);res.end();return;}
+ try{
+  let html=readFileSync(file,"utf8");
+  // Keep this pass focused on the real packaged page markup and CSS. App behavior
+  // and complete interactive journeys are covered by the separate browser suite.
+  html=html.replace(/<script[^>]*>[^<]*<\\/script>/gi,"");
+  res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"});
+  res.end(html);
+ }catch{res.writeHead(404);res.end();}
+});
+await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
+const browser=await chromium.launch({headless:true,timeout:20000});
+const findings=[];
+const pages=["index.html","programs.html","import.html"];
+const viewports=[{name:"mobile",width:390,height:844},{name:"tablet",width:768,height:1024},{name:"desktop",width:1440,height:900}];
+const add=(page,viewport,category,detail)=>findings.push({page,viewport,category,detail});
+try{
+ const origin="http://127.0.0.1:"+server.address().port+"/";
+ for(const name of pages){
+  for(const viewport of viewports){
+   const page=await browser.newPage({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:1});
+   await page.goto(origin+name,{waitUntil:"domcontentloaded"});
+   const result=await page.evaluate(()=>{
+    const visible=el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden";};
+    const rect=el=>{const r=el.getBoundingClientRect();return {width:Math.round(r.width),height:Math.round(r.height)};};
+    const controls=[...document.querySelectorAll("button,input,select,a")].filter(visible);
+    const unlabelled=[...document.querySelectorAll("input,select,textarea")].filter(el=>visible(el)&&!el.labels?.length&&!el.getAttribute("aria-label")&&!el.getAttribute("aria-labelledby")).map(el=>el.id||el.outerHTML.slice(0,90));
+    const smallTargets=controls.filter(el=>{const r=el.getBoundingClientRect();return r.width<24||r.height<24;}).map(el=>({tag:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||el.getAttribute("placeholder")||"").trim().slice(0,60),...rect(el)}));
+    const tooSmallPreferred=controls.filter(el=>{const r=el.getBoundingClientRect();return r.width<44||r.height<44;}).map(el=>({tag:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||el.getAttribute("placeholder")||"").trim().slice(0,60),...rect(el)}));
+    const style=getComputedStyle(document.body),main=document.querySelector("main"),mainStyle=main?getComputedStyle(main):null;
+    return {
+     title:document.title,heading:document.querySelector("h1")?.innerText??null,
+     documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth,
+     bodyFont:style.fontFamily,bodyColor:style.color,bodyBackground:style.backgroundColor,
+     mainBackground:mainStyle?.backgroundColor??null,
+     headingCount:document.querySelectorAll("h1").length,
+     unlabelled,smallTargets,tooSmallPreferred,
+     buttons:[...document.querySelectorAll("button")].filter(visible).map(el=>({text:el.innerText.trim(),...rect(el),disabled:el.disabled})),
+     links:[...document.querySelectorAll("a")].filter(visible).map(el=>({text:el.innerText.trim().slice(0,60),href:el.getAttribute("href"),...rect(el)}))
+    };
+   });
+   if(result.documentWidth>result.viewportWidth)add(name,viewport.name,"responsive-overflow",result.documentWidth+"px content in "+result.viewportWidth+"px viewport");
+   if(result.headingCount!==1)add(name,viewport.name,"heading-hierarchy","Expected one visible h1; found "+result.headingCount);
+   if(result.unlabelled.length)add(name,viewport.name,"form-labels",JSON.stringify(result.unlabelled));
+   if(result.smallTargets.length)add(name,viewport.name,"target-size-hard-fail",JSON.stringify(result.smallTargets));
+   if(result.tooSmallPreferred.length)add(name,viewport.name,"target-size-preferred-44px",JSON.stringify(result.tooSmallPreferred));
+   await page.screenshot({path:resolve(output,name.replace(".html","")+"-"+viewport.name+".png"),fullPage:true});
+   if(viewport.name==="mobile")console.log("BFIT_APP_UI_AUDIT "+JSON.stringify({page:name,viewport:viewport.name,...result}));
+   await page.close();
+  }
+ }
+ const report={generatedAt:new Date().toISOString(),pages,viewports,findings};
+ writeFileSync(resolve(output,"report.json"),JSON.stringify(report,null,2)+"\n");
+ console.log("BFIT_APP_UI_AUDIT_SUMMARY "+JSON.stringify({pages:pages.length,viewports:viewports.length,checks:pages.length*viewports.length,findings:findings.length,hardFailures:findings.filter(x=>x.category==="responsive-overflow"||x.category==="heading-hierarchy"||x.category==="form-labels"||x.category==="target-size-hard-fail").length,report:resolve(output,"report.json")}));
+ assert.equal(findings.filter(x=>["responsive-overflow","heading-hierarchy","form-labels","target-size-hard-fail"].includes(x.category)).length,0,"BFIT app UI audit found blocking accessibility/responsive issues; see artifacts/bfit-app-ui-audit/report.json");
+}finally{await browser.close();await new Promise(resolveClose=>server.close(resolveClose));}
