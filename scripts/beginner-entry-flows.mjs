@@ -30,7 +30,7 @@ try{
   await p.goto(host+'/',{waitUntil:'domcontentloaded'});
   const freeDiscovery=p.locator('a.start-discovery[href="start/"]');
   assert.equal(await freeDiscovery.count(),1,'Expected one free discovery link');
-  assert.equal(await p.locator('a.personalized-discovery[href="https://bfittraining.tiiny.site/"]').count(),1,'Expected one personalized discovery link');
+  assert.equal(await p.locator('a.personalized-discovery[href="services/"]').count(),1,'Expected one personalized services discovery link');
   await freeDiscovery.click();
   assert.ok(p.url().includes('/start/'));
   const before=await p.evaluate(()=>JSON.stringify(localStorage));
