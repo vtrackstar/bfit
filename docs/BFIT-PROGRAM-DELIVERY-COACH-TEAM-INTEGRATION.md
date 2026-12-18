@@ -70,6 +70,10 @@ Extract/retain the review pipeline as a pure intake service:
 
 Do not let the parser write directly to Personal, Coach, or Team storage. Do not silently turn unclassified rows into executable exercises. Do not make a source file itself an executable workout.
 
+### Shared source categories
+
+The normalized contract distinguishes file imports, manual Coach-authored workouts, generated workouts, and purchased BFIT catalog programs through source provenance. They share the same review, compatibility, approval, release, and destination lifecycle. Purchase verification remains a separate order/eligibility step; it does not bypass coach approval. The current one-workout manual builder supports strength, speed/power, conditioning, mobility, and mixed sessions. Running plans remain on the file-import path until distance, pace, interval, and recovery prescriptions have an appropriate native execution model; do not translate those prescriptions into repetitions.
+
 ### First implementation seam
 Keep the current Personal adapter unchanged for its beta. Add a separate `coach-program-library` adapter only after the shared contract and release tests are defined. The Coach adapter stores coach-owned drafts/releases, not in the current device's Personal records. The Team adapter references approved releases; it does not copy and fork the programming definition per athlete.
 
