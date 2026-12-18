@@ -162,6 +162,7 @@ export function validateRecipientTransferPackage(value) {
         value.release.lifecycle !== "approved-release-candidate" ||
         value.release.assignment !== null || value.release.destination !== null ||
         value.release.execution !== null || !value.release.definition ||
+        !validProgramDefinition(value.release.definition) ||
         value.release.definition.version !== "bfit-program-contract-candidate-v1" ||
         !text(value.release.definition.name, 100) ||
         !Array.isArray(value.release.definition.sessions) || value.release.definition.sessions.length === 0 ||
