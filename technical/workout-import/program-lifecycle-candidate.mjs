@@ -25,7 +25,7 @@ const validSourceNote = note => plain(note) &&
 const validDocxParagraph = paragraph => exactKeys(paragraph, ["index","text","style","numbering","breaks"]) &&
   Number.isSafeInteger(paragraph.index) && paragraph.index >= 0 && paragraph.index <= 10000 &&
   typeof paragraph.text === "string" && paragraph.text.length <= 8192 &&
-  !/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/.test(paragraph.text) &&
+  !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(paragraph.text) &&
   (paragraph.style === null || text(paragraph.style,120)) &&
   (paragraph.numbering === null || exactKeys(paragraph.numbering,["id","level"]) &&
     [paragraph.numbering.id,paragraph.numbering.level].every(value =>
