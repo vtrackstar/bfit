@@ -134,10 +134,14 @@ const trainingPlanContextErrors = value => {
   return errors.slice(0,12);
 };
 const trainingPlanContextOK = value => trainingPlanContextErrors(value).length === 0;
+const catalogSourceOK = value => keys(value,["catalogKey","catalogRevision"]) &&
+  text(value.catalogKey,120) && /^[A-Za-z0-9][A-Za-z0-9._-]{1,119}$/.test(value.catalogKey) &&
+  integer(value.catalogRevision,1,1000000);
 const sourceMetadataOK = source => obj(source) &&
   ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
-  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan"].includes(key)) &&
+  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan","catalog"].includes(key)) &&
   ["manual","delimited-text","xlsx","docx","pdf","generated","catalog"].includes(source.kind) &&
+  (source.kind === "catalog" ? catalogSourceOK(source.catalog) : source.catalog === undefined) &&
   integer(source.sourceRowCount,0,5000) &&
   (source.blankRows === undefined || Array.isArray(source.blankRows) && source.blankRows.length <= 5000 && source.blankRows.every(row=>sourceRowOK(row))) &&
   (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK)) &&
