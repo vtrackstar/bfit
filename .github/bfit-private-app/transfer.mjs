@@ -19,7 +19,7 @@ function clear(){
   acceptance.checked=false;prepareButton.disabled=true;saveButton.disabled=false;
 }
 function renderPackage(definition){
-  movementReview.replaceChildren();metricInputs=new Map();
+  movementReview.replaceChildren();metricInputs=new Map();prepareButton.disabled=true;
   for(const [sessionIndex,session] of definition.sessions.entries()){
     const section=node("section","","panel");
     section.append(node("h3",session.sourceSessionLabel||("Session "+(sessionIndex+1))));
