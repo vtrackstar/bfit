@@ -7,6 +7,7 @@ on:
       - phase-2/xlsx-*
       - phase-2/import-*
       - phase-2/production-*
+      - phase-3/*
     paths:
       - technical/workout-import/**/*.mjs
       - technical/workout-import/*.mjs
@@ -112,6 +113,8 @@ jobs:
         run: node technical/workout-import/pdf-personal-contract-pipeline.test.mjs
       - name: Qualify review-only Personal program contract candidate
         run: node technical/workout-import/program-contract-candidate.mjs
+      - name: Qualify shared approved program release and recipient handoff contracts
+        run: node technical/workout-import/program-lifecycle-candidate.mjs
       - name: Qualify one-workout-at-a-time Personal builder contract
         run: node technical/workout-import/manual-workout-candidate.test.mjs
       - name: Qualify review-only native session runner candidate
