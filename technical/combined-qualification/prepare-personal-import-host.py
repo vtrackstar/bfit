@@ -29,7 +29,8 @@ else:
     assert review["deploy"] is True
     approval = review.get("productionApproval", {})
     assert approval.get("confirmation") == "DEPLOY-BFIT-GUEST-BETA"
-    assert approval.get("deviceAcceptance") == "IPHONE-BETA-ACCEPTED"
+    # Closed-beta deployment precedes physical-device CBT; acceptance is intentionally post-deployment.
+    assert approval.get("acceptanceStage") == "closed-beta-cbt-after-deployment"
     assert approval.get("runId") and approval.get("actor")
 assert review["accountSync"] is False
 assert review["paidEntitlements"] is False
