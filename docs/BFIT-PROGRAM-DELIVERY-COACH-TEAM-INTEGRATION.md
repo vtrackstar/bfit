@@ -82,7 +82,7 @@ Keep the current Personal adapter unchanged for its beta. Add a separate `coach-
 ### First release: coach-assisted fulfillment
 1. Customer chooses a paid program on the storefront and completes the existing purchase/contact process.
 2. Coach Bryan checks the order/payment and the exact accepted product/terms outside BFit's app runtime.
-3. The order is recorded against the correct customer and catalog offer in the restricted order system. Do not put card data, private customer contact, or payment credentials in GitHub or program files.
+3. During beta, Coach Bryan verifies the purchase in the existing payment/order source and keeps only the minimum order-to-recipient reference in secure business records outside the app. There is no in-app order ledger or entitlement service yet. Do not put card data, private customer contact, or payment credentials in GitHub or program files.
 4. Coach Bryan imports or authors the program, resolves review holds, checks the release, and approves it.
 5. Coach Bryan creates an assignment for the customer and delivers it using the available beta handoff.
 6. Record delivery and any correction against the original order and release version.
