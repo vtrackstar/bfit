@@ -114,10 +114,10 @@ await integrated.route('**/*',route=>route.request().url().startsWith(base)||rou
 for(const width of [320,390,1366]){
  await integrated.setViewportSize({width,height:844});
  await integrated.goto(base+'/');
- assert.equal(await integrated.locator('#guides > .cards > .card').count(),8);
+ assert.equal(await integrated.locator('#guides > .cards > .card').count(),0,'Full guide catalog must live on the resource library page');
  assert.equal(await integrated.locator('#paid-program-disclosure').getAttribute('open'),null);
- // The Hub is free-first. Its paid section links directly to the approved storefront;
- // the local Services overview is independently reachable from the primary navigation.
+ // The homepage retains a direct storefront handoff in the paid-services section;
+ // the main coaching discovery card leads to the local services overview.
  assert.equal(await integrated.locator('#more-training-plans [data-paid-program]').count(),0);
  const storefront=integrated.locator('#more-training-plans a[href="https://bfittraining.tiiny.site/"]');
  assert.equal(await storefront.count(),1);assert.ok(await storefront.isVisible());
@@ -128,22 +128,22 @@ for(const width of [320,390,1366]){
  for(const fragment of ['programs','video-reviews','coaching','how-it-works'])assert.equal(await integrated.locator('a[href="https://bfittraining.tiiny.site/#'+fragment+'"]').count(),1);
  assert.equal(await integrated.locator('a[href="../coaching/"]').count(),1);
  assert.ok(await integrated.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'services overflow at '+width);
- await integrated.goto(base+'/');
- assert.ok(await integrated.evaluate(()=>Boolean(document.getElementById('your-first').compareDocumentPosition(document.getElementById('more-training-plans')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+ await integrated.goto(base+'/guides/');
+ assert.ok(await integrated.evaluate(()=>Boolean(document.getElementById('guides').compareDocumentPosition(document.getElementById('your-first')) & Node.DOCUMENT_POSITION_FOLLOWING)),'Free Guides should precede Your First milestones');
+ assert.equal(await integrated.locator('#guides > .cards > .card').count(),8);
  assert.equal(await integrated.locator('#your-first .cards .card').count(),6);
- assert.equal(await integrated.locator('#your-first a[href="guides/build-your-conditioning/"] h2').innerText(),"Your First Conditioning Workout");
- assert.equal(await integrated.locator('#more-training-plans a[href="guides/build-your-conditioning/"]').count(),0);
- assert.equal(await integrated.locator('#more-training-plans a[href="guides/build-your-mobility/"]').count(),0);
- assert.equal(await integrated.locator('#your-first a[href="guides/build-your-mobility/"] h2').innerText(),"Your First Mobility Routine");
- assert.equal(await integrated.locator('#guides > .cards > .card').first().getAttribute('href'),'guides/foundation/example-week.html');
- assert.ok(await integrated.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'hub overflow at '+width);
+ assert.equal(await integrated.locator('#more-training-plans').count(),0,'Paid service details stay on the homepage/services path');
+ assert.equal(await integrated.locator('#your-first a[href="build-your-conditioning/"] h2').innerText(),"Your First Conditioning Workout");
+ assert.equal(await integrated.locator('#your-first a[href="build-your-mobility/"] h2').innerText(),"Your First Mobility Routine");
+ assert.equal(await integrated.locator('#guides > .cards > .card').first().getAttribute('href'),'foundation/example-week.html');
+ assert.ok(await integrated.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'resource library overflow at '+width);
  if(width===1366)assert.notEqual(await integrated.locator('#guides > .cards > .card--featured').evaluate(el=>getComputedStyle(el).gridColumnEnd),'-1','Even guide count must retain consistent card widths');
- assert.equal(await integrated.locator('#guides > .cards > .card[href="guides/understanding-macros/"]').count(),1);
- await integrated.locator('#guides > .cards a[href="guides/mobility/example-week.html"]').click();
+ assert.equal(await integrated.locator('#guides > .cards > .card[href="understanding-macros/"]').count(),1);
+ await integrated.locator('#guides > .cards a[href="mobility/example-week.html"]').click();
  await integrated.waitForURL('**/guides/mobility/example-week.html');
  assert.ok(await integrated.locator('a[href="../build-your-mobility/"]').count()>0);
- await integrated.goto(base+'/');
- await integrated.locator('#your-first a[href="guides/build-your-mobility/"]').click();
+ await integrated.goto(base+'/guides/');
+ await integrated.locator('#your-first a[href="build-your-mobility/"]').click();
  await integrated.waitForURL('**/guides/build-your-mobility/');
 }
 await integrated.goto(base+'/exercise-library/#BFIT-00229');
