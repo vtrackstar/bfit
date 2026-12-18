@@ -4,6 +4,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const html=fs.readFileSync('guides/understanding-macros/index.html','utf8');
 const hub=fs.readFileSync('index.html','utf8');
+const library=fs.readFileSync('guides/index.html','utf8');
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'unique static IDs');
 for(const [,id] of html.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(id),'anchor '+id);
