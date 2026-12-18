@@ -22,15 +22,15 @@ const mobilityPaths=['mobility','build-your-mobility'];
 try{
  await ready();browser=await chromium.launch({headless:true});
  await check('Hub shows established guide choices, mobility resources and a separate exercise library',async p=>{
-  await p.goto(host+'/',{waitUntil:'domcontentloaded'});
-  for(const guide of [...paths,...mobilityPaths]){const route='guides/'+guide+'/'+(guide==='build-your-mobility'?'':guide==='gamer-fit'?'walkthrough.html':'example-week.html');assert.equal(await p.locator('a.card[href="'+route+'"]').count(),1);}
+  await p.goto(host+'/guides/',{waitUntil:'domcontentloaded'});
+  for(const guide of [...paths,...mobilityPaths]){const route=guide+'/'+(guide==='build-your-mobility'?'':guide==='gamer-fit'?'walkthrough.html':'example-week.html');assert.equal(await p.locator('a.card[href="'+route+'"]').count(),1);}
   assert.match(await p.locator('.library-cta').innerText(),/Exercise Library/i);
  });
  await check('Guided start asks one question at a time and recommends existing resources',async p=>{
   await p.goto(host+'/',{waitUntil:'domcontentloaded'});
   const freeDiscovery=p.locator('a.start-discovery[href="start/"]');
   assert.equal(await freeDiscovery.count(),1,'Expected one free discovery link');
-  assert.equal(await p.locator('a.personalized-discovery[href="https://bfittraining.tiiny.site/"]').count(),1,'Expected one personalized discovery link');
+  assert.equal(await p.locator('a.personalized-discovery[href="services/"]').count(),1,'Expected one personalized services discovery link');
   await freeDiscovery.click();
   assert.ok(p.url().includes('/start/'));
   const before=await p.evaluate(()=>JSON.stringify(localStorage));
@@ -175,7 +175,7 @@ try{
  });
  await check('Coaching comparison opens without hiding the training example',async p=>{
   await p.goto(host+'/',{waitUntil:'domcontentloaded'});
-  await p.getByRole('link',{name:'Personalized Services',exact:true}).click();
+  await p.locator('.personalized-discovery').click();
   assert.equal(new URL(p.url()).pathname,'/services/');
   await p.locator('#individual-coaching').getByRole('link',{name:'Learn how I coach',exact:true}).click();
   assert.equal(new URL(p.url()).pathname,'/coaching/');

@@ -4,7 +4,7 @@
 
 **Owner start here:** [BFit in plain English — the owner's guide](OWNER-README.md). A map of the Hub, business systems, backend, quality standards and current readiness.
 
-I built these guides so you can choose a workout that fits your week, try it, and learn why you’re doing it. [Open the BFit hub](https://vtrackstar.github.io/bfit/)
+I built these guides so you can choose a workout that fits your week, try it, and learn why you’re doing it. [Open the BFit homepage](https://vtrackstar.github.io/bfit/), [browse the free resource library](https://vtrackstar.github.io/bfit/guides/), or [meet Coach Bryan](https://vtrackstar.github.io/bfit/about/).
 
 ## Published catalog
 
@@ -30,15 +30,15 @@ The original self-directed [Weekend Warrior](guides/weekend-warrior/) and [Build
 ## Current decisions for future edits
 
 - GitHub Pages publishes from `main` in `vtrackstar/bfit`. Start with the current repository files. Drive drafts and backups are separate copies. Preserve existing public paths, anchors, and saved workout data.
-- Keep the training plans and milestones in their own single-row collections. Show the swipe cue and previous/next controls when more cards extend offscreen; the homepage also has direct collection shortcuts. Main guide cards stay in the regular grid.
+- Keep the Hub organized around four clear destinations: Home for discovery and a short Meet Coach Bryan introduction; the [resource library](https://vtrackstar.github.io/bfit/guides/) for Free Guides, Your First, Exercise Library and the explanation of why the guides are free; [About / Connect](https://vtrackstar.github.io/bfit/about/) for the longer Coach Bryan story and social links; and Services for the full paid-service details. Preserve the separate touch-friendly Free Guides and Your First collections, swipe cue, previous/next controls and Show all/restore behavior; Foundation stays first and featured.
 - Write for someone doing their first workout. Give the first physical action and explain unfamiliar terms where the reader needs them. For example, a dead hang means hanging still from the bar with straight arms and feet off the ground. Push-Up and Pull-Up review progress after eight completed sessions; 5K adjusts according to completed running sessions and recovery.
-- The hub links to Instagram, TikTok, and BFit Lounge on Discord. Bryan paused Twitch **on the hub** and will say when to restore it. Individual guides can retain their existing Twitch links.
+- Instagram, TikTok and BFit Lounge on Discord are linked from About / Connect. Bryan paused Twitch **on the public Hub** and will say when to restore it. Individual guides can retain their existing Twitch links.
 - Coaching inquiries are reopening via the [coaching page](coaching/) and [new inquiry questionnaire](https://forms.gle/LXbaWcNQ5RuFjdWQ7). Inquiry is not enrollment; review availability individually. Premium ($199/month) and Elite ($499/month) benefits unchanged. Free technique reviews remain paused. Owner test submission, email delivery, form branching, privacy and onboarding checks remain outstanding. The response spreadsheet is private and must never be linked publicly.
 - Foundation saves setup choices and exports a workout with a blank record sheet. Gamer Fit saves Skill Tree choices. Run Strong offers a printable record. Athleticism, Keep Moving, the two training plans, and the four milestone guides have their own recording tools. Check the specific guide before describing what it saves or transfers.
 
 ## Verification and handoff
 
-The [release workflow](.github/workflows/site-smoke-tests.yml) lists the checks used on changes. The site audit discovers HTML pages under the published content directories. The hub release test checks the three collections and their destinations. The milestone audit reads each [manifest](milestones/README.md), and the Pull-Up engine has its own regression tests.
+The [release workflow](.github/workflows/site-smoke-tests.yml) lists the checks used on changes. The site audit discovers HTML pages under the published content directories, including the dedicated resource library at `guides/index.html` and About / Connect at `about/index.html`. The Hub release test checks the focused homepage, resource collections, About / Connect and their destinations. The milestone audit reads each [manifest](milestones/README.md), and the Pull-Up engine has its own regression tests.
 
 Keep physical iPhone Safari downloads and restores, full demo playback and cue review, and uncoached first-reader testing open until someone records the result. Browser tests at phone widths cover layout and workflow. Use the [reader walkthrough](READER_WALKTHROUGH.md) for the hands-on checks.
 

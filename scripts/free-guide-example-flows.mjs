@@ -21,9 +21,9 @@ try {
   assert.equal(await page.getByText('Already using an older BFit workout or guide?',{exact:true}).count(),0);
   await page.evaluate(()=>localStorage.setItem('bfit-test-legacy-history','unchanged synthetic record'));
   for(const item of routes){
-   await page.goto(root+'/');
-   await page.locator('#guides > summary').click();
-   const card=page.locator('#guides a[href="'+item.path+'"]');
+   await page.goto(root+'/guides/');
+   const libraryPath=item.path.replace(/^guides\//,'');
+   const card=page.locator('#guides-content .cards > a[href="'+libraryPath+'"]');
    assert.equal(await card.count(),1,item.slug+' card');
    await card.click();assert.equal(new URL(page.url()).pathname,'/'+item.path);
    await page.locator('#manual-safety select').waitFor({state:'attached'});

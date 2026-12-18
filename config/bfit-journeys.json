@@ -43,8 +43,8 @@
         {
           "id": "choose-guide",
           "purpose": "reference",
-          "entry": "Hub guide and collection cards",
-          "outcome": "Reach promised resource or explain setup",
+          "entry": "Homepage Help Me Get Started and Browse Free Guides paths, followed by resource-library cards",
+          "outcome": "Reach a recommended guide, milestone or exercise reference without an intake or account gate",
           "states": [
             "new",
             "keyboard",
@@ -126,7 +126,7 @@
           }
         }
       ],
-      "notes": "",
+      "notes": "The homepage is the front door. The full Free Guides and Your First collections, plus the Exercise Library entry, live at guides/index.html.",
       "visualEntryGroup": "hub-entry"
     },
     {
@@ -5161,16 +5161,13 @@
       {
         "id": "hub-entry",
         "path": "index.html",
-        "state": "first resource choice",
-        "type": "observe",
-        "selectors": [
-          "a.card--featured[href='guides/foundation/']",
-          "a.card[href='guides/athleticism/']",
-          "a.card[href='guides/gamer-fit/']",
-          "a.library-cta"
+        "state": "first visitor choosing a path",
+        "type": "priority",
+        "primary": ".hero-actions a.start-discovery[href='start/']",
+        "secondary": [
+          ".hero-actions a.hero-secondary[href='guides/']"
         ],
-        "rationale": "Foundation is a recommended strength starting point, not a gate; other interests remain discoverable.",
-        "gate": "diagnostic; contextual triage required"
+        "rationale": "The existing guided start path is the primary recommendation; direct free-guide browsing remains an obvious equal-access alternative without competing with the primary action."
       },
       {
         "id": "foundation-entry",
@@ -5401,6 +5398,40 @@
         "rationale": "Direct return to hub; utility page not forced into guide style.",
         "gate": "diagnostic; contextual triage required",
         "utility": true
+      },
+      {
+        "id": "hub-secondary-paths",
+        "path": "index.html",
+        "state": "secondary product destinations",
+        "type": "peers",
+        "peers": [
+          ".discovery-paths .app-discovery",
+          ".discovery-paths .personalized-discovery"
+        ],
+        "rationale": "The app and personalized coaching are available secondary routes and should be presented with comparable visual weight."
+      },
+      {
+        "id": "hub-preview-paths",
+        "path": "index.html",
+        "state": "homepage resource previews",
+        "type": "peers",
+        "peers": [
+          ".preview-grid a:nth-child(1)",
+          ".preview-grid a:nth-child(2)"
+        ],
+        "rationale": "The homepage previews the full guide library and Your First milestones as two distinct but equally accessible browsing paths."
+      },
+      {
+        "id": "hub-library-navigation",
+        "path": "guides/index.html",
+        "state": "resource category shortcuts",
+        "type": "peers",
+        "peers": [
+          ".library-nav a:nth-child(1)",
+          ".library-nav a:nth-child(2)",
+          ".library-nav a:nth-child(3)"
+        ],
+        "rationale": "Free Guides, Your First and Exercise Library are peer destinations within the resource library."
       }
     ],
     "previousEvidence": {
