@@ -11,6 +11,8 @@ import { createTrainingPlanNativeConversionCandidate } from "../shared/workout-i
 import { createTrainingPlanPersonalProgramCandidate } from "../shared/workout-import/training-plan-personal-program-candidate.mjs";
 import { interpretDailyColumnTrainingPlanSheet } from "../shared/workout-import/interpret-daily-column-training-plan-xlsx.mjs";
 import { createTrainingPlanProgramCandidate } from "../shared/workout-import/training-plan-program-candidate.mjs";
+import { createApprovedProgramRelease, createRecipientTransferPackage } from "../shared/workout-import/program-lifecycle-candidate.mjs";
+import { prepareRecipientTransferDownload, downloadRecipientTransfer } from "../shared/workout-import/recipient-transfer-browser.mjs";
 import { interpretWeeklyCalendarTrainingPlanSheet } from "../shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs";
 import { interpretSimpleWeeklyScheduleSheet } from "../shared/workout-import/interpret-simple-weekly-schedule-xlsx.mjs";
 
@@ -21,6 +23,7 @@ const sessionControls=byId("session-controls"), defaultSession=byId("default-ses
 const reviewButton=byId("review-file"), prepareButton=byId("prepare-program"), saveButton=byId("save-program");
 reviewButton.disabled=true;
 const reviewPanel=byId("review-panel"), savePanel=byId("save-panel");
+const exportTransferButton=byId("export-transfer");
 const reviewContent=byId("review-content"), statusNode=byId("status"), preparedSummary=byId("prepared-summary");
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
 let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
@@ -767,6 +770,54 @@ async function prepareProgram(){
     status("Personal program record validated. Nothing has been saved yet.");
   }catch(error){status("Program preparation stopped safely: "+String(error?.message??error));}
 }
+function exportRecipientProgram(){
+  if(!currentPrepared||currentPrepared.status!=="READY_FOR_EXPLICIT_SAVE"||
+      !currentPrepared.candidate||currentPrepared.candidate.status!=="REVIEW_REQUIRED"){
+    status("Prepare and review the program before creating a recipient file.");return;
+  }
+  const coachId=byId("coach-reference").value.trim();
+  const recipientRef=byId("recipient-reference").value.trim();
+  const reviewRevision=byId("review-revision").value.trim();
+  if(!/^[A-Za-z][A-Za-z0-9_-]{15,119}$/.test(coachId)){
+    status("Enter your internal Coach reference (16–120 letters, numbers, underscores or hyphens).");return;
+  }
+  if(!/^[A-Za-z][A-Za-z0-9_-]{15,119}$/.test(recipientRef)){
+    status("Enter the intended recipient's internal reference (16–120 letters, numbers, underscores or hyphens).");return;
+  }
+  if(!reviewRevision||reviewRevision.length>80){
+    status("Enter a review version of 1–80 characters.");return;
+  }
+  const approved=createApprovedProgramRelease(currentPrepared.candidate,{
+    approved:true,coachId,approvedAt:new Date().toISOString(),reviewRevision,
+    nativeCompatibilityReviewed:byId("compatibility-reviewed").checked,
+    heldItemsResolved:byId("holds-resolved").checked
+  });
+  if(approved.status!=="APPROVED_RELEASE_CANDIDATE"){
+    status(approved.reason??"The program still needs Coach review.");return;
+  }
+  const releaseRef="release_"+crypto.randomUUID();
+  const assignmentRef="assignment_"+crypto.randomUUID();
+  const packaged=createRecipientTransferPackage(approved,{
+    releaseRef,assignmentRef,recipientRef,
+    recipientContentReviewed:byId("recipient-content-reviewed").checked,
+    sourceContentPrivacyReviewed:byId("source-privacy-reviewed").checked
+  });
+  if(packaged.status!=="TRANSFER_PACKAGE_CANDIDATE"){
+    status(packaged.reason??"The recipient file could not be prepared.");return;
+  }
+  const download=prepareRecipientTransferDownload(approved,{
+    releaseRef,assignmentRef,recipientRef,
+    recipientContentReviewed:true,sourceContentPrivacyReviewed:true
+  });
+  if(download.status!=="TRANSFER_DOWNLOAD_READY"){
+    status(download.reason??"The recipient file could not be encoded safely.");return;
+  }
+  const result=downloadRecipientTransfer(download);
+  if(result.status!=="DOWNLOAD_STARTED"){
+    status(result.reason??"The browser could not start the file download.");return;
+  }
+  status("Recipient file created. Confirm the recipient and payment separately, then send the file manually. This file does not authenticate either person or assign an online account.");
+}
 async function saveProgram(){
   if(!currentPrepared||currentPrepared.status!=="READY_FOR_EXPLICIT_SAVE"){status("Prepare and review the program before saving.");return;}
   saveButton.disabled=true;
@@ -786,4 +837,5 @@ fileInput.addEventListener("change",inspectSelectedFile);
 reviewButton.addEventListener("click",reviewSelectedFile);
 prepareButton.addEventListener("click",prepareProgram);
 saveButton.addEventListener("click",saveProgram);
+exportTransferButton.addEventListener("click",exportRecipientProgram);
 document.documentElement.dataset.importerReady="true";
