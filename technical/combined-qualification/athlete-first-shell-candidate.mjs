@@ -17,7 +17,7 @@ export function athleteFirstShell(source){
   remove('action(resources,"Home",()=>navigate("Home"),true);');
   remove('action(helpWrap,"Switch mode",()=>navigate("Home"),true);');
   const oldCopy='s.append(el("p","Your training records are stored separately in this BFit app on this device. This app starts with a new, empty record history."));';
-  const newCopy='s.append(el("p","Your workouts will be saved on this device. No account is needed."));
+  const newCopy='s.append(el("p","Your workouts will be saved on this device. No account is needed."));';
   if(next.includes(oldCopy))next=next.replace(oldCopy,newCopy);
   else if(!next.includes(newCopy))throw new Error("Missing supported first-use copy seam");
   remove('external(resources,"Back up BFit data","./data-transfer.html");');
