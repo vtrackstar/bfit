@@ -29,10 +29,10 @@
   <h1>Receive a BFIT workout</h1>
   <p>Use this page when Coach Bryan sends you a workout file. Check the sessions and exercises, choose how to track each exercise, then save the program to My workouts.</p>
   <section class="panel">
-    <label for="transfer-file">BFIT program file</label>
+    <label for="transfer-file">BFIT workout file</label>
     <input id="transfer-file" type="file" accept=".bfitprogram,application/vnd.bfit.program+json">
     <p class="muted">Choose a BFIT workout file up to 2 MB. Saving a file here does not confirm payment or connect it to an online account.</p>
-    <button id="review-transfer" type="button" disabled>Review program file</button>
+    <button id="review-transfer" type="button" disabled>Review workout file</button>
   </section>
   <section id="review-panel" class="panel hidden">
     <h2 id="program-title">Program review</h2>
@@ -43,7 +43,7 @@
     <button id="prepare-transfer" type="button" disabled>Review before saving</button>
   </section>
   <section id="save-panel" class="panel hidden">
-    <h2>Review your saved workout</h2>
+    <h2>Check before saving</h2>
     <p id="save-summary"></p>
     <button id="save-transfer" type="button">Save to My workouts on this device</button>
   </section>
