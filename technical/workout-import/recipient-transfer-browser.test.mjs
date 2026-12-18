@@ -105,6 +105,7 @@ await test("starts a user-invoked browser download and revokes its object URL", 
   const result = downloadRecipientTransfer(prepared, {
     BlobCtor: FakeBlob,
     URLApi: { createObjectURL: () => "blob:test", revokeObjectURL: url => { revoked = url === "blob:test"; } },
+    schedule: callback => callback(),
     documentRef: {
       body: { appendChild() {} },
       createElement() {
