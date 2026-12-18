@@ -7,7 +7,9 @@ import { dirname, join } from "node:path";
 import { buildMobileCohort } from "../mobile-offline/build-mobile-cohort.mjs";
 import {
   athleteFirstShell,
-  athleteFirstPersonalImportCard
+  athleteFirstPersonalImportCard,
+  athleteFirstIndex,
+  athleteFirstDashboard
 } from "./athlete-first-shell-candidate.mjs";
 
 const root=process.argv[2];
@@ -45,6 +47,14 @@ const shellBefore=files.get("app/shell.mjs").toString();
 const shellAfter=athleteFirstPersonalImportCard(athleteFirstShell(shellBefore));
 assert.notEqual(shellBefore,shellAfter);
 files.set("app/shell.mjs",Buffer.from(shellAfter));
+const indexBefore=files.get("app/index.html").toString();
+const indexAfter=athleteFirstIndex(indexBefore);
+assert.notEqual(indexBefore,indexAfter,"primary navigation must be updated in the packaged app index");
+files.set("app/index.html",Buffer.from(indexAfter));
+const dashboardBefore=files.get("app/training-dashboard.mjs").toString();
+const dashboardAfter=athleteFirstDashboard(dashboardBefore);
+assert.notEqual(dashboardBefore,dashboardAfter,"Today must include the training progress overview");
+files.set("app/training-dashboard.mjs",Buffer.from(dashboardAfter));
 const additions=[
   "app/import.html",
   "app/import.mjs",
@@ -183,7 +193,7 @@ files.set("install/download-info.json",Buffer.from(JSON.stringify({
 const final=entries();
 const changed=final.filter(entry=>entry.sha256!==old.entries.find(previous=>previous.path===entry.path)?.sha256);
 const expectedChanged=[...new Set([
-  "app/shell.mjs","runtime/guest-record-authority.mjs","shared/workout-import/guest-authority-snapshot-validator.mjs","app/native-recovery-review.mjs",
+  "app/shell.mjs","app/index.html","app/training-dashboard.mjs","runtime/guest-record-authority.mjs","shared/workout-import/guest-authority-snapshot-validator.mjs","app/native-recovery-review.mjs",
   "install-worker.js","install/download-info.json",...additions,...rewiredPaths
 ])].sort();
 assert.deepEqual(changed.map(entry=>entry.path).sort(),expectedChanged);
