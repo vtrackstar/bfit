@@ -10,14 +10,14 @@
     *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f3f4f6}
     main{max-width:760px;margin:0 auto;padding:24px 16px 56px}
     header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
-    a{color:#93c5fd;text-decoration:none}a:hover{text-decoration:underline}
+    a{color:#93c5fd;text-decoration:none}a:hover{text-decoration:underline}\n    .back-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 0}\n    a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
     h1{font-size:1.65rem;margin:0 0 8px}h2{font-size:1.1rem;margin:24px 0 12px}
     p{line-height:1.55;color:#cbd5e1}
     .panel{background:#111c2f;border:1px solid #26364d;border-radius:14px;padding:18px;margin:14px 0}
     label{display:block;font-weight:600;margin:14px 0 7px}
-    input,select,button{font:inherit;width:100%;border-radius:9px;padding:12px;border:1px solid #40516a;background:#0b1220;color:#f8fafc}
+    input,select,button{font:inherit;width:100%;min-height:44px;border-radius:9px;padding:12px;border:1px solid #40516a;background:#0b1220;color:#f8fafc}
     input[type=file]{padding:10px}
-    button{background:#2563eb;border:0;font-weight:700;cursor:pointer;margin-top:12px}
+    button{background:#2563eb;border:0;font-weight:700;cursor:pointer;margin-top:12px;min-height:48px}
     button.secondary{background:#334155}button:disabled{opacity:.5;cursor:not-allowed}
     .muted{font-size:.9rem;color:#94a3b8}.status{padding:12px;border-radius:9px;background:#17263b;margin-top:14px;white-space:pre-wrap}
     .movement{border-top:1px solid #334155;padding:12px 0}.movement:first-child{border-top:0}
@@ -28,7 +28,7 @@
 </head>
 <body>
 <main>
-  <header><a href="./programs.html">← My workouts</a><span class="muted">Coach Bryan</span></header>
+  <header><a class="back-link" href="./programs.html">← My workouts</a><span class="muted">Coach Bryan</span></header>
   <h1>Import a workout</h1>
   <p>Upload a workout or a training plan of up to 500 sessions, review the extracted sessions, correct any ambiguous details, then save the approved plan to your Personal library. Want to create just one workout manually? <a href="./programs.html#create-workout">Build one workout</a>.</p>
   <section class="panel">
