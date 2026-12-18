@@ -93,7 +93,7 @@ try {
         assert.equal((await teaser.locator('strong').innerText()).trim(),'The BFit App');
         assert.equal(await page.locator('#upcoming-title').innerText(),'The BFit App');
         assert.equal((await teaser.locator('.start-action').innerText()).trim(),live?'Explore the BFit App →':'Coming Soon');
-        if(live){assert.equal(await teaser.getAttribute('href'),'app-guide/');assert.equal(await teaser.isEnabled(),true);if(appGuide.release.accessMode==='browser-only')assert.equal(await teaser.locator('.app-beta-label').innerText(),'Public beta');}
+        if(live){assert.equal(await teaser.getAttribute('href'),'../app-guide/');assert.equal(await teaser.isEnabled(),true);if(appGuide.release.accessMode==='browser-only')assert.equal(await teaser.locator('.app-beta-label').innerText(),'Public beta');}
         else{assert.equal(await teaser.getAttribute('disabled'),'');assert.equal(await teaser.locator('a,input').count(),0);assert.equal(await teaser.getAttribute('href'),null);}
         assert.ok(await teaser.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'App entry must not overflow');
         assert.ok(await page.evaluate(()=>Boolean(document.getElementById('your-first').compareDocumentPosition(document.getElementById('more-training-plans')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Free Your First resources must precede paid programs');
@@ -214,7 +214,7 @@ try {
     await check('Back to top after a section shortcut at '+width+'px',async()=>{
       const page=await browser.newPage({viewport:{width,height:700}});
       try{
-        await page.goto(host+'/');
+        await page.goto(library);
         const link=page.getByRole('link',{name:'Back to top',exact:true});
         assert.equal(await link.evaluate(el=>el.classList.contains('is-floating')),false);
         await page.locator('nav a[href="#connect"]').click();
@@ -266,9 +266,9 @@ try {
       await firstSummary.focus();
       await page.keyboard.press('Enter');
       assert.equal(await page.locator('#your-first').getAttribute('open')!==null,true,'Keyboard activation opens Your First');
-      const foundation=page.locator('#guides-content a[href="guides/foundation/example-week.html"]');
+      const foundation=page.locator('#guides-content a[href="../guides/foundation/example-week.html"]');
       await foundation.focus();
-      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'guides/foundation/example-week.html');
+      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'../guides/foundation/example-week.html');
             await page.keyboard.press('Enter');
       await page.waitForURL('**/guides/foundation/example-week.html');
       assert.match(await page.title(), /Foundation/i);
@@ -287,7 +287,7 @@ try {
         if(!(await disclosure.evaluate(el=>el.open))) await disclosure.locator(':scope > summary').click();
         const content=section==='#your-first'?'#your-first-content':'#guides-content';
         const href=guide.href || (section==='#your-first'?'milestones/':'guides/')+guide.slug+'/';
-        const card=page.locator(content+' .cards > a[href="'+href+'"]');
+        const card=page.locator(content+' .cards > a[href="../'+href+'"]');
         assert.equal(await card.count(),1,'Missing or duplicated guide card '+href);
         try {
           const [response]=await Promise.all([
