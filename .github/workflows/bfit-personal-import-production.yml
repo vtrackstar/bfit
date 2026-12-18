@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       qualification_run_id:
-        description: Exact successful BFit workout import foundation run ID for the merged PR head
+        description: Exact successful BFit workout import foundation run ID for the merged main commit
         required: true
         type: string
       release_confirmation:
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify merged PR and exact successful qualification run
+      - name: Verify merged PR and exact successful main qualification run
         id: qualification
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,15 +48,20 @@ jobs:
           test "$(jq -r '.name' <<<"$run_json")" = "BFit workout import foundation"
           test "$(jq -r '.conclusion' <<<"$run_json")" = "success"
           source_sha="$(jq -r '.head_sha' <<<"$run_json")"
+          source_branch="$(jq -r '.head_branch' <<<"$run_json")"
+          source_event="$(jq -r '.event' <<<"$run_json")"
           pr_json="$(gh api repos/vtrackstar/bfit/pulls/216)"
           test "$(jq -r '.merged' <<<"$pr_json")" = "true"
           test "$(jq -r '.base.ref' <<<"$pr_json")" = "main"
           test "$(jq -r '.head.ref' <<<"$pr_json")" = "phase-2/production-personal-import-beta-2026-12-17"
-          test "$(jq -r '.head.sha' <<<"$pr_json")" = "$source_sha"
           merge_sha="$(jq -r '.merge_commit_sha' <<<"$pr_json")"
           test -n "$merge_sha" && test "$merge_sha" != "null"
           git fetch origin main --no-tags
-          git merge-base --is-ancestor "$merge_sha" origin/main
+          main_sha="$(git rev-parse origin/main)"
+          test "$source_event" = "push"
+          test "$source_branch" = "main"
+          test "$source_sha" = "$main_sha"
+          git merge-base --is-ancestor "$merge_sha" "$source_sha"
           artifacts="$(gh api "repos/vtrackstar/bfit/actions/runs/$SOURCE_RUN_ID/artifacts")"
           test "$(jq '[.artifacts[] | select(.name == "bfit-personal-import-private-package" and .expired == false)] | length' <<<"$artifacts")" -eq 1
           echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
