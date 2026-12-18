@@ -219,6 +219,54 @@ export function validateRecipientTransferPackage(value) {
   }
 }
 
+export function encodeRecipientTransferPackage(value) {
+  try {
+    const candidate = value?.candidate ?? value;
+    if (!validateRecipientTransferPackage(candidate).valid) {
+      return fail("only a strictly validated recipient transfer package can be encoded");
+    }
+    const serialized = JSON.stringify(candidate);
+    if (new TextEncoder().encode(serialized).length > 2_000_000) {
+      return fail("recipient transfer package exceeds the 2 MB portable-file limit");
+    }
+    return {
+      status: "TRANSFER_PACKAGE_ENCODED",
+      authority: "none",
+      persistenceAuthorized: false,
+      assignmentAuthorized: false,
+      executionAuthorized: false,
+      mimeType: "application/vnd.bfit.program+json",
+      fileExtension: ".bfitprogram",
+      text: serialized
+    };
+  } catch {
+    return fail("recipient transfer package could not be encoded");
+  }
+}
+
+export function decodeRecipientTransferPackage(serialized) {
+  try {
+    if (typeof serialized !== "string" || serialized.length === 0 ||
+        new TextEncoder().encode(serialized).length > 2_000_000) {
+      return fail("recipient transfer file is empty or exceeds the 2 MB limit");
+    }
+    const candidate = JSON.parse(serialized);
+    if (!validateRecipientTransferPackage(candidate).valid) {
+      return fail("recipient transfer file is invalid or unsupported");
+    }
+    return {
+      status: "TRANSFER_PACKAGE_DECODED",
+      authority: "none",
+      persistenceAuthorized: false,
+      assignmentAuthorized: false,
+      executionAuthorized: false,
+      candidate
+    };
+  } catch {
+    return fail("recipient transfer file is not valid JSON");
+  }
+}
+
 function runTests() {
   const results = [];
   const test = (name, fn) => {
@@ -375,6 +423,32 @@ function runTests() {
     }
     return true;
   });
+  test("encodes and decodes a validated recipient package without granting authority", () => {
+    const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001",
+      recipientRef: "recipient_opaque_ref_001"
+    }).candidate;
+    const encoded = encodeRecipientTransferPackage(pkg);
+    const decoded = decodeRecipientTransferPackage(encoded.text);
+    return encoded.status === "TRANSFER_PACKAGE_ENCODED" &&
+      encoded.mimeType === "application/vnd.bfit.program+json" &&
+      encoded.fileExtension === ".bfitprogram" &&
+      decoded.status === "TRANSFER_PACKAGE_DECODED" &&
+      JSON.stringify(decoded.candidate) === JSON.stringify(pkg) &&
+      decoded.persistenceAuthorized === false && decoded.assignmentAuthorized === false &&
+      decoded.executionAuthorized === false;
+  });
+  test("refuses to encode a tampered transfer package", () => {
+    const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001",
+      recipientRef: "recipient_opaque_ref_001"
+    }).candidate;
+    pkg.release.definition.sessions[0].movements[0].privateNotes = "do not export";
+    return encodeRecipientTransferPackage(pkg).status === "HOLD";
+  });
+  test("rejects malformed JSON and oversized transfer files", () =>
+    decodeRecipientTransferPackage("{").status === "HOLD" &&
+    decodeRecipientTransferPackage("x".repeat(2_000_001)).status === "HOLD");
   test("rejects package with execution or assignment injected", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
       releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
