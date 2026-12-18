@@ -5,7 +5,7 @@ import { createProgramContractCandidate } from "./program-contract-candidate.mjs
 const clone = value => JSON.parse(JSON.stringify(value));
 const text = (value, max = 160) => typeof value === "string" && value.trim().length > 0 &&
   value.length <= max && !/[\u0000-\u001f\u007f]/.test(value);
-const opaqueRef = value => text(value, 120) && /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/.test(value);
+const opaqueRef = value => text(value, 120) && value.length >= 16 && /^[A-Za-z0-9][A-Za-z0-9_-]{15,119}$/.test(value);
 const plain = value => !!value && typeof value === "object" && !Array.isArray(value);
 const exactKeys = (value, keys) => plain(value) && Object.keys(value).sort().join(",") === [...keys].sort().join(",");
 const validSourceCell = cell => {
@@ -239,7 +239,7 @@ function runTests() {
         prescription: { distance: { value: 20, unit: "m" } } }]
     }]
   }, { name: "Track plan" });
-  const approval = { approved: true, coachId: "coach-opaque-1",
+  const approval = { approved: true, coachId: "coach_opaque_ref_001",
     approvedAt: "2026-12-17T20:00:00.000Z", reviewRevision: "review-7",
     nativeCompatibilityReviewed: true, heldItemsResolved: true };
   test("manual Coach-authored workout enters the same approved-release lifecycle", () => {
@@ -284,7 +284,7 @@ function runTests() {
   test("creates recipient-specific handoff without payment or coach-private fields", () => {
     const release = createApprovedProgramRelease(imported, approval);
     const pkg = createRecipientTransferPackage(release, {
-      releaseRef: "release-001", assignmentRef: "assignment-001", recipientRef: "recipient-opaque-001",
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001",
       buyerEmail: "must-not-be-copied@example.invalid", stripePaymentIntent: "must-not-be-copied"
     });
     const serialized = JSON.stringify(pkg.candidate);
@@ -295,10 +295,14 @@ function runTests() {
   });
   test("accepts a valid recipient transfer package", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
-      releaseRef: "r", assignmentRef: "a", recipientRef: "p"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
     }).candidate;
     return validateRecipientTransferPackage(pkg).valid === true;
   });
+  test("rejects short non-opaque recipient references", () =>
+    createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
+      releaseRef: "short", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
+    }).status === "HOLD");
   test("rejects personal contact details in opaque recipient references", () =>
     createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
       releaseRef: "release-001", assignmentRef: "assignment-001", recipientRef: "customer@example.com"
