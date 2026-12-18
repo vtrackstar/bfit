@@ -16,7 +16,7 @@
     .panel{background:#111c2f;border:1px solid #26364d;border-radius:14px;padding:18px;margin:14px 0}
     label{display:block;font-weight:600;margin:14px 0 7px}
     input,select,button{font:inherit;width:100%;border-radius:9px;padding:12px;border:1px solid #40516a;background:#0b1220;color:#f8fafc}
-    input[type=file]{padding:10px}
+    input[type=file]{padding:10px}.panel label input[type=checkbox]{width:auto;margin-right:8px}
     button{background:#2563eb;border:0;font-weight:700;cursor:pointer;margin-top:12px}
     button.secondary{background:#334155}button:disabled{opacity:.5;cursor:not-allowed}
     .muted{font-size:.9rem;color:#94a3b8}.status{padding:12px;border-radius:9px;background:#17263b;margin-top:14px;white-space:pre-wrap}
@@ -62,6 +62,22 @@
     <h2>Ready to save</h2>
     <p id="prepared-summary"></p>
     <button id="save-program" type="button">Save to Personal library on this device</button>
+    <section class="panel" aria-label="Coach transfer export">
+      <h2>Prepare a program file for a recipient</h2>
+      <p class="muted">Use this only after your review is complete. This creates a file for you to send manually. The references below are labels, not verified identities or proof of payment. Do not include another person's private information in the source.</p>
+      <label for="coach-reference">Coach reference</label>
+      <input id="coach-reference" maxlength="120" autocomplete="off" placeholder="16+ character internal Coach reference">
+      <label for="recipient-reference">Recipient reference</label>
+      <input id="recipient-reference" maxlength="120" autocomplete="off" placeholder="16+ character recipient reference">
+      <label for="review-revision">Review version</label>
+      <input id="review-revision" maxlength="80" value="coach-review-v1">
+      <label><input id="compatibility-reviewed" type="checkbox"> I reviewed native compatibility for every movement.</label>
+      <label><input id="holds-resolved" type="checkbox"> I resolved every held item or confirmed it is intentionally excluded.</label>
+      <label><input id="recipient-content-reviewed" type="checkbox"> I checked that this program is intended for this recipient.</label>
+      <label><input id="source-privacy-reviewed" type="checkbox"> I checked the source content and removed other people's private information.</label>
+      <button id="export-transfer" type="button" class="secondary">Create recipient program file</button>
+      <p class="muted">The export is not sent automatically, does not verify payment, and does not assign an online account. You remain responsible for confirming the recipient before sending it.</p>
+    </section>
   </section>
   <div id="status" class="status" role="status" aria-live="polite">Choose a file to begin. Nothing is saved until you press Save.</div>
 </main>

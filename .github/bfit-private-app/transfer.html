@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Receive a BFIT workout | BFIT</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#0b1220;color:#f3f4f6}
+    *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f3f4f6}
+    main{max-width:760px;margin:0 auto;padding:24px 16px 56px}
+    header{display:flex;justify-content:space-between;gap:12px;margin-bottom:28px}
+    a{color:#93c5fd;text-decoration:none}h1{font-size:1.65rem;margin:0 0 8px}
+    h2{font-size:1.1rem;margin:24px 0 12px}p{line-height:1.55;color:#cbd5e1}
+    .panel{background:#111c2f;border:1px solid #26364d;border-radius:14px;padding:18px;margin:14px 0}
+    label{display:block;font-weight:600;margin:14px 0 7px}
+    input,button{font:inherit;width:100%;border-radius:9px;padding:12px;border:1px solid #40516a;background:#0b1220;color:#f8fafc}
+    input[type=file],input[type=checkbox]{width:auto}
+    button{background:#2563eb;border:0;font-weight:700;cursor:pointer;margin-top:12px;min-height:46px}
+    button:disabled{opacity:.5;cursor:not-allowed}.muted{font-size:.9rem;color:#94a3b8}
+    .status{padding:12px;border-radius:9px;background:#17263b;margin-top:14px;white-space:pre-wrap}
+    .movement{border-top:1px solid #334155;padding:12px 0}.movement strong{display:block;margin-bottom:5px}
+    .hidden{display:none!important}.warning{border-left:3px solid #d97706;padding-left:12px}
+  </style>
+</head>
+<body>
+<main>
+  <header><a href="./programs.html">← My workouts</a><span class="muted">Coach Bryan</span></header>
+  <h1>Receive a BFIT workout</h1>
+  <p>Use this page when Coach Bryan sends you a workout file. Check the sessions and exercises, choose how to track each exercise, then save the program to My workouts.</p>
+  <section class="panel">
+    <label for="transfer-file">BFIT workout file</label>
+    <input id="transfer-file" type="file" accept=".bfitprogram,application/vnd.bfit.program+json">
+    <p class="muted">Choose a BFIT workout file up to 2 MB. Saving a file here does not confirm payment or connect it to an online account.</p>
+    <button id="review-transfer" type="button" disabled>Review workout file</button>
+  </section>
+  <section id="review-panel" class="panel hidden">
+    <h2 id="program-title">Program review</h2>
+    <p id="program-summary" class="muted"></p>
+    <p class="warning">Make sure Coach Bryan sent this file to you. This file cannot confirm who paid for the program. Do not open or save a file that contains another person's private information.</p>
+    <div id="movement-review"></div>
+    <label><input id="recipient-acceptance" type="checkbox"> I checked this workout and want to save it to My workouts on this device.</label>
+    <button id="prepare-transfer" type="button" disabled>Review before saving</button>
+  </section>
+  <section id="save-panel" class="panel hidden">
+    <h2>Check before saving</h2>
+    <p id="save-summary"></p>
+    <button id="save-transfer" type="button">Save to My workouts on this device</button>
+  </section>
+  <div id="status" class="status" role="status" aria-live="polite">Choose a BFIT workout file to begin. Nothing is saved until you press Save.</div>
+</main>
+<script type="module" src="./transfer.mjs"></script>
+</body>
+</html>

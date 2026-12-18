@@ -7,6 +7,7 @@ on:
       - phase-2/xlsx-*
       - phase-2/import-*
       - phase-2/production-*
+      - phase-3/*
     paths:
       - technical/workout-import/**/*.mjs
       - technical/workout-import/README.md
@@ -118,6 +119,18 @@ jobs:
         run: node technical/workout-import/pdf-personal-contract-pipeline.test.mjs
       - name: Qualify review-only Personal program contract candidate
         run: node technical/workout-import/program-contract-candidate.mjs
+      - name: Qualify shared approved program release and recipient handoff contracts
+        run: node technical/workout-import/program-lifecycle-candidate.mjs
+      - name: Qualify recipient transfer into Personal explicit-save preparation
+        run: node technical/workout-import/recipient-transfer-personal-adapter.mjs
+      - name: Qualify bounded browser recipient package export and file intake
+        run: node technical/workout-import/recipient-transfer-browser.test.mjs
+      - name: Qualify Personal recipient transfer page and private package wiring
+        run: node technical/workout-import/recipient-transfer-page.test.mjs
+      - name: Qualify Coach recipient export review and privacy attestation UI
+        run: node technical/workout-import/coach-recipient-export-ui.test.mjs
+      - name: Audit recipient transfer customer language against BFIT human-language standard
+        run: node technical/workout-import/recipient-transfer-language.test.mjs
       - name: Qualify one-workout-at-a-time Personal builder contract
         run: node technical/workout-import/manual-workout-candidate.test.mjs
       - name: Qualify review-only native session runner candidate
@@ -168,9 +181,10 @@ jobs:
         run: node technical/workout-import/training-plan-native-conversion-candidate.mjs
       - name: Qualify Training Plan to Personal program contract bridge
         run: node technical/workout-import/training-plan-personal-program-candidate.mjs
-      - name: Syntax-check browser import and Personal workout builder screens
+      - name: Syntax-check browser import, recipient transfer, and Personal workout builder screens
         run: |
           node --check .github/bfit-private-app/import.mjs
+          node --check .github/bfit-private-app/transfer.mjs
           node --check .github/bfit-private-app/programs.mjs
       - name: Syntax-check Personal program library and Training Plan source renderer
         run: |
@@ -265,6 +279,12 @@ jobs:
       - name: Qualify sealed candidate IndexedDB fixture, save, reload and offline import
         timeout-minutes: 5
         run: node technical/workout-import/personal-import-package.playwright.mjs
+      - name: Qualify recipient transfer page review and explicit local-save preparation in Chromium
+        run: node technical/workout-import/recipient-transfer-page.playwright.mjs
+      - name: Qualify recipient transfer page review and explicit local-save preparation in WebKit
+        env:
+          BFIT_IMPORT_BROWSER: webkit
+        run: node technical/workout-import/recipient-transfer-page.playwright.mjs
 
       - name: Qualify compressed XLSX and DOCX extraction in WebKit
         env:
