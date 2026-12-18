@@ -5,7 +5,7 @@ import { createProgramContractCandidate } from "./program-contract-candidate.mjs
 const clone = value => JSON.parse(JSON.stringify(value));
 const text = (value, max = 160) => typeof value === "string" && value.trim().length > 0 &&
   value.length <= max && !/[\u0000-\u001f\u007f]/.test(value);
-const opaqueRef = value => text(value, 120) && value.length >= 16 && /^[A-Za-z0-9][A-Za-z0-9_-]{15,119}$/.test(value);
+const opaqueRef = value => text(value, 120) && value.length >= 16 && /^[A-Za-z][A-Za-z0-9_-]{15,119}$/.test(value);
 const plain = value => !!value && typeof value === "object" && !Array.isArray(value);
 const exactKeys = (value, keys) => plain(value) && Object.keys(value).sort().join(",") === [...keys].sort().join(",");
 const validSourceCell = cell => {
@@ -302,6 +302,11 @@ function runTests() {
   test("rejects short non-opaque recipient references", () =>
     createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
       releaseRef: "short", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
+    }).status === "HOLD");
+  test("rejects numeric-only phone-like recipient references", () =>
+    createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001",
+      recipientRef: "1555123456789012"
     }).status === "HOLD");
   test("rejects personal contact details in opaque recipient references", () =>
     createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
