@@ -46,7 +46,7 @@ const options = {
   recipientAccepted: true,
   executionMetricBySourceRow: { "2": "loaded-repetitions" },
   now: "2026-12-18T00:00:00.000Z",
-  idFactory: () => "personal_transfer_0001"
+  idFactory: () => "personal_0001"
 };
 const tests = [];
 const test = async (name, fn) => {
