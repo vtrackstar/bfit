@@ -114,6 +114,9 @@ await integrated.route('**/*',route=>route.request().url().startsWith(base)||rou
 for(const width of [320,390,1366]){
  await integrated.setViewportSize({width,height:844});
  await integrated.goto(base+'/');
+ const startCard=integrated.locator('.hero-actions a.start-discovery');
+ assert.equal(await startCard.getAttribute('href'),'start/');
+ if(width<=680)assert.ok(await startCard.evaluate(el=>el.getBoundingClientRect().height<240),'Mobile primary start card has excess fixed height');
  assert.equal(await integrated.locator('#guides-content .cards > .card').count(),0,'Full guide catalog must live on the resource library page');
  assert.equal(await integrated.locator('#more-training-plans .paid-service-card').count(),0,'Full paid-service cards belong on the Services page');
  assert.equal(await integrated.locator('#more-training-plans .home-service-actions a[href="services/"]').count(),1);
