@@ -114,3 +114,11 @@ function runTests() {
     prepareRecipientTransferForPersonalImport("{", options).status === "HOLD");
   return results;
 }
+
+export { runTests };
+if (typeof process !== "undefined" && process.argv[1] &&
+    new URL(import.meta.url).pathname.endsWith("/" + process.argv[1].split("/").pop())) {
+  const results = runTests();
+  console.log(JSON.stringify(results, null, 2));
+  if (results.some(result => !result.pass)) process.exitCode = 1;
+}
