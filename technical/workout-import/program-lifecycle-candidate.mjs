@@ -4,6 +4,7 @@ import { createManualWorkoutProgramCandidate } from "./manual-workout-candidate.
 const clone = value => JSON.parse(JSON.stringify(value));
 const text = (value, max = 160) => typeof value === "string" && value.trim().length > 0 &&
   value.length <= max && !/[\u0000-\u001f\u007f]/.test(value);
+const opaqueRef = value => text(value, 120) && /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/.test(value);
 const isoDateTime = value => typeof value === "string" &&
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
@@ -20,7 +21,7 @@ export function createApprovedProgramRelease(importResult, approval = {}) {
         importResult.candidate.version !== "bfit-program-contract-candidate-v1") {
       return fail("a valid review-only shared program candidate is required");
     }
-    if (approval.approved !== true || !text(approval.coachId, 120) ||
+    if (approval.approved !== true || !opaqueRef(approval.coachId) ||
         !isoDateTime(approval.approvedAt) || !text(approval.reviewRevision, 80) ||
         approval.nativeCompatibilityReviewed !== true ||
         approval.heldItemsResolved !== true) {
@@ -62,8 +63,8 @@ export function createRecipientTransferPackage(releaseResult, handoff = {}) {
         releaseResult.candidate.lifecycle !== "approved-release-candidate") {
       return fail("an approved release candidate is required");
     }
-    if (!text(handoff.releaseRef, 120) || !text(handoff.assignmentRef, 120) ||
-        !text(handoff.recipientRef, 120)) {
+    if (!opaqueRef(handoff.releaseRef) || !opaqueRef(handoff.assignmentRef) ||
+        !opaqueRef(handoff.recipientRef)) {
       return fail("opaque release, assignment, and recipient references are required");
     }
     // Deliberately excludes order/payment details, buyer contact, coach private notes,
@@ -93,8 +94,8 @@ export function validateRecipientTransferPackage(value) {
     if (!value || Object.keys(value).sort().join(",") !==
         "assignmentRef,recipientRef,release,releaseRef,schema" ||
         value.schema !== "bfit-recipient-program-transfer-v1" ||
-        !text(value.releaseRef, 120) || !text(value.assignmentRef, 120) ||
-        !text(value.recipientRef, 120) || !value.release ||
+        !opaqueRef(value.releaseRef) || !opaqueRef(value.assignmentRef) ||
+        !opaqueRef(value.recipientRef) || !value.release ||
         Object.keys(value.release).sort().join(",") !==
         "approval,assignment,definition,destination,execution,lifecycle,schema" ||
         value.release.schema !== "bfit-program-release-v1" ||
@@ -179,6 +180,10 @@ function runTests() {
     }).candidate;
     return validateRecipientTransferPackage(pkg).valid === true;
   });
+  test("rejects personal contact details in opaque recipient references", () =>
+    createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
+      releaseRef: "release-001", assignmentRef: "assignment-001", recipientRef: "customer@example.com"
+    }).status === "HOLD");
   test("rejects transfer from unapproved program", () =>
     createRecipientTransferPackage({ status: "REVIEW_REQUIRED" }, {
       releaseRef: "r", assignmentRef: "a", recipientRef: "p"
