@@ -1,6 +1,6 @@
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
 
-const workoutTypes=new Set(["strength","running","speed-power","conditioning","mobility","mixed"]);
+const workoutTypes=new Set(["strength","speed-power","conditioning","mobility","mixed"]);
 const hold=reason=>({status:"HOLD",reason,candidate:null,authority:"none",executionMetricBySourceRow:{},saveAuthorized:false,executionAuthorized:false});
 
 export function createManualWorkoutProgramCandidate({name,workoutType,movements}={}){
@@ -63,7 +63,8 @@ export function runTests(){
     ["keeps manual workout as manual source",candidate.candidate.source.kind==="manual"],
     ["does not authorize saving or execution before Personal record creation",candidate.saveAuthorized===false&&candidate.executionAuthorized===false],
     ["rejects more than one workout plan by requiring no more than 30 items",createManualWorkoutProgramCandidate({name:"Too many",workoutType:"mixed",movements:Array.from({length:31},()=>sample[1])}).status==="HOLD"],
-    ["rejects missing prescriptions",createManualWorkoutProgramCandidate({name:"Bad",workoutType:"strength",movements:[{name:"Squat"}]}).status==="HOLD"]
+    ["rejects missing prescriptions",createManualWorkoutProgramCandidate({name:"Bad",workoutType:"strength",movements:[{name:"Squat"}]}).status==="HOLD"],
+    ["holds running until distance, pace and interval execution are supported",createManualWorkoutProgramCandidate({name:"Run session",workoutType:"running",movements:[sample[1]]}).status==="HOLD"]
   ];
   return tests.map(([name,pass])=>({name,pass}));
 }
