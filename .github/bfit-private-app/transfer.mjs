@@ -1,7 +1,7 @@
 import { readRecipientTransferFile, prepareRecipientTransferFileForPersonalImport } from "../shared/workout-import/recipient-transfer-browser.mjs";
 import { decodeRecipientTransferPackage } from "../shared/workout-import/program-lifecycle-candidate.mjs";
 import { savePreparedBrowserPersonalImport } from "../shared/workout-import/browser-personal-import.mjs";
-import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
+import { inspectAuthority, mutateAuthority } from "../runtime/guest-record-authority.mjs";
 
 const byId=id=>document.getElementById(id);
 const fileInput=byId("transfer-file"),reviewButton=byId("review-transfer");
