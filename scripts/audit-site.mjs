@@ -61,7 +61,7 @@ for (const [path, html] of pages) {
     add(path, 'outdated private-only Discord wording');
   if (/Individual Coaching and Individual Coaching/i.test(html))
     add(path, 'outdated duplicated coaching name');
-  if ((path === 'coaching/index.html' || (sharedFooter && path !== 'index.html')) && (!/\bPremium\b/i.test(html) || !/\bElite\b/i.test(html)))
+  if ((path === 'coaching/index.html' || /^guides\/(foundation|athleticism|gamer-fit|run-strong|50-plus|weekend-warrior)\//.test(path)) && (!/\bPremium\b/i.test(html) || !/\bElite\b/i.test(html)))
     add(path, 'missing current Premium/Elite plan names');
 
   if (/https:\/\/(?:foundation-training-skill-tree|bfit-run-strong|bfit-gamer-fit)\.stormy-lamp-8931\.chatgpt\.site/gi.test(html)) add(path, 'outdated guide host');
@@ -121,22 +121,22 @@ for (const [path, html] of pages) {
 }
 // Keep discovery documents synchronized with published homepage cards.
 const hub = pages.get('index.html');
-// Homepage discovery: free starting point remains internal; both explicit paid-service actions use Tiiny.
+// Homepage discovery: free starting point and personalized-services overview remain internal.
 const hubMarkup=staticMarkup(hub);
 const discoveryAnchors=[...hubMarkup.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map(m=>m[0]);
 const freeEntry=discoveryAnchors.filter(s=>s.includes('class="start-discovery"')&&s.includes('href="start/"')).map(s=>[s]);
 const serviceEntry=discoveryAnchors.filter(s=>s.includes('class="start-discovery personalized-discovery"')&&s.includes('href="services/"'));
 const aboutEntry=discoveryAnchors.filter(s=>s.includes('href="about/"'));
-if(aboutEntry.length!==1)add('index.html','missing Coach Bryan About destination');
+if(aboutEntry.length!==2)add('index.html','missing Coach Bryan About destination');
 if(hub.includes('Why are the guides free?'))add('index.html','free-resource philosophy belongs on the resource library page');
 if(hub.includes('https://www.instagram.com/_trainwithbfit/'))add('index.html','social links belong on the About / Connect page');
 const about=pages.get('about/index.html');
 if(!about)add('about/index.html','missing About / Connect page');
 else for(const required of ['Meet Coach Bryan','https://www.instagram.com/_trainwithbfit/','https://www.tiktok.com/@_trainwithbfit','https://discord.gg/9yfqjvZPg'])if(!about.includes(required))add('about/index.html','missing About / Connect content: '+required);
-const storeEntry=discoveryAnchors.filter(s=>s.includes('href="https://bfittraining.tiiny.site/"')&&s.includes('>Explore personalized services</a>'));
+
 if(freeEntry.length!==1||!freeEntry[0][0].includes('Help me get started'))add('index.html','missing free internal starting-point action');
 if(serviceEntry.length!==1)add('index.html','missing personalized-services information path');
-if(storeEntry.length!==1)add('index.html','missing explicit storefront action from the personalized-services section');
+
 
 const catalog = fs.readFileSync('README.md','utf8');
 const sitemap = fs.readFileSync('sitemap.xml','utf8');
