@@ -1,0 +1,198 @@
+// Shared, destination-neutral program lifecycle contracts.
+// Pure candidates only: no database, IDs, payment authority, assignment, or execution.
+const clone = value => JSON.parse(JSON.stringify(value));
+const text = (value, max = 160) => typeof value === "string" && value.trim().length > 0 &&
+  value.length <= max && !/[\u0000-\u001f\u007f]/.test(value);
+const isoDateTime = value => typeof value === "string" &&
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value) &&
+  Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+const fail = (reason, details = []) => ({
+  status: "HOLD", reason, details, authority: "none",
+  persistenceAuthorized: false, assignmentAuthorized: false, executionAuthorized: false, candidate: null
+});
+
+export function createApprovedProgramRelease(importResult, approval = {}) {
+  try {
+    if (!importResult || importResult.status !== "REVIEW_REQUIRED" ||
+        importResult.authority !== "none" || importResult.saveAuthorized !== false ||
+        importResult.executionAuthorized !== false || !importResult.candidate ||
+        importResult.candidate.version !== "bfit-program-contract-candidate-v1") {
+      return fail("a valid review-only shared program candidate is required");
+    }
+    if (approval.approved !== true || !text(approval.coachId, 120) ||
+        !isoDateTime(approval.approvedAt) || !text(approval.reviewRevision, 80) ||
+        approval.nativeCompatibilityReviewed !== true ||
+        approval.heldItemsResolved !== true) {
+      return fail("explicit coach approval, compatibility review, and hold resolution are required");
+    }
+    const release = {
+      schema: "bfit-program-release-v1",
+      lifecycle: "approved-release-candidate",
+      definition: clone(importResult.candidate),
+      approval: {
+        coachId: approval.coachId.trim(),
+        approvedAt: approval.approvedAt,
+        reviewRevision: approval.reviewRevision,
+        nativeCompatibilityReviewed: true,
+        heldItemsResolved: true
+      },
+      assignment: null,
+      destination: null,
+      execution: null
+    };
+    return {
+      status: "APPROVED_RELEASE_CANDIDATE",
+      authority: "none",
+      persistenceAuthorized: false,
+      assignmentAuthorized: false,
+      executionAuthorized: false,
+      candidate: release
+    };
+  } catch {
+    return fail("invalid or non-serializable program candidate");
+  }
+}
+
+export function createRecipientTransferPackage(releaseResult, handoff = {}) {
+  try {
+    if (!releaseResult || releaseResult.status !== "APPROVED_RELEASE_CANDIDATE" ||
+        releaseResult.authority !== "none" || releaseResult.persistenceAuthorized !== false ||
+        !releaseResult.candidate || releaseResult.candidate.schema !== "bfit-program-release-v1" ||
+        releaseResult.candidate.lifecycle !== "approved-release-candidate") {
+      return fail("an approved release candidate is required");
+    }
+    if (!text(handoff.releaseRef, 120) || !text(handoff.assignmentRef, 120) ||
+        !text(handoff.recipientRef, 120)) {
+      return fail("opaque release, assignment, and recipient references are required");
+    }
+    // Deliberately excludes order/payment details, buyer contact, coach private notes,
+    // and other recipients. The recipient reference must be opaque, not identifying.
+    const transfer = {
+      schema: "bfit-recipient-program-transfer-v1",
+      releaseRef: handoff.releaseRef.trim(),
+      assignmentRef: handoff.assignmentRef.trim(),
+      recipientRef: handoff.recipientRef.trim(),
+      release: clone(releaseResult.candidate)
+    };
+    return {
+      status: "TRANSFER_PACKAGE_CANDIDATE",
+      authority: "none",
+      persistenceAuthorized: false,
+      assignmentAuthorized: false,
+      executionAuthorized: false,
+      candidate: transfer
+    };
+  } catch {
+    return fail("invalid transfer package candidate");
+  }
+}
+
+export function validateRecipientTransferPackage(value) {
+  try {
+    if (!value || Object.keys(value).sort().join(",") !==
+        "assignmentRef,recipientRef,release,releaseRef,schema" ||
+        value.schema !== "bfit-recipient-program-transfer-v1" ||
+        !text(value.releaseRef, 120) || !text(value.assignmentRef, 120) ||
+        !text(value.recipientRef, 120) || !value.release ||
+        Object.keys(value.release).sort().join(",") !==
+        "approval,assignment,definition,destination,execution,lifecycle,schema" ||
+        value.release.schema !== "bfit-program-release-v1" ||
+        value.release.lifecycle !== "approved-release-candidate" ||
+        value.release.assignment !== null || value.release.destination !== null ||
+        value.release.execution !== null || !value.release.definition ||
+        value.release.definition.version !== "bfit-program-contract-candidate-v1" ||
+        !text(value.release.definition.name, 100) ||
+        !Array.isArray(value.release.definition.sessions) || value.release.definition.sessions.length === 0 ||
+        value.release.definition.sessions.length > 500 ||
+        !Array.isArray(value.release.definition.blankRows) ||
+        value.release.definition.assignment !== null || value.release.definition.execution !== null ||
+        !value.release.approval ||
+        Object.keys(value.release.approval).sort().join(",") !== "approvedAt,coachId,heldItemsResolved,nativeCompatibilityReviewed,reviewRevision" ||
+        !text(value.release.approval.coachId, 120) || !isoDateTime(value.release.approval.approvedAt) ||
+        !text(value.release.approval.reviewRevision, 80) ||
+        value.release.approval.nativeCompatibilityReviewed !== true ||
+        value.release.approval.heldItemsResolved !== true) return { valid: false, reason: "invalid or unsupported transfer package" };
+    return { valid: true, reason: null };
+  } catch {
+    return { valid: false, reason: "invalid transfer package" };
+  }
+}
+
+function runTests() {
+  const results = [];
+  const test = (name, fn) => {
+    try { if (!fn()) throw new Error("assertion failed"); results.push({ name, pass: true }); }
+    catch (error) { results.push({ name, pass: false, error: String(error) }); }
+  };
+  const imported = {
+    status: "REVIEW_REQUIRED", authority: "none", saveAuthorized: false, executionAuthorized: false,
+    candidate: { version: "bfit-program-contract-candidate-v1", name: "Track plan",
+      sessions: [{ sourceRows: [{ sourceRow: 2, cells: [{ raw: "Sprint" }] }],
+        movements: [{ name: "Sprint", prescription: { distance: { value: 20, unit: "m" } } }] }],
+      blankRows: [], assignment: null, execution: null }
+  };
+  const approval = { approved: true, coachId: "coach-opaque-1",
+    approvedAt: "2026-12-17T20:00:00.000Z", reviewRevision: "review-7",
+    nativeCompatibilityReviewed: true, heldItemsResolved: true };
+  test("rejects a parser result that is not review-only", () =>
+    createApprovedProgramRelease({ ...imported, saveAuthorized: true }, approval).status === "HOLD");
+  test("requires explicit compatibility and hold review", () =>
+    createApprovedProgramRelease(imported, { ...approval, heldItemsResolved: false }).status === "HOLD");
+  test("creates destination-neutral approved release without persistence authority", () => {
+    const r = createApprovedProgramRelease(imported, approval);
+    return r.status === "APPROVED_RELEASE_CANDIDATE" && r.authority === "none" &&
+      !r.persistenceAuthorized && !r.assignmentAuthorized && !r.executionAuthorized &&
+      r.candidate.assignment === null && r.candidate.destination === null && r.candidate.execution === null;
+  });
+  test("release does not mutate the import candidate", () => {
+    const before = JSON.stringify(imported);
+    createApprovedProgramRelease(imported, approval);
+    return JSON.stringify(imported) === before;
+  });
+  test("creates recipient-specific handoff without payment or coach-private fields", () => {
+    const release = createApprovedProgramRelease(imported, approval);
+    const pkg = createRecipientTransferPackage(release, {
+      releaseRef: "release-001", assignmentRef: "assignment-001", recipientRef: "recipient-opaque-001",
+      buyerEmail: "must-not-be-copied@example.invalid", stripePaymentIntent: "must-not-be-copied"
+    });
+    const serialized = JSON.stringify(pkg.candidate);
+    return pkg.status === "TRANSFER_PACKAGE_CANDIDATE" &&
+      validateRecipientTransferPackage(pkg.candidate).valid &&
+      !serialized.includes("buyerEmail") && !serialized.includes("must-not-be-copied") &&
+      !serialized.includes("payment");
+  });
+  test("accepts a valid recipient transfer package", () => {
+    const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
+      releaseRef: "r", assignmentRef: "a", recipientRef: "p"
+    }).candidate;
+    return validateRecipientTransferPackage(pkg).valid === true;
+  });
+  test("rejects transfer from unapproved program", () =>
+    createRecipientTransferPackage({ status: "REVIEW_REQUIRED" }, {
+      releaseRef: "r", assignmentRef: "a", recipientRef: "p"
+    }).status === "HOLD");
+  test("rejects tampered package with unexpected private fields", () => {
+    const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
+      releaseRef: "r", assignmentRef: "a", recipientRef: "p"
+    }).candidate;
+    return validateRecipientTransferPackage({ ...pkg, buyerEmail: "private" }).valid === false;
+  });
+  test("rejects package with execution or assignment injected", () => {
+    const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
+      releaseRef: "r", assignmentRef: "a", recipientRef: "p"
+    }).candidate;
+    const altered = clone(pkg); altered.release.assignment = { athleteId: "x" };
+    return validateRecipientTransferPackage(altered).valid === false;
+  });
+  test("rejects invalid approval timestamp", () =>
+    createApprovedProgramRelease(imported, { ...approval, approvedAt: "tomorrow" }).status === "HOLD");
+  return results;
+}
+
+export { runTests };
+if (typeof process !== "undefined" && process.argv[1] &&
+    new URL(import.meta.url).pathname.endsWith("/" + process.argv[1].split("/").pop())) {
+  const results = runTests();
+  console.log(JSON.stringify(results, null, 2));
+  if (results.some(result => !result.pass)) process.exitCode = 1;
+}
