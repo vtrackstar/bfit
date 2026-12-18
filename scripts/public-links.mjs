@@ -7,7 +7,7 @@ import { INQUIRY_URL } from './coaching-inquiry-contract.mjs';
 const urls = [
   ['Hub', 'https://vtrackstar.github.io/bfit/'],
   ['Free resource library', 'https://vtrackstar.github.io/bfit/guides/'],
-  ['About Coach Bryan', 'https://vtrackstar.github.io/bfit/about/']
+  ['About Coach Bryan', 'https://vtrackstar.github.io/bfit/about/'],
   ['foundation example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/foundation/example-week.html'],
   ['athleticism example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/athleticism/example-week.html'],
   ['gamer-fit example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/gamer-fit/walkthrough.html'],
