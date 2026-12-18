@@ -15,6 +15,24 @@ function zipStored(files) {
  }
  const cd=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(central.length,8);end.writeUInt16LE(central.length,10);end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);return Buffer.concat([...local,cd,end]);
 }
+function simplePersonalXlsxFixture(){
+ const strings=["ID","Day","Session","Exercise","Sets","Reps","a","Monday","AM","Goblet squat"];
+ const sheet='<row r="1">'+strings.slice(0,6).map((_,i)=>'<c r="'+String.fromCharCode(65+i)+'1" t="s"><v>'+i+'</v></c>').join("")+'</row>'+
+  '<row r="2">'+strings.slice(6).map((_,i)=>'<c r="'+String.fromCharCode(65+i)+'2" t="s"><v>'+(i+6)+'</v></c>').join("")+
+  '<c r="E2"><v>2</v></c><c r="F2"><v>8</v></c></row>';
+ return zipStored({
+  "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+  "xl/sharedStrings.xml":'<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+strings.map(v=>'<si><t>'+v+'</t></si>').join("")+'</sst>',
+  "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sheet+'</sheetData></worksheet>'
+ });
+}
+function simplePersonalDocxFixture(){
+ const ns="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+ const row=values=>'<w:tr>'+values.map(value=>'<w:tc><w:p><w:r><w:t>'+value+'</w:t></w:r></w:p></w:tc>').join("")+'</w:tr>';
+ const table=[["Day","Session","Exercise","Sets","Reps"],["Monday","AM","Goblet squat","2","8"]].map(row).join("");
+ return zipStored({"word/document.xml":'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="'+ns+'"><w:body><w:tbl>'+table+'</w:tbl><w:sectPr/></w:body></w:document>'});
+}
 function trainingPlanFixture(extended=false){
  const strings=[],shared=value=>{const text=String(value);let i=strings.indexOf(text);if(i<0){i=strings.length;strings.push(text);}return i;};
  const rows=new Map(),col=n=>{let s="";while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;};
@@ -526,6 +544,60 @@ try{
   await builder.locator("#runner button").filter({hasText:"Save set"}).click();
   await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Set saved to this device"),{timeout:10000});
   console.log("PASS Personal one-workout builder: one session saved to shared Personal library and started in shared runner");
+  async function qualifyOfficeImport(fileName,buffer,programName){
+    const office=await browser.newPage();
+    await office.goto(base+"/app/import.html");
+    await office.waitForFunction(()=>document.documentElement.dataset.importerReady==="true",{timeout:10000});
+    await office.locator("#program-name").fill(programName);
+    await office.locator("#workout-file").setInputFiles({
+      name:fileName,
+      mimeType:fileName.endsWith(".xlsx")?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      buffer
+    });
+    await office.waitForFunction(()=>document.querySelector("#review-file")?.disabled===false,{timeout:10000});
+    if(fileName.endsWith(".xlsx"))assert.equal(await office.locator("#sheet-name").inputValue(),"Personal");
+    await office.locator("#review-file").click();
+    await office.locator("#review-panel").waitFor({state:"visible"});
+    const movementCards=office.locator("#review-content article.movement");
+    assert.equal(await movementCards.count(),1,fileName+" should produce one reviewed movement");
+    const tracking=office.locator("#review-content select");
+    assert.equal(await tracking.count(),1,fileName+" should require one explicit tracking choice");
+    await tracking.selectOption("repetitions");
+    await office.locator("#review-content button").filter({hasText:"Approve all eligible rows"}).click();
+    await office.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
+    assert.equal(await office.locator("#prepare-program").isDisabled(),false);
+    await office.locator("#prepare-program").click();
+    await office.locator("#save-panel").waitFor({state:"visible"});
+    await office.locator("#save-program").click();
+    await office.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Saved to this device"),{timeout:10000});
+    const saved=await office.evaluate(async()=>{
+      const m=await import("/runtime/common-transaction.fixture.mjs");
+      const snapshot=m.mockSnapshot(),rows=new Map(snapshot.rows);
+      return {revision:snapshot.revision,programs:JSON.parse(rows.get("bfit-personal-programs-v1")).programs};
+    });
+    assert.equal(saved.programs.length,1);
+    assert.equal(saved.programs[0].sessions.length,1);
+    assert.equal(saved.programs[0].sessions[0].movements.length,1);
+    assert.equal(saved.programs[0].sessions[0].movements[0].name,"Goblet squat");
+    await office.goto(base+"/app/programs.html");
+    await office.locator("#library").getByText(programName).waitFor();
+    await office.locator("#library button").filter({hasText:"Start session"}).click();
+    await office.locator("#runner").waitFor({state:"visible"});
+    await office.locator("#actual-reps").fill("8");
+    await office.locator("#runner button").filter({hasText:"Save set"}).click();
+    await office.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Set saved to this device"),{timeout:10000});
+    const history=await office.evaluate(async()=>{
+      const m=await import("/runtime/common-transaction.fixture.mjs");
+      const rows=new Map(m.mockSnapshot().rows);
+      return JSON.parse(rows.get("bfit-personal-session-history-v1")).attempts;
+    });
+    assert.equal(history.length,1);
+    assert.equal(history[0].entries.length,1);
+    await office.close();
+    console.log("PASS "+fileName+" browser journey: review, explicit tracking approval, save to My Workouts, open in runner and persist a set");
+  }
+  await qualifyOfficeImport("personal.xlsx",simplePersonalXlsxFixture(),"XLSX Runner Integration");
+  await qualifyOfficeImport("personal.docx",simplePersonalDocxFixture(),"DOCX Runner Integration");
   console.log("PASS browser import UI: individual, selected bulk and approve-all review; unsupported hold; row/session correction; explicit save/readback");
 }finally{
  await browser.close();
