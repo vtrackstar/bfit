@@ -19,7 +19,7 @@ assert(workflow.includes("source_event=\"$(jq -r '.event' <<<\"$run_json\")\""),
 assert(workflow.includes('test "$source_branch" = "main"'), "qualification must come from main");
 assert(workflow.includes('test "$source_sha" = "$main_sha"'), "qualification must match the exact current main commit");
 assert(workflow.includes('git merge-base --is-ancestor "$merge_sha" "$source_sha"'), "qualification commit must contain the approved merged PR");
-assert(!workflow.includes('test "$(jq -r '.head.sha' <<<"$pr_json")" = "$source_sha"'), "main qualification must not be compared to the pre-merge PR head SHA");
+assert(!workflow.includes("test \"$(jq -r '.head.sha' <<<\"$pr_json\")\" = \"$source_sha\""), "main qualification must not be compared to the pre-merge PR head SHA");
 assert(workflow.includes("bfit-personal-import-private-package"), "deploy must use the sealed qualified package");
 assert(workflow.includes("EXPECTED_VERSION_ID"), "production baseline must be guarded");
 assert(workflow.includes("wrangler deploy --keep-vars"), "production deployment must preserve existing Worker variables");
