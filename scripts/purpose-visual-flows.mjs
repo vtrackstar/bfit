@@ -85,6 +85,8 @@ try{
      page.on('pageerror',e=>errors.push(e.message));
      await page.goto(host+'/about/',{waitUntil:'load'});
      assert.equal(await page.locator('h1').innerText(),'Meet Coach Bryan.');
+     assert.equal(await page.locator('nav[aria-label="About navigation"] a[aria-current="page"]').innerText(),'About / Connect','About page must identify its own current navigation destination');
+     assert.equal(await page.locator('nav[aria-label="About navigation"] a[href="../"][aria-current]').count(),0,'Home must not appear active on the About page');
      assert.equal(await page.locator('[data-bfit-photo-slot]').count(),3,'About page must retain all three original-photo placements');
      for(const href of ['https://www.instagram.com/_trainwithbfit/','https://www.tiktok.com/@_trainwithbfit','https://discord.gg/9yfqjvZPg'])
        assert.equal(await page.locator('a[href="'+href+'"]').count(),1,'Missing social destination '+href);
