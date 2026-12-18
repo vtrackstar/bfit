@@ -42,11 +42,12 @@ const handoff = {
   recipientContentReviewed: true,
   sourceContentPrivacyReviewed: true
 };
+let nextId = 0;
 const options = {
   recipientAccepted: true,
   executionMetricBySourceRow: { "2": "loaded-repetitions" },
   now: "2026-12-18T00:00:00.000Z",
-  idFactory: () => "personal_0001"
+  idFactory: () => "personal_" + String(++nextId).padStart(4, "0")
 };
 const tests = [];
 const test = async (name, fn) => {
@@ -76,7 +77,6 @@ await test("reads and validates a valid transfer file", async () =>
   (await readRecipientTransferFile(fileFrom(prepared.text))).status === "TRANSFER_FILE_VALIDATED");
 await test("prepares a recipient-accepted Personal candidate but does not save it", async () => {
   const result = await prepareRecipientTransferFileForPersonalImport(fileFrom(prepared.text), options);
-  console.log("recipient preparation diagnostic", JSON.stringify(result));
   if (result.status !== "READY_FOR_EXPLICIT_SAVE" || result.authority !== "none" ||
       result.saveAuthorized !== false || result.executionAuthorized !== false) {
     throw new Error(JSON.stringify({status:result.status,reason:result.reason,authority:result.authority,
