@@ -82,7 +82,7 @@ try{
   assert.equal(await page.locator("#prepare-transfer").isDisabled(),false);
   await page.locator("#prepare-transfer").click();
   await page.locator("#save-panel").waitFor({state:"visible"});
-  assert.match(await page.locator("#status").textContent(),/Press Save to add it to this device/);
+  assert.match(await page.locator("#status").textContent(),/Press Save to add this workout to My workouts/);
   assert.equal(await page.locator("#save-transfer").isVisible(),true);
   assert.equal(await page.locator("#save-transfer").isEnabled(),true);
   assert.deepEqual(errors,[], "browser page errors: "+errors.join(" | "));
