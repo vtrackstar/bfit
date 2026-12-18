@@ -76,6 +76,7 @@ await test("reads and validates a valid transfer file", async () =>
   (await readRecipientTransferFile(fileFrom(prepared.text))).status === "TRANSFER_FILE_VALIDATED");
 await test("prepares a recipient-accepted Personal candidate but does not save it", async () => {
   const result = await prepareRecipientTransferFileForPersonalImport(fileFrom(prepared.text), options);
+  console.log("recipient preparation diagnostic", JSON.stringify(result));
   return result.status === "READY_FOR_EXPLICIT_SAVE" &&
     result.authority === "none" && result.saveAuthorized === false &&
     result.executionAuthorized === false;
