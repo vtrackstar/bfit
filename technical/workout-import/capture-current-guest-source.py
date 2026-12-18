@@ -15,8 +15,8 @@ _fetch = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_fetch)
 get, sha256 = _fetch.get, _fetch.sha256
 
-SEAL = "599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3"
-COHORT = "06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc"
+SEAL = "ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42"
+COHORT = "ac4daf2fc2ff70ed8d0462bd5b4e6ff026167cd1aea3a97bb4bd8b2a6bba5614"
 INVENTORY = "app/package-inventory.json"
 SELECTED = (
     "app/index.html",
@@ -55,9 +55,7 @@ def run():
     print("Observed live guest inventory seal:", observed_seal, flush=True)
     assert observed_seal == SEAL, "Current guest package seal changed; stop and reconcile before porting"
     entries = json.loads(raw)["entries"]
-    print("Observed live guest inventory entries:", len(entries), flush=True)
-    assert 100 <= len(entries) <= 300
-    assert len({entry["path"] for entry in entries}) == len(entries)
+    assert len(entries) == 176 and len({entry["path"] for entry in entries}) == 176
     by_path = {entry["path"]: entry for entry in entries}
     assert set(SELECTED) <= set(by_path)
     for entry in entries:
@@ -86,13 +84,12 @@ def run():
     first = worker.splitlines()[0]
     assert first.startswith("const COHORT=") and first.endswith(";")
     cohort = json.loads(first[len("const COHORT="):-1])
-    print("Observed live offline cohort:", cohort["id"], "entries:", len(cohort["entries"]), flush=True)
-    assert cohort["id"] == COHORT and 1 <= len(cohort["entries"]) <= 200
+    assert cohort["id"] == COHORT and len(cohort["entries"]) == 121
     cohort_paths = [entry["path"] for entry in cohort["entries"]]
     assert len(set(cohort_paths)) == 121
     assert "app/account.html" not in cohort_paths
     download_info = json.loads((output / "install/download-info.json").read_text(encoding="utf-8"))
-    assert download_info["files"] == len(cohort_paths)
+    assert download_info["files"] == 121
 
     archive = pathlib.Path("bfit-current-guest-source.zip")
     with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as z:
