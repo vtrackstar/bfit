@@ -129,7 +129,7 @@ function runTests() {
     candidate: { version: "bfit-program-contract-candidate-v1", name: "Track plan",
       sessions: [{ sourceRows: [{ sourceRow: 2, cells: [{ raw: "Sprint" }] }],
         movements: [{ name: "Sprint", prescription: { distance: { value: 20, unit: "m" } } }] }],
-      assignment: null, execution: null }
+      blankRows: [], assignment: null, execution: null }
   };
   const approval = { approved: true, coachId: "coach-opaque-1",
     approvedAt: "2026-12-17T20:00:00.000Z", reviewRevision: "review-7",
