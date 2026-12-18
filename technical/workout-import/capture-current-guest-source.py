@@ -51,7 +51,9 @@ def safe_path(path):
 
 def run():
     raw = get(INVENTORY)
-    assert sha256(raw) == SEAL, "Current guest package seal changed; stop and reconcile before porting"
+    observed_seal = sha256(raw)
+    print("Observed live guest inventory seal:", observed_seal, flush=True)
+    assert observed_seal == SEAL, "Current guest package seal changed; stop and reconcile before porting"
     entries = json.loads(raw)["entries"]
     assert len(entries) == 176 and len({entry["path"] for entry in entries}) == 176
     by_path = {entry["path"]: entry for entry in entries}
