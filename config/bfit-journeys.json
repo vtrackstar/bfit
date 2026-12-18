@@ -43,8 +43,8 @@
         {
           "id": "choose-guide",
           "purpose": "reference",
-          "entry": "Hub guide and collection cards",
-          "outcome": "Reach promised resource or explain setup",
+          "entry": "Homepage Help Me Get Started and Browse Free Guides paths, followed by resource-library cards",
+          "outcome": "Reach a recommended guide, milestone or exercise reference without an intake or account gate",
           "states": [
             "new",
             "keyboard",
@@ -126,7 +126,7 @@
           }
         }
       ],
-      "notes": "",
+      "notes": "The homepage is the front door. The full Free Guides and Your First collections, plus the Exercise Library entry, live at guides/index.html.",
       "visualEntryGroup": "hub-entry"
     },
     {
