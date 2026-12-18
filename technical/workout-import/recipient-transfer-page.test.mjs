@@ -13,7 +13,7 @@ for (const id of [
 ]) assert.match(html, new RegExp('id="' + id + '"'), "recipient page is missing " + id);
 
 assert.match(html, /accept="\.bfitprogram,application\/vnd\.bfit\.program\+json"/);
-assert.match(html, /not proof of purchase or an authenticated account assignment/);
+assert.match(html, /does not confirm payment or connect it to an online account/);
 assert.match(html, /Nothing is saved until you press Save/);
 
 assert.match(script, /readRecipientTransferFile/);
@@ -24,7 +24,7 @@ assert.match(script, /executionMetricBySourceRow/);
 assert.match(script, /savePreparedBrowserPersonalImport/);
 assert.match(script, /inspectAuthority/);
 assert.match(script, /mutateAuthority/);
-assert.match(html, /The transfer file itself cannot verify your identity or purchase/);
+assert.match(html, /Make sure Coach Bryan sent this file to you/);
 
 assert.match(library, /href="\.\/transfer\.html"/);
 for (const path of [
