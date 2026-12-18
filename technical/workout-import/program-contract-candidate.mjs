@@ -284,6 +284,17 @@ function runTests() {
       pm.movements[0].prescription.distance.value === 20 &&
       pm.movements[0].prescription.distance.unit === "m";
   });
+  test("preserves generated-program provenance without changing the shared contract", () => {
+    const draft = clone(base); draft.sourceKind = "generated";
+    const result = create(draft);
+    return result.status === "REVIEW_REQUIRED" && result.candidate.source.kind === "generated";
+  });
+  test("preserves purchased catalog-program provenance without mixing purchase authority", () => {
+    const draft = clone(base); draft.sourceKind = "catalog";
+    const result = create(draft);
+    return result.status === "REVIEW_REQUIRED" && result.candidate.source.kind === "catalog" &&
+      result.candidate.assignment === null && result.candidate.execution === null;
+  });
   test("input remains unchanged and output deterministic", () => {
     const before = JSON.stringify(base);
     return JSON.stringify(create()) === JSON.stringify(create()) && JSON.stringify(base) === before;
