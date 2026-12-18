@@ -15,7 +15,7 @@ _fetch = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_fetch)
 get, sha256 = _fetch.get, _fetch.sha256
 
-SEAL = "ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42"
+SEAL = "599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3"
 COHORT = "ac4daf2fc2ff70ed8d0462bd5b4e6ff026167cd1aea3a97bb4bd8b2a6bba5614"
 INVENTORY = "app/package-inventory.json"
 SELECTED = (
