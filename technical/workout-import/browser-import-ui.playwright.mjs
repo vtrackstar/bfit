@@ -563,7 +563,7 @@ try{
     if(fileName.endsWith(".xlsx"))assert.equal(await office.locator("#sheet-name").inputValue(),"Personal");
     await office.locator("#review-file").click();
     await office.locator("#review-panel").waitFor({state:"visible"});
-    const movementCards=office.locator("#review-content article.movement");
+    const movementCards=office.locator("#review-content .movement");
     assert.equal(await movementCards.count(),1,fileName+" should produce one reviewed movement");
     const tracking=office.locator("#review-content select");
     assert.equal(await tracking.count(),1,fileName+" should require one explicit tracking choice");
