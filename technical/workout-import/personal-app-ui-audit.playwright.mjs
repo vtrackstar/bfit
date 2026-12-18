@@ -44,7 +44,7 @@ try{
     const targetControls=controls.filter(el=>el.tagName!=="A"||getComputedStyle(el).display!=="inline");
     const unlabelled=[...document.querySelectorAll("input,select,textarea")].filter(el=>visible(el)&&!el.labels?.length&&!el.getAttribute("aria-label")&&!el.getAttribute("aria-labelledby")).map(el=>el.id||el.outerHTML.slice(0,90));
     const smallTargets=targetControls.filter(el=>{const r=el.getBoundingClientRect();return r.width<24||r.height<24;}).map(el=>({tag:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||el.getAttribute("placeholder")||"").trim().slice(0,60),...rect(el)}));
-    const tooSmallPreferred=controls.filter(el=>{const r=el.getBoundingClientRect();return r.width<44||r.height<44;}).map(el=>({tag:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||el.getAttribute("placeholder")||"").trim().slice(0,60),...rect(el)}));
+    const tooSmallPreferred=targetControls.filter(el=>{const r=el.getBoundingClientRect();return r.width<44||r.height<44;}).map(el=>({tag:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||el.getAttribute("placeholder")||"").trim().slice(0,60),...rect(el)}));
     const style=getComputedStyle(document.body),main=document.querySelector("main"),mainStyle=main?getComputedStyle(main):null;
     const rgb=value=>{const m=value.match(/[\d.]+/g);return m&&m.length>=3?m.slice(0,3).map(Number):null;};
     const luminance=value=>{const channels=rgb(value);if(!channels)return null;const linear=channels.map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4;});return .2126*linear[0]+.7152*linear[1]+.0722*linear[2];};
