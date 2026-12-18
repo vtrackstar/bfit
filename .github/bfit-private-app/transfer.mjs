@@ -33,11 +33,11 @@ function renderPackage(definition){
   for(const [sessionIndex,session] of definition.sessions.entries()){
     const section=node("section","","panel");
     section.append(node("h3",session.sourceSessionLabel||("Session "+(sessionIndex+1))));
-    if(session.dayType!=="training")section.append(node("p",session.dayType+" day · no executable movements","muted"));
+    if(session.dayType!=="training")section.append(node("p",session.dayType==="rest"?"Rest day":session.dayType==="blank"?"No exercises listed for this day":"Day details need review","muted"));
     for(const movement of session.movements??[]){
       const row=node("article","","movement");
       row.append(node("strong",movement.name));
-      row.append(node("p","Source row "+movement.sourceRow+" · "+JSON.stringify(movement.prescription),"muted"));
+      row.append(node("p",formatPrescription(movement.prescription),"muted"));
       const label=node("label","How should you track this exercise?");
       const select=node("select");select.required=true;
       const blank=node("option","Choose tracking method");blank.value="";select.append(blank);
@@ -51,9 +51,10 @@ function renderPackage(definition){
     movementReview.append(section);
   }
   byId("program-title").textContent=definition.name;
-  byId("program-summary").textContent=(definition.sessions.length+" session(s) · "+
-    definition.sessions.reduce((n,s)=>n+(s.movements?.length??0),0)+" movement(s) · "+
-    "source type: "+definition.source.kind);
+  const sessionCount=definition.sessions.length;
+  const exerciseCount=definition.sessions.reduce((n,s)=>n+(s.movements?.length??0),0);
+  byId("program-summary").textContent=sessionCount+" "+(sessionCount===1?"session":"sessions")+" · "+
+    exerciseCount+" "+(exerciseCount===1?"exercise":"exercises");
   reviewPanel.classList.remove("hidden");
   status("Workout checked. Choose how to track each exercise, then confirm you want to save it.");
 }
