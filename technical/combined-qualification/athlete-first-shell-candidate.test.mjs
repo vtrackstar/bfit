@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { athleteFirstShell } from "./athlete-first-shell-candidate.mjs";
+import { athleteFirstShell, athleteFirstIndex, athleteFirstDashboard } from "./athlete-first-shell-candidate.mjs";
 
 const route='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===location.hash)||"Home"):(location.hash==="#learn"?"Learn":"Today");';
 const originalResources='const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);';
@@ -18,13 +18,12 @@ const source=[
   originalCopy
 ].join("\n");
 const transformed=athleteFirstShell(source);
-assert.equal(transformed.split('const resources=card("Learn & resources"').length-1,1,"Existing resources card must remain the single binding");
-assert.equal(transformed.split('external(resources,"Back up BFit data","./data-transfer.html")').length-1,1,"Backup link must attach to the existing resources card");
-assert.equal(transformed.includes("const backupResources="),false,"No duplicate resources card binding should be introduced");
+assert.equal(transformed.split('const resources=card("Backup and records"').length-1,1,"More must retain one backup card");
+assert.equal(transformed.split('external(resources,"Back up BFit data","./data-transfer.html")').length-1,1,"Backup link must attach to the backup card");
+assert.equal(transformed.includes('card("Learn & resources"'),false,"Learning content belongs on the external Learn link, not in the workout app");
 console.log("PASS guest shell transform: backup navigation does not collide with the existing resources binding.");
 
-const navSource='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
-const {athleteFirstIndex}=await import("./athlete-first-shell-candidate.mjs");
+const navSource='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
 const index=athleteFirstIndex(navSource+"</head><main></main></body>");
 assert.match(index,/data-tab="Today"/);
 assert.match(index,/data-tab="Train"/);
@@ -32,3 +31,13 @@ assert.match(index,/data-tab="More"/);
 assert.match(index,/<a class="bfit-learn-link" href="https:\/\/vtrackstar\.github\.io\/bfit\/" target="_blank" rel="noopener">Learn<\/a>/);
 assert.doesNotMatch(index,/data-tab="Progress"/);
 console.log("PASS primary navigation: Today, Train, More, and a bottom Learn link to the mobile Hub.");
+
+const hidden='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}';
+const refresh='manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;';
+const dashboardSource='if(tab==="Today"){'+hidden+refresh+'} if(tab==="Progress"){section(host,"Your saved training",copy.progressIntro);}';
+const dashboard=athleteFirstDashboard(dashboardSource);
+assert.match(dashboard,/data-bfit-progress-on-today/);
+assert.match(dashboard,/progress-program-filter/);
+assert.match(dashboard,/progress-date-filter/);
+assert.doesNotMatch(dashboard,/View my progress/);
+console.log("PASS Today dashboard: saved training progress and filters are included in Today.");
