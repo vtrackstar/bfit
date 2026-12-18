@@ -110,6 +110,8 @@ jobs:
         run: node technical/workout-import/pdf-personal-contract-pipeline.test.mjs
       - name: Qualify review-only Personal program contract candidate
         run: node technical/workout-import/program-contract-candidate.mjs
+      - name: Qualify shared approved program release and recipient handoff contracts
+        run: node technical/workout-import/program-lifecycle-candidate.mjs
       - name: Qualify review-only native session runner candidate
         run: node technical/workout-import/native-session-runner-candidate.mjs
       - name: Qualify versioned Personal program and session-history record candidate
