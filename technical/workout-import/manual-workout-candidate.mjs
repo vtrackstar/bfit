@@ -1,7 +1,7 @@
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
 
 const workoutTypes=new Set(["strength","running","speed-power","conditioning","mobility","mixed"]);
-const hold=reason=>({status:"HOLD",reason,candidate:null,executionMetricBySourceRow:{},saveAuthorized:false,executionAuthorized:false});
+const hold=reason=>({status:"HOLD",reason,candidate:null,authority:"none",executionMetricBySourceRow:{},saveAuthorized:false,executionAuthorized:false});
 
 export function createManualWorkoutProgramCandidate({name,workoutType,movements}={}){
   if(typeof name!=="string"||!name.trim()||name.trim().length>100||!workoutTypes.has(workoutType)||
@@ -47,7 +47,7 @@ export function createManualWorkoutProgramCandidate({name,workoutType,movements}
   };
   const result=createProgramContractCandidate(draft,{name:name.trim()});
   if(result.status!=="REVIEW_REQUIRED"||!result.candidate)return hold(result.reason??"Workout needs correction before saving.");
-  return {status:"REVIEW_REQUIRED",candidate:result.candidate,executionMetricBySourceRow,saveAuthorized:false,executionAuthorized:false};
+  return {status:"REVIEW_REQUIRED",candidate:result.candidate,authority:"none",executionMetricBySourceRow,saveAuthorized:false,executionAuthorized:false};
 }
 
 export function runTests(){
