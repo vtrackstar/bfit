@@ -139,7 +139,7 @@ config = {
         "binding": "ASSETS",
         "html_handling": "none",
         "not_found_handling": "none",
-        "run_worker_first": ["/bfit/api/*", "/bfit/app/nutrition/*"]
+        "run_worker_first": ["/bfit/api/*", "/bfit/app/*"]
     }
 }
 (out / "wrangler.jsonc").write_text(json.dumps(config, indent=2) + "\n")

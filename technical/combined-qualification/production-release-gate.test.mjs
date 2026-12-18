@@ -28,6 +28,7 @@ assert(prepare.includes('assert review["deploy"] is False'));
 assert(prepare.includes('assert review["releaseAdmission"] is True'));
 assert(prepare.includes('assert review["deploy"] is True'));
 assert(prepare.includes('approval.get("acceptanceStage") == "closed-beta-cbt-after-deployment"'), "host preparation must allow deployment before device CBT");
+assert(prepare.includes('"run_worker_first": ["/bfit/api/*", "/bfit/app/*"]'), "all guest app assets must be routed through the Worker asset binding before static fallback");
 assert(!prepare.includes('approval.get("deviceAcceptance")'), "physical-device acceptance must not gate deployment");
 assert(hostCheck.includes('if (target === "rehearsal")'));
 assert(hostCheck.includes('assert.equal(review.releaseAdmission, false)'));
