@@ -73,7 +73,7 @@ Do not let the parser write directly to Personal, Coach, or Team storage. Do not
 ### First implementation seam
 Keep the current Personal adapter unchanged for its beta. Add a separate `coach-program-library` adapter only after the shared contract and release tests are defined. The Coach adapter stores coach-owned drafts/releases, not in the current device's Personal records. The Team adapter references approved releases; it does not copy and fork the programming definition per athlete.
 
-## 4. Purchased BFIT workouts: first release and later automation
+## 5. Purchased BFIT workouts: first release and later automation
 
 ### First release: coach-assisted fulfillment
 1. Customer chooses a paid program on the storefront and completes the existing purchase/contact process.
@@ -88,7 +88,7 @@ For the guest-only beta, if recipient accounts/cloud sync are still disabled, th
 ### Later: automated payment and entitlement
 Integrate Stripe only after the order/terms/fulfillment contract, webhook verification, refund/dispute behavior, idempotency, and recipient identity are implemented and tested. Verify processor event authenticity and reconcile amount, currency, product, and order ID. An order can create an entitlement; an entitlement can authorize assignment; neither may auto-approve unsafe or incompatible program content. Repeated webhook delivery must not create duplicate orders or assignments. Refund, dispute, cancellation, expiry, and replacement need explicit policy and audit events.
 
-## 5. Coach Mode
+## 6. Coach Mode
 
 Coach Mode is the authoring, review, assignment, and oversight workspace.
 
@@ -102,7 +102,7 @@ Coach Mode is the authoring, review, assignment, and oversight workspace.
 
 Coach Mode must not use the coach's Personal workout history as the client database. Coach-owned templates, recipient assignments, and coach's own training are separate domains.
 
-## 6. Team Mode
+## 7. Team Mode
 
 Team Mode is a group assignment and monitoring layer over the same approved program releases.
 
@@ -117,7 +117,7 @@ Team Mode is a group assignment and monitoring layer over the same approved prog
 
 A Team assignment is a parent grouping of individual assignments, not one shared athlete record. A team-wide program edit creates a new release or team-assignment revision and requires a clear policy for existing athletes.
 
-## 7. Access and privacy model
+## 8. Access and privacy model
 
 - **Owner/admin:** manages offers, coach accounts, and operational exceptions.
 - **Coach:** manages only assigned clients/teams and authorized program releases.
@@ -127,7 +127,7 @@ A Team assignment is a parent grouping of individual assignments, not one shared
 
 Enforce access server-side once cloud identity exists. Client-side hidden tabs are not authorization. Minimize personal data in program records; keep identity/contact/payment data in restricted systems. Team members must never be able to enumerate another athlete's private notes or records.
 
-## 8. Delivery modes
+## 9. Delivery modes
 
 Implement in this order:
 
@@ -138,7 +138,7 @@ Implement in this order:
 
 The portable package must include schema version, release ID/version, program definition, compatibility requirements, source provenance needed for audit, and a non-sensitive order/assignment reference where appropriate. It must exclude other customers, coach private notes, payment credentials, internal intake answers, and unrelated source material. Import must preview, validate, detect duplicates, and require explicit acceptance before saving. Do not call a package cryptographically trusted unless it is actually authenticated and integrity-verified.
 
-## 9. Implementation phases and gates
+## 10. Implementation phases and gates
 
 ### Phase A — finish Personal importer beta
 - Exact-head parser/browser qualification and private rehearsal pass.
@@ -165,7 +165,7 @@ The portable package must include schema version, release ID/version, program de
 - Implement verified Stripe events, immutable accepted terms, entitlement mapping, refunds/disputes, idempotent assignment creation, and operational reconciliation.
 - Keep manual coach review and release approval even when payment is automated.
 
-## 10. Acceptance criteria
+## 11. Acceptance criteria
 
 - One imported or coach-authored release can be assigned to Personal, one client, or a team without re-parsing or manually duplicating the program.
 - The same release version is identifiable across all destinations.
@@ -178,6 +178,6 @@ The portable package must include schema version, release ID/version, program de
 - Duplicate import, payment event, or assignment request is idempotent.
 - Public guest release remains independent and guest-only until a separate approved account/Coach/Team release.
 
-## 11. Explicit non-goals for this slice
+## 12. Explicit non-goals for this slice
 
 No live checkout, Stripe webhook, account creation, cloud sync, production assignment, team roster import, automatic program generation, autonomous progression, automatic prescription, or production deployment. This document records the target architecture and work sequence only.
