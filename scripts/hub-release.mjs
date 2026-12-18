@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const host = 'http://127.0.0.1:8788';
+const library = host + '/free-guides/';
 const expected = [
   { name: 'Foundation', slug: 'foundation', href: 'guides/foundation/example-week.html' },
   { name: 'Athleticism', slug: 'athleticism', href: 'guides/athleticism/example-week.html' },
@@ -51,12 +52,35 @@ try {
   await ready();
   browser = await chromium.launch({ headless: true });
   for (const screen of screens) {
+    await check('Homepage front door at ' + screen.label + ' (' + screen.width + 'px)', async () => {
+      const page = await browser.newPage({viewport:{width:screen.width,height:screen.height}});
+      try {
+        const response = await page.goto(host + '/', {waitUntil:'load'});
+        assert.equal(response.status(),200);
+        assert.equal(await page.locator('h1').innerText(),'Build your next level.');
+        assert.equal(await page.locator('a.action-primary[href="start/"]').count(),1);
+        assert.equal(await page.locator('a.action-secondary[href="free-guides/"]').count(),1);
+        assert.equal(await page.locator('a.path[href="app-guide/"]').count(),1);
+        assert.equal(await page.locator('a.path[href="https://bfittraining.tiiny.site/"]').count(),1);
+        assert.equal(await page.locator('#coach-title').count(),1);
+        assert.equal(await page.locator('#guides-content, #your-first-content').count(),0,'Homepage must not duplicate the resource library');
+        const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+        assert.ok(overflow<=2,'Homepage horizontal overflow: '+overflow+'px');
+        for(const link of await page.locator('.nav-links a').all()){
+          const box=await link.boundingBox();
+          assert.ok(box&&box.height>=44&&box.x>=-1&&box.x+box.width<=screen.width+1,'Homepage nav target is clipped or too small');
+        }
+        await page.screenshot({path:'qa-screenshots/hub-home-'+screen.label+'.png',fullPage:true,animations:'disabled'});
+      } finally { await page.close(); }
+    });
+  }
+  for (const screen of screens) {
     await check('Hub at ' + screen.label + ' (' + screen.width + 'px)', async () => {
       const page = await browser.newPage({viewport:{width:screen.width,height:screen.height}});
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
       try {
-        const response = await page.goto(host + '/', {waitUntil:'load'});
+        const response = await page.goto(library, {waitUntil:'load'});
         assert.equal(response.status(), 200);
         assert.equal(await page.locator('main').count(), 1);
         assert.equal(await page.locator('h1').count(), 1);
@@ -87,7 +111,7 @@ try {
           })
         }));
         assert.equal(metrics.lang, 'en');
-        assert.match(metrics.title, /BFit Training Hub/);
+        assert.match(metrics.title, /Free Training Guides/);
         assert.ok(metrics.overflow <= 2, 'Unexpected page-wide horizontal overflow: '+metrics.overflow+'px');
         if (screen.width <= 390) {
           assert.ok(metrics.navTargets.length > 0);
@@ -110,9 +134,9 @@ try {
           assert.equal(new URL(page.url()).hash, '#'+fragment, 'Nav did not open #'+fragment);
           assert.ok(await page.locator('#'+fragment).isVisible(), 'Section not visible: '+fragment);
         }
-        assert.equal(await page.locator('a.start-discovery[href="start/"]').count(),1);
+        assert.equal(await page.locator('a.start-discovery[href="../start/"]').count(),1);
         assert.equal(await page.locator('.collection-nav.paid-store-link a[href="https://bfittraining.tiiny.site/"]').count(),1);
-        const heroPrimary=page.locator('.hero-actions a.start-discovery[href="start/"]');
+        const heroPrimary=page.locator('.hero-actions a.start-discovery[href="../start/"]');
         const browseFree=page.locator('.hero-actions a.hero-secondary[href="#guides"]');
         assert.equal(await heroPrimary.count(),1,'Primary beginner action must be in the hero');
         assert.equal(await browseFree.count(),1,'Direct free-guide browsing must remain available');
@@ -124,7 +148,7 @@ try {
         for(const box of [appBox,paidBox])assert.ok(box&&box.height>=44&&box.x>=-1&&box.x+box.width<=screen.width+1,'Discovery card clipped or too small');
         if(screen.width<=680){assert.ok(paidBox.y>=appBox.y+appBox.height-1,'Mobile app and personalized-service cards must stack');assert.ok(Math.abs(appBox.width-paidBox.width)<=2);}
         else{assert.ok(paidBox.x>=appBox.x+appBox.width-1,'Wide app and personalized-service cards must sit side by side');assert.ok(Math.abs(appBox.width-paidBox.width)<=2);assert.ok(Math.abs(appBox.height-paidBox.height)<=2);}
-        assert.equal(await page.locator('nav a[href="services/"]').count(),1);
+        assert.equal(await page.locator('nav a[href="../services/"]').count(),1);
         assert.equal(await page.locator('[data-paid-program]').count(),0);
         assert.equal(await page.locator('.combine-guides summary').count(),0);
         assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
@@ -172,7 +196,7 @@ try {
           assert.equal(await link.getAttribute('target'), '_blank', name+' should open new tab');
           assert.match(await link.getAttribute('rel') || '', /\bnoopener\b/, name+' should use noopener');
         }
-        assert.equal(await page.locator('#coaching a[href="services/"]').count(), 1);
+        assert.equal(await page.locator('#coaching a[href="../services/"]').count(), 1);
         assert.equal(await page.locator('#why-free').isVisible(),true);
         assert.equal(await page.locator('#coaching #why-free').count(),0);
         assert.ok(await page.evaluate(()=>Boolean(document.getElementById('why-free').compareDocumentPosition(document.getElementById('guides')) & Node.DOCUMENT_POSITION_FOLLOWING)));
@@ -318,7 +342,7 @@ try {
       }
       // Preserve the legacy navigation route and its service cards.
       await page.goto(host+'/');
-      await page.locator('nav a[href="services/"]').click();await page.waitForURL(host+'/services/');
+      await page.locator('nav a[href="../services/"]').click();await page.waitForURL(host+'/services/');
       assert.equal(await page.locator('.card').count(),3);
       assert.equal(await page.locator('#training-programs a[href="'+storefront+'#programs"]').count(),1);
       assert.equal(await page.locator('#video-reviews a[href="'+storefront+'#video-reviews"]').count(),1);
