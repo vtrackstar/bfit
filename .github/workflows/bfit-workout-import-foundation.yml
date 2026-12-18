@@ -121,6 +121,8 @@ jobs:
         run: node technical/workout-import/recipient-transfer-browser.test.mjs
       - name: Qualify Personal recipient transfer page and private package wiring
         run: node technical/workout-import/recipient-transfer-page.test.mjs
+      - name: Qualify Coach recipient export review and privacy attestation UI
+        run: node technical/workout-import/coach-recipient-export-ui.test.mjs
       - name: Audit recipient transfer customer language against BFIT human-language standard
         run: node technical/workout-import/recipient-transfer-language.test.mjs
       - name: Qualify one-workout-at-a-time Personal builder contract
