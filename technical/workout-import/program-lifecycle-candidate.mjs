@@ -215,6 +215,19 @@ function runTests() {
       release.status === "APPROVED_RELEASE_CANDIDATE" &&
       release.candidate.definition.source.kind === "manual";
   });
+  test("purchased BFIT catalog programs use the same approved-release contract", () => {
+    const catalog = clone(imported); catalog.candidate.source.kind = "catalog";
+    const release = createApprovedProgramRelease(catalog, approval);
+    return release.status === "APPROVED_RELEASE_CANDIDATE" &&
+      release.candidate.definition.source.kind === "catalog" &&
+      release.candidate.assignment === null;
+  });
+  test("generated programs use the same approved-release contract", () => {
+    const generated = clone(imported); generated.candidate.source.kind = "generated";
+    const release = createApprovedProgramRelease(generated, approval);
+    return release.status === "APPROVED_RELEASE_CANDIDATE" &&
+      release.candidate.definition.source.kind === "generated";
+  });
   test("rejects a parser result that is not review-only", () =>
     createApprovedProgramRelease({ ...imported, saveAuthorized: true }, approval).status === "HOLD");
   test("requires explicit compatibility and hold review", () =>
