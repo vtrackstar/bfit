@@ -15,12 +15,8 @@ const server=createServer((req,res)=>{
  try{
   const ext=file.toLowerCase().split(".").pop();
   let bytes=readFileSync(file);
-  if(ext==="html"){
-   // Keep this pass focused on the real packaged page markup and styles. App
-   // behavior and complete interactive journeys are covered by the browser suite.
-   const html=bytes.toString("utf8").replace(/<script[^>]*>[^<]*<\/script>/gi,"");
-   bytes=Buffer.from(html);
-  }
+  // Serve the sealed package unchanged so its real application scripts,
+  // dynamic states, navigation, and runtime styling are included in the audit.
   res.writeHead(200,{"Content-Type":types[ext]??"application/octet-stream","Cache-Control":"no-store"});
   res.end(bytes);
  }catch{res.writeHead(404);res.end();}
@@ -37,6 +33,10 @@ try{
   for(const viewport of viewports){
    const page=await browser.newPage({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:1});
    await page.goto(origin+name,{waitUntil:"domcontentloaded"});
+   await page.waitForFunction(()=>{
+    const status=document.querySelector('[role="status"]');
+    return !status||!/(loading|checking|initializing)/i.test(status.textContent||"");
+   },null,{timeout:7000}).catch(()=>{});
    const result=await page.evaluate(()=>{
     const visible=el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden";};
     const rect=el=>{const r=el.getBoundingClientRect();return {width:Math.round(r.width),height:Math.round(r.height)};};
