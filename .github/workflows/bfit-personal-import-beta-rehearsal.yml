@@ -20,8 +20,8 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: bfit-personal-import-host-staging-v4
-  cancel-in-progress: false
+  group: bfit-personal-import-host-staging-v5
+  cancel-in-progress: true
 jobs:
   stage:
     runs-on: ubuntu-24.04
