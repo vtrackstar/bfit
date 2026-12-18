@@ -232,7 +232,7 @@ try {
   await check('Foundation stays first and featured while all free-guide carousel cards keep equal widths',async()=>{
     const page=await browser.newPage({viewport:{width:1366,height:900}});
     try{
-      await page.goto(host+'/');
+      await page.goto(library);
       const disclosure=page.locator('#guides');
       if (!(await disclosure.evaluate(el=>el.open))) await disclosure.locator(':scope > summary').click();
       const desktop=await page.locator('#guides-content .cards').evaluate(grid=>({
@@ -253,7 +253,7 @@ try {
   await check('Hub keyboard navigation and guide-card activation', async () => {
     const page=await browser.newPage({viewport:{width:1366,height:900}});
     try {
-      await page.goto(host+'/');
+      await page.goto(library);
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')), '#main-content');
       const appLive=JSON.parse(fs.readFileSync('config/bfit-app-guide.json','utf8')).release.status==='available';
@@ -281,7 +281,7 @@ try {
         // Isolate first-party navigation from third-party video/font loading.
         // Still click the actual card and require the named local destination and HTTP success.
         await page.route('**/*',route=>route.request().url().startsWith(host+'/')||route.request().url().startsWith('data:')?route.continue():route.abort());
-        await page.goto(host+'/',{waitUntil:'domcontentloaded'});
+        await page.goto(library,{waitUntil:'domcontentloaded'});
         const section=guide.section || '#guides';
         const disclosure=page.locator(section);
         if(!(await disclosure.evaluate(el=>el.open))) await disclosure.locator(':scope > summary').click();
@@ -328,12 +328,12 @@ try {
     try{
       const catalog=JSON.parse(fs.readFileSync('config/bfit-program-catalog.json','utf8'));
       const offers=catalog.groups.flatMap(g=>g.items.map(p=>[p.id,String.fromCharCode(36)+(g.priceCents/100).toFixed(2),g.weeks+' weeks',p.state]));
-      await page.goto(host+'/');
+      await page.goto(library);
       assert.equal(await page.locator('#more-training-plans h2').first().innerText(),'Want personalized help?');
       assert.equal(await page.locator('#more-training-plans a[data-paid-program]').count(),0);
       assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
       for(const selector of ['.personalized-discovery','.collection-nav.paid-store-link a']){
-        await page.goto(host+'/');
+        await page.goto(library);
         await page.locator(selector).click();
         await page.waitForURL(url=>url.origin===new URL(storefront).origin&&url.pathname==='/',{waitUntil:'domcontentloaded'});
         await page.locator('[data-view="home"]:visible').waitFor();
@@ -341,7 +341,7 @@ try {
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Storefront home overflow');
       }
       // Preserve the legacy navigation route and its service cards.
-      await page.goto(host+'/');
+      await page.goto(library);
       await page.locator('nav a[href="../services/"]').click();await page.waitForURL(host+'/services/');
       assert.equal(await page.locator('.card').count(),3);
       assert.equal(await page.locator('#training-programs a[href="'+storefront+'#programs"]').count(),1);
@@ -458,7 +458,7 @@ try {
     const context = await browser.newContext({viewport:{width:390,height:844}});
     const page = await context.newPage();
     try {
-      await page.goto(host+'/');
+      await page.goto(library);
       const result = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
       if (result.violations.length) {
         throw Error(result.violations.map(v=>v.id+' ('+v.impact+'): '+v.nodes.map(n=>n.target.join(' ')).join(', ')).join(' | '));
@@ -470,7 +470,7 @@ try {
     try{
       await page.route('https://bfittraining.tiiny.site/**',route=>route.fulfill({status:200,contentType:'text/html',body:fs.readFileSync('build/index.html','utf8')}));
       for(const [from,to] of [['video-reviews',host+'/services/#video-reviews'],['individual-coaching',host+'/services/#individual-coaching'],...['general-fitness','physical-development','athletic-development','sports-performance'].map(g=>['hub-'+g,'https://bfittraining.tiiny.site/#group-'+g])]){
-        await page.goto(host+'/#'+from);await page.waitForURL(to);
+        await page.goto(library+'#'+from);await page.waitForURL(to);
       }
       await page.goto(host+'/services/');
       const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
