@@ -20,6 +20,7 @@ export function athleteFirstShell(source){
   const newCopy='s.append(el("p","Your workouts will be saved on this device. No account is needed."));
   if(next.includes(oldCopy))next=next.replace(oldCopy,newCopy);
   else if(!next.includes(newCopy))throw new Error("Missing supported first-use copy seam");
+  remove('external(resources,"Back up BFit data","./data-transfer.html");');
   const resources='const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);';
   const backupResources='const resources=card("Backup and records","Download a private copy of your training records.");external(resources,"Back up BFit data","./data-transfer.html");';
   if(next.includes(resources))next=unique(next,resources,backupResources);
