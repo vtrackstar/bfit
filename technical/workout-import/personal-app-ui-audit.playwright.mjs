@@ -85,7 +85,7 @@ try{
     const focus=await page.evaluate(()=>{const el=document.activeElement,s=getComputedStyle(el);return {tag:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||"").trim().slice(0,60),outlineStyle:s.outlineStyle,outlineWidth:s.outlineWidth,boxShadow:s.boxShadow};});
     if(focus.tag==="BODY"||(focus.outlineStyle==="none"&&focus.boxShadow==="none"))add(name,viewport.name,"keyboard-focus","First tab stop has no visible focus indicator: "+JSON.stringify(focus));
    }
-   await page.screenshot({path:resolve(output,name.replace(".html","")+"-"+viewport.name+".png"),fullPage:true});
+   await page.screenshot({path:resolve(output,name.split("/").pop().replace(".html","")+"-"+viewport.name+".png"),fullPage:true});
    if(viewport.name==="mobile")console.log("BFIT_APP_UI_AUDIT "+JSON.stringify({page:name,viewport:viewport.name,...result,pageErrors}));
    await page.close();
   }
@@ -93,5 +93,5 @@ try{
  const report={generatedAt:new Date().toISOString(),pages,viewports,findings};
  writeFileSync(resolve(output,"report.json"),JSON.stringify(report,null,2)+"\n");
  console.log("BFIT_APP_UI_AUDIT_SUMMARY "+JSON.stringify({pages:pages.length,viewports:viewports.length,checks:pages.length*viewports.length,findings:findings.length,hardFailures:findings.filter(x=>["app-not-settled","runtime-errors","responsive-overflow","heading-hierarchy","form-labels","target-size-hard-fail","keyboard-focus","text-contrast"].includes(x.category)).length,report:resolve(output,"report.json")}));
- assert.equal(findings.filter(x=>["responsive-overflow","heading-hierarchy","form-labels","target-size-hard-fail","keyboard-focus","text-contrast"].includes(x.category)).length,0,"BFIT app UI audit found blocking accessibility/responsive issues; see artifacts/bfit-app-ui-audit/report.json");
+ assert.equal(findings.filter(x=>["app-not-settled","runtime-errors","responsive-overflow","heading-hierarchy","form-labels","target-size-hard-fail","keyboard-focus","text-contrast"].includes(x.category)).length,0,"BFIT app UI audit found blocking accessibility/responsive issues; see artifacts/bfit-app-ui-audit/report.json");
 }finally{await browser.close();await new Promise(resolveClose=>server.close(resolveClose));}
