@@ -16,6 +16,7 @@ fs.mkdirSync('qa-screenshots',{recursive:true});
 async function ready(){for(let i=0;i<60;i++){try{if((await fetch(host+'/')).ok)return}catch{}await sleep(200)}throw Error('Static server failed to start')}
 async function check(name,fn){try{await fn();console.log('PASS '+name)}catch(e){failures.push(name+': '+e.message);console.error('FAIL '+name+': '+(e.stack||e.message))}}
 async function noOverflow(page,width,label){const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);assert.ok(overflow<=2,label+' horizontal overflow '+overflow+'px')}
+async function axeViolations(page){const context=await browser.newContext({viewport:page.viewportSize()});try{const auditPage=await context.newPage();await auditPage.goto(page.url(),{waitUntil:'load'});const result=await new AxeBuilder({page:auditPage}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();return result.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length}))}finally{await context.close()}}
 try{
  await ready();browser=await chromium.launch({headless:true});
  for(const screen of screens){
@@ -48,7 +49,7 @@ try{
     if(screen.width<=390)for(let i=0;i<nav.length;i++)for(const other of nav.slice(i+1)){const a=nav[i].box,b=other.box;assert.ok(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top,'Navigation targets overlap')}
     await noOverflow(page,screen.width,'homepage');
     if(screen.width===320||screen.width===390){const hero=await page.locator('.hero-actions').boundingBox();assert.ok(hero&&hero.width<=screen.width+1)}
-    if(screen.width===390){const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.deepEqual(axe.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length})),[],'Homepage axe violations')}
+    if(screen.width===390){const violations=await axeViolations(page);assert.deepEqual(violations,[],'Homepage axe violations')}
     await page.screenshot({path:path.join('qa-screenshots','hub-home-'+screen.label+'.png'),fullPage:true,animations:'disabled'});
     assert.deepEqual(errors,[],'Homepage JavaScript errors');
    }finally{await page.close()}
@@ -72,7 +73,8 @@ try{
     for(const id of ['guides-content','your-first-content']){
      const section=page.locator('#'+id),row=section.locator('.cards'),tools=row.locator('xpath=preceding-sibling::*[1]');
      const overflow=await row.evaluate(el=>el.scrollWidth>el.clientWidth+1);
-     assert.equal(await tools.locator('.scroll-hint').isVisible(),overflow);
+     assert.equal(await tools.isVisible(),overflow,'Scroll controls visibility should match actual horizontal overflow');
+     if(overflow)assert.equal(await tools.locator('.scroll-hint').isVisible(),true,'Overflowing card rows should show the swipe hint');
      if(overflow){
       const next=tools.locator('[data-scroll="1"]'),previous=tools.locator('[data-scroll="-1"]');
       await row.evaluate(el=>el.scrollTo({left:0,behavior:'instant'}));
@@ -100,7 +102,7 @@ try{
     assert.equal(await page.locator('h1').innerText(),'Meet Coach Bryan.');
     assert.equal(await page.locator('.social-links a').count(),3);
     for(const href of ['https://www.instagram.com/_trainwithbfit/','https://www.tiktok.com/@_trainwithbfit','https://discord.gg/9yfqjvZPg'])assert.equal(await page.locator('.social-links a[href="'+href+'"]').count(),1);
-    assert.equal(await page.locator('a[href="../services/"]').count(),1);
+    assert.equal(await page.locator('a[href="../services/"]').count(),2,'Services appears in the page navigation and story CTA');
     await noOverflow(page,screen.width,'About / Connect');
     if(screen.width===390){const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.deepEqual(axe.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length})),[],'About page axe violations');}
     await page.screenshot({path:path.join('qa-screenshots','hub-about-'+screen.label+'.png'),fullPage:true,animations:'disabled'});
