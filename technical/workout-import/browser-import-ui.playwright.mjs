@@ -222,6 +222,27 @@ try{
  assert.match(await page.locator("#status").textContent(),/Nothing has been saved yet|validated/);
  const before=await page.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(before,0);
+ await page.locator("#coach-reference").fill("coach_bryan_internal_ref_01");
+ await page.locator("#recipient-reference").fill("customer_internal_ref_001");
+ await page.locator("#review-revision").fill("review-v1");
+ await page.locator("#compatibility-reviewed").check();
+ await page.locator("#holds-resolved").check();
+ await page.locator("#recipient-content-reviewed").check();
+ await page.locator("#source-privacy-reviewed").check();
+ const transferDownloadPromise=page.waitForEvent("download");
+ await page.locator("#export-transfer").click();
+ const transferDownload=await transferDownloadPromise;
+ assert.match(transferDownload.suggestedFilename(),/\\.bfitprogram$/);
+ const transferPath=await transferDownload.path();
+ const transferPackage=JSON.parse(readFileSync(transferPath,"utf8"));
+ assert.equal(transferPackage.schema,"bfit-recipient-program-transfer-v1");
+ assert.equal(transferPackage.recipientRef,"customer_internal_ref_001");
+ assert.equal(transferPackage.release.approval.coachId,"coach_bryan_internal_ref_01");
+ assert.equal(transferPackage.privacyReview.sourceContentPrivacyReviewed,true);
+ assert.equal("payment" in transferPackage,false);
+ assert.equal("order" in transferPackage,false);
+ assert.equal((await page.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();})),0,
+   "Coach export must not mutate the Personal local authority");
  await page.locator("#save-program").click();
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
  const after=await page.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
