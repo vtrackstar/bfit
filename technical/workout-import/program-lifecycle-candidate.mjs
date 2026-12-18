@@ -305,15 +305,15 @@ function runTests() {
     }).status === "HOLD");
   test("rejects personal contact details in opaque recipient references", () =>
     createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
-      releaseRef: "release-001", assignmentRef: "assignment-001", recipientRef: "customer@example.com"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "customer@example.com"
     }).status === "HOLD");
   test("rejects transfer from unapproved program", () =>
     createRecipientTransferPackage({ status: "REVIEW_REQUIRED" }, {
-      releaseRef: "r", assignmentRef: "a", recipientRef: "p"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
     }).status === "HOLD");
   test("rejects contact details injected into coach approval identity", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
-      releaseRef: "r", assignmentRef: "a", recipientRef: "p"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
     }).candidate;
     const altered = clone(pkg);
     altered.release.approval.coachId = "coach@example.com";
@@ -321,7 +321,7 @@ function runTests() {
   });
   test("rejects tampered package with unexpected private fields", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
-      releaseRef: "r", assignmentRef: "a", recipientRef: "p"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
     }).candidate;
     return validateRecipientTransferPackage({ ...pkg, buyerEmail: "private" }).valid === false;
   });
@@ -354,7 +354,7 @@ function runTests() {
   });
   test("rejects extra nested fields in a transfer package", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
-      releaseRef: "r", assignmentRef: "a", recipientRef: "p"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
     }).candidate;
     const movement = pkg.release.definition.sessions[0].movements[0];
     movement.privateNotes = "unexpected";
@@ -372,7 +372,7 @@ function runTests() {
   });
   test("rejects package with execution or assignment injected", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
-      releaseRef: "r", assignmentRef: "a", recipientRef: "p"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
     }).candidate;
     const altered = clone(pkg); altered.release.assignment = { athleteId: "x" };
     return validateRecipientTransferPackage(altered).valid === false;
