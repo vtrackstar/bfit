@@ -232,7 +232,7 @@ try{
  const transferDownloadPromise=page.waitForEvent("download");
  await page.locator("#export-transfer").click();
  const transferDownload=await transferDownloadPromise;
- assert.match(transferDownload.suggestedFilename(),/\\.bfitprogram$/);
+ assert.match(transferDownload.suggestedFilename(),/\.bfitprogram$/);
  const transferPath=await transferDownload.path();
  const transferPackage=JSON.parse(readFileSync(transferPath,"utf8"));
  assert.equal(transferPackage.schema,"bfit-recipient-program-transfer-v1");
