@@ -7,18 +7,22 @@ import { chromium } from "playwright";
 const root=resolve("artifacts/personal-import-package/candidate/app");
 const output=resolve("artifacts/bfit-app-ui-audit");
 mkdirSync(output,{recursive:true});
-const types={html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",js:"text/javascript; charset=utf-8",css:"text/css; charset=utf-8",svg:"image/svg+xml"};
+const types={html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",js:"text/javascript; charset=utf-8",css:"text/css; charset=utf-8",svg:"image/svg+xml",png:"image/png",webp:"image/webp",woff2:"font/woff2",woff:"font/woff",json:"application/json"};
 const server=createServer((req,res)=>{
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
  const file=resolve(root,"."+pathname);
  if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403);res.end();return;}
  try{
-  let html=readFileSync(file,"utf8");
-  // Keep this pass focused on the real packaged page markup and CSS. App behavior
-  // and complete interactive journeys are covered by the separate browser suite.
-  html=html.replace(/<script[^>]*>[^<]*<\\/script>/gi,"");
-  res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"});
-  res.end(html);
+  const ext=file.toLowerCase().split(".").pop();
+  let bytes=readFileSync(file);
+  if(ext==="html"){
+   // Keep this pass focused on the real packaged page markup and styles. App
+   // behavior and complete interactive journeys are covered by the browser suite.
+   const html=bytes.toString("utf8").replace(/<script[^>]*>[^<]*<\\/script>/gi,"");
+   bytes=Buffer.from(html);
+  }
+  res.writeHead(200,{"Content-Type":types[ext]??"application/octet-stream","Cache-Control":"no-store"});
+  res.end(bytes);
  }catch{res.writeHead(404);res.end();}
 });
 await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
