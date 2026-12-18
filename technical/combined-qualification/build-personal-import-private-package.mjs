@@ -200,7 +200,7 @@ const review={
   notes:[
     "Personal import page and browser parsers are included in the offline cohort.",
     "Guest authority accepts only validated Personal program/history records.",
-    "Imported programs can be started in the Personal imported-workout runner; set history is saved through the same local authority."
+    "Imported programs can be started in the Personal imported-workout runner; set history is saved through the same local authority.",
     "The Personal library includes a one-workout-at-a-time manual builder that saves into the same program, session runner and history records as imports.",
     "The Personal library links to the BFIT paid-premade and free-guide catalog; paid entitlements and purchases are not inferred or granted by this private beta."
   ]
