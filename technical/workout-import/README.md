@@ -2,7 +2,7 @@
 
 ## December 18 current release candidate
 
-**Current Personal importer beta:** [PR #216](https://github.com/vtrackstar/bfit/pull/216), draft and unmerged. Current exact PR head: `c341d96ce09ef13e8dbb4ddb4ee37fa1a08bb7ac`.
+**Current Personal importer beta:** [PR #216](https://github.com/vtrackstar/bfit/pull/216) remains draft and unmerged. Consult the PR for the live branch head and exact-head check ledger; the application code qualified in the checks below is unchanged by the subsequent release-ledger documentation update.
 
 All exact-head checks passed:
 - Importer foundation (push): [run 50195474264](https://github.com/vtrackstar/bfit/actions/runs/50195474264).
