@@ -115,6 +115,8 @@ jobs:
         run: node technical/workout-import/program-contract-candidate.mjs
       - name: Qualify shared approved program release and recipient handoff contracts
         run: node technical/workout-import/program-lifecycle-candidate.mjs
+      - name: Qualify recipient transfer into Personal explicit-save preparation
+        run: node technical/workout-import/recipient-transfer-personal-adapter.mjs
       - name: Qualify one-workout-at-a-time Personal builder contract
         run: node technical/workout-import/manual-workout-candidate.test.mjs
       - name: Qualify review-only native session runner candidate
