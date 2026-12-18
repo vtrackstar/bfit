@@ -96,6 +96,9 @@ try{
    await page.goto(host+'/#your-first',{waitUntil:'load'});await page.waitForURL('**/guides/#your-first');
    assert.equal(await page.locator('#your-first').isVisible(),true);
    await page.goto(host+'/guides/#exercise-library',{waitUntil:'load'});assert.equal(await page.locator('#exercise-library').isVisible(),true);
+   await page.locator('.library-cta').click();await page.waitForURL('**/exercise-library/');assert.equal(new URL(page.url()).pathname,'/bfit/exercise-library/');
+   await page.goto(host+'/guides/');await page.locator('#guides-content .cards a.card').first().click();await page.waitForURL('**/guides/foundation/example-week.html');assert.match(await page.locator('h1').innerText(),/Foundation/i);
+   await page.goto(host+'/guides/#your-first');await page.locator('#your-first-content .cards a.card').first().click();await page.waitForURL('**/milestones/first-push-up/');assert.match(await page.locator('h1').innerText(),/Push-Up/i);
   }finally{await page.close()}
  });
  await check('Primary navigation, keyboard focus, app and coaching destinations',async()=>{
