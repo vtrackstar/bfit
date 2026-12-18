@@ -122,6 +122,7 @@ for(const width of [320,390,1366]){
  const storefront=integrated.locator('#more-training-plans a[href="https://bfittraining.tiiny.site/"]');
  assert.equal(await storefront.count(),1);assert.ok(await storefront.isVisible());
  assert.equal(await integrated.locator('#more-training-plans a[href="services/"]').count(),0);
+ await integrated.locator('.nav-more > summary').click();
  const service=integrated.getByRole('link',{name:'Personalized Services',exact:true}).first();
  assert.equal(await service.getAttribute('href'),'services/');await service.click();
  await integrated.waitForURL('**/services/');
