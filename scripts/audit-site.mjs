@@ -122,6 +122,8 @@ for (const [path, html] of pages) {
 // Keep discovery documents synchronized with published homepage cards.
 const catalog = fs.readFileSync('README.md','utf8');
 const sitemap = fs.readFileSync('sitemap.xml','utf8');
+const publicLinks = fs.readFileSync('scripts/public-links.mjs','utf8');
+const milestoneReadme = fs.readFileSync('milestones/README.md','utf8');
 const hub = pages.get('index.html');
 const hubMarkup=staticMarkup(hub);
 const discoveryAnchors=[...hubMarkup.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map(m=>m[0]);
@@ -175,8 +177,6 @@ for(const [path,html] of pages){
     try {JSON.parse(m[1]);}catch(e){add(path,'invalid structured metadata: '+e.message);}
   }
 }
-const publicLinks = fs.readFileSync('scripts/public-links.mjs','utf8');
-const milestoneReadme = fs.readFileSync('milestones/README.md','utf8');
 for (const match of hub.matchAll(/<a\b[^>]*class="card[^"]*"[^>]*href="((?:guides|milestones)\/[^"]+(?:\/|\.html))"/g)) {
   const route=match[1];
   for (const [name,source,needle] of [['README.md',catalog,']('+route+')'],['sitemap.xml',sitemap,'<loc>'+base+route+'</loc>'],['scripts/public-links.mjs',publicLinks,base+route]]) {
