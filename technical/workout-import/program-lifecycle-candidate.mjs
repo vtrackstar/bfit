@@ -1,10 +1,68 @@
 import { createManualWorkoutProgramCandidate } from "./manual-workout-candidate.mjs";
+import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
 // Shared, destination-neutral program lifecycle contracts.
 // Pure candidates only: no database, IDs, payment authority, assignment, or execution.
 const clone = value => JSON.parse(JSON.stringify(value));
 const text = (value, max = 160) => typeof value === "string" && value.trim().length > 0 &&
   value.length <= max && !/[\u0000-\u001f\u007f]/.test(value);
 const opaqueRef = value => text(value, 120) && /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/.test(value);
+const plain = value => !!value && typeof value === "object" && !Array.isArray(value);
+const exactKeys = (value, keys) => plain(value) && Object.keys(value).sort().join(",") === [...keys].sort().join(",");
+const safeJson = value => {
+  try { return JSON.stringify(value).length <= 2_000_000; } catch { return false; }
+};
+function validProgramDefinition(definition) {
+  if (!exactKeys(definition, ["version","name","source","scheduleSemantics","sessions","blankRows",
+      "requiresNativeCompatibilityReview","nativeIdsAllocated","assignment","execution"]) ||
+      definition.version !== "bfit-program-contract-candidate-v1" ||
+      !text(definition.name, 100) ||
+      !exactKeys(definition.source, ["kind","mode","provenance","notes"]) ||
+      !["delimited-text","xlsx","docx","pdf","manual"].includes(definition.source.kind) ||
+      definition.source.mode !== "prescription" || definition.source.provenance !== "source-row-and-cell" ||
+      !Array.isArray(definition.source.notes) || definition.source.notes.length > 5000 ||
+      definition.scheduleSemantics !== "source-context-only" ||
+      definition.requiresNativeCompatibilityReview !== true || definition.nativeIdsAllocated !== false ||
+      definition.assignment !== null || definition.execution !== null ||
+      !Array.isArray(definition.sessions) || definition.sessions.length < 1 ||
+      definition.sessions.length > 500 || !Array.isArray(definition.blankRows) ||
+      definition.blankRows.length > 5000 || !safeJson(definition)) return false;
+  const seenRows = new Set();
+  for (const session of definition.sessions) {
+    if (!exactKeys(session, ["sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) ||
+        !exactKeys(session.sourceContext, ["phase","week","day","date"]) ||
+        !["training","rest","blank","incomplete"].includes(session.dayType) ||
+        !text(session.sourceSessionLabel, 120) ||
+        !Array.isArray(session.sourceRows) || session.sourceRows.length < 1 ||
+        !Array.isArray(session.movements)) return false;
+    for (const row of session.sourceRows) {
+      if (!exactKeys(row, ["sourceRow","sourceId","cells","dayType"]) ||
+          !Number.isSafeInteger(row.sourceRow) || row.sourceRow < 2 || seenRows.has(row.sourceRow) ||
+          !Array.isArray(row.cells) || !["training","rest","blank","incomplete"].includes(row.dayType)) return false;
+      seenRows.add(row.sourceRow);
+      if (row.sourceId !== null && !text(row.sourceId, 120)) return false;
+      if (row.cells.some(cell => !exactKeys(cell, ["column","header","raw"]) ||
+          !Number.isSafeInteger(cell.column) || cell.column < 1 ||
+          !text(cell.header, 160) || typeof cell.raw !== "string" || cell.raw.length > 8192)) return false;
+    }
+    if (session.dayType === "training" && session.movements.length === 0) return false;
+    if (session.dayType !== "training" && session.movements.length !== 0) return false;
+    for (const [index, movement] of session.movements.entries()) {
+      if (!exactKeys(movement, ["sourceRow","order","name","metric","role","kind","pairingGroup","prescription"]) ||
+          !Number.isSafeInteger(movement.sourceRow) || !session.sourceRows.some(row => row.sourceRow === movement.sourceRow) ||
+          movement.order !== index || !text(movement.name, 120) ||
+          !plain(movement.prescription) || !safeJson(movement.prescription)) return false;
+      for (const key of ["metric","role","kind","pairingGroup"]) {
+        if (movement[key] !== null && !text(movement[key], 120)) return false;
+      }
+    }
+  }
+  for (const row of definition.blankRows) {
+    if (!exactKeys(row, ["sourceRow","source"]) || !Number.isSafeInteger(row.sourceRow) ||
+        row.sourceRow < 2 || seenRows.has(row.sourceRow) || !Array.isArray(row.source)) return false;
+    seenRows.add(row.sourceRow);
+  }
+  return true;
+}
 const isoDateTime = value => typeof value === "string" &&
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
@@ -18,7 +76,8 @@ export function createApprovedProgramRelease(importResult, approval = {}) {
     if (!importResult || importResult.status !== "REVIEW_REQUIRED" ||
         importResult.authority !== "none" || importResult.saveAuthorized !== false ||
         importResult.executionAuthorized !== false || !importResult.candidate ||
-        importResult.candidate.version !== "bfit-program-contract-candidate-v1") {
+        importResult.candidate.version !== "bfit-program-contract-candidate-v1" ||
+        !validProgramDefinition(importResult.candidate)) {
       return fail("a valid review-only shared program candidate is required");
     }
     if (approval.approved !== true || !opaqueRef(approval.coachId) ||
@@ -76,6 +135,7 @@ export function createRecipientTransferPackage(releaseResult, handoff = {}) {
       recipientRef: handoff.recipientRef.trim(),
       release: clone(releaseResult.candidate)
     };
+    if (!validateRecipientTransferPackage(transfer).valid) return fail("transfer package failed strict validation");
     return {
       status: "TRANSFER_PACKAGE_CANDIDATE",
       authority: "none",
@@ -126,13 +186,20 @@ function runTests() {
     try { if (!fn()) throw new Error("assertion failed"); results.push({ name, pass: true }); }
     catch (error) { results.push({ name, pass: false, error: String(error) }); }
   };
-  const imported = {
-    status: "REVIEW_REQUIRED", authority: "none", saveAuthorized: false, executionAuthorized: false,
-    candidate: { version: "bfit-program-contract-candidate-v1", name: "Track plan",
-      sessions: [{ sourceRows: [{ sourceRow: 2, cells: [{ raw: "Sprint" }] }],
-        movements: [{ name: "Sprint", prescription: { distance: { value: 20, unit: "m" } } }] }],
-      blankRows: [], assignment: null, execution: null }
-  };
+  const imported = createProgramContractCandidate({
+    version: "bfit-import-draft-v1", requiresReview: true,
+    requiresSessionBoundaryReview: false, unassignedRows: [], blankRows: [],
+    sourceKind: "manual", sourceNotes: [],
+    sessions: [{
+      sourceContext: { phase: null, week: null, day: "One workout", date: null },
+      sourceSessionLabel: "Workout", dayType: "training",
+      sourceRows: [{ sourceRow: 2, sourceId: null,
+        source: [{ column: 1, header: "exercise", raw: "Sprint" }], dayType: "training" }],
+      movements: [{ sourceRow: 2, exercise: "Sprint", metric: null, role: "main",
+        kind: "speed-power", group: null, dayType: "training",
+        prescription: { distance: { value: 20, unit: "m" } } }]
+    }]
+  }, { name: "Track plan" });
   const approval = { approved: true, coachId: "coach-opaque-1",
     approvedAt: "2026-12-17T20:00:00.000Z", reviewRevision: "review-7",
     nativeCompatibilityReviewed: true, heldItemsResolved: true };
@@ -193,6 +260,18 @@ function runTests() {
       releaseRef: "r", assignmentRef: "a", recipientRef: "p"
     }).candidate;
     return validateRecipientTransferPackage({ ...pkg, buyerEmail: "private" }).valid === false;
+  });
+  test("rejects malformed nested program definitions before release", () => {
+    const malformed = JSON.parse(JSON.stringify(imported));
+    malformed.candidate.sessions[0].movements[0].order = 9;
+    return createApprovedProgramRelease(malformed, approval).status === "HOLD";
+  });
+  test("rejects extra nested fields in a transfer package", () => {
+    const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
+      releaseRef: "r", assignmentRef: "a", recipientRef: "p"
+    }).candidate;
+    pkg.release.definition.sessions[0].movements[0].privateNotes = "unexpected";
+    return validateRecipientTransferPackage(pkg).valid === false;
   });
   test("rejects package with execution or assignment injected", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
