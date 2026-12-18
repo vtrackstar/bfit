@@ -21,7 +21,11 @@ const ALIASES = Object.freeze({
   kind:"kind", "movement kind":"kind"
 });
 const hold = (reason, details = {}) => ({
-  status:"HOLD", reason, details, normalized:null, assembly:null,
+  status:"HOLD", reason, details,
+  workbook:details.workbook ?? null,
+  specializedReview:details.specializedReview ?? null,
+  normalized:details.normalized ?? null,
+  assembly:details.assembly ?? null,
   authority:"none", saveAuthorized:false, executionAuthorized:false
 });
 const cleanLabel = value => String(value ?? "").trim().toLowerCase().replace(/[_-]/g," ").split(/\s+/).filter(Boolean).join(" ");
