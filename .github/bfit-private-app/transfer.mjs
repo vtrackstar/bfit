@@ -12,6 +12,16 @@ const statusNode=byId("status");
 let selectedFile=null,decodedPackage=null,prepared=null,metricInputs=new Map();
 
 function status(message){statusNode.textContent=String(message??"");}
+function formatPrescription(prescription){
+  if(!prescription||typeof prescription!=="object")return "Check the workout details with Coach Bryan before saving.";
+  const parts=[];
+  if(Number.isFinite(prescription.sets))parts.push(prescription.sets+" sets");
+  if(Number.isFinite(prescription.reps))parts.push(prescription.reps+" reps per set");
+  if(prescription.duration?.value!=null)parts.push(prescription.duration.value+" "+(prescription.duration.unit??""));
+  if(prescription.load?.value!=null)parts.push(prescription.load.value+" "+(prescription.load.unit??""));
+  if(prescription.rest?.value!=null)parts.push("Rest "+prescription.rest.value+" "+(prescription.rest.unit??""));
+  return parts.length?"Planned: "+parts.join(" · "):"Check the workout details with Coach Bryan before saving.";
+}
 function node(tag,text,className){const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(className)n.className=className;return n;}
 function clear(){
   decodedPackage=null;prepared=null;metricInputs=new Map();movementReview.replaceChildren();
@@ -28,7 +38,7 @@ function renderPackage(definition){
       const row=node("article","","movement");
       row.append(node("strong",movement.name));
       row.append(node("p","Source row "+movement.sourceRow+" · "+JSON.stringify(movement.prescription),"muted"));
-      const label=node("label","BFIT tracking method");
+      const label=node("label","How should you track this exercise?");
       const select=node("select");select.required=true;
       const blank=node("option","Choose tracking method");blank.value="";select.append(blank);
       for(const [value,text] of [["repetitions","Repetitions"],["loaded-repetitions","Loaded repetitions"]]){
@@ -45,7 +55,7 @@ function renderPackage(definition){
     definition.sessions.reduce((n,s)=>n+(s.movements?.length??0),0)+" movement(s) · "+
     "source type: "+definition.source.kind);
   reviewPanel.classList.remove("hidden");
-  status("Program file validated. Choose a tracking method for each movement and confirm recipient acceptance.");
+  status("Workout checked. Choose how to track each exercise, then confirm you want to save it.");
 }
 async function inspectFile(){
   clear();selectedFile=fileInput.files?.[0]??null;reviewButton.disabled=true;
@@ -70,9 +80,9 @@ acceptance.addEventListener("change",()=>{
   prepareButton.disabled=!acceptance.checked||[...metricInputs.values()].some(input=>!input.value);
 });
 async function prepare(){
-  if(!selectedFile||!decodedPackage||!acceptance.checked){status("Review the file and explicitly accept it before preparing.");return;}
+  if(!selectedFile||!decodedPackage||!acceptance.checked){status("Check the workout and confirm before continuing.");return;}
   const executionMetricBySourceRow=Object.fromEntries([...metricInputs].map(([row,input])=>[row,input.value]));
-  if(Object.values(executionMetricBySourceRow).some(value=>!value)){status("Choose a tracking method for every movement.");return;}
+  if(Object.values(executionMetricBySourceRow).some(value=>!value)){status("Choose a tracking method for every exercise.");return;}
   prepareButton.disabled=true;
   try{
     prepared=await prepareRecipientTransferFileForPersonalImport(selectedFile,{
@@ -85,7 +95,7 @@ async function prepare(){
     }
     byId("save-summary").textContent=prepared.program.name+" · "+prepared.program.sessions.length+
       " session(s) · "+prepared.program.sessions.reduce((n,s)=>n+s.movements.length,0)+" movement(s). Nothing has been saved yet.";
-    savePanel.classList.remove("hidden");status("Personal program prepared. Press Save to add it to this device.");
+    savePanel.classList.remove("hidden");status("Everything is ready. Press Save to add this workout to My workouts.");
   }catch(error){status("Program preparation stopped safely: "+String(error?.message??error));}
   finally{prepareButton.disabled=false;}
 }
@@ -99,7 +109,7 @@ async function save(){
       idb:indexedDB,expectedRevision:authority.snapshot.revision,inspectAuthority,mutateAuthority
     });
     if(!result.ok){status(result.error??"The save could not be confirmed. Try again after reviewing.");return;}
-    status("Saved to this device's Personal library. Open My workouts to begin your program.");
+    status("Saved to My workouts on this device. Open My workouts when you are ready to begin.");
     savePanel.classList.add("hidden");
   }catch(error){status("Save failed safely: "+String(error?.message??error));}
   finally{saveButton.disabled=false;}
