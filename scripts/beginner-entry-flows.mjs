@@ -23,7 +23,7 @@ try{
  await ready();browser=await chromium.launch({headless:true});
  await check('Hub shows established guide choices, mobility resources and a separate exercise library',async p=>{
   await p.goto(host+'/guides/',{waitUntil:'domcontentloaded'});
-  for(const guide of [...paths,...mobilityPaths]){const route='guides/'+guide+'/'+(guide==='build-your-mobility'?'':guide==='gamer-fit'?'walkthrough.html':'example-week.html');assert.equal(await p.locator('a.card[href="'+route+'"]').count(),1);}
+  for(const guide of [...paths,...mobilityPaths]){const route=guide+'/'+(guide==='build-your-mobility'?'':guide==='gamer-fit'?'walkthrough.html':'example-week.html');assert.equal(await p.locator('a.card[href="'+route+'"]').count(),1);}
   assert.match(await p.locator('.library-cta').innerText(),/Exercise Library/i);
  });
  await check('Guided start asks one question at a time and recommends existing resources',async p=>{
