@@ -1,6 +1,56 @@
 # Workout importer release readiness
 
-Status: **not approved for production deployment**. This document separates parser qualification from a deployable user feature.
+**Current status (December 18, 2026): private integrated Personal-import candidate qualified; production release not approved.** This addendum supersedes older statements below that say the importer, Personal writer, or shared runner are not integrated. Those statements describe an earlier development stage.
+
+## Current integrated Personal workflow
+
+Draft PR [#216](https://github.com/vtrackstar/bfit/pull/216) contains a sealed private Worker package that adds the Personal import screen and My Workouts library to the existing guest app, rewires guest record callers to an independent production-owned local authority, and admits validated Personal program/session-history records without promoting the diagnostic fixture.
+
+The private candidate includes this end-to-end path:
+
+1. Select a supported local file and inspect its source.
+2. Review source rows, assign session labels and explicit BFit tracking methods, approve/reject content, and retain held source-only material.
+3. Prepare a validated Personal program and explicitly save it to this device.
+4. Open the saved program from My Workouts and start a supported session in the shared Personal runner.
+5. Record actual reps and, where applicable, load; save each set with revision checks and readback.
+6. Reload and resume an unfinished session; complete it and verify saved history.
+7. Reopen the app offline and verify Personal program and session-history records remain available.
+
+The exact-head browser qualification exercises the complete CSV-to-runner path, including explicit save, IndexedDB readback, reload/resume, completion, service-worker control, and offline record persistence. Separate parser and browser review qualifications cover XLSX and DOCX structures and review behavior. The daily-column College Jumper fixture is intentionally retained as 56 source-only sessions with zero executable movements until a coach classifies them; no compound prescription is silently converted.
+
+## Current supported import boundary
+
+- **CSV and TSV:** browser upload, review, explicit save, and supported native execution when every movement is explicitly mapped.
+- **XLSX:** browser upload and worksheet/source review for supported layouts; ambiguous/complex structures remain held. Parser and review qualification exist, but the complete save-and-run journey is not yet independently qualified across representative XLSX layouts.
+- **DOCX:** browser upload and table/paragraph review for supported layouts; ambiguous/free-form content remains held. Parser and review qualification exist, but the complete save-and-run journey is not yet independently qualified across representative DOCX layouts.
+- **PDF:** not enabled in the browser importer. Existing PDF extraction and page/line mapping are development/qualification components, not a user-facing import path.
+- Running prescriptions, timed holds, intervals, mobility instructions, and other unsupported execution metrics remain source-only or held unless a separately qualified native runner mapping exists.
+
+Do not advertise PDF import as available. Google Sheets files must be exported to XLSX or CSV before import.
+
+## Exact-head automated evidence
+
+PR #216 head `19dec648f893137924806506359127aa2177f75b` has successful exact-head pull-request checks for:
+- workout importer foundation;
+- unified guest sealed rebuild and offline qualification;
+- unified guest source checks;
+- Personal origin migration contract;
+- coaching regression;
+- technical foundation and synthetic PostgreSQL backend;
+- site smoke and browser/accessibility/responsive audits.
+
+The production deployment workflow was **skipped**, as required for a pull-request event. The separate private rehearsal Worker is not production. Its URL is not password protected; noindex is not access control, so share only with intended testers and use synthetic/de-identified files.
+
+## Remaining release gates
+
+1. Complete owner-controlled representative XLSX/DOCX reconciliation and expand full import-to-save-to-run browser coverage for the supported real-world layouts.
+2. Run the documented physical-iPhone acceptance on the private rehearsal app: install/Add to Home Screen, launch offline, import, review, save, reopen, execute/log, and verify records persist without accounts or cloud sync.
+3. Resolve any device findings, rerun exact-head qualification, and verify the rehearsal package and offline cohort.
+4. Obtain explicit owner release approval and satisfy the protected production workflow confirmations `IPHONE-BETA-ACCEPTED` and `DEPLOY-BFIT-GUEST-BETA`.
+5. Only then consider production deployment. No merge, production deploy, account activation, cloud sync, paid entitlement, or Coach/Team activation is authorized by passing automated tests.
+
+The detailed historical assessment and earlier parser-stage notes below are retained for provenance; where they conflict with this current addendum, this addendum and the exact PR/provider evidence take precedence.
+
 
 ## What is currently qualified
 
