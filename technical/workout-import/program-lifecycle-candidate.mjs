@@ -8,6 +8,40 @@ const text = (value, max = 160) => typeof value === "string" && value.trim().len
 const opaqueRef = value => text(value, 120) && /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/.test(value);
 const plain = value => !!value && typeof value === "object" && !Array.isArray(value);
 const exactKeys = (value, keys) => plain(value) && Object.keys(value).sort().join(",") === [...keys].sort().join(",");
+const validSourceCell = cell => {
+  const allowed = new Set(["column","header","raw","key","address","formula","kind","rawValue",
+    "rawType","cellType","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge",
+    "nestedTable","page","line"]);
+  if (!plain(cell) || Object.keys(cell).some(key => !allowed.has(key)) ||
+      !Number.isSafeInteger(cell.column) || cell.column < 1 || cell.column > 64 ||
+      !(cell.header === undefined || cell.header === null || typeof cell.header === "string" && cell.header.length <= 120) ||
+      !(cell.raw === null || typeof cell.raw === "string" && cell.raw.length <= 8192 ||
+        typeof cell.raw === "number" && Number.isFinite(cell.raw) || typeof cell.raw === "boolean")) return false;
+  if (cell.key !== undefined && cell.key !== null && !text(cell.key,120)) return false;
+  if (cell.address !== undefined && cell.address !== null &&
+      (typeof cell.address !== "string" || !/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(cell.address))) return false;
+  if (cell.formula !== undefined && cell.formula !== null &&
+      (typeof cell.formula !== "string" || cell.formula.length > 8192)) return false;
+  if (cell.kind !== undefined && !["literal","formula","error","pdf-line"].includes(cell.kind)) return false;
+  if (cell.rawValue !== undefined && !(cell.rawValue === null || typeof cell.rawValue === "string" ||
+      typeof cell.rawValue === "number" && Number.isFinite(cell.rawValue))) return false;
+  for (const key of ["rawType","cellType"]) {
+    if (cell[key] !== undefined && cell[key] !== null && !text(cell[key],32)) return false;
+  }
+  if (cell.page !== undefined || cell.line !== undefined) {
+    if (cell.kind !== "pdf-line" || !Number.isSafeInteger(cell.page) || cell.page < 1 ||
+        !Number.isSafeInteger(cell.line) || cell.line < 1) return false;
+  }
+  if (cell.sourceBlock !== undefined || cell.sourceTableRow !== undefined) {
+    if (!Number.isSafeInteger(cell.sourceBlock) || cell.sourceBlock < 0 ||
+        !Number.isSafeInteger(cell.sourceTableRow) || cell.sourceTableRow < 0 ||
+        !Array.isArray(cell.cellParagraphs) || cell.cellParagraphs.length > 100 ||
+        typeof cell.span !== "string" || cell.span.length > 8 ||
+        !(cell.verticalMerge === null || typeof cell.verticalMerge === "string" && cell.verticalMerge.length <= 16) ||
+        typeof cell.nestedTable !== "boolean") return false;
+  }
+  return true;
+};
 const safeJson = value => {
   try { return JSON.stringify(value).length <= 2_000_000; } catch { return false; }
 };
@@ -31,6 +65,11 @@ function validProgramDefinition(definition) {
     if (!exactKeys(session, ["sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) ||
         !exactKeys(session.sourceContext, ["phase","week","day","date"]) ||
         !["training","rest","blank","incomplete"].includes(session.dayType) ||
+        !["phase","week","day","date"].every(key => session.sourceContext[key] === null ||
+          typeof session.sourceContext[key] === "string" && session.sourceContext[key].length <= 120) ||
+        !(session.sourceContext.date === null || /^\\d{4}-\\d{2}-\\d{2}$/.test(session.sourceContext.date) &&
+          Number.isFinite(Date.parse(session.sourceContext.date)) &&
+          new Date(session.sourceContext.date).toISOString().slice(0,10) === session.sourceContext.date) ||
         !text(session.sourceSessionLabel, 120) ||
         !Array.isArray(session.sourceRows) || session.sourceRows.length < 1 ||
         !Array.isArray(session.movements)) return false;
@@ -40,9 +79,7 @@ function validProgramDefinition(definition) {
           !Array.isArray(row.cells) || !["training","rest","blank","incomplete"].includes(row.dayType)) return false;
       seenRows.add(row.sourceRow);
       if (row.sourceId !== null && !text(row.sourceId, 120)) return false;
-      if (row.cells.some(cell => !exactKeys(cell, ["column","header","raw"]) ||
-          !Number.isSafeInteger(cell.column) || cell.column < 1 ||
-          !text(cell.header, 160) || typeof cell.raw !== "string" || cell.raw.length > 8192)) return false;
+      if (row.cells.length > 64 || row.cells.some(cell => !validSourceCell(cell))) return false;
     }
     if (session.dayType === "training" && session.movements.length === 0) return false;
     if (session.dayType !== "training" && session.movements.length !== 0) return false;
@@ -58,7 +95,8 @@ function validProgramDefinition(definition) {
   }
   for (const row of definition.blankRows) {
     if (!exactKeys(row, ["sourceRow","source"]) || !Number.isSafeInteger(row.sourceRow) ||
-        row.sourceRow < 2 || seenRows.has(row.sourceRow) || !Array.isArray(row.source)) return false;
+        row.sourceRow < 2 || seenRows.has(row.sourceRow) || !Array.isArray(row.source) ||
+        row.source.length > 64 || row.source.some(cell => !validSourceCell(cell))) return false;
     seenRows.add(row.sourceRow);
   }
   return true;
