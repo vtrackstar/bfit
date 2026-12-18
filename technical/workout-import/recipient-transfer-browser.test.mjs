@@ -77,9 +77,12 @@ await test("reads and validates a valid transfer file", async () =>
 await test("prepares a recipient-accepted Personal candidate but does not save it", async () => {
   const result = await prepareRecipientTransferFileForPersonalImport(fileFrom(prepared.text), options);
   console.log("recipient preparation diagnostic", JSON.stringify(result));
-  return result.status === "READY_FOR_EXPLICIT_SAVE" &&
-    result.authority === "none" && result.saveAuthorized === false &&
-    result.executionAuthorized === false;
+  if (result.status !== "READY_FOR_EXPLICIT_SAVE" || result.authority !== "none" ||
+      result.saveAuthorized !== false || result.executionAuthorized !== false) {
+    throw new Error(JSON.stringify({status:result.status,reason:result.reason,authority:result.authority,
+      saveAuthorized:result.saveAuthorized,executionAuthorized:result.executionAuthorized}));
+  }
+  return true;
 });
 await test("requires recipient acceptance before Personal preparation", async () => {
   const result = await prepareRecipientTransferFileForPersonalImport(fileFrom(prepared.text), {
