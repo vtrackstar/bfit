@@ -171,7 +171,7 @@ export function validateRecipientTransferPackage(value) {
         value.release.definition.assignment !== null || value.release.definition.execution !== null ||
         !value.release.approval ||
         Object.keys(value.release.approval).sort().join(",") !== "approvedAt,coachId,heldItemsResolved,nativeCompatibilityReviewed,reviewRevision" ||
-        !text(value.release.approval.coachId, 120) || !isoDateTime(value.release.approval.approvedAt) ||
+        !opaqueRef(value.release.approval.coachId) || !isoDateTime(value.release.approval.approvedAt) ||
         !text(value.release.approval.reviewRevision, 80) ||
         value.release.approval.nativeCompatibilityReviewed !== true ||
         value.release.approval.heldItemsResolved !== true) return { valid: false, reason: "invalid or unsupported transfer package" };
@@ -256,6 +256,14 @@ function runTests() {
     createRecipientTransferPackage({ status: "REVIEW_REQUIRED" }, {
       releaseRef: "r", assignmentRef: "a", recipientRef: "p"
     }).status === "HOLD");
+  test("rejects contact details injected into coach approval identity", () => {
+    const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
+      releaseRef: "r", assignmentRef: "a", recipientRef: "p"
+    }).candidate;
+    const altered = clone(pkg);
+    altered.release.approval.coachId = "coach@example.com";
+    return validateRecipientTransferPackage(altered).valid === false;
+  });
   test("rejects tampered package with unexpected private fields", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
       releaseRef: "r", assignmentRef: "a", recipientRef: "p"
