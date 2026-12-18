@@ -174,7 +174,7 @@ try{
   assert.match(await p.locator('#first-workout').innerText(),/one set/i);
  });
  await check('Coaching comparison opens without hiding the training example',async p=>{
-  await p.goto(host+'/',{waitUntil:'domcontentloaded'});
+  await p.goto(host+'/free-guides/',{waitUntil:'domcontentloaded'});
   await p.getByRole('link',{name:'Personalized Services',exact:true}).click();
   assert.equal(new URL(p.url()).pathname,'/services/');
   await p.locator('#individual-coaching').getByRole('link',{name:'Learn how I coach',exact:true}).click();
@@ -189,7 +189,7 @@ try{
   assert.match(await comparison.innerText(),/Elite/);
  });
  await check('Hub nutrition links open the requested disclosure',async p=>{
-  await p.goto(host+'/#nutrition-coaching',{waitUntil:'load'});
+  await p.goto(host+'/free-guides/#nutrition-coaching',{waitUntil:'load'});
   await p.locator('#nutrition-coaching[open]').waitFor({state:'visible'});
   await p.locator('#nutrition-coaching a[href="#nutrition-qualifications"]').click();
   await p.locator('#nutrition-qualifications[open]').waitFor({state:'visible'});
