@@ -321,6 +321,28 @@ function runTests() {
     }).candidate;
     return validateRecipientTransferPackage({ ...pkg, buyerEmail: "private" }).valid === false;
   });
+  test("accepts XLSX source-cell provenance", () => {
+    const candidate = clone(imported);
+    candidate.candidate.sessions[0].sourceRows[0].cells[0] = {
+      address: "A2", column: 1, raw: "Sprint", formula: null, kind: "literal"
+    };
+    return createApprovedProgramRelease(candidate, approval).status === "APPROVED_RELEASE_CANDIDATE";
+  });
+  test("accepts DOCX source-cell provenance", () => {
+    const candidate = clone(imported);
+    candidate.candidate.sessions[0].sourceRows[0].cells[0] = {
+      column: 1, header: "Exercise", raw: "Sprint", sourceBlock: 0, sourceTableRow: 0,
+      cellParagraphs: [], span: "1x1", verticalMerge: null, nestedTable: false
+    };
+    return createApprovedProgramRelease(candidate, approval).status === "APPROVED_RELEASE_CANDIDATE";
+  });
+  test("accepts PDF page and line provenance", () => {
+    const candidate = clone(imported);
+    candidate.candidate.sessions[0].sourceRows[0].cells[0] = {
+      column: 1, header: "Exercise", raw: "Sprint", kind: "pdf-line", page: 1, line: 2
+    };
+    return createApprovedProgramRelease(candidate, approval).status === "APPROVED_RELEASE_CANDIDATE";
+  });
   test("rejects malformed nested program definitions before release", () => {
     const malformed = JSON.parse(JSON.stringify(imported));
     malformed.candidate.sessions[0].movements[0].order = 9;
