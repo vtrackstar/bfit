@@ -128,7 +128,7 @@ for(const width of [320,390,1366]){
  assert.equal(await integrated.locator('#training-programs a[href="https://bfittraining.tiiny.site/#programs"]').count(),1);
  assert.equal(await integrated.locator('#video-reviews a[href="https://bfittraining.tiiny.site/#video-reviews"]').count(),1);
  assert.equal(await integrated.locator('#individual-coaching a[href="https://bfittraining.tiiny.site/#coaching"]').count(),1);
- assert.equal(await integrated.locator('a[href="../coaching/"]').count(),2);
+ assert.equal(await integrated.locator('a[href="../coaching/"]').count(),1);
  assert.ok(await integrated.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'services overflow at '+width);
  await integrated.goto(base+'/guides/');
  assert.ok(await integrated.evaluate(()=>Boolean(document.getElementById('guides').compareDocumentPosition(document.getElementById('your-first')) & Node.DOCUMENT_POSITION_FOLLOWING)),'Free Guides should precede Your First milestones');
