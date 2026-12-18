@@ -18,7 +18,7 @@ const server=createServer((req,res)=>{
   if(ext==="html"){
    // Keep this pass focused on the real packaged page markup and styles. App
    // behavior and complete interactive journeys are covered by the browser suite.
-   const html=bytes.toString("utf8").replace(/<script[^>]*>[^<]*<\\/script>/gi,"");
+   const html=bytes.toString("utf8").replace(/<script[^>]*>[^<]*<\/script>/gi,"");
    bytes=Buffer.from(html);
   }
   res.writeHead(200,{"Content-Type":types[ext]??"application/octet-stream","Cache-Control":"no-store"});
