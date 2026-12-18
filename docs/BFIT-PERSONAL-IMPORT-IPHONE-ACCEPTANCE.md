@@ -4,6 +4,8 @@
 **Rehearsal URL:** https://bfit-host-rehearsal.trainwithbfit.workers.dev/bfit/app/app/index.html  
 **Production status:** untouched. This checklist does not authorize production deployment.
 
+**Sharing note:** the rehearsal URL is not behind a login/password gate. Anyone with the URL can open the guest app. It is marked noindex, but noindex is not access control. Share it only with intended beta testers and use synthetic or de-identified data.
+
 ## Before testing
 
 - Use an iPhone with Safari.
