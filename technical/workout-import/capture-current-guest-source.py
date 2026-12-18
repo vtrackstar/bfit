@@ -89,6 +89,11 @@ def run():
         for number, line in enumerate(lines, 1):
             if any(marker in line for marker in markers):
                 print(f"{number}: {line[:600]}", flush=True)
+        windows = {"app/index.html": ((73, 73),), "app/shell.mjs": ((95, 145),), "app/training-dashboard.mjs": ((72, 100),)}
+        for start, end in windows.get(source_path, ()):
+            print(f"VERIFIED SOURCE WINDOW {source_path}:{start}-{end}", flush=True)
+            for number in range(start, min(end, len(lines)) + 1):
+                print(f"{number}: {lines[number - 1]}", flush=True)
 
     worker = (output / "install-worker.js").read_text(encoding="utf-8")
     first = worker.splitlines()[0]
