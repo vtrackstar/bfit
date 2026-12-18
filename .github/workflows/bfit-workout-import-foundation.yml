@@ -267,6 +267,16 @@ jobs:
       - name: Qualify sealed candidate IndexedDB fixture, save, reload and offline import
         timeout-minutes: 5
         run: node technical/workout-import/personal-import-package.playwright.mjs
+      - name: Audit packaged Personal app visual system, mobile layouts and accessibility
+        run: node technical/workout-import/personal-app-ui-audit.playwright.mjs
+      - name: Retain Personal app UI audit screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-personal-app-ui-audit
+          path: artifacts/bfit-app-ui-audit/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Qualify compressed XLSX and DOCX extraction in WebKit
         env:
