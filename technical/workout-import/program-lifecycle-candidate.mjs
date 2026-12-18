@@ -187,16 +187,18 @@ export function createRecipientTransferPackage(releaseResult, handoff = {}) {
       return fail("an approved release candidate is required");
     }
     if (!opaqueRef(handoff.releaseRef) || !opaqueRef(handoff.assignmentRef) ||
-        !opaqueRef(handoff.recipientRef)) {
+        !opaqueRef(handoff.recipientRef) || handoff.recipientContentReviewed !== true ||
+        handoff.sourceContentPrivacyReviewed !== true) {
       return fail("opaque release, assignment, and recipient references are required");
     }
-    // Deliberately excludes order/payment details, buyer contact, coach private notes,
-    // and other recipients. The recipient reference must be opaque, not identifying.
+    // Order/payment and buyer contact fields are not accepted. Raw source cells and notes
+    // remain in the release, so the coach must explicitly privacy-review that content.
     const transfer = {
       schema: "bfit-recipient-program-transfer-v1",
       releaseRef: handoff.releaseRef.trim(),
       assignmentRef: handoff.assignmentRef.trim(),
       recipientRef: handoff.recipientRef.trim(),
+      privacyReview: { recipientContentReviewed: true, sourceContentPrivacyReviewed: true },
       release: clone(releaseResult.candidate)
     };
     if (!validateRecipientTransferPackage(transfer).valid) return fail("transfer package failed strict validation");
@@ -216,10 +218,13 @@ export function createRecipientTransferPackage(releaseResult, handoff = {}) {
 export function validateRecipientTransferPackage(value) {
   try {
     if (!value || Object.keys(value).sort().join(",") !==
-        "assignmentRef,recipientRef,release,releaseRef,schema" ||
+        "assignmentRef,privacyReview,recipientRef,release,releaseRef,schema" ||
         value.schema !== "bfit-recipient-program-transfer-v1" ||
         !opaqueRef(value.releaseRef) || !opaqueRef(value.assignmentRef) ||
-        !opaqueRef(value.recipientRef) || !value.release ||
+        !opaqueRef(value.recipientRef) ||
+        !exactKeys(value.privacyReview, ["recipientContentReviewed","sourceContentPrivacyReviewed"]) ||
+        value.privacyReview.recipientContentReviewed !== true ||
+        value.privacyReview.sourceContentPrivacyReviewed !== true || !value.release ||
         Object.keys(value.release).sort().join(",") !==
         "approval,assignment,definition,destination,execution,lifecycle,schema" ||
         value.release.schema !== "bfit-program-release-v1" ||
@@ -358,7 +363,7 @@ function runTests() {
   test("creates recipient-specific handoff without payment or coach-private fields", () => {
     const release = createApprovedProgramRelease(imported, approval);
     const pkg = createRecipientTransferPackage(release, {
-      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001",
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001", recipientContentReviewed: true, sourceContentPrivacyReviewed: true,
       buyerEmail: "must-not-be-copied@example.invalid", stripePaymentIntent: "must-not-be-copied"
     });
     const serialized = JSON.stringify(pkg.candidate);
@@ -369,30 +374,35 @@ function runTests() {
   });
   test("accepts a valid recipient transfer package", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
-      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001", recipientContentReviewed: true, sourceContentPrivacyReviewed: true
     }).candidate;
     return validateRecipientTransferPackage(pkg).valid === true;
   });
   test("rejects short non-opaque recipient references", () =>
     createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
-      releaseRef: "short", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
+      releaseRef: "short", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001", recipientContentReviewed: true, sourceContentPrivacyReviewed: true
     }).status === "HOLD");
   test("rejects numeric-only phone-like recipient references", () =>
     createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
       releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001",
-      recipientRef: "1555123456789012"
+      recipientRef: "1555123456789012", recipientContentReviewed: true, sourceContentPrivacyReviewed: true
+    }).status === "HOLD");
+  test("requires explicit privacy review of recipient and retained source content", () =>
+    createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001",
+      recipientRef: "recipient_opaque_ref_001", recipientContentReviewed: true
     }).status === "HOLD");
   test("rejects personal contact details in opaque recipient references", () =>
     createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
-      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "customer@example.com"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "customer@example.com", recipientContentReviewed: true, sourceContentPrivacyReviewed: true
     }).status === "HOLD");
   test("rejects transfer from unapproved program", () =>
     createRecipientTransferPackage({ status: "REVIEW_REQUIRED" }, {
-      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001", recipientContentReviewed: true, sourceContentPrivacyReviewed: true
     }).status === "HOLD");
   test("rejects contact details injected into coach approval identity", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
-      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001", recipientContentReviewed: true, sourceContentPrivacyReviewed: true
     }).candidate;
     const altered = clone(pkg);
     altered.release.approval.coachId = "coach@example.com";
@@ -400,7 +410,7 @@ function runTests() {
   });
   test("rejects tampered package with unexpected private fields", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
-      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001", recipientContentReviewed: true, sourceContentPrivacyReviewed: true
     }).candidate;
     return validateRecipientTransferPackage({ ...pkg, buyerEmail: "private" }).valid === false;
   });
@@ -463,7 +473,7 @@ function runTests() {
   });
   test("rejects extra nested fields in a transfer package", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
-      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001", recipientContentReviewed: true, sourceContentPrivacyReviewed: true
     }).candidate;
     const movement = pkg.release.definition.sessions[0].movements[0];
     movement.privateNotes = "unexpected";
@@ -482,7 +492,7 @@ function runTests() {
   test("encodes and decodes a validated recipient package without granting authority", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
       releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001",
-      recipientRef: "recipient_opaque_ref_001"
+      recipientRef: "recipient_opaque_ref_001", recipientContentReviewed: true, sourceContentPrivacyReviewed: true
     }).candidate;
     const encoded = encodeRecipientTransferPackage(pkg);
     const decoded = decodeRecipientTransferPackage(encoded.text);
@@ -497,7 +507,7 @@ function runTests() {
   test("refuses to encode a tampered transfer package", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
       releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001",
-      recipientRef: "recipient_opaque_ref_001"
+      recipientRef: "recipient_opaque_ref_001", recipientContentReviewed: true, sourceContentPrivacyReviewed: true
     }).candidate;
     pkg.release.definition.sessions[0].movements[0].privateNotes = "do not export";
     return encodeRecipientTransferPackage(pkg).status === "HOLD";
@@ -505,9 +515,18 @@ function runTests() {
   test("rejects malformed JSON and oversized transfer files", () =>
     decodeRecipientTransferPackage("{").status === "HOLD" &&
     decodeRecipientTransferPackage("x".repeat(2_000_001)).status === "HOLD");
+  test("rejects a transfer package whose privacy-review attestation is changed", () => {
+    const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001",
+      recipientRef: "recipient_opaque_ref_001", recipientContentReviewed: true,
+      sourceContentPrivacyReviewed: true
+    }).candidate;
+    pkg.privacyReview.sourceContentPrivacyReviewed = false;
+    return validateRecipientTransferPackage(pkg).valid === false;
+  });
   test("rejects package with execution or assignment injected", () => {
     const pkg = createRecipientTransferPackage(createApprovedProgramRelease(imported, approval), {
-      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001"
+      releaseRef: "release_opaque_ref_001", assignmentRef: "assignment_opaque_ref_001", recipientRef: "recipient_opaque_ref_001", recipientContentReviewed: true, sourceContentPrivacyReviewed: true
     }).candidate;
     const altered = clone(pkg); altered.release.assignment = { athleteId: "x" };
     return validateRecipientTransferPackage(altered).valid === false;
