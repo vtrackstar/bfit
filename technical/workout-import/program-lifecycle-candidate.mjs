@@ -1,3 +1,4 @@
+import { createManualWorkoutProgramCandidate } from "./manual-workout-candidate.mjs";
 // Shared, destination-neutral program lifecycle contracts.
 // Pure candidates only: no database, IDs, payment authority, assignment, or execution.
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -134,6 +135,17 @@ function runTests() {
   const approval = { approved: true, coachId: "coach-opaque-1",
     approvedAt: "2026-12-17T20:00:00.000Z", reviewRevision: "review-7",
     nativeCompatibilityReviewed: true, heldItemsResolved: true };
+  test("manual Coach-authored workout enters the same approved-release lifecycle", () => {
+    const manual = createManualWorkoutProgramCandidate({
+      name: "Coach-authored strength session", workoutType: "strength",
+      movements: [{ name: "Back squat", sets: 3, reps: 5, metric: "loaded-repetitions",
+        load: 100, unit: "lb", restSeconds: 90, tempo: "3-1-X-0" }]
+    });
+    const release = createApprovedProgramRelease(manual, approval);
+    return manual.status === "REVIEW_REQUIRED" && manual.authority === "none" &&
+      release.status === "APPROVED_RELEASE_CANDIDATE" &&
+      release.candidate.definition.source.kind === "manual";
+  });
   test("rejects a parser result that is not review-only", () =>
     createApprovedProgramRelease({ ...imported, saveAuthorized: true }, approval).status === "HOLD");
   test("requires explicit compatibility and hold review", () =>
