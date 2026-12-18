@@ -37,7 +37,7 @@ try{
     assert.equal(await page.locator('nav a[href="guides/"]').count(),1);
     assert.equal(await page.locator('nav a[href="guides/#your-first"]').count(),1);
     assert.equal(await page.locator('nav a[href="app-guide/"]').count(),1);
-    await page.locator('.nav-more > summary').click();assert.equal(await page.locator('.nav-more a[href="https://bfittraining.tiiny.site/"]').isVisible(),true);assert.equal(await page.locator('.nav-more a[href="guides/#exercise-library"]').isVisible(),true);
+    await page.locator('.nav-more > summary').click();assert.equal(await page.locator('.nav-more a[href="services/"]').isVisible(),true);assert.equal(await page.locator('.nav-more a[href="guides/#exercise-library"]').isVisible(),true);
     assert.equal(await page.locator('#coaching').isVisible(),true);assert.equal(await page.locator('#connect').isVisible(),true);
     const nav=await page.locator('nav').first().evaluate(el=>[...el.querySelectorAll('a,summary')].filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.height}).map(el=>({text:el.textContent.trim(),box:el.getBoundingClientRect().toJSON()})));
     for(const item of nav){assert.ok(item.box.height>=44,'Navigation target under 44px: '+item.text);assert.ok(item.box.left>=-1&&item.box.right<=screen.width+1,'Navigation clipped: '+item.text)}
