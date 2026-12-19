@@ -49,7 +49,7 @@ export function assembleDocxReviewDraft(normalized,options={}) {
    const populated = row.source.filter(cell => String(cell.raw ?? "").trim() !== "");
    const hasExercise = typeof fields.exercise === "string" && fields.exercise.trim() !== "";
    const hasDayType = typeof fields.dayType === "string" && fields.dayType.trim() !== "";
-   const unmapped = populated.filter(cell => !cell.field && !cell.header);
+   const unmapped = populated.filter(cell => !cell.field);
    if (unmapped.length) {
     fields.notes = [fields.notes, ...unmapped.map(cell => "Unmapped source cell " + cell.column + ": " + String(cell.raw).trim())].filter(Boolean).join(" | ");
     row.issues.push({code:"UNMAPPED_DOCX_SOURCE_CELL_REQUIRES_REVIEW"});
