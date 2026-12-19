@@ -74,9 +74,7 @@ const buildEnginePrescription = (row, kind) => {
   }
   if(row.contactCounts!==null&&row.contactCounts!==undefined&&Number.isSafeInteger(row.contactCounts))prescription.contacts=row.contactCounts;
   if(row.plyometricPrescription)prescription.landingNotes=asText(row.plyometricPrescription);
-  if(row.keyCue)prescription.cues=asText(row.keyCue);
-  if(row.purpose)prescription.purpose=asText(row.purpose);
-  return prescription;
+    return prescription;
 };
 function createTrainingPlanEngineProgramCandidate(program, {
   name, sourceReviewByRow = {}, categoryReviewBySourceRow = {}, movementMappingBySourceRow = {}
@@ -101,7 +99,7 @@ function createTrainingPlanEngineProgramCandidate(program, {
       const prescription=buildEnginePrescription(row,kind);
       movements.push({
         sourceRow:row.sourceRow,exercise:nameForMovement,metric:null,role:sectionRole(row.section),
-        kind,group:null,dayType:"training",prescription,
+        kind,group:null,dayType:"training",prescription,cues:asText(row.keyCue),purpose:asText(row.purpose),
         sourceDetails:{
           sourceRow:row.sourceRow,section:asText(row.section),sourceLabel:asText(row.label),
           plannedPrescription:asText(row.prescriptionText),keyCue:asText(row.keyCue),
