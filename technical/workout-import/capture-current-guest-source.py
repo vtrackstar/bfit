@@ -5,6 +5,7 @@ This does not deploy, mutate the Worker, read user records, or include account/c
 import concurrent.futures
 import importlib.util
 import json
+import os
 import pathlib
 import re
 import zipfile
@@ -51,15 +52,21 @@ def safe_path(path):
 
 def run():
     raw = get(INVENTORY)
-    assert sha256(raw) == SEAL, "Current guest package seal changed; stop and reconcile before porting"
-    entries = json.loads(raw)["entries"]
-    assert len(entries) == 176 and len({entry["path"] for entry in entries}) == 176
+    observed_seal = sha256(raw)
+    seal_matches = observed_seal == SEAL
+    reconcile_only = os.environ.get("BFIT_SOURCE_RECONCILIATION") == "1"
+    assert seal_matches or reconcile_only, "Current guest package seal changed; stop and reconcile before porting"
+
+    inventory = json.loads(raw)
+    entries = inventory.get("entries") if isinstance(inventory, dict) else None
+    assert isinstance(entries, list) and 1 <= len(entries) <= 1000
+    assert len({entry.get("path") for entry in entries if isinstance(entry, dict)}) == len(entries)
     by_path = {entry["path"]: entry for entry in entries}
     assert set(SELECTED) <= set(by_path)
     for entry in entries:
-        assert safe_path(entry["path"])
-        assert type(entry["bytes"]) is int and 0 <= entry["bytes"] <= 8_000_000
-        assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
+        assert isinstance(entry, dict) and safe_path(entry.get("path"))
+        assert type(entry.get("bytes")) is int and 0 <= entry["bytes"] <= 8_000_000
+        assert isinstance(entry.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
 
     output = pathlib.Path("current-guest-source-capture")
     output.mkdir(exist_ok=False)
@@ -82,17 +89,55 @@ def run():
     first = worker.splitlines()[0]
     assert first.startswith("const COHORT=") and first.endswith(";")
     cohort = json.loads(first[len("const COHORT="):-1])
-    assert cohort["id"] == COHORT and len(cohort["entries"]) == 121
-    cohort_paths = [entry["path"] for entry in cohort["entries"]]
-    assert len(set(cohort_paths)) == 121
+    cohort_entries = cohort.get("entries") if isinstance(cohort, dict) else None
+    assert isinstance(cohort_entries, list) and 1 <= len(cohort_entries) <= 500
+    cohort_paths = []
+    for entry in cohort_entries:
+        assert isinstance(entry, dict) and safe_path(entry.get("path"))
+        assert type(entry.get("bytes")) is int and 0 <= entry["bytes"] <= 8_000_000
+        assert isinstance(entry.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
+        manifest_entry = by_path.get(entry["path"])
+        assert manifest_entry is not None
+        assert entry["bytes"] == manifest_entry["bytes"] and entry["sha256"] == manifest_entry["sha256"]
+        cohort_paths.append(entry["path"])
+    assert len(set(cohort_paths)) == len(cohort_paths)
     assert "app/account.html" not in cohort_paths
     download_info = json.loads((output / "install/download-info.json").read_text(encoding="utf-8"))
-    assert download_info["files"] == 121
+    assert download_info["files"] == len(cohort_entries)
+
+    reconciliation = {
+        "expectedInventorySha256": SEAL,
+        "observedInventorySha256": observed_seal,
+        "inventorySealMatches": seal_matches,
+        "expectedCohortId": COHORT,
+        "observedCohortId": cohort.get("id"),
+        "cohortIdMatches": cohort.get("id") == COHORT,
+        "inventoryEntryCount": len(entries),
+        "cohortEntryCount": len(cohort_entries),
+        "accountAssetExcluded": "app/account.html" not in cohort_paths,
+        "capturedEntries": captured,
+    }
+    (output / "source-reconciliation.json").write_text(
+        json.dumps(reconciliation, indent=2) + "\\n", encoding="utf-8"
+    )
 
     archive = pathlib.Path("bfit-current-guest-source.zip")
     with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as z:
-        for path in [INVENTORY, *(entry["path"] for entry in entries)]:
+        for path in [INVENTORY, *(entry["path"] for entry in entries), "source-reconciliation.json"]:
             z.write(output / path, arcname=path)
+
+    github_output = os.environ.get("GITHUB_OUTPUT")
+    if github_output:
+        with open(github_output, "a", encoding="utf-8") as handle:
+            handle.write(f"seal_matches_expected={'true' if seal_matches else 'false'}\\n")
+
+    if not seal_matches:
+        assert reconcile_only, "Seal mismatch cannot continue into package admission"
+        print("BFIT_CURRENT_GUEST_SOURCE_RECONCILIATION_REQUIRED", json.dumps(reconciliation))
+        print("Read-only source archive created:", archive, archive.stat().st_size)
+        return
+
+    assert cohort.get("id") == COHORT and len(cohort_entries) == 121
     print("BFIT_CURRENT_GUEST_SOURCE_CAPTURE_PASS", SEAL, COHORT, len(entries), json.dumps(captured))
     print("Read-only selected source archive created:", archive, archive.stat().st_size)
 
