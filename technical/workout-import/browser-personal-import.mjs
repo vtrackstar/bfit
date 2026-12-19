@@ -8,6 +8,18 @@ import { createExecutionQueueFromProgramContract } from "./workout-engine-execut
 
 // Preparation is read-only. Saving is a separate explicit call with a reviewed
 // record and the current local-authority revision.
+
+// A typed source prescription is not itself permission to choose a Personal
+// tracking method. Every imported movement must receive an explicit reviewed map.
+function hasExplicitExecutionMetricMap(sessions, mapping) {
+  if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) return false;
+  const movements = (sessions ?? []).flatMap(session => session.movements ?? []);
+  return movements.length > 0 && movements.every(movement =>
+    Number.isSafeInteger(movement.sourceRow) && movement.sourceRow >= 2 &&
+    ["repetitions", "loaded-repetitions"].includes(mapping[String(movement.sourceRow)])
+  );
+}
+
 export async function prepareBrowserPersonalImport(file, {
   name,
   defaultSessionLabel,
@@ -65,8 +77,7 @@ export async function prepareBrowserPersonalImport(file, {
     return { status:"HOLD", reason:"Confirmed rows do not match the reviewed source movements", intake, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
   }
   reviewDraft = { ...reviewDraft, sessions:filteredSessions, unassignedRows:filteredUnassignedRows, requiresSessionBoundaryReview:filteredUnassignedRows.length>0 };
-  if (!executionMetricBySourceRow || typeof executionMetricBySourceRow !== "object" ||
-      Array.isArray(executionMetricBySourceRow)) {
+  if (!hasExplicitExecutionMetricMap(reviewDraft.sessions, executionMetricBySourceRow)) {
     return {
       status: "HOLD",
       reason: "Every movement needs an explicit BFit execution-metric mapping",
@@ -135,8 +146,7 @@ export function prepareReviewedPersonalProgramCandidate(candidateResult, {
       candidateResult.candidate.version !== "bfit-program-contract-candidate-v1") {
     return { status:"HOLD", reason:"A reviewed Personal program contract candidate is required", candidate:candidateResult??null, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
   }
-  if (!executionMetricBySourceRow || typeof executionMetricBySourceRow !== "object" ||
-      Array.isArray(executionMetricBySourceRow)) {
+  if (!hasExplicitExecutionMetricMap(candidateResult.candidate.sessions, executionMetricBySourceRow)) {
     return { status:"HOLD", reason:"Every executable movement needs an explicit BFit tracking method", candidate:candidateResult, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
   }
   if (typeof idFactory !== "function") {
