@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       qualification_run_id:
-        description: Exact main-branch BFit workout import foundation run ID with the Personal core package/UI audit passing; matching offline and origin-migration runs are checked automatically
+        description: Exact main-branch BFit workout import foundation run ID with the Personal core package, responsive UI audit and service-worker offline qualification passing; the origin-migration run is checked automatically
         required: true
         type: string
       origin_migration_run_id:
