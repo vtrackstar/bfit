@@ -572,6 +572,10 @@ function renderEngineRunner(){
     ["Protocol",item.prescription?.protocol??item.protocol],
     ["Surface",item.prescription?.surface??item.surface],
     ["Equipment",item.prescription?.equipment??item.equipment],
+    ["Implement",item.prescription?.implement??item.implement],
+    ["Side",item.prescription?.sideBasis??item.prescription?.side??item.sideBasis],
+    ["Landing notes",item.prescription?.landingNotes??item.landingNotes],
+    ["Load range",item.prescribedLoadRange],
     ["Load basis",item.loadBasis??item.prescription?.loadBasis],
     ["Coaching notes",item.notes??item.prescription?.notes]
   ].filter(([,value])=>value!==null&&value!==undefined&&value!=="");
