@@ -338,6 +338,8 @@ jobs:
       - name: Syntax-check Personal UI and qualify production release gate
         run: |
           node --check .github/bfit-private-app/programs.mjs
+          node --check .github/bfit-private-app/import.mjs
+          node --check technical/workout-import/preview-delimited.mjs
           node --check technical/workout-import/personal-core-offline.playwright.mjs
           node technical/combined-qualification/production-release-gate.test.mjs
       - name: Capture the current public guest package source
@@ -386,7 +388,7 @@ jobs:
   personal-core-ui-audit:
     needs: personal-core-package
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -413,6 +415,8 @@ jobs:
         env:
           BFIT_UI_AUDIT_SCOPE: personal-core
         run: node technical/workout-import/personal-app-ui-audit.playwright.mjs
+      - name: Qualify conservative CSV/TSV manual-conversion fallback
+        run: node technical/workout-import/personal-import-package.playwright.mjs
       - name: Qualify manual Personal workout save, service worker and offline reload
         run: node technical/workout-import/personal-core-offline.playwright.mjs
       - name: Retain Personal core offline evidence
