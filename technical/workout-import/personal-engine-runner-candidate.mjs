@@ -179,22 +179,14 @@ export async function recordPersonalEngineResult(run, actual, { recordedAt = new
   return { saved: true, status: attempt.status, completed: next.status !== "active", activeIndex: next.activeIndex, total: run.queue.items.length };
 }
 
-export async function restorePersonalEngineSession({ store, idb, programId, sessionId }) {
-  const snapshot = await store.read(idb);
-  if (snapshot.status !== "ready") fail("Personal records need review before resuming.");
-  const program = snapshot.programs.find(item => item.id === programId);
-  const session = program?.sessions.find(item => item.id === sessionId);
-  const attempt = snapshot.attempts.find(item => item.programId === programId && item.sessionId === sessionId && item.status === "active");
-  if (!program || !session || !attempt || !Array.isArray(attempt.engineEntries)) fail("No resumable typed engine session was found.");
-  validatePersonalProgramRecord(program);
-  const queue = buildPersonalEngineSessionQueue(program, session);
-  let state = startWorkoutExecution(queue, attempt.startedAt);
+function replayPersonalEngineAttempt(program,session,attempt) {
+  const queue=buildPersonalEngineSessionQueue(program,session);
+  let state=startWorkoutExecution(queue,attempt.startedAt);
   for(const change of attempt.engineSubstitutions??[])applyEngineSubstitutionToQueue(queue,change);
-  for (const entry of attempt.engineEntries) {
-    const item = queue.items[state.activeIndex];
-    if (!item || item.workIndex !== entry.workIndex || item.movementIndex !== entry.movementIndex || item.measure !== entry.measure) {
+  for(const entry of attempt.engineEntries??[]){
+    const item=queue.items[state.activeIndex];
+    if(!item||item.workIndex!==entry.workIndex||item.movementIndex!==entry.movementIndex||item.measure!==entry.measure)
       fail("Saved typed history no longer matches the workout plan. Review the source before continuing.");
-    }
     const savedSubstitution=entry.context?.substitution;
     if(savedSubstitution&&typeof savedSubstitution.selectedExercise==="string"&&savedSubstitution.selectedExercise.trim()){
       applyEngineSubstitutionToQueue(queue,{
@@ -204,14 +196,26 @@ export async function restorePersonalEngineSession({ store, idb, programId, sess
         fromWorkIndex:entry.workIndex
       });
     }
-    state = entry.status === "skipped"
-      ? completeWorkoutWorkItem(queue, state, { status: "skipped", notes: entry.notes ?? "Skipped", recordedAt: entry.recordedAt })
-      : recordWorkoutResult(queue, state, {
-          ...(entry.actual && typeof entry.actual === "object" ? entry.actual : { value: entry.actual }),
-          effort: entry.effort, notes: entry.notes, substitution:savedSubstitution??undefined
-        }, { recordedAt: entry.recordedAt });
+    state=entry.status==="skipped"
+      ?completeWorkoutWorkItem(queue,state,{status:"skipped",notes:entry.notes??"Skipped",recordedAt:entry.recordedAt})
+      :recordWorkoutResult(queue,state,{
+        ...(entry.actual&&typeof entry.actual==="object"?entry.actual:{value:entry.actual}),
+        effort:entry.effort,notes:entry.notes,substitution:savedSubstitution??undefined
+      },{recordedAt:entry.recordedAt});
   }
-  return { idb, store, program, session, queue, state, attemptId: attempt.id, revision: snapshot.revision };
+  return {queue,state};
+}
+
+export async function restorePersonalEngineSession({ store, idb, programId, sessionId }) {
+  const snapshot = await store.read(idb);
+  if (snapshot.status !== "ready") fail("Personal records need review before resuming.");
+  const program = snapshot.programs.find(item => item.id === programId);
+  const session = program?.sessions.find(item => item.id === sessionId);
+  const attempt = snapshot.attempts.find(item => item.programId === programId && item.sessionId === sessionId && item.status === "active");
+  if (!program || !session || !attempt || !Array.isArray(attempt.engineEntries)) fail("No resumable typed engine session was found.");
+  validatePersonalProgramRecord(program);
+  const replayed=replayPersonalEngineAttempt(program,session,attempt);
+  return { idb, store, program, session, queue:replayed.queue, state:replayed.state, attemptId:attempt.id, revision:snapshot.revision };
 }
 
 export function runPersonalEngineRunnerTests() {
@@ -280,6 +284,24 @@ export function runPersonalEngineRunnerTests() {
     }
     return restoredQueue.items[0].movementName==="Goblet squat"&&restoredQueue.items[1].movementName==="Row"&&
       restoredQueue.items[2].movementName==="Goblet squat"&&history[0].context.substitution.reason==="No rack";
+  });
+  test("restores a mid-workout substitution without rewriting completed exercise names", () => {
+    const single={source:{enginePlan:{schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Back squat",kind:"strength",prescription:{sets:3,reps:5}}
+    ]}]} }};
+    const oneSession={order:0,sourceSessionLabel:"Strength"};
+    const queue=buildPersonalEngineSessionQueue(single,oneSession);
+    let state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
+    state=recordWorkoutResult(queue,state,{value:5},{recordedAt:"2026-12-18T12:01:00Z"});
+    state=recordWorkoutResult(queue,state,{value:5},{recordedAt:"2026-12-18T12:02:00Z"});
+    const change={movementIndex:0,circuitStationIndex:null,originalExercise:"Back squat",
+      selectedExercise:"Goblet squat",reason:"No rack",fromWorkIndex:2,updatedAt:"2026-12-18T12:03:00Z"};
+    applyEngineSubstitutionToQueue(queue,change);
+    const attempt={startedAt:"2026-12-18T12:00:00Z",engineEntries:engineEntriesFromState(state),engineSubstitutions:[change]};
+    const restored=replayPersonalEngineAttempt(single,oneSession,attempt);
+    return restored.state.activeIndex===2&&restored.state.entries[0].movementName==="Back squat"&&
+      restored.state.entries[1].movementName==="Back squat"&&restored.queue.items[0].movementName==="Back squat"&&
+      restored.queue.items[2].movementName==="Goblet squat"&&restored.queue.items[2].substitution.reason==="No rack";
   });
   test("replays skipped items before later completed results", () => {
     const queue=buildPersonalEngineSessionQueue(program,session);
