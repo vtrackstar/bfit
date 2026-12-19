@@ -1,3 +1,11 @@
+## 2026-12-19 — Offline authority snapshot assertion and source-seal reconciliation
+
+- The PR #225 browser run passed the IndexedDB/Safety, real XLSX/DOCX, review/fallback, saved-history, service-worker install/activation, reload/control and offline reopen stages.
+- The last assertion failed because the test assumed authority revision `7`; the valid persisted mutation sequence produced revision `14`. This was a stale test expectation, not data loss.
+- Test commit `f4f285dabcd783fab85af68ba50c56747f6ddd08` captures the complete valid authority snapshot before offline mode and deep-compares the full snapshot after offline reload, preserving a stronger integrity assertion without relying on a fixed revision number.
+- PR #191's stale source seal was reconciled against the independently retained production-origin readback artifact `17332043802`: inventory SHA-256 `599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3`, 218 assets and zero hash/size mismatches; offline cohort ID `06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc`, 163 entries, account page excluded. The workflow still re-fetches and verifies the source before package admission.
+- Exact-head reruns are queued. No full browser qualification, merge or production deployment is claimed.
+
 ## 2026-12-19 — Offline qualification harness integrity correction
 
 - The packaged browser journey reached service-worker installation after verifying all three saved-history rows and their correct exercise labels.
