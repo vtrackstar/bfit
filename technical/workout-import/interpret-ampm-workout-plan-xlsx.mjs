@@ -38,7 +38,7 @@ export function interpretAmPmWorkoutPlanWorkbookSheet(sheet){
   const day=days[index];
   for(const [label,value,column,role] of [["AM",day.am,3,"main"],["PM",day.pm,4,"recovery"]]){
    if(!value)continue;
-   const kind=kindOf(value),rawType=get(day.row,column)?.rawType??"inlineStr",address=get(day.row,column)?.address??(col(column)+day.row);
+   const kind=label==="PM"?"mobility":"other",rawType=get(day.row,column)?.rawType??"inlineStr",address=get(day.row,column)?.address??(col(column)+day.row);
    const source=[{column,header:label,raw:value,rawValue:value,rawType,cellType:rawType,address,kind:"literal",formula:null}];
    const sourceDetails={section:label,sourceLabel:value,plannedPrescription:value,keyCue:day.guardrail||null,
     purpose:day.qualities||null,lookupKey:null,plyometricPrescription:null,contactCounts:null,
