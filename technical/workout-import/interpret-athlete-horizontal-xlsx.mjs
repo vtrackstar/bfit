@@ -95,7 +95,7 @@ export function assembleAthleteHorizontalReviewDraft(review, options = {}) {
  const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!review||review.status!=="REVIEW_REQUIRED"||review.authority!=="none"||!Array.isArray(review.sections))
   return hold("athlete horizontal source is not cleared for review assembly");
- const rows=[];let sourceRow=1;
+ const rows=[];let sourceRow=2;
  for(const section of review.sections){
   for(const movement of section.movements??[]){
    const details=movement.prescription?.setDetails??[];
