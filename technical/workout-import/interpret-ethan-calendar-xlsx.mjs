@@ -104,7 +104,7 @@ export function interpretEthanCalendarWorkbookSheet(sheet){
  }));
  const enginePlan=createWorkoutEnginePlan({name:"Ethan's Road to 50 Feet",sessions:engineSessions,
   source:{kind:"xlsx",sheet:sheet.name,profile:"ethan-phase-microcycle-weekly-calendar-v1",requiresHumanReview:true}});
- if(enginePlan.status!=="REVIEW_REQUIRED")return hold("Ethan calendar could not be represented by the shared workout engine");
+ if(enginePlan.schema!=="bfit-workout-engine-plan-v1")return hold("Ethan calendar could not be represented by the shared workout engine");
  return {status:"REVIEW_REQUIRED",profile:"ethan-phase-microcycle-weekly-calendar-v1",sheetName:sheet.name,
   weeks:weekRows,sessions,enginePlan,
   summary:{weeks:weekRows.length,sessionDays:sessions.length,phases:[...new Set(weekRows.map(x=>x.phase).filter(Boolean))],
