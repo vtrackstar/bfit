@@ -118,6 +118,9 @@ export async function savePersonalEngineSubstitution(run, {movementIndex,circuit
     fail("The selected exercise is no longer the active work item.");
   }
   const originalExercise=active.originalMovementName??active.movementName;
+  if(selectedExercise.trim().toLowerCase()===active.movementName.toLowerCase()){
+    fail("That exercise is already selected for this work item.");
+  }
   if(selectedExercise.trim().toLowerCase()===originalExercise.toLowerCase()){
     fail("Choose a different exercise from the planned movement.");
   }
