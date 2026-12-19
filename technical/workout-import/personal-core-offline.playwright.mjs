@@ -152,7 +152,7 @@ try{
  assert.equal(onlineReadback.attempts[0].status,"completed");
  console.log("BFIT_PERSONAL_CORE_OFFLINE_STAGE nutrition create and persist");
  await goto("nutrition/full-session-preview.html");
- await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,{timeout:15000});
+ await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,null,{timeout:15000});
  const diary=page.frameLocator("#diary-frame");
  await diary.getByRole("heading",{name:"My food diary",exact:true}).waitFor();
  await diary.locator("#start-log").click();
@@ -170,7 +170,7 @@ try{
  await page.locator("#summary-tab").click();
  await page.getByText("Food entries today: 1").waitFor();
  await page.reload({waitUntil:"domcontentloaded"});
- await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,{timeout:15000});
+ await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,null,{timeout:15000});
  await page.frameLocator("#diary-frame").getByText("Core offline food",{exact:false}).waitFor();
  const registration=await page.evaluate(async()=>{
   const timeout=ms=>new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service worker registration exceeded "+ms+"ms")),ms));
