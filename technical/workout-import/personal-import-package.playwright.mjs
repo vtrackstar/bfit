@@ -292,8 +292,13 @@ try{
  assert.equal(substitutionReadback.substitution.originalExercise,"Squat");
  assert.equal(substitutionReadback.substitution.reason,"No barbell available");
  assert.equal(substitutionReadback.attempts,3);
+ await page.locator("#actual-reps").fill("5");
+ await page.locator("#actual-load").fill("100");
+ await page.locator("#runner button").filter({hasText:"Save set"}).click();
+ await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
  await page.locator("#runner button").filter({hasText:"End session and save remaining work as incomplete"}).click();
  await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
+ await page.locator("#history-content").getByText("Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps").waitFor();
 
  stage("review saved session history with program context and expandable set details");
  await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
