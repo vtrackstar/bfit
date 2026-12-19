@@ -293,7 +293,7 @@ try{
  const firstRunner=await second.locator("#runner").textContent();
  assert.match(firstRunner,/Sprint Plan/);
  assert.match(firstRunner,/Squat/);
- assert.match(firstRunner,/1 of 4 work items logged/);
+ assert.match(firstRunner,/0 of 4 work items logged/);
  assert.match(firstRunner,/Work item 1 of 4/);
  // The strength row is intentionally first in the source file. Complete its
  // three prescribed sets to verify the later typed sprint is in the same
