@@ -285,8 +285,11 @@ try{
  assert.match(sprintSaved,/Acceleration/);
  assert.match(sprintSaved,/sprint/);
  await second.goto(base+"/app/programs.html");
+ const libraryStatus=await second.locator("#status").textContent();
  await second.locator("#library button").filter({hasText:"Start typed workout"}).click();
- await second.locator("#runner").waitFor({state:"visible"});
+ await second.waitForFunction(previous=>{const runner=document.querySelector("#runner");const status=document.querySelector("#status")?.textContent??"";return !runner?.classList.contains("hidden")||status!==previous;},libraryStatus,{timeout:10000});
+ const startStatus=await second.locator("#status").textContent();
+ assert.equal(await second.locator("#runner").isVisible(),true,"Typed runner did not open. Personal status: "+startStatus);
  assert.match(await second.locator("#runner").textContent(),/Acceleration/);
  assert.match(await second.locator("#runner").textContent(),/20\s*m/i);
  const afterSprint=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
