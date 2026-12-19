@@ -302,6 +302,10 @@ function createSessionPreview(program,session){
         ...["load","distance","duration","pace","intensity","hold","height","implement"].filter(key=>p[key]!==undefined&&p[key]!==null).map(key=>key[0].toUpperCase()+key.slice(1)+" "+formatEngineQuantity(p[key]))].filter(Boolean).join(" · ");
     }
     const item=el("li",prescription?name+" · "+prescription:name);
+    const context=[movement.kind??movement.prescription?.kind,movement.role,movement.group?"Group "+movement.group:null].filter(Boolean).join(" · ");
+    if(context)item.append(el("p",context,"preview-context"));
+    if(movement.cues)item.append(el("p","Coaching cue: "+movement.cues,"preview-coaching-note"));
+    if(movement.purpose)item.append(el("p","Purpose: "+movement.purpose,"preview-coaching-note"));
     const stations=movement.prescription?.stations??[];
     if(stations.length){
       const stationList=el("ul");
