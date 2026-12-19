@@ -163,7 +163,11 @@ export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
  assembled.draft.sourceKind="xlsx";
  assembled.draft.sourceLayout="weekly-matrix";
  assembled.draft.sourceSheet=review.sheetName;
- assembled.draft.sourceNotes=JSON.parse(JSON.stringify(review.sourceNotes??[]));
+ assembled.draft.sourceNotes=(review.sourceNotes??[]).map(note=>({
+  ...(Number.isSafeInteger(note.sourceRow)?{sourceRow:note.sourceRow}:{sourceBlock:0}),
+  style:note.style??note.rowKind??"Schedule context",
+  text:String(note.text??"").slice(0,8192)
+})).filter(note=>note.text.trim());
  assembled.draft.sourceRowCount=records.length;
  assembled.draft.requiresReview=true;
  assembled.draft.scheduleSummary=JSON.parse(JSON.stringify(review.summary??{}));
