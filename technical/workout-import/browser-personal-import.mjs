@@ -9,15 +9,26 @@ import { createExecutionQueueFromProgramContract } from "./workout-engine-execut
 // Preparation is read-only. Saving is a separate explicit call with a reviewed
 // record and the current local-authority revision.
 
-// A typed source prescription is not itself permission to choose a Personal
-// tracking method. Every imported movement must receive an explicit reviewed map.
+// Repetition-only work can enter the legacy Personal runner only after an
+// explicit tracking choice. Typed distance, time, hold, contact, interval and
+// circuit prescriptions are routed through the shared engine without a fake
+// repetitions mapping.
 function hasExplicitExecutionMetricMap(sessions, mapping) {
   if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) return false;
   const movements = (sessions ?? []).flatMap(session => session.movements ?? []);
-  return movements.length > 0 && movements.every(movement =>
+  const needsNativeMetric = movement => {
+    const p = movement.prescription ?? {};
+    const hasTypedMeasure = ["distance","time","hold","work","recovery","intervals","rounds","contacts","protocolSegments","stations"]
+      .some(field => p[field] !== undefined && p[field] !== null);
+    const hasReps = p.reps !== undefined && p.reps !== null ||
+      p.repsRange !== undefined && p.repsRange !== null ||
+      [p.setDetails,p.setEntries].some(details => Array.isArray(details) &&
+        details.some(item => item && (item.repsValue != null || item.reps != null || item.repsRaw != null)));
+    return hasReps && !hasTypedMeasure;
+  };
+  return movements.every(movement => !needsNativeMetric(movement) ||
     Number.isSafeInteger(movement.sourceRow) && movement.sourceRow >= 2 &&
-    ["repetitions", "loaded-repetitions"].includes(mapping[String(movement.sourceRow)])
-  );
+    ["repetitions", "loaded-repetitions"].includes(mapping[String(movement.sourceRow)]));
 }
 
 export async function prepareBrowserPersonalImport(file, {
