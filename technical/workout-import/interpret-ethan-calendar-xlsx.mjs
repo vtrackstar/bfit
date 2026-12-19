@@ -40,19 +40,14 @@ export function interpretEthanCalendarWorkbookSheet(sheet){
   }
  }
  const valueAt=(r,c)=>at(r,c)??merged.get(r+":"+c)??null;
- const sessions=[],weekRows=[],sourceNotes=[];
+ const sessions=[],weekRows=[],sourceNotes=[],resolvedWeeks=new Map(),resolvedDates=new Map();
  for(const row of sheet.rows){
   if(row.row===1)continue;
   const weekCell=valueAt(row.row,4),dateCell=valueAt(row.row,5);
   const weekFormula=text(weekCell?.formula).replace(/^=/,"");
   const dateFormula=text(dateCell?.formula).replace(/^=/,"");
-  const previousWeekCell=row.row>2?valueAt(row.row-1,4):null;
-  const previousDateCell=row.row>2?valueAt(row.row-1,5):null;
-  const previousWeekFormula=text(previousWeekCell?.formula).replace(/^=/,"");
-  const previousDateFormula=text(previousDateCell?.formula).replace(/^=/,"");
-  const previousWeek=Number(previousWeekCell?.value)||
-    (/^D[1-9]\d*\+1$/.test(previousWeekFormula)?null:null);
-  const previousDate=dateOnly(previousDateCell?.value);
+  const previousWeek=resolvedWeeks.get(row.row-1)??null;
+  const previousDate=resolvedDates.get(row.row-1)??null;
   const weekFormulaMatch=/^D([1-9]\d*)\+1$/.exec(weekFormula);
   const dateFormulaMatch=/^E([1-9]\d*)\+7$/.exec(dateFormula);
   const resolvedWeek=weekCell?.formula!=null
@@ -67,6 +62,7 @@ export function interpretEthanCalendarWorkbookSheet(sheet){
    if(hasDays)return hold("calendar row "+row.row+" has workout content but lacks a safely resolved week number or Monday date");
    continue;
   }
+  resolvedWeeks.set(row.row,weekNumber);resolvedDates.set(row.row,weekOf);
   const phase=text(valueAt(row.row,1)?.value)||null;
   const microcycle=Number.isFinite(Number(valueAt(row.row,2)?.value))?Number(valueAt(row.row,2)?.value):null;
   const cycleWeek=Number.isFinite(Number(valueAt(row.row,3)?.value))?Number(valueAt(row.row,3)?.value):null;
