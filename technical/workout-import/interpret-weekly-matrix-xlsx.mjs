@@ -146,10 +146,12 @@ export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
    },
    observation:null,
    sourceDetails:{
-    sourceKind:"xlsx-weekly-matrix",worksheet:review.sheetName,
-    weekLabel:item.weekLabel,day:item.day,rowKind:item.rowKind,
-    classification:item.classification,prescriptionText:item.prescriptionText,
-    requiresHumanClassification:item.requiresHumanClassification,source:item.source
+    section:item.weekLabel+" · "+item.day,sourceLabel:item.description,
+    plannedPrescription:item.prescriptionText,keyCue:null,purpose:item.classification,
+    lookupKey:null,plyometricPrescription:null,contactCounts:null,
+    additionalFields:{sourceKind:"xlsx-weekly-matrix",worksheet:review.sheetName,
+     weekLabel:item.weekLabel,day:item.day,rowKind:item.rowKind,
+     classification:item.classification,requiresHumanClassification:item.requiresHumanClassification,source:item.source}
    },
    issues:item.requiresHumanClassification?[{row:sourceRow,code:"SESSION_DESCRIPTION_REQUIRES_COACH_REVIEW",severity:"hold"}]:[]
   };
