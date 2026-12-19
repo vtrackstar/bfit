@@ -274,6 +274,7 @@ function renderHistory(attempts,programs=[]){
         const context=entry.context??{};
         const workLabel=context.circuitName?" · "+context.circuitName+" · Round "+context.circuitRound+" · Station "+context.circuitStationNumber:
           context.protocolSegmentIndex!==null&&context.protocolSegmentIndex!==undefined?" · Sprint segment "+(context.protocolSegmentIndex+1)+(context.repNumber?" · Effort "+context.repNumber:""):
+          context.kind==="sprint"?" · Sprint segment "+(context.setNumber??1)+(context.repNumber?" · Effort "+context.repNumber:""):
           context.repNumber?" · Set "+context.setNumber+" · Rep "+context.repNumber:
           context.setNumber?" · Set "+context.setNumber:"";
         const restLabel=context.rest?" · Recovery "+formatEngineQuantity(context.rest):"";
@@ -683,6 +684,7 @@ function renderEngineRunner(){
   panel.append(el("p",[item.kind,item.role,item.group?"Group "+item.group:null].filter(Boolean).join(" · "),"muted"));
   if(item.circuitName)panel.append(el("p",item.circuitName+" · Round "+item.circuitRound+" · Station "+item.circuitStationNumber,"muted"));
   else if(item.protocolSegmentIndex!==null&&item.protocolSegmentIndex!==undefined)panel.append(el("p","Sprint segment "+(item.protocolSegmentIndex+1)+" · Effort "+item.repNumber,"muted"));
+  else if(item.kind==="sprint")panel.append(el("p","Sprint segment "+(item.setNumber??1)+(item.repNumber?" · Effort "+item.repNumber:""),"muted"));
   else if(item.repNumber!==null&&item.repNumber!==undefined)panel.append(el("p","Set "+item.setNumber+" · Rep "+item.repNumber,"muted"));
   else if(item.setNumber!==null&&item.setNumber!==undefined)panel.append(el("p","Set "+item.setNumber,"muted"));
   panel.append(el("p","Work item "+(state.activeIndex+1)+" of "+total,"muted"));
@@ -749,6 +751,7 @@ function renderEngineRunner(){
       ? nextItem.circuitName+" · Round "+nextItem.circuitRound+" · Station "+nextItem.circuitStationNumber
       : nextItem.protocolSegmentIndex!==null&&nextItem.protocolSegmentIndex!==undefined
         ? "Sprint segment "+(nextItem.protocolSegmentIndex+1)+(nextItem.repNumber?" · Effort "+nextItem.repNumber:"")
+        : nextItem.kind==="sprint" ? "Sprint segment "+(nextItem.setNumber??1)+(nextItem.repNumber?" · Effort "+nextItem.repNumber:"")
         : nextItem.repNumber!==null&&nextItem.repNumber!==undefined
           ? "Set "+nextItem.setNumber+" · Rep "+nextItem.repNumber
           : nextItem.setNumber!==null&&nextItem.setNumber!==undefined ? "Set "+nextItem.setNumber : null;
