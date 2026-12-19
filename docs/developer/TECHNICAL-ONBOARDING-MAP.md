@@ -1,6 +1,6 @@
 # BFit technical onboarding and change map
 
-**Reviewed:** December 16, 2026  
+**Reviewed:** December 19, 2026  
 **Audience:** Any human or AI contributor working in a technical, creative, operational or product capacity.  
 **Purpose:** Make it possible to understand BFit, identify what is actually live, find the authoritative source for a change, verify it safely, and hand it to the next person without relying on private chat history.
 
