@@ -255,7 +255,8 @@ function renderRunner(){
   panel.append(progressWrap);
   if(current.state.status!=="active"){
     panel.append(el("p",current.state.entries.length+" sets completed · "+current.state.skipped.length+" sets skipped.","muted"));
-    const completedCleanly=current.state.status==="completed";
+    const hasUnfinishedWork=current.state.skipped.length>0||(Array.isArray(current.state.remainingMovements)&&current.state.remainingMovements.length>0);
+    const completedCleanly=current.state.status==="completed"&&!hasUnfinishedWork;
     panel.append(el("p",completedCleanly?"Session completed and saved.":"Session saved with skipped or unfinished work. Review what you completed and what remains."));
     const review=el("section","","session-review");
     review.append(el("h3","Session review"));
