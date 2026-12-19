@@ -11,6 +11,10 @@ const quantity = value => {
       (value.unit === undefined || typeof value.unit === "string")) return { value: value.value, unit: value.unit ?? null };
   return null;
 };
+// Treat common seconds spellings as the same unit while storing results in the
+// prescription's spelling. Other units remain exact to avoid unsafe conversion.
+const canonicalUnit = unit => unit === "sec" ? "s" : unit;
+const sameUnit = (a,b) => canonicalUnit(a) === canonicalUnit(b);
 const rangeMaximum = value => {
   if (Number.isSafeInteger(value) && value >= 0) return value;
   if (Array.isArray(value) && value.length === 2 && Number.isSafeInteger(value[1]) && value[1] >= 0) return value[1];
@@ -255,9 +259,9 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
       ? { min: targetValue[0], max: targetValue[1], unit: null }
       : (() => { const q = quantity(targetValue); return q ? { min: q.value, max: q.value, unit: q.unit } : null; })();
     if (!measured || !prescribed) throw new Error("Actual result must match the prescribed numeric target or range.");
-    if (prescribed.unit && measured.unit !== prescribed.unit) throw new Error("Actual result unit must match the prescription unit.");
+    if (prescribed.unit && !sameUnit(measured.unit,prescribed.unit)) throw new Error("Actual result unit must match the prescription unit.");
     if (!prescribed.unit && measured.unit != null) throw new Error("Do not add a unit when the prescription has none.");
-    return { actual: { value: measured.value, unit: measured.unit ?? null },
+    return { actual: { value: measured.value, unit: prescribed.unit ?? measured.unit ?? null },
       belowTarget: measured.value < prescribed.min, aboveTarget: measured.value > prescribed.max };
   };
   let actualResult, belowTarget = null, aboveTarget = null;
@@ -289,19 +293,19 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
     const measuredLoad = quantity(actual.load);
     if (!measuredLoad) throw new Error("Actual load must be a non-negative numeric value with an optional unit.");
     const prescribedUnit = item.prescribedLoad?.unit ?? null;
-    if (prescribedUnit && measuredLoad.unit !== prescribedUnit) throw new Error("Actual load unit must match the prescribed load unit.");
+    if (prescribedUnit && !sameUnit(measuredLoad.unit,prescribedUnit)) throw new Error("Actual load unit must match the prescribed load unit.");
     if (!prescribedUnit && measuredLoad.unit != null) throw new Error("Do not add a unit when the prescribed load has none.");
-    actualResult = object(actualResult) ? { ...actualResult, load:{ value:measuredLoad.value, unit:measuredLoad.unit } }
-      : { value:actualResult.value, unit:actualResult.unit, load:{ value:measuredLoad.value, unit:measuredLoad.unit } };
+    actualResult = object(actualResult) ? { ...actualResult, load:{ value:measuredLoad.value, unit:prescribedUnit ?? measuredLoad.unit } }
+      : { value:actualResult.value, unit:actualResult.unit, load:{ value:measuredLoad.value, unit:prescribedUnit ?? measuredLoad.unit } };
   }
   if (actual.height !== undefined && actual.height !== null) {
     const measuredHeight=quantity(actual.height);
     if(!measuredHeight)throw new Error("Actual height must be a non-negative numeric value with an optional unit.");
     const prescribedUnit=item.prescription?.height?.unit??null;
-    if(prescribedUnit&&measuredHeight.unit!==prescribedUnit)throw new Error("Actual height unit must match the prescribed height unit.");
+    if(prescribedUnit&&!sameUnit(measuredHeight.unit,prescribedUnit))throw new Error("Actual height unit must match the prescribed height unit.");
     if(!prescribedUnit&&measuredHeight.unit!=null)throw new Error("Do not add a unit when the prescribed height has none.");
-    actualResult=object(actualResult)?{...actualResult,height:{value:measuredHeight.value,unit:measuredHeight.unit}}:
-      {value:actualResult.value,unit:actualResult.unit,height:{value:measuredHeight.value,unit:measuredHeight.unit}};
+    actualResult=object(actualResult)?{...actualResult,height:{value:measuredHeight.value,unit:prescribedUnit??measuredHeight.unit}}:
+      {value:actualResult.value,unit:actualResult.unit,height:{value:measuredHeight.value,unit:prescribedUnit??measuredHeight.unit}};
   }
   let substitution = null;
   const requestedSubstitution=actual.substitution ?? item.substitution ?? null;
@@ -501,6 +505,19 @@ export function runTests() {
     const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
     try { recordWorkoutResult(queue,state,{value:5,substitution:{selectedExercise:"Back squat",reason:""}},{recordedAt:"2026-12-18T12:01:00Z"}); return false; }
     catch { return true; }
+  });
+  test("accepts equivalent seconds spellings and stores the prescribed unit consistently", () => {
+    const secQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Intervals",movements:[
+      {name:"Bike",kind:"conditioning",prescription:{intervals:1,work:{value:30,unit:"sec"}}}
+    ]}]});
+    const secState=startWorkoutExecution(secQueue,"2026-12-18T12:00:00Z");
+    const secResult=recordWorkoutResult(secQueue,secState,{value:{value:28,unit:"s"}},{recordedAt:"2026-12-18T12:01:00Z"});
+    const sQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Intervals",movements:[
+      {name:"Bike",kind:"conditioning",prescription:{intervals:1,work:{value:30,unit:"s"}}}
+    ]}]});
+    const sState=startWorkoutExecution(sQueue,"2026-12-18T12:00:00Z");
+    const sResult=recordWorkoutResult(sQueue,sState,{value:{value:28,unit:"sec"}},{recordedAt:"2026-12-18T12:01:00Z"});
+    return secResult.entries[0].actual.unit==="sec"&&sResult.entries[0].actual.unit==="s";
   });
   test("rejects mismatched units", () => {
     try { const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z"); recordWorkoutResult(queue,state,{value:20,unit:"ft"},{recordedAt:"2026-12-18T12:01:00Z"}); return false; } catch { return true; }
