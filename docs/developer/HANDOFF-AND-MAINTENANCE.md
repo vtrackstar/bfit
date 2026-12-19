@@ -2,7 +2,7 @@
 
 [Packet index](README.md) | **[Canonical living continuity document](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md)**
 
-## Current Personal UI contractor handoff\nFor the guest Personal UI candidate, importer presentation boundary, current runner blocker, exact deployment gates and acceptance record, use the [Personal UI deployment and contractor handoff](PERSONAL-UI-DEPLOYMENT-HANDOFF-2026-12-19.md). Keep mutable pass/fail status in the canonical current-state document, not duplicated here.\n\n## Current Personal UI contractor handoff
+## Current Personal UI contractor handoff
 For the guest Personal UI candidate, importer presentation boundary, current runner blocker, exact deployment gates and acceptance record, use the [Personal UI deployment and contractor handoff](PERSONAL-UI-DEPLOYMENT-HANDOFF-2026-12-19.md). Keep mutable pass/fail status in the canonical current-state document, not duplicated here.
 
 ## One authoritative current record
