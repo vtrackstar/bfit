@@ -194,6 +194,36 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
 }
 
 
+export function createExecutionQueueFromProgramContract(programContract) {
+  if (!object(programContract) || programContract.version !== "bfit-program-contract-candidate-v1" ||
+      !Array.isArray(programContract.sessions) || programContract.sessions.length > 500) {
+    return { status:"HOLD", reason:"A reviewed BFIT program contract is required.", plan:null, queue:null,
+      authority:"none", persistenceAuthorized:false, executionAuthorized:false };
+  }
+  try {
+    const plan = createWorkoutEnginePlan({
+      name: programContract.name,
+      source: { kind: programContract.source?.kind ?? null, notes: clone(programContract.source?.notes ?? []) },
+      sessions: programContract.sessions.map(session => ({
+        phase: session.sourceContext?.phase ?? null, week: session.sourceContext?.week ?? null,
+        day: session.sourceContext?.day ?? null, date: session.sourceContext?.date ?? null,
+        sessionType: session.sourceSessionLabel ?? null,
+        movements: (session.movements ?? []).map(movement => ({
+          id: String(movement.sourceRow), order: movement.order, name: movement.name,
+          role: movement.role, kind: movement.kind, group: movement.pairingGroup,
+          prescription: movement.prescription, sourceDetails: movement.sourceDetails
+        }))
+      }))
+    });
+    const queue = buildWorkoutExecutionQueue(plan);
+    return { status:"REVIEW_REQUIRED", plan, queue, authority:"none",
+      persistenceAuthorized:false, executionAuthorized:false };
+  } catch (error) {
+    return { status:"HOLD", reason:String(error?.message ?? error).slice(0,500),
+      plan:null, queue:null, authority:"none", persistenceAuthorized:false, executionAuthorized:false };
+  }
+}
+
 export function createExecutionQueueFromNativeSession(nativePlan) {
   if (!object(nativePlan) || nativePlan.version !== "bfit-native-session-candidate-v1" ||
       !Array.isArray(nativePlan.movements) || !nativePlan.movements.length) {
@@ -255,6 +285,20 @@ export function runTests() {
     try { const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z"); recordWorkoutResult(queue,state,{value:20,unit:"ft"},{recordedAt:"2026-12-18T12:01:00Z"}); return false; } catch { return true; }
   });
 
+  test("program contract enters the shared workout engine without losing set details", () => {
+    const result=createExecutionQueueFromProgramContract({
+      version:"bfit-program-contract-candidate-v1",name:"Legacy athlete program",
+      source:{kind:"xlsx",notes:[]},
+      sessions:[{sourceContext:{phase:null,week:"1",day:"Workout 1",date:null},sourceSessionLabel:"Week 1 / Workout 1",
+        movements:[{sourceRow:2,order:0,name:"Hang Clean",role:null,kind:"strength",pairingGroup:null,
+          prescription:{sets:2,setDetails:[{setNumber:1,reps:3,loadValue:185,loadRaw:185},{setNumber:2,reps:2,loadValue:205,loadRaw:205}]},
+          sourceDetails:{worksheet:"Mirocke",week:"Week 1"}}]}]
+    });
+    return result.status==="REVIEW_REQUIRED"&&result.plan.schema==="bfit-workout-engine-plan-v1"&&
+      result.queue.items.length===2&&result.queue.items[0].target===3&&
+      result.queue.items[0].prescribedLoad.value===185&&result.queue.items[1].target===2&&
+      result.queue.items[1].prescribedLoad.value===205&&result.executionAuthorized===false;
+  });
   test("adapts the existing native-session candidate into the shared engine", () => {
     const native = {version:"bfit-native-session-candidate-v1",sourceSessionLabel:"AM",sourceContext:{week:1},movements:[
       {name:"Squat",kind:"strength",group:"A1",sourceMovement:{name:"Squat",kind:"strength",pairingGroup:"A1",prescription:{sets:2,reps:5}}},
