@@ -24,12 +24,14 @@ assert.equal(transformed.includes('card("Learn & resources"'),false,"Learning co
 console.log("PASS guest shell transform: backup navigation does not collide with the existing resources binding.");
 
 const navSource='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
-const index=athleteFirstIndex(navSource+"</head><main></main></body>");
+const index=athleteFirstIndex(navSource+"</head><main></main><aside><p><a href=\"../offline/pilot.html\">Download educational guides</a></p></aside><aside><p>Start saving workouts on this device before opening nutrition.</p></aside></body>");
 assert.match(index,/data-tab="Today"/);
 assert.match(index,/<a class="bfit-train-link" href="\.\/programs\.html">Train<\/a>/);
 assert.match(index,/data-tab="More"/);
 assert.match(index,/<a class="bfit-learn-link" href="https:\/\/vtrackstar\.github\.io\/bfit\/" target="_blank" rel="noopener">Learn<\/a>/);
 assert.doesNotMatch(index,/data-tab="Progress"/);
+assert.doesNotMatch(index,/Download educational guides/);
+assert.doesNotMatch(index,/Start saving workouts on this device before opening nutrition/);
 console.log("PASS primary navigation: Today, Train, More, and a bottom Learn link to the mobile Hub.");
 
 const hidden='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}';
@@ -46,5 +48,6 @@ assert.match(dashboard,/Build or import a workout/);
 assert.match(dashboard,/link\(s,"Build or import a workout","\.\/programs\.html"\)/);
 assert.doesNotMatch(dashboard,/Explore training/);
 assert.match(dashboard,/No saved progress yet/);
+assert.match(dashboard,/link\(progress,"View workout history","\.\/programs\.html#history"\)/);
 assert.doesNotMatch(dashboard,/View my progress/);
 console.log("PASS Today dashboard: saved training progress and filters are included in Today.");
