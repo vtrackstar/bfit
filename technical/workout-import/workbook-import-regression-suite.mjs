@@ -3,6 +3,7 @@ import { runTests as workoutExecutionTests } from "./workout-engine-execution-ca
 import { weeklyMatrixInterpreterTests } from "./interpret-weekly-matrix-xlsx.mjs";
 import { athleteHorizontalInterpreterTests } from "./interpret-athlete-horizontal-xlsx.mjs";
 import { dailyPlanInterpreterTests } from "./interpret-daily-plan-xlsx.mjs";
+import { ethanCalendarInterpreterTests } from "./interpret-ethan-calendar-xlsx.mjs";
 import { trainingPlanInterpreterTests } from "./interpret-training-plan-xlsx.mjs";
 import { xlsxAssemblyRegressionTests } from "./assemble-xlsx-review-draft.test.mjs";
 
