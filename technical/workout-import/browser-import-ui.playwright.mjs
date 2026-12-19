@@ -284,6 +284,7 @@ try{
  const sprintSaved=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");const rows=new Map(m.mockSnapshot().rows);return rows.get("bfit-personal-programs-v1")??"";});
  assert.match(sprintSaved,/Acceleration/);
  assert.match(sprintSaved,/sprint/);
+ const savedProgramRevision=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  await second.goto(base+"/app/programs.html");
  const libraryStatus=await second.locator("#status").textContent();
  await second.locator("#library button").filter({hasText:"Start typed workout"}).click();
@@ -309,7 +310,7 @@ try{
  assert.match(sprintRunner,/20\s*m/i);
  assert.match(sprintRunner,/Sprint segment/);
  const afterSprint=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
- assert.equal(afterSprint,4,"Starting and recording three work items must persist each result");
+ assert.equal(afterSprint,savedProgramRevision+4,"Workout start and three recorded sets must each persist one revision after the saved program");
  console.log("PASS typed sprint import: explicit distance and unit reviewed, saved to Personal, and opened in the shared workout runner");
 
  await second.close();
