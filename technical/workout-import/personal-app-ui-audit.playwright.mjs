@@ -13,8 +13,8 @@ const findings=[];
 const auditScope=process.env.BFIT_UI_AUDIT_SCOPE??"full";
 if(!["full","personal-core"].includes(auditScope))throw new Error("Unsupported BFIT_UI_AUDIT_SCOPE: "+auditScope);
 const pages=auditScope==="personal-core"
-  ? ["app/index.html","app/programs.html","nutrition/full-session-preview.html"]
-  : ["app/index.html","app/programs.html","app/import.html","nutrition/full-session-preview.html"];
+  ? ["app/index.html","app/programs.html","nutrition/full-session-preview.html","install/download.html","offline/pilot.html"]
+  : ["app/index.html","app/programs.html","app/import.html","nutrition/full-session-preview.html","install/download.html","offline/pilot.html"];
 const viewports=[{name:"mobile",width:390,height:844},{name:"tablet",width:768,height:1024},{name:"desktop",width:1440,height:900}];
 const add=(page,viewport,category,detail)=>findings.push({page,viewport,category,detail});
 const contexts=new Map();
@@ -48,6 +48,21 @@ try{
      const currentTab=page.locator("nav.navigation [aria-current='page']");
      assert.equal((await currentTab.innerText()).trim(),"Today","The guest app must open on the Today dashboard with its current navigation state exposed.");
      if(viewport.name==="mobile"){
+      await page.locator('nav.navigation button[data-tab="Home"]').click();
+      await page.getByRole("heading",{name:"Welcome to BFit",exact:true}).waitFor();
+      await page.locator('nav.navigation button[data-tab="Personal"]').click();
+      await page.getByRole("heading",{name:"Personal",exact:true}).waitFor();
+      assert.equal(await page.locator("#screen a").filter({hasText:"Open my workouts"}).getAttribute("href"),"./programs.html");
+      assert.equal(await page.locator("#screen a").filter({hasText:"Import a workout"}).getAttribute("href"),"./import.html");
+      assert.equal(await page.locator("#screen a").filter({hasText:"Open nutrition"}).getAttribute("href"),"../nutrition/full-session-preview.html");
+      await page.locator('nav.navigation button[data-tab="Train"]').click();
+      await page.locator("#screen").getByText("What would you like to work on?",{exact:true}).waitFor();
+      const programLinks=page.locator("#screen a").filter({hasText:/^Open (Your First|Build Your|Keep Moving|Weekend Warrior)/});
+      assert.equal(await programLinks.count(),9,"Train must expose all four First milestones and five free routines.");
+      assert.equal(await page.locator("#screen a").filter({hasText:"Explore BFit programs"}).getAttribute("href"),"https://bfittraining.tiiny.site/");
+      await page.locator('nav.navigation button[data-tab="Learn"]').click();
+      await page.locator("#screen").getByText("Learn & resources",{exact:true}).waitFor();
+      await page.locator("#screen a").filter({hasText:"Manage educational downloads"}).waitFor();
       await page.locator('nav.navigation button[data-tab="Progress"]').click();
       await page.locator("#screen").getByText("Your saved training",{exact:true}).waitFor();
       assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"Progress");
@@ -60,6 +75,14 @@ try{
       assert.equal(await page.locator("#screen a").filter({hasText:"Manage nutrition records"}).getAttribute("href"),"../nutrition/full-session-preview.html");
       assert.equal(await page.locator("#screen a").filter({hasText:"Manage training downloads"}).getAttribute("href"),"../install/download.html");
       assert.equal(await page.locator("#screen a").filter({hasText:"Manage educational downloads"}).getAttribute("href"),"../offline/pilot.html");
+      await page.locator("#screen a").filter({hasText:"Manage training downloads"}).click();
+      await page.getByRole("heading",{name:"Offline training downloads",exact:true}).waitFor();
+      await page.goto(origin+"app/index.html#more",{waitUntil:"domcontentloaded"});
+      await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
+      await page.locator("#screen a").filter({hasText:"Manage educational downloads"}).click();
+      await page.getByRole("heading",{name:"BFit downloads",exact:true}).waitFor();
+      await page.goto(origin+"app/index.html#more",{waitUntil:"domcontentloaded"});
+      await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
       await page.locator("#screen a").filter({hasText:"Manage nutrition records"}).click();
       await page.getByRole("heading",{name:"Nutrition",exact:true}).waitFor();
       await page.locator("#workspace").waitFor({state:"visible"});
@@ -70,6 +93,8 @@ try{
      console.error("BFIT_APP_UI_LOAD_TIMEOUT",JSON.stringify({page:name,viewport:viewport.name,bodyText:(await page.locator("body").innerText()).slice(0,5000),runtimeErrors}));
      throw error;
     }
+   }else if(name==="install/download.html"||name==="offline/pilot.html"){
+    await page.waitForFunction(()=>document.readyState==="complete"&&!!document.querySelector("h1"),null,{timeout:12000});
    }else{
     await page.waitForFunction(()=>document.readyState==="complete"&&!/(loading|checking|initializing)/i.test(document.body?.innerText||""),null,{timeout:12000});
    }
@@ -112,6 +137,14 @@ try{
      await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,null,{timeout:15000});
      await page.frameLocator("#diary-frame").getByText("BFIT UI audit food",{exact:false}).waitFor();
     }
+   }
+   if(name==="install/download.html"){
+    assert(await page.locator("#download").count(),"Offline training downloads must expose a download action.");
+    assert(await page.locator("#check").count(),"Offline training downloads must expose a local download check.");
+   }
+   if(name==="offline/pilot.html"){
+    assert(await page.locator("#resource-options").count(),"Educational downloads must expose selectable resource options.");
+    assert(await page.locator("#download").count(),"Educational downloads must expose a download action.");
    }
    if(name==="app/import.html"){
     assert((await page.locator("body").innerText()).includes("Select the file on your phone."),"Import must explain the phone file picker in plain language.");
