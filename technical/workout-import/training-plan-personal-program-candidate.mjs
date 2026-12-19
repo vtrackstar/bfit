@@ -398,6 +398,9 @@ export function runTests() {
   });
   const candidate = result.candidate;
   const tests = [
+    ["creates a full typed engine candidate alongside the legacy Personal record candidate", result.engineCandidate?.status==="REVIEW_REQUIRED"&&result.engineCandidate.candidate?.version==="bfit-program-contract-candidate-v1"&&result.engineCandidate.candidate.sessions.length===3],
+    ["engine candidate retains timed mobility holds instead of reducing them to repetitions", result.engineCandidate?.candidate.sessions[0].movements.some(m=>m.kind==="mobility"&&m.prescription.hold?.[0]===20&&m.prescription.hold?.[1]===30&&m.prescription.sideBasis==="per-side")],
+    ["engine candidate retains movement cues and original prescription context", result.engineCandidate?.candidate.sessions[0].movements.some(m=>m.cues==="row-101"||m.sourceDetails?.plannedPrescription==="2×20–30 sec/side")],
     ["creates a 56-day Personal contract candidate without save or execution authority", result.status === "REVIEW_REQUIRED" && candidate?.sessions.length === 3 && result.saveAuthorized === false && result.executionAuthorized === false],
     ["maps only explicitly approved plain repetition work", candidate?.sessions[0].movements.length === 1 && candidate.sessions[0].movements[0].name === "Reviewed squat" && candidate.sessions[0].movements[0].prescription.sets.join(",") === "3,3"],
     ["attaches coach-authored movement context for future runner capabilities", candidate?.sessions[0].movements[0].sourceDetails?.section === "Main" && candidate.sessions[0].movements[0].sourceDetails?.plannedPrescription === "3×5" && candidate.sessions[0].movements[0].sourceDetails?.additionalFields !== undefined],
