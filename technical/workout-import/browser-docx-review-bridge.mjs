@@ -1,3 +1,4 @@
+import { assembleParagraphWorkoutDocxReviewDraft } from "./interpret-paragraph-workout-docx.mjs";
 import { readBrowserDocxFile } from "./browser-docx-reader.mjs";
 import { assembleDocxReviewDraft } from "./assemble-docx-review-draft.mjs";
 
@@ -118,6 +119,12 @@ export async function assembleBrowserDocxReviewDraft(file, options = {}) {
   const document = await readBrowserDocxFile(file);
   if (document.status !== "REVIEW_REQUIRED") return {
     status:"HOLD",reason:document.reason??"DOCX extraction failed",document,normalized:null,draft:null,
+    authority:"none",saveAuthorized:false,executionAuthorized:false
+  };
+  const paragraphDraft=assembleParagraphWorkoutDocxReviewDraft(document);
+  if(paragraphDraft.status==="REVIEW_REQUIRED")return {
+    status:paragraphDraft.status,reason:null,document,normalized:null,assembly:paragraphDraft,
+    draft:paragraphDraft.draft,workoutProfileReview:{profile:"paragraph-and-weekly-table-workout"},
     authority:"none",saveAuthorized:false,executionAuthorized:false
   };
   const normalized=normalizeBrowserDocxReviewBlocks(document,options);
