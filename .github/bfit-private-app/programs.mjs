@@ -6,7 +6,7 @@ import { createPersonalLocalStore } from "../shared/workout-import/personal-stor
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
 import { prepareSavedPersonalSession, restoreActivePersonalSession } from "../shared/workout-import/saved-program-runner.mjs";
-import { startPersonalEngineSession, restorePersonalEngineSession, recordPersonalEngineResult, completePersonalEngineWorkItem, skipPersonalEngineWorkItem } from "../shared/workout-import/personal-engine-runner-candidate.mjs";
+import { startPersonalEngineSession, restorePersonalEngineSession, recordPersonalEngineResult, savePersonalEngineSubstitution, completePersonalEngineWorkItem, skipPersonalEngineWorkItem } from "../shared/workout-import/personal-engine-runner-candidate.mjs";
 import { startSessionRun, recordSet, skipCurrentSet, finishCurrentMovement, finishSessionRun } from "../shared/workout-import/native-session-runner-candidate.mjs";
 
 const store=createPersonalLocalStore({inspectAuthority,mutateAuthority});
@@ -224,6 +224,18 @@ function renderHistory(attempts,programs=[]){
       skipped.append(list);
     }else skipped.append(el("p","No sets skipped.","muted"));
     details.append(skipped);
+    if(attempt.engineSubstitutions?.length){
+      const changes=el("div","","history-detail-group");
+      changes.append(el("h4","Exercise changes"));
+      const list=el("ul");
+      for(const change of attempt.engineSubstitutions){
+        const movement=engineSession?.movements?.[change.movementIndex];
+        const station=movement?.prescription?.stations?.[change.circuitStationIndex];
+        const original=station?.name??movement?.name??change.originalExercise;
+        list.append(el("li",original+" → "+change.selectedExercise+" · "+change.reason));
+      }
+      changes.append(list);details.append(changes);
+    }
     if(engineEntries.length){
       const typed=el("div","","history-detail-group");
       typed.append(el("h4","Shared-engine results"));
@@ -470,23 +482,22 @@ function renderEngineExerciseChangeForm(panel,heading,item){
   const reasonLabel=el("label","Why are you changing it? (required)");
   const reason=document.createElement("input");reason.maxLength=240;reason.required=true;reason.placeholder="e.g. No barbell available";
   reasonLabel.append(reason);
-  const save=button("Save exercise change",()=>{
+  const save=button("Save exercise change",async()=>{
     const replacement=name.value.trim(),why=reason.value.trim();
     if(!replacement){status("Enter the replacement exercise name.");name.focus();return;}
     if(!why){status("Add a short reason so your history keeps the context.");reason.focus();return;}
-    const original=item.originalMovementName??item.movementName;
-    if(replacement.toLowerCase()===original.toLowerCase()){status("Enter a different exercise name.");name.focus();return;}
-    const substitution={originalExercise:original,selectedExercise:replacement,reason:why};
-    for(const queued of current.engineRun.queue.items){
-      if(queued.movementIndex===item.movementIndex&&queued.circuitStationIndex===item.circuitStationIndex&&
-        (queued.movementName===original||queued.originalMovementName===original)){
-        queued.originalMovementName=original;
-        queued.movementName=replacement;
-        queued.substitution={...substitution};
-      }
-    }
-    renderRunner();
-    status("Exercise changed for this workout. BFIT will keep the original prescription and save the replacement and reason with your next result or skip.");
+    save.disabled=true;save.textContent="Saving exercise change…";
+    try{
+      await savePersonalEngineSubstitution(current.engineRun,{
+        movementIndex:item.movementIndex,circuitStationIndex:item.circuitStationIndex??null,
+        selectedExercise:replacement,reason:why,updatedAt:now()
+      });
+      const refreshed=await store.read(indexedDB);
+      if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
+      renderRunner();
+      status("Exercise change saved to this device. The original exercise and prescription remain intact, and the replacement will still be there if you leave and resume the workout.");
+    }catch(error){status(String(error?.message??error));}
+    finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
   });
   const cancel=button("Cancel",()=>form.remove(),true);
   form.append(nameLabel,reasonLabel,save,cancel);
