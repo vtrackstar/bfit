@@ -334,6 +334,8 @@ jobs:
           node technical/workout-import/native-session-runner-candidate.mjs
           node technical/workout-import/personal-records-candidate.mjs
           node technical/workout-import/personal-store-adapter-candidate.mjs
+          node technical/workout-import/preview-delimited.mjs
+          node technical/workout-import/assemble-review-draft.mjs
           node --input-type=module -e 'import {runPersonalEngineRunnerTests} from "./technical/workout-import/personal-engine-runner-candidate.mjs"; const results=runPersonalEngineRunnerTests(); const failed=results.filter(item=>!item.pass); console.log("BFIT_PERSONAL_ENGINE_TESTS "+JSON.stringify({total:results.length,failed})); if(failed.length)process.exit(1);'
       - name: Syntax-check Personal UI and qualify production release gate
         run: |
