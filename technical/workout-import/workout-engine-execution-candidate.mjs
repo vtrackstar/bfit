@@ -45,7 +45,7 @@ const pairingLabel = movement => {
 function buildWorkItem(movementIndex, workIndex, movement) {
   const p = movement.prescription ?? {};
   const kind = movement.kind ?? "other";
-  const repeatedEfforts = ["sprint", "endurance", "agility", "throw"].includes(kind) && p.reps != null;
+  const repeatedEfforts = ["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null);
   const repsPerSet = repeatedEfforts ? repCount(movement) : null;
   const setNumber = repeatedEfforts ? Math.floor(workIndex / repsPerSet) + 1 : workIndex + 1;
   const repNumber = repeatedEfforts ? workIndex % repsPerSet + 1 : null;
