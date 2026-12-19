@@ -295,7 +295,7 @@ function createSessionPreview(program,session){
         movement.target.rest?.value!==undefined?"Rest "+movement.target.rest.value+" "+(movement.target.rest.unit??""):null].filter(Boolean).join(" · ");
     }else{
       const p=movement.prescription??{};
-      prescription=[p.sets?range(p.sets)+" sets":null,p.reps?range(p.reps)+" reps":null,
+      prescription=[p.sets?formatEngineQuantity(p.sets)+" sets":null,p.reps?formatEngineQuantity(p.reps)+" reps":null,
         p.tempo??null,p.rest? "Rest "+formatEngineQuantity(p.rest):null].filter(Boolean).join(" · ");
     }
     list.append(el("li",prescription?name+" · "+prescription:name));
