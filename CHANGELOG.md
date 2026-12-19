@@ -1,10 +1,18 @@
+# BFit Training Hub — Change Log
+
 ## 2026-12-19 — Personal UI deployment preparation and contractor handoff
 
 - Added [Personal UI deployment and contractor handoff](docs/developer/PERSONAL-UI-DEPLOYMENT-HANDOFF-2026-12-19.md), including the guest-only scope, importer boundary, exact-head CI evidence, deployment sequence, rollback boundary and contractor acceptance record.
-- PR [#225](https://github.com/vtrackstar/bfit/pull/225) remains a draft UI/runner candidate. At latest checked head `b1fface`, guest/offline rebuild, origin migration, source checks, importer regression and synthetic technical/backend checks passed. Coaching and Personal browser qualification failed at typed-result validation; the Personal visual/mobile, save/reload/offline and WebKit steps were skipped. Public site purpose journeys and 5K browser passed, while the full site audit was still running. See [canonical current state](docs/BFIT-CURRENT-STATE.md) for exact run IDs.
-- Added a targeted shared-runner change for canonical `{min,max}` rep targets and a regression test on [PR #228](https://github.com/vtrackstar/bfit/pull/228). The shared-engine suite passed 326 assertions with zero failures (run [50509551096](https://github.com/vtrackstar/bfit/actions/runs/50509551096)); the parent Personal browser failure remains unresolved. A diagnostic-enabled Personal browser qualification is now running on the isolated follow-up (run [50509823949](https://github.com/vtrackstar/bfit/actions/runs/50509823949)); this is not yet a confirmed browser fix. No merge or deployment occurred; importer presentation remains and importer internals remain deferred.
+- Added isolated draft [PR #228](https://github.com/vtrackstar/bfit/pull/228) for the shared runner target-shape investigation and contractor handoff. The shared-engine regression workflow passed 326 assertions with zero failures (run [50509551096](https://github.com/vtrackstar/bfit/actions/runs/50509551096)); the parent Personal browser failure remains unresolved, so this is not a confirmed browser fix.
+- Updated the owner start page, developer packet, technical onboarding map, app/data instructions, release/QA instructions and continuity guide. Importer parser work remains separate and importer presentation remains in scope.
 
-# BFit Training Hub — Change Log
+## 2026-12-19 — Importer deployment handoff and qualification status
+
+- Added [Importer Deployment Handoff](technical/workout-import/IMPORTER-DEPLOYMENT-HANDOFF.md) for the next developer/agent, including scope, current PR/CI evidence, architecture boundaries, next work order, coordination with the main UI workstream, and explicit release gates.
+- Updated [source-workbook coverage](technical/workout-import/SOURCE-WORKBOOK-COVERAGE.md) to reflect the current private candidate: explicit review, save, typed execution and Personal history exist in the candidate, but production release remains blocked.
+- Updated [canonical current state](docs/BFIT-CURRENT-STATE.md) with the exact-head browser qualification failure and links to the handoff.
+- PR #225 remains draft/unmerged/undeployed. The last verified functional CI head, `a12b1e00a1b46724a81f7d81984ce253a3d02f17`, passed parser/regression, migration, guest integration, backend, offline rebuild and site smoke checks, but both browser qualification paths failed on first imported strength result validation. The actual queue target must be inspected and corrected; do not weaken the test.
+- Documentation-only status: this entry does not represent a production release or authorize merge/deployment.
 
 ## 2026-12-16 — Hub Free Guides carousel
 
