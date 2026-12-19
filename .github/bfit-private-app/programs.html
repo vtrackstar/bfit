@@ -70,6 +70,9 @@
   .panel li{padding:5px 0}
   .panel li a{text-decoration:underline;text-underline-offset:3px}
   .muted{line-height:1.55}
+  .field-help{margin:-2px 0 10px;color:#c6d3d8;font-size:.88rem;line-height:1.5;max-width:68ch}
+  .manual-movement{padding:16px;border:1px solid #405a64;border-radius:14px;background:#14232c;margin:14px 0}
+  .manual-movement h3{margin-top:0;color:var(--bfit-heading)}
   .status{border:1px solid #405a64;border-radius:12px;padding:14px 16px;background:#14232c}
   #library:empty{display:none}
   #library:not(:empty){margin:18px 0;padding:4px 0}
@@ -130,7 +133,7 @@
   </section>
   <section class="panel" id="create-workout">
     <h2>Build one workout</h2>
-    <p class="muted">Create a single session at a time. Add the exercises, set the targets, then save it to your Personal library.</p>
+    <p class="muted">Create one workout at a time. Start with the exercise name, number of sets, and reps. BFIT explains each field as you go. You can leave optional details at their starting values.</p>
     <label for="manual-workout-name">Workout name</label>
     <input id="manual-workout-name" maxlength="100" placeholder="e.g. Full Body Strength">
     <label for="manual-workout-type">What kind of workout?</label>
