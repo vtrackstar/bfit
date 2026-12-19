@@ -96,7 +96,7 @@ const server=createServer((req,res)=>{
    const importSource=readFileSync(resolve(root,"app/import.mjs")).toString();
    const saveAnchor='    const saved=await savePreparedBrowserPersonalImport(currentPrepared,{';
    assert.equal(importSource.split(saveAnchor).length,2,"Expected exact reviewed-program save seam in worker manifest");
-   const servedImport=Buffer.from(importSource.replace(saveAnchor,'    globalThis.__bfitPreparedProgram=currentPrepared.program;\\n'+saveAnchor));
+   const servedImport=Buffer.from(importSource.replace(saveAnchor,'    globalThis.__bfitPreparedProgram=currentPrepared.program;\n'+saveAnchor));
    importEntry.bytes=servedImport.length;
    importEntry.sha256=sha256(servedImport);
    cohort.id=sha256(Buffer.from(JSON.stringify(cohort.entries)));
