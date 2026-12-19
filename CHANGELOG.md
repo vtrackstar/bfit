@@ -1,3 +1,7 @@
+## December 19, 2026 — Workout runner keyboard focus
+
+Starting or resuming a native or typed workout now moves keyboard focus to its programmatically focusable heading. The independent Personal core UI audit asserts this focus behavior's implementation alongside screen-reader announcements. Included in draft [PR #229](https://github.com/vtrackstar/bfit/pull/229); browser qualification is pending.
+
 ## December 19, 2026 — Correct Personal core UI audit harness
 
 The first independent audit run [50543608003](https://github.com/vtrackstar/bfit/actions/runs/50543608003) reached the packaged audit but failed before page checks because 11 existing regex assertions were over-escaped. The audit harness has been corrected; exact rerun [50543896323](https://github.com/vtrackstar/bfit/actions/runs/50543896323) is queued. No app UI defect or successful audit is inferred from the failed harness.
