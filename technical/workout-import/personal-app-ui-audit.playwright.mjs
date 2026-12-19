@@ -90,6 +90,8 @@ try{
     assert.match(engineRunnerSource,/function priorAttemptsFor\(data,program,session\)/,"Workout runner must load prior attempts for the exact saved program session.");
     assert.match(engineRunnerSource,/function previousEngineResult\(item,attempts\)/,"Typed runner must match prior performance by work item, movement, set and measure.");
     assert.match(engineRunnerSource,/function previousNativeSet\(movement,setIndex,attempts\)/,"Native runner must match prior performance by stable movement ID and set index.");
+    assert.match(engineRunnerSource,/previousNativeSet\(current\.session\.movements\[current\.state\.activeMovementIndex\],current\.state\.activeSetIndex,current\.priorAttempts\)/,"Native runner must render the matching previous set beside today’s target.");
+    assert.match(engineRunnerSource,/parts\.push\(previous\.entry\.load\+" "\+previous\.entry\.loadUnit\)/,"Native previous-performance reference must include recorded load when available.");
     assert.match(engineRunnerSource,/Last time · /,"Runner must label historical results clearly as previous performance.");
     assert.match(engineRunnerSource,/run\.priorAttempts=priorAttemptsFor\(data,program,session\)/,"Typed runner must keep historical attempts separate from the active attempt.");
     assert.match(engineRunnerSource,/priorAttempts:priorAttemptsFor\(data,program,session\)/,"Native runner must retain historical attempts for comparison.");
