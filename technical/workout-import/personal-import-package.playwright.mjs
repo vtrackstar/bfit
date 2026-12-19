@@ -266,6 +266,35 @@ try{
  assert.equal(partialReadback[1].skipped.length,1);
  assert.equal(partialReadback[1].remainingMovementIds.length,2);
 
+ stage("substitute an exercise from the in-workout options menu and retain its prescription");
+ await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
+ await page.locator("#library button").filter({hasText:"Start session"}).first().click();
+ await page.locator("#runner h3").filter({hasText:"Squat"}).waitFor();
+ const originalTarget=await page.locator("#runner .target").textContent();
+ await page.locator("#runner details.exercise-options summary").click();
+ await page.locator("#runner .exercise-options-menu button").filter({hasText:"Change exercise"}).click();
+ await page.locator("#replacement-exercise-name").fill("Goblet squat");
+ await page.locator("#replacement-exercise-reason").fill("No barbell available");
+ await page.locator("#runner button").filter({hasText:"Save exercise change"}).click();
+ await page.locator("#runner h3").filter({hasText:"Goblet squat"}).waitFor();
+ assert.equal(await page.locator("#runner .target").textContent(),originalTarget,"Substitution must retain the reviewed set and rep prescription.");
+ await page.locator("#runner").getByText("Substituted from Squat").waitFor();
+ const substitutionReadback=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  const movement=programs.programs[0].sessions[0].movements[0];
+  return {name:movement.name,substitution:movement.sourceDetails.additionalFields.bfitSubstitution,attempts:history.attempts.length};
+ });
+ assert.equal(substitutionReadback.name,"Goblet squat");
+ assert.equal(substitutionReadback.substitution.originalExercise,"Squat");
+ assert.equal(substitutionReadback.substitution.reason,"No barbell available");
+ assert.equal(substitutionReadback.attempts,3);
+ await page.locator("#runner button").filter({hasText:"End session and save remaining work as incomplete"}).click();
+ await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
+
  stage("review saved session history with program context and expandable set details");
  await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
  await page.locator("#library").getByText("2 attempt(s) · 1 completed · 1 partial · 0 in progress").waitFor();
