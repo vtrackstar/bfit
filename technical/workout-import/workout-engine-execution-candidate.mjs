@@ -8,7 +8,7 @@ const validStamp = value => typeof value === "string" && Number.isFinite(Date.pa
 const quantity = value => {
   if (Number.isFinite(value) && value >= 0) return { value, unit: null };
   if (object(value) && Number.isFinite(value.value) && value.value >= 0 &&
-      (value.unit === undefined || typeof value.unit === "string")) return { value: value.value, unit: value.unit ?? null };
+      (value.unit === undefined || value.unit === null || typeof value.unit === "string")) return { value: value.value, unit: value.unit ?? null };
   return null;
 };
 // Treat common seconds spellings as the same unit while storing results in the
@@ -607,6 +607,16 @@ export function runTests() {
     const sState=startWorkoutExecution(sQueue,"2026-12-18T12:00:00Z");
     const sResult=recordWorkoutResult(sQueue,sState,{value:{value:28,unit:"sec"}},{recordedAt:"2026-12-18T12:01:00Z"});
     return secResult.entries[0].actual.unit==="sec"&&sResult.entries[0].actual.unit==="s";
+  });
+  test("accepts explicit null units from the Personal runner without weakening unit checks", () => {
+    const repsQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Squat",kind:"strength",prescription:{sets:1,reps:5}}
+    ]}]});
+    const state=startWorkoutExecution(repsQueue,"2026-12-18T12:00:00Z");
+    const next=recordWorkoutResult(repsQueue,state,{value:{value:5,unit:null}},{recordedAt:"2026-12-18T12:01:00Z"});
+    let unitRejected=false;
+    try{recordWorkoutResult(repsQueue,state,{value:{value:5,unit:"reps"}},{recordedAt:"2026-12-18T12:01:00Z"});}catch{unitRejected=true;}
+    return next.entries[0].actual.value===5&&next.entries[0].actual.unit===null&&unitRejected;
   });
   test("rejects mismatched units", () => {
     try { const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z"); recordWorkoutResult(queue,state,{value:20,unit:"ft"},{recordedAt:"2026-12-18T12:01:00Z"}); return false; } catch { return true; }
