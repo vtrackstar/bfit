@@ -160,6 +160,13 @@ try{
  await page.locator("#runner .next-movement").getByText("Push-up").waitFor();
  await page.locator("#rest-countdown").waitFor();
  assert.equal(await page.locator("#rest-countdown").textContent(),"1:30");
+ await page.locator("#runner button").filter({hasText:"Save set"}).click();
+ await page.getByText("Enter the number of reps you completed (a whole number of at least 1) before saving.").waitFor();
+ assert.equal(await page.locator("#actual-reps").evaluate(el=>el===document.activeElement),true);
+ await page.locator("#actual-reps").fill("0");
+ await page.locator("#runner button").filter({hasText:"Save set"}).click();
+ await page.getByText("Enter the number of reps you completed (a whole number of at least 1) before saving.").waitFor();
+ await page.locator("#actual-reps").fill("5");
  await page.locator("#start-rest-timer").click();
  await page.locator("#start-rest-timer").getByText("Restart rest timer").waitFor();
  await page.locator("#actual-reps").fill("5");
