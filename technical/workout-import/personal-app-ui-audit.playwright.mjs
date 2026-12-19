@@ -53,8 +53,8 @@ try{
     assert.equal(await page.locator("#selected-file-name").getAttribute("aria-live"),"polite","The selected filename must be announced to assistive technology.");
     assert((await page.locator("#selected-file-name").innerText()).includes("No file selected yet."),"Import must clearly show the empty file-selection state.");
     const importSource=readFileSync(resolve(root,"app/import.mjs"),"utf8");
-    assert(importSource.includes('className="review-progress"')&&importSource.includes('aria-live","polite"'),"Large import reviews must expose a live review-progress summary.");
-    assert(importSource.includes('className="review-navigation"')&&importSource.includes('import-session-'),"Large import reviews must provide session jump navigation.");
+    assert(importSource.includes('element("div","","review-progress")')&&importSource.includes('aria-live","polite"'),"Large import reviews must expose a live review-progress summary.");
+    assert(importSource.includes('element("nav","","review-navigation")')&&importSource.includes('import-session-'),"Large import reviews must provide session jump navigation.");
     assert(importSource.includes('counts.pending')&&importSource.includes('counts.approved')&&importSource.includes('counts.rejected'),"Review progress must distinguish pending, approved and rejected source rows.");
     assert(importSource.includes('import-row-')&&importSource.includes('?.focus()'),"Review decisions must preserve keyboard focus after the review list re-renders.");
     assert.equal(await page.locator("#import-success").count(),1,"A successful import must have a dedicated next-step panel.");
