@@ -58,14 +58,19 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
    if(day)found.push({column:cell.column,day});
   }
   const weekEvidence=sheet.rows.some(candidate=>candidate.row>row&&isWeek(cellAt(map,candidate.row,1)?.value));
-  if(found.length>=4&&found.length<=7&&weekEvidence&&found.every((item,index)=>index===0||item.column>found[index-1].column)){
-   headerCandidates.push({headerRow:row,dayColumns:found,weekColumn:1});
+  const effectiveFound=weekEvidence&&found.some(item=>item.column===1)
+   ?found.filter(item=>item.column!==1):found;
+  if(effectiveFound.length>=4&&effectiveFound.length<=7&&weekEvidence&&effectiveFound.every((item,index)=>index===0||item.column>effectiveFound[index-1].column)){
+   headerCandidates.push({headerRow:row,dayColumns:effectiveFound,weekColumn:1});
   }
  }
  if(headerCandidates.length!==1)return hold("weekly matrix header is ambiguous or unsupported");
  const {headerRow,dayColumns}=headerCandidates[0];
+ if((sheet.hiddenColumns??[]).some(range=>1>=range.min&&1<=range.max))return hold("week-label source column is hidden");
  if(dayColumns.some(item=>(sheet.hiddenColumns??[]).some(range=>item.column>=range.min&&item.column<=range.max)))return hold("weekday source column is hidden");
  const sessions=[],sourceNotes=[];
+ const headerContext=text(cellAt(map,headerRow,1)?.value);
+ if(headerContext)sourceNotes.push({sourceRow:headerRow,style:"Schedule header context",text:headerContext});
  for(const row of sheet.rows){
   if(row.row<=headerRow)continue;
   const weekCell=cellAt(map,row.row,1);
@@ -161,6 +166,10 @@ export function weeklyMatrixInterpreterTests(){
  check("preserves week and day identity",()=>{const r=interpretWeeklyMatrixWorkbookSheet(sheet);return r.sessions[0].weekLabel==="Week 1 (Nov27-Dec3)"&&r.sessions[0].day==="Monday"&&r.sessions[2].day==="Wednesday";});
  check("expands merged event cells across the covered weekdays",()=>{const merged={...sheet,mergedRanges:["B3:F3"],rows:sheet.rows.map(row=>row.row===3?{...row,cells:[...row.cells.filter(cell=>cell.column!==3&&cell.column!==4&&cell.column!==5&&cell.column!==6)]}:row)};const r=interpretWeeklyMatrixWorkbookSheet(merged);const eventDays=r.sessions.filter(s=>s.description==="Rest");return eventDays.length===5&&eventDays.every(s=>s.source.merged&&s.source.mergedFrom==="B3");});
  check("weekly matrix becomes shared workout sessions without inventing set prescriptions",()=>{const review=interpretWeeklyMatrixWorkbookSheet(sheet);const draft=assembleWeeklyMatrixReviewDraft(review);return draft.status==="REVIEW_REQUIRED"&&draft.draft.sessions.length===6&&draft.draft.sessions.some(session=>session.movements[0]?.prescription.protocol===session.movements[0]?.exercise)&&draft.draft.sessions.some(session=>session.dayType==="rest"&&session.movements.length===0);});
+ check("supports week labels in the first Monday column without treating them as workouts",()=>{const wrestling={name:"Wrestling",hidden:false,hiddenColumns:[],rows:[
+  {row:1,hidden:false,cells:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((value,i)=>({address:String.fromCharCode(65+i)+"1",row:1,column:i+1,value,rawType:"inlineStr",formula:null}))},
+  {row:2,hidden:false,cells:["Week 1 (Nov6-12)","Teaching - Stance/Shots","Conditioning - Plyos","Teaching - Movement/Defense","Conditioning - Running","Off"].map((value,i)=>({address:String.fromCharCode(65+i)+"2",row:2,column:i+1,value,rawType:"inlineStr",formula:null}))}
+ ]};const r=interpretWeeklyMatrixWorkbookSheet(wrestling);return r.status==="REVIEW_REQUIRED"&&r.sessions.length===5&&!r.sessions.some(item=>item.day==="Monday"&&item.description.startsWith("Week 1"));});
  check("does not grant save or execution authority",()=>{const r=interpretWeeklyMatrixWorkbookSheet(sheet);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
  return tests;
 }
