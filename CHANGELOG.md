@@ -1,3 +1,9 @@
+## 2026-12-19 — Importer history integrity correction under qualification
+
+- Expanded the sealed Personal browser journey to account for all three saved attempts for the imported program: completed, earlier partial, and later substituted/partial.
+- The expanded test exposed a real history display defect: a later exercise substitution could make an earlier set appear under the replacement exercise name. The renderer now uses the saved set timestamp and substitution timestamp to preserve the original exercise name for pre-change work and show the replacement/reason only for later work.
+- Implementation: `fa0d00cf7a331bafa4ed6fdd1c98485d6a3031b3`. Handoff and current-state docs updated. Exact-head browser verification is pending; no merge or production deployment is authorized.
+
 # BFit Training Hub — Change Log
 
 ## 2026-12-19 — Importer deployment handoff and qualification status
