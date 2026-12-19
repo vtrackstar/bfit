@@ -133,13 +133,16 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
   const item = queue.items[state.activeIndex];
   if (!item) throw new Error("There is no remaining work item.");
   const compare = (value, targetValue) => {
-    const measured = quantity(value), prescribed = quantity(targetValue);
-    if (!measured || !prescribed) throw new Error("Actual result must match the prescribed numeric target.");
+    const measured = quantity(value);
+    const prescribed = Array.isArray(targetValue) && targetValue.length === 2 &&
+      targetValue.every(number => Number.isFinite(number) && number >= 0) && targetValue[0] <= targetValue[1]
+      ? { min: targetValue[0], max: targetValue[1], unit: null }
+      : (() => { const q = quantity(targetValue); return q ? { min: q.value, max: q.value, unit: q.unit } : null; })();
+    if (!measured || !prescribed) throw new Error("Actual result must match the prescribed numeric target or range.");
     if (prescribed.unit && measured.unit !== prescribed.unit) throw new Error("Actual result unit must match the prescription unit.");
     if (!prescribed.unit && measured.unit != null) throw new Error("Do not add a unit when the prescription has none.");
-    const low = prescribed.value, high = prescribed.value;
     return { actual: { value: measured.value, unit: measured.unit ?? null },
-      belowTarget: measured.value < low, aboveTarget: measured.value > high };
+      belowTarget: measured.value < prescribed.min, aboveTarget: measured.value > prescribed.max };
   };
   let actualResult, belowTarget = null, aboveTarget = null;
   if (item.measure === "distance-and-time") {
@@ -263,6 +266,15 @@ export function runTests() {
     const state=startWorkoutExecution(sprintQueue,"2026-12-18T12:00:00Z");
     const next=recordWorkoutResult(sprintQueue,state,{distance:{value:30,unit:"m"},time:{value:3.3,unit:"s"}},{recordedAt:"2026-12-18T12:01:00Z"});
     return next.entries[0].actual.distance.unit==="m" && next.entries[0].actual.time.unit==="s";
+  });
+  test("repetition target ranges are compared without collapsing the prescription", () => {
+    const rangeQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Squat",kind:"strength",prescription:{sets:1,reps:[6,8]}}
+    ]}]});
+    const state=startWorkoutExecution(rangeQueue,"2026-12-18T12:00:00Z");
+    const next=recordWorkoutResult(rangeQueue,state,{value:7},{recordedAt:"2026-12-18T12:01:00Z"});
+    return next.entries[0].belowTarget===false && next.entries[0].aboveTarget===false &&
+      JSON.stringify(next.entries[0].target)==="[6,8]";
   });
   test("plyometric contacts use a distinct whole-number target", () => {
     const jumpQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Jump",movements:[
