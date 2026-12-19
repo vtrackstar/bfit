@@ -34,7 +34,23 @@ def safe_path(p):
                 for part in p.split("/")))
 
 def inventory(raw):
-    assert sha(raw) == SEAL, "Released source changed; review new baseline first"
+    observed_seal = sha(raw)
+    if observed_seal != SEAL:
+        # Keep the reviewed release pin strict. Report enough metadata to review
+        # a legitimate upstream package change without silently accepting it.
+        try:
+            observed_rows = json.loads(raw).get("entries", [])
+            observed_count = len(observed_rows)
+            observed_unique = len({e.get("path") for e in observed_rows if isinstance(e, dict)})
+        except (TypeError, ValueError, AttributeError):
+            observed_count = observed_unique = "unreadable"
+        raise AssertionError(
+            "Released source changed; review new baseline first "
+            f"(expected sha256={SEAL}, observed sha256={observed_seal}, "
+            f"entries={observed_count}, unique_paths={observed_unique}). "
+            "Do not update the pin until the live package and every asset hash "
+            "have been independently reviewed."
+        )
     rows = json.loads(raw)["entries"]
     assert len(rows) == 176 and len({e["path"] for e in rows}) == 176
     assert INVENTORY not in {e["path"] for e in rows}
