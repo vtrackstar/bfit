@@ -34,7 +34,8 @@ function formatClock(seconds){
   return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
 }
 function startRestTimer(seconds){
-  if(!current||current.state.status!=="active"||!Number.isSafeInteger(seconds)||seconds<1)return;
+  const activeState=current?.engineRun?.state??current?.state;
+  if(!current||activeState?.status!=="active"||!Number.isSafeInteger(seconds)||seconds<1)return;
   if(restTimerInterval!==null)clearInterval(restTimerInterval);
   const display=runner.querySelector("#rest-countdown");
   const start=runner.querySelector("#start-rest-timer");
@@ -588,6 +589,28 @@ function renderEngineRunner(){
     if(nextItem.group)next.append(el("p","Group "+nextItem.group,"muted"));
     panel.append(next);
   }
+  const prescribedRestSeconds=restDurationSeconds(item.rest);
+  if(prescribedRestSeconds!==null){
+    const timer=el("section","","rest-timer");
+    timer.append(el("strong","Recovery timer"));
+    const display=el("output",formatClock(prescribedRestSeconds),"rest-countdown");
+    display.id="rest-countdown";display.setAttribute("aria-label","Recovery time remaining");display.setAttribute("aria-live","off");
+    timer.append(display);
+    const controls=el("div","","rest-timer-controls");
+    const start=button("Start recovery timer",()=>startRestTimer(prescribedRestSeconds),true);start.id="start-rest-timer";
+    const skip=button("Skip recovery",()=>{
+      if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
+      const output=runner.querySelector("#rest-countdown"),startButton=runner.querySelector("#start-rest-timer"),skipButton=runner.querySelector("#skip-rest-timer");
+      if(output)output.textContent="0:00";
+      if(startButton)startButton.textContent="Start recovery again";
+      if(skipButton)skipButton.disabled=true;
+      const first=runner.querySelector("#engine-actual-value")??runner.querySelector("#engine-actual-distance")??runner.querySelector("#engine-actual-time");
+      if(first){try{first.focus({preventScroll:true});}catch{first.focus();}}
+      status("Recovery skipped. Continue when ready.");
+    },true);
+    skip.id="skip-rest-timer";skip.disabled=true;
+    controls.append(start,skip);timer.append(controls);panel.append(timer);
+  }
   const fields={};
   const addNumber=(key,label,target=null,unit=null)=>{
     const wrap=el("label",label+(unit?" ("+unit+")":""));
@@ -634,6 +657,7 @@ function renderEngineRunner(){
     try{
       const result=await recordPersonalEngineResult(run,actual,{recordedAt:now()});
       renderRunner();
+      if(!result.completed&&current?.engineRun?.state?.status==="active"&&prescribedRestSeconds!==null)startRestTimer(prescribedRestSeconds);
       const refreshed=await store.read(indexedDB);
       if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
       status(result.completed?"Workout completed and saved to Personal history.":"Typed result saved to Personal history.");
