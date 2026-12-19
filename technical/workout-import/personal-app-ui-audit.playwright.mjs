@@ -57,6 +57,7 @@ try{
     assert(importSource.includes('element("div","","review-progress")')&&importSource.includes('aria-live","polite"'),"Large import reviews must expose a live review-progress summary.");
     assert(importSource.includes('element("nav","","review-navigation")')&&importSource.includes('import-session-'),"Large import reviews must provide session jump navigation.");
     assert(importSource.includes('counts.pending')&&importSource.includes('counts.approved')&&importSource.includes('counts.rejected'),"Review progress must distinguish pending, approved and rejected source rows.");
+    assert(importSource.includes("function sizeLimitLabel(file)")&&importSource.includes("larger than the \"+sizeLimitLabel(selectedFile)+\" limit"),"Oversized files must receive a clear file-type-specific size-limit message.");
     assert(importSource.includes("syncReviewItems();\\n  const counts=reviewItems.reduce"),"Review progress must refresh blockers from the current edited review inputs before counting.");
     assert(importSource.includes('section.id="import-session-"+(sessionIndex+1);section.tabIndex=-1;'),"Session jump destinations must be programmatically focusable.");
     assert(importSource.includes('import-row-')&&importSource.includes('?.focus()'),"Review decisions must preserve keyboard focus after the review list re-renders.");
