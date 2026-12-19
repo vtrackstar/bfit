@@ -36,7 +36,7 @@ const xlsxMissingExercise=JSON.parse(JSON.stringify(xlsx));xlsxMissingExercise.r
 const xlsxMissingExerciseNormalized=normalizeBrowserXlsxSheet(xlsxMissingExercise);
 assert.equal(xlsxMissingExerciseNormalized.disposition,"REVIEW_REQUIRED");
 const xlsxMissingExerciseDraft=assembleXlsxReviewDraft(xlsxMissingExerciseNormalized);
-assert.equal(xlsxMissingExerciseDraft.draft.unassignedRows[0].item.dayType,"incomplete");
+if(xlsxMissingExerciseDraft.draft.unassignedRows[0].item.dayType!=="incomplete")throw new Error(JSON.stringify({normalized:xlsxMissingExerciseNormalized.rows[0],unassigned:xlsxMissingExerciseDraft.draft.unassignedRows[0]}));
 assert.equal(xlsxMissingExerciseDraft.draft.unassignedRows[0].item.reviewIssues[0].code,"MISSING_EXERCISE");
 const xlsxCorrectedExercise=assembleXlsxReviewDraft(xlsxMissingExerciseNormalized,{exerciseBySourceRow:{"2":"Goblet squat"},sessionBySourceRow:{"2":"Full Body A"}});
 assert.equal(xlsxCorrectedExercise.draft.sessions[0].movements[0].exercise,"Goblet squat");
