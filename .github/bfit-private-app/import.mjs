@@ -22,6 +22,7 @@ const reviewButton=byId("review-file"), prepareButton=byId("prepare-program"), s
 reviewButton.disabled=true;
 const reviewPanel=byId("review-panel"), savePanel=byId("save-panel");
 const reviewContent=byId("review-content"), statusNode=byId("status"), preparedSummary=byId("prepared-summary");
+const successPanel=byId("import-success"), successSummary=byId("import-success-summary");
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
 let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
 let trainingPlanReviewItems=[], trainingPlanReviewConfirmed=false,trainingPlanMappingItems=[],trainingPlanMappingConfirmed=false,refreshTrainingPlanMappingReview=null;
@@ -46,7 +47,7 @@ function optionsFor(file){
 }
 function clearReview(){
   currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;trainingPlanProgramCandidate=null;trainingPlanPersonalProgramCandidate=null;trainingPlanExecutionMetricBySourceRow={};trainingPlanNativeNameInputs=new Map();trainingPlanNativeMetricInputs=new Map();trainingPlanNativeMappingGroups=new Map();
-  reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");prepareButton.disabled=false;saveButton.disabled=false;
+  reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");successPanel.classList.add("hidden");prepareButton.disabled=false;saveButton.disabled=false;
   reviewContent.replaceChildren();
 }
 function showSessionInputs(blocks){
@@ -786,8 +787,11 @@ async function saveProgram(){
       idb:indexedDB,expectedRevision:authority.snapshot.revision,inspectAuthority,mutateAuthority
     });
     if(!saved.ok){status(saved.error??"The save could not be confirmed. Review the program and try again.");return;}
-    status("Saved to this device's My Workouts. The complete typed workout plan is retained; sessions with nonstandard measurements open in the shared workout runner.");
+    successSummary.textContent=currentPrepared.program.name+" is saved to My Workouts on this device. "+currentPrepared.program.sessions.length+" session(s) are ready for you to open and check.";
     savePanel.classList.add("hidden");
+    successPanel.classList.remove("hidden");
+    successPanel.scrollIntoView({behavior:"smooth",block:"start"});
+    status("Saved successfully. Open My Workouts to confirm the plan is listed, then open it once on the device you will use Monday.");
   }catch(error){status("Save failed safely: "+String(error?.message??error));}
   finally{saveButton.disabled=false;}
 }
