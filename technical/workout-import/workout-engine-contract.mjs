@@ -33,6 +33,14 @@ function validateQuantity(value, field) {
   throw new Error(field + " must be a non-negative number, quantity with unit, or ascending range.");
 }
 
+function validateRange(value, field, integer = false) {
+  if (!Array.isArray(value) || value.length !== 2 ||
+      !value.every(number => Number.isFinite(number) && number >= 0) ||
+      value[0] > value[1] || (integer && !value.every(Number.isSafeInteger))) {
+    throw new Error(field + " must be an ascending two-value range" + (integer ? " of whole numbers." : "."));
+  }
+}
+
 export function normalizeWorkoutMovement(input, order = 0) {
   if (!object(input) || !cleanText(input.name ?? input.exercise, 160) ||
       !object(input.prescription)) throw new Error("A named movement with a prescription object is required.");
@@ -46,6 +54,9 @@ export function normalizeWorkoutMovement(input, order = 0) {
     if (!hasValue(value)) continue;
     if (["sets", "reps", "contacts", "rounds", "distance", "time", "hold", "work", "recovery", "height"].includes(key)) {
       validateQuantity(value, key);
+    }
+    if (["setsRange", "repsRange", "loadRange"].includes(key)) {
+      validateRange(value, key, key !== "loadRange");
     }
     // Preserve recognized and future coach-authored fields. The profile tells
     // the UI which controls to foreground; it never discards source detail.
