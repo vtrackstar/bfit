@@ -5,14 +5,20 @@ const daySet=new Set(["monday","tuesday","wednesday","thursday","friday","saturd
 const headings=new Set(["hill sprints","weight room","pilates","barefoot in sand","pool jumps","weight room circuit","stadium runs","beach workout","med ball throws","partner takedowns"]);
 function kindOf(v){const s=v.toLowerCase();if(/sprint|run|acceleration|backpedal/.test(s))return "sprint";if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/iso|hold|wall sit/.test(s))return "isometric";if(/mobility|pilates|stretch|tibialis|yoga/.test(s))return "mobility";if(/circuit|hiit|interval/.test(s))return "conditioning";if(/throw|med ball/.test(s))return "throw";if(/deadlift|squat|press|snatch|clean|row|pull.?up|curl|lunge|push.?up/.test(s))return "strength";return "skill";}
 function prescription(raw,kind){const p={protocol:raw};let m;
- m=/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(sec(?:ond)?s?|s|min(?:ute)?s?)\b/i.exec(raw);
- if(m&&/iso|hold|plank|wall sit|bridge/i.test(raw)){p.sets=+m[1];p.hold={value:+m[2],unit:/^m/i.test(m[3])?"min":"sec"};}
- else {m=/(\d+)\s*[x×]\s*(\d+)(?:\s*(?:per|\/|each)\s*(leg|side|arm))?/i.exec(raw);if(m){p.sets=+m[1];p.reps=+m[2];if(m[3])p.sideBasis="per-"+m[3].toLowerCase();}}
+ const sprint=[...raw.matchAll(/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(m|meters?|yd|yards?)\b/gi)];
+ if(kind==="sprint"&&sprint.length===1){
+  p.sets=+sprint[0][1];p.distance={value:+sprint[0][2],unit:/^y/i.test(sprint[0][3])?"yd":"m"};
+ }else if(kind==="sprint"&&sprint.length>1){
+  p.notes="Multiple sprint distances are preserved in the original protocol; confirm each interval before execution.";
+ }else{
+  m=/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(sec(?:ond)?s?|s|min(?:ute)?s?)\b/i.exec(raw);
+  if(m&&/iso|hold|plank|wall sit|bridge/i.test(raw)){p.sets=+m[1];p.hold={value:+m[2],unit:/^m/i.test(m[3])?"min":"sec"};}
+  else {m=/(\d+)\s*[x×]\s*(\d+)(?:\s*(?:per|\/|each)\s*(leg|side|arm))?/i.exec(raw);if(m){p.sets=+m[1];p.reps=+m[2];if(m[3])p.sideBasis="per-"+m[3].toLowerCase();}}
+ }
  m=/\b(\d+)\s+sets?\s+of\s+(\d+)\s+contacts?\b/i.exec(raw);if(m){p.sets=+m[1];p.contacts=+m[2];}
  m=/@\s*(\d+(?:\.\d+)?)\s*%/.exec(raw);if(m)p.effort={value:+m[1],unit:"%"};
  m=/@\s*(\d+(?:\.\d+)?)\s*(lb|lbs|kg)\b/i.exec(raw);if(m)p.load={value:+m[1],unit:/^k/i.test(m[2])?"kg":"lb"};
- m=/(\d+(?:\.\d+)?)\s*(m|meters?|yd|yards?)\b/i.exec(raw);if(m&&kind==="sprint")p.distance={value:+m[1],unit:/^y/i.test(m[2])?"yd":"m"};
- m=/(\d+)\s*seconds?\s*(?:off\s*work|work)/i.exec(raw),r=/\b(\d+)\s*seconds?\s*rest/i.exec(raw),n=/\b(\d+)\s*rounds?/i.exec(raw);
+ m=/(\d+)\s*seconds?\s*(?:off\s*work|work)/i.exec(raw);const r=/\b(\d+)\s*seconds?\s*rest/i.exec(raw),n=/\b(\d+)\s*rounds?/i.exec(raw);
  if(m&&r&&n){p.work={value:+m[1],unit:"sec"};p.recovery={value:+r[1],unit:"sec"};p.rounds=+n[1];}
  if(Object.keys(p).length===1)p.notes="Coach-authored prescription retained as written; no numeric target inferred.";
  return p;}
