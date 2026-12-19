@@ -26,11 +26,11 @@ function testProductionAuthorityBytes(bytes){
 }
 function testNativeReviewBytes(bytes){
  const source=bytes.toString();
- const guard=/if\\(!\\(globalThis\\.isSecureContext===true&&\\(location\\.origin==="https:\\/\\/bfit-app\\.trainwithbfit\\.workers\\.dev"\\|\\|location\\.origin==="https:\\/\\/bfit-host-rehearsal\\.trainwithbfit\\.workers\\.dev"\\)&&location\\.pathname\\.startsWith\\("\\/bfit\\/app\\/"\\)&&![\\s\\S]*?throw Error\\("Local diagnostic only"\\);/;
+ const guard=/if\(!\(globalThis\.isSecureContext===true&&\(location\.origin==="https:\/\/bfit-app\.trainwithbfit\.workers\.dev"\|\|location\.origin==="https:\/\/bfit-host-rehearsal\.trainwithbfit\.workers\.dev"\)&&location\.pathname\.startsWith\("\/bfit\/app\/"\)&&![\s\S]*?throw Error\("Local diagnostic only"\);/;
  const matches=source.match(new RegExp(guard.source,"g"))??[];
  assert.equal(matches.length,1,"Expected exact native review origin guard");
- const rewritten='if(!(globalThis.isSecureContext===true&&location.pathname.startsWith("/bfit/app/")&&!/[\\\\\\\\%]/.test(location.pathname)))throw Error("Local diagnostic only");';
- return Buffer.from(source.replace(guard,rewritten));
+ const replacement='if(!(globalThis.isSecureContext===true&&location.pathname.startsWith("/bfit/app/")&&!/[\\\\\\\\%]/.test(location.pathname)))throw Error("Local diagnostic only");';
+ return Buffer.from(source.replace(guard,replacement));
 }
 
 function testAuthorityBytes(bytes){
