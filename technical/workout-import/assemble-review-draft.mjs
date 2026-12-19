@@ -36,7 +36,7 @@ export function assembleReviewDraft(preview,options={}){
    const dayType=sourceOnlyRow?"training":exerciseOverride&&r.dayType==="incomplete"?"training":r.dayType??(!exercise&&reviewIssues.length?"incomplete":"training");
    if(!["training","rest","blank","incomplete"].includes(dayType))return hold("invalid day type");
    if(dayType==="training"&&!sourceOnlyRow&&(!validLabel(exercise)||exercise.length>120))return hold("invalid movement label");
-   const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise,metric:r.metric??null,role:r.prescription.role??null,kind:r.prescription.kind??null,group:r.prescription.group??null,prescription:clone(r.prescription),dayType,rowKind:sourceOnlyRow?"coach-note":null,sourceOnly:sourceOnlyRow,reviewIssues};
+   const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise,metric:r.metric??null,role:r.prescription.role??null,kind:r.prescription.kind??null,group:r.prescription.group??null,prescription:clone(r.prescription),sourceDetails:clone(r.sourceDetails??null),dayType,rowKind:sourceOnlyRow?"coach-note":null,sourceOnly:sourceOnlyRow,reviewIssues};
    if(!label){unassigned.push({sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},item,requiresSessionBoundaryReview:true});continue;}
    const key=JSON.stringify([r.phase??null,r.week??null,r.day??null,r.date??null,label]);
    if(!grouped.has(key))grouped.set(key,{sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},sourceSessionLabel:label,firstSourceRow:r.sourceRow,dayType,sourceRows:[],movements:[]});
