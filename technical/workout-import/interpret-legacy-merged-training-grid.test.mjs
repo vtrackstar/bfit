@@ -55,7 +55,7 @@ test("recognizes a multi-block merged athlete training grid",()=>{
 
 test("preserves per-set load and reps without guessing load units",()=>{
  const result=interpretLegacyMergedTrainingGrid(makeSheet());
- const clean=result.rows.find(row=>row.fields.exercise==="Hang Clean");
+ const clean=result.rows.find(row=>row.fields.exercise==="Hang Clean"&&row.fields.week==="1"&&row.sourceDetails.workoutBlock===2);
  return clean?.setDetails?.length===1&&clean.setDetails[0].loadValue===111&&
   clean.setDetails[0].reps===3&&clean.setDetails[0].loadUnit===null&&
   clean.sourceDetails.loadUnitRequired===true&&clean.fields.notes.includes("does not state a load unit");
@@ -71,10 +71,10 @@ test("preserves each-side notation as a review issue",()=>{
 test("legacy athlete rows become normal shared workout sessions with set details",()=>{
  const result=interpretLegacyMergedTrainingGrid(makeSheet());
  const assembled=assembleXlsxReviewDraft(result);
- return assembled.status==="REVIEW_REQUIRED"&&assembled.draft.sessions.length===3&&
-  assembled.draft.sessions[0].movements.some(movement=>
+ return assembled.status==="REVIEW_REQUIRED"&&assembled.draft.sessions.length===12&&
+  assembled.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Workout 2"&&session.movements.some(movement=>
    movement.exercise==="Hang Clean"&&movement.prescription.setDetails?.[0]?.loadValue===111
-  );
+  ));
 });
 
 test("worksheet metadata remains visible as source notes",()=>{
