@@ -13,14 +13,14 @@ const ALIASES = Object.freeze({
   reps:"reps", "reps total":"reps", "reps (total)":"reps", "repetitions total":"reps", "reps min":"repsMin", "reps max":"repsMax",
   load:"load", weight:"load", "load unit":"loadUnit", "weight unit":"loadUnit",
   "load basis":"loadBasis", "weight basis":"loadBasis", "load min":"loadMin", "load max":"loadMax", "weight min":"loadMin", "weight max":"loadMax",
-  "side basis":"sideBasis", distance:"distance", "distance unit":"distanceUnit",
+  "side basis":"sideBasis", distance:"distance", "distance unit":"distanceUnit", time:"time", "time unit":"timeUnit",
   rest:"rest", "rest unit":"restUnit", recovery:"rest", "recovery time":"rest", "recovery unit":"restUnit",
-  hold:"hold", "hold time":"hold", "hold unit":"holdUnit", duration:"hold", "duration unit":"holdUnit",
+  hold:"hold", "hold time":"hold", "hold unit":"holdUnit", duration:"hold", "duration unit":"holdUnit", contacts:"contacts", "jump contacts":"contacts", intervals:"intervals", rounds:"rounds", work:"work", "work unit":"workUnit", recovery:"recovery", "recovery time":"recovery", "recovery unit":"recoveryUnit", stations:"stations", implement:"implement", "landing notes":"landingNotes",
   effort:"effort", "effort unit":"effortUnit", rpe:"effort", "rpe unit":"effortUnit",
   target:"target", "target unit":"targetUnit", actual:"actual", "actual unit":"actualUnit", metric:"metric", status:"status",
   tempo:"tempo", superset:"group", "superset group":"group", pairing:"group",
   "exercise group":"group", group:"group", equipment:"equipment",
-  surface:"surface", protocol:"protocol", prescription:"protocol", "key cue":"notes", cue:"notes", purpose:"notes", section:"session", "lookup key":"sourceId", notes:"notes",
+  surface:"surface", protocol:"protocol", prescription:"protocol", "key cue":"cues", cue:"cues", purpose:"purpose", section:"session", "lookup key":"sourceId", notes:"notes",
   "day type":"dayType", role:"role", "training role":"role",
   kind:"kind", "movement kind":"kind", "exercise kind":"kind"
 });
