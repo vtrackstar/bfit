@@ -120,12 +120,12 @@ export function athleteFirstDashboard(source){
  if(source.includes(hidden))source=unique(source,hidden,hiddenOnToday);
  const anchor='manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;';
  const progress=[
- 'const progress=section(host,"Your progress",copy.progressIntro);progress.dataset.bfitProgressOnToday="true";',
+ 'const progress=section(host,"Your progress","Your completed workouts and logged training will appear here.");progress.dataset.bfitProgressOnToday="true";',
  'const field=el("label",copy.filter),select=el("select");select.id="progress-program-filter";',
  'for(const [id,title] of [["all",copy.all],...registry.map(x=>[x.id,x.title])]){const opt=el("option",title);opt.value=id;select.append(opt);}field.htmlFor=select.id;progress.append(field,select);',
- 'const rangeLabel=el("label","Show entries from"),range=el("select");range.id="progress-date-filter";rangeLabel.htmlFor=range.id;for(const [value,label] of [["all","Any time"],["week","Last 7 days"],["month","Last 30 days"],["undated","Entries without a date"]]){const option=el("option",label);option.value=value;range.append(option);}progress.append(rangeLabel,range,el("p","Totals are for all saved training in each guide. The date choice changes the recent entries shown. Some guides save a week or visit instead of a date."));',
+ 'const rangeLabel=el("label","Show entries from"),range=el("select");range.id="progress-date-filter";rangeLabel.htmlFor=range.id;for(const [value,label] of [["all","Any time"],["week","Last 7 days"],["month","Last 30 days"],["undated","Entries without a date"]]){const option=el("option",label);option.value=value;range.append(option);}progress.append(rangeLabel,range,el("p","Filter your saved training by program and date."));',
  'const count=el("p");count.className="training-filter-status";count.setAttribute("role","status");count.setAttribute("aria-live","polite");progress.append(count);const result=el("div");result.className="training-progress-results";progress.append(result);',
- 'function drawProgress(){result.replaceChildren();const filtered=organizeTraining(view,p,select.value),visible=filtered.progress.filter(x=>warning.has(x.status)||(x.metrics&&x.metrics.length>0)||x.history?.totalEntries>0||x.history?.entries?.length>0);for(const x of visible)renderItem(result,x,{metrics:true,range:range.value});count.textContent=visible.length?(select.value==="all"?"Showing "+visible.length+" guides with saved progress.":"Showing "+visible[0].title+"."):"No saved progress yet. Complete a workout or log a guide session and your progress will appear here.";}select.onchange=range.onchange=drawProgress;drawProgress();'
+ 'function drawProgress(){result.replaceChildren();const filtered=organizeTraining(view,p,select.value),visible=filtered.progress.filter(x=>warning.has(x.status)||(x.metrics&&x.metrics.length>0)||x.history?.totalEntries>0||x.history?.entries?.length>0);for(const x of visible)renderItem(result,x,{metrics:true,range:range.value});count.textContent=visible.length?(select.value==="all"?"Showing "+visible.length+" programs with saved progress.":"Showing "+visible[0].title+"."):"No saved progress yet. Finish a workout and your training history will appear here.";}select.onchange=range.onchange=drawProgress;drawProgress();link(progress,"View workout history","./programs.html#history");'
  ].join("\n");
  return unique(source,anchor,progress+"\n"+anchor);
 }
@@ -135,6 +135,8 @@ export function athleteFirstIndex(source){
  const old='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
  const legacy='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
  let s=source.includes(old)?unique(source,old,next):unique(source,legacy,next);
+ s=s.replaceAll('<p><a href="../offline/pilot.html">Download educational guides</a></p>',"");
+ s=s.replaceAll('<p>Start saving workouts on this device before opening nutrition.</p>',"");
  s=unique(s,next,"");
  s=unique(s,"</body>",next+"</body>");
  return unique(s,"</head>",'<style id="bfit-athlete-first-shell">'+athleteShellCSS+'</style></head>');
