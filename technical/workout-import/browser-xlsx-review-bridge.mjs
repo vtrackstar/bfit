@@ -3,7 +3,7 @@ import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
 import { interpretTrainingPlanWorkbookSheet } from "./interpret-training-plan-xlsx.mjs";
 import { createTrainingPlanProgramCandidate } from "./training-plan-program-candidate.mjs";
 import { interpretWeeklyMatrixWorkbookSheet, assembleWeeklyMatrixReviewDraft } from "./interpret-weekly-matrix-xlsx.mjs";
-import { interpretAthleteHorizontalWorkbookSheet } from "./interpret-athlete-horizontal-xlsx.mjs";
+import { interpretAthleteHorizontalWorkbookSheet, assembleAthleteHorizontalReviewDraft } from "./interpret-athlete-horizontal-xlsx.mjs";
 import { interpretDailyPlanWorkbookSheet } from "./interpret-daily-plan-xlsx.mjs";
 import { interpretEthanCalendarWorkbookSheet } from "./interpret-ethan-calendar-xlsx.mjs";
 import { interpretLegacyMergedTrainingGrid } from "./interpret-legacy-merged-training-grid.mjs";
@@ -303,7 +303,9 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
   }
   const athleteHorizontalReview = interpretAthleteHorizontalWorkbookSheet(sheet);
   if (athleteHorizontalReview.status === "REVIEW_REQUIRED") {
-    return {status:"REVIEW_REQUIRED",workbook,specializedReview:athleteHorizontalReview,normalized:null,assembly:null,draft:null,
+    const assembly=assembleAthleteHorizontalReviewDraft(athleteHorizontalReview,options);
+    return {status:assembly.status,reason:assembly.reason??null,workbook,workoutProfileReview:athleteHorizontalReview,
+      normalized:null,assembly,draft:assembly.draft??null,
       authority:"none",saveAuthorized:false,executionAuthorized:false};
   }
   const weeklyMatrixReview = interpretWeeklyMatrixWorkbookSheet(sheet);
