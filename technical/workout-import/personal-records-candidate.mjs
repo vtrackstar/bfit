@@ -222,7 +222,7 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
   const attempts = new Set();
   for (const a of record.attempts) {
     if ((!keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds"]) &&
-         !keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds","engineEntries"])) ||
+         !keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds","engineEntries","engineSubstitutions"])) ||
         !idOK(a.id) || attempts.has(a.id) || !idOK(a.programId) || !idOK(a.sessionId) ||
         !timeOK(a.startedAt) || !(a.completedAt === null || timeOK(a.completedAt)) ||
         !["active","completed","completed-with-skips"].includes(a.status) ||
@@ -230,13 +230,21 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
         !Array.isArray(a.skipped) || a.skipped.length > 10000 ||
         !Array.isArray(a.remainingMovementIds) || a.remainingMovementIds.length > 100 ||
         !a.remainingMovementIds.every(idOK) ||
-        (a.engineEntries !== undefined && (!Array.isArray(a.engineEntries) || a.engineEntries.length > 10000))) throw new Error("Invalid Personal session attempt");
+        (a.engineEntries !== undefined && (!Array.isArray(a.engineEntries) || a.engineEntries.length > 10000)) ||
+        (a.engineSubstitutions !== undefined && (!Array.isArray(a.engineSubstitutions) || a.engineSubstitutions.length > 1000 ||
+          a.engineSubstitutions.some(change => !keys(change,["movementIndex","circuitStationIndex","originalExercise","selectedExercise","reason","updatedAt"]) ||
+            !integer(change.movementIndex,0,1000) ||
+            (change.circuitStationIndex!==null&&!integer(change.circuitStationIndex,0,1000)) ||
+            !text(change.originalExercise,120) || !text(change.selectedExercise,120) || !text(change.reason,240) ||
+            !timeOK(change.updatedAt) ||
+            change.originalExercise.trim().toLowerCase()===change.selectedExercise.trim().toLowerCase())))) throw new Error("Invalid Personal session attempt");
     attempts.add(a.id);
     const program = programsRecord.programs.find(p => p.id === a.programId);
     const session = program?.sessions.find(s => s.id === a.sessionId);
     const engineSession = program?.source?.enginePlan?.sessions?.[session?.order];
     const hasEngineHistory = Array.isArray(a.engineEntries);
-    if (!session || (session.dayType !== "training" && !(hasEngineHistory && engineSession))) throw new Error("Attempt references an unknown or non-training session");
+    const hasEngineSubstitutions = Array.isArray(a.engineSubstitutions);
+    if (!session || (session.dayType !== "training" && !((hasEngineHistory||hasEngineSubstitutions) && engineSession))) throw new Error("Attempt references an unknown or non-training session");
     const movementIds = new Set(session.movements.map(m => m.id));
     const seenSets = new Set();
     if (hasEngineHistory) {
