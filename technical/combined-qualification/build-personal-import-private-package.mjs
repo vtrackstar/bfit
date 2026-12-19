@@ -244,7 +244,7 @@ const allowedChanged=new Set([
   "runtime/guest-record-authority.mjs","shared/workout-import/guest-authority-snapshot-validator.mjs",
   "app/native-recovery-review.mjs"
 ]);
-assert(changed.every(entry=>allowedChanged.has(entry.path)),"private candidate changed a file outside the UI/authority allowlist");
+const disallowedChanged=changed.filter(entry=>!allowedChanged.has(entry.path)).map(entry=>entry.path);\nassert.equal(disallowedChanged.length,0,"private candidate changed files outside the UI/authority allowlist: "+JSON.stringify(disallowedChanged));
 const stats={files:final.length,bytes:final.reduce((sum,entry)=>sum+entry.bytes,0)};
 const next=Buffer.from(JSON.stringify({...old,stats,entries:final},null,2));
 const review={
