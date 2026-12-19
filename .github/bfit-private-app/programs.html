@@ -79,6 +79,18 @@
    .rest-timer strong{font-size:.95rem}
    .rest-timer output{font-size:clamp(1.8rem,7vw,2.4rem);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}
    .rest-timer button{grid-column:1/-1;margin-top:2px}
+   .runner-movement-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}
+   .runner-movement-heading h3{flex:1;min-width:0;overflow-wrap:anywhere}
+   .exercise-options{position:relative;flex:none}
+   .exercise-options>summary{display:flex;align-items:center;justify-content:center;width:46px;height:46px;min-width:46px;border:1px solid var(--bfit-line);border-radius:12px;background:#263d49;color:var(--bfit-text);font-size:1.65rem;font-weight:800;line-height:1;cursor:pointer;list-style:none}
+   .exercise-options>summary::-webkit-details-marker{display:none}
+   .exercise-options>summary:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+   .exercise-options-menu{position:absolute;z-index:5;right:0;top:52px;width:min(240px,calc(100vw - 64px));padding:8px;border:1px solid var(--bfit-line);border-radius:12px;background:#1b303a;box-shadow:0 12px 28px #0008}
+   .exercise-options-menu button{margin:0;min-height:46px}
+   .exercise-change-form{margin:14px 0;padding:16px;border:1px solid var(--bfit-line);border-radius:14px;background:#14232c}
+   .exercise-change-form h4{margin:0 0 6px;color:var(--bfit-heading)}
+   .exercise-change-form p{margin:0 0 10px}
+   .exercise-change-form button+button{margin-top:8px}
    .next-movement{display:grid;gap:3px;margin:16px 0;padding:13px 15px;border-left:3px solid var(--bfit-action);border-radius:0 12px 12px 0;background:#14232c}
    .next-movement strong{font-size:1.05rem;color:var(--bfit-heading)}
    .next-movement>span{font-size:.88rem}
