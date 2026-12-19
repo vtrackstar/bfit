@@ -39,14 +39,46 @@ function engineEntriesFromState(state) {
   }));
 }
 
+function engineSubstitutionsFromQueue(queue) {
+  const substitutions=new Map();
+  for(const item of queue.items){
+    if(!item.substitution)continue;
+    const key=item.movementIndex+":"+String(item.circuitStationIndex);
+    substitutions.set(key,{
+      movementIndex:item.movementIndex,circuitStationIndex:item.circuitStationIndex??null,
+      originalExercise:item.substitution.originalExercise,
+      selectedExercise:item.substitution.selectedExercise,
+      reason:item.substitution.reason,
+      updatedAt:item.substitution.updatedAt??new Date().toISOString()
+    });
+  }
+  return [...substitutions.values()];
+}
+function applyEngineSubstitutionToQueue(queue, change) {
+  const original=change.originalExercise;
+  for(const queued of queue.items){
+    if(queued.movementIndex===change.movementIndex&&
+      (queued.circuitStationIndex??null)===(change.circuitStationIndex??null)&&
+      (queued.movementName===original||queued.originalMovementName===original)){
+      queued.originalMovementName=original;
+      queued.movementName=change.selectedExercise;
+      queued.substitution={
+        originalExercise:original,selectedExercise:change.selectedExercise,reason:change.reason,
+        ...(change.updatedAt?{updatedAt:change.updatedAt}:{})
+      };
+    }
+  }
+}
 function createAttempt(run, state) {
   const skipped = state.entries.some(entry => entry.status === "skipped");
+  const engineSubstitutions=engineSubstitutionsFromQueue(run.queue);
   return {
     id: run.attemptId, programId: run.program.id, sessionId: run.session.id,
     startedAt: state.startedAt, completedAt: state.completedAt ?? null,
     status: state.status === "active" ? "active" : skipped ? "completed-with-skips" : "completed",
     entries: [], skipped: [], remainingMovementIds: [],
-    engineEntries: engineEntriesFromState(state)
+    engineEntries: engineEntriesFromState(state),
+    ...(engineSubstitutions.length?{engineSubstitutions}:{})
   };
 }
 
@@ -69,6 +101,36 @@ export function startPersonalEngineSession({ store, idb, programId, sessionId, i
     run.revision = saved.revision;
     return run;
   });
+}
+
+export async function savePersonalEngineSubstitution(run, {movementIndex,circuitStationIndex=null,selectedExercise,reason,updatedAt=new Date().toISOString()}={}) {
+  if(!run||!stamp(updatedAt)||!Number.isSafeInteger(movementIndex)||movementIndex<0||
+    (circuitStationIndex!==null&&(!Number.isSafeInteger(circuitStationIndex)||circuitStationIndex<0))||
+    typeof selectedExercise!=="string"||!selectedExercise.trim()||selectedExercise.trim().length>120||
+    typeof reason!=="string"||!reason.trim()||reason.trim().length>240){
+    fail("A valid active workout, replacement exercise, reason and timestamp are required.");
+  }
+  const active=run.queue.items[run.state.activeIndex];
+  if(!active||active.movementIndex!==movementIndex||(active.circuitStationIndex??null)!==(circuitStationIndex??null)){
+    fail("The selected exercise is no longer the active work item.");
+  }
+  const originalExercise=active.originalMovementName??active.movementName;
+  if(selectedExercise.trim().toLowerCase()===originalExercise.toLowerCase()){
+    fail("Choose a different exercise from the planned movement.");
+  }
+  const before=clone(run.queue.items);
+  const change={movementIndex,circuitStationIndex,originalExercise,selectedExercise:selectedExercise.trim(),reason:reason.trim(),updatedAt};
+  applyEngineSubstitutionToQueue(run.queue,change);
+  try{
+    const attempt=createAttempt(run,run.state);
+    const saved=await run.store.saveAttempt(run.idb,attempt,{expectedRevision:run.revision});
+    if(!saved?.ok)fail(saved?.error??"The exercise change was not saved. Refresh and review Personal records.");
+    run.revision=saved.revision;
+    return {saved:true,substitution:change};
+  }catch(error){
+    run.queue.items=before;
+    throw error;
+  }
 }
 
 export async function completePersonalEngineWorkItem(run, notes = "Completed as written", { recordedAt = new Date().toISOString() } = {}) {
@@ -124,6 +186,7 @@ export async function restorePersonalEngineSession({ store, idb, programId, sess
   validatePersonalProgramRecord(program);
   const queue = buildPersonalEngineSessionQueue(program, session);
   let state = startWorkoutExecution(queue, attempt.startedAt);
+  for(const change of attempt.engineSubstitutions??[])applyEngineSubstitutionToQueue(queue,change);
   for (const entry of attempt.engineEntries) {
     const item = queue.items[state.activeIndex];
     if (!item || item.workIndex !== entry.workIndex || item.movementIndex !== entry.movementIndex || item.measure !== entry.measure) {
@@ -131,15 +194,11 @@ export async function restorePersonalEngineSession({ store, idb, programId, sess
     }
     const savedSubstitution=entry.context?.substitution;
     if(savedSubstitution&&typeof savedSubstitution.selectedExercise==="string"&&savedSubstitution.selectedExercise.trim()){
-      const original=item.movementName;
-      for(const queued of queue.items){
-        if(queued.movementIndex===entry.movementIndex&&queued.movementName===original&&
-          queued.circuitStationIndex===item.circuitStationIndex){
-          queued.originalMovementName=queued.originalMovementName??original;
-          queued.movementName=savedSubstitution.selectedExercise;
-          queued.substitution=clone(savedSubstitution);
-        }
-      }
+      applyEngineSubstitutionToQueue(queue,{
+        movementIndex:entry.movementIndex,circuitStationIndex:item.circuitStationIndex??null,
+        originalExercise:savedSubstitution.originalExercise??item.originalMovementName??item.movementName,
+        selectedExercise:savedSubstitution.selectedExercise,reason:savedSubstitution.reason??"Saved substitution"
+      });
     }
     state = entry.status === "skipped"
       ? completeWorkoutWorkItem(queue, state, { status: "skipped", notes: entry.notes ?? "Skipped", recordedAt: entry.recordedAt })
