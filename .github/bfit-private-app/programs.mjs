@@ -477,7 +477,8 @@ function renderEngineExerciseChangeForm(panel,heading,item){
   const name=document.createElement("input");
   name.maxLength=120;name.required=true;name.placeholder="e.g. Goblet squat";
   const alternatives=[...new Set(current.program.source?.enginePlan?.sessions?.flatMap(session=>session.movements??[])
-    .map(movement=>String(movement.name??"").trim()).filter(value=>value&&value.toLowerCase()!==(item.originalMovementName??item.movementName).toLowerCase()))].sort((a,b)=>a.localeCompare(b));
+    .flatMap(movement=>[movement.name,...(movement.prescription?.stations??[]).map(station=>typeof station==="string"?station:station?.name)])
+    .map(value=>String(value??"").trim()).filter(value=>value&&value.toLowerCase()!==(item.originalMovementName??item.movementName).toLowerCase()))].sort((a,b)=>a.localeCompare(b));
   if(alternatives.length){
     const suggestions=document.createElement("datalist");suggestions.id="bfit-engine-exercise-suggestions";
     for(const value of alternatives){const option=el("option");option.value=value;suggestions.append(option);}
