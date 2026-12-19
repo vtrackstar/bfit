@@ -652,7 +652,7 @@ function renderDraft(draft){
     reviewItems.push({id:rowId,sourceRow,sessionIndex,requiresExercise,requiresMetricMapping:requiresMetric,sourceIssues:movement.reviewIssues??[],blockers,status:previousStatuses.get(rowId)??"pending"});
   };
   for(const [sessionIndex,session] of draft.sessions.entries()){
-    const section=element("section","","panel");
+    const section=element("section","","panel");section.id="import-session-"+(sessionIndex+1);
     const heading=element("h3",session.sourceSessionLabel??("Session "+(sessionIndex+1)));
     section.append(heading);
     const sessionLabel=element("label","Session label");
@@ -683,7 +683,7 @@ function renderDraft(draft){
     reviewContent.append(section);
   }
   if(draft.unassignedRows?.length){
-    const unassigned=element("section","","panel");
+    const unassigned=element("section","","panel");unassigned.id="import-unassigned-rows";
     unassigned.append(element("h3","Rows needing a session label"),element("p","These rows were extracted, not discarded. Assign each to a session, choose a supported tracking method when applicable, then approve or reject it.","muted"));
     for(const entry of draft.unassignedRows){
       const context=entry.sourceContext?.day??entry.sourceContext?.date??"Day/date not supplied";
@@ -720,8 +720,20 @@ function renderDraft(draft){
     prepareButton.disabled=false;
   });
   reviewContent.append(confirmButton);
+  const counts=reviewItems.reduce((total,item)=>{total[item.status]=(total[item.status]??0)+1;if(item.blockers?.length)total.blocked++;return total;},{approved:0,rejected:0,pending:0,blocked:0});
+  const progress=element("div","","review-progress");progress.setAttribute("role","status");progress.setAttribute("aria-live","polite");
+  const progressTitle=element("strong","Review progress");progress.append(progressTitle);
+  progress.append(element("span",counts.approved+" approved"));
+  progress.append(element("span",counts.rejected+" rejected"));
+  progress.append(element("span",counts.pending+" pending"));
+  if(counts.blocked)progress.append(element("span",counts.blocked+" need corrections"));
+  const navigation=element("nav","","review-navigation");navigation.setAttribute("aria-label","Jump to a workout session");
+  for(const [index,session] of draft.sessions.entries()){
+    const link=element("a",session.sourceSessionLabel??("Session "+(index+1)));link.href="#import-session-"+(index+1);navigation.append(link);
+  }
+  if(draft.unassignedRows?.length){const link=element("a","Unassigned rows");link.href="#import-unassigned-rows";navigation.append(link);}
   const approveState=element("p","Approve individually, by session, selected rows, or all eligible rows. Reject anything you do not want included. Then confirm the selection.","muted");
-  reviewContent.prepend(approveState);
+  reviewContent.prepend(progress,navigation,approveState);
   prepareButton.disabled=true;
 }
 async function prepareProgram(){
