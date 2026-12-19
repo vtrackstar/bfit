@@ -1,5 +1,6 @@
 // Production-owned, pure validators for Personal program and session-history records.
 // No storage, execution, account, network or migration authority.
+import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
 const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
 const text = (x, max=240) => typeof x === "string" && x.trim().length > 0 && x.length <= max && !/[\u0000-\u001f\u007f]/.test(x);
 const idOK = x => typeof x === "string" && /^[A-Za-z0-9_-]{8,80}$/.test(x);
@@ -134,14 +135,26 @@ const trainingPlanContextErrors = value => {
   return errors.slice(0,12);
 };
 const trainingPlanContextOK = value => trainingPlanContextErrors(value).length === 0;
+const enginePlanOK = value => {
+  if (!obj(value) || value.schema !== "bfit-workout-engine-plan-v1" ||
+      value.authority !== "review-only" || value.persistenceAuthorized !== false ||
+      value.executionAuthorized !== false || !Array.isArray(value.sessions)) return false;
+  try {
+    const rebuilt=createWorkoutEnginePlan({name:value.name,sessions:value.sessions,source:value.source??{}});
+    return rebuilt.sessions.length===value.sessions.length && rebuilt.sessions.every((session,index)=>
+      session.label===value.sessions[index].label && session.movements.length===value.sessions[index].movements.length
+    );
+  } catch { return false; }
+};
 const sourceMetadataOK = source => obj(source) &&
   ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
-  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan"].includes(key)) &&
+  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan","enginePlan"].includes(key)) &&
   ["manual","delimited-text","xlsx","docx","pdf"].includes(source.kind) &&
   integer(source.sourceRowCount,0,5000) &&
   (source.blankRows === undefined || Array.isArray(source.blankRows) && source.blankRows.length <= 5000 && source.blankRows.every(row=>sourceRowOK(row))) &&
   (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK)) &&
-  (source.trainingPlan === undefined || trainingPlanContextOK(source.trainingPlan));
+  (source.trainingPlan === undefined || trainingPlanContextOK(source.trainingPlan)) &&
+  (source.enginePlan === undefined || enginePlanOK(source.enginePlan));
 const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) &&
   idOK(s.id) && integer(s.order,0,499) && contextOK(s.sourceContext) &&
   (s.sourceSessionLabel === null || text(s.sourceSessionLabel,120)) &&
