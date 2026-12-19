@@ -1,6 +1,5 @@
-import { createExecutionQueueFromProgramContract, createExecutionQueueFromPersonalProgramRecord } from "./workout-engine-execution-candidate.mjs";
+import { createExecutionQueueFromPersonalProgramRecord } from "./workout-engine-execution-candidate.mjs";
 import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
-import { prepareNativeSession } from "./native-session-runner-candidate.mjs";
 const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
 const text = (x, max=240) => typeof x === "string" && x.trim().length > 0 && x.length <= max && !/[\u0000-\u001f\u007f]/.test(x);
 const idOK = x => typeof x === "string" && /^[A-Za-z0-9_-]{8,80}$/.test(x);
@@ -356,96 +355,4 @@ export function validatePersonalProgramsRow(key,value) {
 export function validatePersonalHistoryRow(key,value,programsRecord) {
   if (key !== "bfit-personal-session-history-v1" || typeof value !== "string" || value.length > 7_000_000) throw new Error("Invalid Personal history row");
   return validatePersonalHistoryRecord(JSON.parse(value),programsRecord);
-}
-export function createPersonalProgramRecord(programCandidate,{name,createdAt,idFactory,executionMetricBySourceRow={}}={}) {
-  if (!programCandidate || programCandidate.status !== "REVIEW_REQUIRED" || !programCandidate.candidate ||
-      !Array.isArray(programCandidate.candidate.sessions) || typeof idFactory !== "function" ||
-      !text(name,100) || !timeOK(createdAt)) throw new Error("Reviewed candidate, name, timestamp and ID allocator are required");
-  const candidate = programCandidate.candidate;
-  const engineContract=programCandidate.engineCandidate?.candidate??candidate;
-  const enginePreview=createExecutionQueueFromProgramContract(engineContract);
-  if(enginePreview.status!=="REVIEW_REQUIRED"||!enginePreview.plan)throw new Error(enginePreview.reason??"Shared workout engine plan could not be prepared.");
-  const sessionSourceRowCount = candidate.sessions.reduce((n,s)=>n+(s.sourceRows?.length??0),0);
-  const blankRows = (candidate.blankRows??[]).map(row=>({
-    sourceRow:row.sourceRow,sourceId:row.sourceId??null,cells:clone(row.cells??row.source??[]),dayType:"blank"
-  }));
-  const sourceRows = sessionSourceRowCount + blankRows.length;
-  const sessions = candidate.sessions.map((session,sessionIndex)=>{
-    const sessionId=idFactory();
-    if (!idOK(sessionId)) throw new Error("ID allocator returned an invalid session ID");
-    const sourceRows = (session.sourceRows??[]).map(r=>({
-      sourceRow:r.sourceRow,sourceId:r.sourceId??null,cells:clone(r.cells??r.source??[]),dayType:r.dayType
-    }));
-    let prepared = null;
-    let savedDayType=session.dayType;
-    if (session.dayType === "training") {
-      prepared=prepareNativeSession(session,{executionMetricBySourceRow});
-      // The legacy Personal runner only understands repetition work. Keep the
-      // complete typed engine plan as canonical source and preserve unsupported
-      // sprint, jump, hold or interval sessions instead of dropping or blocking them.
-      if(prepared.status!=="READY_FOR_RUNNER_REVIEW") {
-        savedDayType="incomplete";
-        prepared=null;
-      }
-    }
-    const sourceMovements = prepared?.plan.movements ?? [];
-    const movements = sourceMovements.map((movement,order)=>({
-      id:idFactory(),
-      sourceRow:Number.isSafeInteger(movement.sourceMovement.sourceRow)?movement.sourceMovement.sourceRow:null,
-      order,
-      name:movement.name,
-      sourceMetric:movement.sourceMovement.metric??null,
-      executionMetric:movement.target.metric,
-      group:movement.sourceMovement.pairingGroup??movement.sourceMovement.group??null,
-      role:movement.sourceMovement.role??null,
-      kind:movement.sourceMovement.kind??null,
-      ...(movement.sourceMovement.sourceDetails?{sourceDetails:clone(movement.sourceMovement.sourceDetails)}:{}),
-      target:{
-        sets:movement.target.sets,reps:movement.target.reps,metric:movement.target.metric,
-        rest:movement.target.rest,tempo:movement.target.tempo,
-        load:movement.target.load??null,loadBasis:movement.target.loadBasis??null,sideBasis:movement.target.sideBasis??null
-      }
-    }));
-    if (movements.some(m=>!idOK(m.id))) throw new Error("ID allocator returned an invalid movement ID");
-    return {
-      id:sessionId,order:sessionIndex,sourceContext:clone(session.sourceContext),
-      sourceSessionLabel:session.sourceSessionLabel??null,dayType:savedDayType,
-      sourceRows,movements
-    };
-  });
-  const record={
-    schema:1,id:idFactory(),name:name.trim(),createdAt,updatedAt:createdAt,
-    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[]),...(candidate.source.trainingPlan?{trainingPlan:clone(candidate.source.trainingPlan)}:{}),enginePlan:clone(enginePreview.plan)},sessions
-  };
-  validatePersonalProgramRecord(record);
-  return record;
-}
-export function createPersonalAttemptRecord(program,sessionId,runnerState,{attemptId,idFactory}={}) {
-  validatePersonalProgramRecord(program);
-  const session=program.sessions.find(s=>s.id===sessionId);
-  if(!session||session.dayType!=="training"||!runnerState||runnerState.version!=="bfit-session-run-state-v1"||
-      typeof idFactory!=="function"||!idOK(attemptId)||!timeOK(runnerState.startedAt)) throw new Error("Valid program session and runner state are required");
-  const entries=runnerState.entries.map(e=>{
-    const movement=session.movements[e.movementIndex];
-    if(!movement) throw new Error("Runner entry movement is outside the saved program");
-    return {
-      movementId:movement.id,setIndex:e.setIndex,reps:e.reps,recordedAt:e.recordedAt,
-      belowTarget:e.belowTarget,aboveTarget:e.aboveTarget,
-      load:e.load??null,loadUnit:e.loadUnit??null,loadBasis:e.loadBasis??null,sideBasis:e.sideBasis??null
-    };
-  });
-  const skipped=runnerState.skipped.map(e=>{
-    const movement=session.movements[e.movementIndex];
-    if(!movement) throw new Error("Runner skip movement is outside the saved program");
-    return {movementId:movement.id,setIndex:e.setIndex,reason:e.reason,recordedAt:e.recordedAt};
-  });
-  const remainingMovementIds=session.movements.slice(runnerState.activeMovementIndex).map(m=>m.id);
-  const attempt={
-    id:attemptId,programId:program.id,sessionId,startedAt:runnerState.startedAt,
-    completedAt:runnerState.completedAt??null,
-    status:runnerState.status==="active"?"active":runnerState.status==="completed"&&!skipped.length&&!remainingMovementIds.length?"completed":"completed-with-skips",
-    entries,skipped,remainingMovementIds,
-    ...(Array.isArray(runnerState.engineEntries) ? {engineEntries:clone(runnerState.engineEntries)} : {})
-  };
-  return attempt;
 }
