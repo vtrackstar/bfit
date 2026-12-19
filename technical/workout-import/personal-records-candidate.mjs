@@ -234,7 +234,8 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
         !a.remainingMovementIds.every(idOK) ||
         (a.engineEntries !== undefined && (!Array.isArray(a.engineEntries) || a.engineEntries.length > 10000)) ||
         (a.engineSubstitutions !== undefined && (!Array.isArray(a.engineSubstitutions) || a.engineSubstitutions.length > 1000 ||
-          a.engineSubstitutions.some(change => !keys(change,["movementIndex","circuitStationIndex","originalExercise","selectedExercise","reason","fromWorkIndex","updatedAt"]) ||
+          a.engineSubstitutions.some(change => (!keys(change,["movementIndex","circuitStationIndex","originalExercise","selectedExercise","reason","updatedAt"]) &&
+            !keys(change,["movementIndex","circuitStationIndex","originalExercise","selectedExercise","reason","fromWorkIndex","updatedAt"])) ||
             !integer(change.movementIndex,0,1000) ||
             (change.circuitStationIndex!==null&&!integer(change.circuitStationIndex,0,1000)) ||
             !text(change.originalExercise,120) || !text(change.selectedExercise,120) || !text(change.reason,240) ||
