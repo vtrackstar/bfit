@@ -164,6 +164,16 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
   }
   if (headerCandidates.length !== 1) return held("header-row-ambiguous-or-missing");
   const {row:headerRow,mapped,multiBlock} = headerCandidates[0];
+  const sourceNotes = [];
+  for (let rowNumber=1; rowNumber<headerRow; rowNumber++) {
+    const populated = [...cells.entries()].filter(([key,cell]) =>
+      Number(key.split(":")[0])===rowNumber && cell.value!==null && cell.value!=="" && cell.value!==undefined
+    );
+    if (populated.length) sourceNotes.push({
+      sourceRow:rowNumber, style:"Pre-header worksheet context",
+      text:populated.map(([key,cell])=>cell.address+": "+String(cell.value)).join(" | ")
+    });
+  }
   if(multiBlock){
     const mappedColumns=[...mapped.keys()];
     const minColumn=Math.max(1,Math.min(...mappedColumns)-1),maxColumn=Math.max(...mappedColumns);
@@ -187,7 +197,20 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
     if (!match) return held("invalid-merge-range");
     const toCol = letters => [...letters].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
     const c1=toCol(match[1]),r1=Number(match[2]),c2=toCol(match[3]),r2=Number(match[4]);
-    if (r2>=headerRow && mappedColumns.some(col=>col>=c1&&col<=c2)) return held("merged-layout-requires-review");
+    if (r2<headerRow) continue;
+    const field = c1===c2 ? mapped.get(c1) : null;
+    const contextFields = new Set(["phase","week","day","date","session","dayType"]);
+    if (c1===c2 && r1>headerRow && contextFields.has(field)) {
+      const origin = cells.get(r1+":"+c1);
+      if (!origin || origin.value===null || origin.value==="") continue;
+      for (let row=r1+1; row<=r2; row++) {
+        const key=row+":"+c1, existing=cells.get(key);
+        if (existing && existing.value!==null && existing.value!=="") return held("merged-context-cell-conflicts-with-populated-cell");
+        cells.set(key,{...origin,row,address:colLetters(c1)+row,merged:true,mergedFrom:origin.address});
+      }
+      continue;
+    }
+    if (mappedColumns.some(col=>col>=c1&&col<=c2)) return held("merged-layout-requires-review");
   }
   const rows = [], issues = [];
   for (let rowNumber=headerRow+1;rowNumber<=lastRow;rowNumber++) {
@@ -195,7 +218,8 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
       .map(([key,cell])=>({column:Number(key.split(":")[1]),...cell})).sort((a,b)=>a.column-b.column);
     const sourceCells = rowCells.map(cell=>({
       address:cell.address,column:cell.column,header:(String(cells.get(headerRow+":"+cell.column)?.value??"").trim()||null),field:mapped.get(cell.column)??null,
-      raw:cell.value,kind:cell.kind,cellType:cell.rawType,formula:cell.formula
+      raw:cell.value,kind:cell.kind,cellType:cell.rawType,formula:cell.formula,
+      merged:cell.merged===true,mergedFrom:cell.mergedFrom??null
     }));
     if (isHidden(rowNumber,hiddenRows)) {
       rows.push({sourceRow:rowNumber,disposition:"HIDDEN_SOURCE_ROW",fields:{},sourceCells});
@@ -223,7 +247,7 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
   return {
     disposition:issues.length?"HOLD":"REVIEW_REQUIRED",sheetName:sheet.name,headerRow,
     headerMap:mappedColumns.sort((a,b)=>a-b).map(column=>({column,field:mapped.get(column),address:cells.get(headerRow+":"+column)?.address})),
-    rows,issues,hiddenRowsRetained:hiddenRows,authority:"none"
+    rows,issues,hiddenRowsRetained:hiddenRows,sourceNotes,authority:"none"
   };
 }
 
