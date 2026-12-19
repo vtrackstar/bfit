@@ -13,8 +13,8 @@ const findings=[];
 const auditScope=process.env.BFIT_UI_AUDIT_SCOPE??"full";
 if(!["full","personal-core"].includes(auditScope))throw new Error("Unsupported BFIT_UI_AUDIT_SCOPE: "+auditScope);
 const pages=auditScope==="personal-core"
-  ? ["app/index.html","app/programs.html"]
-  : ["app/index.html","app/programs.html","app/import.html"];
+  ? ["app/index.html","app/programs.html","nutrition/full-session-preview.html"]
+  : ["app/index.html","app/programs.html","app/import.html","nutrition/full-session-preview.html"];
 const viewports=[{name:"mobile",width:390,height:844},{name:"tablet",width:768,height:1024},{name:"desktop",width:1440,height:900}];
 const add=(page,viewport,category,detail)=>findings.push({page,viewport,category,detail});
 const contexts=new Map();
@@ -47,12 +47,71 @@ try{
      await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor({timeout:12000});
      const currentTab=page.locator("nav.navigation [aria-current='page']");
      assert.equal((await currentTab.innerText()).trim(),"Today","The guest app must open on the Today dashboard with its current navigation state exposed.");
+     if(viewport.name==="mobile"){
+      await page.locator('nav.navigation button[data-tab="Progress"]').click();
+      await page.locator("#screen").getByText("Your saved training",{exact:true}).waitFor();
+      assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"Progress");
+      await page.locator("#progress-program-filter").selectOption("all");
+      await page.locator("#progress-date-filter").selectOption("week");
+      await page.locator(".training-filter-status").getByText("Showing all training guides.").waitFor();
+      await page.locator('nav.navigation button[data-tab="More"]').click();
+      await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
+      assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"More");
+      assert.equal(await page.locator("#screen a").filter({hasText:"Manage nutrition records"}).getAttribute("href"),"../nutrition/full-session-preview.html");
+      assert.equal(await page.locator("#screen a").filter({hasText:"Manage training downloads"}).getAttribute("href"),"../install/download.html");
+      assert.equal(await page.locator("#screen a").filter({hasText:"Manage educational downloads"}).getAttribute("href"),"../offline/pilot.html");
+      await page.locator("#screen a").filter({hasText:"Manage nutrition records"}).click();
+      await page.getByRole("heading",{name:"Nutrition",exact:true}).waitFor();
+      await page.locator("#workspace").waitFor({state:"visible"});
+      await page.goto(origin+"app/index.html#today",{waitUntil:"domcontentloaded"});
+      await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor();
+     }
     }catch(error){
      console.error("BFIT_APP_UI_LOAD_TIMEOUT",JSON.stringify({page:name,viewport:viewport.name,bodyText:(await page.locator("body").innerText()).slice(0,5000),runtimeErrors}));
      throw error;
     }
    }else{
     await page.waitForFunction(()=>document.readyState==="complete"&&!/(loading|checking|initializing)/i.test(document.body?.innerText||""),null,{timeout:12000});
+   }
+   if(name==="nutrition/full-session-preview.html"){
+    await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,null,{timeout:15000});
+    assert.equal(await page.locator("#unavailable").isVisible(),false,"Nutrition must open against the admitted guest-local authority.");
+    const diary=page.frameLocator("#diary-frame");
+    await diary.getByRole("heading",{name:"My food diary",exact:true}).waitFor();
+    await diary.locator("#start-log").waitFor();
+    const diaryControls=await diary.locator("body").evaluate(body=>{
+     const visible=el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none";};
+     const fields=[...body.querySelectorAll("input,select,textarea")].filter(visible).filter(el=>el.type!=="checkbox"&&el.type!=="hidden");
+     const unlabeled=fields.filter(el=>!el.labels?.length&&!el.getAttribute("aria-label")&&!el.getAttribute("aria-labelledby"));
+     const small=[...body.querySelectorAll("button,select,input:not([type=checkbox]),textarea,summary")].filter(visible).map(el=>({tag:el.tagName,id:el.id,height:el.getBoundingClientRect().height})).filter(el=>el.height<44);
+     return {unlabeled:unlabeled.map(el=>({tag:el.tagName,id:el.id,type:el.type})),small};
+    });
+    if(diaryControls.unlabeled.length)add(name,viewport.name,"nutrition-form-labels",JSON.stringify(diaryControls.unlabeled));
+    if(diaryControls.small.length)add(name,viewport.name,"nutrition-target-size",JSON.stringify(diaryControls.small));
+    const habits=page.frameLocator("#habit-frame");
+    await page.locator("#habit-tab").click();
+    await habits.getByRole("heading",{name:"My habits",exact:true}).waitFor();
+    if(viewport.name==="mobile"){
+     await page.locator("#diary-tab").click();
+     await diary.locator("#start-log").click();
+     await diary.locator("#mode").selectOption("custom");
+     await diary.locator("#custom-name").fill("BFIT UI audit food");
+     await diary.locator("#basis").fill("1");
+     await diary.locator("#basis-unit").selectOption("serving");
+     await diary.locator("#kcal").fill("150");
+     await diary.locator("#protein").fill("5");
+     await diary.locator("#carbs").fill("25");
+     await diary.locator("#fat").fill("3");
+     await diary.locator("#custom-amount").fill("1");
+     await diary.locator("#save-entry").click();
+     await diary.getByText("BFIT UI audit food",{exact:false}).waitFor();
+     await page.locator("#summary-tab").click();
+     await page.getByText("Food entries today: 1").waitFor();
+     await page.getByText("Habit check-ins marked done: 0").waitFor();
+     await page.reload();
+     await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,null,{timeout:15000});
+     await page.frameLocator("#diary-frame").getByText("BFIT UI audit food",{exact:false}).waitFor();
+    }
    }
    if(name==="app/import.html"){
     assert((await page.locator("body").innerText()).includes("Select the file on your phone."),"Import must explain the phone file picker in plain language.");
