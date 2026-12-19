@@ -1,0 +1,187 @@
+// Qualify the Personal manual workout path through a real service-worker offline reload.
+// Uses a localhost-only origin relaxation in the test server; never changes production code.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { createServer } from "node:http";
+import { readFileSync, statSync, mkdirSync, writeFileSync } from "node:fs";
+import { resolve, sep } from "node:path";
+import { chromium } from "playwright";
+
+const root=resolve("artifacts/personal-import-package/candidate");
+const basePath="/bfit/app/";
+const evidenceDir=resolve("artifacts/bfit-personal-core-offline");
+mkdirSync(evidenceDir,{recursive:true});
+const contentType=path=>{
+ const ext=path.toLowerCase().split(".").pop();
+ return ({html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",js:"text/javascript; charset=utf-8",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp",webmanifest:"application/manifest+json"})[ext]??"application/octet-stream";
+};
+const sha256=bytes=>createHash("sha256").update(bytes).digest("hex");
+function testProductionAuthorityBytes(bytes){
+ const source=bytes.toString();
+ const guard=/if \(globalThis\.isSecureContext !== true \|\| !ALLOWED_ORIGINS\.has\(globalThis\.location\?\.origin\) \|\|[\s\S]*?fail\("Unsupported guest authority origin"\);/;
+ const matches=source.match(new RegExp(guard.source,"g"))??[];
+ assert.equal(matches.length,1,"Expected exact production authority origin guard");
+ const replacement='if (globalThis.isSecureContext !== true || typeof path !== "string" || !path.startsWith("/bfit/app/") || /[%\\\\]/.test(path) || path.split("/").some(part => part === "." || part === "..")) fail("Unsupported guest authority origin");';
+ return Buffer.from(source.replace(guard,replacement));
+}
+function testNativeReviewBytes(bytes){
+ const source=bytes.toString();
+ const guard=/if\(!\(globalThis\.isSecureContext===true&&\(location\.origin==="https:\/\/bfit-app\.trainwithbfit\.workers\.dev"\|\|location\.origin==="https:\/\/bfit-host-rehearsal\.trainwithbfit\.workers\.dev"\)&&location\.pathname\.startsWith\("\/bfit\/app\/"\)&&![\s\S]*?throw Error\("Local diagnostic only"\);/;
+ const matches=source.match(new RegExp(guard.source,"g"))??[];
+ assert.equal(matches.length,1,"Expected exact native review origin guard");
+ const replacement='if(!(globalThis.isSecureContext===true&&location.pathname.startsWith("/bfit/app/")&&!/[\\\\%]/.test(location.pathname)))throw Error("Local diagnostic only");';
+ return Buffer.from(source.replace(guard,replacement));
+}
+function testAuthorityBytes(bytes){
+ const source=bytes.toString();
+ const guard='if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");';
+ assert.equal(source.split(guard).length,2,"Expected exact guest app origin guard");
+ let patched=source.replace(guard,'if(globalThis.isSecureContext!==true||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");');
+ const authorityGuard='if(globalThis.isSecureContext!==true||globalThis.location?.origin!=="https://bfit-app.trainwithbfit.workers.dev"||typeof p!=="string"||!p.startsWith("/bfit/app/")||/[\\\\%]/.test(p)||p.split("/").some(x=>x==="."||x===".."))fail("Unsupported authority origin");';
+ assert.equal(patched.split(authorityGuard).length,2,"Expected exact authority-origin guard");
+ patched=patched.replace(authorityGuard,'if(globalThis.isSecureContext!==true||typeof p!=="string"||!p.startsWith("/bfit/app/")||/[\\\\%]/.test(p)||p.split("/").some(x=>x==="."||x===".."))fail("Unsupported authority origin");');
+ return Buffer.from(patched);
+}
+
+let disconnected=false;
+const served=[];
+const server=createServer((req,res)=>{
+ if(disconnected){req.socket.destroy();return;}
+ const pathname=new URL(req.url,"http://127.0.0.1").pathname;
+ if(!pathname.startsWith(basePath)){res.writeHead(404);res.end();return;}
+ const rel=decodeURIComponent(pathname.slice(basePath.length));
+ const file=resolve(root,rel);
+ if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403);res.end();return;}
+ try{
+  const stat=statSync(file);if(!stat.isFile()){res.writeHead(404);res.end();return;}
+  let bytes=readFileSync(file);
+  if(rel==="runtime/common-transaction.fixture.mjs")bytes=testAuthorityBytes(bytes);
+  if(rel==="runtime/guest-record-authority.mjs")bytes=testProductionAuthorityBytes(bytes);
+  if(rel==="app/native-recovery-review.mjs")bytes=testNativeReviewBytes(bytes);
+  if(rel==="install-worker.js"){
+   const source=bytes.toString();
+   const guard='if(prefix.href!=="https://bfit-app.trainwithbfit.workers.dev/bfit/app/")throw Error("Unreviewed worker scope");';
+   assert.equal(source.split(guard).length,2,"Expected exact worker-scope guard");
+   let patched=source.replace(guard,'if(!prefix.pathname.endsWith("/bfit/app/"))throw Error("Unreviewed worker scope");');
+   const lines=patched.split("\n");
+   assert(lines[0].startsWith("const COHORT=")&&lines[0].endsWith(";"),"Expected static cohort manifest");
+   const cohort=JSON.parse(lines[0].slice("const COHORT=".length,-1));
+   for(const [path,bytesForPath,patch] of [
+    ["runtime/common-transaction.fixture.mjs",readFileSync(resolve(root,"runtime/common-transaction.fixture.mjs")),testAuthorityBytes],
+    ["runtime/guest-record-authority.mjs",readFileSync(resolve(root,"runtime/guest-record-authority.mjs")),testProductionAuthorityBytes],
+    ["app/native-recovery-review.mjs",readFileSync(resolve(root,"app/native-recovery-review.mjs")),testNativeReviewBytes]
+   ]){
+    const entry=cohort.entries.find(item=>item.path===path);
+    assert(entry,"Worker cohort must include "+path);
+    const servedBytes=patch(bytesForPath);
+    entry.bytes=servedBytes.length;entry.sha256=sha256(servedBytes);
+   }
+   cohort.id=sha256(Buffer.from(JSON.stringify(cohort.entries)));
+   lines[0]="const COHORT="+JSON.stringify(cohort)+";";
+   bytes=Buffer.from(lines.join("\n"));
+  }
+  served.push(rel);
+  res.writeHead(200,{"Content-Type":contentType(file),"Cache-Control":"no-store","Access-Control-Allow-Origin":"*"});
+  res.end(bytes);
+ }catch(error){console.error("CORE_OFFLINE_SERVER_FILE_ERROR "+rel+" "+String(error?.stack??error));res.writeHead(404);res.end();}
+});
+await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
+const browser=await chromium.launch({headless:true,timeout:20000});
+const context=await browser.newContext({serviceWorkers:"allow",viewport:{width:390,height:844}});
+const pageErrors=[],offlineFailures=[];
+try{
+ const page=await context.newPage();
+ page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(20000);
+ page.on("pageerror",error=>pageErrors.push(error.message));
+ page.on("requestfailed",request=>{if(disconnected)offlineFailures.push({url:request.url(),error:request.failure()?.errorText??"unknown"});});
+ const origin="http://127.0.0.1:"+server.address().port;
+ const goto=path=>page.goto(origin+basePath+path,{waitUntil:"domcontentloaded"});
+ console.log("BFIT_PERSONAL_CORE_OFFLINE_STAGE manual guest workout");
+ await goto("app/programs.html");
+ const admission=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+  return await runtime.admitFreshFixture(indexedDB);
+ });
+ assert.equal(admission.status,"fresh-guest-ready");
+ await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("0 saved workout(s) available on this device."));
+ await page.locator("#manual-workout-name").fill("Core offline workout");
+ const inputs=page.locator("#manual-movements .manual-movement input");
+ await inputs.nth(0).fill("Goblet squat");
+ await inputs.nth(1).fill("1");
+ await inputs.nth(2).fill("5");
+ await page.locator("#save-manual-workout").click();
+ await page.getByText("One workout saved to your Personal library on this device.").waitFor();
+ await page.locator("#library").getByText("Core offline workout").waitFor();
+ await page.locator("#library button").filter({hasText:"Start session"}).first().click();
+ await page.locator("#runner #actual-reps").waitFor();
+ assert.equal(await page.evaluate(()=>document.activeElement?.tagName==="H2"&&document.activeElement?.textContent==="Core offline workout"),true);
+ await page.locator("#actual-reps").fill("5");
+ await page.locator("#runner button").filter({hasText:"Save set"}).click();
+ await page.locator("#runner .session-review").getByText("Goblet squat · Set 1: 5 reps").waitFor();
+ await page.locator("#runner").getByText("Session completed and saved.").waitFor();
+ await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
+ const onlineReadback=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  return {status:inspected.status,revision:inspected.snapshot.revision,programs:programs.programs,attempts:history.attempts};
+ });
+ assert.equal(onlineReadback.status,"ready");
+ assert.equal(onlineReadback.programs.length,1);
+ assert.equal(onlineReadback.programs[0].name,"Core offline workout");
+ assert.equal(onlineReadback.attempts.length,1);
+ assert.equal(onlineReadback.attempts[0].status,"completed");
+ const registration=await page.evaluate(async()=>{
+  const timeout=ms=>new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service worker registration exceeded "+ms+"ms")),ms));
+  const r=await Promise.race([navigator.serviceWorker.register("/bfit/app/install-worker.js"),timeout(20000)]);
+  const worker=r.installing??r.waiting??r.active;
+  const state=()=>({scope:r.scope,active:r.active?.state??null,installing:r.installing?.state??null,waiting:r.waiting?.state??null});
+  if(r.active?.state!=="activated"){
+   await Promise.race([new Promise((resolve,reject)=>{
+    if(!worker)return reject(new Error("No installing, waiting, or active worker"));
+    const changed=()=>{if(worker.state==="activated")resolve();else if(worker.state==="redundant")reject(new Error("Worker became redundant"));};
+    worker.addEventListener("statechange",changed);changed();
+   }),timeout(60000)]).catch(error=>{throw new Error(error.message+"; state="+JSON.stringify(state()));});
+  }
+  return state();
+ });
+ assert(registration.scope.endsWith("/bfit/app/"));
+ assert.equal(registration.active,"activated");
+ await page.reload({waitUntil:"domcontentloaded"});
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{timeout:15000});
+ assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL),origin+"/bfit/app/install-worker.js");
+ console.log("BFIT_PERSONAL_CORE_OFFLINE_STAGE disconnected reload");
+ disconnected=true;await context.setOffline(true);
+ const offlineResponse=await page.reload({waitUntil:"domcontentloaded"});
+ assert.equal(offlineResponse?.status(),200);
+ assert.match(await page.title(),/My workouts/i);
+ await page.locator("#library").getByText("Core offline workout").waitFor();
+ await page.locator("#history-content .history-row").getByText("Completed").waitFor();
+ const offlineReadback=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  const moduleResponse=await fetch("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  return {status:inspected.status,revision:inspected.snapshot.revision,programs:programs.programs,attempts:history.attempts,moduleStatus:moduleResponse.status};
+ });
+ assert.equal(offlineReadback.status,"ready");
+ assert.equal(offlineReadback.revision,onlineReadback.revision);
+ assert.equal(offlineReadback.programs[0].name,"Core offline workout");
+ assert.equal(offlineReadback.attempts[0].status,"completed");
+ assert.equal(offlineReadback.moduleStatus,200);
+ assert.equal(offlineFailures.length,0,"Offline Personal app must not need a network request for the saved workout/history path: "+JSON.stringify(offlineFailures));
+ assert.equal(pageErrors.length,0,"Personal app must not raise browser errors: "+JSON.stringify(pageErrors));
+ disconnected=false;await context.setOffline(false);
+ await page.reload({waitUntil:"domcontentloaded"});
+ await page.locator("#history-content .history-row").getByText("Completed").waitFor();
+ const report={checks:["manual create and save","native runner completion","IndexedDB record readback","service worker activation","offline app reload","offline workout and history readback","offline module load"],onlineRevision:onlineReadback.revision,offlineRevision:offlineReadback.revision,serviceWorker:registration,offlineFailures,pageErrors,servedFiles:served.length,releaseAdmission:false};
+ writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify(report,null,2)+"\n");
+ console.log("BFIT_PERSONAL_CORE_OFFLINE_PASS "+JSON.stringify({checks:report.checks.length,onlineRevision:report.onlineRevision,offlineRevision:report.offlineRevision,offlineFailures:0,pageErrors:0}));
+}finally{
+ disconnected=false;await context.setOffline(false).catch(()=>{});
+ await browser.close();server.closeAllConnections();await new Promise(resolveClose=>server.close(resolveClose));
+}
