@@ -64,6 +64,21 @@ for(const path of uiReplacements){
   const sourcePath=path.replace("app/",".github/bfit-private-app/");
   files.set(path,read(join(process.cwd(),sourcePath)));
 }
+// Release-package guard: the assembled Personal runner must carry the same
+// previous-performance context and prescription detail used by the reviewed UI.
+// Historical values are references only; actual-result inputs remain user-entered.
+const packagedPersonalRunner=files.get("app/programs.mjs").toString();
+for(const [token,label] of [
+  ["function priorAttemptsFor(data,program,session)","prior attempt lookup"],
+  ["function previousEngineResult(item,attempts)","typed movement/set matching"],
+  ["function previousNativeSet(movement,setIndex,attempts)","native movement/set matching"],
+  ["Last time · ","previous-session label"],
+  ["pendingEngineRecoverySeconds","shared runner recovery timer persistence"]
+])assert(packagedPersonalRunner.includes(token),"Packaged Personal runner is missing "+label);
+assert.match(packagedPersonalRunner,/input\.placeholder="Target: "\+formatEngineQuantity\(target\)/,
+  "Previous results must not prefill today's typed actual-result input");
+assert.match(files.get("app/programs.html").toString(),/\.previous-performance/,
+  "Packaged Personal runner must include the mobile previous-performance treatment");
 const packagedSnapshotValidatorPath="shared/workout-import/guest-authority-snapshot-validator.mjs";
 files.set(packagedSnapshotValidatorPath,read(join(process.cwd(),"technical/workout-import/guest-authority-snapshot-validator.mjs")));
 const nativeReviewPath="app/native-recovery-review.mjs";
