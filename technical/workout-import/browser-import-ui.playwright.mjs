@@ -571,7 +571,7 @@ try{
   console.log("PASS daily-column College Jumper browser UI: 2 re-entry days and 56 program days reviewed, retained as 56 source-only sessions, saved locally without executable movements");
   const builder=await browser.newPage();
   await builder.goto(base+"/app/programs.html");
-  await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("imported program(s) available on this device"),{timeout:10000});
+  await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("saved workout(s) available on this device"),{timeout:10000});
   await builder.locator("#manual-workout-name").fill("One Workout Builder Test");
   await builder.locator("#manual-workout-type").selectOption("strength");
   const movement=builder.locator(".manual-movement").first();
