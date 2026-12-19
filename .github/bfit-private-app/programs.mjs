@@ -42,6 +42,7 @@ function stopRestTimer(){
 }
 function leaveWorkout(){
   stopRestTimer();
+  announceRunnerStep("");
   current=null;
   runner.classList.add("hidden");
   void loadLibrary();
@@ -77,6 +78,10 @@ const now=()=>new Date().toISOString();
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(className)node.className=className;return node;};
 const button=(text,handler,secondary=false)=>{const node=el("button",text,secondary?"secondary":"");node.type="button";node.addEventListener("click",handler);return node;};
 const status=text=>{statusNode.textContent=text;};
+const runnerAnnouncement=document.querySelector("#runner-announcement");
+function announceRunnerStep(message){
+  if(runnerAnnouncement)runnerAnnouncement.textContent=message;
+}
 const range=value=>value.min===value.max?String(value.min):value.min+"–"+value.max;
 function formatEngineQuantity(value){
   if(value===null||value===undefined)return "not specified";
@@ -643,6 +648,7 @@ function renderEngineRunner(){
   const meter=document.createElement("progress");meter.max=Math.max(1,total);meter.value=done;meter.setAttribute("aria-label","Workout work items logged");
   progress.append(meter);panel.append(progress);
   if(state.status!=="active"){
+    announceRunnerStep("Session "+state.status.replaceAll("-"," ")+". Typed results are saved in Personal history.");
     panel.append(el("p","Session "+state.status.replaceAll("-"," ")+". Typed results are saved in Personal history."));
     const list=el("ul");
     for(const entry of state.entries){
@@ -663,6 +669,7 @@ function renderEngineRunner(){
   if(!item){panel.append(el("p","No work items remain."));runner.append(panel);return;}
   panel.dataset.activeMeasure=item.measure;
   panel.dataset.activeTarget=JSON.stringify(item.target);
+  announceRunnerStep(item.movementName+". Work item "+(state.activeIndex+1)+" of "+total+". "+formatEngineTarget(item)+".");
   const movementHeading=el("div","","runner-movement-heading");
   movementHeading.append(el("h3",item.movementName));
   const exerciseOptions=document.createElement("details");
@@ -895,6 +902,7 @@ function renderRunner(){
   }
   panel.append(progressWrap);
   if(current.state.status!=="active"){
+    announceRunnerStep("Session "+current.state.status.replaceAll("-"," ")+". "+current.state.entries.length+" sets completed and "+current.state.skipped.length+" sets skipped.");
     panel.append(el("p",current.state.entries.length+" sets completed · "+current.state.skipped.length+" sets skipped.","muted"));
     const hasUnfinishedWork=current.state.skipped.length>0||(Array.isArray(current.state.remainingMovements)&&current.state.remainingMovements.length>0);
     const completedCleanly=current.state.status==="completed"&&!hasUnfinishedWork;
@@ -939,6 +947,7 @@ function renderRunner(){
     runner.append(panel);return;
   }
   const target=movement.target;
+  announceRunnerStep(movement.name+". Movement "+(current.state.activeMovementIndex+1)+" of "+current.plan.movements.length+". Set "+(current.state.activeSetIndex+1)+" of "+target.sets.max+". Target "+range(target.reps)+" reps.");
   const movementHeading=el("div","","runner-movement-heading");
   movementHeading.append(el("h3",movement.name));
   const exerciseOptions=document.createElement("details");
