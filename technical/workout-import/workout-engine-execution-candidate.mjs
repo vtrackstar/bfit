@@ -639,6 +639,17 @@ export function runTests() {
       segmented.items[0].rest.value===60&&segmented.items[1].protocolSegmentNotes==="Full recovery"&&
       segmented.items[2].protocolSegmentIndex===1&&segmented.items[2].rest.value===120;
   });
+  test("records actual interval work and recovery as separate typed values", () => {
+    const intervalQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Intervals",movements:[
+      {name:"Bike intervals",kind:"conditioning",prescription:{intervals:2,work:{value:30,unit:"sec"},recovery:{value:60,unit:"sec"}}}
+    ]}]});
+    const state=startWorkoutExecution(intervalQueue,"2026-12-18T12:00:00Z");
+    const next=recordWorkoutResult(intervalQueue,state,{value:{value:28,unit:"sec"},recovery:{value:62,unit:"sec"}},{recordedAt:"2026-12-18T12:01:00Z"});
+    let invalid=false;
+    try{recordWorkoutResult(intervalQueue,state,{value:{value:28,unit:"sec"},recovery:{value:62,unit:"min"}},{recordedAt:"2026-12-18T12:01:00Z"});}catch{invalid=true;}
+    return next.entries[0].actual.value===28&&next.entries[0].actual.recovery.value===62&&
+      next.entries[0].actual.recovery.unit==="sec"&&invalid;
+  });
   test("expands multi-station circuits in round order with station-specific prescriptions", () => {
     const circuit=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Circuit",movements:[
       {name:"Field circuit",kind:"circuit",prescription:{rounds:2,work:{value:30,unit:"sec"},recovery:{value:15,unit:"sec"},stations:[
