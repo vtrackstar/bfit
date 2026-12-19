@@ -602,6 +602,8 @@ function renderEngineRunner(){
   }else{
     const target=item.measure==="interval"?item.target?.work:item.target;
     addNumber("value","Actual "+({reps:"reps",contacts:"contacts",duration:"duration",distance:"distance",interval:"work"}[item.measure]??item.measure),target,target?.unit??target?.value?.unit);
+    if(item.measure==="interval"&&item.target?.recovery!=null)
+      addNumber("recovery","Actual recovery",item.target.recovery,item.target.recovery?.unit??item.target.recovery?.value?.unit);
   }
   if(item.prescribedLoad?.value!==undefined)addNumber("load","Actual load",item.prescribedLoad,item.prescribedLoad.unit);
   const actualHelp=el("p","Enter what you actually completed. The target is a guide, not an automatic entry.","muted");
@@ -618,9 +620,10 @@ function renderEngineRunner(){
         status(item.measure==="reps"?"Repetitions must be a whole number.":"Contacts must be a whole number.");
         input.focus();return;
       }
-      const targetValue=key==="distance"?item.target.distance:key==="time"?item.target.time:item.measure==="interval"?item.target.work:item.target;
-      const unit=targetValue?.unit??null;
-      if(key==="distance"||key==="time")actual[key]={value:Number(input.value),unit};
+      const targetValue=key==="distance"?item.target.distance:key==="time"?item.target.time:
+        key==="recovery"?item.target.recovery:item.measure==="interval"?item.target.work:item.target;
+      const unit=targetValue?.unit??targetValue?.value?.unit??null;
+      if(key==="distance"||key==="time"||key==="recovery")actual[key]={value:Number(input.value),unit};
       else if(key==="load")actual.load={value:Number(input.value),unit:item.prescribedLoad.unit??null};
       else actual.value={value:Number(input.value),unit};
     }
