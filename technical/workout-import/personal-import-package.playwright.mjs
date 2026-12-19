@@ -182,6 +182,7 @@ try{
  assert.equal(await page.locator("#rest-countdown").textContent(),"0:00");
  assert.equal(await page.locator("#skip-rest-timer").isDisabled(),true);
  await page.getByText("Rest skipped. Continue when ready.").waitFor();
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),"actual-reps","Skipping rest should return focus to the next set entry field.");
  assert.equal(await page.locator("#runner progress").getAttribute("value"),"1");
  assert.equal(await page.evaluate(()=>document.activeElement?.id),"actual-reps","After clicking Save set, focus should move to the next reps field.");
  await page.locator("#runner").getByText("1 of 5 sets recorded or skipped").waitFor();
