@@ -79,6 +79,10 @@ try{
     assert(headings.indexOf("Upload your workout")>=0&&headings.indexOf("Build one workout")>headings.indexOf("Upload your workout"),"Workout upload must be the first action in My Workouts.");
     assert.equal(await page.locator("header .back-link").getAttribute("href"),"./index.html#today","My Workouts must return to Today.");
     assert.equal(await page.getByRole("link",{name:"Upload my workout",exact:true}).getAttribute("href"),"./import.html");
+    assert.equal(await page.locator("#manual-workout-type").getAttribute("aria-describedby"),"manual-workout-type-help","The manual workout category must be associated with its tracking-limit explanation.");
+    const manualLimits=await page.locator("#manual-workout-type-help").innerText();
+    for(const term of ["running pace","distance","jump contacts","throws","timed intervals","isometric holds"])assert(manualLimits.includes(term),"Manual builder must disclose unsupported prescription type: "+term);
+    assert((await page.locator("#create-workout>p").first().innerText()).includes("simple set-and-rep workout"),"Manual builder must identify its supported use before users enter a workout.");
     const manualBuilder=page.locator(".manual-movement").first();
     await manualBuilder.waitFor({state:"visible",timeout:3000});
     assert((await manualBuilder.innerText()).includes("Sets are how many rounds you repeat"),"Beginner help must explain what a set means.");
