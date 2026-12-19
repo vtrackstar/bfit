@@ -134,16 +134,18 @@ function buildWorkItem(movementIndex, workIndex, movement) {
     // Set-level prescription overrides movement defaults; retain the raw detail too
     // so future runner surfaces can render workbook-specific fields without loss.
     rest: clone(setDetail?.rest ?? protocolSegment?.rest ?? p.rest ?? p.recovery ?? null),
-    tempo: clone(setDetail?.tempo ?? p.tempo ?? null),
-    hold: clone(setDetail?.hold ?? p.hold ?? null),
-    intensity: clone(setDetail?.intensity ?? p.intensity ?? null),
-    effort: clone(setDetail?.effort ?? p.effort ?? null),
-    cadence: clone(setDetail?.cadence ?? p.cadence ?? null),
+    tempo: clone(setDetail?.tempo ?? protocolSegment?.tempo ?? p.tempo ?? null),
+    hold: clone(setDetail?.hold ?? protocolSegment?.hold ?? p.hold ?? null),
+    intensity: clone(setDetail?.intensity ?? protocolSegment?.intensity ?? p.intensity ?? null),
+    effort: clone(setDetail?.effort ?? protocolSegment?.effort ?? p.effort ?? null),
+    cadence: clone(setDetail?.cadence ?? protocolSegment?.cadence ?? p.cadence ?? null),
     notes: clone(setDetail?.notes ?? protocolSegment?.notes ?? p.notes ?? null),
-    prescribedLoad: setDetail?.loadValue != null ? setDetail.loadValue : clone(setDetail?.load ?? p.load ?? null),
-    prescribedLoadRaw: setDetail?.loadRaw ?? setDetail?.load ?? p.loadRaw ?? null,
-    prescribedLoadRange: clone(setDetail?.loadRange ?? p.loadRange ?? null),
-    loadBasis: setDetail?.loadBasis ?? p.loadBasis ?? null,
+    prescribedLoad: setDetail?.loadValue != null ? setDetail.loadValue :
+      protocolSegment?.loadValue != null ? protocolSegment.loadValue :
+      clone(setDetail?.load ?? protocolSegment?.load ?? p.load ?? null),
+    prescribedLoadRaw: setDetail?.loadRaw ?? setDetail?.load ?? protocolSegment?.loadRaw ?? protocolSegment?.load ?? p.loadRaw ?? null,
+    prescribedLoadRange: clone(setDetail?.loadRange ?? protocolSegment?.loadRange ?? p.loadRange ?? null),
+    loadBasis: setDetail?.loadBasis ?? protocolSegment?.loadBasis ?? p.loadBasis ?? null,
     sourceSetDetail: clone(setDetail), group: movement.group ?? null, circuitName:circuitStations?movement.name:null
   };
 }
@@ -561,6 +563,18 @@ export function runTests() {
     } catch (error) {
       return String(error.message).includes("both setDetails and setEntries");
     }
+  });
+  test("protocol segments retain segment-specific intensity, tempo and load", () => {
+    const segmented=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Track",movements:[
+      {name:"Resisted sprint",kind:"sprint",prescription:{protocolSegments:[
+        {reps:2,distance:{value:10,unit:"m"},tempo:"explosive",intensity:"heavy",load:20,loadBasis:"sled"},
+        {reps:1,distance:{value:20,unit:"m"},tempo:"fast",intensity:"maximal",load:30,loadBasis:"sled"}
+      ]}}
+    ]}]});
+    return segmented.items.length===3&&segmented.items[0].tempo==="explosive"&&
+      segmented.items[1].intensity==="heavy"&&segmented.items[2].tempo==="fast"&&
+      segmented.items[2].intensity==="maximal"&&segmented.items[2].prescribedLoad===30&&
+      segmented.items[2].loadBasis==="sled";
   });
   test("mixed sprint segments retain segment-specific recovery and notes", () => {
     const segmented=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Track",movements:[{name:"Sprint",kind:"sprint",prescription:{protocolSegments:[{reps:2,distance:{value:10,unit:"m"},rest:{value:60,unit:"sec"},notes:"Full recovery"},{reps:1,distance:{value:20,unit:"m"},rest:{value:120,unit:"sec"},notes:"Longer acceleration"}]}}]}]});
