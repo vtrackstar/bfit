@@ -1,4 +1,5 @@
 import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
+import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
 
 const text=value=>value==null?"":String(value).trim();
 const dayNames=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
@@ -88,6 +89,57 @@ export function interpretEthanCalendarWorkbookSheet(sheet){
    recoveryDays:sessions.filter(x=>x.rowKind==="recovery-day").length,mergedEntries:sessions.filter(x=>x.merged).length},
   authority:"none",saveAuthorized:false,executionAuthorized:false};
 }
+export function assembleEthanCalendarReviewDraft(review, options = {}) {
+ const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
+ if(!review||review.status!=="REVIEW_REQUIRED"||review.authority!=="none"||!Array.isArray(review.sessions))
+  return hold("Ethan calendar source is not cleared for review assembly");
+ const records=review.sessions.map((item,index)=>{
+  const sourceRow=index+2;
+  const rest=item.rowKind==="recovery-day";
+  const kind=item.classification==="sprint"?"sprint":item.classification==="plyometric"?"plyometric":
+   item.classification==="strength"?"strength":item.classification==="mobility-or-isometric"?"mobility":"other";
+  const address=item.sourceCell??item.mergedFrom??null;
+  const source=[{
+   column:item.sourceColumn,header:item.day,raw:item.description,rawValue:item.description,
+   rawType:item.rawType??"inlineStr",cellType:item.rawType??"inlineStr",
+   address,kind:"literal",formula:item.formula??null
+  }];
+  const details={
+   section:item.phase,sourceLabel:item.description,plannedPrescription:item.description,
+   keyCue:null,purpose:item.classification,lookupKey:null,plyometricPrescription:null,contactCounts:null,
+   additionalFields:{sourceKind:"ethan-weekly-calendar",worksheet:review.sheetName,
+    phase:item.phase,microcycle:item.microcycle,cycleWeek:item.cycleWeek,weekNumber:item.weekNumber,
+    weekOf:item.weekOf,day:item.day,date:item.date,rowKind:item.rowKind,classification:item.classification,
+    merged:item.merged,mergedFrom:item.mergedFrom,sourceColumn:item.sourceColumn,sourceCell:item.sourceCell}
+  };
+  return {
+   sourceRow,sourceId:null,source,phase:item.phase,week:String(item.weekNumber),day:item.day,date:item.date,
+   session:"Week "+item.weekNumber+" / "+item.day,dayType:rest?"rest":"training",
+   exercise:rest?null:(item.description.split(/\r?\n/)[0].slice(0,120)||item.day),metric:null,
+   prescription:rest?{}:{kind,role:"main",protocol:item.description,
+    notes:"Full coach-authored calendar cell retained verbatim. Structure sets, reps, distance and duration before execution."},
+   sourceDetails:rest?null:details,
+   issues:item.formula?[{code:"FORMULA_SOURCE_CELL_REQUIRES_REVIEW"}]:[]
+  };
+ });
+ const normalized={disposition:"REVIEW_REQUIRED",sheetName:review.sheetName,headerMap:[],
+  rows:records.map(record=>({
+   sourceRow:record.sourceRow,disposition:"REVIEW_REQUIRED",fields:{
+    phase:record.phase,week:record.week,day:record.day,date:record.date,session:record.session,
+    dayType:record.dayType,exercise:record.exercise??"",kind:record.prescription.kind??"",
+    role:record.prescription.role??"",protocol:record.prescription.protocol??"",notes:record.prescription.notes??""
+   },
+   sourceCells:record.source,sourceDetails:record.sourceDetails,issues:record.issues
+  })),sourceNotes:[],authority:"none"};
+ const assembled=assembleXlsxReviewDraft(normalized,options);
+ if(assembled.status!=="REVIEW_REQUIRED")return assembled;
+ assembled.draft.sourceLayout="ethan-phase-microcycle-weekly-calendar";
+ assembled.draft.sourceProfile=review.profile;
+ assembled.draft.sourceSummary=JSON.parse(JSON.stringify(review.summary??{}));
+ assembled.draft.requiresReview=true;
+ return assembled;
+}
+
 export function ethanCalendarInterpreterTests(){
  const tests=[],check=(name,fn)=>{try{tests.push({name,pass:!!fn()});}catch(error){tests.push({name,pass:false,error:String(error)});}};
  const rows=[
@@ -96,6 +148,7 @@ export function ethanCalendarInterpreterTests(){
   {row:3,hidden:false,cells:[{address:"C3",row:3,column:3,value:2},{address:"D3",row:3,column:4,value:2},{address:"E3",row:3,column:5,value:"2025-05-12"},{address:"F3",row:3,column:6,value:"Track Meet"}]}
  ];
  const sheet={name:"Workout Calendar",hidden:false,rows,mergedRanges:["A2:A3","F2:K2"]};
+ check("assembles phase, microcycle and dated weekday cells into standard workout draft",()=>{const review=interpretEthanCalendarWorkbookSheet(sheet);const assembled=assembleEthanCalendarReviewDraft(review);return assembled.status==="REVIEW_REQUIRED"&&assembled.draft.sessions.length>=2&&assembled.draft.sessions.some(session=>session.sourceContext.date==="2025-05-05"&&session.movements.length===1)&&assembled.draft.sessions.some(session=>session.dayType==="rest"&&session.movements.length===0);});
  check("recognizes phase/microcycle weekly calendar and computes weekday dates",()=>{const r=interpretEthanCalendarWorkbookSheet(sheet);return r.status==="REVIEW_REQUIRED"&&r.sessions.some(x=>x.day==="Monday"&&x.date==="2025-05-05")&&r.sessions.some(x=>x.day==="Sunday"&&x.date==="2025-05-11");});
  check("preserves merged weekday cells and original source coordinates",()=>{const r=interpretEthanCalendarWorkbookSheet(sheet);const merged=r.sessions.filter(x=>x.sourceRow===2&&x.merged);return merged.length===5&&merged.every(x=>x.mergedFrom==="F2"&&x.description.includes("Max Velocity"));});
  check("retains phase, microcycle, and recovery as separate session context",()=>{const r=interpretEthanCalendarWorkbookSheet(sheet);return r.sessions[0].phase==="I | Summer"&&r.sessions[0].microcycle===1&&r.sessions.some(x=>x.rowKind==="recovery-day"&&x.day==="Sunday");});
