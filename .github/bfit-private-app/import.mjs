@@ -5,7 +5,7 @@ import { readBrowserDocxFile } from "../shared/workout-import/browser-docx-reade
 import { assembleBrowserDocxReviewDraft } from "../shared/workout-import/browser-docx-review-bridge.mjs";
 import { assembleBrowserRecreationalRunningDocxReview } from "../shared/workout-import/browser-recreational-running-docx-review.mjs";
 import { prepareBrowserPersonalImport, prepareReviewedPersonalProgramCandidate, savePreparedBrowserPersonalImport } from "../shared/workout-import/browser-personal-import.mjs";
-import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
+import { inspectAuthority, mutateAuthority } from "../runtime/guest-record-authority.mjs";
 import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReviewItems, rejectReviewItem, rejectSelectedReviewItems, confirmApprovedReviewSelection } from "../shared/workout-import/review-approval.mjs";
 import { createTrainingPlanNativeConversionCandidate } from "../shared/workout-import/training-plan-native-conversion-candidate.mjs";
 import { createTrainingPlanPersonalProgramCandidate } from "../shared/workout-import/training-plan-personal-program-candidate.mjs";
