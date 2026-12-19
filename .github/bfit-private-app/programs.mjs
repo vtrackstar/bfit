@@ -874,7 +874,13 @@ function renderRunner(){
     await runRunnerAction(finishMovement,"Finishing movement…",()=>finishCurrentMovement(current.state,current.plan,reason.value,{recordedAt:now()}));
   },true);
   panel.append(finishMovement);
-  panel.append(button("End session and save remaining work as incomplete",event=>void endSession(event.currentTarget),true));
+  const endEarly=document.createElement("details");
+  endEarly.className="end-session-confirmation";
+  const endEarlySummary=el("summary","End session early");
+  endEarly.append(endEarlySummary);
+  endEarly.append(el("p","Your completed sets and skipped-set reasons will stay in your workout history. Any remaining work will be marked incomplete. You cannot resume this attempt after ending it.","muted"));
+  endEarly.append(button("End session and save incomplete work",event=>void endSession(event.currentTarget),true));
+  panel.append(endEarly);
   runner.append(panel);
 }
 async function runRunnerAction(control,pendingLabel,makeNext){
