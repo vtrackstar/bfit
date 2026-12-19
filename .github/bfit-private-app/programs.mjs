@@ -215,7 +215,11 @@ function renderLibrary(data){
         const active=attempts.filter(a=>a.status==="active");
         const action=button(active.length===1?"Resume session":active.length>1?"Review active attempts":"Start session",()=>void startSession(program,session,data));
         if(active.length>1)action.disabled=true;
-        const completedCount=attempts.filter(a=>a.status==="completed").length;\n        const partialCount=attempts.filter(a=>a.status==="completed-with-skips").length;\n        const activeCount=attempts.filter(a=>a.status==="active").length;\n        const attemptSummary=attempts.length?[attempts.length+" attempt(s)",completedCount+" completed",partialCount+" partial",activeCount+" in progress"].join(" · "):"No sessions recorded yet";\n        section.append(el("p",attemptSummary,"muted"),action);
+        const completedCount=attempts.filter(a=>a.status==="completed").length;
+        const partialCount=attempts.filter(a=>a.status==="completed-with-skips").length;
+        const activeCount=attempts.filter(a=>a.status==="active").length;
+        const attemptSummary=attempts.length?[attempts.length+" attempt(s)",completedCount+" completed",partialCount+" partial",activeCount+" in progress"].join(" · "):"No sessions recorded yet";
+        section.append(el("p",attemptSummary,"muted"),action);
       }
       panel.append(section);
     }
