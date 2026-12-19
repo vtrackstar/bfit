@@ -1,3 +1,5 @@
+**December 19 · Independent Personal core UI audit added.** Draft [PR #229](https://github.com/vtrackstar/bfit/pull/229), stacked on the Personal UI handoff branch, adds a `personal-core` audit scope for Today and My Workouts at mobile, tablet and desktop widths. A separate `personal-core-ui-audit` job consumes the same sealed private package produced by the bounded foundation job, so an importer-specific browser failure no longer suppresses the core Personal UI report/screenshots. The original full audit still includes the importer page and remains in the full browser qualification; no importer acceptance checks were removed. Exact push run [50543608003](https://github.com/vtrackstar/bfit/actions/runs/50543608003) was queued at the first poll; report and screenshots are not yet available. This change does not alter app behavior, records, release gates, staging or production.
+
 # BFIT Personal UI deployment and contractor handoff
 
 **Reviewed:** December 19, 2026  
