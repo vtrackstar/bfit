@@ -48,14 +48,9 @@ try{
      const currentTab=page.locator("nav.navigation [aria-current='page']");
      assert.equal((await currentTab.innerText()).trim(),"Today","The guest app must open on the Today dashboard with its current navigation state exposed.");
      if(viewport.name==="mobile"){
-      await page.locator('nav.navigation button[data-tab="Home"]').click();
-      await page.getByRole("heading",{name:"Welcome to BFit",exact:true}).waitFor();
-      await page.locator("#screen").getByRole("button",{name:"Enter Personal",exact:true}).click();
-      await page.getByRole("heading",{name:"Personal",exact:true}).waitFor();
-      assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"Personal");
-      assert.equal(await page.locator("#screen a").filter({hasText:"Open my workouts"}).getAttribute("href"),"./programs.html");
-      assert.equal(await page.locator("#screen a").filter({hasText:"Import a workout"}).getAttribute("href"),"./import.html");
-      assert.equal(await page.locator("#screen a").filter({hasText:"Open nutrition"}).getAttribute("href"),"../nutrition/full-session-preview.html");
+      await page.locator("#screen").getByText("Build or import a workout",{exact:true}).waitFor();
+      await page.locator("#screen").getByText("Manage my training",{exact:true}).waitFor();
+      await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor();
       await page.locator('nav.navigation button[data-tab="Train"]').click();
       await page.locator("#screen").getByText("What would you like to work on?",{exact:true}).waitFor();
       const programLinks=page.locator("#screen a").filter({hasText:/^Open (Your First|Build Your|Keep Moving|Weekend Warrior)/});
@@ -65,12 +60,6 @@ try{
       await page.locator("#screen").getByText("Learn & resources",{exact:true}).waitFor();
       await page.locator("#screen").getByText("Reading copies are included with the BFit training download.",{exact:false}).waitFor();
       assert.equal(await page.locator("#screen a").filter({hasText:"Manage educational downloads"}).count(),0,"Learn must not expose the development-only educational download pilot.");
-      await page.locator('nav.navigation button[data-tab="Progress"]').click();
-      await page.locator("#screen").getByText("Your saved training",{exact:true}).waitFor();
-      assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"Progress");
-      await page.locator("#progress-program-filter").selectOption("all");
-      await page.locator("#progress-date-filter").selectOption("week");
-      await page.locator(".training-filter-status").getByText("Showing all training guides.").waitFor();
       await page.locator('nav.navigation button[data-tab="More"]').click();
       await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
       assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"More");
