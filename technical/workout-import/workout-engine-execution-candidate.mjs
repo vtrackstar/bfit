@@ -535,7 +535,15 @@ export function runTests() {
     const state=startWorkoutExecution(heightQueue,"2026-12-18T12:00:00Z");
     const next=recordWorkoutResult(heightQueue,state,{value:4,unit:"reps",height:{value:30,unit:"in"}},{recordedAt:"2026-12-18T12:02:00Z"});
     let rejected=false;try{recordWorkoutResult(heightQueue,state,{value:4,unit:"reps",height:{value:30,unit:"cm"}},{recordedAt:"2026-12-18T12:02:00Z"});}catch{rejected=true;}
-    return heightQueue.items[0].prescription.height.value===30&&next.entries[0].actual.height.unit==="in"&&rejected;
+    const scalarQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Jumps",movements:[
+      {name:"Broad jump",kind:"plyometric",prescription:{sets:1,reps:3,height:250}}
+    ]}]});
+    const scalarState=startWorkoutExecution(scalarQueue,"2026-12-18T12:00:00Z");
+    const scalarNext=recordWorkoutResult(scalarQueue,scalarState,{value:3,height:250},{recordedAt:"2026-12-18T12:02:00Z"});
+    let scalarUnitRejected=false;
+    try{recordWorkoutResult(scalarQueue,scalarState,{value:3,height:{value:250,unit:"cm"}},{recordedAt:"2026-12-18T12:02:00Z"});}catch{scalarUnitRejected=true;}
+    return heightQueue.items[0].prescription.height.value===30&&next.entries[0].actual.height.unit==="in"&&rejected&&
+      scalarNext.entries[0].actual.height.value===250&&scalarNext.entries[0].actual.height.unit===null&&scalarUnitRejected;
   });
   test("program contract enters the shared workout engine without losing set details", () => {
     const result=createExecutionQueueFromProgramContract({
