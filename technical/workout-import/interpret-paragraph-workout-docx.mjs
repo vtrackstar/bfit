@@ -37,7 +37,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
   if(!day||!raw)return;
   const target=prescription(raw,kind);target.kind=kind;target.role=role;
   records.push({sourceRow:row++,sourceId:null,source:source??[paraCell(block,p)],phase:program,week:null,day,date:null,session:day,
-   exercise:(name??raw.replace(/^\\d+\\s*[.)]\\s*/,"").slice(0,120)),
+   exercise:(name??raw.replace(/^\d+\s*[.)]\s*/,"").slice(0,120)),
    metric:null,role,kind,group:null,dayType:"training",prescription:target,
    sourceDetails:detail(program,section,block,p,raw),reviewIssues:[]});
  };
@@ -94,6 +94,7 @@ export function paragraphWorkoutDocxTests(){
  ]};
  const result=assembleParagraphWorkoutDocxReviewDraft(document);
  check("converts paragraph and weekly-table layouts into a standard draft",()=>result.status==="REVIEW_REQUIRED"&&result.draft.sessions.length>=4);
+ check("groups DOCX rows by program phase and workout day",()=>result.draft.sessions.some(s=>s.sourceContext.phase==="GPP - Phase I"&&s.sourceContext.day==="Monday")&&result.draft.sessions.some(s=>s.sourceContext.phase.startsWith("3. (Weekend Warrior)")&&s.sourceContext.day==="Monday"));
  check("retains typed timed holds and intensity",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="isometric"&&m.prescription.hold?.value===45&&m.prescription.effort?.value===70)));
  check("parses multiple sprint distances into reviewable ordered segments",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="sprint"&&m.prescription.protocolSegments?.length===2&&m.prescription.protocolSegments[0].reps===5&&m.prescription.protocolSegments[1].distance.value===20)));
  check("builds a review-only shared-engine preview",()=>result.draft.enginePlanPreview?.schema==="bfit-workout-engine-plan-v1"&&result.draft.enginePlanPreview.executionAuthorized===false);
