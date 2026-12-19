@@ -22,9 +22,16 @@ assert.equal(parent.entries.length,163);assert.equal(hash(JSON.stringify(parent.
 const paths=parent.entries.map(e=>e.path);
 for(const e of parent.entries){const b=files.get(e.path);assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);}
 const edits={
- "app/shell.mjs":athleteFirstShell
+ "app/shell.mjs":athleteFirstShell,
+ "app/index.html":athleteFirstIndex,
+ "app/training-dashboard.mjs":athleteFirstDashboard
 };
-for(const [p,fn] of Object.entries(edits)){assert(paths.includes(p));const before=files.get(p).toString(),after=fn(before);assert.notEqual(before,after);files.set(p,Buffer.from(after));}
+for(const [p,fn] of Object.entries(edits)){
+ assert(paths.includes(p),"Approved UI source must remain in the offline cohort: "+p);
+ const before=files.get(p).toString(),after=fn(before);
+ assert.notEqual(before,after,"Expected workout-first UI transform to change "+p);
+ files.set(p,Buffer.from(after));
+}
 const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}));
 const pre=Buffer.from(JSON.stringify({releaseAdmission:false,entries:entries()})),preSeal=hash(pre);
 const cohort=buildMobileCohort({inventory:pre,inventorySha256:preSeal,review:{inventorySha256:preSeal,releaseAdmission:false,paths},readBytes:p=>files.get(p)});
@@ -33,7 +40,7 @@ assert(!paths.includes("install-worker.js")&&!paths.includes("install/download-i
 files.set("install-worker.js",Buffer.from("const COHORT="+JSON.stringify({id:cohort.id,entries:cohort.entries})+";"+worker.slice(first.length)));
 files.set("install/download-info.json",Buffer.from(JSON.stringify({files:163,bytes:cohort.bytes,releaseAdmission:false})));
 const final=entries(),changed=final.filter(e=>e.sha256!==old.entries.find(o=>o.path===e.path).sha256);
-assert.deepEqual(changed.map(e=>e.path).sort(),["app/shell.mjs","install-worker.js","install/download-info.json"].sort());
+assert.deepEqual(changed.map(e=>e.path).sort(),["app/index.html","app/shell.mjs","app/training-dashboard.mjs","install-worker.js","install/download-info.json"].sort());
 const stats={files:218,bytes:final.reduce((n,e)=>n+e.bytes,0)},next=Buffer.from(JSON.stringify({...old,stats,entries:final},null,2));
 const review={kind:"private-visual-candidate",parentSeal,candidateSeal:hash(next),parentCohort:parent.id,cohort,stats,changed,origin:"https://bfit-app.trainwithbfit.workers.dev",basePath:"/bfit/app/",releaseAdmission:false,deploy:false,accountSync:false,booksIncluded:false};
 for(const [p,b] of files){const path=join(dest,p);mkdirSync(dirname(path),{recursive:true});write(path,b);}
