@@ -232,7 +232,6 @@ function renderRunner(){
     runner.append(panel);return;
   }
   const target=movement.target;
-  panel.append(el("p","Movement "+(current.state.activeMovementIndex+1)+" of "+current.plan.movements.length,"muted"));
   panel.append(el("h3",movement.name));
   const sourceMovement=movement.sourceMovement??{};
   if(sourceMovement.group)panel.append(el("p","Program group: "+sourceMovement.group,"muted"));
