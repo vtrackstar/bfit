@@ -717,9 +717,18 @@ function renderEngineRunner(){
   const nextItem=queue.items[state.activeIndex+1];
   if(nextItem){
     const next=el("section","","engine-up-next");
-    next.append(el("strong","Up next"),el("p",nextItem.movementName,"engine-up-next-name"),
-      el("p",formatEngineTarget(nextItem),"muted"));
-    if(nextItem.group)next.append(el("p","Group "+nextItem.group,"muted"));
+    next.append(el("strong","Up next"),el("p",nextItem.movementName,"engine-up-next-name"));
+    const nextContext=nextItem.circuitName
+      ? nextItem.circuitName+" · Round "+nextItem.circuitRound+" · Station "+nextItem.circuitStationNumber
+      : nextItem.protocolSegmentIndex!==null&&nextItem.protocolSegmentIndex!==undefined
+        ? "Sprint segment "+(nextItem.protocolSegmentIndex+1)+(nextItem.repNumber?" · Effort "+nextItem.repNumber:"")
+        : nextItem.repNumber!==null&&nextItem.repNumber!==undefined
+          ? "Set "+nextItem.setNumber+" · Rep "+nextItem.repNumber
+          : nextItem.setNumber!==null&&nextItem.setNumber!==undefined ? "Set "+nextItem.setNumber : null;
+    if(nextContext)next.append(el("p",nextContext,"muted"));
+    const nextType=[nextItem.kind,nextItem.role,nextItem.group?"Group "+nextItem.group:null].filter(Boolean).join(" · ");
+    if(nextType)next.append(el("p",nextType,"muted"));
+    next.append(el("p",formatEngineTarget(nextItem),"muted"));
     panel.append(next);
   }
   const prescribedRestSeconds=restDurationSeconds(item.rest);
