@@ -93,6 +93,10 @@ try{
     assert.match(engineRunnerSource,/previousNativeSet\(current\.session\.movements\[current\.state\.activeMovementIndex\],current\.state\.activeSetIndex,current\.priorAttempts\)/,"Native runner must render the matching previous set beside today’s target.");
     assert.match(engineRunnerSource,/parts\.push\(previous\.entry\.load\+" "\+previous\.entry\.loadUnit\)/,"Native previous-performance reference must include recorded load when available.");
     assert.match(engineRunnerSource,/Last time · /,"Runner must label historical results clearly as previous performance.");
+    assert.match(engineRunnerSource,/const nextContext=nextItem\.circuitName/,"Up next preview must provide a context label for the upcoming work item.");
+    assert.match(engineRunnerSource,/nextItem\.circuitName\+" · Round "\+nextItem\.circuitRound\+" · Station "\+nextItem\.circuitStationNumber/,"Up next preview must identify the next circuit round and station.");
+    assert.match(engineRunnerSource,/"Sprint segment "\+\(nextItem\.protocolSegmentIndex\+1\)/,"Up next preview must identify the next sprint protocol segment.");
+    assert.match(engineRunnerSource,/const nextType=\[nextItem\.kind,nextItem\.role,nextItem\.group\?"Group "\+nextItem\.group:null\]/,"Up next preview must retain movement type, role and pairing-group context.");
     assert.match(engineRunnerSource,/run\.priorAttempts=priorAttemptsFor\(data,program,session\)/,"Typed runner must keep historical attempts separate from the active attempt.");
     assert.match(engineRunnerSource,/priorAttempts:priorAttemptsFor\(data,program,session\)/,"Native runner must retain historical attempts for comparison.");
     assert.match(engineRunnerSource,/input\.placeholder="Target: "\+formatEngineQuantity\(target\)/,"Previous performance must not auto-fill today's actual-result inputs.");
