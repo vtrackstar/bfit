@@ -390,19 +390,23 @@ try{
   const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
   const movement=programs.programs[0].sessions[0].movements[0];
   const importedProgram=programs.programs.find(item=>item.name==="Personal Strength Plan");
+  const importedAttempts=history.attempts.filter(attempt=>attempt.programId===importedProgram?.id);
   return {
    name:movement.name,substitution:movement.sourceDetails.additionalFields.bfitSubstitution,
-   attempts:history.attempts.length,
-   importedProgramAttempts:history.attempts.filter(attempt=>attempt.programId===importedProgram?.id).length,
-   otherProgramAttempts:history.attempts.filter(attempt=>attempt.programId!==importedProgram?.id).length
+   attempts:history.attempts.length,importedProgramAttempts:importedAttempts.length,
+   otherProgramAttempts:history.attempts.length-importedAttempts.length,
+   importedAttemptStatuses:importedAttempts.map(attempt=>attempt.status).sort(),
+   importedAttemptSessionIds:importedAttempts.map(attempt=>attempt.sessionId),
+   importedSessionLabels:importedProgram?.sessions.map(session=>({id:session.id,label:session.sourceSessionLabel}))??[]
   };
  });
  assert.equal(substitutionReadback.name,"Goblet squat");
  assert.equal(substitutionReadback.substitution.originalExercise,"Squat");
  assert.equal(substitutionReadback.substitution.reason,"No barbell available");
  assert.equal(substitutionReadback.attempts,3);
-assert.equal(substitutionReadback.importedProgramAttempts,2,"The imported program should retain its completed and partial attempts.");
-assert.equal(substitutionReadback.otherProgramAttempts,1,"The existing unrelated workout history must remain visible and intact.");
+assert.equal(substitutionReadback.importedProgramAttempts,3,"The imported program should retain the completed attempt, earlier partial attempt and current active attempt.");
+assert.equal(substitutionReadback.otherProgramAttempts,0,"The fixture should not introduce unrelated workout attempts.");
+assert.deepEqual(substitutionReadback.importedAttemptStatuses.sort(),["active","completed","completed-with-skips"]);
  await page.locator("#actual-reps").fill("5");
  await page.locator("#actual-load").fill("100");
  await page.locator("#actual-load").press("Enter");
@@ -421,17 +425,22 @@ assert.equal(substitutionReadback.otherProgramAttempts,1,"The existing unrelated
  await page.locator("#history h2").getByText("Workout history").waitFor();
  await page.locator("#history-content .history-row").first().waitFor();
  const importedProgramHistory=page.locator("#history-content .history-row").filter({hasText:"Personal Strength Plan"});
- assert.equal(await importedProgramHistory.count(),2,"History review should show both attempts for the imported program without counting unrelated saved workouts.");
- const newestHistory=importedProgramHistory.first();
- await newestHistory.getByText("Personal Strength Plan").waitFor();
- await newestHistory.getByText("Partially completed").waitFor();
- await newestHistory.locator("details summary").click();
- await newestHistory.getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
- const priorHistory=importedProgramHistory.nth(1);
- await priorHistory.getByText("Completed").waitFor();
- await priorHistory.locator("details summary").click();
- await priorHistory.getByText("Squat · Set 1: 5 reps").waitFor();
- await priorHistory.getByText("Push-up · Set 2: 8 reps").waitFor();
+ assert.equal(await importedProgramHistory.count(),3,"History review should show all three attempts for the imported program.");
+ const substitutedHistory=importedProgramHistory.filter({hasText:"Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps"});
+ assert.equal(await substitutedHistory.count(),1,"The substituted completed set must remain in saved history.");
+ await substitutedHistory.getByText("Partially completed").waitFor();
+ await substitutedHistory.locator("details summary").click();
+ await substitutedHistory.getByText("Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps").waitFor();
+ const earlyStopHistory=importedProgramHistory.filter({hasText:"Squat · Set 1: Stopped before the remaining work"});
+ assert.equal(await earlyStopHistory.count(),1,"The earlier early-stop record must remain in saved history.");
+ await earlyStopHistory.getByText("Partially completed").waitFor();
+ await earlyStopHistory.locator("details summary").click();
+ await earlyStopHistory.getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
+ const completedHistory=importedProgramHistory.filter({hasText:"Push-up · Set 2: 8 reps"});
+ assert.equal(await completedHistory.count(),1,"The completed session must remain in saved history.");
+ await completedHistory.getByText("Completed").waitFor();
+ await completedHistory.locator("details summary").click();
+ await completedHistory.getByText("Squat · Set 1: 5 reps").waitFor();
 
  await page.goto(origin+basePath+"app/import.html");
  stage("register offline worker");
