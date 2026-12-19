@@ -304,7 +304,7 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
     if (!object(change) || typeof change.selectedExercise !== "string" ||
         !change.selectedExercise.trim() || change.selectedExercise.trim().length > 120 ||
         typeof change.reason !== "string" || !change.reason.trim() || change.reason.trim().length > 240 ||
-        change.selectedExercise.trim().toLowerCase() === item.movementName.toLowerCase()) {
+        change.selectedExercise.trim().toLowerCase() === (item.originalMovementName??item.movementName).toLowerCase()) {
       throw new Error("Exercise substitutions need a different exercise name and a short reason.");
     }
     substitution = {
