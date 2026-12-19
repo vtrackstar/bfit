@@ -13,8 +13,8 @@ const findings=[];
 const auditScope=process.env.BFIT_UI_AUDIT_SCOPE??"full";
 if(!["full","personal-core"].includes(auditScope))throw new Error("Unsupported BFIT_UI_AUDIT_SCOPE: "+auditScope);
 const pages=auditScope==="personal-core"
-  ? ["app/index.html","app/programs.html","nutrition/full-session-preview.html","install/download.html","offline/pilot.html"]
-  : ["app/index.html","app/programs.html","app/import.html","nutrition/full-session-preview.html","install/download.html","offline/pilot.html"];
+  ? ["app/index.html","app/programs.html","nutrition/full-session-preview.html","install/download.html"]
+  : ["app/index.html","app/programs.html","app/import.html","nutrition/full-session-preview.html","install/download.html"];
 const viewports=[{name:"mobile",width:390,height:844},{name:"tablet",width:768,height:1024},{name:"desktop",width:1440,height:900}];
 const add=(page,viewport,category,detail)=>findings.push({page,viewport,category,detail});
 const contexts=new Map();
@@ -63,7 +63,8 @@ try{
       assert.equal(await page.locator("#screen a").filter({hasText:"Explore BFit programs"}).getAttribute("href"),"https://bfittraining.tiiny.site/");
       await page.locator('nav.navigation button[data-tab="Learn"]').click();
       await page.locator("#screen").getByText("Learn & resources",{exact:true}).waitFor();
-      await page.locator("#screen a").filter({hasText:"Manage educational downloads"}).waitFor();
+      await page.locator("#screen").getByText("Reading copies are included with the BFit training download.",{exact:false}).waitFor();
+      assert.equal(await page.locator("#screen a").filter({hasText:"Manage educational downloads"}).count(),0,"Learn must not expose the development-only educational download pilot.");
       await page.locator('nav.navigation button[data-tab="Progress"]').click();
       await page.locator("#screen").getByText("Your saved training",{exact:true}).waitFor();
       assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"Progress");
@@ -75,13 +76,10 @@ try{
       assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"More");
       assert.equal(await page.locator("#screen a").filter({hasText:"Manage nutrition records"}).getAttribute("href"),"../nutrition/full-session-preview.html");
       assert.equal(await page.locator("#screen a").filter({hasText:"Manage training downloads"}).getAttribute("href"),"../install/download.html");
-      assert.equal(await page.locator("#screen a").filter({hasText:"Manage educational downloads"}).getAttribute("href"),"../offline/pilot.html");
+      assert.equal(await page.locator("#screen a").filter({hasText:"Manage educational downloads"}).count(),0,"More must not expose the development-only educational download pilot.");
+      await page.locator("#screen").getByText("Separate educational downloads are not part of this beta.",{exact:false}).waitFor();
       await page.locator("#screen a").filter({hasText:"Manage training downloads"}).click();
       await page.getByRole("heading",{name:"Offline training downloads",exact:true}).waitFor();
-      await page.goto(origin+"app/index.html#more",{waitUntil:"domcontentloaded"});
-      await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
-      await page.locator("#screen a").filter({hasText:"Manage educational downloads"}).click();
-      await page.getByRole("heading",{name:"BFit downloads",exact:true}).waitFor();
       await page.goto(origin+"app/index.html#more",{waitUntil:"domcontentloaded"});
       await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
       await page.locator("#screen a").filter({hasText:"Manage nutrition records"}).click();
@@ -94,7 +92,7 @@ try{
      console.error("BFIT_APP_UI_LOAD_TIMEOUT",JSON.stringify({page:name,viewport:viewport.name,bodyText:(await page.locator("body").innerText()).slice(0,5000),runtimeErrors}));
      throw error;
     }
-   }else if(name==="install/download.html"||name==="offline/pilot.html"){
+   }else if(name==="install/download.html"){
     await page.waitForFunction(()=>document.readyState==="complete"&&!!document.querySelector("h1"),null,{timeout:12000});
    }else{
     await page.waitForFunction(()=>document.readyState==="complete"&&!/(loading|checking|initializing)/i.test(document.body?.innerText||""),null,{timeout:12000});
@@ -140,12 +138,11 @@ try{
     }
    }
    if(name==="install/download.html"){
-    assert(await page.locator("#download").count(),"Offline training downloads must expose a download action.");
+    await page.locator("#status").getByText("Training is not downloaded on this device.").waitFor();
+    assert(await page.locator("#download").isEnabled(),"The production training download action must be enabled when no download exists.");
     assert(await page.locator("#check").count(),"Offline training downloads must expose a local download check.");
-   }
-   if(name==="offline/pilot.html"){
-    assert(await page.locator("#resource-options").count(),"Educational downloads must expose selectable resource options.");
-    assert(await page.locator("#download").count(),"Educational downloads must expose a download action.");
+    assert.equal(await page.locator('a[href="/bfit/app/offline/pilot.html"]').count(),0,"The production download manager must not link to the development-only educational download pilot.");
+    await page.getByText("The training download includes BFit reading resources.",{exact:false}).waitFor();
    }
    if(name==="app/import.html"){
     assert((await page.locator("body").innerText()).includes("Select the file on your phone."),"Import must explain the phone file picker in plain language.");
