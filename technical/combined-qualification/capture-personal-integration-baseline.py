@@ -44,10 +44,22 @@ def inventory(raw):
             observed_unique = len({e.get("path") for e in observed_rows if isinstance(e, dict)})
         except (TypeError, ValueError, AttributeError):
             observed_count = observed_unique = "unreadable"
+        review_path = pathlib.Path("artifacts/athlete-first-package/release-inventory-review.json")
+        review_path.parent.mkdir(parents=True, exist_ok=True)
+        review_path.write_text(json.dumps({
+            "status": "REVIEW_REQUIRED",
+            "expected_sha256": SEAL,
+            "observed_sha256": observed_seal,
+            "entry_count": observed_count,
+            "unique_path_count": observed_unique,
+            "entries": observed_rows if isinstance(observed_rows, list) else [],
+            "instruction": "Diagnostic evidence only. Do not accept this inventory as a release baseline until every live asset hash and release boundary has been independently reviewed."
+        }, indent=2) + "\\n", encoding="utf-8")
         raise AssertionError(
             "Released source changed; review new baseline first "
             f"(expected sha256={SEAL}, observed sha256={observed_seal}, "
             f"entries={observed_count}, unique_paths={observed_unique}). "
+            f"Diagnostic inventory retained at {review_path}. "
             "Do not update the pin until the live package and every asset hash "
             "have been independently reviewed."
         )
