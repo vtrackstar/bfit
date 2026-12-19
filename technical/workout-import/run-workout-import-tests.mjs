@@ -12,6 +12,8 @@ import { runTests as engineExecutionTests } from "./workout-engine-execution-can
 import { trainingPlanInterpreterTests } from "./interpret-training-plan-xlsx.mjs";
 import { athleteHorizontalInterpreterTests } from "./interpret-athlete-horizontal-xlsx.mjs";
 import { weeklyMatrixInterpreterTests } from "./interpret-weekly-matrix-xlsx.mjs";
+import { ethanCalendarInterpreterTests } from "./interpret-ethan-calendar-xlsx.mjs";
+import { paragraphWorkoutDocxTests } from "./interpret-paragraph-workout-docx.mjs";
 import { legacyMergedGridTests } from "./interpret-legacy-merged-training-grid.test.mjs";
 
 const suites = [
@@ -26,6 +28,8 @@ const suites = [
   ["Athlete horizontal workbook", athleteHorizontalInterpreterTests],
   ["Merged athlete workbook", legacyMergedGridTests],
   ["Weekly matrix workbook", weeklyMatrixInterpreterTests],
+  ["Ethan phase/microcycle calendar", ethanCalendarInterpreterTests],
+  ["Paragraph and weekly-table DOCX", paragraphWorkoutDocxTests],
   ["Personal records and history", personalRecordTests],
   ["Legacy native runner", nativeRunnerTests],
   ["Shared workout engine contract", engineContractTests],
