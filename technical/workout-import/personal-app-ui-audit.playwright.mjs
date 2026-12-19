@@ -46,6 +46,12 @@ try{
    }else{
     await page.waitForFunction(()=>document.readyState==="complete"&&!/(loading|checking|initializing)/i.test(document.body?.innerText||""),null,{timeout:12000});
    }
+   if(name==="app/programs.html"){
+    const headings=await page.locator("h2").allTextContents();
+    assert(headings.indexOf("Upload your workout")>=0&&headings.indexOf("Build one workout")>headings.indexOf("Upload your workout"),"Workout upload must be the first action in My Workouts.");
+    assert.equal(await page.locator("header .back-link").getAttribute("href"),"./index.html#today","My Workouts must return to Today.");
+    assert.equal(await page.getByRole("link",{name:"Upload my workout",exact:true}).getAttribute("href"),"./import.html");
+   }
    if(name==="app/index.html"){
     const start=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
     if(await start.count()){
@@ -64,6 +70,7 @@ try{
     assert.deepEqual(labels,["Today","Train","More","Learn"],"Primary navigation must be workout-first with Learn as the external Hub link.");
     assert.equal((await page.locator("#screen h1").innerText()).trim(),"Today","Today must be the default app screen.");
     assert((await page.locator("#screen").innerText()).includes("Your progress"),"Today must contain the saved-training progress overview.");
+    assert.equal(await page.locator("nav.navigation .bfit-train-link").getAttribute("href"),"./programs.html","Train must open the My Workouts library and importer.");
     assert.equal(await page.locator("nav.navigation .bfit-learn-link").getAttribute("href"),"https://vtrackstar.github.io/bfit/","Learn must link to the mobile-responsive Hub website.");
    }
    assert.deepEqual(runtimeErrors,[],"Packaged app must not produce browser runtime errors.");
