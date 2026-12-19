@@ -14,7 +14,7 @@ This work is importer and workout-engine scope. The separate main UI workstream 
 ## Current repository state
 
 - PR #225 remains open, draft, unmerged, and not a production release. Production has not been changed.
-- Current candidate head when this handoff was updated: `5a8b6f2e3306206344154a793121686d5fbce8c5`. Always fetch the live PR head and exact-head workflow runs before acting.
+- Current candidate head when this handoff was updated: `9b133e3813423ac3fa247fc46ae9d7dcb591a41a`. Always fetch the live PR head and exact-head workflow runs before acting.
 - The importer supports CSV/TSV, XLSX, and DOCX browser intake. Specialized workbook interpreters preserve source structure and provenance; unsupported or ambiguous content remains in review rather than being guessed.
 - The reviewed importer candidate saves into Personal and starts the same typed workout runner used by the shared engine. The manual one-workout builder and import path converge on the same Personal library and runner.
 - The private package builder now explicitly syncs the production Personal record validator into the sealed package. That was necessary because the packaged guest snapshot validator imports the production validator, while the package previously included only the candidate Personal validator.
@@ -33,7 +33,7 @@ Passed on the current candidate line:
 
 The coaching regression, sealed guest rebuild/offline qualification, site smoke, and the full importer browser qualification are still being checked against the exact candidate head. Do not mark the importer ready based only on the parser subjob or source checks.
 
-The last sealed browser run reached the actual save and then exercised partial completion. It exposed a test assertion issue: a confirmation button exists in the DOM inside a collapsed `details` disclosure, but is not visible until the user opens it. The test now checks visibility rather than DOM count, preserving the actual explicit-confirmation behavior. The new exact-head run must pass this corrected assertion and continue through the remaining Chromium/WebKit/offline checks.
+The sealed browser run reached actual save, typed workout history, and partial completion. It exposed two real issues and one test assertion mismatch. First, the packaged guest authority was still using the old production Personal validator; the private package builder now explicitly syncs the self-contained production validator. Second, the early-finish review created the `Not completed` section but failed to append it to the review DOM; fixed in `.github/bfit-private-app/programs.mjs` at `9b133e3`. The confirmation button is intentionally inside a collapsed `details` disclosure, so the test checks that it is hidden until expanded rather than asserting it is absent from the DOM. The partial-completion test now also verifies that both remaining movement IDs are retained in saved history. Exact-head push run `50516171575` and pull-request run `50516176668` are still running; the bounded-import-parsers subjob has passed, while the browser qualification is installing its verified dependencies.
 
 ## Immediate work order
 
