@@ -43,6 +43,7 @@ assert.match(dashboard,/bfitProgressOnToday/);
 assert.match(dashboard,/progress-program-filter/);
 assert.match(dashboard,/progress-date-filter/);
 assert.match(dashboard,/Build or import a workout/);
+assert.match(dashboard,/link\(s,"Build or import a workout","\.\/programs\.html"\)/);
 assert.doesNotMatch(dashboard,/Explore training/);
 assert.match(dashboard,/No saved progress yet/);
 assert.doesNotMatch(dashboard,/View my progress/);
