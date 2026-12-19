@@ -20,7 +20,7 @@ The Personal guest scope includes:
 ## Active implementation candidate
 
 - Repository: `vtrackstar/bfit`
-- Existing integration review: [PR #225](https://github.com/vtrackstar/bfit/pull/225), draft; branch `phase-2/personal-app-ui-refresh-2026-12-18`; last checked parent head `b1fface686b1c92805620c1967df2531b37df5eb`. The isolated runner/documentation follow-up is [PR #228](https://github.com/vtrackstar/bfit/pull/228), draft; branch `handoff/ui-deployment-and-contractor-2026-12-19-v2`; exact head was `59f144f35fa2f2058bcf7cde5078ea5a23741354` at the latest workflow inspection.
+- Existing integration review: [PR #225](https://github.com/vtrackstar/bfit/pull/225), draft; branch `phase-2/personal-app-ui-refresh-2026-12-18`; last checked parent head `b1fface686b1c92805620c1967df2531b37df5eb`. The earlier duplicate handoff PR #227 is closed unmerged; do not use it as the active review. The isolated runner/documentation follow-up is [PR #228](https://github.com/vtrackstar/bfit/pull/228), draft; branch `handoff/ui-deployment-and-contractor-2026-12-19-v2`; exact head was `59f144f35fa2f2058bcf7cde5078ea5a23741354` at the latest workflow inspection.
 - Isolated follow-up: [PR #228](https://github.com/vtrackstar/bfit/pull/228), branch `handoff/ui-deployment-and-contractor-2026-12-19-v2`; created from the latest checked parent head to avoid writing into a branch concurrently used by the importer workstream. Its shared-engine workflow passed 326 assertions with zero failures (run [50509551096](https://github.com/vtrackstar/bfit/actions/runs/50509551096)). This proves the engine regression suite, not the Personal browser runner flow.
 - Candidate status: review-only. No merge, staging deployment or production deployment is authorized by this handoff.
 
