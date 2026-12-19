@@ -249,6 +249,21 @@ try{
  assert.equal(partialReadback[1].skipped.length,1);
  assert.equal(partialReadback[1].remainingMovementIds.length,2);
 
+ stage("review saved session history with program context and expandable set details");
+ await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
+ await page.locator("#history-content .history-row").first().waitFor();
+ assert.equal(await page.locator("#history-content .history-row").count(),2);
+ const newestHistory=page.locator("#history-content .history-row").first();
+ await newestHistory.getByText("Personal Strength Plan").waitFor();
+ await newestHistory.getByText("Completed with skips").waitFor();
+ await newestHistory.locator("details summary").click();
+ await newestHistory.getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
+ const priorHistory=page.locator("#history-content .history-row").nth(1);
+ await priorHistory.getByText("Completed").waitFor();
+ await priorHistory.locator("details summary").click();
+ await priorHistory.getByText("Squat · Set 1: 5 reps").waitFor();
+ await priorHistory.getByText("Push-up · Set 2: 8 reps").waitFor();
+
  await page.goto(origin+basePath+"app/import.html");
  stage("register offline worker");
  const registration=await page.evaluate(async()=>{
