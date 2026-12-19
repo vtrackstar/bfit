@@ -50,8 +50,9 @@ try{
      if(viewport.name==="mobile"){
       await page.locator('nav.navigation button[data-tab="Home"]').click();
       await page.getByRole("heading",{name:"Welcome to BFit",exact:true}).waitFor();
-      await page.locator('nav.navigation button[data-tab="Personal"]').click();
+      await page.locator("#screen").getByRole("button",{name:"Enter Personal",exact:true}).click();
       await page.getByRole("heading",{name:"Personal",exact:true}).waitFor();
+      assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"Personal");
       assert.equal(await page.locator("#screen a").filter({hasText:"Open my workouts"}).getAttribute("href"),"./programs.html");
       assert.equal(await page.locator("#screen a").filter({hasText:"Import a workout"}).getAttribute("href"),"./import.html");
       assert.equal(await page.locator("#screen a").filter({hasText:"Open nutrition"}).getAttribute("href"),"../nutrition/full-session-preview.html");
