@@ -45,12 +45,13 @@ const pairingLabel = movement => {
 function buildWorkItem(movementIndex, workIndex, movement) {
   const p = movement.prescription ?? {};
   const kind = movement.kind ?? "other";
-  const repeatedEfforts = ["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null);
+  const setDetail = Array.isArray(p.setDetails) ? p.setDetails[workIndex] ?? null : null;
+  const repeatedEfforts = !setDetail && ["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null);
   const repsPerSet = repeatedEfforts ? repCount(movement) : null;
   const setNumber = repeatedEfforts ? Math.floor(workIndex / repsPerSet) + 1 : workIndex + 1;
   const repNumber = repeatedEfforts ? workIndex % repsPerSet + 1 : null;
   let measure = "reps";
-  let target = p.reps ?? p.repsRange ?? null;
+  let target = setDetail?.reps ?? p.reps ?? p.repsRange ?? null;
   if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null && p.time != null) {
     measure = "distance-and-time"; target = { distance: p.distance, time: p.time };
   } else if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null) {
@@ -69,7 +70,11 @@ function buildWorkItem(movementIndex, workIndex, movement) {
   return {
     movementIndex, setIndex: setNumber - 1, setNumber, repNumber, workIndex,
     movementName: movement.name, kind, measure, target: clone(target),
-    rest: clone(p.rest ?? p.recovery ?? null), prescribedLoad: clone(p.load ?? null), prescribedLoadRange: clone(p.loadRange ?? null), loadBasis: p.loadBasis ?? null,
+    rest: clone(p.rest ?? p.recovery ?? null),
+    prescribedLoad: setDetail?.loadValue != null ? { value:setDetail.loadValue, unit:null, unitReviewRequired:true } : clone(p.load ?? null),
+    prescribedLoadRaw: setDetail?.loadRaw ?? null,
+    prescribedLoadRange: clone(p.loadRange ?? null), loadBasis: p.loadBasis ?? null,
+    sourceSetDetail: clone(setDetail),
     group: movement.group ?? null
   };
 }
@@ -163,6 +168,14 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
       throw new Error("Repetitions and contacts must be whole numbers.");
     }
     actualResult = result.actual; belowTarget = result.belowTarget; aboveTarget = result.aboveTarget;
+  }
+  if (actual.load !== undefined && actual.load !== null) {
+    const measuredLoad = quantity(actual.load);
+    if (!measuredLoad) throw new Error("Actual load must be a non-negative numeric value with an optional unit.");
+    const prescribedUnit = item.prescribedLoad?.unit ?? null;
+    if (prescribedUnit && measuredLoad.unit !== prescribedUnit) throw new Error("Actual load unit must match the prescribed load unit.");
+    actualResult = object(actualResult) ? { ...actualResult, load:{ value:measuredLoad.value, unit:measuredLoad.unit } }
+      : { value:actualResult.value, unit:actualResult.unit, load:{ value:measuredLoad.value, unit:measuredLoad.unit } };
   }
   const entry = {
     ...clone(item), actual: actualResult, recordedAt, belowTarget, aboveTarget,
