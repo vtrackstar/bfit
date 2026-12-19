@@ -464,6 +464,16 @@ function runTests(){
  const attempt=createPersonalAttemptRecord(program,session.id,state,{attemptId:idFactory(),idFactory});
  test("maps runner set entries to stable saved movement IDs",()=>attempt.entries.length===1&&attempt.entries[0].movementId===session.movements[0].id&&attempt.status==="active");
  test("validates an active attempt with no completion timestamp",()=>validatePersonalHistoryRecord({schema:1,attempts:[attempt]},programs).attempts.length===1);
+ test("validates typed engine results for an engine-only saved session in the same history record",()=>{
+  const engineOnly={...program,sessions:program.sessions.map((item,index)=>index===0?{...item,dayType:"incomplete",movements:[]}:item)};
+  const enginePrograms={schema:1,programs:[engineOnly]};
+  validatePersonalProgramRecord(engineOnly);
+  const typedAttempt={id:idFactory(),programId:engineOnly.id,sessionId:engineOnly.sessions[0].id,
+   startedAt:now,completedAt:null,status:"active",entries:[],skipped:[],remainingMovementIds:[],
+   engineEntries:[{workIndex:0,movementIndex:0,setIndex:0,measure:"distance",target:{value:20,unit:"m"},
+    actual:{value:19,unit:"m"},status:"completed",recordedAt:now,belowTarget:true,aboveTarget:false,effort:null,notes:null}]};
+  return validatePersonalHistoryRecord({schema:1,attempts:[typedAttempt]},enginePrograms).attempts[0].engineEntries.length===1;
+ });
  test("rejects a loaded actual recorded with the wrong basis",()=>{const bad={...attempt,entries:[{...attempt.entries[0],loadBasis:"per-implement"}]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
  test("rejects duplicate movement/set observations",()=>{const bad={...attempt,entries:[attempt.entries[0],attempt.entries[0]]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
  test("rejects an attempt that references an unknown session",()=>{const bad={...attempt,sessionId:"unknown-session"};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
