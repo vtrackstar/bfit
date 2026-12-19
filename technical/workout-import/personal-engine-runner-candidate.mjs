@@ -31,7 +31,7 @@ function engineEntriesFromState(state) {
     effort: entry.effort ?? null, notes: entry.notes ?? null,
     context: {
       movementName:entry.movementName, setNumber:entry.setNumber, repNumber:entry.repNumber,
-      protocolSegmentIndex:entry.protocolSegmentIndex, protocolSegmentNotes:entry.protocolSegmentNotes,
+      protocolSegmentIndex:entry.protocolSegmentIndex, protocolSegmentNotes:entry.protocolSegmentNotes, kind:entry.kind,
       circuitName:entry.circuitName, circuitRound:entry.circuitRound,
       circuitStationNumber:entry.circuitStationNumber, rest:clone(entry.rest??null),
       substitution:clone(entry.substitution??entry.context?.substitution??null)
