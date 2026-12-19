@@ -74,7 +74,7 @@ const missingExerciseNormalized=normalizeBrowserXlsxSheet(missingExerciseSideByS
 assert.equal(missingExerciseNormalized.disposition,"REVIEW_REQUIRED");
 const missingExerciseDraft=assembleXlsxReviewDraft(missingExerciseNormalized);
 assert.equal(missingExerciseDraft.status,"REVIEW_REQUIRED");
-assert.equal(missingExerciseDraft.draft.sessions[0].dayType,"incomplete");
+if(missingExerciseDraft.draft.sessions[0].dayType!=="incomplete")throw new Error(JSON.stringify({normalized:missingExerciseNormalized.rows,draft:missingExerciseDraft.draft.sessions}));
 assert.equal(missingExerciseDraft.draft.sessions[0].movements.length,0);
 const correctedExerciseDraft=assembleXlsxReviewDraft(missingExerciseNormalized,{exerciseBySourceRow:{"2":"Goblet squat"}});
 assert.equal(correctedExerciseDraft.status,"REVIEW_REQUIRED");
