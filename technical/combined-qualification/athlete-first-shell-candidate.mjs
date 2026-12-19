@@ -118,9 +118,10 @@ export function athleteFirstDashboard(source){
 }
 export function athleteFirstIndex(source){
  if(source.includes('class="bfit-learn-link"'))return source;
- const old='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
  const next='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="More">More</button><a class="bfit-learn-link" href="https://vtrackstar.github.io/bfit/" target="_blank" rel="noopener">Learn</a></nav>';
- let s=unique(source,old,next);
+ const old='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
+ const legacy='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
+ let s=source.includes(old)?unique(source,old,next):unique(source,legacy,next);
  s=unique(s,next,"");
  s=unique(s,"</body>",next+"</body>");
  return unique(s,"</head>",'<style id="bfit-athlete-first-shell">'+athleteShellCSS+'</style></head>');
