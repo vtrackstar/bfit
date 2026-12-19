@@ -97,6 +97,9 @@ try{
     assert.match(engineRunnerSource,/const nextItem=queue\.items\[state\.activeIndex\+1\]/,"Runner must preview the next work item.");
     assert.match(engineRunnerSource,/skipReason\.value\.trim\(\)\|\|"Skipped by user"/,"Runner must allow an optional skip reason.");
     assert.match(engineRunnerSource,/Prescription details/,"Runner must group advanced prescription context into a readable section.");
+    assert.match(engineRunnerSource,/keyPrescriptionRows/,"Essential training targets must remain visible without extra taps.");
+    assert.match(engineRunnerSource,/engine-additional-prescription/,"Secondary coaching context must be tucked into an expandable section.");
+    assert.match(engineRunnerSource,/More coaching details/,"The expandable section must clearly explain what additional information it contains.");
    }
    if(name==="app/index.html"){
     const start=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
