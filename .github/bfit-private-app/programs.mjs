@@ -668,7 +668,7 @@ function renderEngineRunner(){
       }catch(error){status(String(error?.message??error));}
     }));
   }else panel.append(save);
-  panel.append(skip,button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
+  panel.append(skip,el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
   runner.append(panel);
 }
 function renderRunner(){
@@ -881,6 +881,7 @@ function renderRunner(){
   endEarly.append(el("p","Your completed sets and skipped-set reasons will stay in your workout history. Any remaining work will be marked incomplete. You cannot resume this attempt after ending it.","muted"));
   endEarly.append(button("End session and save incomplete work",event=>void endSession(event.currentTarget),true));
   panel.append(endEarly);
+  panel.append(el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
   runner.append(panel);
 }
 async function runRunnerAction(control,pendingLabel,makeNext){
