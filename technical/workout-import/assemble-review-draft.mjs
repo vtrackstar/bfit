@@ -35,7 +35,7 @@ export function assembleReviewDraft(preview,options={}){
     reviewIssues.length>0 ||
     sourceIssues.some(issue=>issue.code==="COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW")
    );
-   const hasCoachNote=[r.notes,r.fields?.notes,r.fields?.note,r.fields?.comment,r.fields?.coachNote,r.prescription?.notes,r.sourceDetails?.notes,r.sourceDetails?.comment].some(value=>typeof value==="string"&&value.trim()!=="");
+   const hasCoachNote=[r.notes,r.fields?.notes,r.fields?.note,r.fields?.comment,r.fields?.coachNote,r.prescription?.notes].some(value=>typeof value==="string"&&value.trim()!=="");
    const commentOnly=hasCoachNote&&sourceIssues.some(issue=>issue.code==="COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW");
    const explicitDayType=["training","rest","blank","incomplete"].includes(r.dayType)?r.dayType:null;
    const dayType=exerciseOverride&&explicitDayType==="incomplete"?"training":
