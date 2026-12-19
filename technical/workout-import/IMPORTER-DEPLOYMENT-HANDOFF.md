@@ -1,6 +1,6 @@
 # BFIT importer deployment handoff
 
-Last reconciled: 2026-12-19  
+Last reconciled: 2026-12-19 17:10 UTC  
 Repository: `vtrackstar/bfit`  
 Active PR: [#225](https://github.com/vtrackstar/bfit/pull/225)  
 Branch: `phase-2/personal-app-ui-refresh-2026-12-18`
@@ -13,56 +13,44 @@ This work is importer and workout-engine scope. The separate main UI workstream 
 
 ## Current repository state
 
-- PR #225 is open, draft, unmerged, and not a production release.
-- Latest reconciled candidate at the time of this handoff: commit `a12b1e00a1b46724a81f7d81984ce253a3d02f17`. Subsequent documentation commits update this handoff and source coverage; always use the current PR head before acting.
-- Production has not been changed by this work.
-- The importer UI, parser/adapter layer, review bridges, Personal import preparation, shared workout-engine candidate, typed runner, and browser/contract tests are present in the PR.
-- The importer supports CSV/TSV, XLSX, and DOCX browser intake paths. Several specialized XLSX interpreters preserve source structure and provenance; unsupported/ambiguous content must remain in review rather than be guessed.
+- PR #225 remains open, draft, unmerged, and not a production release. Production has not been changed.
+- Current candidate head when this handoff was updated: `5a8b6f2e3306206344154a793121686d5fbce8c5`. Always fetch the live PR head and exact-head workflow runs before acting.
+- The importer supports CSV/TSV, XLSX, and DOCX browser intake. Specialized workbook interpreters preserve source structure and provenance; unsupported or ambiguous content remains in review rather than being guessed.
+- The reviewed importer candidate saves into Personal and starts the same typed workout runner used by the shared engine. The manual one-workout builder and import path converge on the same Personal library and runner.
+- The private package builder now explicitly syncs the production Personal record validator into the sealed package. That was necessary because the packaged guest snapshot validator imports the production validator, while the package previously included only the candidate Personal validator.
+- The production Personal validator is self-contained and imports no candidate execution modules. It validates the review-only engine-plan structure and typed history shape; result-to-prescription checks remain in the shared runner before persistence.
+- The main UI integration is being tested in the packaged Personal app, including the athlete-first shell, mobile import review, WebKit flows, and responsive/accessibility audit. Keep using those shared app patterns; do not create a parallel importer design system.
 - Source-workbook coverage is documented in [SOURCE-WORKBOOK-COVERAGE.md](SOURCE-WORKBOOK-COVERAGE.md).
 
-## Verified CI at commit a12b1e00
+## Latest qualification evidence
 
-Passed:
-- BFit Personal origin migration contract
-- BFit unified guest integration source checks
-- BFIT Workout Import Regression Tests
-- Technical foundation (synthetic)
-- Technical backend (synthetic PostgreSQL)
-- BFit unified guest sealed rebuild and offline qualification
-- BFit site smoke tests
-- bounded-import-parsers subjob inside BFit workout import foundation
+Passed on the current candidate line:
+- BFIT Workout Import Regression Tests (run `50515417866` push; `50515424095` pull request)
+- BFit Personal origin migration contract (run `50515424050`)
+- BFit unified guest integration source checks (run `50515424048`)
+- Technical foundation (synthetic) (run `50515424053`)
+- The bounded-import-parsers job, including the production guest source capture check, passed in the latest importer foundation run.
 
-Failed:
-- BFit coaching regression: browser qualification for Personal import/save flow
-- BFit workout import foundation: browser qualification for importer review and specialized adapter fallbacks
+The coaching regression, sealed guest rebuild/offline qualification, site smoke, and the full importer browser qualification are still being checked against the exact candidate head. Do not mark the importer ready based only on the parser subjob or source checks.
 
-Both browser workflows fail at the same first typed strength result. The diagnostic added in commit `a12b1e00` now reports the actual runner and status. On the first squat set, the runner remains at work item 1 and the UI status is:
-
-`Actual result must match the prescribed numeric target or range.`
-
-The test supplies an actual value of 5 for the displayed target of 5 reps. The current evidence points to a mismatch between the imported/canonical prescription value and the execution engine's numeric target validator, not a failure to open the importer or start the runner. Investigate the prepared Personal program record and exact `queue.items[0].target` type/value before changing validation. Do not weaken the assertion or silently coerce ambiguous coach text. Correct the import normalization at the appropriate boundary, add a regression for numeric CSV set/reps values, and keep genuinely freeform prescriptions review-only.
+The last sealed browser run reached the actual save and then exercised partial completion. It exposed a test assertion issue: a confirmation button exists in the DOM inside a collapsed `details` disclosure, but is not visible until the user opens it. The test now checks visibility rather than DOM count, preserving the actual explicit-confirmation behavior. The new exact-head run must pass this corrected assertion and continue through the remaining Chromium/WebKit/offline checks.
 
 ## Immediate work order
 
-1. Fetch the current PR head and exact-head workflow runs. Do not rely on historical run IDs or old head SHA.
-2. Reproduce and diagnose the target mismatch at the import-to-Personal boundary:
-   - inspect CSV row values after `readDelimitedWorkoutFile`;
-   - inspect the reviewed draft and prepared program's first movement prescription;
-   - inspect the generated queue's first item target and measure;
-   - preserve the original source value/provenance while converting only unambiguous numeric values into canonical numeric quantities;
-   - add focused unit and browser regression coverage.
-3. Re-run both browser qualifications and the complete import regression workflow on the exact new head.
-4. Extend end-to-end coverage beyond the first squat:
-   - complete all strength work items;
-   - reach the sprint segment later in the same mixed workout;
-   - enter actual distance and time;
-   - verify persisted typed history and revision/readback;
-   - leave and resume an unfinished session;
-   - verify completion, skip, substitution, and history behavior.
-5. Confirm real coach workbook profiles remain correctly reviewed, grouped, and preserved. In particular, do not infer missing session labels, prescriptions, rests, loads, or athlete identity.
-6. Re-run sealed offline qualification and check that the Personal runner path is available offline from the qualified package.
-7. Reconcile importer-specific screen presentation with the main UI workstream after functional behavior is stable.
-8. Perform physical-device acceptance: install/open the intended PWA origin, import a representative file, save, start, record, resume, and inspect history. Automation alone does not prove iPhone behavior.
+1. Fetch PR #225's current head and exact-head workflow runs. Do not rely on historical run IDs or old head SHAs.
+2. Verify the sealed import journey end to end:
+   - CSV review and explicit save into Personal;
+   - saved-program readback through the production guest authority;
+   - start the shared runner, record typed strength results, and reach sprint work in a mixed workout;
+   - verify typed history, revision/readback, and resume of an unfinished session;
+   - verify skip, early finish, substitution, and history behavior.
+3. Confirm the packaged production Personal validator is present in the offline cohort and the Personal runner remains usable after disconnected reload.
+4. Confirm real coach workbook profiles remain correctly reviewed, grouped, and preserved. Do not infer missing session labels, prescriptions, rests, loads, or athlete identity.
+5. Complete Chromium and WebKit browser qualification, including mobile-width review, backup export, and the packaged UI accessibility/responsive audit.
+6. Reconcile any remaining importer-specific presentation with the main UI workstream only after functional behavior is stable. Re-run importer browser tests after visual integration.
+7. Perform physical-device acceptance: install/open the intended PWA origin, import a representative file, save, start, record, resume, and inspect history. Automation alone does not prove iPhone behavior.
+8. Update this handoff, source coverage, current-state log, and changelog with exact commit/run evidence.
+9. Obtain explicit approval before merge or production deployment.
 
 ## Architecture and safety boundaries
 
@@ -90,7 +78,7 @@ When importer functionality is qualified, the integration owner should compare t
 - [ ] Read this document and [SOURCE-WORKBOOK-COVERAGE.md](SOURCE-WORKBOOK-COVERAGE.md).
 - [ ] Read [BFIT-CURRENT-STATE.md](../../docs/BFIT-CURRENT-STATE.md) and the applicable architecture decision records before any release action.
 - [ ] Fetch PR #225's current head SHA and verify its CI; do not assume the SHA above is still current.
-- [ ] Diagnose and fix the numeric prescription mismatch without weakening tests.
+- [ ] Verify packaged Personal record validation and typed history save/readback on the exact PR head.
 - [ ] Demonstrate import → review → explicit save → start → actual result → persisted history → resume.
 - [ ] Confirm mixed strength/sprint execution and real workbook layouts.
 - [ ] Confirm offline qualification and physical-device acceptance.
