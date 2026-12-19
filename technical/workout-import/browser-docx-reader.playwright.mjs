@@ -33,6 +33,9 @@ const root = process.cwd();
 const files = new Map([
   ["/technical/workout-import/browser-docx-reader.mjs", "technical/workout-import/browser-docx-reader.mjs"],
   ["/technical/workout-import/browser-docx-review-bridge.mjs", "technical/workout-import/browser-docx-review-bridge.mjs"],
+  ["/technical/workout-import/interpret-paragraph-workout-docx.mjs", "technical/workout-import/interpret-paragraph-workout-docx.mjs"],
+  ["/technical/workout-import/workout-engine-contract.mjs", "technical/workout-import/workout-engine-contract.mjs"],
+  ["/technical/workout-import/workout-engine-execution-candidate.mjs", "technical/workout-import/workout-engine-execution-candidate.mjs"],
   ["/technical/workout-import/assemble-docx-review-draft.mjs", "technical/workout-import/assemble-docx-review-draft.mjs"],
   ["/technical/workout-import/preview-delimited.mjs", "technical/workout-import/preview-delimited.mjs"],
   ["/technical/workout-import/assemble-review-draft.mjs", "technical/workout-import/assemble-review-draft.mjs"],
