@@ -4,8 +4,8 @@ import { assembleDocxReviewDraft } from "./assemble-docx-review-draft.mjs";
 const ALIASES = Object.freeze({
   id:"sourceId", "source id":"sourceId", date:"date", day:"day", week:"week", phase:"phase",
   session:"session", "session name":"session", exercise:"exercise", "exercise name":"exercise",
-  movement:"exercise", "movement name":"exercise", activity:"exercise", sets:"sets", reps:"reps",
-  load:"load", weight:"load", "load unit":"loadUnit", "weight unit":"loadUnit",
+  movement:"exercise", "movement name":"exercise", activity:"exercise", sets:"sets", "sets min":"setsMin", "sets max":"setsMax", reps:"reps", "reps total":"reps", "reps min":"repsMin", "reps max":"repsMax",
+  load:"load", weight:"load", "load unit":"loadUnit", "weight unit":"loadUnit", "load min":"loadMin", "load max":"loadMax", "weight min":"loadMin", "weight max":"loadMax",
   "load basis":"loadBasis", "side basis":"sideBasis", distance:"distance", "distance unit":"distanceUnit", time:"time", "time unit":"timeUnit", contacts:"contacts", "jump contacts":"contacts", intervals:"intervals", rounds:"rounds", work:"work", "work unit":"workUnit", recovery:"recovery", "recovery unit":"recoveryUnit", hold:"hold", "hold unit":"holdUnit", effort:"effort", "effort unit":"effortUnit", target:"target", "target unit":"targetUnit", actual:"actual", "actual unit":"actualUnit", metric:"metric", rest:"rest", "rest unit":"restUnit",
   tempo:"tempo", superset:"group", "superset group":"group", group:"group",
   equipment:"equipment", implement:"implement", surface:"surface", protocol:"protocol", "landing notes":"landingNotes", stations:"stations", notes:"notes", purpose:"purpose", cue:"cues", "key cue":"cues",
@@ -78,7 +78,7 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
         for (const [ci,cell] of row.cells.entries()) {
           const raw=cell.text??"",field=mapped.get(ci);
           sourceCells.push({
-            sourceBlock:block.order,sourceTableRow:ri,row:ri,column:ci+1,header:field??null,
+            sourceBlock:block.order,sourceTableRow:ri,row:ri,column:ci+1,header:String(headerCells[ci]?.text??"").trim()||null, field:field??null,
             raw,text:raw,paragraphs:cell.paragraphs??[],span:String(cell.gridSpan??1),
             vertical_merge:cell.verticalMerge??null,nested_table:cell.hasNestedTable===true
           });
