@@ -23,6 +23,8 @@ permissions:
   contents: read
 jobs:
   bounded-import-parsers:
+    outputs:
+      candidate_ready: ${{ steps.capture.outputs.seal_matches_expected }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -77,11 +79,15 @@ jobs:
         run: python -m pip install 'pypdf>=5,<7' 'reportlab>=4,<5'
       - name: Qualify read-only XLSX and DOCX inventory
         run: python -m unittest discover -s technical/workout-import -p 'test_*.py' -v
-      - name: Syntax-check and verify the current guest source capture
+      - name: Read back and reconcile the exact current guest source
+        id: capture
+        env:
+          BFIT_SOURCE_RECONCILIATION: "1"
         run: |
           python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py
           python3 technical/workout-import/capture-current-guest-source.py
       - name: Build sealed private Personal import package candidate
+        if: steps.capture.outputs.seal_matches_expected == 'true'
         run: |
           python3 - <<'PY'
           import zipfile
@@ -93,6 +99,7 @@ jobs:
           PY
           node technical/combined-qualification/build-personal-import-private-package.mjs bfit-private-integration-current-guest
       - name: Retain private Personal import package for review
+        if: steps.capture.outputs.seal_matches_expected == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: bfit-personal-import-private-package
@@ -109,6 +116,7 @@ jobs:
 
   personal-import-browser-qualification:
     needs: bounded-import-parsers
+    if: needs.bounded-import-parsers.outputs.candidate_ready == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
