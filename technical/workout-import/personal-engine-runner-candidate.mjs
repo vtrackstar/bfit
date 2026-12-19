@@ -86,7 +86,7 @@ function createAttempt(run, state) {
 }
 
 async function persistEngineAttempt(run,attempt) {
-  const saved=await persistEngineAttempt(run,attempt);
+  const saved=await run.store.saveAttempt(run.idb,attempt,{expectedRevision:run.revision});
   if(!saved?.ok)fail(saved?.error??"The typed workout result was not saved. Refresh and review Personal records.");
   const readback=await run.store.read(run.idb);
   const persisted=readback.status==="ready"?readback.attempts.find(item=>item.id===attempt.id&&item.programId===attempt.programId&&item.sessionId===attempt.sessionId):null;
