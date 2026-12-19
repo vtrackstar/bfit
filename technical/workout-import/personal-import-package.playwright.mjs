@@ -277,7 +277,8 @@ try{
  assert.deepEqual(offlinePrescriptionReview,{parser:true,converter:true,personalBridge:true,sourceDetails:true,timedHold:"timed-hold"});
  const offlineProgramPage=await page.goto(origin+basePath+"app/programs.html",{waitUntil:"domcontentloaded"});
  assert.equal(offlineProgramPage?.status(),200);
- assert.match(await page.title(),/My imported workouts/);
+ assert.match(await page.title(),/My workouts/);
+ assert.equal(await page.locator("header .back-link").getAttribute("href"),"./index.html#today");
  assert.match(await page.locator("#history-content").textContent(),/Completed/);
  await context.setOffline(false);
  console.log("PASS sealed Personal candidate: import review and approval, local save, Personal library, runner resume, set history, reload and offline reopening");
