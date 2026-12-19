@@ -86,6 +86,9 @@ try{
     assert.match(typedEngineSource,/readback\\.revision!==saved\\.revision/,"Typed workout persistence must confirm the write revision against local readback.");
     assert.equal((typedEngineSource.match(/await persistEngineAttempt\\(run,attempt\\)/g)??[]).length,5,"Every typed workout mutation must use exact readback verification.");
     const engineRunnerSource=await page.evaluate(async()=>await(await fetch("./programs.mjs")).text());
+    const programMarkup=await page.evaluate(async()=>await(await fetch("./programs.html")).text());
+    assert.match(programMarkup,/\.session-preview summary,\.history-details summary\\{display:flex;align-items:center;min-height:44px/,"Workout previews and history disclosure controls must meet the 44px mobile touch-target standard.");
+    assert.match(programMarkup,/\.session-preview summary:focus-visible,\.history-details summary:focus-visible/,"Workout preview and history disclosures must have a visible keyboard-focus treatment.");
     assert.match(engineRunnerSource,/const discrete=\["reps","contacts"\]\.includes\(item\.measure\)&&key==="value"/,"Shared-engine reps and contacts must use discrete numeric inputs.");
     assert.match(engineRunnerSource,/input\.min=discrete\?"1":"0";input\.step=discrete\?"1":"any"/,"Shared-engine numeric input constraints must distinguish counts from continuous measurements.");
     assert.match(engineRunnerSource,/function renderEngineExerciseChangeForm/,"The shared runner must expose its exercise-change form.");
