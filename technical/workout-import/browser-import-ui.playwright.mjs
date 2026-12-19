@@ -285,7 +285,7 @@ try{
  assert.match(sprintSaved,/Acceleration/);
  assert.match(sprintSaved,/sprint/);
  await second.goto(base+"/app/programs.html");
- await second.locator("#library button").filter({hasText:"Start session"}).click();
+ await second.locator("#library button").filter({hasText:"Start typed workout"}).click();
  await second.locator("#runner").waitFor({state:"visible"});
  assert.match(await second.locator("#runner").textContent(),/Acceleration/);
  assert.match(await second.locator("#runner").textContent(),/20\s*m/i);
