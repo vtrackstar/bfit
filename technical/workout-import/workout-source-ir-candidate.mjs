@@ -134,7 +134,7 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:req
   if(!Array.isArray(mergedRanges)||mergedRanges.length>5000)
     return hold("XLSX merged-range inventory is invalid");
   const parseAddress=address=>{
-    const match=/^([A-Z]{1,3})([1-9]\\d*)$/.exec(address??"");
+    const match=/^([A-Z]{1,3})([1-9]\d*)$/.exec(address??"");
     if(!match)return null;
     let column=0;
     for(const ch of match[1])column=column*26+ch.charCodeAt(0)-64;
@@ -192,7 +192,7 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:req
     const cells=[];
     let rowCells=sourceRow.cells;
     if(mode==="data"&&(mergeByRow.get(sourceRow.row)?.length??0)){
-      rowCells=[...sourceRow.cells];
+      rowCells=sourceRow.cells.map(cell=>({...cell}));
       for(const merge of mergeByRow.get(sourceRow.row)){
         const anchor=rowCells.find(cell=>cell.column===merge.start.column);
         if(!anchor)return null;
