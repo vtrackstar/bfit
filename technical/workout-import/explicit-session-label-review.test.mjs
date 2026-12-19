@@ -36,7 +36,7 @@ const xlsxMissingExercise=JSON.parse(JSON.stringify(xlsx));xlsxMissingExercise.r
 const xlsxMissingExerciseNormalized=normalizeBrowserXlsxSheet(xlsxMissingExercise);
 assert.equal(xlsxMissingExerciseNormalized.disposition,"REVIEW_REQUIRED");
 const xlsxMissingExerciseDraft=assembleXlsxReviewDraft(xlsxMissingExerciseNormalized);
-assert.equal(xlsxMissingExerciseDraft.draft.unassignedRows[0].item.dayType,"incomplete");
+if(xlsxMissingExerciseDraft.draft.unassignedRows[0].item.dayType!=="incomplete")throw new Error(JSON.stringify({normalized:xlsxMissingExerciseNormalized.rows[0],unassigned:xlsxMissingExerciseDraft.draft.unassignedRows[0]}));
 assert.equal(xlsxMissingExerciseDraft.draft.unassignedRows[0].item.reviewIssues[0].code,"MISSING_EXERCISE");
 const xlsxCorrectedExercise=assembleXlsxReviewDraft(xlsxMissingExerciseNormalized,{exerciseBySourceRow:{"2":"Goblet squat"},sessionBySourceRow:{"2":"Full Body A"}});
 assert.equal(xlsxCorrectedExercise.draft.sessions[0].movements[0].exercise,"Goblet squat");
@@ -74,12 +74,13 @@ const missingExerciseNormalized=normalizeBrowserXlsxSheet(missingExerciseSideByS
 assert.equal(missingExerciseNormalized.disposition,"REVIEW_REQUIRED");
 const missingExerciseDraft=assembleXlsxReviewDraft(missingExerciseNormalized);
 assert.equal(missingExerciseDraft.status,"REVIEW_REQUIRED");
-assert.equal(missingExerciseDraft.draft.sessions[0].dayType,"incomplete");
+if(missingExerciseDraft.draft.sessions[0].dayType!=="incomplete")throw new Error(JSON.stringify({normalized:missingExerciseNormalized.rows,draft:missingExerciseDraft.draft.sessions}));
 assert.equal(missingExerciseDraft.draft.sessions[0].movements.length,0);
 const correctedExerciseDraft=assembleXlsxReviewDraft(missingExerciseNormalized,{exerciseBySourceRow:{"2":"Goblet squat"}});
 assert.equal(correctedExerciseDraft.status,"REVIEW_REQUIRED");
 assert.equal(correctedExerciseDraft.draft.sessions[0].movements[0].exercise,"Goblet squat");
-assert.equal(correctedExerciseDraft.draft.sessions[0].sourceRows[0].reviewIssues.length,0);
+assert.ok(!correctedExerciseDraft.draft.sessions[0].sourceRows[0].reviewIssues.some(issue=>issue.code==="MISSING_EXERCISE"));
+assert.ok(correctedExerciseDraft.draft.sessions[0].sourceRows[0].reviewIssues.some(issue=>issue.code==="UNMAPPED_SOURCE_CELL_REQUIRES_REVIEW"));
 const combinedTitleSideBySide=JSON.parse(JSON.stringify(sideBySide));combinedTitleSideBySide.rows[0].cells[0].value="Monday";combinedTitleSideBySide.rows[0].cells[1].value="Monday";
 const combinedTitleNormalized=normalizeBrowserXlsxSheet(combinedTitleSideBySide);
 assert.equal(combinedTitleNormalized.rows[0].fields.session,"Monday AM");

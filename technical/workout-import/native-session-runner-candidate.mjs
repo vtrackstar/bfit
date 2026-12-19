@@ -1,6 +1,7 @@
 import { previewImport } from "./preview-delimited.mjs";
 import { assembleReviewDraft } from "./assemble-review-draft.mjs";
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
+import { normalizeWorkoutMovement } from "./workout-engine-contract.mjs";
 // Pure, review-only session runner candidate. No BFit IDs, storage, writes, assignment or UI authority.
 const clone = value => JSON.parse(JSON.stringify(value));
 const obj = value => !!value && typeof value === "object" && !Array.isArray(value);
@@ -26,6 +27,12 @@ export function prepareNativeSession(session, { executionMetricBySourceRow = {} 
         throw new Error("Movement " + (index + 1) + " is missing a name or typed prescription.");
       }
       const p = movement.prescription;
+      const engineMovement = normalizeWorkoutMovement({
+        ...movement,
+        name: movement.name,
+        kind: movement.kind ?? "other",
+        prescription: p
+      }, index);
       const metric = movement.executionMetric ?? (Number.isSafeInteger(movement.sourceRow) ? executionMetricBySourceRow[String(movement.sourceRow)] : undefined);
       if (!["repetitions", "loaded-repetitions"].includes(metric)) {
         throw new Error("Movement " + (index + 1) + " needs review: unsupported metric " + String(metric) + ".");
@@ -50,15 +57,52 @@ export function prepareNativeSession(session, { executionMetricBySourceRow = {} 
           sideBasis: p.sideBasis
         });
       }
-      return { sourceMovement: clone(movement), order: index, name: movement.name.trim(), target };
+      return {
+        sourceMovement: clone(movement),
+        engineMovement,
+        order: index,
+        name: movement.name.trim(),
+        // Promote coach-authored grouping and classification into the reviewed
+        // runner plan. The original movement remains attached for full provenance.
+        group: movement.pairingGroup ?? movement.group ?? null,
+        pairing: (() => {
+          const label = movement.pairingGroup ?? movement.group;
+          if (typeof label !== "string") return null;
+          const match = /^([A-Z]+)([1-9][0-9]*)$/i.exec(label.trim());
+          return match ? { label: label.trim(), block: match[1].toUpperCase(), position: Number(match[2]) } : null;
+        })(),
+        role: movement.role ?? null,
+        kind: movement.kind ?? null,
+        sourceDetails: movement.sourceDetails == null ? null : clone(movement.sourceDetails),
+        target
+      };
     });
+    const pairingGroups = new Map();
+    for (const [movementIndex, movement] of movements.entries()) {
+      if (!movement.pairing) continue;
+      if (!pairingGroups.has(movement.pairing.block)) pairingGroups.set(movement.pairing.block, []);
+      pairingGroups.get(movement.pairing.block).push({
+        movementIndex,
+        label: movement.pairing.label,
+        position: movement.pairing.position
+      });
+    }
+    const pairings = [...pairingGroups.entries()].map(([block, members]) => ({
+      block,
+      members,
+      // Preserve the pairing structure now; do not claim alternating execution
+      // until the interactive runner implements and tests that sequence.
+      executionMode: "sequential",
+      requiresPairingExecutionSupport: members.length > 1
+    }));
     return {
       status: "READY_FOR_RUNNER_REVIEW",
       plan: {
         version: "bfit-native-session-candidate-v1",
         sourceSessionLabel: session.sourceSessionLabel ?? null,
         sourceContext: clone(session.sourceContext ?? {}),
-        movements
+        movements,
+        pairings
       },
       runnerAuthorized: false,
       persistenceAuthorized: false
@@ -214,6 +258,21 @@ function runTests() {
   const loaded = { reps: 5, load: 100, loadUnit: "lb", loadBasis: "combined", sideBasis: "total" };
   test("accepts explicit rep and loaded-rep prescriptions", () => ready.status === "READY_FOR_RUNNER_REVIEW" && plan.movements.length === 2);
   test("retains same-day context and AM/PM label", () => plan.sourceSessionLabel === "AM" && plan.sourceContext.day === "Monday");
+  test("promotes imported A1/A2 labels into an explicit pairing block without claiming alternating execution", () => {
+    const grouped = prepareNativeSession({ ...session, movements: [
+      { ...session.movements[0], pairingGroup: "A1", role: "main", kind: "strength", sourceDetails: { keyCue: "Brace" } },
+      { ...session.movements[1], pairingGroup: "A2", role: "supplemental", kind: "strength" }
+    ] });
+    const pair = grouped.plan.pairings[0];
+    return grouped.status === "READY_FOR_RUNNER_REVIEW" &&
+      grouped.plan.movements[0].group === "A1" && grouped.plan.movements[1].group === "A2" &&
+      grouped.plan.movements[0].pairing.block === "A" && grouped.plan.movements[1].pairing.position === 2 &&
+      pair.block === "A" && pair.members.length === 2 && pair.members[0].position === 1 &&
+      pair.executionMode === "sequential" && pair.requiresPairingExecutionSupport === true &&
+      grouped.plan.movements[0].role === "main" && grouped.plan.movements[0].kind === "strength" &&
+      grouped.plan.movements[0].sourceDetails.keyCue === "Brace" &&
+      grouped.plan.movements[0].sourceMovement.pairingGroup === "A1";
+  });
   test("retains load basis, side basis, unit, rest and tempo", () => { const t = plan.movements[0].target; return t.loadBasis === "combined" && t.sideBasis === "total" && t.load.unit === "lb" && t.rest.value === 120 && t.tempo === "3-1-X-0"; });
   test("holds unsupported sprint execution metrics rather than guessing", () => prepareNativeSession({ ...session, movements: [{ name: "Sprint", executionMetric: "sprint", prescription: { distance: { value: 20, unit: "m" } } }] }).status === "HOLD");
   test("does not confuse imported source metric with the reviewed BFit execution metric", () => prepareNativeSession({ ...session, movements: [{ ...session.movements[0], executionMetric: undefined, metric: "time" }] }).status === "HOLD");
@@ -230,10 +289,10 @@ function runTests() {
   test("does not count skipped sets toward the minimum completed sets", () => { let state = startSessionRun(plan, { startedAt: t1 }); state = skipCurrentSet(state, plan, "Pain or discomfort", { recordedAt: t1 }); try { finishCurrentMovement(state, plan, "Stop", { recordedAt: t2 }); return false; } catch { return true; } });
   test("marks explicit skips separately from completed work", () => { const state = skipCurrentSet(startSessionRun(plan, { startedAt: t1 }), plan, "Equipment unavailable", { recordedAt: t1 }); const done = finishSessionRun(state, plan, t2); return done.status === "completed-with-skips" && done.skipped.length === 1; });
   test("CSV import to reviewed native runner plan preserves meaning", () => {
-    const headers = ["phase", "week", "day", "date", "session", "exercise", "sets", "reps", "load", "load unit", "load basis", "side basis", "rest", "rest unit", "tempo"];
+    const headers = ["phase", "week", "day", "date", "session", "exercise", "sets", "reps", "load", "load unit", "load basis", "side basis", "rest", "rest unit", "tempo", "group"];
     const rows = [
-      ["Prep", "1", "Monday", "2027-01-04", "AM", "Back squat", "3", "5", "100", "lb", "combined", "total", "2", "min", "3-1-X-0"],
-      ["Prep", "1", "Monday", "2027-01-04", "AM", "Push-up", "3", "8", "", "", "", "", "", "", ""]
+      ["Prep", "1", "Monday", "2027-01-04", "AM", "Back squat", "3", "5", "100", "lb", "combined", "total", "2", "min", "3-1-X-0", "A1"],
+      ["Prep", "1", "Monday", "2027-01-04", "AM", "Push-up", "3", "8", "", "", "", "", "", "", "", "A2"]
     ];
     const csv = [headers, ...rows].map(row => row.join(",")).join(String.fromCharCode(10));
     const parsed = previewImport(csv);
@@ -248,7 +307,10 @@ function runTests() {
       reviewed.plan.movements.length === 2 &&
       reviewed.plan.movements[0].target.load.unit === "lb" &&
       reviewed.plan.movements[0].target.loadBasis === "combined" &&
-      reviewed.plan.movements[1].target.metric === "repetitions";
+      reviewed.plan.movements[1].target.metric === "repetitions" &&
+      reviewed.plan.movements[0].group === "A1" && reviewed.plan.movements[1].group === "A2" &&
+      reviewed.plan.movements[0].sourceMovement.pairingGroup === "A1" &&
+      reviewed.plan.movements[1].sourceMovement.pairingGroup === "A2";
   });
   test("does not mutate the reviewed plan or prior run state", () => { const before = JSON.stringify(plan), state = startSessionRun(plan, { startedAt: t1 }); recordSet(state, plan, loaded, { recordedAt: t1 }); return JSON.stringify(plan) === before && state.entries.length === 0; });
   test("rejects writes after a run has ended", () => { let state = startSessionRun(plan, { startedAt: t1 }); for (let i = 0; i < 4; i++) state = skipCurrentSet(state, plan, "skip", { recordedAt: t1 }); try { recordSet(state, plan, { reps: 8 }, { recordedAt: t2 }); return false; } catch { return true; } });

@@ -54,6 +54,24 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
       }
     });
   }
+  async function updateProgram(idb, program, { expectedRevision } = {}) {
+    validatePersonalProgramRecord(program);
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error("Expected local revision is required");
+    return mutateAuthority(idb, {
+      expectedRevision,
+      decide(storage) {
+        const programs = validatePersonalProgramsRow(PROGRAM_KEY, storage.getItem(PROGRAM_KEY) ?? JSON.stringify(emptyPrograms()));
+        const history = validatePersonalHistoryRow(HISTORY_KEY, storage.getItem(HISTORY_KEY) ?? JSON.stringify(emptyHistory()), programs);
+        const index = programs.programs.findIndex(item => item.id === program.id);
+        if (index < 0) return { ok: false, error: "Saved workout no longer exists on this device" };
+        const next = { schema: 1, programs: programs.programs.map((item, itemIndex) => itemIndex === index ? clone(program) : item) };
+        validatePersonalProgramsRow(PROGRAM_KEY, JSON.stringify(next));
+        validatePersonalHistoryRow(HISTORY_KEY, JSON.stringify(history), next);
+        storage.setItem(PROGRAM_KEY, JSON.stringify(next));
+        return { ok: true, programId: program.id };
+      }
+    });
+  }
   async function saveAttempt(idb, attempt, { expectedRevision } = {}) {
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error("Expected local revision is required");
     return mutateAuthority(idb, {
@@ -69,7 +87,7 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
       }
     });
   }
-  return Object.freeze({ read, saveProgram, saveAttempt });
+  return Object.freeze({ read, saveProgram, updateProgram, saveAttempt });
 }
 
 function tests() {
@@ -160,9 +178,18 @@ function tests() {
     test("attempt updates replace the same history record", () => afterUpdate.attempts.length === 1 && afterUpdate.attempts[0].status === "completed-with-skips");
     const conflict = await store.saveAttempt(null, attempt, { expectedRevision: 0 });
     test("stale attempt saves are rejected", () => conflict.ok === false && conflict.revision === 3);
+    const substitutedProgram = { ...program, updatedAt: "2026-12-15T16:01:00.000Z", sessions: program.sessions.map((item, index) => index === 0 ? { ...item, movements: item.movements.map((movement, movementIndex) => movementIndex === 0 ? { ...movement, name: "Goblet squat" } : movement) } : item) };
+    const substitution = await store.updateProgram(null, substitutedProgram, { expectedRevision: afterUpdate.revision });
+    test("updates an existing saved workout through the same revisioned authority", () => substitution.ok === true && substitution.revision === 4);
+    const afterSubstitution = await store.read(null);
+    test("exercise substitutions preserve movement IDs and existing workout history", () => afterSubstitution.status === "ready" && afterSubstitution.programs[0].sessions[0].movements[0].id === program.sessions[0].movements[0].id && afterSubstitution.programs[0].sessions[0].movements[0].name === "Goblet squat" && afterSubstitution.attempts.length === 1 && afterSubstitution.attempts[0].entries[0].movementId === program.sessions[0].movements[0].id);
     const invalid = { ...attempt, programId: "unknown-program" };
-    try { await store.saveAttempt(null, invalid, { expectedRevision: afterUpdate.revision }); test("unknown program references are refused", () => false); }
-    catch { test("unknown program references are refused", () => true); }
+    let unknownProgramRejected=false,directUnknownProgramRejected=false,invalidResult=null;
+    try { validatePersonalHistoryRecord({schema:1,attempts:[invalid]},{schema:1,programs:[program]}); }
+    catch { directUnknownProgramRejected=true; }
+    try { invalidResult=await store.saveAttempt(null, invalid, { expectedRevision: afterUpdate.revision }); unknownProgramRejected=invalidResult?.ok===false; }
+    catch { unknownProgramRejected=true; }
+    test("unknown program references are refused", () => unknownProgramRejected&&directUnknownProgramRejected);
     return results;
   });
 }

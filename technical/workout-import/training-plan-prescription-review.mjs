@@ -31,7 +31,7 @@ export function interpretTrainingPlanPrescription(value) {
     reason: "Total repetitions do not specify sets or a completion protocol."
   };
 
-  const pattern = /^(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?\s*[x×]\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?:\s*(sec(?:onds?)?|s))?(?:\s*\/\s*(side|leg|arm))?(?:\s*[—–-]\s*(.*))?$/i;
+  const pattern = /^(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?\s*[x×]\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?:\s*(sec(?:onds?)?|s))?(?:\s*\/\s*(side|leg|arm))?(?:\s*@\s*(\d+(?:\.\d+)?)\s*(in|inch(?:es)?|cm|mm|m|lb|lbs|kg|%|rpe|sec|s))?(?:\s*[—–-]\s*(.*))?$/i;
   const match = notation.match(pattern);
   if (!match) return hold(raw, "Notation is not an unambiguous supported set/target expression; preserve it for manual review.");
   const sets = pair(match[1], match[2]);
@@ -41,7 +41,12 @@ export function interpretTrainingPlanPrescription(value) {
   }
   const timed = Boolean(match[5]);
   const side = match[6]?.toLowerCase() ?? null;
-  const qualifier = match[7]?.trim() || null;
+  const atValue = match[7] === undefined ? null : Number(match[7]);
+  const atUnit = match[8]?.toLowerCase() ?? null;
+  const atDimension = atUnit ? (["in","inch","inches","cm","mm","m"].includes(atUnit) ? "length" :
+    ["lb","lbs","kg"].includes(atUnit) ? "load" : atUnit === "%" ? "intensity" :
+    atUnit === "rpe" ? "effort" : "time") : null;
+  const qualifier = match[9]?.trim() || null;
   return {
     status: "REVIEW_REQUIRED",
     kind: timed ? "timed-hold" : "sets-and-repetitions",
@@ -50,6 +55,7 @@ export function interpretTrainingPlanPrescription(value) {
     target,
     targetUnit: timed ? "seconds" : "repetitions",
     sideBasis: side ? "per-" + side : null,
+    atValue, atUnit, atDimension,
     qualifier,
     executionMetric: null,
     executionAuthorized: false,
@@ -83,6 +89,10 @@ export function runTests() {
       result.executionMetric === null && result.executionAuthorized === false && result.raw === raw;
     return { name: "conservatively interprets " + raw, pass };
   });
+  const height = interpretTrainingPlanPrescription("3×4 @ 30in");
+  results.push({ name:"retains plyometric height qualifier as a typed source value",pass:height.kind==="sets-and-repetitions"&&height.sets.min===3&&height.target.min===4&&height.atValue===30&&height.atUnit==="in"&&height.atDimension==="length" });
+  const load = interpretTrainingPlanPrescription("3×5 @ 185lb");
+  results.push({ name:"retains load qualifier as a typed source value",pass:load.kind==="sets-and-repetitions"&&load.atValue===185&&load.atDimension==="load" });
   const ambiguous = ["Comfortable pace", "2×20 sec/side OR controlled hanging knee raise 2×6–10", "Walk backward 3–5 yd, then turn and walk out."];
   for (const raw of ambiguous) {
     const result = interpretTrainingPlanPrescription(raw);

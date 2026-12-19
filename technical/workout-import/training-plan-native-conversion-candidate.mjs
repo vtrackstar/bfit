@@ -54,13 +54,13 @@ export function createTrainingPlanNativeConversionCandidate(program, {
       const prescription = interpretTrainingPlanPrescription(item.prescriptionText);
       if (prescription.status !== "REVIEW_REQUIRED" ||
           prescription.kind !== "sets-and-repetitions" ||
-          prescription.sideBasis !== null || prescription.qualifier !== null ||
+          prescription.sideBasis !== null || prescription.qualifier !== null || prescription.atValue !== null ||
           !prescription.sets || !prescription.target ||
           !Number.isSafeInteger(prescription.sets.min) ||
           !Number.isSafeInteger(prescription.sets.max) ||
           !Number.isSafeInteger(prescription.target.min) ||
           !Number.isSafeInteger(prescription.target.max)) {
-        held.push(hold(row, "Prescription is not a plain, unqualified, non-sided sets-and-repetitions target.", {
+        held.push(hold(row, "Prescription is not a plain, unqualified, non-sided sets-and-repetitions target; typed load and height qualifiers remain in the engine plan.", {
           kind: prescription.kind ?? null,
           sideBasis: prescription.sideBasis ?? null,
           qualifier: prescription.qualifier ?? null,

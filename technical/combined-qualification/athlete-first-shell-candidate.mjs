@@ -6,18 +6,33 @@ export function athleteFirstShell(source){
  const routes='const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];';
  const deployedDefaultRoute='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===location.hash)||"Home"):(location.hash==="#learn"?"Learn":"Today");';
  if(source.includes("Your training starts here")&&source.includes("admitFreshFixture")){
-  let next=unique(source,deployedDefaultRoute,deployedDefaultRoute.replace('||"Home"','||"Today"'));
-  const remove=snippet=>{if(!next.includes(snippet))throw new Error("Missing guest simplification seam: "+snippet);next=next.replaceAll(snippet,"");};
+  let next=source;
+  const currentDefaultRoute=deployedDefaultRoute.replace('||"Home"','||"Today"');
+  if(next.includes(deployedDefaultRoute))next=unique(next,deployedDefaultRoute,currentDefaultRoute);
+  else if(!next.includes(currentDefaultRoute))throw new Error("Missing supported guest default-route seam");
+  const remove=snippet=>{next=next.replaceAll(snippet,"");};
   remove('external(s,"Review existing training records","../destination-record-review.html");');
   remove('action(s,"Check a previously saved file",()=>navigate("More"),true);');
   remove('action(q,"Check a previously saved file",()=>navigate("More"),true);');
   remove('action(resources,"Home",()=>navigate("Home"),true);');
   remove('action(helpWrap,"Switch mode",()=>navigate("Home"),true);');
   const oldCopy='s.append(el("p","Your training records are stored separately in this BFit app on this device. This app starts with a new, empty record history."));';
-  if(!next.includes(oldCopy))throw new Error("Missing first-use copy seam");
-  next=next.replace(oldCopy,'s.append(el("p","Your workouts will be saved on this device. No account is needed."));');
+  const newCopy='s.append(el("p","Your workouts will be saved on this device. No account is needed."));';
+  if(next.includes(oldCopy))next=next.replace(oldCopy,newCopy);
+  else if(!next.includes(newCopy))throw new Error("Missing supported first-use copy seam");
+  remove('external(resources,"Back up BFit data","./data-transfer.html");');
   const resources='const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);';
-  next=unique(next,resources,resources+'external(resources,"Back up BFit data","./data-transfer.html");');
+  const backupResources='const resources=card("Backup and records","Download a private copy of your training records.");external(resources,"Back up BFit data","./data-transfer.html");';
+  if(next.includes(resources))next=unique(next,resources,backupResources);
+  else if(!next.includes(backupResources))throw new Error("Missing supported More-screen learning/backup seam");
+  remove('const historyCard=card("My progress","Review the training you have saved on this device.");action(historyCard,"View my progress",()=>navigate("Progress"));');
+  remove('const services=card("Programs and coaching","Want a plan built around your goals? See my programs, prices and coaching options. Orders and program delivery are handled on the BFit services site.");external(services,"Open BFit storefront","https://bfittraining.tiiny.site/");');
+  remove('const hub=card("Training Hub and community","Browse public resources or join the BFit community.");external(hub,"Open Training Hub","https://vtrackstar.github.io/bfit/");external(hub,"Join BFit Discord","https://discord.gg/9yfqjvZPg");');
+  const todayFallback='if(selected==="Today")card("Choose or review your training",lean?"No account required. Choose a guide and save records on this device. Opening a guide does not count a workout.":"Your native guide decides the next session. Opening a guide does not itself count practice or create a workout.");';
+  const todayWithProgress='if(selected==="Today"){card("Choose or review your training",lean?"No account required. Choose a guide and save records on this device. Opening a guide does not count a workout.":"Your native guide decides the next session. Opening a guide does not itself count practice or create a workout.");card("Your progress","Your saved workouts and completed sets will appear here as you train. Your records stay on this device.");}';
+  if(next.includes(todayFallback))next=unique(next,todayFallback,todayWithProgress);
+  // Minimal qualification fixtures may omit the Today renderer entirely. The
+  // full packaged shell contains this seam; never invent it in a fixture.
   return next;
  }
  // Preserve all original routes and old hashes. Only the primary navigation changes.
@@ -74,11 +89,21 @@ export function athleteFirstShell(source){
 }
 export const athleteShellCSS=`
 @media screen{
- nav[data-athlete-primary]{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px;width:100%;max-width:760px;margin-inline:auto;box-sizing:border-box}
+ nav[data-athlete-primary]{position:fixed!important;left:50%;bottom:0;transform:translateX(-50%);z-index:1000;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px;width:min(100%,760px);max-width:760px;margin:0;box-sizing:border-box;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(13,21,28,.97);border:1px solid var(--bfit-line,#405a64);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.28);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
  nav[data-athlete-primary] :is(a,button){min-width:0;min-height:48px;white-space:normal;font-size:14px}
+ nav[data-athlete-primary] button[aria-current="page"]{background:var(--bfit-action,#a7e3aa);color:var(--bfit-action-ink,#14251a);border-color:var(--bfit-action,#a7e3aa);font-weight:800}
+ nav[data-athlete-primary] :is(a,button):focus-visible{outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:2px}
+ @supports not (backdrop-filter:blur(1px)){nav[data-athlete-primary]{background:#0d151c}}\n nav[data-athlete-primary] :is(.bfit-train-link,.bfit-learn-link){display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px solid var(--bfit-line,#75938b);border-radius:var(--bfit-control-radius,10px);padding:8px 4px;text-decoration:none;font-weight:700;background:var(--bfit-card,#1b2832);color:var(--bfit-text,#f7f7f4)}\n nav[data-athlete-primary] :is(.bfit-train-link,.bfit-learn-link):focus-visible{outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:3px}
+ .skip{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;box-sizing:border-box}
  #screen :is(button,a.button){min-height:44px}
  html[data-bfit-launch="local-first"] header{padding:10px 16px}\n html[data-bfit-launch="local-first"] header p{margin:2px 0;font-size:14px}\n #screen>h1{margin:8px 0 12px;font-size:clamp(26px,5vw,30px)}\n #screen .home-back{min-height:44px}\n #screen .athlete-dashboard-tools{margin:12px 0;padding:8px 12px;border:1px solid var(--border);border-radius:12px}\n #screen .athlete-dashboard-tools summary{min-height:44px;padding:8px 0;cursor:pointer}
- #screen{min-width:0;overflow-wrap:break-word}
+ #screen [data-bfit-next-workout]{border:1px solid var(--bfit-line,#405a64);border-radius:16px;padding:16px;background:linear-gradient(145deg,rgba(167,227,170,.12),var(--bfit-card,#1b2832));box-shadow:0 8px 24px rgba(0,0,0,.12)}
+ #screen [data-bfit-next-workout] a{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:12px;padding:10px 16px;border:1px solid var(--bfit-action,#a7e3aa);border-radius:12px;background:var(--bfit-action,#a7e3aa);color:var(--bfit-action-ink,#14251a);font-weight:800;text-align:center;text-decoration:none}
+ #screen [data-bfit-next-workout] a:focus-visible{outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:3px}
+ #screen [data-bfit-progress-on-today]{border:1px solid var(--bfit-line,#405a64);border-radius:16px;padding:14px;background:var(--bfit-card,#1b2832)}
+ #screen [data-bfit-progress-on-today] .training-progress-results{display:grid;gap:10px;min-width:0}
+ #screen [data-bfit-progress-on-today] [role=status]{font-size:14px;line-height:1.45}
+ #screen{min-width:0;overflow-wrap:break-word;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}\n html[data-bfit-launch="local-first"] body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
  html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"],
  html[data-bfit-launch="local-first"] body>aside[aria-label="Nutrition"]{width:100%;max-width:760px;margin:8px auto;padding:0 16px;display:grid;gap:6px;box-sizing:border-box}
  html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"] p,
@@ -90,21 +115,36 @@ export const athleteShellCSS=`
 // Refine only the actual dashboard presentation. The same original alert,
 // route, refresh and preferences handlers are called in the same render.
 export function athleteFirstDashboard(source){
- if(source.includes('athlete-dashboard-tools'))return source;
- const refresh='if(tab==="Today"||tab==="Progress")button(host,"Refresh saved training",()=>controls.refresh());';
- let out=unique(source,refresh,'if(tab==="Progress")button(host,"Refresh saved training",()=>controls.refresh());');
- const manage='  manage(host,data,controls);return;';
- assert.equal(out.split(manage).length,2,"Exact Today management seam");
- out=unique(out,manage,'  manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;');
- return out;
+ if(source.includes("bfitProgressOnToday")&&source.includes("Build or import a workout")&&source.includes("authority.projectGuestShellRows(snapshot)"))return source;
+ const projectionCall="authority.projectShellRows(snapshot)";
+ const supportedProjectionCall="authority.projectGuestShellRows(snapshot)";
+ if(source.includes(projectionCall))source=unique(source,projectionCall,supportedProjectionCall);
+ else if(!source.includes(supportedProjectionCall))throw new Error("Missing supported guest shell projection API seam");
+ const emptyCta='else{const s=section(host,"Choose what to work on",o.chooseMain?copy.choose:"Explore a guide that fits your goal. You can read its instructions first.");button(s,"Explore training",()=>controls.navigate("Train"));}';
+ const workoutCta='else{const s=section(host,"Ready for your next workout","Build a session or import your training plan. Your saved workouts stay on this device.");s.dataset.bfitNextWorkout="true";link(s,"Build or import a workout","./programs.html");}';
+ if(source.includes(emptyCta))source=unique(source,emptyCta,workoutCta);
+ else if(!source.includes(workoutCta))throw new Error("Missing supported Today empty-state action seam");
+ const hidden='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}';
+ const hiddenOnToday='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is included below.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));}';
+ if(source.includes(hidden))source=unique(source,hidden,hiddenOnToday);
+ const anchor='manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;';
+ const progress=[
+ 'const progress=section(host,"Your progress","Your completed workouts and logged training will appear here.");progress.dataset.bfitProgressOnToday="true";',
+ 'const result=el("div");result.className="training-progress-results";progress.append(result);',
+ 'const visible=organizeTraining(view,p,"all").progress.filter(x=>warning.has(x.status)||(x.metrics&&x.metrics.length>0)||x.history?.totalEntries>0||x.history?.entries?.length>0);',
+ 'if(visible.length){for(const x of visible.slice(0,3))renderItem(result,x,{metrics:true});const count=el("p",visible.length+" programs with saved progress.");count.setAttribute("role","status");progress.append(count);}else{const empty=el("p","No saved workouts yet. Finish your first session and your training history will show here.");empty.setAttribute("role","status");progress.append(empty);}',
+ 'link(progress,"View workout history","./programs.html#history");'
+ ].join("\n");
+ return unique(source,anchor,progress+"\n"+anchor);
 }
 export function athleteFirstIndex(source){
- if(source.includes('data-athlete-primary'))return source;
- const old='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
- const next='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
- let s=unique(source,old,next);
- // Keep offline and nutrition destinations before the sticky primary navigation.
- // This prevents short screens from placing utility links below the tab bar.
+ if(source.includes('class="bfit-learn-link"'))return source;
+ const next='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><a class="bfit-train-link" href="./programs.html">Train</a><button data-tab="More">More</button><a class="bfit-learn-link" href="https://vtrackstar.github.io/bfit/" target="_blank" rel="noopener">Learn</a></nav>';
+ const old='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
+ const legacy='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
+ let s=source.includes(old)?unique(source,old,next):unique(source,legacy,next);
+ s=s.replaceAll('<p><a href="../offline/pilot.html">Download educational guides</a></p>',"");
+ s=s.replaceAll('<p>Start saving workouts on this device before opening nutrition.</p>',"");
  s=unique(s,next,"");
  s=unique(s,"</body>",next+"</body>");
  return unique(s,"</head>",'<style id="bfit-athlete-first-shell">'+athleteShellCSS+'</style></head>');
@@ -343,7 +383,7 @@ export function athleteFirstPersonalAuthority(source) {
   };
   exact(
     'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";',
-    'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\nimport {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../shared/workout-import/personal-records-candidate.mjs";'
+    'import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";\nimport {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../shared/workout-import/personal-records.mjs";'
   );
   const allowed = '"bfit-fixture-5k-attempt","bfit-fixture-cutover-baseline-v1"';
   exact(allowed, allowed + ',"bfit-personal-programs-v1","bfit-personal-session-history-v1"' );

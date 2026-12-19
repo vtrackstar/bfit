@@ -53,6 +53,35 @@ function columnNumber(reference) {
   return { column: value, row };
 }
 function boolAttr(value) { return value === "1" || value === "true"; }
+function readDateSystem(workbook) {
+  const properties = elements(workbook, "workbookPr")[0] ?? null;
+  return boolAttr(attr(properties ?? { getAttribute: () => null }, "date1904")) ? "1904" : "1900";
+}
+function readDateStyleIndexes(zip) {
+  const bytes = zip.get("xl/styles.xml");
+  if (!bytes) return new Set();
+  const doc = xmlDocument(bytes, "styles");
+  const customFormats = new Map(elements(doc, "numFmt").map(node => [Number(attr(node, "numFmtId")), attr(node, "formatCode") ?? ""]));
+  const builtInDateFormats = new Set([14,15,16,17,18,19,20,21,22,27,28,29,30,31,32,33,34,35,36,45,46,47,50,51,52,53,54,55,56,57,58]);
+  const xfs = elements(doc, "cellXfs")[0];
+  if (!xfs) return new Set();
+  const indexes = new Set();
+  for (const [index, xf] of direct(xfs, "xf").entries()) {
+    const id = Number(attr(xf, "numFmtId") ?? 0);
+    const format = customFormats.get(id) ?? "";
+    const cleaned = format.replace(/"[^"]*"|\\\\.|_.|\\*./g, "").toLowerCase();
+    if (builtInDateFormats.has(id) || /(^|[^a-z])[ymdhis]+([^a-z]|$)/.test(cleaned)) indexes.add(index);
+  }
+  return indexes;
+}
+function excelSerialDate(raw, dateSystem) {
+  const serial = Number(raw);
+  if (!Number.isFinite(serial) || !Number.isInteger(serial) || serial < 0 || serial > 2958465 || (dateSystem === "1900" && serial === 60)) return null;
+  const base = dateSystem === "1904" ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, serial < 60 ? 31 : 30);
+  const offset = dateSystem === "1904" || serial < 60 ? serial : serial;
+  const date = new Date(base + offset * 86400000);
+  return Number.isFinite(date.valueOf()) ? date.toISOString().slice(0, 10) : null;
+}
 
 function readSharedStrings(zip) {
   const bytes = zip.get("xl/sharedStrings.xml");
@@ -76,7 +105,7 @@ function readRelationships(zip) {
   }
   return map;
 }
-function readSheet(zip, path, sharedStrings, name, state, globalCount) {
+function readSheet(zip, path, sharedStrings, name, state, globalCount, dateSystem, dateStyleIndexes) {
   const bytes = zip.get(path);
   if (!bytes) fail("worksheet part is missing: " + path);
   const doc = xmlDocument(bytes, "worksheet " + name);
@@ -112,6 +141,13 @@ function readSheet(zip, path, sharedStrings, name, state, globalCount) {
         value = raw === "1";
       } else if (type === "e") value = raw;
       else if (type === "n" && raw !== null && raw !== "" && !Number.isFinite(Number(raw))) fail("numeric cell value is invalid");
+      const styleIndex = attr(cellNode, "s") === null ? null : Number(attr(cellNode, "s"));
+      const dateFormatted = type === "n" && raw !== null && dateStyleIndexes.has(styleIndex);
+      if (dateFormatted) {
+        const converted = excelSerialDate(raw, dateSystem);
+        if (!converted) fail("date-formatted cell " + attr(cellNode, "r") + " cannot be safely converted; review the source date or time format");
+        value = converted;
+      }
       if (typeof value === "string" && value.length > BrowserXlsxLimits.maxCellCharacters) fail("cell text limit exceeded");
       cells.push({
         address: attr(cellNode, "r"),
@@ -123,7 +159,8 @@ function readSheet(zip, path, sharedStrings, name, state, globalCount) {
         formula,
         formulaCachedValue: formula === null ? null : raw,
         formulaWithoutCachedValue: formula !== null && raw === null,
-        styleIndex: attr(cellNode, "s") === null ? null : Number(attr(cellNode, "s"))
+        styleIndex,
+        valueKind: dateFormatted ? "date" : "literal"
       });
       cellCount++;
       if (cellCount > BrowserXlsxLimits.maxCellsPerWorkbook ||
@@ -164,6 +201,8 @@ export async function readBrowserXlsxFile(file) {
     const workbook = xmlDocument(zip.get("xl/workbook.xml"), "workbook");
     const relationships = readRelationships(zip);
     const sharedStrings = readSharedStrings(zip);
+    const dateSystem = readDateSystem(workbook);
+    const dateStyleIndexes = readDateStyleIndexes(zip);
     const sheetsNode = elements(workbook, "sheets")[0];
     if (!sheetsNode) fail("workbook has no sheets");
     const sheetNodes = direct(sheetsNode, "sheet");
@@ -176,7 +215,7 @@ export async function readBrowserXlsxFile(file) {
       seenIds.add(id);
       const rel = relationships.get(id);
       if (!rel || !rel.type.endsWith("/worksheet")) fail("worksheet relationship is missing or invalid");
-      const parsed = readSheet(zip, partPath(rel.target), sharedStrings, name, attr(sheetNode, "state") || "visible", totalCells);
+      const parsed = readSheet(zip, partPath(rel.target), sharedStrings, name, attr(sheetNode, "state") || "visible", totalCells, dateSystem, dateStyleIndexes);
       totalCells += parsed.cellCount;
       sheets.push({ order: sheets.length, ...parsed });
     }
@@ -185,6 +224,7 @@ export async function readBrowserXlsxFile(file) {
       sourceKind: "xlsx",
       file: { name: file.name, bytes: raw.byteLength },
       sheets,
+      dateSystem,
       warnings: [
         ...(sheets.some(s => s.hidden) ? ["Workbook contains hidden or very-hidden sheets; review them before choosing import content."] : []),
         ...(sheets.some(s => s.hiddenColumns.length) ? ["Workbook contains hidden columns; their contents are preserved in the source inventory."] : []),

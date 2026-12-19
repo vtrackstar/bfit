@@ -1,3 +1,5 @@
+import { createExecutionQueueFromProgramContract, createExecutionQueueFromPersonalProgramRecord } from "./workout-engine-execution-candidate.mjs";
+import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
 import { prepareNativeSession } from "./native-session-runner-candidate.mjs";
 const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
 const text = (x, max=240) => typeof x === "string" && x.trim().length > 0 && x.length <= max && !/[\u0000-\u001f\u007f]/.test(x);
@@ -54,7 +56,8 @@ const sourceCellOK = c => {
       (c.formula === null || typeof c.formula === "string" && c.formula.length <= 8192);
   }
   if (Object.hasOwn(c,"sourceBlock") || Object.hasOwn(c,"sourceTableRow")) {
-    return keys(c,["column","header","raw","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge","nestedTable"]) &&
+    return keys(c,["column","header","raw","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge","nestedTable","field"]) &&
+      (c.field===undefined||c.field===null||text(c.field,120)) &&
       integer(c.sourceBlock,0,5000) && integer(c.sourceTableRow,0,5000) &&
       Array.isArray(c.cellParagraphs) && c.cellParagraphs.length <= 100 &&
       c.cellParagraphs.every(docxParagraphOK) &&
@@ -70,13 +73,20 @@ const sourceRowOK = r => keys(r,["sourceRow","sourceId","cells","dayType"]) &&
   Array.isArray(r.cells) && r.cells.length <= 64 && r.cells.every(sourceCellOK) &&
   ["training","rest","blank","incomplete"].includes(r.dayType);
 const movementRequiredKeys=["id","sourceRow","order","name","sourceMetric","executionMetric","target"];
-const movementOptionalKeys=["group","role","kind"];
+const movementOptionalKeys=["group","role","kind","sourceDetails"];
+const sourceDetailsOK = value => {
+  if (!obj(value) || !keys(value,["section","sourceLabel","plannedPrescription","keyCue","purpose","lookupKey","plyometricPrescription","contactCounts","additionalFields"])) return false;
+  if (!["section","sourceLabel","plannedPrescription","keyCue","purpose","lookupKey","plyometricPrescription"].every(key=>nullableText(value[key],500))) return false;
+  if (!obj(value.additionalFields)) return false;
+  try { return JSON.stringify(value).length<=8192 && JSON.stringify(value.contactCounts??null).length<=2048; } catch { return false; }
+};
 const movementOK = m => obj(m) &&
   movementRequiredKeys.every(key=>Object.hasOwn(m,key)) &&
   Object.keys(m).every(key=>movementRequiredKeys.includes(key)||movementOptionalKeys.includes(key)) &&
   idOK(m.id) && (m.sourceRow === null || integer(m.sourceRow,2)) && integer(m.order,0,99) &&
   text(m.name,120) && (m.sourceMetric === null || text(m.sourceMetric,80)) &&
-  movementOptionalKeys.every(key=>m[key]===undefined||m[key]===null||text(m[key],80)) &&
+  movementOptionalKeys.filter(key=>key!=="sourceDetails").every(key=>m[key]===undefined||m[key]===null||text(m[key],80)) &&
+  (m.sourceDetails===undefined||sourceDetailsOK(m.sourceDetails)) &&
   ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
 const sourceNoteOK = note => obj(note) &&
   ["sourceBlock","style","text"].every(k=>Object.hasOwn(note,k)) &&
@@ -125,7 +135,7 @@ const trainingPlanContextErrors = value => {
     }
     if (!integer(row.sourceRow,1,100000) || rows.has(row.sourceRow) || !dates.has(row.date) ||
         !integer(row.order,1,10000) ||
-        !["mobility-candidate","session-focus","session-guardrail","coaching-instruction","hip-pm-instruction","session-instruction","unclassified-session-content"].includes(row.kind) ||
+        !["exercise-candidate","mobility-candidate","session-focus","session-guardrail","coaching-instruction","hip-pm-instruction","session-instruction","unclassified-session-content"].includes(row.kind) ||
         !["preserved-mobility-source","preserved-unmapped-source","preserved-unclassified-source","preserved-coaching-source"].includes(row.disposition) ||
         !["section","label","prescriptionText","keyCue","purpose"].every(key=>nullableText(row[key],8192))) errors.push("nonExecutableRows["+index+"] has invalid source metadata");
     rows.add(row.sourceRow);
@@ -133,14 +143,26 @@ const trainingPlanContextErrors = value => {
   return errors.slice(0,12);
 };
 const trainingPlanContextOK = value => trainingPlanContextErrors(value).length === 0;
+const enginePlanOK = value => {
+  if (!obj(value) || value.schema !== "bfit-workout-engine-plan-v1" ||
+      value.authority !== "review-only" || value.persistenceAuthorized !== false ||
+      value.executionAuthorized !== false || !Array.isArray(value.sessions)) return false;
+  try {
+    const rebuilt=createWorkoutEnginePlan({name:value.name,sessions:value.sessions,source:value.source??{}});
+    return rebuilt.sessions.length===value.sessions.length && rebuilt.sessions.every((session,index)=>
+      session.label===value.sessions[index].label && session.movements.length===value.sessions[index].movements.length
+    );
+  } catch { return false; }
+};
 const sourceMetadataOK = source => obj(source) &&
   ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
-  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan"].includes(key)) &&
+  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan","enginePlan"].includes(key)) &&
   ["manual","delimited-text","xlsx","docx","pdf"].includes(source.kind) &&
   integer(source.sourceRowCount,0,5000) &&
   (source.blankRows === undefined || Array.isArray(source.blankRows) && source.blankRows.length <= 5000 && source.blankRows.every(row=>sourceRowOK(row))) &&
   (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK)) &&
-  (source.trainingPlan === undefined || trainingPlanContextOK(source.trainingPlan));
+  (source.trainingPlan === undefined || trainingPlanContextOK(source.trainingPlan)) &&
+  (source.enginePlan === undefined || enginePlanOK(source.enginePlan));
 const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) &&
   idOK(s.id) && integer(s.order,0,499) && contextOK(s.sourceContext) &&
   (s.sourceSessionLabel === null || text(s.sourceSessionLabel,120)) &&
@@ -200,20 +222,88 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
       !Array.isArray(record.attempts) || record.attempts.length > 10000) throw new Error("Invalid Personal history record");
   const attempts = new Set();
   for (const a of record.attempts) {
-    if (!keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds"]) ||
+    if ((!keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds"]) &&
+         !keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds","engineEntries"]) &&
+         !keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds","engineSubstitutions"]) &&
+         !keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds","engineEntries","engineSubstitutions"])) ||
         !idOK(a.id) || attempts.has(a.id) || !idOK(a.programId) || !idOK(a.sessionId) ||
         !timeOK(a.startedAt) || !(a.completedAt === null || timeOK(a.completedAt)) ||
         !["active","completed","completed-with-skips"].includes(a.status) ||
         !Array.isArray(a.entries) || a.entries.length > 10000 ||
         !Array.isArray(a.skipped) || a.skipped.length > 10000 ||
         !Array.isArray(a.remainingMovementIds) || a.remainingMovementIds.length > 100 ||
-        !a.remainingMovementIds.every(idOK)) throw new Error("Invalid Personal session attempt");
+        !a.remainingMovementIds.every(idOK) ||
+        (a.engineEntries !== undefined && (!Array.isArray(a.engineEntries) || a.engineEntries.length > 10000)) ||
+        (a.engineSubstitutions !== undefined && (!Array.isArray(a.engineSubstitutions) || a.engineSubstitutions.length > 1000 ||
+          a.engineSubstitutions.some(change => (!keys(change,["movementIndex","circuitStationIndex","originalExercise","selectedExercise","reason","updatedAt"]) &&
+            !keys(change,["movementIndex","circuitStationIndex","originalExercise","selectedExercise","reason","fromWorkIndex","updatedAt"])) ||
+            !integer(change.movementIndex,0,1000) ||
+            (change.circuitStationIndex!==null&&!integer(change.circuitStationIndex,0,1000)) ||
+            !text(change.originalExercise,120) || !text(change.selectedExercise,120) || !text(change.reason,240) ||
+            (change.fromWorkIndex!==undefined&&!integer(change.fromWorkIndex,0,10000)) ||
+            !timeOK(change.updatedAt) ||
+            change.originalExercise.trim().toLowerCase()===change.selectedExercise.trim().toLowerCase())))) throw new Error("Invalid Personal session attempt");
     attempts.add(a.id);
     const program = programsRecord.programs.find(p => p.id === a.programId);
     const session = program?.sessions.find(s => s.id === a.sessionId);
-    if (!session || session.dayType !== "training") throw new Error("Attempt references an unknown or non-training session");
+    const engineSession = program?.source?.enginePlan?.sessions?.[session?.order];
+    const hasEngineHistory = Array.isArray(a.engineEntries);
+    const hasEngineSubstitutions = Array.isArray(a.engineSubstitutions);
+    if (!session || (session.dayType !== "training" && !((hasEngineHistory||hasEngineSubstitutions) && engineSession))) throw new Error("Attempt references an unknown or non-training session");
+    if(hasEngineSubstitutions){
+      const execution=createExecutionQueueFromPersonalProgramRecord(program);
+      if(execution.status!=="REVIEW_REQUIRED"||!execution.queue)throw new Error("Saved exercise substitutions cannot be matched to the current workout plan");
+      const sessionItems=execution.queue.items.filter(item=>item.sessionIndex===session.order);
+      for(const change of a.engineSubstitutions){
+        const start=change.fromWorkIndex??0;
+        if(!sessionItems.some(item=>item.movementIndex===change.movementIndex&&
+          (item.circuitStationIndex??null)===(change.circuitStationIndex??null)&&item.workIndex===start)){
+          throw new Error("Exercise substitution does not point to a valid work item in its saved session");
+        }
+      }
+    }
     const movementIds = new Set(session.movements.map(m => m.id));
     const seenSets = new Set();
+    if (hasEngineHistory) {
+      if (!engineSession || !Array.isArray(engineSession.movements) ||
+          a.engineEntries.some(entry => !keys(entry,["workIndex","movementIndex","setIndex","measure","target","actual","status","recordedAt","belowTarget","aboveTarget","effort","notes","context"]) ||
+            !integer(entry.workIndex,0,10000) || !integer(entry.movementIndex,0,1000) ||
+            !integer(entry.setIndex,0,1000) || !text(entry.measure,40) ||
+            entry.movementIndex >= engineSession.movements.length ||
+            !["completed","skipped"].includes(entry.status) || !timeOK(entry.recordedAt) ||
+            (entry.actual !== null && typeof entry.actual !== "number" && !obj(entry.actual)) ||
+            (entry.belowTarget !== null && typeof entry.belowTarget !== "boolean") ||
+            (entry.aboveTarget !== null && typeof entry.aboveTarget !== "boolean") ||
+            (entry.effort !== null && !text(entry.effort,80)) ||
+            (entry.notes !== null && !text(entry.notes,1000)) ||
+            (entry.context !== undefined && (!obj(entry.context) ||
+              (entry.context.substitution !== undefined && entry.context.substitution !== null &&
+                (!keys(entry.context.substitution,["originalExercise","selectedExercise","reason"]) ||
+                 !text(entry.context.substitution.originalExercise,120) ||
+                 !text(entry.context.substitution.selectedExercise,120) ||
+                 !text(entry.context.substitution.reason,240) ||
+                 entry.context.substitution.originalExercise.trim().toLowerCase()===entry.context.substitution.selectedExercise.trim().toLowerCase())))))) {
+        throw new Error("Invalid typed workout engine result");
+      }
+      const workIndexes = a.engineEntries.map(entry => entry.workIndex);
+      if (new Set(workIndexes).size !== workIndexes.length) throw new Error("Duplicate typed workout work item");
+      const execution=createExecutionQueueFromPersonalProgramRecord(program);
+      if(execution.status!=="REVIEW_REQUIRED"||!execution.queue) throw new Error("Typed workout history cannot be matched to its execution plan");
+      const sessionItems=execution.queue.items.filter(item=>item.sessionIndex===session.order);
+      const expectedByIndex=new Map(sessionItems.map(item=>[item.workIndex,item]));
+      for(const entry of a.engineEntries){
+        const expected=expectedByIndex.get(entry.workIndex);
+        if(!expected||expected.movementIndex!==entry.movementIndex||expected.setIndex!==entry.setIndex||
+           expected.measure!==entry.measure||JSON.stringify(expected.target)!==JSON.stringify(entry.target))
+          throw new Error("Typed workout result does not match its planned work item");
+      }
+      if(a.status!=="active"){
+        if(a.engineEntries.length!==sessionItems.length||sessionItems.some(item=>!workIndexes.includes(item.workIndex)))
+          throw new Error("Completed typed workout is missing planned work items");
+        if(a.status==="completed"&&a.engineEntries.some(entry=>entry.status==="skipped"))
+          throw new Error("Clean typed workout completion cannot contain skipped work");
+      }
+    }
     for (const e of a.entries) {
       if (!keys(e,["movementId","setIndex","reps","recordedAt","belowTarget","aboveTarget","load","loadUnit","loadBasis","sideBasis"]) ||
           !movementIds.has(e.movementId) || !integer(e.setIndex,0,100) || !integer(e.reps,1,10000) ||
@@ -240,13 +330,14 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
     if (a.status === "active" && a.completedAt !== null) throw new Error("Active attempt cannot have completion time");
     if (a.status !== "active" && a.completedAt === null) throw new Error("Completed attempt needs completion time");
     if (a.status === "completed" && (a.skipped.length || a.remainingMovementIds.length)) throw new Error("Clean completion cannot contain skips or remaining movements");
-    if (a.status === "completed") {
+    if (a.status === "completed" && !hasEngineHistory) {
       for (const movement of session.movements) {
         const completedSets = a.entries.filter(entry => entry.movementId === movement.id).length;
         if (completedSets < movement.target.sets.min) throw new Error("Clean completion is missing prescribed sets");
       }
     }
-    if (a.status === "completed-with-skips" && !a.skipped.length && !a.remainingMovementIds.length) throw new Error("Partial completion needs an explicit skip or remaining movement");
+    if (a.status === "completed-with-skips" && !a.skipped.length && !a.remainingMovementIds.length &&
+        !(a.engineEntries??[]).some(entry=>entry.status==="skipped")) throw new Error("Partial completion needs an explicit skip or remaining movement");
   }
   return record;
 }
@@ -271,6 +362,9 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
       !Array.isArray(programCandidate.candidate.sessions) || typeof idFactory !== "function" ||
       !text(name,100) || !timeOK(createdAt)) throw new Error("Reviewed candidate, name, timestamp and ID allocator are required");
   const candidate = programCandidate.candidate;
+  const engineContract=programCandidate.engineCandidate?.candidate??candidate;
+  const enginePreview=createExecutionQueueFromProgramContract(engineContract);
+  if(enginePreview.status!=="REVIEW_REQUIRED"||!enginePreview.plan)throw new Error(enginePreview.reason??"Shared workout engine plan could not be prepared.");
   const sessionSourceRowCount = candidate.sessions.reduce((n,s)=>n+(s.sourceRows?.length??0),0);
   const blankRows = (candidate.blankRows??[]).map(row=>({
     sourceRow:row.sourceRow,sourceId:row.sourceId??null,cells:clone(row.cells??row.source??[]),dayType:"blank"
@@ -283,9 +377,16 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
       sourceRow:r.sourceRow,sourceId:r.sourceId??null,cells:clone(r.cells??r.source??[]),dayType:r.dayType
     }));
     let prepared = null;
+    let savedDayType=session.dayType;
     if (session.dayType === "training") {
       prepared=prepareNativeSession(session,{executionMetricBySourceRow});
-      if(prepared.status!=="READY_FOR_RUNNER_REVIEW") throw new Error("Session requires execution-metric review or contains unsupported targets");
+      // The legacy Personal runner only understands repetition work. Keep the
+      // complete typed engine plan as canonical source and preserve unsupported
+      // sprint, jump, hold or interval sessions instead of dropping or blocking them.
+      if(prepared.status!=="READY_FOR_RUNNER_REVIEW") {
+        savedDayType="incomplete";
+        prepared=null;
+      }
     }
     const sourceMovements = prepared?.plan.movements ?? [];
     const movements = sourceMovements.map((movement,order)=>({
@@ -298,6 +399,7 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
       group:movement.sourceMovement.pairingGroup??movement.sourceMovement.group??null,
       role:movement.sourceMovement.role??null,
       kind:movement.sourceMovement.kind??null,
+      ...(movement.sourceMovement.sourceDetails?{sourceDetails:clone(movement.sourceMovement.sourceDetails)}:{}),
       target:{
         sets:movement.target.sets,reps:movement.target.reps,metric:movement.target.metric,
         rest:movement.target.rest,tempo:movement.target.tempo,
@@ -307,13 +409,13 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
     if (movements.some(m=>!idOK(m.id))) throw new Error("ID allocator returned an invalid movement ID");
     return {
       id:sessionId,order:sessionIndex,sourceContext:clone(session.sourceContext),
-      sourceSessionLabel:session.sourceSessionLabel??null,dayType:session.dayType,
+      sourceSessionLabel:session.sourceSessionLabel??null,dayType:savedDayType,
       sourceRows,movements
     };
   });
   const record={
     schema:1,id:idFactory(),name:name.trim(),createdAt,updatedAt:createdAt,
-    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[]),...(candidate.source.trainingPlan?{trainingPlan:clone(candidate.source.trainingPlan)}:{})},sessions
+    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[]),...(candidate.source.trainingPlan?{trainingPlan:clone(candidate.source.trainingPlan)}:{}),enginePlan:clone(enginePreview.plan)},sessions
   };
   validatePersonalProgramRecord(record);
   return record;
@@ -342,7 +444,8 @@ export function createPersonalAttemptRecord(program,sessionId,runnerState,{attem
     id:attemptId,programId:program.id,sessionId,startedAt:runnerState.startedAt,
     completedAt:runnerState.completedAt??null,
     status:runnerState.status==="active"?"active":runnerState.status==="completed"&&!skipped.length&&!remainingMovementIds.length?"completed":"completed-with-skips",
-    entries,skipped,remainingMovementIds
+    entries,skipped,remainingMovementIds,
+    ...(Array.isArray(runnerState.engineEntries) ? {engineEntries:clone(runnerState.engineEntries)} : {})
   };
   return attempt;
 }
@@ -358,6 +461,12 @@ function runTests(){
  const parsed=previewImport(csv),assembled=assembleReviewDraft(parsed),candidate=createProgramContractCandidate(assembled.draft,{name:"My Personal Plan"});
  if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error("grouped program candidate diagnostic: "+JSON.stringify({preview:parsed.disposition,issues:parsed.issues,assembly:assembled.status,reason:assembled.reason,unassigned:assembled.draft?.unassignedRows,candidate}));
  const mapping={"2":"loaded-repetitions","3":"repetitions"};
+ candidate.candidate.sessions[0].movements[0].sourceDetails={
+  section:"A",sourceLabel:"Back squat",plannedPrescription:"3×5 @ 100 lb",
+  keyCue:"Brace before descent",purpose:"Primary strength",
+  lookupKey:"back squat",plyometricPrescription:null,contactCounts:null,
+  additionalFields:{intensity:"heavy"}
+ };
  candidate.candidate.sessions[0].sourceRows.push({sourceRow:4,sourceId:null,source:[{address:"A4",column:1,raw:"Coach cue",formula:null,kind:"literal"},{address:null,column:2,raw:null,formula:null,kind:"literal"},{address:"C4",column:3,raw:true,formula:null,kind:"literal"}],dayType:"training"});
  candidate.candidate.source.trainingPlan={
   schema:1,scheduleSemantics:"planned-prescription-only",
@@ -366,24 +475,87 @@ function runTests(){
  };
  const program=createPersonalProgramRecord(candidate,{name:"My Personal Plan",createdAt:now,idFactory,executionMetricBySourceRow:mapping});
  const programs={schema:1,programs:[program]};
+ const plan=prepareNativeSession(candidate.candidate.sessions[0],{executionMetricBySourceRow:mapping}).plan;
  test("creates a versioned Personal program only from a reviewed candidate",()=>program.schema===1&&program.name==="My Personal Plan"&&program.sessions.length===1);
  test("allocates distinct program, session and movement IDs after save is invoked",()=>new Set([program.id,program.sessions[0].id,...program.sessions[0].movements.map(m=>m.id)]).size===4);
+ test("preserves unsupported multi-quality sessions as source plus typed engine plan",()=>{
+  const parsed=previewImport([
+   "week,day,session,exercise,kind,sets,reps,distance,distance unit,hold,hold unit,protocol",
+   "1,Monday,AM,Back squat,strength,3,5,,,,,controlled",
+   "1,Monday,AM,20m sprint,sprint,4,2,20,m,,,full recovery",
+   "1,Monday,AM,Split squat hold,isometric,3,,,,30,sec,mid-range"
+  ].join("\n"));
+  const assembled=assembleReviewDraft(parsed);
+  const candidate=createProgramContractCandidate(assembled.draft,{name:"Mixed qualities"});
+  if(candidate.status!=="REVIEW_REQUIRED")return false;
+  const record=createPersonalProgramRecord(candidate,{name:"Mixed qualities",createdAt:now,idFactory});
+  const saved=record.sessions[0];
+  const execution=createExecutionQueueFromPersonalProgramRecord(record);
+  return saved.dayType==="incomplete"&&saved.movements.length===0&&
+   record.source.enginePlan.sessions[0].movements.length===3&&
+   execution.status==="REVIEW_REQUIRED"&&execution.queue.items.length>=3;
+ });
+ test("persists the canonical typed workout engine plan with the Personal record",()=>program.source.enginePlan?.schema==="bfit-workout-engine-plan-v1"&&program.source.enginePlan.authority==="review-only"&&program.source.enginePlan.persistenceAuthorized===false&&program.source.enginePlan.executionAuthorized===false&&program.source.enginePlan.sessions[0].movements.length===2&&program.source.enginePlan.sessions[0].movements[0].sourceDetails?.keyCue==="Brace before descent");
  test("preserves source rows, AM label, movement order and source metric",()=>program.sessions[0].sourceSessionLabel==="AM"&&program.sessions[0].sourceRows.length===3&&program.sessions[0].movements[0].order===0&&program.sessions[0].movements[0].sourceMetric===null&&program.sessions[0].movements[0].group==="A1"&&program.sessions[0].movements[0].role==="main"&&program.sessions[0].movements[0].kind==="strength"&&program.sessions[0].movements[1].role==="supplemental"&&program.sessions[0].movements[1].group==="A2");
  test("retains the 56-day Training Plan schedule and source-only coaching note",()=>{const actual={schedule:program.source.trainingPlan.schedule.length,semantics:program.source.trainingPlan.scheduleSemantics,sourceNote:program.source.trainingPlan.nonExecutableRows[0]?.sourceRow,sessionRows:program.sessions[0].sourceRows.length,sourceRowCount:program.source.sourceRowCount};if(actual.schedule!==56||actual.semantics!=="planned-prescription-only"||actual.sourceNote!==4||actual.sessionRows!==3||actual.sourceRowCount!==3)throw new Error(JSON.stringify(actual));return true;});
  test("rejects invalid Training Plan schedule dates",()=>{const bad=JSON.parse(JSON.stringify(program));bad.source.trainingPlan.schedule[0].date="2027-02-30";try{validatePersonalProgramRecord(bad);return false;}catch{return true;}});
  test("rejects Training Plan notes without retained detail-row provenance",()=>{const bad=JSON.parse(JSON.stringify(program));bad.sessions[0].sourceRows=bad.sessions[0].sourceRows.filter(row=>row.sourceRow!==4);try{validatePersonalProgramRecord(bad);return false;}catch{return true;}});
+ test("carries imported coach context through the runner plan into the saved workout",()=>program.sessions[0].movements[0].sourceDetails?.keyCue==="Brace before descent"&&program.sessions[0].movements[0].sourceDetails?.additionalFields.intensity==="heavy"&&plan.movements[0].sourceMovement.sourceDetails?.plannedPrescription==="3×5 @ 100 lb");
  test("preserves reviewed execution metrics, load basis, rest and tempo",()=>{const m=program.sessions[0].movements[0];return m.executionMetric==="loaded-repetitions"&&m.target.load.unit==="lb"&&m.target.loadBasis==="combined"&&m.target.rest.unit==="min"&&m.target.tempo==="3-1-X-0";});
  test("validates the persisted program schema",()=>validatePersonalProgramRecord(program)===program&&validatePersonalProgramsRow("bfit-personal-programs-v1",JSON.stringify(programs)).programs.length===1);
  test("rejects unknown top-level program fields",()=>{try{validatePersonalProgramRecord({...program,unsafe:true});return false;}catch{return true;}});
  test("rejects duplicate native IDs",()=>{try{validatePersonalProgramRecord({...program,sessions:[{...program.sessions[0],movements:[program.sessions[0].movements[0],{...program.sessions[0].movements[1],id:program.sessions[0].movements[0].id}]}]});return false;}catch{return true;}});
- test("rejects unsupported execution metric before record creation",()=>{try{createPersonalProgramRecord(candidate,{name:"Hold",createdAt:now,idFactory,executionMetricBySourceRow:{}});return false;}catch{return true;}});
+ test("preserves typed engine work when no legacy execution metric is mapped",()=>{const unmapped=createPersonalProgramRecord(candidate,{name:"Typed fallback",createdAt:now,idFactory,executionMetricBySourceRow:{}});return unmapped.sessions[0].dayType==="incomplete"&&unmapped.sessions[0].movements.length===0&&unmapped.source.enginePlan.sessions[0].movements.length===2;});
  test("rejects malformed program row JSON",()=>{try{validatePersonalProgramsRow("bfit-personal-programs-v1","{");return false;}catch{return true;}});
- const session=program.sessions[0],plan=prepareNativeSession(candidate.candidate.sessions[0],{executionMetricBySourceRow:mapping}).plan;
+ const session=program.sessions[0];
  let state=startSessionRun(plan,{startedAt:now});
  state=recordSet(state,plan,{reps:5,load:100,loadUnit:"lb",loadBasis:"combined",sideBasis:"total"},{recordedAt:now});
  const attempt=createPersonalAttemptRecord(program,session.id,state,{attemptId:idFactory(),idFactory});
  test("maps runner set entries to stable saved movement IDs",()=>attempt.entries.length===1&&attempt.entries[0].movementId===session.movements[0].id&&attempt.status==="active");
  test("validates an active attempt with no completion timestamp",()=>validatePersonalHistoryRecord({schema:1,attempts:[attempt]},programs).attempts.length===1);
+ test("validates typed engine results for an engine-only saved session in the same history record",()=>{
+  const engineOnly={...program,source:{...program.source,enginePlan:{...program.source.enginePlan,
+   sessions:program.source.enginePlan.sessions.map((item,index)=>index===0?{...item,movements:[{name:"Sprint",kind:"sprint",
+    prescription:{protocolSegments:[{reps:2,distance:{value:20,unit:"m"},rest:{value:90,unit:"sec"}}]}}]}:item)}},
+   sessions:program.sessions.map((item,index)=>index===0?{...item,dayType:"incomplete",movements:[]}:item)};
+  const enginePrograms={schema:1,programs:[engineOnly]};
+  validatePersonalProgramRecord(engineOnly);
+  const typedAttempt={id:idFactory(),programId:engineOnly.id,sessionId:engineOnly.sessions[0].id,
+   startedAt:now,completedAt:null,status:"active",entries:[],skipped:[],remainingMovementIds:[],
+   engineEntries:[{workIndex:0,movementIndex:0,setIndex:0,measure:"distance",target:{value:20,unit:"m"},
+    actual:{value:19,unit:"m"},status:"completed",recordedAt:now,belowTarget:true,aboveTarget:false,effort:null,notes:null,
+    context:{movementName:"Sprint",protocolSegmentIndex:1,repNumber:2,rest:{value:90,unit:"sec"},
+     substitution:{originalExercise:"Sprint",selectedExercise:"Bike sprint",reason:"Treadmill unavailable"}}}],
+   engineSubstitutions:[{movementIndex:0,circuitStationIndex:null,originalExercise:"Sprint",selectedExercise:"Bike sprint",
+    reason:"Treadmill unavailable",updatedAt:now}]};
+  const engineQueue=createExecutionQueueFromPersonalProgramRecord(engineOnly).queue.items.filter(item=>item.sessionIndex===0);
+  const cleanTypedAttempt={...typedAttempt,completedAt:now,status:"completed",engineSubstitutions:[],
+   engineEntries:engineQueue.map(item=>({...typedAttempt.engineEntries[0],workIndex:item.workIndex,
+    movementIndex:item.movementIndex,setIndex:item.setIndex,measure:item.measure,target:item.target,actual:{value:1,unit:"m"},status:"completed"}))};
+  let cleanTypedAccepted=false;
+  try{validatePersonalHistoryRecord({schema:1,attempts:[cleanTypedAttempt]},enginePrograms);cleanTypedAccepted=true;}catch{}
+  const validatedRecord=validatePersonalHistoryRecord({schema:1,attempts:[typedAttempt]},enginePrograms);
+  const validated=validatedRecord.attempts[0].engineEntries[0];
+  const skippedAttempt={...typedAttempt,status:"completed-with-skips",completedAt:now,
+    engineEntries:[...typedAttempt.engineEntries,{...typedAttempt.engineEntries[0],workIndex:1,setIndex:0,
+      actual:null,status:"skipped",recordedAt:now,belowTarget:null,aboveTarget:null}]};
+  let typedSkipAccepted=false;
+  try{validatePersonalHistoryRecord({schema:1,attempts:[skippedAttempt]},enginePrograms);typedSkipAccepted=true;}catch{}
+  const bad=JSON.parse(JSON.stringify({schema:1,attempts:[typedAttempt]}));
+  bad.attempts[0].engineEntries[0].context.substitution.reason="";
+  let malformedRejected=false,malformedActiveChangeRejected=false;
+  try{validatePersonalHistoryRecord(bad,enginePrograms);}catch{malformedRejected=true;}
+  const badActiveChange=JSON.parse(JSON.stringify({schema:1,attempts:[typedAttempt]}));
+  badActiveChange.attempts[0].engineSubstitutions[0].reason="";
+  try{validatePersonalHistoryRecord(badActiveChange,enginePrograms);}catch{malformedActiveChangeRejected=true;}
+  const badChangePosition=JSON.parse(JSON.stringify({schema:1,attempts:[typedAttempt]}));
+  badChangePosition.attempts[0].engineSubstitutions[0].fromWorkIndex=999;
+  let invalidPositionRejected=false;
+  try{validatePersonalHistoryRecord(badChangePosition,enginePrograms);}catch{invalidPositionRejected=true;}
+  return validated.context.movementName==="Sprint"&&validated.context.protocolSegmentIndex===1&&validated.context.rest.value===90&&
+   validated.context.substitution.selectedExercise==="Bike sprint"&&validated.context.substitution.reason==="Treadmill unavailable"&&
+   validatedRecord.attempts[0].engineSubstitutions[0].selectedExercise==="Bike sprint"&&typedSkipAccepted&&cleanTypedAccepted&&malformedRejected&&malformedActiveChangeRejected&&invalidPositionRejected;
+ });
  test("rejects a loaded actual recorded with the wrong basis",()=>{const bad={...attempt,entries:[{...attempt.entries[0],loadBasis:"per-implement"}]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
  test("rejects duplicate movement/set observations",()=>{const bad={...attempt,entries:[attempt.entries[0],attempt.entries[0]]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
  test("rejects an attempt that references an unknown session",()=>{const bad={...attempt,sessionId:"unknown-session"};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});

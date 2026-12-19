@@ -4,9 +4,33 @@ import { assembleBrowserDocxReviewDraft } from "./browser-docx-review-bridge.mjs
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
 import { createPersonalProgramRecord, validatePersonalProgramRecord } from "./personal-records-candidate.mjs";
 import { createPersonalLocalStore } from "./personal-store-adapter-candidate.mjs";
+import { createExecutionQueueFromProgramContract } from "./workout-engine-execution-candidate.mjs";
 
 // Preparation is read-only. Saving is a separate explicit call with a reviewed
 // record and the current local-authority revision.
+
+// Repetition-only work can enter the legacy Personal runner only after an
+// explicit tracking choice. Typed distance, time, hold, contact, interval and
+// circuit prescriptions are routed through the shared engine without a fake
+// repetitions mapping.
+function hasExplicitExecutionMetricMap(sessions, mapping) {
+  if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) return false;
+  const movements = (sessions ?? []).flatMap(session => session.movements ?? []);
+  const needsNativeMetric = movement => {
+    const p = movement.prescription ?? {};
+    const hasTypedMeasure = ["distance","time","hold","work","recovery","intervals","rounds","contacts","protocolSegments","stations"]
+      .some(field => p[field] !== undefined && p[field] !== null);
+    const hasReps = p.reps !== undefined && p.reps !== null ||
+      p.repsRange !== undefined && p.repsRange !== null ||
+      [p.setDetails,p.setEntries].some(details => Array.isArray(details) &&
+        details.some(item => item && (item.repsValue != null || item.reps != null || item.repsRaw != null)));
+    return hasReps && !hasTypedMeasure;
+  };
+  return movements.every(movement => !needsNativeMetric(movement) ||
+    Number.isSafeInteger(movement.sourceRow) && movement.sourceRow >= 2 &&
+    ["repetitions", "loaded-repetitions"].includes(mapping[String(movement.sourceRow)]));
+}
+
 export async function prepareBrowserPersonalImport(file, {
   name,
   defaultSessionLabel,
@@ -64,8 +88,7 @@ export async function prepareBrowserPersonalImport(file, {
     return { status:"HOLD", reason:"Confirmed rows do not match the reviewed source movements", intake, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
   }
   reviewDraft = { ...reviewDraft, sessions:filteredSessions, unassignedRows:filteredUnassignedRows, requiresSessionBoundaryReview:filteredUnassignedRows.length>0 };
-  if (!executionMetricBySourceRow || typeof executionMetricBySourceRow !== "object" ||
-      Array.isArray(executionMetricBySourceRow)) {
+  if (!hasExplicitExecutionMetricMap(reviewDraft.sessions, executionMetricBySourceRow)) {
     return {
       status: "HOLD",
       reason: "Every movement needs an explicit BFit execution-metric mapping",
@@ -78,15 +101,22 @@ export async function prepareBrowserPersonalImport(file, {
     return {
       status: candidate.status ?? "HOLD",
       reason: candidate.reason ?? "The reviewed file cannot be represented safely as a Personal program",
-      intake, candidate, program: null, authority: "none",
+      intake, candidate, program: null, executionPreview:null, authority: "none",
       saveAuthorized: false, executionAuthorized: false
+    };
+  }
+  const executionPreview = createExecutionQueueFromProgramContract(candidate.candidate);
+  if (executionPreview.status !== "REVIEW_REQUIRED") {
+    return {
+      status:"HOLD",reason:executionPreview.reason??"The reviewed program could not be adapted to the shared workout engine",
+      intake,candidate,program:null,executionPreview,authority:"none",saveAuthorized:false,executionAuthorized:false
     };
   }
   if (typeof idFactory !== "function") {
     return {
       status: "HOLD",
       reason: "A unique local ID allocator is required before record preparation",
-      intake, candidate, program: null, authority: "none",
+      intake, candidate, program: null, executionPreview, authority: "none",
       saveAuthorized: false, executionAuthorized: false
     };
   }
@@ -98,7 +128,7 @@ export async function prepareBrowserPersonalImport(file, {
     return {
       status: "READY_FOR_EXPLICIT_SAVE",
       reason: null,
-      intake, candidate, program,
+      intake, candidate, program, executionPreview,
       authority: "none",
       saveAuthorized: false,
       executionAuthorized: false
@@ -107,7 +137,7 @@ export async function prepareBrowserPersonalImport(file, {
     return {
       status: "HOLD",
       reason: String(error?.message ?? error).slice(0, 240),
-      intake, candidate, program: null,
+      intake, candidate, program: null, executionPreview,
       authority: "none",
       saveAuthorized: false,
       executionAuthorized: false
@@ -127,24 +157,29 @@ export function prepareReviewedPersonalProgramCandidate(candidateResult, {
       candidateResult.candidate.version !== "bfit-program-contract-candidate-v1") {
     return { status:"HOLD", reason:"A reviewed Personal program contract candidate is required", candidate:candidateResult??null, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
   }
-  if (!executionMetricBySourceRow || typeof executionMetricBySourceRow !== "object" ||
-      Array.isArray(executionMetricBySourceRow)) {
+  if (!hasExplicitExecutionMetricMap(candidateResult.candidate.sessions, executionMetricBySourceRow)) {
     return { status:"HOLD", reason:"Every executable movement needs an explicit BFit tracking method", candidate:candidateResult, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
   }
   if (typeof idFactory !== "function") {
     return { status:"HOLD", reason:"A unique local ID allocator is required before record preparation", candidate:candidateResult, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
   }
+  const engineProgram=candidateResult.engineCandidate?.candidate??candidateResult.candidate;
+  const executionPreview=createExecutionQueueFromProgramContract(engineProgram);
+  if(executionPreview.status!=="REVIEW_REQUIRED")return {
+    status:"HOLD",reason:executionPreview.reason??"Shared workout engine preview could not be built",
+    intake:null,candidate:candidateResult,program:null,executionPreview,authority:"none",saveAuthorized:false,executionAuthorized:false
+  };
   try {
     const program=createPersonalProgramRecord(candidateResult,{name,createdAt:now,idFactory,executionMetricBySourceRow});
     validatePersonalProgramRecord(program);
     return {
       status:"READY_FOR_EXPLICIT_SAVE",reason:null,intake:null,candidate:candidateResult,
-      program,authority:"none",saveAuthorized:false,executionAuthorized:false
+      program,executionPreview,authority:"none",saveAuthorized:false,executionAuthorized:false
     };
   } catch(error) {
     return {
       status:"HOLD",reason:String(error?.message??error).slice(0,1200),
-      intake:null,candidate:candidateResult,program:null,
+      intake:null,candidate:candidateResult,program:null,executionPreview,
       authority:"none",saveAuthorized:false,executionAuthorized:false
     };
   }

@@ -1,4 +1,4 @@
-import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
+import { inspectGuestAuthority as inspectAuthority, mutateGuestAuthority as mutateAuthority } from "../runtime/guest-record-authority.mjs";
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
 import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createManualWorkoutProgramCandidate } from "../shared/workout-import/manual-workout-candidate.mjs";
@@ -6,6 +6,7 @@ import { createPersonalLocalStore } from "../shared/workout-import/personal-stor
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
 import { prepareSavedPersonalSession, restoreActivePersonalSession } from "../shared/workout-import/saved-program-runner.mjs";
+import { startPersonalEngineSession, restorePersonalEngineSession, recordPersonalEngineResult, savePersonalEngineSubstitution, completePersonalEngineWorkItem, skipPersonalEngineWorkItem } from "../shared/workout-import/personal-engine-runner-candidate.mjs";
 import { startSessionRun, recordSet, skipCurrentSet, finishCurrentMovement, finishSessionRun } from "../shared/workout-import/native-session-runner-candidate.mjs";
 
 const store=createPersonalLocalStore({inspectAuthority,mutateAuthority});
@@ -19,12 +20,80 @@ const manualType=document.querySelector("#manual-workout-type");
 const addManualMovementButton=document.querySelector("#add-manual-movement");
 const saveManualWorkout=document.querySelector("#save-manual-workout");
 let current=null;
+let restTimerInterval=null;
+let activeRestEndsAt=null;
+let pendingEngineRecoverySeconds=null;
 const makeId=prefix=>prefix+"_"+crypto.randomUUID();
+function restDurationSeconds(rest){
+  if(!rest||!Number.isFinite(rest.value)||rest.value<=0)return null;
+  const unit=String(rest.unit??"").trim().toLowerCase();
+  const factor=["s","sec","second","seconds"].includes(unit)?1:["min","mins","minute","minutes"].includes(unit)?60:null;
+  if(!factor)return null;
+  const seconds=Math.round(rest.value*factor);
+  return Number.isSafeInteger(seconds)&&seconds>0&&seconds<=7200?seconds:null;
+}
+function formatClock(seconds){
+  return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+}
+function stopRestTimer(){
+  if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
+  activeRestEndsAt=null;
+  pendingEngineRecoverySeconds=null;
+}
+function leaveWorkout(){
+  stopRestTimer();
+  current=null;
+  runner.classList.add("hidden");
+  void loadLibrary();
+}
+function startRestTimer(seconds){
+  const activeState=current?.engineRun?.state??current?.state;
+  if(!current||activeState?.status!=="active"||!Number.isSafeInteger(seconds)||seconds<1)return;
+  if(restTimerInterval!==null)clearInterval(restTimerInterval);
+  activeRestEndsAt=Date.now()+seconds*1000;
+  const update=()=>{
+    const remaining=Math.max(0,Math.ceil((activeRestEndsAt-Date.now())/1000));
+    const display=runner.querySelector("#rest-countdown");
+    const start=runner.querySelector("#start-rest-timer");
+    const skip=runner.querySelector("#skip-rest-timer");
+    if(display)display.textContent=formatClock(remaining);
+    if(remaining===0){
+      clearInterval(restTimerInterval);
+      restTimerInterval=null;activeRestEndsAt=null;
+      if(start)start.textContent="Start rest again";
+      if(skip)skip.disabled=true;
+      status("Rest complete. Get ready for your next set.");
+    }
+  };
+  const start=runner.querySelector("#start-rest-timer");
+  const skip=runner.querySelector("#skip-rest-timer");
+  if(!runner.querySelector("#rest-countdown")||!start||!skip){activeRestEndsAt=null;return;}
+  start.textContent="Restart rest timer";
+  skip.disabled=false;
+  update();
+  restTimerInterval=setInterval(update,250);
+}
 const now=()=>new Date().toISOString();
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(className)node.className=className;return node;};
 const button=(text,handler,secondary=false)=>{const node=el("button",text,secondary?"secondary":"");node.type="button";node.addEventListener("click",handler);return node;};
 const status=text=>{statusNode.textContent=text;};
 const range=value=>value.min===value.max?String(value.min):value.min+"–"+value.max;
+function formatEngineQuantity(value){
+  if(value===null||value===undefined)return "not specified";
+  if(Array.isArray(value)&&value.length===2)return range({min:value[0],max:value[1]});
+  if(typeof value==="object"){
+    if(Number.isFinite(value.value))return String(value.value)+(value.unit?" "+value.unit:"");
+    if(Number.isFinite(value.min)&&Number.isFinite(value.max))return range(value)+(value.unit?" "+value.unit:"");
+    return Object.entries(value).map(([key,item])=>key+": "+formatEngineQuantity(item)).join(" · ");
+  }
+  return String(value);
+}
+function formatEngineTarget(item){
+  if(item.measure==="distance-and-time")return "Target: "+formatEngineQuantity(item.target.distance)+" in "+formatEngineQuantity(item.target.time);
+  if(item.measure==="interval")return "Work: "+formatEngineQuantity(item.target.work)+" · Recovery: "+formatEngineQuantity(item.target.recovery);
+  const label={reps:"Reps",contacts:"Contacts",duration:"Duration",distance:"Distance",interval:"Work"}[item.measure]??"Target";
+  return label+": "+formatEngineQuantity(item.target);
+}
 const formatDate=value=>{try{return new Date(value).toLocaleString();}catch{return value;}};
 
 function manualField(labelText, value, type="text", min=null, step=null){
@@ -35,31 +104,55 @@ function manualField(labelText, value, type="text", min=null, step=null){
   label.append(input);return {label,input};
 }
 function addManualMovement(){
-  const index=manualMovements.children.length+1;
+  if(manualMovements.children.length>=30){
+    addManualMovementButton.disabled=true;
+    addManualMovementButton.textContent="30-item limit reached";
+    status("A single workout can contain up to 30 items. Remove an item before adding another.");
+    return;
+  }
+  const index=[...manualMovements.children].reduce((maximum,node)=>Math.max(maximum,Number(node.dataset.index)||0),0)+1;
   const panel=el("section","","movement manual-movement");
   panel.dataset.index=String(index);
   panel.append(el("h3","Exercise or activity "+index));
-  const name=manualField("Name","");
+  const name=manualField("Exercise or activity name","");
   name.input.maxLength=120;name.input.placeholder="e.g. Back squat";
-  const sets=manualField("Sets","3","number",1,1);
-  const reps=manualField("Reps or duration count","8","number",1,1);
-  const metricLabel=el("label","Tracking type"), metric=document.createElement("select");
+  const sets=manualField("Sets","","number",1,1);
+  sets.input.placeholder="e.g. 3";
+  const reps=manualField("Reps per set","","number",1,1);
+  reps.input.placeholder="e.g. 8";
+  const help=(field,text,suffix)=>{
+    const id="manual-"+index+"-"+suffix;
+    const note=el("p",text,"field-help");
+    note.id=id;
+    field.input.setAttribute("aria-describedby",id);
+    return note;
+  };
+  const nameHelp=help(name,"Type the movement you plan to do. An activity can also be a run, bike, or mobility drill.","name");
+  const setsHelp=help(sets,"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.","sets");
+  const repsHelp=help(reps,"Reps are how many times you repeat the movement in one set. Example: 8 reps means do it eight times, then rest.","reps");
+  const metricLabel=el("label","How will you track it?"), metric=document.createElement("select");
   for(const [value,label] of [["repetitions","Reps"],["loaded-repetitions","Reps with weight"]]){
     const option=el("option",label);option.value=value;metric.append(option);
   }
   metricLabel.append(metric);
-  const load=manualField("Weight (lb or kg)","0","number",0,0.1);
+  const load=manualField("Weight used","0","number",0,0.1);
+  const loadHelp=el("p","Enter the weight you will use for this exercise. Choose lb or kg below. If you are not adding weight, leave this option off.","field-help");
   const unitLabel=el("label","Weight unit"), unit=document.createElement("select");
   for(const value of ["lb","kg"]){const option=el("option",value);option.value=value;unit.append(option);}
   unitLabel.append(unit);
-  const rest=manualField("Rest (seconds)","90","number",0,1);
+  const rest=manualField("Rest between sets (seconds)","90","number",0,1);
+  const restHelp=help(rest,"How long to recover before the next set. You can keep the 90-second starting value or change it.","rest");
   const tempo=manualField("Tempo (optional)","");
   tempo.input.maxLength=80;tempo.input.placeholder="e.g. 3-1-X-0";
-  const remove=button("Remove this item",()=>{panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));},true);
-  panel.append(name.label,sets.label,reps.label,metricLabel,load.label,unitLabel,rest.label,tempo.label,remove);
-  metric.addEventListener("change",()=>{const weighted=metric.value==="loaded-repetitions";load.label.classList.toggle("hidden",!weighted);unitLabel.classList.toggle("hidden",!weighted);});
-  load.label.classList.add("hidden");unitLabel.classList.add("hidden");
+  const tempoHelp=el("p","Tempo describes how quickly you lower, pause, and lift. Leave this blank if you are not sure.","field-help");
+  const remove=button("Remove this item",()=>{const neighbor=panel.nextElementSibling??panel.previousElementSibling;panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));addManualMovementButton.disabled=manualMovements.children.length>=30;addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";(neighbor?.querySelector("input")??addManualMovementButton).focus();},true);
+  panel.append(name.label,nameHelp,sets.label,setsHelp,reps.label,repsHelp,metricLabel,load.label,loadHelp,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,remove);
+  metric.addEventListener("change",()=>{const weighted=metric.value==="loaded-repetitions";load.label.classList.toggle("hidden",!weighted);loadHelp.classList.toggle("hidden",!weighted);unitLabel.classList.toggle("hidden",!weighted);});
+  load.label.classList.add("hidden");loadHelp.classList.add("hidden");unitLabel.classList.add("hidden");
   manualMovements.append(panel);
+  addManualMovementButton.disabled=manualMovements.children.length>=30;
+  addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";
+  if(addManualMovementButton.disabled)status("This workout has reached the 30-item limit. Remove an item to add another.");
 }
 async function saveManualWorkoutRecord(){
   saveManualWorkout.disabled=true;
@@ -86,32 +179,203 @@ async function saveManualWorkoutRecord(){
     const readback=await store.read(indexedDB);
     if(readback.status!=="ready"||!readback.programs.some(item=>item.id===program.id&&item.sessions.length===1&&item.sessions[0].movements.length===rows.length))throw new Error("Saved workout did not match local readback. Refresh before continuing.");
     manualName.value="";manualMovements.replaceChildren();addManualMovement();
-    renderLibrary(readback);renderHistory(readback.attempts);
+    renderLibrary(readback);renderHistory(readback.attempts,readback.programs);
     status("One workout saved to your Personal library on this device.");
   }catch(error){status(String(error?.message??error));}
   finally{saveManualWorkout.disabled=false;}
 }
-function renderHistory(attempts){
+function formatSessionDuration(startedAt,completedAt){
+  const start=Date.parse(startedAt),end=completedAt?Date.parse(completedAt):Date.now();
+  if(!Number.isFinite(start)||!Number.isFinite(end)||end<start)return null;
+  const minutes=Math.floor((end-start)/60000);
+  if(minutes<1)return "Less than 1 min";
+  const hours=Math.floor(minutes/60),remaining=minutes%60;
+  return hours?hours+" hr "+remaining+" min":minutes+" min";
+}
+function renderHistory(attempts,programs=[]){
   historyContent.replaceChildren();
-  if(!attempts.length){historyContent.append(el("p","No imported workout sessions recorded yet.","muted"));return;}
+  if(!attempts.length){historyContent.append(el("p","No workout sessions recorded yet. Complete a session and it will appear here.","muted"));return;}
+  const programById=new Map(programs.map(program=>[program.id,program]));
   for(const attempt of [...attempts].sort((a,b)=>b.startedAt.localeCompare(a.startedAt)).slice(0,20)){
-    const row=el("div","","history-row");
-    const label=attempt.status==="active"?"In progress":attempt.status==="completed"?"Completed":"Completed with skips";
-    row.append(el("strong",label),el("p",formatDate(attempt.startedAt)+" · "+attempt.entries.length+" set(s) saved · "+attempt.skipped.length+" skipped","muted"));
+    const program=programById.get(attempt.programId);
+    const session=program?.sessions.find(item=>item.id===attempt.sessionId);
+    const movementById=new Map((session?.movements??[]).map(movement=>[movement.id,movement]));
+    const row=el("article","","history-row");
+    const label=attempt.status==="active"?"In progress":attempt.status==="completed"?"Completed":"Partially completed";
+    const heading=el("div","","history-row-heading");
+    heading.append(el("strong",program?.name??"Saved workout"),el("span",label,"history-status"));
+    row.append(heading);
+    row.append(el("p",session?.sourceSessionLabel??(session?"Session "+(session.order+1):"Workout session"),"history-session-name"));
+    const duration=formatSessionDuration(attempt.startedAt,attempt.completedAt);
+    const engineEntries=attempt.engineEntries??[];
+    const engineSession=program?.source?.enginePlan?.sessions?.[session?.order];
+    const movementCount=new Set([...attempt.entries,...attempt.skipped].map(entry=>entry.movementId)).size+
+      new Set(engineEntries.map(entry=>entry.movementIndex)).size;
+    const repCount=attempt.entries.reduce((sum,entry)=>sum+(Number.isFinite(entry.reps)?entry.reps:0),0)+
+      engineEntries.filter(entry=>entry.measure==="reps").reduce((sum,entry)=>sum+(Number.isFinite(entry.actual?.value)?entry.actual.value:0),0);
+    const meta=[formatDate(attempt.startedAt),duration,movementCount+" movements",
+      repCount?repCount+" reps logged":null,attempt.entries.length+" sets saved",
+      engineEntries.length?engineEntries.length+" typed work items":null,attempt.skipped.length+" skipped"].filter(Boolean).join(" · ");
+    row.append(el("p",meta,"muted"));
+    const details=document.createElement("details");
+    details.className="history-details";
+    const summary=el("summary","Review session details");
+    details.append(summary);
+    const completed=el("div","","history-detail-group");
+    completed.append(el("h4","Completed sets"));
+    if(attempt.entries.length){
+      const list=el("ul");
+      for(const entry of attempt.entries){
+        const movement=movementById.get(entry.movementId);
+        const movementName=entry.movementName??movement?.name??"Exercise";
+        const substitution=movement?.sourceDetails?.additionalFields?.bfitSubstitution;
+        const substitutionLabel=substitution&&movementName===movement?.name&&movementName.toLowerCase()!==String(substitution.originalExercise??"").trim().toLowerCase()?" (substituted from "+substitution.originalExercise+": "+substitution.reason+")":"";
+        const load=entry.load!==null&&entry.load!==undefined?" · "+entry.load+" "+entry.loadUnit+(entry.loadBasis==="per-implement"?" each":""):"";
+        const flags=entry.belowTarget?" · below target":entry.aboveTarget?" · above target":"";
+        list.append(el("li",movementName+substitutionLabel+" · Set "+(entry.setIndex+1)+": "+entry.reps+" reps"+load+flags));
+      }
+      completed.append(list);
+    }else completed.append(el("p","No sets recorded.","muted"));
+    details.append(completed);
+    const skipped=el("div","","history-detail-group");
+    skipped.append(el("h4","Skipped sets"));
+    if(attempt.skipped.length){
+      const list=el("ul");
+      for(const item of attempt.skipped){
+        const movement=movementById.get(item.movementId);
+        const movementName=item.movementName??movement?.name??"Exercise";
+        const substitution=movement?.sourceDetails?.additionalFields?.bfitSubstitution;
+        const substitutionLabel=substitution&&movementName===movement?.name&&movementName.toLowerCase()!==String(substitution.originalExercise??"").trim().toLowerCase()?" (substituted from "+substitution.originalExercise+")":"";
+        list.append(el("li",movementName+substitutionLabel+" · Set "+(item.setIndex+1)+": "+item.reason));
+      }
+      skipped.append(list);
+    }else skipped.append(el("p","No sets skipped.","muted"));
+    details.append(skipped);
+    if(attempt.engineSubstitutions?.length){
+      const changes=el("div","","history-detail-group");
+      changes.append(el("h4","Exercise changes"));
+      const list=el("ul");
+      for(const change of attempt.engineSubstitutions){
+        const movement=engineSession?.movements?.[change.movementIndex];
+        const station=movement?.prescription?.stations?.[change.circuitStationIndex];
+        const original=station?.name??change.originalExercise??movement?.name;
+        list.append(el("li",original+" → "+change.selectedExercise+" · "+change.reason));
+      }
+      changes.append(list);details.append(changes);
+    }
+    if(engineEntries.length){
+      const typed=el("div","","history-detail-group");
+      typed.append(el("h4","Shared-engine results"));
+      const list=el("ul");
+      for(const entry of engineEntries){
+        const movement=engineSession?.movements?.[entry.movementIndex];
+        const actual=entry.actual&&typeof entry.actual==="object"
+          ? Object.entries(entry.actual).map(([key,value])=>key+": "+(value?.value??value)+(value?.unit?" "+value.unit:"")).join(" · ")
+          : String(entry.actual??entry.status);
+        const flags=entry.belowTarget===true?" · below target":entry.aboveTarget===true?" · above target":"";
+        const context=entry.context??{};
+        const workLabel=context.circuitName?" · "+context.circuitName+" · Round "+context.circuitRound+" · Station "+context.circuitStationNumber:
+          context.protocolSegmentIndex!==null&&context.protocolSegmentIndex!==undefined?" · Sprint segment "+(context.protocolSegmentIndex+1)+(context.repNumber?" · Effort "+context.repNumber:""):
+          context.kind==="sprint"?" · Sprint segment "+(context.setNumber??1)+(context.repNumber?" · Effort "+context.repNumber:""):
+          context.repNumber?" · Set "+context.setNumber+" · Rep "+context.repNumber:
+          context.setNumber?" · Set "+context.setNumber:"";
+        const restLabel=context.rest?" · Recovery "+formatEngineQuantity(context.rest):"";
+        const substitution=context.substitution;
+        const substitutionLabel=substitution?" · Substituted from "+substitution.originalExercise+" to "+substitution.selectedExercise+" ("+substitution.reason+")":"";
+        list.append(el("li",(context.movementName??movement?.name??"Movement")+workLabel+" · "+entry.measure+": "+actual+flags+restLabel+substitutionLabel));
+      }
+      typed.append(list);details.append(typed);
+    }
+    if(attempt.remainingMovementIds.length){
+      const remaining=el("div","","history-detail-group");
+      remaining.append(el("h4","Remaining movements"));
+      const list=el("ul");
+      for(const id of attempt.remainingMovementIds)list.append(el("li",movementById.get(id)?.name??"Exercise"));
+      remaining.append(list);
+      details.append(remaining);
+    }
+    row.append(details);
     historyContent.append(row);
   }
+}
+function createSessionPreview(program,session){
+  const engineMovements=program.source?.enginePlan?.sessions?.[session.order]?.movements??[];
+  const movements=session.movements.length?session.movements:engineMovements;
+  if(!movements.length)return null;
+  const preview=document.createElement("details");
+  preview.className="session-preview";
+  const summary=el("summary","Preview workout · "+movements.length+" movement(s)");
+  preview.append(summary);
+  const list=el("ul");
+  for(const movement of movements){
+    const name=String(movement.name??movement.movementName??"Movement").trim()||"Movement";
+    let prescription="";
+    if(movement.target){
+      const target=movement.target;
+      const sets=target.sets!==undefined&&target.sets!==null?formatEngineQuantity(target.sets):null;
+      const reps=target.reps!==undefined&&target.reps!==null?formatEngineQuantity(target.reps):null;
+      prescription=[sets?sets+" sets":null,reps?reps+" reps":null,
+        target.load!==undefined&&target.load!==null?"Load "+formatEngineQuantity(target.load):null,
+        target.rest!==undefined&&target.rest!==null?"Rest "+formatEngineQuantity(target.rest):null,
+        ...["distance","duration","pace","intensity","tempo","hold","height","implement"].filter(key=>target[key]!==undefined&&target[key]!==null).map(key=>key[0].toUpperCase()+key.slice(1)+" "+formatEngineQuantity(target[key]))].filter(Boolean).join(" · ");
+    }else{
+      const p=movement.prescription??{};
+      prescription=[p.sets?formatEngineQuantity(p.sets)+" sets":null,p.reps?formatEngineQuantity(p.reps)+" reps":null,
+        p.tempo??null,p.rest?"Rest "+formatEngineQuantity(p.rest):null,
+        ...["load","distance","duration","pace","intensity","hold","height","implement"].filter(key=>p[key]!==undefined&&p[key]!==null).map(key=>key[0].toUpperCase()+key.slice(1)+" "+formatEngineQuantity(p[key]))].filter(Boolean).join(" · ");
+    }
+    const item=el("li",prescription?name+" · "+prescription:name);
+    const context=[movement.kind??movement.prescription?.kind,movement.role,movement.group?"Group "+movement.group:null].filter(Boolean).join(" · ");
+    if(context)item.append(el("p",context,"preview-context"));
+    if(movement.cues)item.append(el("p","Coaching cue: "+movement.cues,"preview-coaching-note"));
+    if(movement.purpose)item.append(el("p","Purpose: "+movement.purpose,"preview-coaching-note"));
+    const stations=movement.prescription?.stations??[];
+    if(stations.length){
+      const stationList=el("ul");
+      const stationFields=["sets","reps","contacts","load","loadRange","loadUnit","distance","time","hold","work","recovery","rest","effort","intensity","tempo","height","implement","equipment","surface","pace","landingNotes","sideBasis","notes","protocol"];
+      const summarizeStationPrescription=prescription=>stationFields
+        .filter(key=>prescription[key]!==undefined&&prescription[key]!==null)
+        .map(key=>key[0].toUpperCase()+key.slice(1)+" "+formatEngineQuantity(prescription[key])).join(" · ");
+      for(const station of stations){
+        const stationName=typeof station==="string"?station:String(station?.name??station?.movementName??"Station");
+        const inherited={...(movement.prescription??{})};
+        for(const key of ["stations","rounds","intervals","sets","setDetails","setEntries"])delete inherited[key];
+        const own=station&&typeof station==="object"&&station.prescription&&typeof station.prescription==="object"
+          ? station.prescription : {};
+        const effective={...inherited,...own};
+        const stationSummary=summarizeStationPrescription(effective);
+        const stationItem=el("li",stationSummary?stationName+" · "+stationSummary:stationName);
+        const details=effective.setDetails??effective.setEntries;
+        if(Array.isArray(details)&&details.length){
+          const roundList=el("ul");
+          details.forEach((detail,index)=>{
+            const nested=detail&&typeof detail.prescription==="object"?detail.prescription:{};
+            const round={...effective,...nested,...detail};
+            const roundSummary=summarizeStationPrescription(round);
+            if(roundSummary)roundList.append(el("li",(details.length===1?"Shared round target":"Round "+(index+1))+": "+roundSummary));
+          });
+          if(roundList.children.length)stationItem.append(roundList);
+        }
+        stationList.append(stationItem);
+      }
+      item.append(stationList);
+    }
+    list.append(item);
+  }
+  preview.append(list);
+  return preview;
 }
 function renderLibrary(data){
   library.replaceChildren();
   if(!data.programs.length){
     const empty=el("section","","panel");
-    empty.append(el("h2","No imported programs yet"),el("p","Import a CSV, TSV, Excel or Word workout file, review it, and save it to this device."));
+    empty.append(el("h2","No workouts saved yet"),el("p","Import a workout file or build one below. Saved workouts will appear here."));
     const link=el("a","Import a workout");link.href="./import.html";link.className="action";empty.append(link);
     library.append(empty);return;
   }
   for(const program of data.programs){
     const panel=el("section","","panel");
-    panel.append(el("h2",program.name),el("p",program.sessions.length+" saved session(s) · Imported "+formatDate(program.createdAt),"muted"));
+    panel.append(el("h2",program.name),el("p",program.sessions.length+" saved session(s) · Added "+formatDate(program.createdAt),"muted"));
     const trainingPlan=program.source?.trainingPlan;
     if(trainingPlan)panel.append(createTrainingPlanSourceDetails(document,trainingPlan));
     for(const session of [...program.sessions].sort((a,b)=>a.order-b.order)){
@@ -120,14 +384,26 @@ function renderLibrary(data){
       section.append(el("h3",title));
       const context=[session.sourceContext?.phase? "Phase "+session.sourceContext.phase:null,session.sourceContext?.week? "Week "+session.sourceContext.week:null,session.sourceContext?.day??session.sourceContext?.date??null].filter(Boolean).join(" · ");
       section.append(el("p",context||session.dayType,"muted"));
-      if(session.dayType==="incomplete"||session.dayType!=="training"||!session.movements.length){
+      const preview=createSessionPreview(program,session);
+      if(preview)section.append(preview);
+      if(session.dayType==="incomplete"&&!session.movements.length&&program.source?.enginePlan?.sessions?.[session.order]?.movements?.length){
+        const attempts=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id);
+        const active=attempts.filter(a=>a.status==="active");
+        const action=button(active.length?"Resume typed workout":"Start typed workout",()=>void startEngineSession(program,session,data));
+        if(active.length>1)action.disabled=true;
+        section.append(el("p","This session is ready in the shared workout engine. Results save to your Personal history.","muted"),action);
+      }else if(session.dayType==="incomplete"||session.dayType!=="training"||!session.movements.length){
         section.append(el("p",session.dayType==="incomplete"?"Source day retained, but no executable movements were mapped. See the original schedule and notes above.":"This is a rest or blank day. No workout was created for it.","muted"));
       }else{
         const attempts=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id);
         const active=attempts.filter(a=>a.status==="active");
         const action=button(active.length===1?"Resume session":active.length>1?"Review active attempts":"Start session",()=>void startSession(program,session,data));
         if(active.length>1)action.disabled=true;
-        section.append(el("p",attempts.length?attempts.length+" attempt(s) · "+attempts.filter(a=>a.status==="completed").length+" completed":"No sessions recorded yet","muted"),action);
+        const completedCount=attempts.filter(a=>a.status==="completed").length;
+        const partialCount=attempts.filter(a=>a.status==="completed-with-skips").length;
+        const activeCount=attempts.filter(a=>a.status==="active").length;
+        const attemptSummary=attempts.length?[attempts.length+" attempt(s)",completedCount+" completed",partialCount+" partial",activeCount+" in progress"].join(" · "):"No sessions recorded yet";
+        section.append(el("p",attemptSummary,"muted"),action);
       }
       panel.append(section);
     }
@@ -143,11 +419,12 @@ async function loadLibrary(){
     return;
   }
   renderLibrary(data);
-  renderHistory(data.attempts);
-  status(data.programs.length+" imported program(s) available on this device.");
+  renderHistory(data.attempts,data.programs);
+  status(data.programs.length+" saved workout(s) available on this device.");
 }
 async function persistState(nextState){
   if(!current)return false;
+  const previousEntryCount=current.state.entries.length;
   try{
     const attempt=createPersonalAttemptRecord(current.program,current.session.id,nextState,{attemptId:current.attemptId,idFactory:()=>makeId("bfit_attempt")});
     const saved=await store.saveAttempt(indexedDB,attempt,{expectedRevision:current.revision});
@@ -161,10 +438,13 @@ async function persistState(nextState){
     if(readback.status!=="ready")readbackProblems.push("local record validation failed");
     else if(!savedAttempt)readbackProblems.push("attempt missing after save");
     else {
+      if(savedAttempt.id!==attempt.id||savedAttempt.programId!==attempt.programId||savedAttempt.sessionId!==attempt.sessionId)readbackProblems.push("attempt identity differs");
       if(savedAttempt.status!==attempt.status)readbackProblems.push("status "+savedAttempt.status+" != "+attempt.status);
-      if(savedAttempt.entries.length!==attempt.entries.length)readbackProblems.push("sets "+savedAttempt.entries.length+" != "+attempt.entries.length);
-      if(savedAttempt.skipped.length!==attempt.skipped.length)readbackProblems.push("skips "+savedAttempt.skipped.length+" != "+attempt.skipped.length);
+      if(savedAttempt.startedAt!==attempt.startedAt||savedAttempt.completedAt!==attempt.completedAt)readbackProblems.push("session timestamps differ");
+      if(JSON.stringify(savedAttempt.entries)!==JSON.stringify(attempt.entries))readbackProblems.push("saved set values differ");
+      if(JSON.stringify(savedAttempt.skipped)!==JSON.stringify(attempt.skipped))readbackProblems.push("saved skip values differ");
       if(JSON.stringify(savedAttempt.remainingMovementIds)!==JSON.stringify(attempt.remainingMovementIds))readbackProblems.push("remaining movement list differs");
+      if(readback.revision!==saved.revision)readbackProblems.push("local revision changed during readback");
     }
     if(readbackProblems.length){
       status("The saved set did not match local readback. Keep the current records unchanged and refresh. ("+readbackProblems.join("; ")+")");
@@ -172,8 +452,15 @@ async function persistState(nextState){
     }
     current.revision=readback.revision;
     current.state=nextState;
-    renderHistory(readback.attempts);
+    renderHistory(readback.attempts,readback.programs);
     renderRunner();
+    if(nextState.entries.length>previousEntryCount){
+      const nextRepsInput=runner.querySelector("#actual-reps");
+      if(nextRepsInput){
+        try{nextRepsInput.focus({preventScroll:true});}
+        catch{nextRepsInput.focus();}
+      }
+    }
     status("Set saved to this device. Your session history is up to date.");
     return true;
   }catch(error){
@@ -181,7 +468,22 @@ async function persistState(nextState){
     return false;
   }
 }
+async function startEngineSession(program,session,data){
+  try{
+    const active=data.attempts.some(a=>a.programId===program.id&&a.sessionId===session.id&&a.status==="active");
+    const run=active
+      ? await restorePersonalEngineSession({store,idb:indexedDB,programId:program.id,sessionId:session.id})
+      : await startPersonalEngineSession({store,idb:indexedDB,programId:program.id,sessionId:session.id,idFactory:()=>makeId("bfit_attempt"),startedAt:now()});
+    run.priorAttempts=priorAttemptsFor(data,program,session);
+    current={program,session,engineRun:run};
+    renderRunner();
+    status(active?"Resumed your typed workout.":"Typed workout started. Results save to your Personal history.");
+  }catch(error){status(String(error?.message??error));}
+}
 async function startSession(program,session,data){
+  if(!session.movements.length&&program.source?.enginePlan?.sessions?.[session.order]?.movements?.length){
+    return startEngineSession(program,session,data);
+  }
   const prepared=prepareSavedPersonalSession(program,session.id);
   if(prepared.status!=="READY_FOR_RUNNER_REVIEW"){status(prepared.reason??"This session cannot be started safely.");return;}
   const active=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id&&a.status==="active");
@@ -189,28 +491,449 @@ async function startSession(program,session,data){
   const currentRevision=data.revision;
   if(active.length===1){
     try{
-      current={program,session,plan:prepared.plan,state:restoreActivePersonalSession(session,prepared.plan,active[0]),attemptId:active[0].id,revision:currentRevision};
+      current={program,session,plan:prepared.plan,state:restoreActivePersonalSession(session,prepared.plan,active[0]),attemptId:active[0].id,revision:currentRevision,priorAttempts:priorAttemptsFor(data,program,session)};
       renderRunner();status("Resumed your saved session.");
     }catch(error){current=null;status("This saved session needs review before it can resume: "+String(error?.message??error));}
     return;
   }
   const attemptId=makeId("bfit_attempt");
   const state=startSessionRun(prepared.plan,{startedAt:now()});
-  current={program,session,plan:prepared.plan,state,attemptId,revision:currentRevision};
+  current={program,session,plan:prepared.plan,state,attemptId,revision:currentRevision,priorAttempts:priorAttemptsFor(data,program,session)};
   if(await persistState(state))status("Session started. Your progress is saved as you record each set.");
   else current=null;
 }
+function renderExerciseChangeForm(panel,heading,movement){
+  panel.querySelector(".exercise-change-form")?.remove();
+  const form=el("form","","exercise-change-form");
+  form.noValidate=true;
+  form.append(el("h4","Change exercise"));
+  form.append(el("p","Your current sets, reps, load, rest and tempo will stay the same. Choose a substitute that safely matches those targets.","muted"));
+  const nameLabel=el("label","Replacement exercise name");
+  const name=document.createElement("input");
+  name.id="replacement-exercise-name";name.maxLength=120;name.required=true;name.placeholder="e.g. Goblet squat";
+  const alternatives=[...new Map(current.program.sessions.flatMap(session=>session.movements)
+    .map(item=>String(item.name??"").trim()).filter(value=>value&&value.toLowerCase()!==movement.name.toLowerCase())
+    .map(value=>[value.toLowerCase(),value])).values()].sort((a,b)=>a.localeCompare(b));
+  if(alternatives.length){
+    const suggestions=document.createElement("datalist");suggestions.id="bfit-exercise-suggestions";
+    for(const value of alternatives){const option=el("option");option.value=value;suggestions.append(option);}
+    name.setAttribute("list",suggestions.id);form.append(suggestions);
+    name.setAttribute("aria-describedby","bfit-exercise-suggestion-help");
+    form.append(el("p","Suggestions from other sessions in this workout. You can also type any exercise name.","muted"));
+  }
+  nameLabel.append(name);
+  const reasonLabel=el("label","Why are you changing it? (required)");
+  const reason=document.createElement("input");
+  reason.id="replacement-exercise-reason";reason.maxLength=240;reason.required=true;reason.placeholder="e.g. No barbell available";
+  reasonLabel.append(reason);
+  const save=button("Save exercise change",async()=>{
+    const replacement=name.value.trim(),why=reason.value.trim();
+    if(!replacement){status("Enter the replacement exercise name.");name.focus();return;}
+    if(!why){status("Add a short reason so your workout history keeps the context.");reason.focus();return;}
+    if(replacement.toLowerCase()===movement.name.toLowerCase()){status("Enter a different exercise name.");name.focus();return;}
+    save.disabled=true;save.textContent="Saving exercise…";
+    try{
+      const sourceDetails=movement.sourceMovement?.sourceDetails??{
+        section:null,sourceLabel:movement.name,plannedPrescription:null,keyCue:null,purpose:null,
+        lookupKey:null,plyometricPrescription:null,contactCounts:null,additionalFields:{}
+      };
+      const updatedMovement={...current.session.movements[current.state.activeMovementIndex],name:replacement,
+        sourceDetails:{...sourceDetails,additionalFields:{...(sourceDetails.additionalFields??{}),
+          bfitSubstitution:{originalExercise:movement.name,reason:why,changedAt:now()}}}};
+      const updatedSession={...current.session,movements:current.session.movements.map((item,index)=>index===current.state.activeMovementIndex?updatedMovement:item)};
+      const updatedProgram={...current.program,updatedAt:now(),sessions:current.program.sessions.map(item=>item.id===current.session.id?updatedSession:item)};
+      status("Saving exercise change to this device…");
+      const saved=await store.updateProgram(indexedDB,updatedProgram,{expectedRevision:current.revision});
+      if(saved?.ok!==true)throw new Error(saved?.error??"The exercise change was not saved.");
+      const readback=await store.read(indexedDB);
+      const confirmed=readback.status==="ready"?readback.programs.find(item=>item.id===updatedProgram.id):null;
+      const confirmedSession=confirmed?.sessions.find(item=>item.id===current.session.id);
+      if(!confirmedSession||confirmedSession.movements[current.state.activeMovementIndex]?.name!==replacement)throw new Error("The saved exercise change did not match local readback. Refresh before continuing.");
+      const prepared=prepareSavedPersonalSession(confirmed,confirmedSession.id);
+      if(prepared.status!=="READY_FOR_RUNNER_REVIEW")throw new Error(prepared.reason??"The updated exercise needs review before continuing.");
+      current.program=confirmed;current.session=confirmedSession;current.plan=prepared.plan;current.revision=readback.revision;
+      renderRunner();
+      status(replacement+" saved to this workout on this device. The original exercise and reason are retained in the workout record.");
+    }catch(error){status(String(error?.message??error));}
+    finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
+  });
+  const cancel=button("Cancel",()=>form.remove(),true);
+  form.append(nameLabel,reasonLabel,save,cancel);
+  heading.insertAdjacentElement("afterend",form);
+  name.focus();
+}
+function renderEngineExerciseChangeForm(panel,heading,item){
+  panel.querySelector(".engine-exercise-change-form")?.remove();
+  const form=el("form","","engine-exercise-change-form");
+  form.noValidate=true;
+  form.append(el("h4","Change exercise"));
+  form.append(el("p","The planned exercise and its targets stay in your program. BFIT records the replacement and your reason with the work you log.","muted"));
+  const nameLabel=el("label","Replacement exercise name");
+  const name=document.createElement("input");
+  name.maxLength=120;name.required=true;name.placeholder="e.g. Goblet squat";
+  const alternatives=[...new Set(current.program.source?.enginePlan?.sessions?.flatMap(session=>session.movements??[])
+    .flatMap(movement=>[movement.name,...(movement.prescription?.stations??[]).map(station=>typeof station==="string"?station:station?.name)])
+    .map(value=>String(value??"").trim()).filter(value=>value&&value.toLowerCase()!==(item.originalMovementName??item.movementName).toLowerCase()))].sort((a,b)=>a.localeCompare(b));
+  if(alternatives.length){
+    const suggestions=document.createElement("datalist");suggestions.id="bfit-engine-exercise-suggestions";
+    for(const value of alternatives){const option=el("option");option.value=value;suggestions.append(option);}
+    name.setAttribute("list",suggestions.id);form.append(suggestions);
+    form.append(el("p","Suggestions from other exercises in this workout. You can also type a different name.","muted"));
+  }
+  nameLabel.append(name);
+  const reasonLabel=el("label","Why are you changing it? (required)");
+  const reason=document.createElement("input");reason.maxLength=240;reason.required=true;reason.placeholder="e.g. No barbell available";
+  reasonLabel.append(reason);
+  const save=button("Save exercise change",async()=>{
+    const replacement=name.value.trim(),why=reason.value.trim();
+    if(!replacement){status("Enter the replacement exercise name.");name.focus();return;}
+    if(!why){status("Add a short reason so your history keeps the context.");reason.focus();return;}
+    save.disabled=true;save.textContent="Saving exercise change…";
+    try{
+      await savePersonalEngineSubstitution(current.engineRun,{
+        movementIndex:item.movementIndex,circuitStationIndex:item.circuitStationIndex??null,
+        selectedExercise:replacement,reason:why,updatedAt:now()
+      });
+      const refreshed=await store.read(indexedDB);
+      if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
+      renderRunner();
+      status("Exercise change saved to this device. The original exercise and prescription remain intact, and the replacement will still be there if you leave and resume the workout.");
+    }catch(error){status(String(error?.message??error));}
+    finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
+  });
+  const cancel=button("Cancel",()=>form.remove(),true);
+  form.append(nameLabel,reasonLabel,save,cancel);
+  heading.insertAdjacentElement("afterend",form);
+  name.focus();
+}
+function priorAttemptsFor(data,program,session){
+  return data.attempts.filter(attempt=>attempt.programId===program.id&&attempt.sessionId===session.id&&attempt.status!=="active")
+    .sort((a,b)=>String(b.startedAt).localeCompare(String(a.startedAt)));
+}
+function previousEngineResult(item,attempts){
+  for(const attempt of attempts??[]){
+    const entry=(attempt.engineEntries??[]).find(candidate=>
+      candidate.workIndex===item.workIndex&&candidate.movementIndex===item.movementIndex&&
+      candidate.setIndex===item.setIndex&&candidate.measure===item.measure&&candidate.status!=="skipped"&&
+      (candidate.context?.movementName??"").trim().toLowerCase()===(item.movementName??"").trim().toLowerCase());
+    if(entry)return {attempt,entry};
+  }
+  return null;
+}
+function previousNativeSet(movement,setIndex,attempts){
+  for(const attempt of attempts??[]){
+    const entry=attempt.entries.find(candidate=>candidate.movementId===movement.id&&candidate.setIndex===setIndex);
+    if(entry)return {attempt,entry};
+  }
+  return null;
+}
+function previousDateLabel(attempt){
+  const date=new Date(attempt.startedAt);
+  return Number.isNaN(date.getTime())?"Previous session":date.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+}
+function formatPreviousEngineActual(actual){
+  if(actual&&typeof actual==="object")return Object.entries(actual).map(([key,value])=>
+    key+": "+formatEngineQuantity(value)).join(" · ");
+  return formatEngineQuantity(actual);
+}
+function renderEngineRunner(){
+  const run=current.engineRun, state=run.state, queue=run.queue;
+  const panel=el("section","","panel");
+  panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const total=queue.items.length,done=state.entries.length;
+  const progress=el("div","","session-progress");
+  progress.append(el("strong","Workout progress"),el("span",done+" of "+total+" work items logged","muted"));
+  const meter=document.createElement("progress");meter.max=Math.max(1,total);meter.value=done;meter.setAttribute("aria-label","Workout work items logged");
+  progress.append(meter);panel.append(progress);
+  if(state.status!=="active"){
+    panel.append(el("p","Session "+state.status.replaceAll("-"," ")+". Typed results are saved in Personal history."));
+    const list=el("ul");
+    for(const entry of state.entries){
+      const value=entry.status==="skipped"?"Skipped"+(entry.notes?": "+entry.notes:""):entry.actual&&typeof entry.actual==="object"
+        ? Object.entries(entry.actual).map(([key,item])=>key+": "+formatEngineQuantity(item)).join(" · ")
+        : String(entry.actual??"Completed");
+      const context=entry.circuitName?" · "+entry.circuitName+" · Round "+entry.circuitRound+" · Station "+entry.circuitStationNumber:
+        entry.protocolSegmentIndex!==null&&entry.protocolSegmentIndex!==undefined?" · Sprint segment "+(entry.protocolSegmentIndex+1)+(entry.repNumber?" · Effort "+entry.repNumber:""):
+        entry.repNumber?" · Set "+entry.setNumber+" · Rep "+entry.repNumber:
+        entry.setNumber?" · Set "+entry.setNumber:"";
+      const substitution=entry.substitution?" · Substituted from "+entry.substitution.originalExercise+" to "+entry.substitution.selectedExercise+" ("+entry.substitution.reason+")":"";
+      list.append(el("li",entry.movementName+context+" · "+entry.measure+": "+value+substitution));
+    }
+    panel.append(list,button("Back to my programs",leaveWorkout,true));
+    runner.append(panel);return;
+  }
+  const item=queue.items[state.activeIndex];
+  if(!item){panel.append(el("p","No work items remain."));runner.append(panel);return;}
+  const movementHeading=el("div","","runner-movement-heading");
+  movementHeading.append(el("h3",item.movementName));
+  const exerciseOptions=document.createElement("details");
+  exerciseOptions.className="exercise-options";
+  const exerciseOptionsTrigger=el("summary","⋮");
+  exerciseOptionsTrigger.setAttribute("aria-label","Exercise options");
+  exerciseOptionsTrigger.title="Exercise options";
+  const exerciseOptionsMenu=el("div","","exercise-options-menu");
+  exerciseOptionsMenu.append(button("Change exercise",()=>{
+    exerciseOptions.open=false;
+    renderEngineExerciseChangeForm(panel,movementHeading,item);
+  },true));
+  exerciseOptions.append(exerciseOptionsTrigger,exerciseOptionsMenu);
+  movementHeading.append(exerciseOptions);
+  panel.append(movementHeading);
+  if(item.substitution?.originalExercise){
+    panel.append(el("p","Substituted from "+item.substitution.originalExercise,"muted"));
+    panel.append(el("p","Reason: "+item.substitution.reason,"muted"));
+  }
+  panel.append(el("p",[item.kind,item.role,item.group?"Group "+item.group:null].filter(Boolean).join(" · "),"muted"));
+  if(item.circuitName)panel.append(el("p",item.circuitName+" · Round "+item.circuitRound+" · Station "+item.circuitStationNumber,"muted"));
+  else if(item.protocolSegmentIndex!==null&&item.protocolSegmentIndex!==undefined)panel.append(el("p","Sprint segment "+(item.protocolSegmentIndex+1)+" · Effort "+item.repNumber,"muted"));
+  else if(item.kind==="sprint")panel.append(el("p","Sprint segment "+(item.setNumber??1)+(item.repNumber?" · Effort "+item.repNumber:""),"muted"));
+  else if(item.repNumber!==null&&item.repNumber!==undefined)panel.append(el("p","Set "+item.setNumber+" · Rep "+item.repNumber,"muted"));
+  else if(item.setNumber!==null&&item.setNumber!==undefined)panel.append(el("p","Set "+item.setNumber,"muted"));
+  panel.append(el("p","Work item "+(state.activeIndex+1)+" of "+total,"muted"));
+  panel.append(el("p",formatEngineTarget(item),"target"));
+  const previous=previousEngineResult(item,run.priorAttempts);
+  if(previous){
+    const last=el("section","","previous-performance");
+    last.append(el("strong","Last time · "+previousDateLabel(previous.attempt)),
+      el("p",formatPreviousEngineActual(previous.entry.actual),"previous-performance-value"));
+    panel.append(last);
+  }
+  const keyPrescriptionRows=[
+    ["Tempo",item.tempo??item.prescription?.tempo],
+    ["Hold",item.hold??item.prescription?.hold],
+    ["Intensity",item.intensity??item.prescription?.intensity],
+    ["Effort target",item.effort??item.prescription?.effort],
+    ["Cadence",item.cadence??item.prescription?.cadence],
+    ["Target load",item.prescribedLoad],
+    ["Recovery",item.rest]
+  ].filter(([,value])=>value!==null&&value!==undefined&&value!=="");
+  const additionalPrescriptionRows=[
+    ["Protocol",item.prescription?.protocol??item.protocol],
+    ["Surface",item.prescription?.surface??item.surface],
+    ["Equipment",item.prescription?.equipment??item.equipment],
+    ["Implement",item.prescription?.implement??item.implement],
+    ["Side",item.prescription?.sideBasis??item.prescription?.side??item.sideBasis],
+    ["Landing notes",item.prescription?.landingNotes??item.landingNotes],
+    ["Load range",item.prescribedLoadRange],
+    ["Load basis",item.loadBasis??item.prescription?.loadBasis],
+    ["Coaching notes",item.notes??item.prescription?.notes]
+  ].filter(([,value])=>value!==null&&value!==undefined&&value!=="");
+  if(keyPrescriptionRows.length||additionalPrescriptionRows.length){
+    const details=el("section","","engine-prescription");
+    details.append(el("h4","Prescription details"));
+    if(keyPrescriptionRows.length){
+      const list=el("dl");
+      for(const [label,value] of keyPrescriptionRows){
+        const term=el("dt",label),description=el("dd",formatEngineQuantity(value));
+        list.append(term,description);
+      }
+      details.append(list);
+    }
+    if(additionalPrescriptionRows.length){
+      const more=document.createElement("details");
+      more.className="engine-additional-prescription";
+      const summary=el("summary","More coaching details ("+additionalPrescriptionRows.length+")");
+      more.append(summary);
+      const list=el("dl");
+      for(const [label,value] of additionalPrescriptionRows){
+        const term=el("dt",label),description=el("dd",formatEngineQuantity(value));
+        list.append(term,description);
+      }
+      more.append(list);details.append(more);
+    }
+    panel.append(details);
+  }
+  if(item.cues)panel.append(el("p","Coaching cue: "+item.cues,"muted"));
+  if(item.purpose)panel.append(el("p","Purpose: "+item.purpose,"muted"));
+  const nextItem=queue.items[state.activeIndex+1];
+  if(nextItem){
+    const next=el("section","","engine-up-next");
+    next.append(el("strong","Up next"),el("p",nextItem.movementName,"engine-up-next-name"));
+    const nextContext=nextItem.circuitName
+      ? nextItem.circuitName+" · Round "+nextItem.circuitRound+" · Station "+nextItem.circuitStationNumber
+      : nextItem.protocolSegmentIndex!==null&&nextItem.protocolSegmentIndex!==undefined
+        ? "Sprint segment "+(nextItem.protocolSegmentIndex+1)+(nextItem.repNumber?" · Effort "+nextItem.repNumber:"")
+        : nextItem.kind==="sprint" ? "Sprint segment "+(nextItem.setNumber??1)+(nextItem.repNumber?" · Effort "+nextItem.repNumber:"")
+        : nextItem.repNumber!==null&&nextItem.repNumber!==undefined
+          ? "Set "+nextItem.setNumber+" · Rep "+nextItem.repNumber
+          : nextItem.setNumber!==null&&nextItem.setNumber!==undefined ? "Set "+nextItem.setNumber : null;
+    if(nextContext)next.append(el("p",nextContext,"muted"));
+    const nextType=[nextItem.kind,nextItem.role,nextItem.group?"Group "+nextItem.group:null].filter(Boolean).join(" · ");
+    if(nextType)next.append(el("p",nextType,"muted"));
+    next.append(el("p",formatEngineTarget(nextItem),"muted"));
+    panel.append(next);
+  }
+  const prescribedRestSeconds=restDurationSeconds(item.rest);
+  const displayedRestSeconds=activeRestEndsAt!==null?Math.max(0,Math.ceil((activeRestEndsAt-Date.now())/1000)):(pendingEngineRecoverySeconds??prescribedRestSeconds);
+  if(displayedRestSeconds!==null){
+    const timer=el("section","","rest-timer");
+    timer.append(el("strong","Recovery timer"));
+    const display=el("output",formatClock(displayedRestSeconds),"rest-countdown");
+    display.id="rest-countdown";display.setAttribute("aria-label","Recovery time remaining");display.setAttribute("aria-live","off");
+    timer.append(display);
+    const controls=el("div","","rest-timer-controls");
+    const start=button(activeRestEndsAt!==null?"Restart recovery timer":"Start recovery timer",()=>startRestTimer(prescribedRestSeconds??displayedRestSeconds),true);start.id="start-rest-timer";
+    const skip=button("Skip recovery",()=>{
+      if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
+      activeRestEndsAt=null;
+      const output=runner.querySelector("#rest-countdown"),startButton=runner.querySelector("#start-rest-timer"),skipButton=runner.querySelector("#skip-rest-timer");
+      if(output)output.textContent="0:00";
+      if(startButton)startButton.textContent="Start recovery again";
+      if(skipButton)skipButton.disabled=true;
+      const first=runner.querySelector("#engine-actual-value")??runner.querySelector("#engine-actual-distance")??runner.querySelector("#engine-actual-time");
+      if(first){try{first.focus({preventScroll:true});}catch{first.focus();}}
+      status("Recovery skipped. Continue when ready.");
+    },true);
+    skip.id="skip-rest-timer";skip.disabled=activeRestEndsAt===null;
+    controls.append(start,skip);timer.append(controls);panel.append(timer);
+  }
+  const fields={};
+  const addNumber=(key,label,target=null,unit=null)=>{
+    const wrap=el("label",label+(unit?" ("+unit+")":""));
+    const discrete=["reps","contacts"].includes(item.measure)&&key==="value";
+    const input=document.createElement("input");input.type="number";input.min=discrete?"1":"0";input.step=discrete?"1":"any";input.required=true;input.inputMode=discrete?"numeric":"decimal";input.id="engine-actual-"+key;input.setAttribute("aria-describedby","engine-actual-help");
+    if(target!==null&&target!==undefined)input.placeholder="Target: "+formatEngineQuantity(target);
+    wrap.append(input);panel.append(wrap);fields[key]=input;
+  };
+  if(item.measure==="distance-and-time"){
+    addNumber("distance","Actual distance",item.target.distance,item.target.distance?.unit);
+    addNumber("time","Actual time",item.target.time,item.target.time?.unit);
+  }else{
+    const target=item.measure==="interval"?item.target?.work:item.target;
+    addNumber("value","Actual "+({reps:"reps",contacts:"contacts",duration:"duration",distance:"distance",interval:"work"}[item.measure]??item.measure),target,target?.unit??target?.value?.unit);
+    if(item.measure==="interval"&&item.target?.recovery!=null)
+      addNumber("recovery","Actual recovery",item.target.recovery,item.target.recovery?.unit??item.target.recovery?.value?.unit);
+  }
+  if(item.prescription?.height!==null&&item.prescription?.height!==undefined)
+    addNumber("height","Actual height",item.prescription.height,item.prescription.height?.unit??null);
+  if(Number.isFinite(item.prescribedLoad)||(item.prescribedLoad&&Number.isFinite(item.prescribedLoad.value))||Array.isArray(item.prescribedLoadRange))addNumber("load","Actual load",item.prescribedLoad,item.prescribedLoad?.unit??item.prescribedLoadUnit??null);
+  const actualHelp=el("p","Enter what you actually completed. The target is a guide, not an automatic entry.","muted");
+  actualHelp.id="engine-actual-help";panel.append(actualHelp);
+  const effort=document.createElement("input");effort.type="text";effort.maxLength=80;
+  const effortLabel=el("label","Effort (optional)");effortLabel.append(effort);panel.append(effortLabel);
+  const notes=document.createElement("textarea");notes.maxLength=1000;
+  const notesLabel=el("label","Training notes (optional)");notesLabel.append(notes);panel.append(notesLabel);
+  const save=button("Save result",async()=>{
+    const actual={};
+    for(const [key,input] of Object.entries(fields)){
+      if(!input.value.trim()||!Number.isFinite(Number(input.value))||Number(input.value)<0){status("Enter a valid actual result before saving.");input.focus();return;}
+      if(key==="value"&&["reps","contacts"].includes(item.measure)&&!Number.isSafeInteger(Number(input.value))){
+        status(item.measure==="reps"?"Repetitions must be a whole number.":"Contacts must be a whole number.");
+        input.focus();return;
+      }
+      const targetValue=key==="distance"?item.target.distance:key==="time"?item.target.time:
+        key==="recovery"?item.target.recovery:key==="height"?item.prescription.height:
+        item.measure==="interval"?item.target.work:item.target;
+      const unit=targetValue?.unit??targetValue?.value?.unit??null;
+      if(key==="distance"||key==="time"||key==="recovery"||key==="height")actual[key]={value:Number(input.value),unit};
+      else if(key==="load")actual.load={value:Number(input.value),unit:item.prescribedLoad?.unit??item.prescribedLoadUnit??null};
+      else actual.value={value:Number(input.value),unit};
+    }
+    actual.effort=effort.value.trim()||null;actual.notes=notes.value.trim()||null;
+    save.disabled=true;save.textContent="Saving result…";
+    try{
+      const result=await recordPersonalEngineResult(run,actual,{recordedAt:now()});
+      pendingEngineRecoverySeconds=!result.completed&&current?.engineRun?.state?.status==="active"?prescribedRestSeconds:null;
+      renderRunner();
+      const recoveryToStart=pendingEngineRecoverySeconds;pendingEngineRecoverySeconds=null;
+      if(recoveryToStart!==null)startRestTimer(recoveryToStart);
+      const refreshed=await store.read(indexedDB);
+      if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
+      status(result.completed?"Workout completed and saved to Personal history.":"Typed result saved to Personal history.");
+    }catch(error){status(String(error?.message??error));}
+    finally{if(save.isConnected){save.disabled=false;save.textContent="Save result";}}
+  });
+  for(const input of [...Object.values(fields),effort,notes])input.addEventListener("keydown",event=>{
+    if(event.key==="Enter"&&event.target.tagName!=="TEXTAREA"){event.preventDefault();save.click();}
+  });
+  const skipReasonLabel=el("label","Why are you skipping? (optional)");
+  const skipReason=document.createElement("input");skipReason.type="text";skipReason.maxLength=160;
+  skipReason.placeholder="e.g. Equipment unavailable";
+  skipReasonLabel.append(skipReason);panel.append(skipReasonLabel);
+  const skip=button("Skip this work item",async()=>{
+    skip.disabled=true;skip.textContent="Saving skip…";
+    try{
+      const reason=skipReason.value.trim()||"Skipped by user";
+      const result=await skipPersonalEngineWorkItem(run,reason,{recordedAt:now()});
+      renderRunner();
+      const refreshed=await store.read(indexedDB);
+      if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
+      status(result.completed?"Workout finished with skipped work. Skip saved to Personal history.":"Work item skipped and saved to Personal history.");
+    }catch(error){status(String(error?.message??error));}
+    finally{if(skip.isConnected){skip.disabled=false;skip.textContent="Skip this work item";}}
+  },true);
+  if(item.target===null||item.target===undefined){
+    panel.append(button("Mark completed as written",async()=>{
+      try{
+        const result=await completePersonalEngineWorkItem(run,"Completed as written",{recordedAt:now()});
+        renderRunner();
+        const refreshed=await store.read(indexedDB);
+        if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
+        status(result.completed?"Workout completed and saved to Personal history.":"Work item completed and saved to Personal history.");
+      }catch(error){status(String(error?.message??error));}
+    }));
+  }else panel.append(save);
+  panel.append(skip,el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",leaveWorkout,true));
+  runner.append(panel);
+}
 function renderRunner(){
+  if(restTimerInterval!==null&&!(current?.engineRun&&current.engineRun.state.status==="active")){clearInterval(restTimerInterval);restTimerInterval=null;activeRestEndsAt=null;}
   runner.replaceChildren();
   if(!current){runner.classList.add("hidden");return;}
   runner.classList.remove("hidden");
+  if(current.engineRun){renderEngineRunner();return;}
   const panel=el("section","","panel");
   panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
   const context=[current.session.sourceContext?.phase? "Phase "+current.session.sourceContext.phase:null,current.session.sourceContext?.week? "Week "+current.session.sourceContext.week:null,current.session.sourceContext?.day??current.session.sourceContext?.date??null].filter(Boolean).join(" · ");
   if(context)panel.append(el("p",context,"muted"));
+  const totalSets=current.plan.movements.reduce((sum,item)=>sum+item.target.sets.max,0);
+  const loggedSets=current.state.entries.length+current.state.skipped.length;
+  const progressWrap=el("div","","session-progress");
+  const progressHeading=el("div","","session-progress-heading");
+  progressHeading.append(el("strong","Workout progress"),el("span",loggedSets+" of "+totalSets+" sets recorded or skipped","muted"));
+  const progress=document.createElement("progress");progress.max=Math.max(1,totalSets);progress.value=Math.min(loggedSets,totalSets);progress.setAttribute("aria-label","Workout sets recorded or skipped");
+  progressWrap.append(progressHeading,progress);
+  if(current.state.status==="active"){
+    progressWrap.append(el("p","Movement "+Math.min(current.state.activeMovementIndex+1,current.plan.movements.length)+" of "+current.plan.movements.length,"muted"));
+  }
+  panel.append(progressWrap);
   if(current.state.status!=="active"){
-    panel.append(el("p",current.state.status==="completed"?"Session completed and saved.":"Session ended with work remaining. Your completed sets and skips are saved."));
-    panel.append(button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
+    panel.append(el("p",current.state.entries.length+" sets completed · "+current.state.skipped.length+" sets skipped.","muted"));
+    const hasUnfinishedWork=current.state.skipped.length>0||(Array.isArray(current.state.remainingMovements)&&current.state.remainingMovements.length>0);
+    const completedCleanly=current.state.status==="completed"&&!hasUnfinishedWork;
+    panel.append(el("p",completedCleanly?"Session completed and saved.":"Session saved with skipped or unfinished work. Review what you completed and what remains."));
+    const review=el("section","","session-review");
+    review.append(el("h3","Session review"));
+    const recorded=el("div","","session-review-group");
+    recorded.append(el("h4","Completed sets"));
+    if(current.state.entries.length){
+      const list=el("ul");
+      for(const entry of current.state.entries){
+        const details=[entry.reps+" reps",entry.load!==undefined?entry.load+" "+entry.loadUnit:null].filter(Boolean).join(" · ");
+        const flags=entry.belowTarget?" · below target":entry.aboveTarget?" · above target":"";
+        list.append(el("li",entry.movementName+" · Set "+(entry.setIndex+1)+": "+details+flags));
+      }
+      recorded.append(list);
+    }else recorded.append(el("p","No sets were recorded.","muted"));
+    review.append(recorded);
+    const skipped=el("div","","session-review-group");
+    skipped.append(el("h4","Skipped sets"));
+    if(current.state.skipped.length){
+      const list=el("ul");
+      for(const item of current.state.skipped)list.append(el("li",item.movementName+" · Set "+(item.setIndex+1)+": "+item.reason));
+      skipped.append(list);
+    }else skipped.append(el("p","No sets were skipped.","muted"));
+    review.append(skipped);
+    if(Array.isArray(current.state.remainingMovements)&&current.state.remainingMovements.length){
+      const remaining=el("div","","session-review-group");
+      remaining.append(el("h4","Not completed"));
+      const list=el("ul");
+      for(const name of current.state.remainingMovements)list.append(el("li",name));
+      remaining.append(list);
+      review.append(remaining);
+    }
+    panel.append(review);
+    panel.append(button("Back to my programs",leaveWorkout,true));
     runner.append(panel);return;
   }
   const movement=current.plan.movements[current.state.activeMovementIndex];
@@ -220,59 +943,191 @@ function renderRunner(){
     runner.append(panel);return;
   }
   const target=movement.target;
-  panel.append(el("h3",movement.name));
+  const movementHeading=el("div","","runner-movement-heading");
+  movementHeading.append(el("h3",movement.name));
+  const exerciseOptions=document.createElement("details");
+  exerciseOptions.className="exercise-options";
+  const exerciseOptionsTrigger=el("summary","⋮");
+  exerciseOptionsTrigger.setAttribute("aria-label","Exercise options");
+  exerciseOptionsTrigger.title="Exercise options";
+  const exerciseOptionsMenu=el("div","","exercise-options-menu");
+  exerciseOptionsMenu.append(button("Change exercise",()=>{
+    exerciseOptions.open=false;
+    if(current.state.activeSetIndex!==0||current.state.entries.some(entry=>entry.movementIndex===current.state.activeMovementIndex)||current.state.skipped.some(entry=>entry.movementIndex===current.state.activeMovementIndex)){
+      status("Change this exercise before logging its first set. Previously recorded sets stay attached to the original exercise.");
+      return;
+    }
+    renderExerciseChangeForm(panel,movementHeading,movement);
+  },true));
+  exerciseOptions.append(exerciseOptionsTrigger,exerciseOptionsMenu);
+  movementHeading.append(exerciseOptions);
+  panel.append(movementHeading);
   const sourceMovement=movement.sourceMovement??{};
+  const savedSourceMovement=current.session.movements?.[current.state.activeMovementIndex]??{};
+  const substitution=(sourceMovement.sourceDetails??savedSourceMovement.sourceDetails)?.additionalFields?.bfitSubstitution;
+  if(substitution?.originalExercise){
+    panel.append(el("p","Substituted from "+substitution.originalExercise,"muted"));
+    if(substitution.reason)panel.append(el("p","Reason for change: "+substitution.reason,"muted"));
+  }
   if(sourceMovement.group)panel.append(el("p","Program group: "+sourceMovement.group,"muted"));
   if(sourceMovement.role||sourceMovement.kind)panel.append(el("p",[sourceMovement.role,sourceMovement.kind].filter(Boolean).join(" · "),"muted"));
+  const nextMovement=current.plan.movements[current.state.activeMovementIndex+1];
+  if(nextMovement){
+    const preview=el("div","","next-movement");
+    preview.append(el("span","Up next","muted"),el("strong",nextMovement.name));
+    const nextGroup=nextMovement.sourceMovement?.group;
+    if(nextGroup)preview.append(el("span","Program group "+nextGroup,"muted"));
+    panel.append(preview);
+  }
   panel.append(el("p","Target sets: "+range(target.sets),"muted"));
   panel.append(el("p","Set "+(current.state.activeSetIndex+1)+" of "+target.sets.max,"muted"));
   panel.append(el("p","Target: "+range(target.reps)+" reps","target"));
+  const previous=previousNativeSet(current.session.movements[current.state.activeMovementIndex],current.state.activeSetIndex,current.priorAttempts);
+  if(previous){
+    const parts=[previous.entry.reps+" reps"];
+    if(previous.entry.load!==null&&previous.entry.load!==undefined)parts.push(previous.entry.load+" "+previous.entry.loadUnit);
+    const last=el("section","","previous-performance");
+    last.append(el("strong","Last time · "+previousDateLabel(previous.attempt)),
+      el("p",parts.join(" · "),"previous-performance-value"));
+    panel.append(last);
+  }
   if(target.metric==="loaded-repetitions"){
     panel.append(el("p","Target load: "+target.load.value+" "+target.load.unit+" · "+target.loadBasis+" · "+target.sideBasis,"muted"));
   }
   if(target.rest)panel.append(el("p","Rest: "+target.rest.value+" "+target.rest.unit,"muted"));
+  const prescribedRestSeconds=restDurationSeconds(target.rest);
+  if(prescribedRestSeconds!==null){
+    const displayedRestSeconds=activeRestEndsAt!==null?Math.max(0,Math.ceil((activeRestEndsAt-Date.now())/1000)):prescribedRestSeconds;
+    const timer=el("div","","rest-timer");
+    timer.append(el("strong","Rest timer"));
+    timer.append(el("output",formatClock(displayedRestSeconds),"rest-countdown"));
+    timer.lastChild.id="rest-countdown";
+    timer.lastChild.setAttribute("aria-label","Rest time remaining");
+    timer.lastChild.setAttribute("aria-live","off");
+    const controls=el("div","","rest-timer-controls");
+    const startTimer=button(activeRestEndsAt!==null?"Restart rest timer":"Start rest timer",()=>startRestTimer(prescribedRestSeconds),true);
+    startTimer.id="start-rest-timer";
+    const skipTimer=button("Skip rest",()=>{
+      if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
+      activeRestEndsAt=null;
+      const display=runner.querySelector("#rest-countdown");
+      const start=runner.querySelector("#start-rest-timer");
+      const skip=runner.querySelector("#skip-rest-timer");
+      if(display)display.textContent="0:00";
+      if(start)start.textContent="Start rest again";
+      if(skip)skip.disabled=true;
+      const reps=runner.querySelector("#actual-reps");
+      if(reps){try{reps.focus({preventScroll:true});}catch{reps.focus();}}
+      status("Rest skipped. Continue when ready.");
+    },true);
+    skipTimer.id="skip-rest-timer";
+    skipTimer.disabled=activeRestEndsAt===null;
+    controls.append(startTimer,skipTimer);
+    timer.append(controls);
+    panel.append(timer);
+  }
   if(target.tempo)panel.append(el("p","Tempo: "+target.tempo,"muted"));
   const repsLabel=el("label","Reps completed");
   const reps=document.createElement("input");reps.id="actual-reps";reps.type="number";reps.min="1";reps.step="1";reps.required=true;reps.inputMode="numeric";
+  reps.placeholder="Target: "+range(target.reps)+" reps";
+  reps.setAttribute("aria-describedby","actual-reps-help");
   repsLabel.append(reps);panel.append(repsLabel);
+  const repsHelp=el("p","Enter what you actually completed. The target above is a guide, not an automatic entry.","muted");repsHelp.id="actual-reps-help";
+  panel.append(repsHelp);
   let load=null;
   if(target.metric==="loaded-repetitions"){
     const loadLabel=el("label","Actual load ("+target.load.unit+")");
     load=document.createElement("input");load.id="actual-load";load.type="number";load.min="0";load.step="0.1";load.required=true;load.inputMode="decimal";
+    load.placeholder="Target: "+target.load.value+" "+target.load.unit;
     loadLabel.append(load);panel.append(loadLabel);
   }
   const save=button("Save set",async()=>{
-    const actual={reps:Number(reps.value)};
-    if(load){actual.load=Number(load.value);actual.loadUnit=target.load.unit;actual.loadBasis=target.loadBasis;actual.sideBasis=target.sideBasis;}
+    const actualReps=Number(reps.value);
+    if(!reps.value.trim()||!Number.isSafeInteger(actualReps)||actualReps<1){
+      status("Enter the number of reps you completed (a whole number of at least 1) before saving.");
+      reps.focus();
+      return;
+    }
+    const actual={reps:actualReps};
+    if(load){
+      const actualLoad=Number(load.value);
+      if(!load.value.trim()||!Number.isFinite(actualLoad)||actualLoad<0){
+        status("Enter the actual weight used (0 or more) before saving.");
+        load.focus();
+        return;
+      }
+      actual.load=actualLoad;actual.loadUnit=target.load.unit;actual.loadBasis=target.loadBasis;actual.sideBasis=target.sideBasis;
+    }
+    save.disabled=true;
+    save.textContent="Saving set…";
     try{
       const next=recordSet(current.state,current.plan,actual,{recordedAt:now()});
       status("Saving set to this device…");
-      await persistState(next);
+      const saved=await persistState(next);
+      if(saved&&prescribedRestSeconds!==null&&current?.state.status==="active")startRestTimer(prescribedRestSeconds);
     }catch(error){status(String(error?.message??error));}
+    finally{
+      if(save.isConnected){save.disabled=false;save.textContent="Save set";}
+    }
   });
+  for(const input of [reps,load].filter(Boolean)){
+    input.addEventListener("keydown",event=>{
+      if(event.key==="Enter"){
+        event.preventDefault();
+        save.click();
+      }
+    });
+  }
   panel.append(save);
   const reasonLabel=el("label","Reason for skipping or finishing early (required)");
   const reason=document.createElement("input");reason.id="skip-reason";reason.maxLength=240;reason.placeholder="e.g. Ran out of time or stopped due to discomfort";
   reasonLabel.append(reason);panel.append(reasonLabel);
-  panel.append(button("Skip this set",async()=>{
+  const skip=button("Skip this set",async()=>{
     if(!reason.value.trim()){status("Enter a reason before skipping a set.");reason.focus();return;}
-    try{const next=skipCurrentSet(current.state,current.plan,reason.value,{recordedAt:now()});await persistState(next);}
-    catch(error){status(String(error?.message??error));}
-  },true));
-  panel.append(button("Finish this movement",async()=>{
+    await runRunnerAction(skip,"Skipping set…",()=>skipCurrentSet(current.state,current.plan,reason.value,{recordedAt:now()}));
+  },true);
+  panel.append(skip);
+  const finishMovement=button("Finish this movement",async()=>{
     if(!reason.value.trim()){status("Enter a reason before finishing a movement early.");reason.focus();return;}
-    try{const next=finishCurrentMovement(current.state,current.plan,reason.value,{recordedAt:now()});await persistState(next);}
-    catch(error){status(String(error?.message??error));}
-  },true));
-  panel.append(button("End session and save remaining work as incomplete",()=>void endSession(),true));
+    await runRunnerAction(finishMovement,"Finishing movement…",()=>finishCurrentMovement(current.state,current.plan,reason.value,{recordedAt:now()}));
+  },true);
+  panel.append(finishMovement);
+  const endEarly=document.createElement("details");
+  endEarly.className="end-session-confirmation";
+  const endEarlySummary=el("summary","End session early");
+  endEarly.append(endEarlySummary);
+  endEarly.append(el("p","Your completed sets and skipped-set reasons will stay in your workout history. Any remaining work will be marked incomplete. You cannot resume this attempt after ending it.","muted"));
+  endEarly.append(button("End session and save incomplete work",event=>void endSession(event.currentTarget),true));
+  panel.append(endEarly);
+  panel.append(el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",leaveWorkout,true));
   runner.append(panel);
 }
-async function endSession(){
-  if(!current||current.state.status!=="active")return;
+async function runRunnerAction(control,pendingLabel,makeNext){
+  if(!current||control.disabled)return;
+  const originalLabel=control.textContent;
+  control.disabled=true;
+  control.textContent=pendingLabel;
   try{
-    const next=finishSessionRun(current.state,current.plan,now());
+    const next=makeNext();
+    status("Saving workout update to this device…");
     await persistState(next);
   }catch(error){status(String(error?.message??error));}
+  finally{
+    if(control.isConnected){control.disabled=false;control.textContent=originalLabel;}
+  }
+}
+async function endSession(control=null){
+  if(!current||current.state.status!=="active"||control?.disabled)return;
+  const originalLabel=control?.textContent;
+  if(control){control.disabled=true;control.textContent="Ending session…";}
+  try{
+    const next=finishSessionRun(current.state,current.plan,now());
+    status("Saving unfinished work to this device…");
+    await persistState(next);
+  }catch(error){status(String(error?.message??error));}
+  finally{
+    if(control?.isConnected){control.disabled=false;control.textContent=originalLabel;}
+  }
 }
 addManualMovement();
 addManualMovementButton.addEventListener("click",addManualMovement);

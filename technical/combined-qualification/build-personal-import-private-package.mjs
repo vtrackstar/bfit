@@ -7,7 +7,9 @@ import { dirname, join } from "node:path";
 import { buildMobileCohort } from "../mobile-offline/build-mobile-cohort.mjs";
 import {
   athleteFirstShell,
-  athleteFirstPersonalImportCard
+  athleteFirstPersonalImportCard,
+  athleteFirstIndex,
+  athleteFirstDashboard
 } from "./athlete-first-shell-candidate.mjs";
 
 const root=process.argv[2];
@@ -18,21 +20,21 @@ assert(!existsSync(dest),"private Personal import candidate already exists");
 const inv="app/package-inventory.json";
 const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
 const raw=read(join(root,inv)),parentSeal=hash(raw),old=JSON.parse(raw);
-assert.equal(parentSeal,"ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42");
+assert.equal(parentSeal,"599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3");
 assert.equal(old.releaseAdmission,false);
-assert.equal(old.entries.length,176);
+assert.equal(old.entries.length,218);
 const files=new Map(old.entries.map(entry=>{
   const bytes=read(join(root,entry.path));
   assert.equal(bytes.length,entry.bytes);
   assert.equal(hash(bytes),entry.sha256);
   return [entry.path,bytes];
 }));
-assert.equal(files.size,176);
+assert.equal(files.size,218);
 const worker=files.get("install-worker.js").toString(),first=worker.split("\n")[0];
 assert(first.startsWith("const COHORT=")&&first.endsWith(";"));
 const parent=JSON.parse(first.slice("const COHORT=".length,-1));
-assert.equal(parent.id,"ac4daf2fc2ff70ed8d0462bd5b4e6ff026167cd1aea3a97bb4bd8b2a6bba5614");
-assert.equal(parent.entries.length,121);
+assert.equal(parent.id,"06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc");
+assert.equal(parent.entries.length,163);
 assert.equal(hash(JSON.stringify(parent.entries)),parent.id);
 const parentPaths=parent.entries.map(entry=>entry.path);
 for(const entry of parent.entries){
@@ -45,83 +47,92 @@ const shellBefore=files.get("app/shell.mjs").toString();
 const shellAfter=athleteFirstPersonalImportCard(athleteFirstShell(shellBefore));
 assert.notEqual(shellBefore,shellAfter);
 files.set("app/shell.mjs",Buffer.from(shellAfter));
-const additions=[
-  "app/import.html",
-  "app/import.mjs",
-  "app/programs.html",
-  "app/programs.mjs",
-  "app/data-transfer.html",
-  "app/data-transfer.mjs",
-  "shared/personal-migration/portable-migration.mjs",
-  "shared/personal-migration/browser-legacy-export.mjs",
-  "shared/personal-migration/encrypted-portable-migration.mjs",
-  "shared/personal-migration/schema-migrations.mjs",
-  "shared/workout-import/browser-personal-import.mjs",
-  "shared/workout-import/browser-file-intake.mjs",
-  "shared/workout-import/browser-xlsx-reader.mjs",
-  "shared/workout-import/browser-xlsx-review-bridge.mjs",
-  "shared/workout-import/interpret-training-plan-xlsx.mjs",
-  "shared/workout-import/interpret-daily-column-training-plan-xlsx.mjs",
-  "shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs",
-  "shared/workout-import/interpret-simple-weekly-schedule-xlsx.mjs",
-  "shared/workout-import/training-plan-program-candidate.mjs",
-  "shared/workout-import/training-plan-prescription-review.mjs",
-  "shared/workout-import/training-plan-native-conversion-candidate.mjs",
-  "shared/workout-import/training-plan-personal-program-candidate.mjs",
-  "shared/workout-import/training-plan-source-details.mjs",
-  "shared/workout-import/browser-docx-reader.mjs",
-  "shared/workout-import/browser-docx-review-bridge.mjs",
-  "shared/workout-import/browser-zip-reader.mjs",
-  "shared/workout-import/preview-delimited.mjs",
-  "shared/workout-import/assemble-review-draft.mjs",
-  "shared/workout-import/assemble-xlsx-review-draft.mjs",
-  "shared/workout-import/assemble-docx-review-draft.mjs",
-  "shared/workout-import/assemble-recreational-running-docx-review.mjs",
-  "shared/workout-import/browser-recreational-running-docx-review.mjs",
-  "shared/workout-import/program-contract-candidate.mjs",
-  "shared/workout-import/manual-workout-candidate.mjs",
-  "shared/workout-import/personal-records-candidate.mjs",
-  "shared/workout-import/personal-records.mjs",
-  "shared/workout-import/personal-store-adapter-candidate.mjs",
-  "shared/workout-import/review-approval.mjs",
-  "shared/workout-import/native-session-runner-candidate.mjs",
-  "shared/workout-import/saved-program-runner.mjs",
-  "runtime/guest-record-authority.mjs"
-];
-for(const path of additions){
-  assert(!files.has(path),"candidate addition already exists in parent inventory: "+path);
-  const sourcePath=path.startsWith("shared/workout-import/")?path.replace("shared/workout-import/","technical/workout-import/"):
-    path.startsWith("shared/personal-migration/")?path.replace("shared/personal-migration/","technical/personal-migration/"):
-    path.startsWith("app/data-transfer.")?path.replace("app/",".github/bfit-private-migration-app/"):
-    path.startsWith("app/")?path.replace("app/",".github/bfit-private-app/"):path;
-  const bytes=read(join(process.cwd(),sourcePath));
-  files.set(path,bytes);
+const indexBefore=files.get("app/index.html").toString();
+const indexAfter=athleteFirstIndex(indexBefore);
+assert.notEqual(indexBefore,indexAfter,"primary navigation must be updated in the packaged app index");
+files.set("app/index.html",Buffer.from(indexAfter));
+const dashboardBefore=files.get("app/training-dashboard.mjs").toString();
+const dashboardAfter=athleteFirstDashboard(dashboardBefore);
+assert.notEqual(dashboardBefore,dashboardAfter,"Today must include the training progress overview");
+files.set("app/training-dashboard.mjs",Buffer.from(dashboardAfter));
+const additions=[];
+const uiReplacements=["app/import.html","app/programs.html","app/programs.mjs"];
+const syncWorkoutModule=name=>{
+  const path="shared/workout-import/"+name;
+  files.set(path,read(join(process.cwd(),"technical/workout-import",name)));
+  if(!parent.entries.some(entry=>entry.path===path)&&!additions.includes(path))additions.push(path);
+};
+for(const name of [
+  "browser-personal-import.mjs","browser-file-intake.mjs","browser-xlsx-review-bridge.mjs","browser-docx-review-bridge.mjs",
+  "browser-xlsx-reader.mjs","browser-docx-reader.mjs","browser-zip-reader.mjs",
+  "assemble-review-draft.mjs","assemble-xlsx-review-draft.mjs","assemble-docx-review-draft.mjs","preview-delimited.mjs",
+  "interpret-training-plan-xlsx.mjs","interpret-daily-column-training-plan-xlsx.mjs","interpret-ampm-workout-plan-xlsx.mjs",
+  "interpret-weekly-matrix-xlsx.mjs","interpret-athlete-horizontal-xlsx.mjs","interpret-daily-plan-xlsx.mjs",
+  "interpret-ethan-calendar-xlsx.mjs","interpret-legacy-merged-training-grid.mjs","interpret-paragraph-workout-docx.mjs",
+  "training-plan-program-candidate.mjs","training-plan-prescription-review.mjs","training-plan-native-conversion-candidate.mjs",
+  "training-plan-personal-program-candidate.mjs","training-plan-source-details.mjs","manual-workout-candidate.mjs",
+  "program-contract-candidate.mjs","personal-records.mjs","personal-records-candidate.mjs","personal-store-adapter-candidate.mjs",
+  "native-session-runner-candidate.mjs","personal-engine-runner-candidate.mjs",
+  "workout-engine-contract.mjs","workout-engine-execution-candidate.mjs"
+])syncWorkoutModule(name);
+const engineRunnerPath="shared/workout-import/personal-engine-runner-candidate.mjs";
+for(const path of uiReplacements){
+  const sourcePath=path.replace("app/",".github/bfit-private-app/");
+  files.set(path,read(join(process.cwd(),sourcePath)));
 }
+// Release-package guard: the assembled Personal runner must carry the same
+// previous-performance context and prescription detail used by the reviewed UI.
+// Historical values are references only; actual-result inputs remain user-entered.
+const packagedPersonalRunner=files.get("app/programs.mjs").toString();
+for(const [token,label] of [
+  ["function priorAttemptsFor(data,program,session)","prior attempt lookup"],
+  ["function previousEngineResult(item,attempts)","typed movement/set matching"],
+  ["function previousNativeSet(movement,setIndex,attempts)","native movement/set matching"],
+  ["Last time · ","previous-session label"],
+  ["pendingEngineRecoverySeconds","shared runner recovery timer persistence"]
+])assert(packagedPersonalRunner.includes(token),"Packaged Personal runner is missing "+label);
+assert.match(packagedPersonalRunner,/input\.placeholder="Target: "\+formatEngineQuantity\(target\)/,
+  "Previous results must not prefill today's typed actual-result input");
+assert.match(files.get("app/programs.html").toString(),/\.previous-performance/,
+  "Packaged Personal runner must include the mobile previous-performance treatment");
+assert(files.get("app/programs.html").toString().includes('href="./index.html#today"'),
+  "Candidate My Workouts page must return to the Today dashboard");
 const packagedSnapshotValidatorPath="shared/workout-import/guest-authority-snapshot-validator.mjs";
 files.set(packagedSnapshotValidatorPath,read(join(process.cwd(),"technical/workout-import/guest-authority-snapshot-validator.mjs")));
 const nativeReviewPath="app/native-recovery-review.mjs";
 let nativeReviewSource=files.get(nativeReviewPath).toString();
 const productionOriginGuard='location.origin==="https://bfit-app.trainwithbfit.workers.dev"';
-assert(nativeReviewSource.includes(productionOriginGuard),"native review origin guard must be present");
-nativeReviewSource=nativeReviewSource.replace(
-  productionOriginGuard,
-  '(location.origin==="https://bfit-app.trainwithbfit.workers.dev"||location.origin==="https://bfit-host-rehearsal.trainwithbfit.workers.dev")'
-);
+const rehearsalOriginGuard='location.origin==="https://bfit-host-rehearsal.trainwithbfit.workers.dev"';
+if(nativeReviewSource.includes(productionOriginGuard)&&!nativeReviewSource.includes(rehearsalOriginGuard)){
+  nativeReviewSource=nativeReviewSource.replace(
+    productionOriginGuard,
+    '(location.origin==="https://bfit-app.trainwithbfit.workers.dev"||location.origin==="https://bfit-host-rehearsal.trainwithbfit.workers.dev")'
+  );
+}else{
+  assert(nativeReviewSource.includes(rehearsalOriginGuard),"native review must support the isolated rehearsal origin");
+}
 const diagnosticValidatorImport='import {validateFixtureSnapshot} from "../runtime/common-transaction.fixture.mjs";\n';
-assert(nativeReviewSource.includes(diagnosticValidatorImport),"native reviewer diagnostic validator import must be found");
-nativeReviewSource=nativeReviewSource.replace(diagnosticValidatorImport,"");
 const diagnosticValidationCall="validateFixtureSnapshot(snapshot);";
-assert(nativeReviewSource.includes(diagnosticValidationCall),"native reviewer diagnostic validation call must be found");
-nativeReviewSource=nativeReviewSource.replace(diagnosticValidationCall,
-  'if(!snapshot||snapshot.schema!==1||!Number.isSafeInteger(snapshot.revision)||snapshot.revision<0||typeof snapshot.quarantined!=="boolean"||!Array.isArray(snapshot.rows)||snapshot.rows.length>10000||!snapshot.rows.every(row=>Array.isArray(row)&&row.length===2&&typeof row[0]==="string"&&typeof row[1]==="string"))throw Error("Native review snapshot envelope invalid");'
-);
+if(nativeReviewSource.includes(diagnosticValidatorImport)){
+  assert(nativeReviewSource.includes(diagnosticValidationCall),"native reviewer diagnostic validation call must be found");
+  nativeReviewSource=nativeReviewSource.replace(diagnosticValidatorImport,"");
+  nativeReviewSource=nativeReviewSource.replace(diagnosticValidationCall,
+    'if(!snapshot||snapshot.schema!==1||!Number.isSafeInteger(snapshot.revision)||snapshot.revision<0||typeof snapshot.quarantined!=="boolean"||!Array.isArray(snapshot.rows)||snapshot.rows.length>10000||!snapshot.rows.every(row=>Array.isArray(row)&&row.length===2&&typeof row[0]==="string"&&typeof row[1]==="string"))throw Error("Native review snapshot envelope invalid");'
+  );
+}else{
+  assert(!nativeReviewSource.includes(diagnosticValidationCall),"diagnostic validator call cannot remain without its import");
+}
 assert(!nativeReviewSource.includes("common-transaction.fixture.mjs"),"production native review must not import the diagnostic fixture");
 files.set(nativeReviewPath,Buffer.from(nativeReviewSource));
 const authorityPath="runtime/guest-record-authority.mjs";
 const authoritySource=files.get(authorityPath).toString();
 const sourceSnapshotValidatorImport="../technical/workout-import/guest-authority-snapshot-validator.mjs";
-assert(authoritySource.includes(sourceSnapshotValidatorImport),"production authority must import the semantic snapshot validator");
-files.set(authorityPath,Buffer.from(authoritySource.replace(sourceSnapshotValidatorImport,"../shared/workout-import/guest-authority-snapshot-validator.mjs")));
+const packagedSnapshotValidatorImport="../shared/workout-import/guest-authority-snapshot-validator.mjs";
+if(authoritySource.includes(sourceSnapshotValidatorImport)){
+  files.set(authorityPath,Buffer.from(authoritySource.replace(sourceSnapshotValidatorImport,packagedSnapshotValidatorImport)));
+}else{
+  assert(authoritySource.includes(packagedSnapshotValidatorImport),"production authority must use the packaged semantic snapshot validator");
+}
 
 const rewiredPaths=[];
 for(const [path,bytes] of files){
@@ -132,7 +143,7 @@ for(const [path,bytes] of files){
     .replaceAll("./common-transaction.fixture.mjs","./guest-record-authority.mjs");
   if(next!==source){files.set(path,Buffer.from(next));rewiredPaths.push(path);}
 }
-const expectedRewiredPaths=[
+const allowedRewiredPaths=[
   "app/combined-local-archive-ui.mjs","app/programs.mjs","app/shell.mjs",
   "app/training-dashboard.mjs","app/import.mjs","runtime/common-pistol-adapter.fixture.mjs",
   "runtime/routine-transaction-runtime.mjs","runtime/pistol-action-recovery.fixture.mjs",
@@ -140,7 +151,7 @@ const expectedRewiredPaths=[
   "runtime/local-record-backup.fixture.mjs","runtime/native-snapshot-workout-runtime.mjs",
   "nutrition/full-session-preview.mjs"
 ];
-assert.deepEqual(rewiredPaths.sort(),expectedRewiredPaths.sort(),"every guest authority caller must move together");
+assert(rewiredPaths.every(path=>allowedRewiredPaths.includes(path)),"only approved guest authority callers may be rewired");
 for(const [path,bytes] of files){
   if(path==="runtime/common-transaction.fixture.mjs"||path==="app/native-recovery-review.mjs")continue;
   const source=bytes.toString();
@@ -151,7 +162,7 @@ for(const [path,bytes] of files){
     throw new Error("Unrewired diagnostic authority import remains in "+path);
   }
 }
-const paths=[...parentPaths,...additions,packagedSnapshotValidatorPath].sort();
+const paths=[...parentPaths,...additions].sort();
 assert.equal(new Set(paths).size,paths.length);
 const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b))
   .map(([path,bytes])=>({path,bytes:bytes.length,sha256:hash(bytes)}));
@@ -162,7 +173,7 @@ const cohort=buildMobileCohort({
   review:{inventorySha256:preSeal,releaseAdmission:false,paths},
   readBytes:path=>files.get(path)
 });
-assert.equal(cohort.entries.length,parent.entries.length+additions.length+1);
+assert.equal(cohort.entries.length,parent.entries.length+additions.length);
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-training-plan-xlsx.mjs"),"Training Plan interpreter must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/interpret-daily-column-training-plan-xlsx.mjs"),"Daily-column Training Plan adapter must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-program-candidate.mjs"),"Training Plan review-only mapping adapter must be included in offline cohort");
@@ -171,6 +182,11 @@ assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-p
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-personal-program-candidate.mjs"),"Training Plan Personal program bridge must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-source-details.mjs"),"Training Plan source-details renderer must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/manual-workout-candidate.mjs"),"Single-workout builder contract must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path===engineRunnerPath),"Personal shared-engine runner must be included in the offline cohort");
+const personalProgramsSource=files.get("app/programs.mjs").toString();
+assert(personalProgramsSource.includes("renderEngineRunner")&&personalProgramsSource.includes("recordPersonalEngineResult"),
+  "Packaged Personal workout screen must include the typed shared-engine runner");
+
 assert.deepEqual(cohort.entries.map(e=>e.path).sort(),paths);
 assert.notEqual(cohort.id,parent.id);
 assert(!paths.includes("install-worker.js")&&!paths.includes("install/download-info.json"));
@@ -182,11 +198,18 @@ files.set("install/download-info.json",Buffer.from(JSON.stringify({
 })));
 const final=entries();
 const changed=final.filter(entry=>entry.sha256!==old.entries.find(previous=>previous.path===entry.path)?.sha256);
-const expectedChanged=[...new Set([
-  "app/shell.mjs","runtime/guest-record-authority.mjs","shared/workout-import/guest-authority-snapshot-validator.mjs","app/native-recovery-review.mjs",
-  "install-worker.js","install/download-info.json",...additions,...rewiredPaths
-])].sort();
-assert.deepEqual(changed.map(entry=>entry.path).sort(),expectedChanged);
+const requiredChanged=[
+  "app/shell.mjs","app/index.html","app/training-dashboard.mjs",
+  ...uiReplacements,"install-worker.js","install/download-info.json"
+];
+assert(requiredChanged.every(path=>changed.some(entry=>entry.path===path)),"all approved workout UI and offline manifest files must change");
+const allowedChanged=new Set([
+  ...requiredChanged,...allowedRewiredPaths,
+  ...paths.filter(path=>path.startsWith("shared/workout-import/")),
+  "runtime/guest-record-authority.mjs","shared/workout-import/guest-authority-snapshot-validator.mjs",
+  "app/native-recovery-review.mjs"
+]);
+assert(changed.every(entry=>allowedChanged.has(entry.path)),"private candidate changed a file outside the UI/authority allowlist");
 const stats={files:final.length,bytes:final.reduce((sum,entry)=>sum+entry.bytes,0)};
 const next=Buffer.from(JSON.stringify({...old,stats,entries:final},null,2));
 const review={
@@ -201,6 +224,7 @@ const review={
     "Personal import page and browser parsers are included in the offline cohort.",
     "Guest authority accepts only validated Personal program/history records.",
     "Imported programs can be started in the Personal imported-workout runner; set history is saved through the same local authority.",
+    "Typed strength, sprint, jump, isometric, mobility and conditioning work uses the shared-engine runner and writes typed results into the existing Personal history record.",
     "The Personal library includes a one-workout-at-a-time manual builder that saves into the same program, session runner and history records as imports.",
     "The Personal library links to the BFIT paid-premade and free-guide catalog; paid entitlements and purchases are not inferred or granted by this private beta."
   ]

@@ -5,7 +5,7 @@ import { readBrowserDocxFile } from "../shared/workout-import/browser-docx-reade
 import { assembleBrowserDocxReviewDraft } from "../shared/workout-import/browser-docx-review-bridge.mjs";
 import { assembleBrowserRecreationalRunningDocxReview } from "../shared/workout-import/browser-recreational-running-docx-review.mjs";
 import { prepareBrowserPersonalImport, prepareReviewedPersonalProgramCandidate, savePreparedBrowserPersonalImport } from "../shared/workout-import/browser-personal-import.mjs";
-import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
+import { inspectGuestAuthority as inspectAuthority, mutateGuestAuthority as mutateAuthority } from "../runtime/guest-record-authority.mjs";
 import { approveReviewItem, approveSelectedReviewItems, approveAllEligibleReviewItems, rejectReviewItem, rejectSelectedReviewItems, confirmApprovedReviewSelection } from "../shared/workout-import/review-approval.mjs";
 import { createTrainingPlanNativeConversionCandidate } from "../shared/workout-import/training-plan-native-conversion-candidate.mjs";
 import { createTrainingPlanPersonalProgramCandidate } from "../shared/workout-import/training-plan-personal-program-candidate.mjs";
@@ -22,6 +22,7 @@ const reviewButton=byId("review-file"), prepareButton=byId("prepare-program"), s
 reviewButton.disabled=true;
 const reviewPanel=byId("review-panel"), savePanel=byId("save-panel");
 const reviewContent=byId("review-content"), statusNode=byId("status"), preparedSummary=byId("prepared-summary");
+const successPanel=byId("import-success"), successSummary=byId("import-success-summary");
 let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
 let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
 let trainingPlanReviewItems=[], trainingPlanReviewConfirmed=false,trainingPlanMappingItems=[],trainingPlanMappingConfirmed=false,refreshTrainingPlanMappingReview=null;
@@ -44,9 +45,13 @@ function optionsFor(file){
   if(ext===".csv"||ext===".tsv")return 500_000;
   return ext===".xlsx"?2_500_000:2_000_000;
 }
+function sizeLimitLabel(file){
+  const ext=extension(file);
+  return ext===".csv"||ext===".tsv"?"500 KB":ext===".xlsx"?"2.5 MB":"2 MB";
+}
 function clearReview(){
   currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;trainingPlanProgramCandidate=null;trainingPlanPersonalProgramCandidate=null;trainingPlanExecutionMetricBySourceRow={};trainingPlanNativeNameInputs=new Map();trainingPlanNativeMetricInputs=new Map();trainingPlanNativeMappingGroups=new Map();
-  reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");prepareButton.disabled=false;saveButton.disabled=false;
+  reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");successPanel.classList.add("hidden");prepareButton.disabled=false;saveButton.disabled=false;
   reviewContent.replaceChildren();
 }
 function showSessionInputs(blocks){
@@ -65,9 +70,12 @@ function showSessionInputs(blocks){
 async function inspectSelectedFile(){
   reviewButton.disabled=true;
   selectedFile=fileInput.files?.[0]??null;workbook=null;documentInventory=null;clearReview();
+  const selectedFileName=byId("selected-file-name");
+  if(selectedFileName)selectedFileName.textContent=selectedFile?"Selected file: "+selectedFile.name:"No file selected yet.";
   sheetControls.classList.add("hidden");sheetSelect.replaceChildren();sessionControls.classList.add("hidden");sessionControls.replaceChildren();
   if(!selectedFile){status("Choose a file to begin.");return;}
-  if(selectedFile.size<1||selectedFile.size>optionsFor(selectedFile)){status("File is empty or exceeds the supported size limit.");return;}
+  if(selectedFile.size<1){status("This file is empty. Choose a file that contains your workout.");return;}
+  if(selectedFile.size>optionsFor(selectedFile)){status("This file is larger than the "+sizeLimitLabel(selectedFile)+" limit for this file type. Choose a smaller file or export a smaller version.");return;}
   const ext=extension(selectedFile);
   try{
     if(ext===".xlsx"){
@@ -538,10 +546,12 @@ async function reviewSelectedFile(){
 function movementCanUse(movement){
   const p=movement.prescription??{};
   const sourceMetric=String(movement.metric??"").toLowerCase();
-  const supported=["","reps","rep","repetition","repetitions","loaded-reps","loaded-repetitions"].includes(sourceMetric);
+  const kind=String(movement.kind??"").toLowerCase();
+  const supportedMetric=["","reps","rep","repetition","repetitions","loaded-reps","loaded-repetitions"].includes(sourceMetric);
+  const legacyRepetitionKind=["","strength","other"].includes(kind);
   const hasReps=(p.reps!==undefined&&p.reps!==null)||(p.repsRange!==undefined&&p.repsRange!==null);
   const hasLoad=p.load&&typeof p.load==="object"&&Number.isFinite(p.load.value);
-  if(!supported||!hasReps)return [];
+  if(!supportedMetric||!legacyRepetitionKind||!hasReps)return [];
   return [hasLoad?"loaded-repetitions":"repetitions"];
 }
 function syncReviewItems(){
@@ -579,11 +589,14 @@ function renderDraft(draft){
   }
   const renderRow=(movement,container,{requiresSession=false,requiresMetric=true,requiresExercise=false,contextText="",sessionIndex=null}={})=>{
     const sourceRow=movement.sourceRow,rowId="row-"+sourceRow;
-    const item=element("div","","movement");
+    const item=element("div","","movement");item.id="import-row-"+sourceRow;item.tabIndex=-1;
     const title=movement.exercise??movement.name??(requiresExercise?"Movement name needed":movement.dayType==="rest"?"Rest day":movement.dayType==="incomplete"?"Incomplete session row":"Unassigned source row");
     const titleNode=element("strong",title);item.append(titleNode);
     item.append(element("div","Source row "+sourceRow+" · "+(movement.metric??movement.dayType??"metric not specified")+(contextText?" · "+contextText:""),"source"));
     if(movement.prescription&&Object.keys(movement.prescription).length)item.append(element("div",JSON.stringify(movement.prescription),"source"));
+    if(!requiresMetric&&movement.exercise&&movement.dayType!=="rest"&&movementCanUse(movement).length===0){
+      item.append(element("p","This movement will be preserved in the shared workout plan and opened in BFIT's typed workout runner, which tracks its own measurement type. It will not be converted into ordinary reps.","muted"));
+    }
     const sourceCells=movement.source??[];const sourceSummary=sourceCells.map(cell=>{const locator=cell.address??(Number.isInteger(cell.sourceTableRow)?"Table "+(Number.isInteger(cell.sourceBlock)?cell.sourceBlock+1:"")+" row "+cell.sourceTableRow+" col "+cell.column:"Column "+cell.column);return locator+" · "+(cell.header||"Source")+": "+String(cell.raw??"");}).filter(x=>!x.endsWith(": ")).join(" · ");
     if(sourceSummary)item.append(element("div","Original cells: "+sourceSummary.slice(0,700),"source"));
     const sourceLinks=sourceCells.filter(cell=>cell.hyperlink?.safeUrl);
@@ -627,11 +640,11 @@ function renderDraft(draft){
     const rowActions=element("div","","actions");
     const approve=element("button",requiresMetric?"Approve this movement":"Approve this source row");approve.type="button";
     approve.addEventListener("click",()=>{
-      syncReviewItems();reviewItems=approveReviewItem(reviewItems,rowId);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);
+      syncReviewItems();reviewItems=approveReviewItem(reviewItems,rowId);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);document.getElementById("import-row-"+sourceRow)?.focus();
     });
     const reject=element("button",requiresMetric?"Reject this movement":"Reject this source row");reject.type="button";reject.className="secondary";
     reject.addEventListener("click",()=>{
-      syncReviewItems();reviewItems=rejectReviewItem(reviewItems,rowId);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);
+      syncReviewItems();reviewItems=rejectReviewItem(reviewItems,rowId);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);document.getElementById("import-row-"+sourceRow)?.focus();
     });
     rowActions.append(approve,reject);item.append(rowActions);
     const selection=element("label","Select for bulk action");const check=element("input");check.type="checkbox";check.dataset.reviewSelect=String(sourceRow);
@@ -644,7 +657,7 @@ function renderDraft(draft){
     reviewItems.push({id:rowId,sourceRow,sessionIndex,requiresExercise,requiresMetricMapping:requiresMetric,sourceIssues:movement.reviewIssues??[],blockers,status:previousStatuses.get(rowId)??"pending"});
   };
   for(const [sessionIndex,session] of draft.sessions.entries()){
-    const section=element("section","","panel");
+    const section=element("section","","panel");section.id="import-session-"+(sessionIndex+1);section.tabIndex=-1;
     const heading=element("h3",session.sourceSessionLabel??("Session "+(sessionIndex+1)));
     section.append(heading);
     const sessionLabel=element("label","Session label");
@@ -661,11 +674,11 @@ function renderDraft(draft){
       const ids=reviewItems.filter(x=>session.sourceRows.some(row=>row.sourceRow===x.sourceRow)&&!x.blockers.length).map(x=>x.id);
       if(ids.length)reviewItems=approveSelectedReviewItems(reviewItems,ids);
       invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");
-      renderDraft(currentDraft);
+      renderDraft(currentDraft);document.getElementById("import-session-"+(sessionIndex+1))?.focus();
     });
     sessionActions.append(approveSession);section.append(sessionActions);
     const movementRows=new Set(session.movements.map(m=>m.sourceRow));
-    for(const movement of session.movements)renderRow(movement,section,{requiresMetric:true,sessionIndex});
+    for(const movement of session.movements)renderRow(movement,section,{requiresMetric:movementCanUse(movement).length>0,sessionIndex});
     for(const row of session.sourceRows??[]){
       if(movementRows.has(row.sourceRow))continue;
       const raw=(row.cells??row.source??[]).map(cell=>(cell.header??("Column "+cell.column))+": "+String(cell.raw??"")).join(" · ");
@@ -675,12 +688,12 @@ function renderDraft(draft){
     reviewContent.append(section);
   }
   if(draft.unassignedRows?.length){
-    const unassigned=element("section","","panel");
+    const unassigned=element("section","","panel");unassigned.id="import-unassigned-rows";
     unassigned.append(element("h3","Rows needing a session label"),element("p","These rows were extracted, not discarded. Assign each to a session, choose a supported tracking method when applicable, then approve or reject it.","muted"));
     for(const entry of draft.unassignedRows){
       const context=entry.sourceContext?.day??entry.sourceContext?.date??"Day/date not supplied";
       const needsExercise=entry.item.dayType==="incomplete"||(entry.item.reviewIssues??[]).some(issue=>issue.code==="MISSING_EXERCISE");
-      renderRow(entry.item,unassigned,{requiresSession:true,requiresMetric:entry.item.dayType==="training"||needsExercise,requiresExercise:needsExercise,contextText:context});
+      renderRow(entry.item,unassigned,{requiresSession:true,requiresMetric:needsExercise||movementCanUse(entry.item).length>0,requiresExercise:needsExercise,contextText:context});
     }
     reviewContent.append(unassigned);
   }
@@ -690,17 +703,17 @@ function renderDraft(draft){
     syncReviewItems();const ids=reviewItems.filter(x=>selectedReviewRows.has(x.sourceRow)).map(x=>x.id);
     if(ids.length)reviewItems=approveSelectedReviewItems(reviewItems,ids);
     invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");
-    renderDraft(currentDraft);
+    renderDraft(currentDraft);document.querySelector("#review-content .review-progress")?.focus();
   });
   const rejectSelected=element("button","Reject selected rows");rejectSelected.type="button";rejectSelected.className="secondary";
   rejectSelected.addEventListener("click",()=>{
     syncReviewItems();const ids=reviewItems.filter(x=>selectedReviewRows.has(x.sourceRow)).map(x=>x.id);
     if(ids.length)reviewItems=rejectSelectedReviewItems(reviewItems,ids);
     invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");
-    renderDraft(currentDraft);
+    renderDraft(currentDraft);document.querySelector("#review-content .review-progress")?.focus();
   });
   const approveAll=element("button","Approve all eligible rows");approveAll.type="button";
-  approveAll.addEventListener("click",()=>{syncReviewItems();reviewItems=approveAllEligibleReviewItems(reviewItems);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);});
+  approveAll.addEventListener("click",()=>{syncReviewItems();reviewItems=approveAllEligibleReviewItems(reviewItems);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);document.querySelector("#review-content .review-progress")?.focus();});
   bulk.append(approveSelected,rejectSelected,approveAll);reviewContent.append(bulk);
   if(draft.blankRows?.length)reviewContent.append(element("p",draft.blankRows.length+" blank source row(s) retained in provenance.","muted"));
   confirmButton=element("button","Confirm reviewed selection");confirmButton.type="button";
@@ -712,8 +725,21 @@ function renderDraft(draft){
     prepareButton.disabled=false;
   });
   reviewContent.append(confirmButton);
+  syncReviewItems();
+  const counts=reviewItems.reduce((total,item)=>{total[item.status]=(total[item.status]??0)+1;if(item.blockers?.length)total.blocked++;return total;},{approved:0,rejected:0,pending:0,blocked:0});
+  const progress=element("div","","review-progress");progress.tabIndex=-1;progress.setAttribute("role","status");progress.setAttribute("aria-live","polite");
+  const progressTitle=element("strong","Review progress");progress.append(progressTitle);
+  progress.append(element("span",counts.approved+" approved"));
+  progress.append(element("span",counts.rejected+" rejected"));
+  progress.append(element("span",counts.pending+" pending"));
+  if(counts.blocked)progress.append(element("span",counts.blocked+" need corrections"));
+  const navigation=element("nav","","review-navigation");navigation.setAttribute("aria-label","Jump to a workout session");
+  for(const [index,session] of draft.sessions.entries()){
+    const link=element("a",session.sourceSessionLabel??("Session "+(index+1)));link.href="#import-session-"+(index+1);navigation.append(link);
+  }
+  if(draft.unassignedRows?.length){const link=element("a","Unassigned rows");link.href="#import-unassigned-rows";navigation.append(link);}
   const approveState=element("p","Approve individually, by session, selected rows, or all eligible rows. Reject anything you do not want included. Then confirm the selection.","muted");
-  reviewContent.prepend(approveState);
+  reviewContent.prepend(progress,navigation,approveState);
   prepareButton.disabled=true;
 }
 async function prepareProgram(){
@@ -762,7 +788,11 @@ async function prepareProgram(){
     if(currentPrepared.status!=="READY_FOR_EXPLICIT_SAVE"){
       savePanel.classList.add("hidden");status(currentPrepared.reason??"This program still needs review. Unsupported movements have not been converted.");return;
     }
-    preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" session(s) · "+currentPrepared.program.sessions.reduce((n,s)=>n+s.movements.length,0)+" movement(s). After saving, open My imported workouts in Personal to start a session and track your sets.";
+    const standardSessions=currentPrepared.program.sessions.filter(session=>session.dayType==="training").length;
+    const enginePlan=currentPrepared.program.source.enginePlan;
+    const engineMovements=enginePlan.sessions.reduce((n,session)=>n+session.movements.length,0);
+    const typedSessions=currentPrepared.program.sessions.filter((session,index)=>session.dayType==="incomplete"&&(enginePlan.sessions[index]?.movements?.length??0)>0).length;
+    preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" session(s) · "+engineMovements+" typed workout movements retained · "+standardSessions+" standard-tracker session(s) · "+typedSessions+" shared-engine session(s) ready to run. Unsupported prescriptions stay in their original measurement type instead of being converted.";
     savePanel.classList.remove("hidden");
     status("Personal program record validated. Nothing has been saved yet.");
   }catch(error){status("Program preparation stopped safely: "+String(error?.message??error));}
@@ -777,8 +807,11 @@ async function saveProgram(){
       idb:indexedDB,expectedRevision:authority.snapshot.revision,inspectAuthority,mutateAuthority
     });
     if(!saved.ok){status(saved.error??"The save could not be confirmed. Review the program and try again.");return;}
-    status("Saved to this device's Personal library. Open My imported workouts in Personal to start a session and track your sets.");
+    successSummary.textContent=currentPrepared.program.name+" is saved to My Workouts on this device. "+currentPrepared.program.sessions.length+" session(s) are ready for you to open and check.";
     savePanel.classList.add("hidden");
+    successPanel.classList.remove("hidden");
+    successPanel.scrollIntoView({behavior:"smooth",block:"start"});
+    status("Saved successfully. Open My Workouts to confirm the plan is listed, then open it once on the device you will use Monday.");
   }catch(error){status("Save failed safely: "+String(error?.message??error));}
   finally{saveButton.disabled=false;}
 }

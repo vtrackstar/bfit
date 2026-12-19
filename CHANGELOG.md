@@ -1,5 +1,15 @@
 # BFit Training Hub — Change Log
 
+## 2026-12-19 — Importer deployment handoff and qualification status
+
+- Added [Importer Deployment Handoff](technical/workout-import/IMPORTER-DEPLOYMENT-HANDOFF.md) for the next developer/agent, including scope, current PR/CI evidence, architecture boundaries, next work order, coordination with the main UI workstream, and explicit release gates.
+- Updated [source-workbook coverage](technical/workout-import/SOURCE-WORKBOOK-COVERAGE.md) to reflect the current private candidate: explicit review, save, typed execution and Personal history exist in the candidate, but production release remains blocked.
+- Updated [canonical current state](docs/BFIT-CURRENT-STATE.md) and this handoff with the latest exact-head qualification evidence.
+- Corrected the imported strength-result/queue identity failures, kept the production Personal validator independent of candidate execution modules, and added the production validator to the sealed private package build.
+- Fixed a real early-finish review defect: the app saved remaining movement IDs but did not append the “Not completed” section to the review. The UI now appends it; the browser test checks both the persisted remaining movements and their display. The confirmation disclosure test now checks visibility rather than DOM count.
+- At code commit `9b133e3813423ac3fa247fc46ae9d7dcb591a41a`, the bounded-import-parsers job and importer regression, technical foundation, backend and guest integration checks passed. The sealed Personal browser qualification was still running; subsequent docs reconciliation is commit `8ba5504fe531b5972105ac7c6dfeeab2f180bbc8`. Fetch the current PR head and exact-head workflows before relying on run status.
+- PR #225 remains draft, unmerged and undeployed. The full Chromium/WebKit/offline browser journey, complete mixed strength/sprint lifecycle, resume behavior, final responsive/accessibility audit and physical-device acceptance remain release gates. This entry does not authorize merge/deployment.
+
 ## 2026-12-16 — Hub Free Guides carousel
 
 - Merged PR [#192](https://github.com/vtrackstar/bfit/pull/192): the eight Free Guides cards now use a touch-friendly horizontal scroll row with snap behavior, previous/next controls, and Show all/restore behavior. Foundation Training remains first and featured; the separate Your First collection is preserved.

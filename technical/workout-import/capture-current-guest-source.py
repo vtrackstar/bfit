@@ -15,8 +15,8 @@ _fetch = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_fetch)
 get, sha256 = _fetch.get, _fetch.sha256
 
-SEAL = "ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42"
-COHORT = "ac4daf2fc2ff70ed8d0462bd5b4e6ff026167cd1aea3a97bb4bd8b2a6bba5614"
+SEAL = "599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3"
+COHORT = "06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc"
 INVENTORY = "app/package-inventory.json"
 SELECTED = (
     "app/index.html",
@@ -51,9 +51,13 @@ def safe_path(path):
 
 def run():
     raw = get(INVENTORY)
-    assert sha256(raw) == SEAL, "Current guest package seal changed; stop and reconcile before porting"
+    observed_seal = sha256(raw)
+    print("Observed live guest inventory seal:", observed_seal, flush=True)
+    assert observed_seal == SEAL, "Current guest package seal changed; stop and reconcile before porting"
     entries = json.loads(raw)["entries"]
-    assert len(entries) == 176 and len({entry["path"] for entry in entries}) == 176
+    print("Observed live guest inventory entry count:", len(entries), flush=True)
+    print("Observed live guest inventory paths:", json.dumps([entry.get("path") for entry in entries]), flush=True)
+    assert len(entries) == 218 and len({entry["path"] for entry in entries}) == 218
     by_path = {entry["path"]: entry for entry in entries}
     assert set(SELECTED) <= set(by_path)
     for entry in entries:
@@ -78,16 +82,30 @@ def run():
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         captured = list(pool.map(capture, entries))
 
+    for source_path in ("app/shell.mjs", "app/index.html", "app/training-dashboard.mjs"):
+        lines = (output / source_path).read_text(encoding="utf-8").splitlines()
+        print("LIVE UI SOURCE MARKERS:", source_path, flush=True)
+        markers = ("const tabs=", "const initialTab=", "<nav", "data-tab=", "tab===", "selected===", "Progress", "Today")
+        for number, line in enumerate(lines, 1):
+            if any(marker in line for marker in markers):
+                print(f"{number}: {line[:600]}", flush=True)
+        windows = {"app/index.html": ((73, 73),), "app/shell.mjs": ((95, 145),), "app/training-dashboard.mjs": ((72, 100),)}
+        for start, end in windows.get(source_path, ()):
+            print(f"VERIFIED SOURCE WINDOW {source_path}:{start}-{end}", flush=True)
+            for number in range(start, min(end, len(lines)) + 1):
+                print(f"{number}: {lines[number - 1]}", flush=True)
+
     worker = (output / "install-worker.js").read_text(encoding="utf-8")
     first = worker.splitlines()[0]
     assert first.startswith("const COHORT=") and first.endswith(";")
     cohort = json.loads(first[len("const COHORT="):-1])
-    assert cohort["id"] == COHORT and len(cohort["entries"]) == 121
+    print("Observed live offline cohort:", cohort["id"], "entries:", len(cohort["entries"]), flush=True)
+    assert cohort["id"] == COHORT and len(cohort["entries"]) == 163
     cohort_paths = [entry["path"] for entry in cohort["entries"]]
-    assert len(set(cohort_paths)) == 121
+    assert len(set(cohort_paths)) == 163
     assert "app/account.html" not in cohort_paths
     download_info = json.loads((output / "install/download-info.json").read_text(encoding="utf-8"))
-    assert download_info["files"] == 121
+    assert download_info["files"] == 163
 
     archive = pathlib.Path("bfit-current-guest-source.zip")
     with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as z:

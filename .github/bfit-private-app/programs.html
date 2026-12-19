@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111827">
-  <title>My imported workouts | BFIT</title>
+  <title>My workouts | BFIT</title>
   <style>
     :root{color-scheme:dark;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#101820;color:#f7f7f4;--bfit-bg:#101820;--bfit-card:#1b2832;--bfit-heading:#b8ddf2;--bfit-text:#f7f7f4;--bfit-muted:#c0cbd0;--bfit-line:#75938b;--bfit-action:#a7e3aa;--bfit-focus:#b8ddf2}
     *{box-sizing:border-box}body{margin:0;background:var(--bfit-bg);color:var(--bfit-text);line-height:1.6}
@@ -23,18 +23,141 @@
     .muted{font-size:.9rem;color:var(--bfit-muted)}.status{padding:12px;border-radius:9px;background:#182630;margin-top:14px;white-space:pre-wrap}
     .hidden{display:none!important}.actions{display:grid;grid-template-columns:1fr;gap:8px}
     .movement{border-top:1px solid #35444c;padding:12px 0}.movement:first-child{border-top:0}
-    .target{font-size:1.1rem;font-weight:700}.history-row{border-top:1px solid #334155;padding:10px 0}
+    .target{font-size:1.1rem;font-weight:700}.history-row{border-top:1px solid #334155;padding:14px 0}
+    .engine-prescription{margin:14px 0;padding:14px;border:1px solid #49645d;border-radius:12px;background:#14232c}
+    .engine-prescription h4{margin:0 0 10px;color:var(--bfit-heading);font-size:.98rem}
+    .engine-prescription dl{display:grid;grid-template-columns:minmax(105px,.7fr) minmax(0,1.3fr);gap:7px 12px;margin:0}
+    .engine-prescription dt{color:var(--bfit-muted);font-size:.88rem}
+    .engine-prescription dd{margin:0;font-weight:650;overflow-wrap:anywhere}
+    .engine-up-next{margin:16px 0;padding:12px 14px;border-left:3px solid var(--bfit-action);background:#14232c;border-radius:0 10px 10px 0}
+    .engine-up-next strong{color:var(--bfit-action);font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
+    .engine-up-next-name{margin:2px 0;font-weight:700;color:var(--bfit-text)}
+    @media(max-width:380px){.engine-prescription dl{grid-template-columns:1fr;gap:2px}.engine-prescription dd{margin-bottom:8px}}
+    .history-row-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .history-row-heading strong{color:var(--bfit-heading);font-size:1rem}
+    .history-status{flex:none;padding:4px 8px;border-radius:999px;background:#20323d;color:#dce9ee;font-size:.78rem}
+    .history-session-name{margin:5px 0 2px;font-weight:600}
+    .history-details{margin-top:10px;padding:10px 12px;border:1px solid var(--bfit-line);border-radius:12px;background:#14232c}
+    .history-details summary{cursor:pointer;min-height:28px;color:var(--bfit-action);font-weight:650}
+    .history-detail-group{margin-top:12px}
+    .history-detail-group h4{margin:0 0 6px;color:var(--bfit-heading);font-size:.92rem}
+    .history-detail-group ul{margin:5px 0;padding-left:20px}
+    .history-detail-group li{padding:5px 0;line-height:1.45;overflow-wrap:anywhere}
+    .history-details:focus-within{outline:2px solid var(--bfit-action);outline-offset:2px}
     @media(min-width:560px){.actions{grid-template-columns:1fr 1fr}}
+      .end-session-confirmation{margin-top:16px;padding:12px;border:1px solid #49645d;border-radius:12px;background:#14232c}
+    .engine-additional-prescription{margin-top:12px;padding-top:10px;border-top:1px solid var(--bfit-line)}
+    .engine-additional-prescription summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--bfit-action);font-weight:700}
+    .engine-additional-prescription dl{margin-top:10px}
+    .end-session-confirmation summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--bfit-heading)}
+    .end-session-confirmation[open] summary{margin-bottom:8px}
+    .end-session-confirmation button{margin-top:4px}
+    .session-preview{margin:10px 0;padding:10px 12px;border:1px solid var(--bfit-line);border-radius:12px;background:#14232c}
+    .session-preview summary,.history-details summary{display:flex;align-items:center;min-height:44px;cursor:pointer;color:var(--bfit-action);font-weight:700}
+    .session-preview summary:focus-visible,.history-details summary:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px;border-radius:6px}
+    .session-preview ul{margin:8px 0;padding-left:22px}
+    .session-preview li{padding:6px 0;line-height:1.45;overflow-wrap:anywhere}
+    .preview-context{margin:3px 0;color:var(--bfit-muted);font-size:.86rem}
+    .preview-coaching-note{margin:3px 0;color:var(--bfit-text);font-size:.9rem}
   </style>
+<style id="bfit-personal-ui-refresh-2026-12-18">
+/* BFIT PERSONAL UI REFRESH 2026-12-18: presentation-only; existing workflow hooks unchanged. */
+
+  :root{--bfit-bg:#0d151c;--bfit-card:#172630;--bfit-card-raised:#1c303b;--bfit-line:#405a64;--bfit-heading:#c7e6f7;--bfit-muted:#bdcbd1;--bfit-action:#a7e3aa;--bfit-focus:#c7e6f7}
+  body{background:radial-gradient(ellipse at 50% -15%,#243d49 0,transparent 48%),var(--bfit-bg);line-height:1.65}
+  main{max-width:920px;padding:clamp(20px,4vw,40px) clamp(16px,3vw,28px) 72px}
+  header{margin-bottom:34px;padding-bottom:14px;border-bottom:1px solid #334750}
+  .back-link{font-weight:700;text-decoration:none!important}
+  h1{font-size:clamp(2rem,5vw,2.8rem);line-height:1.12;letter-spacing:-.035em;margin:0 0 12px}
+  main>p{max-width:66ch;font-size:1.05rem;margin:0 0 26px}
+  .panel{background:linear-gradient(145deg,#1b2c36,#15232c);border:1px solid var(--bfit-line);border-radius:18px;padding:clamp(18px,3vw,26px);margin:16px 0;box-shadow:0 10px 30px #0002}
+  .panel h2{font-size:1.2rem;line-height:1.25;margin:0 0 8px}
+  .panel>p:first-of-type{margin:6px 0 18px;max-width:68ch}
+  label{margin:16px 0 7px;font-size:.94rem}
+  input,select{min-height:48px;border-radius:11px;border-color:#526b73;padding:12px 14px}
+  input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+  button{min-height:50px;border-radius:12px;margin-top:16px;letter-spacing:.01em}
+  button.secondary{background:#263d49;border-color:#58717a}
+  .action{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 16px;margin:4px 0 8px;border:1px solid #7da58e;border-radius:12px;background:#a7e3aa;color:#14251a;font-weight:800;text-decoration:none!important}
+  .action:hover{background:#c0f0c2}
+  .panel ul{padding-left:22px;margin:12px 0}
+  .panel li{padding:5px 0}
+  .panel li a{text-decoration:underline;text-underline-offset:3px}
+  .muted{line-height:1.55}
+  .field-help{margin:-2px 0 10px;color:#c6d3d8;font-size:.88rem;line-height:1.5;max-width:68ch}
+  .manual-movement{padding:16px;border:1px solid #405a64;border-radius:14px;background:#14232c;margin:14px 0}
+  .manual-movement h3{margin-top:0;color:var(--bfit-heading)}
+  .status{border:1px solid #405a64;border-radius:12px;padding:14px 16px;background:#14232c}
+  #library:empty{display:none}
+  #library:not(:empty){margin:18px 0;padding:4px 0}
+  #runner:not(.hidden){margin:18px 0}
+  #history{margin-top:24px}
+   .session-preview{margin:12px 0;padding:12px 14px;border:1px solid var(--bfit-line);border-radius:12px;background:#14232c}
+   .session-preview summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--bfit-heading);font-weight:700}
+   .session-preview[open] summary{margin-bottom:8px}
+   .session-preview ul{margin:6px 0;padding-left:20px}
+   .session-preview li{padding:6px 0;line-height:1.45;overflow-wrap:anywhere}
+   .session-preview .preview-context{margin:3px 0;color:var(--bfit-muted);font-size:.84rem}
+   .session-preview .preview-coaching-note{margin:4px 0;color:var(--bfit-text);font-size:.9rem;line-height:1.45;overflow-wrap:anywhere}
+   .session-progress{margin:14px 0 18px;padding:14px;border:1px solid var(--bfit-line);border-radius:14px;background:#14232c}
+   .session-progress-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+   .session-progress-heading strong{color:var(--bfit-heading)}
+   .session-progress progress{display:block;width:100%;height:12px;accent-color:var(--bfit-action)}
+   .session-progress>p{margin:8px 0 0;font-size:.9rem}
+   #runner .target{font-size:clamp(1.35rem,4vw,1.7rem);line-height:1.3;margin:8px 0 14px}
+   #runner h3{font-size:clamp(1.4rem,4vw,1.8rem);line-height:1.2;margin:14px 0 8px}
+   #runner button{width:100%;min-height:50px}
+   #runner label{margin-top:16px}
+   .rest-timer{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 14px;margin:14px 0;padding:14px;border:1px solid var(--bfit-line);border-radius:14px;background:#14232c}
+   .rest-timer strong{font-size:.95rem}
+   .rest-timer output{font-size:clamp(1.8rem,7vw,2.4rem);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+   .rest-timer-controls{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+   .rest-timer-controls button{margin:0}
+   .runner-movement-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}
+   .runner-movement-heading h3{flex:1;min-width:0;overflow-wrap:anywhere}
+   .exercise-options{position:relative;flex:none}
+   .exercise-options>summary{display:flex;align-items:center;justify-content:center;width:46px;height:46px;min-width:46px;border:1px solid var(--bfit-line);border-radius:12px;background:#263d49;color:var(--bfit-text);font-size:1.65rem;font-weight:800;line-height:1;cursor:pointer;list-style:none}
+   .exercise-options>summary::-webkit-details-marker{display:none}
+   .exercise-options>summary:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+   .exercise-options-menu{position:absolute;z-index:5;right:0;top:52px;width:min(240px,calc(100vw - 64px));padding:8px;border:1px solid var(--bfit-line);border-radius:12px;background:#1b303a;box-shadow:0 12px 28px #0008}
+   .exercise-options-menu button{margin:0;min-height:46px}
+   .exercise-change-form{margin:14px 0;padding:16px;border:1px solid var(--bfit-line);border-radius:14px;background:#14232c}
+   .exercise-change-form h4{margin:0 0 6px;color:var(--bfit-heading)}
+   .exercise-change-form p{margin:0 0 10px}
+   .exercise-change-form button+button{margin-top:8px}
+   .next-movement{display:grid;gap:3px;margin:16px 0;padding:13px 15px;border-left:3px solid var(--bfit-action);border-radius:0 12px 12px 0;background:#14232c}
+   .previous-performance{display:grid;gap:3px;margin:10px 0 16px;padding:12px 14px;border:1px solid var(--bfit-line);border-left:3px solid var(--bfit-action);border-radius:0 12px 12px 0;background:#14232c}
+   .previous-performance strong{font-size:.84rem;color:var(--bfit-action);letter-spacing:.02em}
+   .previous-performance-value{margin:0;color:var(--bfit-text);font-weight:650;overflow-wrap:anywhere}
+   .next-movement strong{font-size:1.05rem;color:var(--bfit-heading)}
+   .next-movement>span{font-size:.88rem}
+   .session-review{margin:18px 0;padding:16px;border:1px solid var(--bfit-line);border-radius:14px;background:#14232c}
+   .session-review h3{margin:0 0 14px!important}
+   .session-review-group{margin-top:14px}
+   .session-review h4{margin:0 0 6px;color:var(--bfit-heading);font-size:.96rem}
+   .session-review ul{margin:6px 0;padding-left:20px}
+   .session-review li{padding:5px 0;line-height:1.45;overflow-wrap:anywhere}
+   @media(max-width:520px){.rest-timer{padding:12px}.session-review{padding:13px}}
+   @media(max-width:520px){.session-progress{padding:12px}.session-progress-heading{display:grid;gap:2px}}
+  @media(min-width:760px){#create-workout{padding:28px 30px}#create-workout #manual-movements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}}
+  @media(max-width:520px){main{padding-top:16px}header{margin-bottom:26px}.panel{border-radius:15px}.action{width:100%}button{width:100%}}
+ 
+</style>
 </head>
 <body>
 <main>
-  <header><a class="back-link" href="./index.html#personal">← BFIT Personal</a><span class="muted">Coach Bryan</span></header>
+  <header><a class="back-link" href="./index.html#today">← BFIT Personal</a><span class="muted">Coach Bryan</span></header>
   <h1>My workouts</h1>
-  <p>Build one workout, import a longer plan, or open a workout you already saved. All approved workouts use the same Personal library and session tracker.</p>
+  <p>Your workouts live here. Upload a plan, build a session, or continue training you already saved on this device.</p>
+  <section class="panel" id="import-workout">
+    <h2>Upload your workout</h2>
+    <p>Choose your workout file, review the sessions and exercises BFIT finds, then save it to My Workouts. Your file stays on this device.</p>
+    <a class="action" href="./import.html">Upload my workout</a>
+    <p class="muted">Supported file types in this beta: CSV, TSV, XLSX and DOCX. The importer preserves the source duration up to its 500-session and file-size limits; manual creation remains one workout per save.</p>
+  </section>
   <section class="panel" id="create-workout">
     <h2>Build one workout</h2>
-    <p class="muted">Create a single session at a time. Add the exercises, set the targets, then save it to your Personal library.</p>
+    <p class="muted">Create one workout at a time. Start with the exercise name, number of sets, and reps. BFIT explains each field as you go. You can leave optional details at their starting values.</p>
     <label for="manual-workout-name">Workout name</label>
     <input id="manual-workout-name" maxlength="100" placeholder="e.g. Full Body Strength">
     <label for="manual-workout-type">What kind of workout?</label>
@@ -46,35 +169,11 @@
     <button id="save-manual-workout" type="button">Save one workout</button>
     <p class="muted">This builder saves one session, not a multi-week schedule. Its current tracker supports sets, reps and optional weight. For longer plans, use Import; for running prescriptions with pace, distance or intervals, import the source rather than converting them into reps.</p>
   </section>
-  <section class="panel">
-    <h2>Import or transfer a workout</h2>
-    <p>Bring in a workout file from Coach Bryan, including a purchased premade workout, or import a longer training plan. Review the sessions and prescriptions, then save the approved plan to Personal.</p>
-    <a class="action" href="./import.html">Import or transfer a workout</a>
-    <p class="muted">Supported file types in this beta: CSV, TSV, XLSX and DOCX. The importer preserves the source duration up to its 500-session and file-size limits; manual creation remains one workout per save.</p>
-  </section>
-  <section class="panel" aria-label="BFIT paid training programs">
-    <h2>Paid BFIT training programs</h2>
-    <p>Browse BFIT's paid training programs. After purchase and completion of the program questionnaire, import the workout file Coach Bryan provides into Personal.</p>
-    <a class="action" href="https://bfittraining.tiiny.site/#programs" target="_blank" rel="noopener">Browse BFIT paid workouts</a>
-    <p class="muted">The storefront remains responsible for purchase and delivery. This beta does not yet perform an automatic one-tap entitlement check or transfer from checkout.</p>
-  </section>
-  <section class="panel" aria-label="Free one-week guide workouts">
-    <h2>Free guide workouts</h2>
-    <p>Open a free guide's example week. You can use the guide as written or import its supported workout file into Personal.</p>
-    <ul>
-      <li><a href="https://vtrackstar.github.io/bfit/guides/foundation/example-week.html" target="_blank" rel="noopener">Foundation Training: example week</a></li>
-      <li><a href="https://vtrackstar.github.io/bfit/guides/athleticism/example-week.html" target="_blank" rel="noopener">Athleticism: example week</a></li>
-      <li><a href="https://vtrackstar.github.io/bfit/guides/run-strong/example-week.html" target="_blank" rel="noopener">Run Strong: example week</a></li>
-      <li><a href="https://vtrackstar.github.io/bfit/guides/conditioning/example-week.html" target="_blank" rel="noopener">Conditioning Training: example week</a></li>
-      <li><a href="https://vtrackstar.github.io/bfit/guides/50-plus/example-week.html" target="_blank" rel="noopener">Keep Moving 50+: example week</a></li>
-      <li><a href="https://vtrackstar.github.io/bfit/guides/mobility/example-week.html" target="_blank" rel="noopener">Mobility: example week</a></li>
-    </ul>
-    <p class="muted">These are the existing public guide examples. Automatic "add to Personal" buttons on those guide pages are a separate connection still to be built.</p>
-  </section>
+  <p class="muted">Want coaching, training guides or premade programs? Open Learn in the bottom navigation to visit the BFIT Hub.</p>
   <section id="library" aria-label="Saved Personal workouts"></section>
   <section id="runner" class="hidden" aria-label="Workout session"></section>
-  <section id="history" class="panel" aria-label="Imported workout history">
-    <h2>Imported workout progress</h2>
+  <section id="history" class="panel" aria-label="Workout history">
+    <h2>Workout history</h2>
     <div id="history-content"><p class="muted">Loading saved sessions…</p></div>
   </section>
   <div id="status" class="status" role="status" aria-live="polite">Loading your saved programs…</div>
