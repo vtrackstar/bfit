@@ -57,7 +57,8 @@ const additions=[
   "shared/workout-import/workout-review-projection-candidate.mjs",
   "shared/workout-import/workout-review-projection-to-program-candidate.mjs",
   "shared/workout-import/browser-universal-source-intake.mjs",
-  "shared/workout-import/athletic-observation-contract-candidate.mjs";
+  "shared/workout-import/athletic-observation-contract-candidate.mjs"
+];
 for(const path of additions){
   assert(!files.has(path),"candidate addition already exists in parent inventory: "+path);
   const sourcePath=path.startsWith("shared/workout-import/")?path.replace("shared/workout-import/","technical/workout-import/"):path;
