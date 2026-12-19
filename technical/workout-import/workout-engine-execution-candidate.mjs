@@ -1,3 +1,4 @@
+import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
 // Review-only execution planner for the shared BFIT workout engine.
 // Produces ordered work items and validates actual results without writing to storage.
 const object = value => !!value && typeof value === "object" && !Array.isArray(value);
@@ -124,6 +125,30 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
   return next;
 }
 
+
+export function createExecutionQueueFromNativeSession(nativePlan) {
+  if (!object(nativePlan) || nativePlan.version !== "bfit-native-session-candidate-v1" ||
+      !Array.isArray(nativePlan.movements) || !nativePlan.movements.length) {
+    throw new Error("A reviewed native session candidate is required.");
+  }
+  const movements = nativePlan.movements.map(item => {
+    const source = item.sourceMovement ?? {};
+    return {
+      ...source,
+      name: item.name,
+      kind: item.kind ?? source.kind ?? "other",
+      group: item.group ?? source.pairingGroup ?? source.group ?? null,
+      prescription: source.prescription ?? {}
+    };
+  });
+  const plan = createWorkoutEnginePlan({
+    name: nativePlan.sourceSessionLabel ?? "Imported workout",
+    source: { source: "native-session-candidate", sourceContext: nativePlan.sourceContext ?? {} },
+    sessions: [{ label: nativePlan.sourceSessionLabel ?? "Session 1", movements }]
+  });
+  return buildWorkoutExecutionQueue(plan);
+}
+
 export function startWorkoutExecution(queue, startedAt) {
   if (!object(queue) || queue.schema !== "bfit-execution-queue-v1" ||
       !Array.isArray(queue.items) || !queue.items.length || !validStamp(startedAt)) {
@@ -160,6 +185,15 @@ export function runTests() {
   });
   test("rejects mismatched units", () => {
     try { const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z"); recordWorkoutResult(queue,state,{value:20,unit:"ft"},{recordedAt:"2026-12-18T12:01:00Z"}); return false; } catch { return true; }
+  });
+
+  test("adapts the existing native-session candidate into the shared engine", () => {
+    const native = {version:"bfit-native-session-candidate-v1",sourceSessionLabel:"AM",sourceContext:{week:1},movements:[
+      {name:"Squat",kind:"strength",group:"A1",sourceMovement:{name:"Squat",kind:"strength",pairingGroup:"A1",prescription:{sets:2,reps:5}}},
+      {name:"Row",kind:"strength",group:"A2",sourceMovement:{name:"Row",kind:"strength",pairingGroup:"A2",prescription:{sets:2,reps:8}}}
+    ]};
+    const adapted=createExecutionQueueFromNativeSession(native);
+    return adapted.items.length===4 && adapted.items[0].movementName==="Squat" && adapted.items[1].movementName==="Row";
   });
   test("keeps execution and persistence authority disabled", () => !queue.executionAuthorized && !queue.persistenceAuthorized);
   return {passed:results.filter(x=>x.pass).length,failed:results.filter(x=>!x.pass).length,results};
