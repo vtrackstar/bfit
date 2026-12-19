@@ -192,6 +192,18 @@ function formatSessionDuration(startedAt,completedAt){
   const hours=Math.floor(minutes/60),remaining=minutes%60;
   return hours?hours+" hr "+remaining+" min":minutes+" min";
 }
+function historicalMovementLabel(entry,movement){
+  const substitution=movement?.sourceDetails?.additionalFields?.bfitSubstitution;
+  const original=String(substitution?.originalExercise??"").trim();
+  const changedAt=Date.parse(substitution?.changedAt??"");
+  const recordedAt=Date.parse(entry?.recordedAt??"");
+  const predatesSubstitution=!!original&&Number.isFinite(changedAt)&&Number.isFinite(recordedAt)&&recordedAt<changedAt;
+  const movementName=entry?.movementName??(predatesSubstitution?original:movement?.name)??"Exercise";
+  const substitutionLabel=substitution&&!predatesSubstitution&&movementName===movement?.name&&original&&
+    movementName.toLowerCase()!==original.toLowerCase()
+    ?" (substituted from "+original+(substitution.reason?": "+substitution.reason:"")+")":"";
+  return movementName+substitutionLabel;
+}
 function renderHistory(attempts,programs=[]){
   historyContent.replaceChildren();
   if(!attempts.length){historyContent.append(el("p","No workout sessions recorded yet. Complete a session and it will appear here.","muted"));return;}
@@ -227,12 +239,10 @@ function renderHistory(attempts,programs=[]){
       const list=el("ul");
       for(const entry of attempt.entries){
         const movement=movementById.get(entry.movementId);
-        const movementName=entry.movementName??movement?.name??"Exercise";
-        const substitution=movement?.sourceDetails?.additionalFields?.bfitSubstitution;
-        const substitutionLabel=substitution&&movementName===movement?.name&&movementName.toLowerCase()!==String(substitution.originalExercise??"").trim().toLowerCase()?" (substituted from "+substitution.originalExercise+": "+substitution.reason+")":"";
+        const movementLabel=historicalMovementLabel(entry,movement);
         const load=entry.load!==null&&entry.load!==undefined?" · "+entry.load+" "+entry.loadUnit+(entry.loadBasis==="per-implement"?" each":""):"";
         const flags=entry.belowTarget?" · below target":entry.aboveTarget?" · above target":"";
-        list.append(el("li",movementName+substitutionLabel+" · Set "+(entry.setIndex+1)+": "+entry.reps+" reps"+load+flags));
+        list.append(el("li",movementLabel+" · Set "+(entry.setIndex+1)+": "+entry.reps+" reps"+load+flags));
       }
       completed.append(list);
     }else completed.append(el("p","No sets recorded.","muted"));
@@ -243,10 +253,8 @@ function renderHistory(attempts,programs=[]){
       const list=el("ul");
       for(const item of attempt.skipped){
         const movement=movementById.get(item.movementId);
-        const movementName=item.movementName??movement?.name??"Exercise";
-        const substitution=movement?.sourceDetails?.additionalFields?.bfitSubstitution;
-        const substitutionLabel=substitution&&movementName===movement?.name&&movementName.toLowerCase()!==String(substitution.originalExercise??"").trim().toLowerCase()?" (substituted from "+substitution.originalExercise+")":"";
-        list.append(el("li",movementName+substitutionLabel+" · Set "+(item.setIndex+1)+": "+item.reason));
+        const movementLabel=historicalMovementLabel(item,movement);
+        list.append(el("li",movementLabel+" · Set "+(item.setIndex+1)+": "+item.reason));
       }
       skipped.append(list);
     }else skipped.append(el("p","No sets skipped.","muted"));
