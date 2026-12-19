@@ -177,6 +177,10 @@ try{
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
  await page.locator("#start-rest-timer").getByText("Restart rest timer").waitFor();
  assert.match(await page.locator("#rest-countdown").textContent(),/^1:([0-2][0-9]|30)$/);
+ await page.locator("#skip-rest-timer").click();
+ assert.equal(await page.locator("#rest-countdown").textContent(),"0:00");
+ assert.equal(await page.locator("#skip-rest-timer").isDisabled(),true);
+ await page.getByText("Rest skipped. Continue when ready.").waitFor();
  assert.equal(await page.locator("#runner progress").getAttribute("value"),"1");
  assert.equal(await page.evaluate(()=>document.activeElement?.id),"actual-reps","After clicking Save set, focus should move to the next reps field.");
  await page.locator("#runner").getByText("1 of 5 sets recorded or skipped").waitFor();
