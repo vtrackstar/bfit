@@ -104,7 +104,7 @@ function manualField(labelText, value, type="text", min=null, step=null){
   label.append(input);return {label,input};
 }
 function addManualMovement(){
-  const index=manualMovements.children.length+1;
+  const index=[...manualMovements.children].reduce((maximum,node)=>Math.max(maximum,Number(node.dataset.index)||0),0)+1;
   const panel=el("section","","movement manual-movement");
   panel.dataset.index=String(index);
   panel.append(el("h3","Exercise or activity "+index));
