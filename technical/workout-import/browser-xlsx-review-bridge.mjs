@@ -4,6 +4,7 @@ import { interpretTrainingPlanWorkbookSheet } from "./interpret-training-plan-xl
 import { createTrainingPlanProgramCandidate } from "./training-plan-program-candidate.mjs";
 import { interpretWeeklyMatrixWorkbookSheet, assembleWeeklyMatrixReviewDraft } from "./interpret-weekly-matrix-xlsx.mjs";
 import { interpretAthleteHorizontalWorkbookSheet } from "./interpret-athlete-horizontal-xlsx.mjs";
+import { interpretDailyPlanWorkbookSheet } from "./interpret-daily-plan-xlsx.mjs";
 import { interpretLegacyMergedTrainingGrid } from "./interpret-legacy-merged-training-grid.mjs";
 
 const ALIASES = Object.freeze({
@@ -288,6 +289,11 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
       draft:assembly.draft ?? null,
       authority:"none", saveAuthorized:false, executionAuthorized:false
     };
+  }
+  const dailyPlanReview = interpretDailyPlanWorkbookSheet(sheet, workbook);
+  if (dailyPlanReview.status === "REVIEW_REQUIRED") {
+    return {status:"REVIEW_REQUIRED",workbook,specializedReview:dailyPlanReview,normalized:null,assembly:null,draft:null,
+      authority:"none",saveAuthorized:false,executionAuthorized:false};
   }
   const athleteHorizontalReview = interpretAthleteHorizontalWorkbookSheet(sheet);
   if (athleteHorizontalReview.status === "REVIEW_REQUIRED") {
