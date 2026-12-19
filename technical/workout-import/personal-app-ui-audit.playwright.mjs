@@ -13,11 +13,14 @@ const findings=[];
 const pages=["app/index.html","app/programs.html","app/import.html"];
 const viewports=[{name:"mobile",width:390,height:844},{name:"tablet",width:768,height:1024},{name:"desktop",width:1440,height:900}];
 const add=(page,viewport,category,detail)=>findings.push({page,viewport,category,detail});
+const contexts=new Map();
+for(const viewport of viewports)contexts.set(viewport.name,await browser.newContext({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:1,ignoreHTTPSErrors:true}));
 try{
  const origin="https://bfit-host-rehearsal.trainwithbfit.workers.dev/bfit/app/";
  for(const name of pages){
   for(const viewport of viewports){
-   const page=await browser.newPage({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:1,ignoreHTTPSErrors:true});
+   const context=contexts.get(viewport.name);
+   const page=await context.newPage();
    await page.route(origin+"**",async route=>{
     const url=new URL(route.request().url()),prefix="/bfit/app/";
     if(!url.pathname.startsWith(prefix)){await route.fulfill({status:403,body:"outside rehearsal package"});return;}
@@ -32,13 +35,16 @@ try{
    page.on("pageerror",error=>runtimeErrors.push(error.message));
    page.on("console",message=>{if(message.type()==="error")runtimeErrors.push("console: "+message.text());});
    await page.goto(origin+name,{waitUntil:"domcontentloaded"});
-   try{
-    // The first-use welcome gate intentionally waits for the user to start.
-    // Wait for the shell to mount, then let the audit click that gate explicitly.
-    await page.waitForFunction(()=>document.readyState==="complete"&&!!document.querySelector("nav.navigation")&&!!document.querySelector("#screen"),null,{timeout:12000});
-   }catch(error){
-    console.error("BFIT_APP_UI_LOAD_TIMEOUT",JSON.stringify({page:name,viewport:viewport.name,bodyText:(await page.locator("body").innerText()).slice(0,5000),runtimeErrors}));
-    throw error;
+   if(name==="app/index.html"){
+    try{
+     // The first-use welcome gate intentionally waits for the user to start.
+     await page.waitForFunction(()=>document.readyState==="complete"&&!!document.querySelector("nav.navigation")&&!!document.querySelector("#screen"),null,{timeout:12000});
+    }catch(error){
+     console.error("BFIT_APP_UI_LOAD_TIMEOUT",JSON.stringify({page:name,viewport:viewport.name,bodyText:(await page.locator("body").innerText()).slice(0,5000),runtimeErrors}));
+     throw error;
+    }
+   }else{
+    await page.waitForFunction(()=>document.readyState==="complete"&&!/(loading|checking|initializing)/i.test(document.body?.innerText||""),null,{timeout:12000});
    }
    if(name==="app/index.html"){
     const start=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
@@ -120,4 +126,4 @@ try{
  writeFileSync(resolve(output,"report.json"),JSON.stringify(report,null,2)+"\n");
  console.log("BFIT_APP_UI_AUDIT_SUMMARY "+JSON.stringify({pages:pages.length,viewports:viewports.length,checks:pages.length*viewports.length,findings:findings.length,hardFailures:findings.filter(x=>["responsive-overflow","heading-hierarchy","form-labels","target-size-hard-fail","keyboard-focus","text-contrast"].includes(x.category)).length,report:resolve(output,"report.json")}));
  assert.equal(findings.filter(x=>["responsive-overflow","heading-hierarchy","form-labels","target-size-hard-fail","keyboard-focus","text-contrast"].includes(x.category)).length,0,"BFIT app UI audit found blocking accessibility/responsive issues; see artifacts/bfit-app-ui-audit/report.json");
-}finally{await browser.close();}
+}finally{for(const context of contexts.values())await context.close();await browser.close();}
