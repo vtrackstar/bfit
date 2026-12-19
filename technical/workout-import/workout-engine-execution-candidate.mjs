@@ -78,6 +78,9 @@ const workItemCount = movement => {
     return setCount(movement) * repCount(movement);
   }
   if (kind === "circuit" && p.stations !== undefined) {
+    if (p.protocolSegments !== undefined) {
+      throw new Error("Circuit-level protocolSegments are ambiguous; attach sprint segments to the specific station.");
+    }
     if (!Array.isArray(p.stations) || !p.stations.length ||
         !p.stations.every(station => typeof station === "string" ||
           (object(station) && typeof station.name === "string" && station.name.trim().length > 0 &&
@@ -90,17 +93,20 @@ const workItemCount = movement => {
     for (const field of ["stations", "rounds", "intervals", "sets", "setDetails", "setEntries"]) {
       delete inheritedStationDefaults[field];
     }
+    let workItemsPerRound = 0;
     for (const station of p.stations) {
       const stationPrescription=object(station)?station.prescription??{}:{};
       // Validate the same merged prescription that buildWorkItem will execute.
-      // This catches inherited units and station overrides consistently, and
-      // prevents malformed station protocol segments from bypassing review.
       const effectiveStationPrescription={ ...inheritedStationDefaults, ...stationPrescription };
       validatePrescriptionRanges(effectiveStationPrescription);
       validateSetDetailRanges(effectiveStationPrescription, effectiveStationPrescription.setDetails);
       validateSetDetailRanges(effectiveStationPrescription, effectiveStationPrescription.setEntries);
       if (effectiveStationPrescription.setDetails !== undefined && effectiveStationPrescription.setEntries !== undefined) {
         throw new Error("A circuit station cannot contain both setDetails and setEntries.");
+      }
+      const hasSetDetails=effectiveStationPrescription.setDetails !== undefined || effectiveStationPrescription.setEntries !== undefined;
+      if (hasSetDetails && effectiveStationPrescription.protocolSegments !== undefined) {
+        throw new Error("A circuit station cannot combine set-specific details and protocol segments.");
       }
       for (const field of ["setDetails","setEntries"]) {
         const details=effectiveStationPrescription[field];
@@ -117,9 +123,12 @@ const workItemCount = movement => {
           throw new Error("Circuit station protocol segments must each include a positive whole-number rep count and a valid distance.");
         }
         for (const segment of segments) validatePrescriptionRanges(segment);
+        workItemsPerRound += segments.reduce((sum, segment) => sum + segment.reps, 0);
+      } else {
+        workItemsPerRound += 1;
       }
     }
-    return p.stations.length * rounds;
+    return workItemsPerRound * rounds;
   }
   if (kind === "conditioning" || kind === "circuit") {
     const intervals = rangeMaximum(p.intervals ?? p.rounds ?? p.sets);
@@ -137,8 +146,25 @@ function buildWorkItem(movementIndex, workIndex, movement) {
   const sourcePrescription = movement.prescription ?? {};
   const circuitStations = movement.kind === "circuit" && Array.isArray(sourcePrescription.stations)
     ? sourcePrescription.stations : null;
-  const circuitStationIndex = circuitStations ? workIndex % circuitStations.length : null;
-  const circuitRound = circuitStations ? Math.floor(workIndex / circuitStations.length) + 1 : null;
+  let circuitStationIndex=null, circuitRound=null, circuitLocalWorkIndex=workIndex;
+  if (circuitStations) {
+    const rounds=rangeMaximum(sourcePrescription.rounds??sourcePrescription.intervals??sourcePrescription.sets);
+    const inherited={...sourcePrescription};
+    for (const field of ["stations","rounds","intervals","sets","setDetails","setEntries"]) delete inherited[field];
+    const stationWorkCounts=circuitStations.map(candidate=>{
+      const candidatePrescription=object(candidate)?candidate.prescription??{}:{};
+      const effective={...inherited,...candidatePrescription};
+      const segments=effective.protocolSegments;
+      return Array.isArray(segments)?segments.reduce((sum,segment)=>sum+segment.reps,0):1;
+    });
+    const perRound=stationWorkCounts.reduce((sum,count)=>sum+count,0);
+    circuitRound=Math.floor(workIndex/perRound)+1;
+    let offset=workIndex%perRound;
+    for(let index=0;index<stationWorkCounts.length;index++){
+      if(offset<stationWorkCounts[index]){circuitStationIndex=index;circuitLocalWorkIndex=offset;break;}
+      offset-=stationWorkCounts[index];
+    }
+  }
   const station = circuitStations ? circuitStations[circuitStationIndex] : null;
   // Circuit-level defaults (work/recovery/rest/effort/equipment) apply to
   // each station unless that station supplies an explicit override. Structural
@@ -166,7 +192,7 @@ function buildWorkItem(movementIndex, workIndex, movement) {
   const effective=effectivePrescription;
   const protocolSegments = Array.isArray(effective.protocolSegments) ? effective.protocolSegments : [];
   let protocolSegment = null, protocolRepIndex = null;
-  if (!setDetail && protocolSegments.length) { let offset=workIndex; for (const segment of protocolSegments) { if (offset < segment.reps) { protocolSegment=segment; protocolRepIndex=offset+1; break; } offset-=segment.reps; } }
+  if (!setDetail && protocolSegments.length) { let offset=circuitStations?circuitLocalWorkIndex:workIndex; for (const segment of protocolSegments) { if (offset < segment.reps) { protocolSegment=segment; protocolRepIndex=offset+1; break; } offset-=segment.reps; } }
   const rawDetailReps = setDetail?.repsValue ?? setDetail?.reps ?? setDetail?.repsRaw ?? null;
   const detailReps = Number.isFinite(rawDetailReps) ? rawDetailReps :
     typeof rawDetailReps === "string" ? (() => {
@@ -871,6 +897,32 @@ export function runTests() {
       inheritedSetUnit.items.length===2&&inheritedSetUnit.items.every(item=>
         item.prescribedLoadRange.join(",")==="10,20"&&item.prescribedLoadUnit==="kg")&&
       badRange&&badSegmentUnit&&badSegmentShape;
+  });
+  test("expands circuit sprint station protocol reps inside each round", () => {
+    const queue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Track circuit",movements:[
+      {name:"Track circuit",kind:"circuit",prescription:{rounds:2,stations:[
+        {name:"Sprint series",kind:"sprint",prescription:{protocolSegments:[
+          {reps:2,distance:{value:10,unit:"m"},rest:{value:30,unit:"sec"}},
+          {reps:1,distance:{value:20,unit:"m"},rest:{value:60,unit:"sec"}}
+        ]}},
+        {name:"Push-ups",kind:"strength",prescription:{reps:8}}
+      ]}}
+    ]}]});
+    const names=queue.items.map(item=>item.movementName);
+    return queue.items.length===8&&names.join("|")==="Sprint series|Sprint series|Sprint series|Push-ups|Sprint series|Sprint series|Sprint series|Push-ups"&&
+      queue.items[0].circuitRound===1&&queue.items[1].repNumber===2&&queue.items[2].protocolSegmentIndex===1&&
+      queue.items[2].target.value===20&&queue.items[2].rest.value===60&&queue.items[4].circuitRound===2&&
+      queue.items[4].repNumber===1&&queue.items[7].circuitStationNumber===2;
+  });
+  test("rejects circuit station set details combined with protocol segments", () => {
+    try{
+      buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Circuit",movements:[
+        {name:"Circuit",kind:"circuit",prescription:{rounds:2,stations:[
+          {name:"Sprint",kind:"sprint",prescription:{setDetails:[{reps:1}],protocolSegments:[{reps:2,distance:{value:10,unit:"m"}}]}}
+        ]}}
+      ]}]});
+      return false;
+    }catch(error){return String(error.message).includes("cannot combine set-specific details and protocol segments");}
   });
   test("rejects circuit station set details that do not match one or every round", () => {
     try {
