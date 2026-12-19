@@ -29,7 +29,7 @@ export function assembleReviewDraft(preview,options={}){
    const rowIssues=Array.isArray(r.issues)?clone(r.issues):[];
    const parserIssues=preview.issues.filter(issue=>issue.row===r.sourceRow&&!rowIssues.some(existing=>existing.code===issue.code&&existing.column===issue.column));
    const sourceIssues=[...rowIssues,...clone(parserIssues)];
-   const hasCoachNote=[r.notes,r.fields?.notes,r.fields?.note,r.fields?.comment,r.fields?.coachNote,r.prescription?.notes].some(value=>typeof value==="string"&&value.trim()!=="");
+   const hasCoachNote=[r.fields?.notes,r.fields?.note,r.fields?.comment,r.fields?.coachNote].some(value=>typeof value==="string"&&value.trim()!=="");
    const commentOnly=hasCoachNote&&!exercise;
    const reviewIssues=exerciseOverride?sourceIssues.filter(issue=>!["MISSING_EXERCISE","MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE"].includes(issue.code)):sourceIssues;
    if(commentOnly&&!reviewIssues.some(issue=>issue.code==="COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW"))reviewIssues.push({code:"COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW",row:r.sourceRow});
