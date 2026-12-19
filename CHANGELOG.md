@@ -1,3 +1,7 @@
+## December 19, 2026 — Workout runner focus recovery
+
+Keyboard focus now moves to the next available result field after native skip/early-finish and typed result/skip actions, falling back to the workout heading when the session is complete. The Personal core UI audit checks these paths.
+
 ## December 19, 2026 — Independent Personal UI qualification and release-gate refresh
 
 Added a Personal core package build that is independent of importer parser qualification, plus a mobile manual-workout create/run/complete/reload/history browser journey. The core UI audit now covers manual-builder tracking limitations, workout announcements and focus placement. Refreshed the production release workflow to require the exact-main core package and audit, and a fresh expected Worker version readback instead of obsolete PR/version pins. Read-only provider baseline: `bfit-app` Worker v16 at 100% traffic; Netlify QA remains SSO-protected. No production deployment or provider mutation was made. CI proof is pending.
