@@ -498,6 +498,11 @@ function runTests(){
     reason:"Treadmill unavailable",updatedAt:now}]};
   const validatedRecord=validatePersonalHistoryRecord({schema:1,attempts:[typedAttempt]},enginePrograms);
   const validated=validatedRecord.attempts[0].engineEntries[0];
+  const skippedAttempt={...typedAttempt,status:"completed-with-skips",completedAt:now,
+    engineEntries:[...typedAttempt.engineEntries,{...typedAttempt.engineEntries[0],workIndex:1,setIndex:1,
+      actual:null,status:"skipped",recordedAt:now,belowTarget:null,aboveTarget:null}]};
+  let typedSkipAccepted=false;
+  try{validatePersonalHistoryRecord({schema:1,attempts:[skippedAttempt]},enginePrograms);typedSkipAccepted=true;}catch{}
   const bad=JSON.parse(JSON.stringify({schema:1,attempts:[typedAttempt]}));
   bad.attempts[0].engineEntries[0].context.substitution.reason="";
   let malformedRejected=false,malformedActiveChangeRejected=false;
@@ -507,7 +512,7 @@ function runTests(){
   try{validatePersonalHistoryRecord(badActiveChange,enginePrograms);}catch{malformedActiveChangeRejected=true;}
   return validated.context.movementName==="Sprint"&&validated.context.protocolSegmentIndex===1&&validated.context.rest.value===90&&
    validated.context.substitution.selectedExercise==="Bike sprint"&&validated.context.substitution.reason==="Treadmill unavailable"&&
-   validatedRecord.attempts[0].engineSubstitutions[0].selectedExercise==="Bike sprint"&&malformedRejected&&malformedActiveChangeRejected;
+   validatedRecord.attempts[0].engineSubstitutions[0].selectedExercise==="Bike sprint"&&typedSkipAccepted&&malformedRejected&&malformedActiveChangeRejected;
  });
  test("rejects a loaded actual recorded with the wrong basis",()=>{const bad={...attempt,entries:[{...attempt.entries[0],loadBasis:"per-implement"}]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
  test("rejects duplicate movement/set observations",()=>{const bad={...attempt,entries:[attempt.entries[0],attempt.entries[0]]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
