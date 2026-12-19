@@ -554,10 +554,14 @@ function renderEngineRunner(){
     const list=el("ul");
     for(const entry of state.entries){
       const value=entry.status==="skipped"?"Skipped"+(entry.notes?": "+entry.notes:""):entry.actual&&typeof entry.actual==="object"
-        ? Object.entries(entry.actual).map(([key,item])=>key+": "+(item?.value??item)+(item?.unit?" "+item.unit:"")).join(" · ")
+        ? Object.entries(entry.actual).map(([key,item])=>key+": "+formatEngineQuantity(item)).join(" · ")
         : String(entry.actual??"Completed");
-      const substitution=entry.substitution?" · Substituted from "+entry.substitution.originalExercise+" to "+entry.substitution.selectedExercise:"";
-      list.append(el("li",entry.movementName+" · "+entry.measure+": "+value+substitution));
+      const context=entry.circuitName?" · "+entry.circuitName+" · Round "+entry.circuitRound+" · Station "+entry.circuitStationNumber:
+        entry.protocolSegmentIndex!==null&&entry.protocolSegmentIndex!==undefined?" · Sprint segment "+(entry.protocolSegmentIndex+1)+(entry.repNumber?" · Effort "+entry.repNumber:""):
+        entry.repNumber?" · Set "+entry.setNumber+" · Rep "+entry.repNumber:
+        entry.setNumber?" · Set "+entry.setNumber:"";
+      const substitution=entry.substitution?" · Substituted from "+entry.substitution.originalExercise+" to "+entry.substitution.selectedExercise+" ("+entry.substitution.reason+")":"";
+      list.append(el("li",entry.movementName+context+" · "+entry.measure+": "+value+substitution));
     }
     panel.append(list,button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
     runner.append(panel);return;
