@@ -126,9 +126,9 @@ function createTrainingPlanEngineProgramCandidate(program, {
   return candidate.status==="REVIEW_REQUIRED"&&candidate.candidate?candidate:null;
 }
 
-// Bridges the specialized 56-day Training Plan review into the existing Personal
-// program contract. Mobility and coaching content stay as non-executable source
-// context; only explicitly mapped plain repetition work becomes runner movements.
+// Builds two views from the reviewed 56-day plan: a backward-compatible Personal
+// record candidate and a full typed engine candidate. Unmapped coaching/source rows
+// remain attached to the program rather than being discarded.
 export function createTrainingPlanPersonalProgramCandidate(program, {
   name,
   sourceReviewByRow = {},
