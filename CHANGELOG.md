@@ -1,3 +1,7 @@
+## December 19, 2026 — Focus recovery after runner redraws
+
+Keyboard focus is restored after exercise substitutions and typed “mark completed as written” actions, in addition to result and skip actions. The runner returns focus to the next actionable field or the workout heading when finished; the Personal core audit checks these paths.
+
 ## December 19, 2026 — Workout runner focus recovery
 
 Keyboard focus now moves to the next available result field after native skip/early-finish and typed result/skip actions, falling back to the workout heading when the session is complete. The Personal core UI audit checks these paths.
