@@ -73,6 +73,35 @@ try{
     assert((await page.locator("#import-success").innerText()).includes("device you will train with"),"The post-save guidance must remind users to verify the workout on their training device.");
    }
    if(name==="app/programs.html"){
+    if(viewport.name==="mobile"){
+     const admission=await page.evaluate(async()=>{
+      const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+      return await runtime.admitFreshFixture(indexedDB);
+     });
+     assert.equal(admission.status,"fresh-guest-ready","Manual fallback journey must start from a clean guest-local authority.");
+     await page.reload();
+     await page.locator("#status").waitFor();
+     await page.locator("#manual-workout-name").fill("UI audit manual workout");
+     const manualInputs=page.locator("#manual-movements .manual-movement input");
+     await manualInputs.nth(0).fill("Goblet squat");
+     await manualInputs.nth(1).fill("1");
+     await manualInputs.nth(2).fill("5");
+     await page.locator("#save-manual-workout").click();
+     await page.getByText("One workout saved to your Personal library on this device.").waitFor();
+     await page.locator("#library").getByText("UI audit manual workout").waitFor();
+     const startManual=page.locator("#library button").filter({hasText:"Start session"}).first();
+     await startManual.click();
+     await page.locator("#runner #actual-reps").waitFor();
+     assert.equal(await page.evaluate(()=>document.activeElement?.tagName==="H2"&&document.activeElement?.textContent==="UI audit manual workout"),true,"Starting a manual session must move keyboard focus to its heading.");
+     await page.locator("#actual-reps").fill("5");
+     await page.locator("#runner button").filter({hasText:"Save set"}).click();
+     await page.locator("#runner .session-review").getByText("Goblet squat · Set 1: 5 reps").waitFor();
+     await page.locator("#runner").getByText("Session completed and saved.").waitFor();
+     await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
+     await page.reload();
+     await page.locator("#history-content .history-row").getByText("UI audit manual workout").waitFor();
+     await page.locator("#history-content .history-row").getByText("Completed").waitFor();
+    }
     const bodyText=await page.locator("body").innerText();
     assert(!bodyText.includes("Paid BFIT training programs")&&!bodyText.includes("Free guide workouts"),"My Workouts must stay focused on personal workouts.");
     const headings=await page.locator("h2").allTextContents();
