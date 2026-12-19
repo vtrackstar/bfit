@@ -55,6 +55,16 @@ test("sprint distance time reps sets and rest survive XLSX normalization",()=>{
   p?.kind==="sprint"&&p?.role==="main";
 });
 
+test("duration and explicit hold duration retain separate typed units",()=>{
+ const sheet=makeSheet(["Day","Session","Exercise","Kind","Duration","Duration Unit","Hold Duration","Hold Duration Unit"],[
+  ["Monday","Mobility","Couch stretch","mobility",45,"sec",30,"sec"]
+ ]);
+ const assembled=assembleXlsxReviewDraft(normalizeBrowserXlsxSheet(sheet));
+ const p=assembled.draft?.sessions?.[0]?.movements?.[0]?.prescription;
+ return assembled.status==="REVIEW_REQUIRED"&&p?.time?.value===45&&p?.time?.unit==="sec"&&
+  p?.hold?.value===30&&p?.hold?.unit==="sec";
+});
+
 test("pre-header phase and week titles remain visible as source notes",()=>{
  const sheet={
   name:"Workout",hidden:false,hiddenColumns:[],mergedRanges:["A1:F1"],
