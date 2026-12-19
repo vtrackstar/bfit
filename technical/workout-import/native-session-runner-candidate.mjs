@@ -270,7 +270,10 @@ function runTests() {
       reviewed.plan.movements.length === 2 &&
       reviewed.plan.movements[0].target.load.unit === "lb" &&
       reviewed.plan.movements[0].target.loadBasis === "combined" &&
-      reviewed.plan.movements[1].target.metric === "repetitions" &&\n      reviewed.plan.movements[0].group === "A1" && reviewed.plan.movements[1].group === "A2";
+      reviewed.plan.movements[1].target.metric === "repetitions" &&
+      reviewed.plan.movements[0].group === "A1" && reviewed.plan.movements[1].group === "A2" &&
+      reviewed.plan.movements[0].sourceMovement.pairingGroup === "A1" &&
+      reviewed.plan.movements[1].sourceMovement.pairingGroup === "A2";
   });
   test("does not mutate the reviewed plan or prior run state", () => { const before = JSON.stringify(plan), state = startSessionRun(plan, { startedAt: t1 }); recordSet(state, plan, loaded, { recordedAt: t1 }); return JSON.stringify(plan) === before && state.entries.length === 0; });
   test("rejects writes after a run has ended", () => { let state = startSessionRun(plan, { startedAt: t1 }); for (let i = 0; i < 4; i++) state = skipCurrentSet(state, plan, "skip", { recordedAt: t1 }); try { recordSet(state, plan, { reps: 8 }, { recordedAt: t2 }); return false; } catch { return true; } });
