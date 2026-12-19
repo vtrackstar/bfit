@@ -14,7 +14,7 @@ This work is importer and workout-engine scope. The separate main UI workstream 
 ## Current repository state
 
 - PR #225 remains open, draft, unmerged, and not a production release. Production has not been changed.
-- The latest implementation/test correction recorded here is `137371afe311836b47b5f2ed51e4a6e2f1e47c99`; subsequent commits are documentation-only reconciliations. Do not rely on a pinned branch-head SHA in this document—fetch the live PR head and exact-head workflow runs before any release action.
+- The latest implementation/test correction is `829a1a1b30ffeebc5ada278f17458e03718657eb`; fetch the live PR head and exact-head workflow runs before any release action. Do not rely on a pinned branch-head SHA in this document—fetch the live PR head and exact-head workflow runs before any release action.
 - The browser importer supports CSV/TSV, XLSX/XLSM and DOCX intake. PDF has bounded parser/contract coverage but is not enabled in the browser import page.
 - Specialized workbook interpreters preserve source structure and provenance; unsupported or ambiguous content remains in review rather than being guessed.
 - The reviewed importer candidate saves into Personal and starts the same typed workout runner used by the shared engine. The manual one-workout builder and import path converge on the same Personal library and runner.
@@ -35,6 +35,10 @@ The first exact-head baseline was PR #225 implementation head `c7981398b20c286a9
 - The prior browser failure on diagnostic head `c9152096e878cc53d3e9eb4835ec2d89ac6beb12` was a separate Playwright strict-mode locator ambiguity. It was fixed by targeting the matching history list item explicitly in `c7981398`; no application behavior or safety assertion was weakened.
 - [BFit unified guest sealed rebuild and offline qualification run 50542375419](https://github.com/vtrackstar/bfit/actions/runs/50542375419) — **passed**. The exact-source capture, sealed guest rebuild and guest browser/offline qualification completed successfully on the same implementation head.
 - No physical-device acceptance has been performed. CI passing is not iPhone/PWA acceptance.
+
+### Latest browser qualification correction — December 19, 2026
+
+The latest run reached offline service-worker installation after the history assertions. The history integrity behavior was correct; the worker became redundant because the qualification harness instruments `app/import.mjs` to expose the prepared program for assertions, but did not update the worker's embedded integrity manifest for those transformed bytes. The worker correctly rejected the changed file. Test commit `829a1a1b30ffeebc5ada278f17458e03718657eb` now computes the exact transformed `app/import.mjs` bytes and updates that entry's byte count and SHA-256 in the test worker manifest, alongside the other test-only transformed files. This preserves the full offline integrity check; it does not modify production worker code or the packaged app. Exact-head foundation runs `50544230272` (push) and `50544232529` (pull request) are queued, with regression runs `50544230306` and `50544232504` also queued. Do not call the offline qualification complete until the exact-head browser run passes service-worker activation, reload/control, offline navigation, WebKit, and visual/accessibility checks.
 
 ## Related importer source-identity workstream
 
