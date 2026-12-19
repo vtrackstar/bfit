@@ -28,17 +28,21 @@ export function assembleReviewDraft(preview,options={}){
    const exercise=exerciseOverride??r.exercise??null;
    const sourceIssues=clone(r.issues??preview.issues.filter(issue=>issue.row===r.sourceRow));
    const reviewIssues=exerciseOverride?sourceIssues.filter(issue=>!["MISSING_EXERCISE","MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE"].includes(issue.code)):sourceIssues;
-   const dayType=exerciseOverride&&r.dayType==="incomplete"?"training":r.dayType??(!exercise&&reviewIssues.length?"incomplete":"training");
+   const sourceOnlyRow=!exercise&&(
+    r.dayType==="incomplete" ||
+    sourceIssues.some(issue=>issue.code==="COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW")
+   );
+   const dayType=sourceOnlyRow?"training":exerciseOverride&&r.dayType==="incomplete"?"training":r.dayType??(!exercise&&reviewIssues.length?"incomplete":"training");
    if(!["training","rest","blank","incomplete"].includes(dayType))return hold("invalid day type");
-   if(dayType==="training"&&(!validLabel(exercise)||exercise.length>120))return hold("invalid movement label");
-   const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise,metric:r.metric??null,role:r.prescription.role??null,kind:r.prescription.kind??null,group:r.prescription.group??null,prescription:clone(r.prescription),dayType,reviewIssues};
+   if(dayType==="training"&&!sourceOnlyRow&&(!validLabel(exercise)||exercise.length>120))return hold("invalid movement label");
+   const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise,metric:r.metric??null,role:r.prescription.role??null,kind:r.prescription.kind??null,group:r.prescription.group??null,prescription:clone(r.prescription),dayType,rowKind:sourceOnlyRow?"coach-note":null,sourceOnly:sourceOnlyRow,reviewIssues};
    if(!label){unassigned.push({sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},item,requiresSessionBoundaryReview:true});continue;}
    const key=JSON.stringify([r.phase??null,r.week??null,r.day??null,r.date??null,label]);
    if(!grouped.has(key))grouped.set(key,{sourceContext:{phase:r.phase??null,week:r.week??null,day:r.day??null,date:r.date??null},sourceSessionLabel:label,firstSourceRow:r.sourceRow,dayType,sourceRows:[],movements:[]});
    const group=grouped.get(key);
    if(group.dayType!==dayType)return hold("conflicting day types in one source session");
    group.sourceRows.push(item);
-   if(dayType==="training")group.movements.push(item);
+   if(dayType==="training"&&!sourceOnlyRow)group.movements.push(item);
   }
   const sessions=[...grouped.values()].sort((a,b)=>a.firstSourceRow-b.firstSourceRow);
   for(const session of sessions){session.sourceRows.sort((a,b)=>a.sourceRow-b.sourceRow);session.movements.sort((a,b)=>a.sourceRow-b.sourceRow);}
