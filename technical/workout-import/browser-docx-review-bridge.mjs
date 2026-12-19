@@ -72,7 +72,7 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
         issues.push("DOCX_TABLE_HEADER_REQUIRES_REVIEW");
         continue;
       }
-      const {row:headerRow,mapped}=candidates[0],normalized=[];
+      const {row:headerRow,mapped}=candidates[0],normalized=[],headerCells=rows[headerRow]?.cells??[];
       for (let ri=headerRow+1;ri<rows.length;ri++) {
         const row=rows[ri],sourceCells=[],fields={},rowIssues=[];
         for(const field of mapped.values())fields[field]="";
