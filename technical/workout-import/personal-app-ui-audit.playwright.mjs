@@ -63,6 +63,16 @@ try{
     assert((await manualBuilder.innerText()).includes("Sets are how many rounds you repeat"),"Beginner help must explain what a set means.");
     assert((await manualBuilder.innerText()).includes("Reps are how many times you repeat"),"Beginner help must explain repetitions in plain language.");
     assert((await manualBuilder.innerText()).includes("How long to recover before the next set"),"Beginner help must explain rest between sets.");
+    assert.equal(await manualBuilder.locator("input").nth(1).inputValue(),"","Sets must not silently assume a three-set prescription.");
+    assert.equal(await manualBuilder.locator("input").nth(2).inputValue(),"","Reps must not silently assume an eight-rep prescription.");
+    assert.equal(await manualBuilder.locator("input").nth(1).getAttribute("placeholder"),"e.g. 3");
+    assert.equal(await manualBuilder.locator("input").nth(2).getAttribute("placeholder"),"e.g. 8");
+    const weightHelp=manualBuilder.locator(".field-help").filter({hasText:"Enter the weight you will use"});
+    assert.equal(await weightHelp.isVisible(),false,"Weight instructions should stay hidden until the user chooses a weighted exercise.");
+    await manualBuilder.locator("select").first().selectOption("loaded-repetitions");
+    assert.equal(await weightHelp.isVisible(),true,"Weight instructions should appear when the user chooses reps with weight.");
+    await manualBuilder.locator("select").first().selectOption("repetitions");
+    assert.equal(await weightHelp.isVisible(),false,"Weight instructions should hide again for bodyweight repetitions.");
     for(const field of ['input[aria-describedby*="name"]','input[aria-describedby*="sets"]','input[aria-describedby*="reps"]','input[aria-describedby*="rest"]'])assert.equal(await manualBuilder.locator(field).count(),1,"Beginner field help must be programmatically associated with its input: "+field);
     const engineRunnerSource=await page.evaluate(async()=>await(await fetch("./programs.mjs")).text());
     assert.match(engineRunnerSource,/const discrete=\["reps","contacts"\]\.includes\(item\.measure\)&&key==="value"/,"Shared-engine reps and contacts must use discrete numeric inputs.");
