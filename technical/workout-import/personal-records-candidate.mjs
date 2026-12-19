@@ -307,9 +307,16 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
       sourceRow:r.sourceRow,sourceId:r.sourceId??null,cells:clone(r.cells??r.source??[]),dayType:r.dayType
     }));
     let prepared = null;
+    let savedDayType=session.dayType;
     if (session.dayType === "training") {
       prepared=prepareNativeSession(session,{executionMetricBySourceRow});
-      if(prepared.status!=="READY_FOR_RUNNER_REVIEW") throw new Error("Session requires execution-metric review or contains unsupported targets");
+      // The legacy Personal runner only understands repetition work. Keep the
+      // complete typed engine plan as canonical source and preserve unsupported
+      // sprint, jump, hold or interval sessions instead of dropping or blocking them.
+      if(prepared.status!=="READY_FOR_RUNNER_REVIEW") {
+        savedDayType="incomplete";
+        prepared=null;
+      }
     }
     const sourceMovements = prepared?.plan.movements ?? [];
     const movements = sourceMovements.map((movement,order)=>({
@@ -332,7 +339,7 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
     if (movements.some(m=>!idOK(m.id))) throw new Error("ID allocator returned an invalid movement ID");
     return {
       id:sessionId,order:sessionIndex,sourceContext:clone(session.sourceContext),
-      sourceSessionLabel:session.sourceSessionLabel??null,dayType:session.dayType,
+      sourceSessionLabel:session.sourceSessionLabel??null,dayType:savedDayType,
       sourceRows,movements
     };
   });
@@ -400,6 +407,23 @@ function runTests(){
  const plan=prepareNativeSession(candidate.candidate.sessions[0],{executionMetricBySourceRow:mapping}).plan;
  test("creates a versioned Personal program only from a reviewed candidate",()=>program.schema===1&&program.name==="My Personal Plan"&&program.sessions.length===1);
  test("allocates distinct program, session and movement IDs after save is invoked",()=>new Set([program.id,program.sessions[0].id,...program.sessions[0].movements.map(m=>m.id)]).size===4);
+ test("preserves unsupported multi-quality sessions as source plus typed engine plan",()=>{
+  const parsed=previewImport([
+   "week,day,session,exercise,kind,sets,reps,distance,distance unit,hold,hold unit,protocol",
+   "1,Monday,AM,Back squat,strength,3,5,,,,,controlled",
+   "1,Monday,AM,20m sprint,sprint,4,2,20,m,,,full recovery",
+   "1,Monday,AM,Split squat hold,isometric,3,,,,30,sec,mid-range"
+  ].join("\n"));
+  const assembled=assembleReviewDraft(parsed);
+  const candidate=createProgramContractCandidate(assembled.draft,{name:"Mixed qualities"});
+  if(candidate.status!=="REVIEW_REQUIRED")return false;
+  const record=createPersonalProgramRecord(candidate,{name:"Mixed qualities",createdAt:now,idFactory});
+  const saved=record.sessions[0];
+  const execution=createExecutionQueueFromPersonalProgramRecord(record);
+  return saved.dayType==="incomplete"&&saved.movements.length===0&&
+   record.source.enginePlan.sessions[0].movements.length===3&&
+   execution.status==="REVIEW_REQUIRED"&&execution.queue.items.length>=3;
+ });
  test("persists the canonical typed workout engine plan with the Personal record",()=>program.source.enginePlan?.schema==="bfit-workout-engine-plan-v1"&&program.source.enginePlan.authority==="review-only"&&program.source.enginePlan.persistenceAuthorized===false&&program.source.enginePlan.executionAuthorized===false&&program.source.enginePlan.sessions[0].movements.length===2&&program.source.enginePlan.sessions[0].movements[0].sourceDetails?.keyCue==="Brace before descent");
  test("preserves source rows, AM label, movement order and source metric",()=>program.sessions[0].sourceSessionLabel==="AM"&&program.sessions[0].sourceRows.length===3&&program.sessions[0].movements[0].order===0&&program.sessions[0].movements[0].sourceMetric===null&&program.sessions[0].movements[0].group==="A1"&&program.sessions[0].movements[0].role==="main"&&program.sessions[0].movements[0].kind==="strength"&&program.sessions[0].movements[1].role==="supplemental"&&program.sessions[0].movements[1].group==="A2");
  test("retains the 56-day Training Plan schedule and source-only coaching note",()=>{const actual={schedule:program.source.trainingPlan.schedule.length,semantics:program.source.trainingPlan.scheduleSemantics,sourceNote:program.source.trainingPlan.nonExecutableRows[0]?.sourceRow,sessionRows:program.sessions[0].sourceRows.length,sourceRowCount:program.source.sourceRowCount};if(actual.schedule!==56||actual.semantics!=="planned-prescription-only"||actual.sourceNote!==4||actual.sessionRows!==3||actual.sourceRowCount!==3)throw new Error(JSON.stringify(actual));return true;});
