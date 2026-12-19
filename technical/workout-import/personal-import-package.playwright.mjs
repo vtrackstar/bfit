@@ -270,6 +270,8 @@ try{
  await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
  await page.locator("#runner h3").filter({hasText:"Squat"}).waitFor();
+ assert.match(await page.locator("#actual-reps").getAttribute("placeholder"),/Target: 5 reps/);
+ assert.match(await page.locator("#actual-load").getAttribute("placeholder"),/Target: 100/);
  const originalTarget=await page.locator("#runner .target").textContent();
  await page.locator("#runner details.exercise-options summary").click();
  await page.locator("#runner .exercise-options-menu button").filter({hasText:"Change exercise"}).click();
