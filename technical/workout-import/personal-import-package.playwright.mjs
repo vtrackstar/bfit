@@ -389,12 +389,20 @@ try{
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
   const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
   const movement=programs.programs[0].sessions[0].movements[0];
-  return {name:movement.name,substitution:movement.sourceDetails.additionalFields.bfitSubstitution,attempts:history.attempts.length};
+  const importedProgram=programs.programs.find(item=>item.name==="Personal Strength Plan");
+  return {
+   name:movement.name,substitution:movement.sourceDetails.additionalFields.bfitSubstitution,
+   attempts:history.attempts.length,
+   importedProgramAttempts:history.attempts.filter(attempt=>attempt.programId===importedProgram?.id).length,
+   otherProgramAttempts:history.attempts.filter(attempt=>attempt.programId!==importedProgram?.id).length
+  };
  });
  assert.equal(substitutionReadback.name,"Goblet squat");
  assert.equal(substitutionReadback.substitution.originalExercise,"Squat");
  assert.equal(substitutionReadback.substitution.reason,"No barbell available");
  assert.equal(substitutionReadback.attempts,3);
+assert.equal(substitutionReadback.importedProgramAttempts,2,"The imported program should retain its completed and partial attempts.");
+assert.equal(substitutionReadback.otherProgramAttempts,1,"The existing unrelated workout history must remain visible and intact.");
  await page.locator("#actual-reps").fill("5");
  await page.locator("#actual-load").fill("100");
  await page.locator("#actual-load").press("Enter");
@@ -412,13 +420,14 @@ try{
  await page.locator("#library").getByText("2 attempt(s) · 1 completed · 1 partial · 0 in progress").waitFor();
  await page.locator("#history h2").getByText("Workout history").waitFor();
  await page.locator("#history-content .history-row").first().waitFor();
- assert.equal(await page.locator("#history-content .history-row").count(),2);
- const newestHistory=page.locator("#history-content .history-row").first();
+ const importedProgramHistory=page.locator("#history-content .history-row").filter({hasText:"Personal Strength Plan"});
+ assert.equal(await importedProgramHistory.count(),2,"History review should show both attempts for the imported program without counting unrelated saved workouts.");
+ const newestHistory=importedProgramHistory.first();
  await newestHistory.getByText("Personal Strength Plan").waitFor();
  await newestHistory.getByText("Partially completed").waitFor();
  await newestHistory.locator("details summary").click();
  await newestHistory.getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
- const priorHistory=page.locator("#history-content .history-row").nth(1);
+ const priorHistory=importedProgramHistory.nth(1);
  await priorHistory.getByText("Completed").waitFor();
  await priorHistory.locator("details summary").click();
  await priorHistory.getByText("Squat · Set 1: 5 reps").waitFor();
