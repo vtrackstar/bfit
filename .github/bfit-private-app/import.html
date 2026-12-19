@@ -55,6 +55,10 @@
   #review-content input,#review-content select{margin-top:6px}
   #save-panel{border-color:#6b9b7c}
   #save-panel button{background:#b9efbd}
+  #import-success{border-color:#6b9b7c;background:linear-gradient(145deg,#1d342d,#152b27)}
+  #import-success h2{color:#c4f0c7}
+  #import-success .success-next{display:block;margin-top:10px;padding:13px 16px;border-radius:12px;background:#b9efbd;color:#14251a;text-align:center;font-weight:800;text-decoration:none}
+  #import-success .success-next:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
   .hidden{display:none!important}
   /* Import flow: make the next action obvious before the detailed review begins. */
   .import-steps{list-style:none;counter-reset:import-step;padding:0;margin:18px 0 4px;display:grid;gap:10px}
@@ -117,6 +121,12 @@
     <h2>3. Ready to save</h2>
     <p id="prepared-summary"></p>
     <button id="save-program" type="button">3. Save to My Workouts</button>
+  </section>
+  <section id="import-success" class="panel hidden" aria-labelledby="import-success-title">
+    <h2 id="import-success-title">Your workout is saved</h2>
+    <p id="import-success-summary">Your workout is now in My Workouts on this device.</p>
+    <a class="success-next" href="./programs.html">Open My Workouts</a>
+    <p class="muted">Before Monday, open the saved plan once on the device you will train with. Your workout records are stored locally on that device.</p>
   </section>
   <div id="status" class="status" role="status" aria-live="polite">Step 1 of 3: Choose your workout file. BFIT will show you a review before anything is saved.</div>
 </main>
