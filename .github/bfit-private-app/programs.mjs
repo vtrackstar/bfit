@@ -928,6 +928,7 @@ function renderRunner(){
       const list=el("ul");
       for(const name of current.state.remainingMovements)list.append(el("li",name));
       remaining.append(list);
+      review.append(remaining);
     }
     panel.append(review);
     panel.append(button("Back to my programs",leaveWorkout,true));
