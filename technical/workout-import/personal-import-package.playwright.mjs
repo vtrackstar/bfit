@@ -123,12 +123,12 @@ try{
  await page.locator("#program-name").fill("Personal Strength Plan");
  await page.locator("#workout-file").setInputFiles({
   name:"strength.csv",mimeType:"text/csv",
-  buffer:Buffer.from("id,day,session,exercise,sets,reps,rest,rest unit\na,Monday,AM,Squat,3,5,90,sec\nb,Monday,AM,Push-up,2,8,60,sec")
+  buffer:Buffer.from("id,day,session,exercise,sets,reps,load,load unit,load basis,side basis,rest,rest unit\na,Monday,AM,Squat,3,5,100,lb,combined,total,90,sec\nb,Monday,AM,Push-up,2,8,,,,,60,sec")
  });
  await page.locator("#review-file").click();
  await page.locator("#review-panel").waitFor({state:"visible"});
  await page.locator('input[data-session-index="0"]').fill("Monday AM");
- await page.locator('select[data-source-row="2"]').selectOption("repetitions");
+ await page.locator('select[data-source-row="2"]').selectOption("loaded-repetitions");
  await page.locator('select[data-source-row="3"]').selectOption("repetitions");
  await page.locator('button').filter({hasText:"Approve this movement"}).first().click();
  await page.locator('input[data-review-select="3"]').check();
