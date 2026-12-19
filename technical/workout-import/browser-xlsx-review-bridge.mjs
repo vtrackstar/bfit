@@ -276,6 +276,19 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
         authority:"none",saveAuthorized:false,executionAuthorized:false}
     });
   }
+  const legacyGridReview = interpretLegacyMergedTrainingGrid(sheet);
+  if (legacyGridReview?.disposition === "HOLD") {
+    return hold(legacyGridReview.reason ?? "merged athlete workout sheet needs review", { workbook, specializedReview:legacyGridReview });
+  }
+  if (legacyGridReview?.disposition === "REVIEW_REQUIRED") {
+    const assembly = assembleXlsxReviewDraft(legacyGridReview, options);
+    return {
+      status:assembly.status, reason:assembly.reason ?? null,
+      workbook, specializedReview:legacyGridReview, normalized:legacyGridReview, assembly,
+      draft:assembly.draft ?? null,
+      authority:"none", saveAuthorized:false, executionAuthorized:false
+    };
+  }
   const athleteHorizontalReview = interpretAthleteHorizontalWorkbookSheet(sheet);
   if (athleteHorizontalReview.status === "REVIEW_REQUIRED") {
     return {status:"REVIEW_REQUIRED",workbook,specializedReview:athleteHorizontalReview,normalized:null,assembly:null,draft:null,
