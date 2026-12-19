@@ -30,6 +30,7 @@ export function assembleReviewDraft(preview,options={}){
    const reviewIssues=exerciseOverride?sourceIssues.filter(issue=>!["MISSING_EXERCISE","MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE"].includes(issue.code)):sourceIssues;
    const sourceOnlyRow=!exercise&&(
     r.dayType==="incomplete" ||
+    reviewIssues.length>0 ||
     sourceIssues.some(issue=>issue.code==="COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW")
    );
    const dayType=sourceOnlyRow?"training":exerciseOverride&&r.dayType==="incomplete"?"training":r.dayType??(!exercise&&reviewIssues.length?"incomplete":"training");
