@@ -132,7 +132,7 @@ const trainingPlanContextErrors = value => {
     }
     if (!integer(row.sourceRow,1,100000) || rows.has(row.sourceRow) || !dates.has(row.date) ||
         !integer(row.order,1,10000) ||
-        !["mobility-candidate","session-focus","session-guardrail","coaching-instruction","hip-pm-instruction","session-instruction","unclassified-session-content"].includes(row.kind) ||
+        !["exercise-candidate","mobility-candidate","session-focus","session-guardrail","coaching-instruction","hip-pm-instruction","session-instruction","unclassified-session-content"].includes(row.kind) ||
         !["preserved-mobility-source","preserved-unmapped-source","preserved-unclassified-source","preserved-coaching-source"].includes(row.disposition) ||
         !["section","label","prescriptionText","keyCue","purpose"].every(key=>nullableText(row[key],8192))) errors.push("nonExecutableRows["+index+"] has invalid source metadata");
     rows.add(row.sourceRow);
