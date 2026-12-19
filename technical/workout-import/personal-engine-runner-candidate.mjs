@@ -191,7 +191,8 @@ function replayPersonalEngineAttempt(program,session,attempt) {
     if(!item||item.workIndex!==entry.workIndex||item.movementIndex!==entry.movementIndex||item.measure!==entry.measure)
       fail("Saved typed history no longer matches the workout plan. Review the source before continuing.");
     const savedSubstitution=entry.context?.substitution;
-    if(savedSubstitution&&typeof savedSubstitution.selectedExercise==="string"&&savedSubstitution.selectedExercise.trim()){
+    const hasAttemptSubstitutionHistory=Array.isArray(attempt.engineSubstitutions)&&attempt.engineSubstitutions.length>0;
+    if(!hasAttemptSubstitutionHistory&&savedSubstitution&&typeof savedSubstitution.selectedExercise==="string"&&savedSubstitution.selectedExercise.trim()){
       applyEngineSubstitutionToQueue(queue,{
         movementIndex:entry.movementIndex,circuitStationIndex:item.circuitStationIndex??null,
         originalExercise:savedSubstitution.originalExercise??item.originalMovementName??item.movementName,
@@ -316,6 +317,29 @@ export function runPersonalEngineRunnerTests() {
     return restored.state.activeIndex===2&&restored.state.entries[0].movementName==="Back squat"&&
       restored.state.entries[1].movementName==="Back squat"&&restored.queue.items[0].movementName==="Back squat"&&
       restored.queue.items[2].movementName==="Goblet squat"&&restored.queue.items[2].substitution.reason==="No rack";
+  });
+  test("does not let an earlier result overwrite a later unsaved substitution on resume", () => {
+    const single={source:{enginePlan:{schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Back squat",kind:"strength",prescription:{sets:3,reps:5}}
+    ]}]} }};
+    const oneSession={order:0,sourceSessionLabel:"Strength"};
+    const queue=buildPersonalEngineSessionQueue(single,oneSession);
+    const firstChange={movementIndex:0,circuitStationIndex:null,originalExercise:"Back squat",
+      selectedExercise:"Goblet squat",reason:"No rack",fromWorkIndex:0,updatedAt:"2026-12-18T12:00:00Z"};
+    applyEngineSubstitutionToQueue(queue,firstChange);
+    let state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
+    state=recordWorkoutResult(queue,state,{value:5},{recordedAt:"2026-12-18T12:01:00Z"});
+    state=recordWorkoutResult(queue,state,{value:5},{recordedAt:"2026-12-18T12:02:00Z"});
+    const laterChange={...firstChange,selectedExercise:"Split squat",reason:"Goblet setup unavailable",
+      fromWorkIndex:2,updatedAt:"2026-12-18T12:03:00Z"};
+    applyEngineSubstitutionToQueue(queue,laterChange);
+    const attempt={startedAt:"2026-12-18T12:00:00Z",engineEntries:engineEntriesFromState(state),
+      engineSubstitutions:engineSubstitutionsFromQueue(queue)};
+    const restored=replayPersonalEngineAttempt(single,oneSession,attempt);
+    return restored.state.entries[0].movementName==="Goblet squat"&&
+      restored.state.entries[1].movementName==="Goblet squat"&&
+      restored.queue.items[2].movementName==="Split squat"&&
+      restored.queue.items[2].substitution.reason==="Goblet setup unavailable";
   });
   test("replays skipped items before later completed results", () => {
     const queue=buildPersonalEngineSessionQueue(program,session);
