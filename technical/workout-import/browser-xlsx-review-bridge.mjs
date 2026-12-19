@@ -2,6 +2,7 @@ import { readBrowserXlsxFile } from "./browser-xlsx-reader.mjs";
 import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
 import { interpretTrainingPlanWorkbookSheet } from "./interpret-training-plan-xlsx.mjs";
 import { createTrainingPlanProgramCandidate } from "./training-plan-program-candidate.mjs";
+import { interpretWeeklyMatrixWorkbookSheet } from "./interpret-weekly-matrix-xlsx.mjs";
 import { interpretLegacyMergedTrainingGrid } from "./interpret-legacy-merged-training-grid.mjs";
 
 const ALIASES = Object.freeze({
@@ -265,6 +266,20 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
   }
   const sheet = typeof requested === "string" ? workbook.sheets.find(s=>s.name===requested) : workbook.sheets[0];
   if (!sheet) return hold("selected worksheet does not exist", { workbook });
+  const planningSheetNames = new Set(["DOSE LIBRARY","ATHLETICISM BASELINE","4-WEEK PLANNER","DECISION RULES","SOURCES"]);
+  if (planningSheetNames.has(String(sheet.name).toUpperCase())) {
+    return hold("recognized BFit programming reference/planning sheet; it contains dose guidance or tracking fields, not a session-by-session workout prescription", {
+      workbook, specializedReview:{status:"REVIEW_REQUIRED",profile:"bfit-programming-reference-v1",sheetName:sheet.name,
+        contentRole:sheet.name==="DOSE LIBRARY"?"dose-reference":sheet.name==="ATHLETICISM BASELINE"?"prescribed-load-benchmark":sheet.name==="4-WEEK PLANNER"?"weekly-dose-planning-grid":sheet.name==="DECISION RULES"?"coach-decision-guidance":"research-sources",
+        sourceRows:sheet.rows.length,sourceColumns:Math.max(0,...sheet.rows.map(row=>row.cells.reduce((max,cell)=>Math.max(max,cell.column),0))),
+        authority:"none",saveAuthorized:false,executionAuthorized:false}
+    });
+  }
+  const weeklyMatrixReview = interpretWeeklyMatrixWorkbookSheet(sheet);
+  if (weeklyMatrixReview.status === "REVIEW_REQUIRED") {
+    return {status:"REVIEW_REQUIRED",workbook,specializedReview:weeklyMatrixReview,normalized:null,assembly:null,draft:null,
+      authority:"none",saveAuthorized:false,executionAuthorized:false};
+  }
   const specializedReview = sheet.name === "Training Plan" ? interpretTrainingPlanWorkbookSheet(sheet) : null;
   if (specializedReview) {
     if (specializedReview.status !== "REVIEW_REQUIRED") {
