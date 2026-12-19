@@ -49,6 +49,7 @@ function engineSubstitutionsFromQueue(queue) {
       originalExercise:item.substitution.originalExercise,
       selectedExercise:item.substitution.selectedExercise,
       reason:item.substitution.reason,
+      fromWorkIndex:item.substitution.fromWorkIndex??item.workIndex,
       updatedAt:item.substitution.updatedAt??new Date().toISOString()
     });
   }
@@ -56,14 +57,16 @@ function engineSubstitutionsFromQueue(queue) {
 }
 function applyEngineSubstitutionToQueue(queue, change) {
   const original=change.originalExercise;
+  const fromWorkIndex=Number.isSafeInteger(change.fromWorkIndex)?change.fromWorkIndex:0;
   for(const queued of queue.items){
-    if(queued.movementIndex===change.movementIndex&&
+    if(queued.workIndex>=fromWorkIndex&&queued.movementIndex===change.movementIndex&&
       (queued.circuitStationIndex??null)===(change.circuitStationIndex??null)&&
       (queued.movementName===original||queued.originalMovementName===original)){
       queued.originalMovementName=original;
       queued.movementName=change.selectedExercise;
       queued.substitution={
         originalExercise:original,selectedExercise:change.selectedExercise,reason:change.reason,
+        fromWorkIndex:change.fromWorkIndex??0,
         ...(change.updatedAt?{updatedAt:change.updatedAt}:{})
       };
     }
@@ -119,7 +122,7 @@ export async function savePersonalEngineSubstitution(run, {movementIndex,circuit
     fail("Choose a different exercise from the planned movement.");
   }
   const before=clone(run.queue.items);
-  const change={movementIndex,circuitStationIndex,originalExercise,selectedExercise:selectedExercise.trim(),reason:reason.trim(),updatedAt};
+  const change={movementIndex,circuitStationIndex,originalExercise,selectedExercise:selectedExercise.trim(),reason:reason.trim(),fromWorkIndex:active.workIndex,updatedAt};
   applyEngineSubstitutionToQueue(run.queue,change);
   try{
     const attempt=createAttempt(run,run.state);
@@ -197,7 +200,8 @@ export async function restorePersonalEngineSession({ store, idb, programId, sess
       applyEngineSubstitutionToQueue(queue,{
         movementIndex:entry.movementIndex,circuitStationIndex:item.circuitStationIndex??null,
         originalExercise:savedSubstitution.originalExercise??item.originalMovementName??item.movementName,
-        selectedExercise:savedSubstitution.selectedExercise,reason:savedSubstitution.reason??"Saved substitution"
+        selectedExercise:savedSubstitution.selectedExercise,reason:savedSubstitution.reason??"Saved substitution",
+        fromWorkIndex:entry.workIndex
       });
     }
     state = entry.status === "skipped"
@@ -248,10 +252,10 @@ export function runPersonalEngineRunnerTests() {
   });
   test("applies an exercise substitution to all remaining sets without changing the source plan", () => {
     const queue=buildPersonalEngineSessionQueue(program,session);
-    applyEngineSubstitutionToQueue(queue,{movementIndex:0,circuitStationIndex:null,
+    applyEngineSubstitutionToQueue(queue,{movementIndex:0,circuitStationIndex:null,fromWorkIndex:1,
       originalExercise:"Back squat",selectedExercise:"Goblet squat",reason:"No rack",updatedAt:"2026-12-18T12:00:00Z"});
-    return queue.items[0].movementName==="Goblet squat"&&queue.items[2].movementName==="Goblet squat"&&
-      queue.items[0].originalMovementName==="Back squat"&&
+    return queue.items[0].movementName==="Back squat"&&queue.items[1].movementName==="Goblet squat"&&
+      queue.items[2].movementName==="Goblet squat"&&queue.items[1].originalMovementName==="Back squat"&&
       program.source.enginePlan.sessions[0].movements[0].name==="Back squat"&&
       queue.items[2].substitution.reason==="No rack";
   });
