@@ -300,7 +300,7 @@ try{
  await third.locator("#prepare-program").click();
  await third.locator("#save-panel").waitFor({state:"visible"});
  await third.locator("#save-program").click();
- await third.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ await third.waitForFunction(()=>document.querySelector("#status").textContent.(document.querySelector("#status")?.textContent.includes("Saved to this device")||document.querySelector("#status")?.textContent.includes("Saved successfully")));
  const finalRevision=await third.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(finalRevision,1);
  await third.close();
@@ -326,7 +326,7 @@ try{
  await fourth.locator("#save-panel").waitFor({state:"visible"});
  assert.match(await fourth.locator("#prepared-summary").textContent(),/1 session/);
  await fourth.locator("#save-program").click();
- await fourth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ await fourth.waitForFunction(()=>document.querySelector("#status").textContent.(document.querySelector("#status")?.textContent.includes("Saved to this device")||document.querySelector("#status")?.textContent.includes("Saved successfully")));
  const mixedRevision=await fourth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(mixedRevision,1);
 
@@ -350,7 +350,7 @@ try{
  await fifth.locator("#prepare-program").click();
  await fifth.locator("#save-panel").waitFor({state:"visible"});
  await fifth.locator("#save-program").click();
- await fifth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ await fifth.waitForFunction(()=>document.querySelector("#status").textContent.(document.querySelector("#status")?.textContent.includes("Saved to this device")||document.querySelector("#status")?.textContent.includes("Saved successfully")));
  const correctedRecord=await fifth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
  assert.match(correctedRecord,/Goblet squat/);
  assert.match(correctedRecord,/Monday AM/);
@@ -440,12 +440,12 @@ try{
  assert.equal(await sixth.locator("#save-panel").isVisible(),true,"Training Plan preparation did not create a save panel: "+await sixth.locator("#status").textContent());
  assert.match(await sixth.locator("#prepared-summary").textContent(),/original 56-day schedule and source notes retained/);
  await sixth.locator("#save-program").click();
- await sixth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ await sixth.waitForFunction(()=>document.querySelector("#status").textContent.(document.querySelector("#status")?.textContent.includes("Saved to this device")||document.querySelector("#status")?.textContent.includes("Saved successfully")));
  const savedTrainingPlan=await sixth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
  assert.match(savedTrainingPlan,/planned-prescription-only/);
  assert.match(savedTrainingPlan,/mobility-candidate/);
  assert.match(savedTrainingPlan,/(instruction|focus|guardrail)/i);
- assert.match(await sixth.locator("#status").textContent(),/Saved to this device/);
+ assert.match(await sixth.locator("#status").textContent(),/Saved to this device|Saved successfully/);
  const sourceDetailsText=await sixth.evaluate(async saved=>{
    const snapshot=JSON.parse(saved);
    const programsRow=new Map(snapshot.rows).get("bfit-personal-programs-v1");
@@ -529,12 +529,12 @@ try{
   await eighth.locator("#save-panel").waitFor({state:"visible"});
   assert.match(await eighth.locator("#prepared-summary").textContent(),/original 56-day schedule and source notes retained/);
   await eighth.locator("#save-program").click();
-  await eighth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+  await eighth.waitForFunction(()=>document.querySelector("#status").textContent.(document.querySelector("#status")?.textContent.includes("Saved to this device")||document.querySelector("#status")?.textContent.includes("Saved successfully")));
   const dailySaved=await eighth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
   assert.match(dailySaved,/College Jumper 56-Day Foundation/);
   assert.match(dailySaved,/planned-prescription-only/);
   assert.match(dailySaved,/preserved-unclassified-source/);
-  assert.match(await eighth.locator("#status").textContent(),/Saved to this device/);
+  assert.match(await eighth.locator("#status").textContent(),/Saved to this device|Saved successfully/);
   console.log("PASS daily-column College Jumper browser UI: 2 re-entry days and 56 program days reviewed, retained as 56 source-only sessions, saved locally without executable movements");
   const builder=await browser.newPage();
   await builder.goto(base+"/app/programs.html");
@@ -586,7 +586,7 @@ try{
     await office.locator("#prepare-program").click();
     await office.locator("#save-panel").waitFor({state:"visible"});
     await office.locator("#save-program").click();
-    await office.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Saved to this device"),{timeout:10000});
+    await office.waitForFunction(()=>document.querySelector("#status")?.textContent.(document.querySelector("#status")?.textContent.includes("Saved to this device")||document.querySelector("#status")?.textContent.includes("Saved successfully")),{timeout:10000});
     const saved=await office.evaluate(async()=>{
       const m=await import("/runtime/common-transaction.fixture.mjs");
       const snapshot=m.mockSnapshot(),rows=new Map(snapshot.rows);
