@@ -523,6 +523,12 @@ function runTests(){
      substitution:{originalExercise:"Sprint",selectedExercise:"Bike sprint",reason:"Treadmill unavailable"}}}],
    engineSubstitutions:[{movementIndex:0,circuitStationIndex:null,originalExercise:"Sprint",selectedExercise:"Bike sprint",
     reason:"Treadmill unavailable",updatedAt:now}]};
+  const engineQueue=createExecutionQueueFromPersonalProgramRecord(engineOnly).queue.items.filter(item=>item.sessionIndex===0);
+  const cleanTypedAttempt={...typedAttempt,completedAt:now,status:"completed",engineSubstitutions:[],
+   engineEntries:engineQueue.map((item,index)=>({...typedAttempt.engineEntries[0],workIndex:item.workIndex,
+    movementIndex:item.movementIndex,setIndex:index,measure:item.measure,actual:{value:1,unit:"m"},status:"completed"}))};
+  let cleanTypedAccepted=false;
+  try{validatePersonalHistoryRecord({schema:1,attempts:[cleanTypedAttempt]},enginePrograms);cleanTypedAccepted=true;}catch{}
   const validatedRecord=validatePersonalHistoryRecord({schema:1,attempts:[typedAttempt]},enginePrograms);
   const validated=validatedRecord.attempts[0].engineEntries[0];
   const skippedAttempt={...typedAttempt,status:"completed-with-skips",completedAt:now,
@@ -543,7 +549,7 @@ function runTests(){
   try{validatePersonalHistoryRecord(badChangePosition,enginePrograms);}catch{invalidPositionRejected=true;}
   return validated.context.movementName==="Sprint"&&validated.context.protocolSegmentIndex===1&&validated.context.rest.value===90&&
    validated.context.substitution.selectedExercise==="Bike sprint"&&validated.context.substitution.reason==="Treadmill unavailable"&&
-   validatedRecord.attempts[0].engineSubstitutions[0].selectedExercise==="Bike sprint"&&typedSkipAccepted&&malformedRejected&&malformedActiveChangeRejected&&invalidPositionRejected;
+   validatedRecord.attempts[0].engineSubstitutions[0].selectedExercise==="Bike sprint"&&typedSkipAccepted&&cleanTypedAccepted&&malformedRejected&&malformedActiveChangeRejected&&invalidPositionRejected;
  });
  test("rejects a loaded actual recorded with the wrong basis",()=>{const bad={...attempt,entries:[{...attempt.entries[0],loadBasis:"per-implement"}]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
  test("rejects duplicate movement/set observations",()=>{const bad={...attempt,entries:[attempt.entries[0],attempt.entries[0]]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
