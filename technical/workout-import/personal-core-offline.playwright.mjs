@@ -103,6 +103,7 @@ try{
   return await runtime.admitFreshFixture(indexedDB);
  });
  assert.equal(admission.status,"fresh-guest-ready");
+ await page.reload({waitUntil:"domcontentloaded"});
  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("0 saved workout(s) available on this device."));
  await page.locator("#manual-workout-name").fill("Core offline workout");
  const inputs=page.locator("#manual-movements .manual-movement input");
