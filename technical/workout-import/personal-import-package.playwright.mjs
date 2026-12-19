@@ -241,8 +241,15 @@ try{
  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
  await page.locator("#skip-reason").fill("Stopped before the remaining work");
  await page.locator("#runner button").filter({hasText:"Skip this set"}).click();
+ const skippingButton=page.locator("#runner button").filter({hasText:"Skipping set"});
+ await skippingButton.waitFor();
+ assert.equal(await skippingButton.isDisabled(),true);
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
- await page.locator("#runner button").filter({hasText:"End session and save remaining work as incomplete"}).click();
+ const endingButton=page.locator("#runner button").filter({hasText:"End session and save remaining work as incomplete"});
+ await endingButton.click();
+ const endingStateButton=page.locator("#runner button").filter({hasText:"Ending session"});
+ await endingStateButton.waitFor();
+ assert.equal(await endingStateButton.isDisabled(),true);
  await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
  await page.locator("#runner .session-review").getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
  await page.locator("#runner .session-review").getByText("Not completed").waitFor();
