@@ -102,7 +102,8 @@ try{
     assert.match(engineRunnerSource,/runner\.querySelector\("#rest-countdown"\)/,"Recovery timer updates must target the currently rendered screen after navigation.");
     assert.match(engineRunnerSource,/addNumber\("recovery","Actual recovery"/,"Interval runner must provide a separate actual-recovery field.");
     assert.match(engineRunnerSource,/key==="recovery"\?item\.target\.recovery/,"Actual recovery must be compared against its own prescribed target.");
-    assert.match(engineRunnerSource,/addNumber\("height","Actual height"/,"Jump runner must capture actual height separately from reps or contacts.");
+    assert.match(engineRunnerSource,/if\(item\.prescription\?\.height!==null&&item\.prescription\?\.height!==undefined\)/,"Jump runner must capture scalar or unit-bearing actual height separately from reps or contacts.");
+    assert.match(engineRunnerSource,/addNumber\("height","Actual height",item\.prescription\.height/,"Actual height must retain the prescribed target and unit.");
     assert.match(engineRunnerSource,/key==="height"\?item\.prescription\.height/,"Actual jump height must retain its prescribed unit.");
     assert.match(engineRunnerSource,/if\(Number\.isFinite\(item\.prescribedLoad\)\|\|\(item\.prescribedLoad&&Number\.isFinite\(item\.prescribedLoad\.value\)\)\)/,"Actual-load entry must appear for numeric scalar as well as unit-bearing load prescriptions.");
     assert.match(engineRunnerSource,/\["Implement",item\.prescription\?\.implement/,"Throwing prescriptions must show the implement.");
