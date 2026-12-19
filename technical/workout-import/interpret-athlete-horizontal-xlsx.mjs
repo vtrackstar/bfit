@@ -1,4 +1,5 @@
 import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
+import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
 // Review-only interpreter for athlete-specific horizontal four-week strength plans.
 // Preserves each set row and source cell. Load/repetition pairing is exposed as a
 // candidate only; ambiguous shorthand and coach notes remain human-review items.
@@ -90,6 +91,51 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
   authority:"none",saveAuthorized:false,executionAuthorized:false
  };
 }
+export function assembleAthleteHorizontalReviewDraft(review, options = {}) {
+ const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
+ if(!review||review.status!=="REVIEW_REQUIRED"||review.authority!=="none"||!Array.isArray(review.sections))
+  return hold("athlete horizontal source is not cleared for review assembly");
+ const rows=[];let sourceRow=1;
+ for(const section of review.sections){
+  for(const movement of section.movements??[]){
+   const details=movement.prescription?.setDetails??[];
+   const sourceCells=[
+    {address:movement.source?.exerciseCell??null,column:movement.source?.weekColumn??1,header:"Exercise",raw:movement.name,kind:"literal",cellType:"inlineStr",formula:null,field:"exercise"}
+   ];
+   for(const [index,set] of details.entries()){
+    sourceCells.push({address:set.loadCell??null,column:movement.source?.weekColumn??1,header:"Set "+(index+1)+" load",raw:set.loadRaw,kind:set.loadFormula?"formula":"literal",cellType:"n",formula:set.loadFormula??null,field:null});
+    sourceCells.push({address:set.repsCell??null,column:(movement.source?.weekColumn??1)+1,header:"Set "+(index+1)+" reps",raw:set.repsRaw,kind:set.repsFormula?"formula":"literal",cellType:"inlineStr",formula:set.repsFormula??null,field:null});
+   }
+   rows.push({
+    sourceRow,disposition:"REVIEW_REQUIRED",
+    fields:{week:movement.week,session:section.title+" · "+movement.week,exercise:movement.name,kind:"strength",
+     sets:String(details.length),reps:movement.prescription?.reps==null?"":String(movement.prescription.reps),
+     notes:"Horizontal athlete plan. Each set's original load/repetition cells are retained separately; confirm load basis and any shorthand."},
+    sourceCells,
+    setDetails:JSON.parse(JSON.stringify(details)),
+    sourceDetails:{profile:review.profile,worksheet:review.sheetName,athlete:review.athlete,group:review.group,
+     sectionTitle:section.title,week:movement.week,source:JSON.parse(JSON.stringify(movement.source??{})),
+     requiresHumanReview:true,loadBasisUnspecified:true}
+   });
+   sourceRow++;
+  }
+ }
+ if(!rows.length)return hold("athlete horizontal source contains no importable exercise rows");
+ const normalized={disposition:"REVIEW_REQUIRED",sheetName:review.sheetName,headerMap:[],rows,sourceNotes:[
+  {sourceBlock:0,style:"Athlete",text:review.athlete??review.sheetName},
+  {sourceBlock:0,style:"Group",text:review.group??"Not specified"},
+  ...(review.benchmarkContext??[]).map((item,index)=>({sourceBlock:0,style:"Benchmark "+(index+1),text:item.address+": "+String(item.value)}))
+ ],authority:"none"};
+ const assembled=assembleXlsxReviewDraft(normalized,options);
+ if(assembled.status!=="REVIEW_REQUIRED")return assembled;
+ assembled.draft.sourceLayout="athlete-horizontal-four-week";
+ assembled.draft.sourceProfile=review.profile;
+ assembled.draft.sourceSummary=JSON.parse(JSON.stringify(review.summary??{}));
+ assembled.draft.sourceNotes=normalized.sourceNotes;
+ assembled.draft.requiresReview=true;
+ return assembled;
+}
+
 export function athleteHorizontalInterpreterTests(){
  const tests=[],check=(name,fn)=>{try{tests.push({name,pass:!!fn()});}catch(error){tests.push({name,pass:false,error:String(error)});}};
  const rows=[],put=(r,c,v)=>{let row=rows.find(x=>x.row===r);if(!row)rows.push(row={row:r,hidden:false,cells:[]});row.cells.push({address:letters(c)+r,row:r,column:c,value:v,rawType:typeof v==="number"?"n":"inlineStr",formula:null});};
@@ -104,6 +150,7 @@ export function athleteHorizontalInterpreterTests(){
  put(15,13,205);put(15,14,"x4");put(15,15,null);put(15,16,"x5");
  const sheet={name:"Athlete A",hidden:false,rows};
  check("recognizes horizontal week blocks and paired set prescriptions",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.status==="REVIEW_REQUIRED"&&r.profile==="athlete-horizontal-four-week-v1"&&r.sections[0].movements.length===12&&r.sections[0].movements[0].prescription.setDetails.length===3&&r.sections[0].movements[0].prescription.setDetails[0].loadValue===185&&r.sections[0].movements[0].prescription.setDetails[0].repsValue===3&&r.enginePlan.schema==="bfit-workout-engine-plan-v1"&&r.enginePlan.sessions.length===4;});
+ check("assembles horizontal athlete sets into a standard BFIT workout draft",()=>{const review=interpretAthleteHorizontalWorkbookSheet(sample);const assembled=assembleAthleteHorizontalReviewDraft(review);return assembled.status==="REVIEW_REQUIRED"&&assembled.draft.sessions.length>0&&assembled.draft.sessions[0].movements[0].prescription.setDetails.length>0&&assembled.draft.sessions[0].movements[0].sourceDetails.loadBasisUnspecified===true;});
  check("preserves athlete and group context",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.athlete==="Athlete A"&&r.group==="Throws Red";});
  check("does not grant persistence or execution authority",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
  return tests;
