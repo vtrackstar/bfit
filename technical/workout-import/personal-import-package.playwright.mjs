@@ -257,7 +257,7 @@ try{
  assert.equal(await page.locator("#history-content .history-row").count(),2);
  const newestHistory=page.locator("#history-content .history-row").first();
  await newestHistory.getByText("Personal Strength Plan").waitFor();
- await newestHistory.getByText("Completed with skips").waitFor();
+ await newestHistory.getByText("Partially completed").waitFor();
  await newestHistory.locator("details summary").click();
  await newestHistory.getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
  const priorHistory=page.locator("#history-content .history-row").nth(1);
