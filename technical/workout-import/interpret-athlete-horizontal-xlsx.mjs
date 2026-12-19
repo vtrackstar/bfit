@@ -39,22 +39,22 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
     const exercise=txt(exerciseCell?.value);
     if(!exercise)continue;
     const prescriptionColumn=exerciseColumn+1;
-    const setEntries=[];
+    const setDetails=[];
     for(let row=dataStart;row<=lastDataRow;row++){
      const loadCell=at(row,exerciseColumn),repCell=at(row,prescriptionColumn);
      const load=txt(loadCell?.value),reps=txt(repCell?.value);
      if(!load&&!reps)continue;
-     setEntries.push({sourceRow:row,load:load||null,loadValue:num(loadCell?.value),reps:reps||null,
+     setDetails.push({sourceRow:row,loadRaw:load||null,loadValue:num(loadCell?.value),reps:reps||null,
       loadCell:loadCell?.address??null,repsCell:repCell?.address??null,
       loadFormula:loadCell?.formula??null,repsFormula:repCell?.formula??null});
     }
-    if(!setEntries.length)continue;
-    const uniformReps=setEntries.every(entry=>entry.reps===setEntries[0].reps)?setEntries[0].reps:null;
+    if(!setDetails.length)continue;
+    const uniformReps=setDetails.every(entry=>entry.reps===setDetails[0].reps)?setDetails[0].reps:null;
     const repsValue=uniformReps?Number(uniformReps.replace(/^x/i,"")):null;
     const movement={
      name:exercise,week:weekLabel,sectionTitle:title,order:movements.length,
-     prescription:{sets:setEntries.length,reps:Number.isSafeInteger(repsValue)?repsValue:null,
-      setEntries,loadBasis:null,notes:"Original set-by-set cells retained; confirm load basis and shorthand during review."},
+     prescription:{sets:setDetails.length,reps:Number.isSafeInteger(repsValue)?repsValue:null,
+      setDetails,loadBasis:null,notes:"Original set-by-set cells retained; confirm load basis and shorthand during review."},
      source:{sheet:sheet.name,exerciseCell:exerciseCell.address,weekCell:at(header.row,start)?.address??null,
       weekColumn:start,prescriptionColumn,exerciseRow,dataStartRow:dataStart},
      requiresHumanReview:true
@@ -84,7 +84,7 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
   athlete:txt(athleteCell?.value)||null,group:txt(groupCell?.value)||null,
   benchmarkContext:benchmarkCells.map(cell=>({address:cell.address,value:cell.value})),
   sections,enginePlan,summary:{sections:sections.length,movements:sections.reduce((n,section)=>n+section.movements.length,0),
-   weekLabels,setRows:sections.reduce((n,section)=>n+section.movements.reduce((m,movement)=>m+movement.prescription.setEntries.length,0),0),
+   weekLabels,setRows:sections.reduce((n,section)=>n+section.movements.reduce((m,movement)=>m+movement.prescription.setDetails.length,0),0),
    engineSessions:engineSessions.length},
   authority:"none",saveAuthorized:false,executionAuthorized:false
  };
@@ -102,7 +102,7 @@ export function athleteHorizontalInterpreterTests(){
  put(15,9,185);put(15,10,"x5");put(15,11,null);put(15,12,"x5");
  put(15,13,205);put(15,14,"x4");put(15,15,null);put(15,16,"x5");
  const sheet={name:"Athlete A",hidden:false,rows};
- check("recognizes horizontal week blocks and paired set prescriptions",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.status==="REVIEW_REQUIRED"&&r.profile==="athlete-horizontal-four-week-v1"&&r.sections[0].movements.length===12&&r.sections[0].movements[0].prescription.setEntries.length===3&&r.sections[0].movements[0].prescription.setEntries[0].loadValue===185&&r.enginePlan.schema==="bfit-workout-engine-plan-v1"&&r.enginePlan.sessions.length===4;});
+ check("recognizes horizontal week blocks and paired set prescriptions",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.status==="REVIEW_REQUIRED"&&r.profile==="athlete-horizontal-four-week-v1"&&r.sections[0].movements.length===12&&r.sections[0].movements[0].prescription.setDetails.length===3&&r.sections[0].movements[0].prescription.setDetails[0].loadValue===185&&r.enginePlan.schema==="bfit-workout-engine-plan-v1"&&r.enginePlan.sessions.length===4;});
  check("preserves athlete and group context",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.athlete==="Athlete A"&&r.group==="Throws Red";});
  check("does not grant persistence or execution authority",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
  return tests;
