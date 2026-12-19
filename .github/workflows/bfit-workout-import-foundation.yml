@@ -312,3 +312,42 @@ jobs:
         env:
           BFIT_IMPORT_BROWSER: webkit
         run: node technical/personal-migration/browser-export-page.playwright.mjs
+
+  personal-core-ui-audit:
+    needs: bounded-import-parsers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install verified browser qualification dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Download sealed private Personal package
+        uses: actions/download-artifact@v4
+        with:
+          name: bfit-personal-import-private-package
+          path: artifacts/personal-import-package
+      - name: Audit Today and My Workouts UI on mobile, tablet and desktop
+        env:
+          BFIT_UI_AUDIT_SCOPE: personal-core
+        run: node technical/workout-import/personal-app-ui-audit.playwright.mjs
+      - name: Retain independent Personal core UI screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-personal-core-ui-audit
+          path: artifacts/bfit-app-ui-audit/
+          if-no-files-found: warn
+          retention-days: 7
