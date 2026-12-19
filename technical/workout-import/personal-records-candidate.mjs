@@ -536,7 +536,7 @@ function runTests(){
   const validatedRecord=validatePersonalHistoryRecord({schema:1,attempts:[typedAttempt]},enginePrograms);
   const validated=validatedRecord.attempts[0].engineEntries[0];
   const skippedAttempt={...typedAttempt,status:"completed-with-skips",completedAt:now,
-    engineEntries:[...typedAttempt.engineEntries,{...typedAttempt.engineEntries[0],workIndex:1,setIndex:1,
+    engineEntries:[...typedAttempt.engineEntries,{...typedAttempt.engineEntries[0],workIndex:1,setIndex:0,
       actual:null,status:"skipped",recordedAt:now,belowTarget:null,aboveTarget:null}]};
   let typedSkipAccepted=false;
   try{validatePersonalHistoryRecord({schema:1,attempts:[skippedAttempt]},enginePrograms);typedSkipAccepted=true;}catch{}
