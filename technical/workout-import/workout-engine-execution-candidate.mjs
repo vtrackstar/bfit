@@ -298,14 +298,14 @@ export function buildWorkoutExecutionQueue(plan) {
         for (let setIndex = 0; setIndex < maxSets; setIndex += 1) {
           for (const member of ordered) {
             if (setIndex < workItemCount(member.movement)) {
-              queue.push({ sessionIndex, ...buildWorkItem(member.index, setIndex, member.movement), pairingBlock: item.pair.block, executionMode: "alternating" });
+              queue.push({ sessionIndex, ...buildWorkItem(member.index, setIndex, member.movement), workIndex: queue.length, pairingBlock: item.pair.block, executionMode: "alternating" });
             }
           }
         }
         cursor = next;
       } else {
         for (let setIndex = 0; setIndex < workItemCount(item.movement); setIndex += 1) {
-          queue.push({ sessionIndex, ...buildWorkItem(item.index, setIndex, item.movement), pairingBlock: null, executionMode: "sequential" });
+          queue.push({ sessionIndex, ...buildWorkItem(item.index, setIndex, item.movement), workIndex: queue.length, pairingBlock: null, executionMode: "sequential" });
         }
         cursor += 1;
       }
@@ -539,6 +539,20 @@ export function runTests() {
   const queue = buildWorkoutExecutionQueue(plan);
   test("alternates paired A1/A2 sets before proceeding to next exercise", () =>
     queue.items.slice(0,4).map(x=>x.movementName+":"+x.setIndex).join("|")==="Squat:0|Row:0|Squat:1|Row:1");
+  test("assigns globally unique work indexes without changing per-movement set numbering", () => {
+    const indexed=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[
+      {label:"Monday AM",movements:[
+        {name:"Squat",kind:"strength",prescription:{sets:3,reps:5}},
+        {name:"Sprint",kind:"sprint",prescription:{sets:1,distance:{value:20,unit:"m"}}}
+      ]},
+      {label:"Monday PM",movements:[
+        {name:"Row",kind:"strength",prescription:{sets:2,reps:8}}
+      ]}
+    ]});
+    return indexed.items.map(item=>item.workIndex).join(",")==="0,1,2,3,4,5" &&
+      indexed.items.filter(item=>item.movementName==="Squat").map(item=>item.setNumber).join(",")==="1,2,3" &&
+      indexed.items.filter(item=>item.movementName==="Row").map(item=>item.setNumber).join(",")==="1,2";
+  });
   test("preserves per-exercise targets and unequal work types", () =>
     queue.items[4].measure==="distance" && queue.items[4].target.unit==="m" &&
     queue.items[6].measure==="duration" && queue.items[6].target.value===30);
