@@ -127,9 +127,41 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:req
       !object(fieldByHeader) || Array.isArray(fieldByHeader)) {
     return hold("XLSX worksheet is missing, hidden, or invalid");
   }
-  // A merged layout needs the structural XLSX reviewer; never flatten it into row mappings.
-  if (Array.isArray(sheet.mergedRanges) && sheet.mergedRanges.length) {
-    return hold("merged worksheet cells require structural review before source mapping");
+  // Horizontal merged data cells intentionally share one value across every covered
+  // column (for example, a prescription merged across Monday/Wednesday/Friday).
+  // Vertical merges remain held because their row/session meaning is ambiguous.
+  const mergedRanges=sheet.mergedRanges??[];
+  if(!Array.isArray(mergedRanges)||mergedRanges.length>5000)
+    return hold("XLSX merged-range inventory is invalid");
+  const parseAddress=address=>{
+    const match=/^([A-Z]{1,3})([1-9]\\d*)$/.exec(address??"");
+    if(!match)return null;
+    let column=0;
+    for(const ch of match[1])column=column*26+ch.charCodeAt(0)-64;
+    const row=Number(match[2]);
+    return Number.isSafeInteger(row)&&column<=16384?{row,column}:null;
+  };
+  const columnLabel=number=>{
+    let value=number,result="";
+    while(value>0){const remainder=(value-1)%26;result=String.fromCharCode(65+remainder)+result;value=Math.floor((value-1)/26);}
+    return result;
+  };
+  const mergeByRow=new Map(),mergeCoordinates=new Set();
+  for(const range of mergedRanges){
+    if(typeof range!=="string")return hold("XLSX merged range is invalid");
+    const parts=range.split(":");
+    const start=parseAddress(parts[0]),end=parseAddress(parts[1]??parts[0]);
+    if(!start||!end||start.row!==end.row||end.column<start.column)
+      return hold("vertical or malformed XLSX merged ranges require explicit structural review",[{range}]);
+    if(end.column-start.column>63)return hold("XLSX merged range exceeds the per-row source-cell limit",[{range}]);
+    const rowMerges=mergeByRow.get(start.row)??[];
+    rowMerges.push({range,start,end});
+    mergeByRow.set(start.row,rowMerges);
+    for(let column=start.column;column<=end.column;column++){
+      const coordinate=start.row+":"+column;
+      if(mergeCoordinates.has(coordinate))return hold("overlapping XLSX merged ranges are ambiguous",[{range}]);
+      mergeCoordinates.add(coordinate);
+    }
   }
   const candidates=sheet.rows.filter(row=>row&&!row.hidden&&Array.isArray(row.cells)&&
     row.cells.some(cell=>Object.hasOwn(fieldByHeader,String(cell.value??"").trim().toLowerCase())));
@@ -158,7 +190,31 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:req
     cell.value===null||cell.value===""?"blank":"string";
   const sourceCellsFor=(sourceRow,mode)=>{
     const cells=[];
-    for(const cell of sourceRow.cells) {
+    let rowCells=sourceRow.cells;
+    if(mode==="data"&&(mergeByRow.get(sourceRow.row)?.length??0)){
+      rowCells=[...sourceRow.cells];
+      for(const merge of mergeByRow.get(sourceRow.row)){
+        const anchor=rowCells.find(cell=>cell.column===merge.start.column);
+        if(!anchor)return null;
+        anchor.mergedRange=merge.range;
+        for(let column=merge.start.column+1;column<=merge.end.column;column++){
+          const existing=rowCells.find(cell=>cell.column===column);
+          if(existing&&(existing.formula!==null&&existing.formula!==undefined||
+            existing.value!==null&&existing.value!==undefined&&existing.value!==""))
+            return null;
+          const address=columnLabel(column)+sourceRow.row;
+          const derived={
+            ...anchor,address,row:sourceRow.row,column,
+            // Keep a distinct derived identity and the original anchor as provenance.
+            mergedFrom:anchor.address,mergedRange:merge.range
+          };
+          if(existing)rowCells[rowCells.indexOf(existing)]=derived;
+          else rowCells.push(derived);
+        }
+      }
+      rowCells.sort((a,b)=>a.column-b.column);
+    }
+    for(const cell of rowCells) {
       const header=mode==="header"?"Column heading":headerByColumn.get(cell.column)??"";
       const field=mode==="data"?fieldByHeader[header.toLowerCase()]:null;
       const populated=cell.rawValue!==null&&cell.rawValue!==""||cell.value!==null&&cell.value!=="";
@@ -166,6 +222,8 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:req
       const common={id:sheet.name+":r"+sourceRow.row+":c"+cell.column,
         locator:{sheet:sheet.name,row:sourceRow.row,column:cell.column,address:cell.address},
         header,raw,rawType:rawTypeFor(cell),
+        ...(cell.mergedRange?{mergedRange:cell.mergedRange}:{}),
+        ...(cell.mergedFrom?{mergedFrom:cell.mergedFrom}:{}),
         ...(formula?{formula:raw,formulaCachedValue:rawString(cell.rawValue)}:{})};
       if(!populated&&!formula) cells.push({...common,disposition:"note"});
       else if(sourceRow.hidden) cells.push({...common,disposition:"held",reason:"Hidden source row requires an explicit include or exclude decision"});
@@ -191,6 +249,7 @@ export function xlsxWorksheetToSourceRows(sheet, {fieldByHeader={},headerRow:req
   for(const sourceRow of orderedRows) {
     const mode=sourceRow.row<headerRow.row?"preamble":sourceRow.row===headerRow.row?"header":"data";
     const cells=sourceCellsFor(sourceRow,mode);
+    if(!cells)return hold("XLSX merged source cells are missing an anchor or conflict with populated cells",[{row:sourceRow.row}]);
     const held=cells.some(cell=>cell.disposition==="held");
     const mapped=cells.some(cell=>cell.disposition==="mapped");
     rows.push({
