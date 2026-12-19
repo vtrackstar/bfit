@@ -165,7 +165,7 @@ try{
     successPanelHidden:document.querySelector("#success-panel")?.classList.contains("hidden")??null,
     summary:document.querySelector("#success-summary")?.textContent??"",
     authorityStatus:current.status,expectedRevision:window.__bfitExpectedRevision??null,actualRevision:current.snapshot?.revision??null,
-    authorityValidationError:window.__bfitAuthorityValidationError??null,programValidationError,snapshotValidationError
+    authorityValidationError:window.__bfitAuthorityValidationError??null,preparedSource:prepared?.source??null,preparedKeys:prepared?Object.keys(prepared):[],programValidationError,snapshotValidationError
    };
   });
   throw new Error("Personal import save did not confirm: "+JSON.stringify(diagnostic)+"; "+String(error));
