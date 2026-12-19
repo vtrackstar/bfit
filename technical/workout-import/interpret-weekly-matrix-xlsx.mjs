@@ -1,3 +1,4 @@
+import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
 import { assembleReviewDraft } from "./assemble-review-draft.mjs";
 // Review-only interpreter for week-by-row / weekday-by-column coaching calendars.
 // It preserves each cell verbatim and never invents sets, reps, distances or timing.
@@ -98,10 +99,25 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
  }
  if(!sessions.length)return hold("weekly matrix contains no populated training-day cells");
  const weeks=[...new Set(sessions.map(item=>item.weekLabel))];
+ const engineSessions=[];
+ for(const weekLabel of weeks)for(const day of DAYS.values()){
+  const sourceItems=sessions.filter(item=>item.weekLabel===weekLabel&&item.day===day);
+  if(!sourceItems.length)continue;
+  engineSessions.push({label:weekLabel+" · "+day,week:weekLabel,sessionType:sourceItems.some(item=>item.rowKind==="event-day")?"event":sourceItems.every(item=>item.rowKind==="rest-day")?"recovery":"training",
+   movements:sourceItems.filter(item=>item.rowKind==="session-description").map(item=>({
+    name:item.description,kind:"other",prescription:{notes:item.description,purpose:item.classification},
+    sourceDetails:{source:item.source,classification:item.classification,requiresHumanClassification:true}
+   }))});
+ }
+ const enginePlan=createWorkoutEnginePlan({name:sheet.name+" training calendar",sessions:engineSessions,
+  source:{kind:"xlsx",sheet:sheet.name,profile:"weekly-matrix-v1",requiresHumanReview:true}});
+ if(enginePlan.status!=="REVIEW_REQUIRED")return hold("weekly calendar could not be represented in the shared workout engine review contract");
  return {
   status:"REVIEW_REQUIRED",profile:"weekly-matrix-v1",sheetName:sheet.name,headerRow,
-  dayColumns:dayColumns.map(item=>({day:item.day,column:item.column})),weeks,sessions,sourceNotes,
-  summary:{weeks:weeks.length,sessionCells:sessions.length,restDays:sessions.filter(item=>item.rowKind==="rest-day").length,eventDays:sessions.filter(item=>item.rowKind==="event-day").length,unclassified:sessions.filter(item=>item.requiresHumanClassification).length},
+  dayColumns:dayColumns.map(item=>({day:item.day,column:item.column})),weeks,sessions,sourceNotes,enginePlan,
+  summary:{weeks:weeks.length,sessionCells:sessions.length,engineSessions:engineSessions.length,
+   restDays:sessions.filter(item=>item.rowKind==="rest-day").length,eventDays:sessions.filter(item=>item.rowKind==="event-day").length,
+   unclassified:sessions.filter(item=>item.requiresHumanClassification).length},
   authority:"none",saveAuthorized:false,executionAuthorized:false
  };
 }
@@ -164,7 +180,7 @@ export function weeklyMatrixInterpreterTests(){
  ]};
  check("recognizes weekday matrix and preserves interval descriptions",()=>{const r=interpretWeeklyMatrixWorkbookSheet(sheet);return r.status==="REVIEW_REQUIRED"&&r.sessions.length===6&&r.sessions[1].description==="600-800-1000-800-600-400 @ 5K pace w/ 2min rest"&&r.sessions[1].prescriptionText===r.sessions[1].description&&r.sessions[1].structuredPrescription===null;});
  check("keeps rest days separate from workout descriptions",()=>{const r=interpretWeeklyMatrixWorkbookSheet(sheet);return r.sessions.some(s=>s.rowKind==="rest-day"&&s.description==="Rest");});
- check("preserves week and day identity",()=>{const r=interpretWeeklyMatrixWorkbookSheet(sheet);return r.sessions[0].weekLabel==="Week 1 (Nov27-Dec3)"&&r.sessions[0].day==="Monday"&&r.sessions[2].day==="Wednesday";});
+ check("preserves week and day identity",()=>{const r=interpretWeeklyMatrixWorkbookSheet(sheet);return r.sessions[0].weekLabel==="Week 1 (Nov27-Dec3)"&&r.sessions[0].day==="Monday"&&r.sessions[2].day==="Wednesday"&&r.enginePlan.schema==="bfit-workout-engine-plan-v1";});
  check("expands merged event cells across the covered weekdays",()=>{const merged={...sheet,mergedRanges:["B3:F3"],rows:sheet.rows.map(row=>row.row===3?{...row,cells:[...row.cells.filter(cell=>cell.column!==3&&cell.column!==4&&cell.column!==5&&cell.column!==6)]}:row)};const r=interpretWeeklyMatrixWorkbookSheet(merged);const eventDays=r.sessions.filter(s=>s.description==="Rest");return eventDays.length===5&&eventDays.every(s=>s.source.merged&&s.source.mergedFrom==="B3");});
  check("weekly matrix becomes shared workout sessions without inventing set prescriptions",()=>{const review=interpretWeeklyMatrixWorkbookSheet(sheet);const draft=assembleWeeklyMatrixReviewDraft(review);return draft.status==="REVIEW_REQUIRED"&&draft.draft.sessions.length===6&&draft.draft.sessions.some(session=>session.movements[0]?.prescription.protocol===session.movements[0]?.exercise)&&draft.draft.sessions.some(session=>session.dayType==="rest"&&session.movements.length===0);});
  check("supports week labels in the first Monday column without treating them as workouts",()=>{const wrestling={name:"Wrestling",hidden:false,hiddenColumns:[],rows:[
