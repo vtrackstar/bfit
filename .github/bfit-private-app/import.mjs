@@ -665,7 +665,7 @@ function renderDraft(draft){
     });
     sessionActions.append(approveSession);section.append(sessionActions);
     const movementRows=new Set(session.movements.map(m=>m.sourceRow));
-    for(const movement of session.movements)renderRow(movement,section,{requiresMetric:true,sessionIndex});
+    for(const movement of session.movements)renderRow(movement,section,{requiresMetric:movementCanUse(movement).length>0,sessionIndex});
     for(const row of session.sourceRows??[]){
       if(movementRows.has(row.sourceRow))continue;
       const raw=(row.cells??row.source??[]).map(cell=>(cell.header??("Column "+cell.column))+": "+String(cell.raw??"")).join(" · ");
@@ -680,7 +680,7 @@ function renderDraft(draft){
     for(const entry of draft.unassignedRows){
       const context=entry.sourceContext?.day??entry.sourceContext?.date??"Day/date not supplied";
       const needsExercise=entry.item.dayType==="incomplete"||(entry.item.reviewIssues??[]).some(issue=>issue.code==="MISSING_EXERCISE");
-      renderRow(entry.item,unassigned,{requiresSession:true,requiresMetric:entry.item.dayType==="training"||needsExercise,requiresExercise:needsExercise,contextText:context});
+      renderRow(entry.item,unassigned,{requiresSession:true,requiresMetric:needsExercise||movementCanUse(entry.item).length>0,requiresExercise:needsExercise,contextText:context});
     }
     reviewContent.append(unassigned);
   }
@@ -762,7 +762,10 @@ async function prepareProgram(){
     if(currentPrepared.status!=="READY_FOR_EXPLICIT_SAVE"){
       savePanel.classList.add("hidden");status(currentPrepared.reason??"This program still needs review. Unsupported movements have not been converted.");return;
     }
-    preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" session(s) · "+currentPrepared.program.sessions.reduce((n,s)=>n+s.movements.length,0)+" movement(s). After saving, open My imported workouts in Personal to start a session and track your sets.";
+    const runnableSessions=currentPrepared.program.sessions.filter(session=>session.dayType==="training").length;
+    const engineMovements=currentPrepared.program.source.enginePlan.sessions.reduce((n,session)=>n+session.movements.length,0);
+    const retainedOnly=currentPrepared.program.sessions.filter(session=>session.dayType==="incomplete").length;
+    preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" session(s) · "+engineMovements+" typed workout movements retained · "+runnableSessions+" legacy-runner-ready session(s) · "+retainedOnly+" source/engine-only session(s). Unsupported work is preserved, not discarded; those sessions need the shared workout runner before they can be logged.";
     savePanel.classList.remove("hidden");
     status("Personal program record validated. Nothing has been saved yet.");
   }catch(error){status("Program preparation stopped safely: "+String(error?.message??error));}
@@ -777,7 +780,7 @@ async function saveProgram(){
       idb:indexedDB,expectedRevision:authority.snapshot.revision,inspectAuthority,mutateAuthority
     });
     if(!saved.ok){status(saved.error??"The save could not be confirmed. Review the program and try again.");return;}
-    status("Saved to this device's Personal library. Open My imported workouts in Personal to start a session and track your sets.");
+    status("Saved to this device's Personal library. The complete typed workout plan is retained; sessions marked source/engine-only still need the shared workout runner before they can be logged.");
     savePanel.classList.add("hidden");
   }catch(error){status("Save failed safely: "+String(error?.message??error));}
   finally{saveButton.disabled=false;}
