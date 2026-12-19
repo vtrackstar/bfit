@@ -479,7 +479,8 @@ function renderRunner(){
   reps.placeholder="Target: "+range(target.reps)+" reps";
   reps.setAttribute("aria-describedby","actual-reps-help");
   repsLabel.append(reps);panel.append(repsLabel);
-  panel.append(el("p","Enter what you actually completed. The target above is a guide, not an automatic entry.","muted")).lastChild.id="actual-reps-help";
+  const repsHelp=el("p","Enter what you actually completed. The target above is a guide, not an automatic entry.","muted");repsHelp.id="actual-reps-help";
+  panel.append(repsHelp);
   let load=null;
   if(target.metric==="loaded-repetitions"){
     const loadLabel=el("label","Actual load ("+target.load.unit+")");
