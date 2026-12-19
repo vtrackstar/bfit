@@ -451,6 +451,10 @@ function renderEngineRunner(){
   if(!item){panel.append(el("p","No work items remain."));runner.append(panel);return;}
   panel.append(el("h3",item.movementName));
   panel.append(el("p",[item.kind,item.role,item.group?"Group "+item.group:null].filter(Boolean).join(" · "),"muted"));
+  if(item.circuitName)panel.append(el("p",item.circuitName+" · Round "+item.circuitRound+" · Station "+item.circuitStationNumber,"muted"));
+  else if(item.protocolSegmentIndex!==null&&item.protocolSegmentIndex!==undefined)panel.append(el("p","Sprint segment "+(item.protocolSegmentIndex+1)+" · Effort "+item.repNumber,"muted"));
+  else if(item.repNumber!==null&&item.repNumber!==undefined)panel.append(el("p","Set "+item.setNumber+" · Rep "+item.repNumber,"muted"));
+  else if(item.setNumber!==null&&item.setNumber!==undefined)panel.append(el("p","Set "+item.setNumber,"muted"));
   panel.append(el("p","Work item "+(state.activeIndex+1)+" of "+total,"muted"));
   panel.append(el("p",formatEngineTarget(item),"target"));
   if(item.prescription?.tempo)panel.append(el("p","Tempo: "+item.prescription.tempo,"muted"));
