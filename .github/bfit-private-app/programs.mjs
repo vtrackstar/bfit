@@ -307,6 +307,16 @@ function renderExerciseChangeForm(panel,heading,movement){
   const nameLabel=el("label","Replacement exercise name");
   const name=document.createElement("input");
   name.id="replacement-exercise-name";name.maxLength=120;name.required=true;name.placeholder="e.g. Goblet squat";
+  const alternatives=[...new Map(current.program.sessions.flatMap(session=>session.movements)
+    .map(item=>String(item.name??"").trim()).filter(value=>value&&value.toLowerCase()!==movement.name.toLowerCase())
+    .map(value=>[value.toLowerCase(),value])).values()].sort((a,b)=>a.localeCompare(b));
+  if(alternatives.length){
+    const suggestions=document.createElement("datalist");suggestions.id="bfit-exercise-suggestions";
+    for(const value of alternatives){const option=el("option");option.value=value;suggestions.append(option);}
+    name.setAttribute("list",suggestions.id);form.append(suggestions);
+    name.setAttribute("aria-describedby","bfit-exercise-suggestion-help");
+    form.append(el("p","Suggestions from other sessions in this workout. You can also type any exercise name.","muted"));
+  }
   nameLabel.append(name);
   const reasonLabel=el("label","Why are you changing it? (required)");
   const reason=document.createElement("input");
