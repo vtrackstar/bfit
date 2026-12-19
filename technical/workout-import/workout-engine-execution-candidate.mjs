@@ -27,6 +27,7 @@ const repCount = movement => {
 const workItemCount = movement => {
   const p = movement.prescription ?? {};
   const kind = movement.kind ?? "other";
+  if (Array.isArray(p.setDetails) && p.setDetails.length) return p.setDetails.length;
   if (Array.isArray(p.setEntries) && p.setEntries.length) return p.setEntries.length;
   if (["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null)) {
     return setCount(movement) * repCount(movement);
@@ -46,13 +47,16 @@ const pairingLabel = movement => {
 function buildWorkItem(movementIndex, workIndex, movement) {
   const p = movement.prescription ?? {};
   const kind = movement.kind ?? "other";
-  const setDetail = Array.isArray(p.setDetails) ? p.setDetails[workIndex] ?? null : null;
+  const setDetail = Array.isArray(p.setDetails) ? p.setDetails[workIndex] ?? null :
+    Array.isArray(p.setEntries) ? p.setEntries[workIndex] ?? null : null;
+  const detailReps = Number.isFinite(setDetail?.reps) ? setDetail.reps :
+    typeof setDetail?.reps === "string" ? Number(/^x\\s*(\\d+(?:\\.\\d+)?)/i.exec(setDetail.reps)?.[1] ?? setDetail.reps) : null;
   const repeatedEfforts = !setDetail && ["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null);
   const repsPerSet = repeatedEfforts ? repCount(movement) : null;
   const setNumber = repeatedEfforts ? Math.floor(workIndex / repsPerSet) + 1 : workIndex + 1;
   const repNumber = repeatedEfforts ? workIndex % repsPerSet + 1 : null;
   let measure = "reps";
-  let target = setDetail?.reps ?? p.reps ?? p.repsRange ?? null;
+  let target = Number.isFinite(detailReps) ? detailReps : p.reps ?? p.repsRange ?? null;
   if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null && p.time != null) {
     measure = "distance-and-time"; target = { distance: p.distance, time: p.time };
   } else if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null) {
@@ -72,8 +76,8 @@ function buildWorkItem(movementIndex, workIndex, movement) {
     movementIndex, setIndex: setNumber - 1, setNumber, repNumber, workIndex,
     movementName: movement.name, kind, measure, target: clone(target),
     rest: clone(p.rest ?? p.recovery ?? null),
-    prescribedLoad: setDetail?.loadValue != null ? { value:setDetail.loadValue, unit:null, unitReviewRequired:true } : clone(p.load ?? null),
-    prescribedLoadRaw: setDetail?.loadRaw ?? null,
+    prescribedLoad: setDetail?.loadValue != null ? setDetail.loadValue : clone(p.load ?? null),
+    prescribedLoadRaw: setDetail?.loadRaw ?? setDetail?.load ?? null,
     prescribedLoadRange: clone(p.loadRange ?? null), loadBasis: p.loadBasis ?? null,
     sourceSetDetail: clone(setDetail),
     group: movement.group ?? null
@@ -333,8 +337,8 @@ export function runTests() {
       ]}}
     ]}]});
     return setQueue.items.length===2 && setQueue.items[0].target===3 &&
-      setQueue.items[0].prescribedLoad.value===100 &&
-      setQueue.items[1].target===2 && setQueue.items[1].prescribedLoad.value===110;
+      setQueue.items[0].prescribedLoad===100 &&
+      setQueue.items[1].target===2 && setQueue.items[1].prescribedLoad===110;
   });
   test("horizontal athlete set rows retain their individual loads in execution items", () => {
     const athletePlan={schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
