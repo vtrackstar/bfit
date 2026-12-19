@@ -17,17 +17,17 @@ const rangeMaximum = value => {
   return null;
 };
 const setCount = movement => {
-  const value = rangeMaximum(movement.prescription?.sets);
+  const value = rangeMaximum(movement.prescription?.sets ?? movement.prescription?.setsRange);
   return Number.isSafeInteger(value) && value > 0 ? value : 1;
 };
 const repCount = movement => {
-  const value = rangeMaximum(movement.prescription?.reps);
+  const value = rangeMaximum(movement.prescription?.reps ?? movement.prescription?.repsRange);
   return Number.isSafeInteger(value) && value > 0 ? value : 1;
 };
 const workItemCount = movement => {
   const p = movement.prescription ?? {};
   const kind = movement.kind ?? "other";
-  if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.reps != null) {
+  if (["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null)) {
     return setCount(movement) * repCount(movement);
   }
   if (kind === "conditioning" || kind === "circuit") {
@@ -50,7 +50,7 @@ function buildWorkItem(movementIndex, workIndex, movement) {
   const setNumber = repeatedEfforts ? Math.floor(workIndex / repsPerSet) + 1 : workIndex + 1;
   const repNumber = repeatedEfforts ? workIndex % repsPerSet + 1 : null;
   let measure = "reps";
-  let target = p.reps ?? null;
+  let target = p.reps ?? p.repsRange ?? null;
   if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null && p.time != null) {
     measure = "distance-and-time"; target = { distance: p.distance, time: p.time };
   } else if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null) {
@@ -69,7 +69,7 @@ function buildWorkItem(movementIndex, workIndex, movement) {
   return {
     movementIndex, setIndex: setNumber - 1, setNumber, repNumber, workIndex,
     movementName: movement.name, kind, measure, target: clone(target),
-    rest: clone(p.rest ?? p.recovery ?? null), prescribedLoad: clone(p.load ?? null),
+    rest: clone(p.rest ?? p.recovery ?? null), prescribedLoad: clone(p.load ?? null), prescribedLoadRange: clone(p.loadRange ?? null), loadBasis: p.loadBasis ?? null,
     group: movement.group ?? null
   };
 }
