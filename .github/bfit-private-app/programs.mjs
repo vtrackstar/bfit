@@ -464,7 +464,7 @@ function renderEngineRunner(){
   const addNumber=(key,label,target=null,unit=null)=>{
     const wrap=el("label",label+(unit?" ("+unit+")":""));
     const discrete=["reps","contacts"].includes(item.measure)&&key==="value";
-    const input=document.createElement("input");input.type="number";input.min=discrete?"1":"0";input.step=discrete?"1":"any";input.required=true;input.inputMode=discrete?"numeric":"decimal";input.id="engine-actual-"+key;
+    const input=document.createElement("input");input.type="number";input.min=discrete?"1":"0";input.step=discrete?"1":"any";input.required=true;input.inputMode=discrete?"numeric":"decimal";input.id="engine-actual-"+key;input.setAttribute("aria-describedby","engine-actual-help");
     if(target!==null&&target!==undefined)input.placeholder="Target: "+formatEngineQuantity(target);
     wrap.append(input);panel.append(wrap);fields[key]=input;
   };
@@ -476,6 +476,8 @@ function renderEngineRunner(){
     addNumber("value","Actual "+({reps:"reps",contacts:"contacts",duration:"duration",distance:"distance",interval:"work"}[item.measure]??item.measure),target,target?.unit??target?.value?.unit);
   }
   if(item.prescribedLoad?.value!==undefined)addNumber("load","Actual load",item.prescribedLoad,item.prescribedLoad.unit);
+  const actualHelp=el("p","Enter what you actually completed. The target is a guide, not an automatic entry.","muted");
+  actualHelp.id="engine-actual-help";panel.append(actualHelp);
   const effort=document.createElement("input");effort.type="text";effort.maxLength=80;
   const effortLabel=el("label","Effort (optional)");effortLabel.append(effort);panel.append(effortLabel);
   const notes=document.createElement("textarea");notes.maxLength=1000;
