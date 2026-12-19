@@ -58,11 +58,12 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
       // source position instead of becoming blank CSV rows that shift provenance.
       if (!hasMovement && !hasDayType) {
         fields.dayType = "incomplete";
-        if (!fields.notes) fields.notes = (row.sourceCells ?? [])
-          .filter(cell => cell.raw !== null && cell.raw !== undefined && String(cell.raw).trim() !== "")
-          .map(cell => (cell.header ? String(cell.header).trim() + ": " : "") + String(cell.raw).trim())
-          .join(" | ");
-        rowIssues.push(fields.notes
+        const noteCells=(row.sourceCells??[]).filter(cell =>
+          /^(?:notes?|comments?|coach notes?|coaching cues?|cues|purpose)$/i.test(String(cell.header??"").trim()) &&
+          cell.raw !== null && cell.raw !== undefined && String(cell.raw).trim() !== "");
+        if (!fields.notes && noteCells.length) fields.notes=noteCells
+          .map(cell=>(cell.header?String(cell.header).trim()+": ":"")+String(cell.raw).trim()).join(" | ");
+        rowIssues.push(typeof fields.notes==="string"&&fields.notes.trim()
           ? { code: "COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW" }
           : { code: "MISSING_EXERCISE" });
       }
