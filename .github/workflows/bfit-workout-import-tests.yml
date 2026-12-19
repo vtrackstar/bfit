@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - phase-2/personal-app-ui-refresh-2026-12-18
     paths:
       - "technical/workout-import/**"
       - ".github/workflows/bfit-workout-import-tests.yml"
