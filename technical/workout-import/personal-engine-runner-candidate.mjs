@@ -152,5 +152,19 @@ export function runPersonalEngineRunnerTests() {
     const queue = buildPersonalEngineSessionQueue(program, { order: 1, sourceSessionLabel: "Monday PM" });
     return queue.items.length === 1 && queue.items[0].measure === "duration" && queue.items[0].target.value === 30;
   });
+  test("skips a prescribed numeric work item without inventing an actual result", () => {
+    const queue=buildPersonalEngineSessionQueue(program,session);
+    const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
+    const skipped=completeWorkoutWorkItem(queue,state,{status:"skipped",notes:"No equipment",recordedAt:"2026-12-18T12:01:00Z"});
+    return skipped.activeIndex===1&&skipped.entries[0].status==="skipped"&&
+      skipped.entries[0].actual===null&&skipped.status==="active";
+  });
+  test("replays skipped items before later completed results", () => {
+    const queue=buildPersonalEngineSessionQueue(program,session);
+    let state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
+    state=completeWorkoutWorkItem(queue,state,{status:"skipped",notes:"No equipment",recordedAt:"2026-12-18T12:01:00Z"});
+    state=recordWorkoutResult(queue,state,{value:8},{recordedAt:"2026-12-18T12:02:00Z"});
+    return state.activeIndex===2&&state.entries[0].status==="skipped"&&state.entries[1].status!=="skipped";
+  });
   return results;
 }
