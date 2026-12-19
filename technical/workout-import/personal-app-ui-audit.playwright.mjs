@@ -71,6 +71,9 @@ try{
     assert.equal((await page.locator("#screen h1").innerText()).trim(),"Today","Today must be the default app screen.");
     assert((await page.locator("#screen").innerText()).includes("Your progress"),"Today must contain the saved-training progress overview.");
     assert.equal(await page.locator("nav.navigation .bfit-train-link").getAttribute("href"),"./programs.html","Train must open the My Workouts library and importer.");
+    assert.equal(await page.locator("#screen a[href='./programs.html#history']").getAttribute("href"),"./programs.html#history","Today must link to saved workout history.");
+    assert(!await page.getByText("Download educational guides",{exact:true}).count(),"Educational content belongs on the Hub, not in the workout app.");
+    assert(!await page.getByText("Start saving workouts on this device before opening nutrition.",{exact:true}).count(),"Nutrition should not retain a stale first-use warning after setup.");
     assert.equal(await page.locator("nav.navigation .bfit-learn-link").getAttribute("href"),"https://vtrackstar.github.io/bfit/","Learn must link to the mobile-responsive Hub website.");
    }
    assert.deepEqual(runtimeErrors,[],"Packaged app must not produce browser runtime errors.");
