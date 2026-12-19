@@ -6,7 +6,7 @@ import { createPersonalLocalStore } from "../shared/workout-import/personal-stor
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
 import { prepareSavedPersonalSession, restoreActivePersonalSession } from "../shared/workout-import/saved-program-runner.mjs";
-import { startPersonalEngineSession, restorePersonalEngineSession, recordPersonalEngineResult, skipPersonalEngineWorkItem } from "../shared/workout-import/personal-engine-runner-candidate.mjs";
+import { startPersonalEngineSession, restorePersonalEngineSession, recordPersonalEngineResult, completePersonalEngineWorkItem, skipPersonalEngineWorkItem } from "../shared/workout-import/personal-engine-runner-candidate.mjs";
 import { startSessionRun, recordSet, skipCurrentSet, finishCurrentMovement, finishSessionRun } from "../shared/workout-import/native-session-runner-candidate.mjs";
 
 const store=createPersonalLocalStore({inspectAuthority,mutateAuthority});
@@ -508,7 +508,18 @@ function renderEngineRunner(){
     }catch(error){status(String(error?.message??error));}
     finally{if(skip.isConnected){skip.disabled=false;skip.textContent="Skip this work item";}}
   },true);
-  panel.append(save,skip,button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
+  if(item.target===null||item.target===undefined){
+    panel.append(button("Mark completed as written",async()=>{
+      try{
+        const result=await completePersonalEngineWorkItem(run,"Completed as written",{recordedAt:now()});
+        renderRunner();
+        const refreshed=await store.read(indexedDB);
+        if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
+        status(result.completed?"Workout completed and saved to Personal history.":"Work item completed and saved to Personal history.");
+      }catch(error){status(String(error?.message??error));}
+    }));
+  }else panel.append(save);
+  panel.append(skip,button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
   runner.append(panel);
 }
 function renderRunner(){
