@@ -80,7 +80,7 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
  }
  const enginePlan=createWorkoutEnginePlan({name:(txt(athleteCell?.value)||sheet.name)+" · "+(txt(groupCell?.value)||"Training Plan"),sessions:engineSessions,
   source:{kind:"xlsx",sheet:sheet.name,profile:"athlete-horizontal-four-week-v1",requiresHumanReview:true}});
- if(enginePlan.status!=="REVIEW_REQUIRED")return hold("athlete workout could not be represented in the shared workout engine review contract");
+ if(enginePlan.schema!=="bfit-workout-engine-plan-v1")return hold("athlete workout could not be represented in the shared workout engine review contract");
  return {
   status:"REVIEW_REQUIRED",profile:"athlete-horizontal-four-week-v1",sheetName:sheet.name,
   athlete:txt(athleteCell?.value)||null,group:txt(groupCell?.value)||null,
