@@ -44,7 +44,24 @@ export function interpretEthanCalendarWorkbookSheet(sheet){
  for(const row of sheet.rows){
   if(row.row===1)continue;
   const weekCell=valueAt(row.row,4),dateCell=valueAt(row.row,5);
-  const weekNumber=Number(weekCell?.value),weekOf=text(dateCell?.value);
+  const weekFormula=text(weekCell?.formula).replace(/^=/,"");
+  const dateFormula=text(dateCell?.formula).replace(/^=/,"");
+  const previousWeekCell=row.row>2?valueAt(row.row-1,4):null;
+  const previousDateCell=row.row>2?valueAt(row.row-1,5):null;
+  const previousWeekFormula=text(previousWeekCell?.formula).replace(/^=/,"");
+  const previousDateFormula=text(previousDateCell?.formula).replace(/^=/,"");
+  const previousWeek=Number(previousWeekCell?.value)||
+    (/^D[1-9]\d*\+1$/.test(previousWeekFormula)?null:null);
+  const previousDate=dateOnly(previousDateCell?.value);
+  const weekFormulaMatch=/^D([1-9]\d*)\+1$/.exec(weekFormula);
+  const dateFormulaMatch=/^E([1-9]\d*)\+7$/.exec(dateFormula);
+  const resolvedWeek=weekCell?.formula!=null
+    ?(weekFormulaMatch&&Number(weekFormulaMatch[1])===row.row-1&&Number.isSafeInteger(previousWeek)&&previousWeek>0?previousWeek+1:null)
+    :Number(weekCell?.value);
+  const resolvedDate=dateCell?.formula!=null
+    ?(dateFormulaMatch&&Number(dateFormulaMatch[1])===row.row-1&&validDate(previousDate)?addDays(previousDate,7):null)
+    :dateOnly(dateCell?.value);
+  const weekNumber=resolvedWeek,weekOf=resolvedDate;
   if(!Number.isSafeInteger(weekNumber)||weekNumber<1||!validDate(weekOf)){
    const hasDays=Array.from({length:7},(_,i)=>text(valueAt(row.row,i+6)?.value)).some(Boolean);
    if(hasDays)return hold("calendar row "+row.row+" has workout content but lacks a safely resolved week number or Monday date");
@@ -150,6 +167,7 @@ export function ethanCalendarInterpreterTests(){
  const sheet={name:"Workout Calendar",hidden:false,rows,mergedRanges:["A2:A3","F2:K2"]};
  check("assembles phase, microcycle and dated weekday cells into standard workout draft",()=>{const review=interpretEthanCalendarWorkbookSheet(sheet);const assembled=assembleEthanCalendarReviewDraft(review);return assembled.status==="REVIEW_REQUIRED"&&assembled.draft.sessions.length>=2&&assembled.draft.sessions.some(session=>session.sourceContext.date==="2025-05-05"&&session.movements.length===1)&&assembled.draft.sessions.some(session=>session.dayType==="rest"&&session.movements.length===0);});
  check("recognizes phase/microcycle weekly calendar and computes weekday dates",()=>{const r=interpretEthanCalendarWorkbookSheet(sheet);return r.status==="REVIEW_REQUIRED"&&r.sessions.some(x=>x.day==="Monday"&&x.date==="2025-05-05")&&r.sessions.some(x=>x.day==="Sunday"&&x.date==="2025-05-11");});
+ check("resolves only exact sequential week/date formulas used by the real workbook",()=>{const formulaSheet=structuredClone(sheet);formulaSheet.rows[1].cells.find(cell=>cell.column===4).value=null;formulaSheet.rows[1].cells.find(cell=>cell.column===4).formula="D2+1";formulaSheet.rows[1].cells.find(cell=>cell.column===5).value=null;formulaSheet.rows[1].cells.find(cell=>cell.column===5).formula="E2+7";const r=interpretEthanCalendarWorkbookSheet(formulaSheet);return r.status==="REVIEW_REQUIRED"&&r.sessions.some(x=>x.sourceRow===3&&x.date==="2025-05-12");});
  check("preserves merged weekday cells and original source coordinates",()=>{const r=interpretEthanCalendarWorkbookSheet(sheet);const merged=r.sessions.filter(x=>x.sourceRow===2&&x.merged);return merged.length===5&&merged.every(x=>x.mergedFrom==="F2"&&x.description.includes("Max Velocity"));});
  check("retains phase, microcycle, and recovery as separate session context",()=>{const r=interpretEthanCalendarWorkbookSheet(sheet);return r.sessions[0].phase==="I | Summer"&&r.sessions[0].microcycle===1&&r.sessions.some(x=>x.rowKind==="recovery-day"&&x.day==="Sunday");});
  check("preserves original prescriptions as review-only coach-authored text",()=>{const r=interpretEthanCalendarWorkbookSheet(sheet);const m=r.enginePlan.sessions.find(x=>x.day==="Monday").movements[0];return m.prescription.protocol.includes("5x10sec")&&r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
