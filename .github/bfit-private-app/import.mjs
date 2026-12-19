@@ -584,7 +584,7 @@ function renderDraft(draft){
   }
   const renderRow=(movement,container,{requiresSession=false,requiresMetric=true,requiresExercise=false,contextText="",sessionIndex=null}={})=>{
     const sourceRow=movement.sourceRow,rowId="row-"+sourceRow;
-    const item=element("div","","movement");
+    const item=element("div","","movement");item.id="import-row-"+sourceRow;item.tabIndex=-1;
     const title=movement.exercise??movement.name??(requiresExercise?"Movement name needed":movement.dayType==="rest"?"Rest day":movement.dayType==="incomplete"?"Incomplete session row":"Unassigned source row");
     const titleNode=element("strong",title);item.append(titleNode);
     item.append(element("div","Source row "+sourceRow+" · "+(movement.metric??movement.dayType??"metric not specified")+(contextText?" · "+contextText:""),"source"));
@@ -635,11 +635,11 @@ function renderDraft(draft){
     const rowActions=element("div","","actions");
     const approve=element("button",requiresMetric?"Approve this movement":"Approve this source row");approve.type="button";
     approve.addEventListener("click",()=>{
-      syncReviewItems();reviewItems=approveReviewItem(reviewItems,rowId);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);
+      syncReviewItems();reviewItems=approveReviewItem(reviewItems,rowId);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);document.getElementById("import-row-"+sourceRow)?.focus();
     });
     const reject=element("button",requiresMetric?"Reject this movement":"Reject this source row");reject.type="button";reject.className="secondary";
     reject.addEventListener("click",()=>{
-      syncReviewItems();reviewItems=rejectReviewItem(reviewItems,rowId);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);
+      syncReviewItems();reviewItems=rejectReviewItem(reviewItems,rowId);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);document.getElementById("import-row-"+sourceRow)?.focus();
     });
     rowActions.append(approve,reject);item.append(rowActions);
     const selection=element("label","Select for bulk action");const check=element("input");check.type="checkbox";check.dataset.reviewSelect=String(sourceRow);
@@ -669,7 +669,7 @@ function renderDraft(draft){
       const ids=reviewItems.filter(x=>session.sourceRows.some(row=>row.sourceRow===x.sourceRow)&&!x.blockers.length).map(x=>x.id);
       if(ids.length)reviewItems=approveSelectedReviewItems(reviewItems,ids);
       invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");
-      renderDraft(currentDraft);
+      renderDraft(currentDraft);document.getElementById("import-session-"+(sessionIndex+1))?.focus();
     });
     sessionActions.append(approveSession);section.append(sessionActions);
     const movementRows=new Set(session.movements.map(m=>m.sourceRow));
@@ -698,17 +698,17 @@ function renderDraft(draft){
     syncReviewItems();const ids=reviewItems.filter(x=>selectedReviewRows.has(x.sourceRow)).map(x=>x.id);
     if(ids.length)reviewItems=approveSelectedReviewItems(reviewItems,ids);
     invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");
-    renderDraft(currentDraft);
+    renderDraft(currentDraft);document.querySelector("#review-content .review-progress")?.focus();
   });
   const rejectSelected=element("button","Reject selected rows");rejectSelected.type="button";rejectSelected.className="secondary";
   rejectSelected.addEventListener("click",()=>{
     syncReviewItems();const ids=reviewItems.filter(x=>selectedReviewRows.has(x.sourceRow)).map(x=>x.id);
     if(ids.length)reviewItems=rejectSelectedReviewItems(reviewItems,ids);
     invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");
-    renderDraft(currentDraft);
+    renderDraft(currentDraft);document.querySelector("#review-content .review-progress")?.focus();
   });
   const approveAll=element("button","Approve all eligible rows");approveAll.type="button";
-  approveAll.addEventListener("click",()=>{syncReviewItems();reviewItems=approveAllEligibleReviewItems(reviewItems);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);});
+  approveAll.addEventListener("click",()=>{syncReviewItems();reviewItems=approveAllEligibleReviewItems(reviewItems);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);document.querySelector("#review-content .review-progress")?.focus();});
   bulk.append(approveSelected,rejectSelected,approveAll);reviewContent.append(bulk);
   if(draft.blankRows?.length)reviewContent.append(element("p",draft.blankRows.length+" blank source row(s) retained in provenance.","muted"));
   confirmButton=element("button","Confirm reviewed selection");confirmButton.type="button";
@@ -721,7 +721,7 @@ function renderDraft(draft){
   });
   reviewContent.append(confirmButton);
   const counts=reviewItems.reduce((total,item)=>{total[item.status]=(total[item.status]??0)+1;if(item.blockers?.length)total.blocked++;return total;},{approved:0,rejected:0,pending:0,blocked:0});
-  const progress=element("div","","review-progress");progress.setAttribute("role","status");progress.setAttribute("aria-live","polite");
+  const progress=element("div","","review-progress");progress.tabIndex=-1;progress.setAttribute("role","status");progress.setAttribute("aria-live","polite");
   const progressTitle=element("strong","Review progress");progress.append(progressTitle);
   progress.append(element("span",counts.approved+" approved"));
   progress.append(element("span",counts.rejected+" rejected"));
