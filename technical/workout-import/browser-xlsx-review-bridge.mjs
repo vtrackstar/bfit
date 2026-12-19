@@ -19,7 +19,7 @@ const ALIASES = Object.freeze({
   reps:"reps", "reps total":"reps", "reps (total)":"reps", "repetitions total":"reps", "reps min":"repsMin", "reps max":"repsMax",
   load:"load", weight:"load", "load unit":"loadUnit", "weight unit":"loadUnit",
   "load basis":"loadBasis", "weight basis":"loadBasis", "load min":"loadMin", "load max":"loadMax", "weight min":"loadMin", "weight max":"loadMax",
-  "side basis":"sideBasis", distance:"distance", "distance unit":"distanceUnit", time:"time", "time unit":"timeUnit",
+  "side basis":"sideBasis", distance:"distance", "distance unit":"distanceUnit", height:"height", "jump height":"height", "height unit":"heightUnit", "jump height unit":"heightUnit", time:"time", duration:"time", "time unit":"timeUnit", "duration unit":"timeUnit",
   rest:"rest", "rest unit":"restUnit", recovery:"rest", "recovery time":"rest", "recovery unit":"restUnit",
   hold:"hold", "hold time":"hold", "hold unit":"holdUnit", duration:"hold", "duration unit":"holdUnit", contacts:"contacts", "jump contacts":"contacts", intervals:"intervals", rounds:"rounds", work:"work", "work unit":"workUnit", recovery:"recovery", "recovery time":"recovery", "recovery unit":"recoveryUnit", stations:"stations", implement:"implement", "landing notes":"landingNotes",
   effort:"effort", "effort unit":"effortUnit", rpe:"effort", "rpe unit":"effortUnit",
