@@ -504,7 +504,7 @@ function runTests(){
  test("validates the persisted program schema",()=>validatePersonalProgramRecord(program)===program&&validatePersonalProgramsRow("bfit-personal-programs-v1",JSON.stringify(programs)).programs.length===1);
  test("rejects unknown top-level program fields",()=>{try{validatePersonalProgramRecord({...program,unsafe:true});return false;}catch{return true;}});
  test("rejects duplicate native IDs",()=>{try{validatePersonalProgramRecord({...program,sessions:[{...program.sessions[0],movements:[program.sessions[0].movements[0],{...program.sessions[0].movements[1],id:program.sessions[0].movements[0].id}]}]});return false;}catch{return true;}});
- test("rejects unsupported execution metric before record creation",()=>{try{createPersonalProgramRecord(candidate,{name:"Hold",createdAt:now,idFactory,executionMetricBySourceRow:{}});return false;}catch{return true;}});
+ test("preserves typed engine work when no legacy execution metric is mapped",()=>{const unmapped=createPersonalProgramRecord(candidate,{name:"Typed fallback",createdAt:now,idFactory,executionMetricBySourceRow:{}});return unmapped.sessions[0].dayType==="incomplete"&&unmapped.sessions[0].movements.length===0&&unmapped.source.enginePlan.sessions[0].movements.length===2;});
  test("rejects malformed program row JSON",()=>{try{validatePersonalProgramsRow("bfit-personal-programs-v1","{");return false;}catch{return true;}});
  const session=program.sessions[0];
  let state=startSessionRun(plan,{startedAt:now});
