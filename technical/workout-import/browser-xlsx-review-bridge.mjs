@@ -2,7 +2,7 @@ import { readBrowserXlsxFile } from "./browser-xlsx-reader.mjs";
 import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
 import { interpretTrainingPlanWorkbookSheet } from "./interpret-training-plan-xlsx.mjs";
 import { createTrainingPlanProgramCandidate } from "./training-plan-program-candidate.mjs";
-import { interpretWeeklyMatrixWorkbookSheet } from "./interpret-weekly-matrix-xlsx.mjs";
+import { interpretWeeklyMatrixWorkbookSheet, assembleWeeklyMatrixReviewDraft } from "./interpret-weekly-matrix-xlsx.mjs";
 import { interpretAthleteHorizontalWorkbookSheet } from "./interpret-athlete-horizontal-xlsx.mjs";
 import { interpretLegacyMergedTrainingGrid } from "./interpret-legacy-merged-training-grid.mjs";
 
@@ -296,7 +296,9 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
   }
   const weeklyMatrixReview = interpretWeeklyMatrixWorkbookSheet(sheet);
   if (weeklyMatrixReview.status === "REVIEW_REQUIRED") {
-    return {status:"REVIEW_REQUIRED",workbook,specializedReview:weeklyMatrixReview,normalized:null,assembly:null,draft:null,
+    const assembly = assembleWeeklyMatrixReviewDraft(weeklyMatrixReview, options);
+    return {status:assembly.status,reason:assembly.reason??null,workbook,specializedReview:weeklyMatrixReview,
+      normalized:null,assembly,draft:assembly.draft??null,
       authority:"none",saveAuthorized:false,executionAuthorized:false};
   }
   const specializedReview = sheet.name === "Training Plan" ? interpretTrainingPlanWorkbookSheet(sheet) : null;
