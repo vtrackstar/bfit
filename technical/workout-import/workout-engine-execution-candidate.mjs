@@ -178,6 +178,7 @@ function buildWorkItem(movementIndex, workIndex, movement) {
       clone(setDetail?.load ?? protocolSegment?.load ?? effective.load ?? null),
     prescribedLoadRaw: setDetail?.loadRaw ?? setDetail?.load ?? protocolSegment?.loadRaw ?? protocolSegment?.load ?? effective.loadRaw ?? null,
     prescribedLoadRange: clone(setDetail?.loadRange ?? protocolSegment?.loadRange ?? effective.loadRange ?? null),
+    prescribedLoadUnit: setDetail?.loadUnit ?? protocolSegment?.loadUnit ?? effective.loadUnit ?? setDetail?.load?.unit ?? protocolSegment?.load?.unit ?? effective.load?.unit ?? null,
     loadBasis: setDetail?.loadBasis ?? protocolSegment?.loadBasis ?? effective.loadBasis ?? null,
     sourceSetDetail: clone(setDetail), group: movement.group ?? null, circuitName:circuitStations?movement.name:null
   };
@@ -298,9 +299,12 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
   if (actual.load !== undefined && actual.load !== null) {
     const measuredLoad = quantity(actual.load);
     if (!measuredLoad) throw new Error("Actual load must be a non-negative numeric value with an optional unit.");
-    const prescribedUnit = item.prescribedLoad?.unit ?? null;
+    const prescribedUnit = item.prescribedLoad?.unit ?? item.prescribedLoadUnit ?? null;
     if (prescribedUnit && !sameUnit(measuredLoad.unit,prescribedUnit)) throw new Error("Actual load unit must match the prescribed load unit.");
     if (!prescribedUnit && measuredLoad.unit != null) throw new Error("Do not add a unit when the prescribed load has none.");
+    const loadRange=item.prescribedLoadRange;
+    if(Array.isArray(loadRange)&&(measuredLoad.value<loadRange[0]||measuredLoad.value>loadRange[1]))
+      throw new Error("Actual load must fall within the prescribed load range.");
     actualResult = object(actualResult) ? { ...actualResult, load:{ value:measuredLoad.value, unit:prescribedUnit ?? measuredLoad.unit } }
       : { value:actualResult.value, unit:actualResult.unit, load:{ value:measuredLoad.value, unit:prescribedUnit ?? measuredLoad.unit } };
   }
@@ -749,6 +753,19 @@ export function runTests() {
     return circuit.items.length===4&&circuit.items[0].target===8&&circuit.items[0].prescribedLoad===40&&
       circuit.items[2].target===6&&circuit.items[2].prescribedLoad===50&&circuit.items[2].rest.value===45&&
       circuit.items[2].circuitRound===2;
+  });
+  test("preserves load ranges through execution and enforces actual load bounds and units",()=>{
+    const queue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Squat",kind:"strength",prescription:{sets:1,reps:5,loadRange:[100,110],loadUnit:"lb",loadBasis:"per-implement"}}
+    ]}]});
+    const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
+    const accepted=recordWorkoutResult(queue,state,{value:5,load:{value:105,unit:"lb"}},{recordedAt:"2026-12-18T12:01:00Z"});
+    let low=false,high=false,unit=false;
+    try{recordWorkoutResult(queue,state,{value:5,load:{value:95,unit:"lb"}},{recordedAt:"2026-12-18T12:01:00Z"});}catch{low=true;}
+    try{recordWorkoutResult(queue,state,{value:5,load:{value:115,unit:"lb"}},{recordedAt:"2026-12-18T12:01:00Z"});}catch{high=true;}
+    try{recordWorkoutResult(queue,state,{value:5,load:{value:105,unit:"kg"}},{recordedAt:"2026-12-18T12:01:00Z"});}catch{unit=true;}
+    return queue.items[0].prescribedLoad===null&&queue.items[0].prescribedLoadUnit==="lb"&&
+      accepted.entries[0].actual.load.value===105&&low&&high&&unit;
   });
   test("repeats one shared set detail across the prescribed set count", () => {
     const queue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
