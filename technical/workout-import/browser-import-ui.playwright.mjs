@@ -159,7 +159,17 @@ const paths=[
 "technical/workout-import/program-contract-candidate.mjs",
 "technical/workout-import/training-plan-source-details.mjs",
 "technical/workout-import/review-approval.mjs",
-"technical/workout-import/native-session-runner-candidate.mjs"
+"technical/workout-import/native-session-runner-candidate.mjs",
+"technical/workout-import/personal-engine-runner-candidate.mjs",
+"technical/workout-import/workout-engine-contract.mjs",
+"technical/workout-import/workout-engine-execution-candidate.mjs",
+"technical/workout-import/interpret-ampm-workout-plan-xlsx.mjs",
+"technical/workout-import/interpret-weekly-matrix-xlsx.mjs",
+"technical/workout-import/interpret-athlete-horizontal-xlsx.mjs",
+"technical/workout-import/interpret-daily-plan-xlsx.mjs",
+"technical/workout-import/interpret-ethan-calendar-xlsx.mjs",
+"technical/workout-import/interpret-legacy-merged-training-grid.mjs",
+"technical/workout-import/interpret-paragraph-workout-docx.mjs"
 ];
 const files=new Map(paths.map(path=>["/"+path,path.startsWith("app/")?path.replace("app/",".github/bfit-private-app/"):path]));
 for(const path of paths.filter(p=>p.startsWith("technical/workout-import/"))){files.set("/"+path.replace("technical/workout-import/","shared/workout-import/"),path);}
