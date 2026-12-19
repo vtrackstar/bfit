@@ -65,6 +65,12 @@ try{
     assert.match(engineRunnerSource,/input\.placeholder="Target: "\+formatEngineQuantity\(target\)/,"Shared-engine actual-result inputs must show the prescribed target without auto-filling it.");
     assert.match(engineRunnerSource,/input\.setAttribute\("aria-describedby","engine-actual-help"\)/,"Shared-engine actual-result fields must be connected to their entry guidance.");
     assert.match(engineRunnerSource,/Enter what you actually completed\. The target is a guide, not an automatic entry\./,"Shared-engine runner must explain the difference between the target and the actual result.");
+    assert.match(engineRunnerSource,/\["Intensity",item\.intensity\?\?item\.prescription\?\.intensity\]/,"Runner must show the prescribed intensity for each work item.");
+    assert.match(engineRunnerSource,/\["Hold",item\.hold\?\?item\.prescription\?\.hold\]/,"Runner must show set-specific or movement-level hold targets.");
+    assert.match(engineRunnerSource,/\["Recovery",item\.rest\]/,"Runner must show the recovery/rest prescription.");
+    assert.match(engineRunnerSource,/const nextItem=queue\.items\[state\.activeIndex\+1\]/,"Runner must preview the next work item.");
+    assert.match(engineRunnerSource,/skipReason\.value\.trim\(\)\|\|"Skipped by user"/,"Runner must allow an optional skip reason.");
+    assert.match(engineRunnerSource,/Prescription details/,"Runner must group advanced prescription context into a readable section.");
    }
    if(name==="app/index.html"){
     const start=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
