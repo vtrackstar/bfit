@@ -63,6 +63,10 @@ const workItemCount = movement => {
     if(prescribedSets!==null&&prescribedSets!==explicitSetDetails.length)
       throw new Error("The number of set-specific prescriptions does not match the prescribed set count.");
   }
+  if (kind === "circuit" && p.stations !== undefined &&
+      (p.protocolSegments !== undefined || p.setDetails !== undefined || p.setEntries !== undefined)) {
+    throw new Error("Circuit-level set details and protocol segments are ambiguous; attach prescriptions to the specific station.");
+  }
   if (p.protocolSegments !== undefined) {
     if (!Array.isArray(p.protocolSegments) || !p.protocolSegments.length ||
         !p.protocolSegments.every(segment => object(segment) && Number.isSafeInteger(segment.reps) &&
