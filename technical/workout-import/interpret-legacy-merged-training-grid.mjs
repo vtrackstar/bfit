@@ -142,8 +142,8 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
           exercise:name,
           sets:String(setDetails.length),
           reps:sameReps?String(repsValues[0]):"",
-          repsMin:allRepsKnown?String(Math.min(...repsValues)):"",
-          repsMax:allRepsKnown?String(Math.max(...repsValues)):"",
+          repsMin:allRepsKnown&&!sameReps?String(Math.min(...repsValues)):"",
+          repsMax:allRepsKnown&&!sameReps?String(Math.max(...repsValues)):"",
           kind,
           purpose:sectionTitle??"",
           notes:noteParts.join(" | ")
