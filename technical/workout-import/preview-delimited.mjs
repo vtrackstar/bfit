@@ -79,7 +79,7 @@ function previewImport(input, options={}) {
     }
     if(prescription.effort&&((prescription.effort.unit==="%"&&prescription.effort.value>100)||(prescription.effort.unit==="rpe"&&prescription.effort.value>10)))check("effort","EFFORT_OUT_OF_RANGE");
     for(const k of ["sets","reps"])if(prescription[k]===0||prescription[k+"Range"]?.some(x=>x===0))check(k,"ZERO_PRESCRIPTION_REQUIRES_REVIEW");
-    if(prescription.loadRange!==null&&!prescription.loadBasis)check("loadBasis","LOAD_BASIS_REQUIRES_REVIEW");
+    if((prescription.loadRange!==null||prescription.load!==null)&&!prescription.loadBasis)check("loadBasis","LOAD_BASIS_REQUIRES_REVIEW");
     if(prescription.loadBasis&&!["combined","per-implement"].includes(prescription.loadBasis))check("loadBasis","UNSUPPORTED_LOAD_BASIS");
     if(prescription.sideBasis&&!["total","left","right","per-side","per-leg","per-arm"].includes(prescription.sideBasis))check("sideBasis","UNSUPPORTED_SIDE_BASIS");
     if(prescription.role&&!["warmup","main","supplemental","accessory","cooldown","recovery"].includes(prescription.role))check("role","UNSUPPORTED_EXERCISE_ROLE");
