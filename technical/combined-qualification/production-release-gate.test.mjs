@@ -8,6 +8,10 @@ const hostCheck = readFileSync("technical/combined-qualification/check-personal-
 assert(workflow.includes("workflow_dispatch:"), "production must be manually dispatched");
 assert(workflow.includes("qualification_run_id:"), "production must consume an exact qualification run");
 assert(workflow.includes("expected_previous_version_id:"), "production must require a fresh readback of the current Worker version");
+assert(workflow.includes("offline_qualification_run_id:"), "production must require exact-main offline qualification");
+assert(workflow.includes("origin_migration_run_id:"), "production must require exact-main origin migration qualification");
+assert(workflow.includes("BFit unified guest sealed rebuild and offline qualification"), "production must verify the guest offline workflow");
+assert(workflow.includes("BFit Personal origin migration contract"), "production must verify the Personal origin migration workflow");
 assert(workflow.includes("release_confirmation:"), "production requires explicit release approval");
 assert(!workflow.includes("      device_acceptance_confirmation:"), "physical-device acceptance must not block initial deployment");
 assert(workflow.includes("DEPLOY-BFIT-GUEST-BETA"), "release confirmation must be explicit");
@@ -50,4 +54,4 @@ assert(hostCheck.includes('assert.equal(review.deploy, true)'));
 assert(hostCheck.includes('review.productionApproval?.acceptanceStage, "closed-beta-cbt-after-deployment"'), "runtime verifier must preserve post-deployment CBT stage");
 assert(!hostCheck.includes("deviceAcceptance"), "physical-device acceptance must not gate deployment");
 assert(readFileSync("docs/BFIT-PERSONAL-IMPORT-IPHONE-ACCEPTANCE.md", "utf8").includes("post-deployment CBT"), "physical-device acceptance must be documented as post-deployment CBT");
-console.log("PASS production release gate: manual dispatch, exact-main core UI package and audit, explicit release approval, post-deploy device CBT, release admission, current-version guard and rollback");
+console.log("PASS production release gate: manual dispatch, exact-main Personal core package/UI audit, offline and origin migration gates, explicit release approval, post-deploy device CBT, current-version guard and rollback");
