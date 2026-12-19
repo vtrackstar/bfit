@@ -131,11 +131,8 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
         const sameReps=allRepsKnown&&repsValues.every(value=>value===repsValues[0]);
         const kind=inferKind(name);
         const issues=[];
-        if(setDetails.some(item=>item.loadValue!==null))issues.push({code:"LOAD_UNIT_REQUIRES_REVIEW",severity:"hold"});
         if(setDetails.some(item=>item.formulaInSet))issues.push({code:"FORMULA_PRESCRIPTION_REQUIRES_REVIEW",severity:"hold"});
-        if(setDetails.some(item=>item.each))issues.push({code:"SIDE_BASIS_REQUIRES_REVIEW",severity:"hold"});
         if(!allRepsKnown)issues.push({code:"PRESCRIPTION_VALUE_REQUIRES_REVIEW",severity:"hold"});
-        if(kind!=="other")issues.push({code:"MOVEMENT_KIND_INFERRED_FROM_NAME",severity:"review"});
         const weekNumber=Number(/week\s*(\d+)/i.exec(group.week)?.[1]??0)||null;
         const sessionLabel=group.week+" / Workout "+(blockIndex+1);
         const sourceRow=nextSourceRow++;
@@ -143,6 +140,7 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
         if(sectionTitle)noteParts.push("Section: "+sectionTitle);
         if(setDetails.some(item=>item.each))noteParts.push("Source uses E/each notation; confirm whether this means per side or another basis.");
         if(setDetails.some(item=>item.loadValue!==null))noteParts.push("Numeric load values are present, but the workbook does not state a load unit.");
+        if(setDetails.some(item=>item.loadRaw!==null&&item.loadRaw!==""&&item.loadValue===null))noteParts.push("Text load notation is preserved as written and needs coach interpretation.");
         const fields={
           week:String(weekNumber??group.week),
           day:"Workout "+(blockIndex+1),
@@ -173,6 +171,9 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
             week:group.week,weekNumber,workoutBlock:blockIndex+1,
             sectionTitle,sourceWorksheetRows:[...new Set(setDetails.map(item=>item.sourceWorksheetRow))],
             prescriptionFormat:"per-set load/repetition cells",
+            kindInferred:kind!=="other",
+            loadUnitRequired:setDetails.some(item=>item.loadValue!==null),
+            eachNotationNeedsReview:setDetails.some(item=>item.each),
             setDetails
           }
         });
