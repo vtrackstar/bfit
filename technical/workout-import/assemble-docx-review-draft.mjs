@@ -22,7 +22,7 @@ export function assembleDocxReviewDraft(normalized,options={}) {
     const sourceRow=nextSourceRow++;
     const source=row.sourceCells??[];
     const canonicalSource=source.map(cell=>({
-      column:cell.column,header:cell.header??null,raw:String(cell.raw??cell.text??""),
+      column:cell.column,header:cell.header??null,field:cell.field??null,raw:String(cell.raw??cell.text??""),
       sourceBlock:cell.sourceBlock??table.sourceBlock,sourceTableRow:cell.sourceTableRow??row.sourceRow,
       cellParagraphs:cell.paragraphs??[],span:cell.span??"1",verticalMerge:cell.vertical_merge??null,
       nestedTable:cell.nested_table===true
