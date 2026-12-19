@@ -1,9 +1,9 @@
 import { inspectGuestAuthority as inspectAuthority, mutateGuestAuthority as mutateAuthority } from "../runtime/guest-record-authority.mjs";
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
-import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
+import { createPersonalProgramRecord } from "../shared/workout-import/personal-records.mjs";
 import { createManualWorkoutProgramCandidate } from "../shared/workout-import/manual-workout-candidate.mjs";
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
-import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
+import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
 import { prepareSavedPersonalSession, restoreActivePersonalSession } from "../shared/workout-import/saved-program-runner.mjs";
 import { startPersonalEngineSession, restorePersonalEngineSession, recordPersonalEngineResult, savePersonalEngineSubstitution, completePersonalEngineWorkItem, skipPersonalEngineWorkItem } from "../shared/workout-import/personal-engine-runner-candidate.mjs";
