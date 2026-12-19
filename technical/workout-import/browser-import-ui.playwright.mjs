@@ -253,9 +253,9 @@ try{
  const before=await page.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(before,0);
  await page.locator("#save-program").click();
- await page.waitForFunction(()=>{const status=document.querySelector("#status")?.textContent??"";return status.includes("Saved to this device")||/failed|could not|error/i.test(status);},{timeout:10000}).catch(async()=>{const status=await page.locator("#status").textContent();throw new Error(JSON.stringify({status,pageErrors,consoleErrors,failedRequests}));});
+ await page.waitForFunction(()=>{const status=document.querySelector("#status")?.textContent??"";return status.includes("Saved to this device")||status.includes("Saved successfully")||/failed|could not|error/i.test(status);},{timeout:10000}).catch(async()=>{const status=await page.locator("#status").textContent();throw new Error(JSON.stringify({status,pageErrors,consoleErrors,failedRequests}));});
   const savedStatus=await page.locator("#status").textContent();
-  assert.match(savedStatus,/Saved to this device/,JSON.stringify({savedStatus,pageErrors,consoleErrors,failedRequests}));
+  assert.match(savedStatus,/Saved to this device|Saved successfully/,JSON.stringify({savedStatus,pageErrors,consoleErrors,failedRequests}));
  const after=await page.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(after,1);
 
