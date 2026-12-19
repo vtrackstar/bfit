@@ -153,7 +153,7 @@ try{
  await page.locator("#library").getByText("Personal Strength Plan").waitFor();
  await page.locator("#library").getByText("Monday AM").waitFor();
  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
- await page.locator("#runner progress[aria-label="Workout sets recorded or skipped"]").waitFor();
+ await page.locator('#runner progress[aria-label="Workout sets recorded or skipped"]').waitFor();
  assert.equal(await page.locator("#runner progress").getAttribute("max"),"5");
  assert.equal(await page.locator("#runner progress").getAttribute("value"),"0");
  await page.locator("#runner").getByText("Movement 1 of 2").waitFor();
