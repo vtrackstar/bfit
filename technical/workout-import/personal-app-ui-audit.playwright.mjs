@@ -53,6 +53,9 @@ try{
     assert((await page.locator("#file-format-help").innerText()).includes("Excel 2.5 MB; Word 2 MB"),"Displayed file-size limits must match the browser intake limits.");
     assert.equal(await page.locator("#selected-file-name").getAttribute("aria-live"),"polite","The selected filename must be announced to assistive technology.");
     assert((await page.locator("#selected-file-name").innerText()).includes("No file selected yet."),"Import must clearly show the empty file-selection state.");
+    const importMarkup=readFileSync(resolve(root,"app/import.html"),"utf8");
+    assert.match(importMarkup,/#review-content details>summary\\{display:flex;align-items:center;min-height:44px/,"Expandable source details in long reviews must have a mobile-sized disclosure target.");
+    assert.match(importMarkup,/#review-content details>summary:focus-visible/,"Expandable source details must expose a visible keyboard-focus treatment.");
     const importSource=readFileSync(resolve(root,"app/import.mjs"),"utf8");
     assert(importSource.includes('element("div","","review-progress")')&&importSource.includes('aria-live","polite"'),"Large import reviews must expose a live review-progress summary.");
     assert(importSource.includes('element("nav","","review-navigation")')&&importSource.includes('import-session-'),"Large import reviews must provide session jump navigation.");
