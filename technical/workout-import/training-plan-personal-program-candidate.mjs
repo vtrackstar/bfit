@@ -152,6 +152,19 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
           rest: null,
           tempo: null
         },
+        // Keep coach-authored context attached to the movement so future runner
+        // capabilities can use it without re-importing or guessing from cell text.
+        sourceDetails: {
+          section: asText(row.section),
+          sourceLabel: asText(row.label),
+          plannedPrescription: asText(row.prescriptionText),
+          keyCue: asText(row.keyCue),
+          purpose: asText(row.purpose),
+          lookupKey: asText(row.lookupKey),
+          plyometricPrescription: asText(row.plyometricPrescription),
+          contactCounts: clone(row.contactCounts ?? null),
+          additionalFields: clone(row.additionalFields ?? {})
+        },
         executionMetric: "repetitions"
       };
     });
@@ -271,6 +284,7 @@ export function runTests() {
   const tests = [
     ["creates a 56-day Personal contract candidate without save or execution authority", result.status === "REVIEW_REQUIRED" && candidate?.sessions.length === 3 && result.saveAuthorized === false && result.executionAuthorized === false],
     ["maps only explicitly approved plain repetition work", candidate?.sessions[0].movements.length === 1 && candidate.sessions[0].movements[0].name === "Reviewed squat" && candidate.sessions[0].movements[0].prescription.sets.join(",") === "3,3"],
+    ["attaches coach-authored movement context for future runner capabilities", candidate?.sessions[0].movements[0].sourceDetails?.section === "Main" && candidate.sessions[0].movements[0].sourceDetails?.plannedPrescription === "3×5" && candidate.sessions[0].movements[0].sourceDetails?.additionalFields !== undefined],
     ["preserves 56 master schedule rows and planned schedule semantics", candidate?.source.trainingPlan.schedule.length === 56 && candidate.source.trainingPlan.scheduleSemantics === "planned-prescription-only"],
     ["preserves mobility, coaching and explicitly unclassified rows outside runner movements", candidate?.source.trainingPlan.nonExecutableRows.length === 4 && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "mobility-candidate") && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "coaching-instruction") && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "unclassified-session-content")],
     ["preserves original source cell provenance", candidate?.sessions[0].sourceRows.length === 4 && candidate.sessions[0].sourceRows[0].cells[0].raw === "row-100" && candidate.source.trainingPlan.schedule[0].source[0].raw === "row-5"],
