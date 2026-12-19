@@ -286,7 +286,7 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
     const assembly = assembleXlsxReviewDraft(legacyGridReview, options);
     return {
       status:assembly.status, reason:assembly.reason ?? null,
-      workbook, specializedReview:legacyGridReview, normalized:legacyGridReview, assembly,
+      workbook, workoutProfileReview:legacyGridReview, normalized:legacyGridReview, assembly,
       draft:assembly.draft ?? null,
       authority:"none", saveAuthorized:false, executionAuthorized:false
     };
