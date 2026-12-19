@@ -82,6 +82,10 @@ try{
     assert(!await page.getByText("Download educational guides",{exact:true}).count(),"Educational content belongs on the Hub, not in the workout app.");
     assert(!await page.getByText("Start saving workouts on this device before opening nutrition.",{exact:true}).count(),"Nutrition should not retain a stale first-use warning after setup.");
     assert.equal(await page.locator("nav.navigation .bfit-learn-link").getAttribute("href"),"https://vtrackstar.github.io/bfit/","Learn must link to the mobile-responsive Hub website.");
+    const navGeometry=await page.locator("nav.navigation").evaluate(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {position:s.position,bottom:Math.round(r.bottom),width:Math.round(r.width),viewport:innerWidth};});
+    assert.equal(navGeometry.position,"fixed","Primary navigation must stay available while scrolling.");
+    assert(Math.abs(navGeometry.bottom-navGeometry.viewport)<=1,"Bottom navigation must sit at the viewport edge.");
+    assert(navGeometry.width<=navGeometry.viewport,"Bottom navigation must not overflow the mobile viewport.");
    }
    assert.deepEqual(runtimeErrors,[],"Packaged app must not produce browser runtime errors.");
    const result=await page.evaluate(()=>{
