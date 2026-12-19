@@ -304,13 +304,13 @@ export function runPersonalEngineRunnerTests() {
     const queue=buildPersonalEngineSessionQueue(program,session);
     applyEngineSubstitutionToQueue(queue,{movementIndex:0,circuitStationIndex:null,fromWorkIndex:1,
       originalExercise:"Back squat",selectedExercise:"Goblet squat",reason:"No rack",updatedAt:"2026-12-18T12:00:00Z"});
-    return queue.items[0].movementName==="Back squat"&&queue.items[1].movementName==="Goblet squat"&&
-      queue.items[2].movementName==="Goblet squat"&&queue.items[1].originalMovementName==="Back squat"&&
+    return queue.items[0].movementName==="Back squat"&&queue.items[1].movementName==="Row"&&
+      queue.items[2].movementName==="Goblet squat"&&queue.items[2].originalMovementName==="Back squat"&&
       program.source.enginePlan.sessions[0].movements[0].name==="Back squat"&&
       queue.items[2].substitution.reason==="No rack";
   });
   test("retains successive exercise changes as separate history events", () => {
-    const single={source:{enginePlan:{schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+    const single={schema:1,source:{enginePlan:{schema:"bfit-workout-engine-plan-v1",authority:"review-only",persistenceAuthorized:false,executionAuthorized:false,sessions:[{label:"Strength",movements:[
       {name:"Back squat",kind:"strength",prescription:{sets:3,reps:5}}
     ]}]} }};
     const queue=buildPersonalEngineSessionQueue(single,{order:0,sourceSessionLabel:"Strength"});
@@ -346,7 +346,7 @@ export function runPersonalEngineRunnerTests() {
       restoredQueue.items[2].movementName==="Goblet squat"&&history[0].context.substitution.reason==="No rack";
   });
   test("restores a mid-workout substitution without rewriting completed exercise names", () => {
-    const single={source:{enginePlan:{schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+    const single={schema:1,source:{enginePlan:{schema:"bfit-workout-engine-plan-v1",authority:"review-only",persistenceAuthorized:false,executionAuthorized:false,sessions:[{label:"Strength",movements:[
       {name:"Back squat",kind:"strength",prescription:{sets:3,reps:5}}
     ]}]} }};
     const oneSession={order:0,sourceSessionLabel:"Strength"};
@@ -364,7 +364,7 @@ export function runPersonalEngineRunnerTests() {
       restored.queue.items[2].movementName==="Goblet squat"&&restored.queue.items[2].substitution.reason==="No rack";
   });
   test("does not let an earlier result overwrite a later unsaved substitution on resume", () => {
-    const single={source:{enginePlan:{schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+    const single={schema:1,source:{enginePlan:{schema:"bfit-workout-engine-plan-v1",authority:"review-only",persistenceAuthorized:false,executionAuthorized:false,sessions:[{label:"Strength",movements:[
       {name:"Back squat",kind:"strength",prescription:{sets:3,reps:5}}
     ]}]} }};
     const oneSession={order:0,sourceSessionLabel:"Strength"};
