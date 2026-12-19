@@ -3,6 +3,7 @@ import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
 // Produces ordered work items and validates actual results without writing to storage.
 const object = value => !!value && typeof value === "object" && !Array.isArray(value);
 const clone = value => JSON.parse(JSON.stringify(value));
+const MAX_EXECUTION_WORK_ITEMS = 10000;
 const validStamp = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 const quantity = value => {
   if (Number.isFinite(value) && value >= 0) return { value, unit: null };
@@ -102,6 +103,23 @@ export function buildWorkoutExecutionQueue(plan) {
   if (!object(plan) || plan.schema !== "bfit-workout-engine-plan-v1" ||
       !Array.isArray(plan.sessions) || !plan.sessions.length) {
     throw new Error("A reviewed shared-engine workout plan is required.");
+  }
+  const estimatedWorkItems = plan.sessions.reduce((total, session) => {
+    const movements = session.movements ?? [];
+    const sessionCount = movements.reduce((subtotal, movement) => {
+      const count = workItemCount(movement);
+      if (!Number.isSafeInteger(count) || count < 1 || subtotal + count > MAX_EXECUTION_WORK_ITEMS) {
+        throw new Error("This workout expands beyond the 10,000-item execution limit. Split it into smaller sessions or review its set, rep, and interval prescriptions.");
+      }
+      return subtotal + count;
+    }, 0);
+    if (total + sessionCount > MAX_EXECUTION_WORK_ITEMS) {
+      throw new Error("This workout expands beyond the 10,000-item execution limit. Split it into smaller sessions or review its set, rep, and interval prescriptions.");
+    }
+    return total + sessionCount;
+  }, 0);
+  if (!Number.isSafeInteger(estimatedWorkItems) || estimatedWorkItems < 1) {
+    throw new Error("A workout must contain at least one valid execution item.");
   }
   const queue = [];
   const sessionSummaries = [];
@@ -463,6 +481,22 @@ export function runTests() {
       {name:"Pogos",kind:"plyometric",prescription:{sets:2,contacts:10}}
     ]}]});
     return jumpQueue.items.length===2 && jumpQueue.items[0].measure==="contacts" && jumpQueue.items[0].target===10;
+  });
+  test("holds an oversized execution queue before expanding work items", () => {
+    try {
+      buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Oversized",movements:[
+        {name:"Excessive intervals",kind:"conditioning",prescription:{intervals:10001,work:{value:30,unit:"sec"}}}
+      ]}]});
+      return false;
+    } catch (error) {
+      return String(error.message).includes("10,000-item execution limit");
+    }
+  });
+  test("accepts a queue exactly at the execution-item limit", () => {
+    const bounded=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Bounded",movements:[
+      {name:"Intervals",kind:"conditioning",prescription:{intervals:10000,work:{value:30,unit:"sec"}}}
+    ]}]});
+    return bounded.items.length===10000;
   });
   test("keeps execution and persistence authority disabled", () => !queue.executionAuthorized && !queue.persistenceAuthorized);
   return {passed:results.filter(x=>x.pass).length,failed:results.filter(x=>!x.pass).length,results};
