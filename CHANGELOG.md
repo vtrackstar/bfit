@@ -1,3 +1,7 @@
+## December 19, 2026 — Independent Personal UI qualification and release-gate refresh
+
+Added a Personal core package build that is independent of importer parser qualification, plus a mobile manual-workout create/run/complete/reload/history browser journey. The core UI audit now covers manual-builder tracking limitations, workout announcements and focus placement. Refreshed the production release workflow to require the exact-main core package and audit, and a fresh expected Worker version readback instead of obsolete PR/version pins. Read-only provider baseline: `bfit-app` Worker v16 at 100% traffic; Netlify QA remains SSO-protected. No production deployment or provider mutation was made. CI proof is pending.
+
 ## December 19, 2026 — Manual workout builder limitations clarified
 
 My Workouts now clearly discloses that manual entry supports one set-and-rep session at a time, optionally with weight, and does not support pace, distance, jump contacts, throws, timed intervals or isometric holds. The category control is associated with the explanation for accessibility, and the core UI audit checks the disclosure. This prevents inaccurate manual entry of non-repetition training prescriptions.
