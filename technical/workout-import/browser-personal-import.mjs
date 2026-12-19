@@ -142,7 +142,8 @@ export function prepareReviewedPersonalProgramCandidate(candidateResult, {
   if (typeof idFactory !== "function") {
     return { status:"HOLD", reason:"A unique local ID allocator is required before record preparation", candidate:candidateResult, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
   }
-  const executionPreview=createExecutionQueueFromProgramContract(candidateResult.candidate);
+  const engineProgram=candidateResult.engineCandidate?.candidate??candidateResult.candidate;
+  const executionPreview=createExecutionQueueFromProgramContract(engineProgram);
   if(executionPreview.status!=="REVIEW_REQUIRED")return {
     status:"HOLD",reason:executionPreview.reason??"Shared workout engine preview could not be built",
     intake:null,candidate:candidateResult,program:null,executionPreview,authority:"none",saveAuthorized:false,executionAuthorized:false
