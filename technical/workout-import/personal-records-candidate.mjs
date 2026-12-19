@@ -251,7 +251,13 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
             (entry.aboveTarget !== null && typeof entry.aboveTarget !== "boolean") ||
             (entry.effort !== null && !text(entry.effort,80)) ||
             (entry.notes !== null && !text(entry.notes,1000)) ||
-            (entry.context !== undefined && !obj(entry.context)))) {
+            (entry.context !== undefined && (!obj(entry.context) ||
+              (entry.context.substitution !== undefined && entry.context.substitution !== null &&
+                (!keys(entry.context.substitution,["originalExercise","selectedExercise","reason"]) ||
+                 !text(entry.context.substitution.originalExercise,120) ||
+                 !text(entry.context.substitution.selectedExercise,120) ||
+                 !text(entry.context.substitution.reason,240) ||
+                 entry.context.substitution.originalExercise.trim().toLowerCase()===entry.context.substitution.selectedExercise.trim().toLowerCase()))))) {
         throw new Error("Invalid typed workout engine result");
       }
       const workIndexes = a.engineEntries.map(entry => entry.workIndex);
@@ -478,6 +484,11 @@ function runTests(){
   const validated=validatePersonalHistoryRecord({schema:1,attempts:[typedAttempt]},enginePrograms).attempts[0].engineEntries[0];
   return validated.context.movementName==="Sprint"&&validated.context.protocolSegmentIndex===1&&validated.context.rest.value===90&&
    validated.context.substitution.selectedExercise==="Bike sprint"&&validated.context.substitution.reason==="Treadmill unavailable";
+ });
+ test("rejects malformed shared-engine exercise substitution history",()=>{
+  const bad=JSON.parse(JSON.stringify({schema:1,attempts:[typedAttempt]}));
+  bad.attempts[0].engineEntries[0].context.substitution.reason="";
+  try{validatePersonalHistoryRecord(bad,enginePrograms);return false;}catch{return true;}
  });
  test("rejects a loaded actual recorded with the wrong basis",()=>{const bad={...attempt,entries:[{...attempt.entries[0],loadBasis:"per-implement"}]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
  test("rejects duplicate movement/set observations",()=>{const bad={...attempt,entries:[attempt.entries[0],attempt.entries[0]]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
