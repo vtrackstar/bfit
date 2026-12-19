@@ -34,12 +34,18 @@ try{
    const page=await browser.newPage({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:1});
    const runtimeErrors=[];
    page.on("pageerror",error=>runtimeErrors.push(error.message));
+   page.on("console",message=>{if(message.type()==="error")runtimeErrors.push("console: "+message.text());});
    await page.goto(origin+name,{waitUntil:"domcontentloaded"});
-   await page.waitForFunction(()=>{
-    const screen=document.querySelector("#screen");
-    const text=document.body?.innerText||"";
-    return !!document.body&&screen?.getAttribute("aria-busy")!=="true"&&!/(loading|checking|initializing)/i.test(text);
-   },null,{timeout:12000});
+   try{
+    await page.waitForFunction(()=>{
+     const screen=document.querySelector("#screen");
+     const text=document.body?.innerText||"";
+     return !!document.body&&screen?.getAttribute("aria-busy")!=="true"&&!/(loading|checking|initializing)/i.test(text);
+    },null,{timeout:12000});
+   }catch(error){
+    console.error("BFIT_APP_UI_LOAD_TIMEOUT",JSON.stringify({page:name,viewport:viewport.name,bodyText:(await page.locator("body").innerText()).slice(0,5000),runtimeErrors}));
+    throw error;
+   }
    if(name==="app/index.html"){
     const start=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
     if(await start.count()){
