@@ -77,3 +77,23 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
  })),source:{kind:"docx",profile:"paragraph-and-weekly-table-workout",requiresHumanReview:true}});
  assembled.authority="none";assembled.saveAuthorized=false;assembled.executionAuthorized=false;return assembled;
 }
+
+export function paragraphWorkoutDocxTests(){
+ const tests=[],check=(name,fn)=>{try{tests.push({name,pass:!!fn()});}catch(error){tests.push({name,pass:false,error:String(error)});}};
+ const p=(order,index,text)=>({order,kind:"paragraph",paragraph:{index,text,style:null,numbering:null,breaks:[]}});
+ const document={status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[
+  p(0,0,"GPP - Phase I"),p(1,1,"WARMUP"),p(2,2,"Isometrics - 5x45 sec iso hold @ 70%"),
+  {order:3,kind:"table",table:{rows:[
+   {row:1,cells:[{row:1,column:1,text:"D"},{row:1,column:2,text:"Monday"},{row:1,column:3,text:"Tuesday"},{row:1,column:4,text:"Thursday"},{row:1,column:5,text:"Friday"}]},
+   {row:2,cells:[{row:2,column:1,text:"W"},{row:2,column:2,text:"Warm up"},{row:2,column:3,text:"Warm up"},{row:2,column:4,text:"Warm up"},{row:2,column:5,text:"Warm up"}]},
+   {row:3,cells:[{row:3,column:1,text:""},{row:3,column:2,text:"2x Plyo Ladder"},{row:3,column:3,text:"Barbell deadlift 3x6 @ 80%"},{row:3,column:4,text:"Pogos 3x10"},{row:3,column:5,text:"Power snatch 6x2 @ 60lb"}]}
+  ]}},
+  p(4,4,"3. (Weekend Warrior) Adult Functional Fitness"),p(5,5,"Monday"),p(6,6,"Hill sprints"),p(7,7,"1. Short hill sprints (5x10m, 4x20m)")
+ ]};
+ const result=assembleParagraphWorkoutDocxReviewDraft(document);
+ check("converts paragraph and weekly-table layouts into a standard draft",()=>result.status==="REVIEW_REQUIRED"&&result.draft.sessions.length>=4);
+ check("retains typed timed holds and intensity",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="isometric"&&m.prescription.hold?.value===45&&m.prescription.effort?.value===70)));
+ check("keeps multiple sprint distances as protocol instead of guessing one target",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="sprint"&&m.prescription.notes?.includes("Multiple sprint distances"))));
+ check("builds a review-only shared-engine preview",()=>result.draft.enginePlanPreview?.schema==="bfit-workout-engine-plan-v1"&&result.draft.enginePlanPreview.executionAuthorized===false);
+ return tests;
+}
