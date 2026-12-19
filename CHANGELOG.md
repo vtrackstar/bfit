@@ -1,3 +1,10 @@
+## 2026-12-19 — Offline qualification harness integrity correction
+
+- The packaged browser journey reached service-worker installation after verifying all three saved-history rows and their correct exercise labels.
+- The worker became redundant because the test server deliberately instruments `app/import.mjs` for an assertion, while the worker's embedded integrity manifest still described the unmodified file. The worker correctly rejected the altered bytes.
+- Updated the test worker manifest with the exact instrumented import-module bytes, byte count and SHA-256. Other test-only transformed cohort files remain hash-verified; production worker code and app package are unchanged.
+- Test commit: `829a1a1b30ffeebc5ada278f17458e03718657eb`. Exact-head foundation and regression reruns are queued. No qualification pass, merge or deployment is claimed.
+
 ## 2026-12-19 — Importer history integrity correction under qualification
 
 - Expanded the sealed Personal browser journey to preserve all three attempts for the imported program: one completed, one earlier partial, and one later substituted/partial.
