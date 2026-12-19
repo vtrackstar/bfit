@@ -3,6 +3,7 @@ import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
 import { interpretTrainingPlanWorkbookSheet } from "./interpret-training-plan-xlsx.mjs";
 import { createTrainingPlanProgramCandidate } from "./training-plan-program-candidate.mjs";
 import { interpretWeeklyMatrixWorkbookSheet } from "./interpret-weekly-matrix-xlsx.mjs";
+import { interpretAthleteHorizontalWorkbookSheet } from "./interpret-athlete-horizontal-xlsx.mjs";
 import { interpretLegacyMergedTrainingGrid } from "./interpret-legacy-merged-training-grid.mjs";
 
 const ALIASES = Object.freeze({
@@ -274,6 +275,11 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
         sourceRows:sheet.rows.length,sourceColumns:Math.max(0,...sheet.rows.map(row=>row.cells.reduce((max,cell)=>Math.max(max,cell.column),0))),
         authority:"none",saveAuthorized:false,executionAuthorized:false}
     });
+  }
+  const athleteHorizontalReview = interpretAthleteHorizontalWorkbookSheet(sheet);
+  if (athleteHorizontalReview.status === "REVIEW_REQUIRED") {
+    return {status:"REVIEW_REQUIRED",workbook,specializedReview:athleteHorizontalReview,normalized:null,assembly:null,draft:null,
+      authority:"none",saveAuthorized:false,executionAuthorized:false};
   }
   const weeklyMatrixReview = interpretWeeklyMatrixWorkbookSheet(sheet);
   if (weeklyMatrixReview.status === "REVIEW_REQUIRED") {
