@@ -458,6 +458,12 @@ assert.deepEqual(substitutionReadback.importedAttemptStatuses.sort(),["active","
  await completedHistory.getByText("Completed",{exact:true}).waitFor();
  await completedHistory.locator("details summary").click();
  await completedHistory.getByText("Squat · Set 1: 5 reps").waitFor();
+ const onlineAuthority=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB);
+  return {status:inspected.status,snapshot:inspected.snapshot};
+ });
+ assert.equal(onlineAuthority.status,"ready","Guest authority must be valid before offline qualification.");
 
  await page.goto(origin+basePath+"app/import.html");
  stage("register offline worker");
@@ -501,10 +507,10 @@ assert.deepEqual(substitutionReadback.importedAttemptStatuses.sort(),["active","
  const offlineReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB);
-  return {status:inspected.status,revision:inspected.snapshot.revision,keys:inspected.snapshot.rows.map(row=>row[0])};
+  return {status:inspected.status,snapshot:inspected.snapshot,keys:inspected.snapshot.rows.map(row=>row[0])};
  });
  assert.equal(offlineReadback.status,"ready");
- assert.equal(offlineReadback.revision,7);
+ assert.deepEqual(offlineReadback.snapshot,onlineAuthority.snapshot,"Offline reload must preserve the complete guest authority snapshot and its current revision.");
  assert.ok(offlineReadback.keys.includes("bfit-personal-programs-v1"));
  assert.ok(offlineReadback.keys.includes("bfit-personal-session-history-v1"));
  const offlineTrainingPlanAdapter=await page.evaluate(async()=>{
