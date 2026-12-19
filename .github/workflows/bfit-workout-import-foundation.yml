@@ -372,7 +372,7 @@ jobs:
               archive.extractall(target)
           PY
           node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-private-integration-core-current-guest
-          node technical/combined-qualification/build-personal-import-private-package.mjs bfit-core-integration-current-guest
+          node technical/combined-qualification/build-personal-import-private-package.mjs bfit-private-integration-core-current-guest
           node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-core-integration-current-guest artifacts/personal-import-package
       - name: Retain independently built Personal core UI package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
