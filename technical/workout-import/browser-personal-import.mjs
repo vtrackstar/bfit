@@ -4,6 +4,7 @@ import { assembleBrowserDocxReviewDraft } from "./browser-docx-review-bridge.mjs
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
 import { createPersonalProgramRecord, validatePersonalProgramRecord } from "./personal-records-candidate.mjs";
 import { createPersonalLocalStore } from "./personal-store-adapter-candidate.mjs";
+import { createExecutionQueueFromProgramContract } from "./workout-engine-execution-candidate.mjs";
 
 // Preparation is read-only. Saving is a separate explicit call with a reviewed
 // record and the current local-authority revision.
@@ -78,15 +79,22 @@ export async function prepareBrowserPersonalImport(file, {
     return {
       status: candidate.status ?? "HOLD",
       reason: candidate.reason ?? "The reviewed file cannot be represented safely as a Personal program",
-      intake, candidate, program: null, authority: "none",
+      intake, candidate, program: null, executionPreview:null, authority: "none",
       saveAuthorized: false, executionAuthorized: false
+    };
+  }
+  const executionPreview = createExecutionQueueFromProgramContract(candidate.candidate);
+  if (executionPreview.status !== "REVIEW_REQUIRED") {
+    return {
+      status:"HOLD",reason:executionPreview.reason??"The reviewed program could not be adapted to the shared workout engine",
+      intake,candidate,program:null,executionPreview,authority:"none",saveAuthorized:false,executionAuthorized:false
     };
   }
   if (typeof idFactory !== "function") {
     return {
       status: "HOLD",
       reason: "A unique local ID allocator is required before record preparation",
-      intake, candidate, program: null, authority: "none",
+      intake, candidate, program: null, executionPreview, authority: "none",
       saveAuthorized: false, executionAuthorized: false
     };
   }
@@ -98,7 +106,7 @@ export async function prepareBrowserPersonalImport(file, {
     return {
       status: "READY_FOR_EXPLICIT_SAVE",
       reason: null,
-      intake, candidate, program,
+      intake, candidate, program, executionPreview,
       authority: "none",
       saveAuthorized: false,
       executionAuthorized: false
@@ -107,7 +115,7 @@ export async function prepareBrowserPersonalImport(file, {
     return {
       status: "HOLD",
       reason: String(error?.message ?? error).slice(0, 240),
-      intake, candidate, program: null,
+      intake, candidate, program: null, executionPreview,
       authority: "none",
       saveAuthorized: false,
       executionAuthorized: false
@@ -134,17 +142,22 @@ export function prepareReviewedPersonalProgramCandidate(candidateResult, {
   if (typeof idFactory !== "function") {
     return { status:"HOLD", reason:"A unique local ID allocator is required before record preparation", candidate:candidateResult, program:null, authority:"none", saveAuthorized:false, executionAuthorized:false };
   }
+  const executionPreview=createExecutionQueueFromProgramContract(candidateResult.candidate);
+  if(executionPreview.status!=="REVIEW_REQUIRED")return {
+    status:"HOLD",reason:executionPreview.reason??"Shared workout engine preview could not be built",
+    intake:null,candidate:candidateResult,program:null,executionPreview,authority:"none",saveAuthorized:false,executionAuthorized:false
+  };
   try {
     const program=createPersonalProgramRecord(candidateResult,{name,createdAt:now,idFactory,executionMetricBySourceRow});
     validatePersonalProgramRecord(program);
     return {
       status:"READY_FOR_EXPLICIT_SAVE",reason:null,intake:null,candidate:candidateResult,
-      program,authority:"none",saveAuthorized:false,executionAuthorized:false
+      program,executionPreview,authority:"none",saveAuthorized:false,executionAuthorized:false
     };
   } catch(error) {
     return {
       status:"HOLD",reason:String(error?.message??error).slice(0,1200),
-      intake:null,candidate:candidateResult,program:null,
+      intake:null,candidate:candidateResult,program:null,executionPreview,
       authority:"none",saveAuthorized:false,executionAuthorized:false
     };
   }
