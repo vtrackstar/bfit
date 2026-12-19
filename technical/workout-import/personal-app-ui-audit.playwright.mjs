@@ -87,6 +87,9 @@ try{
     assert.match(engineRunnerSource,/\["Intensity",item\.intensity\?\?item\.prescription\?\.intensity\]/,"Runner must show the prescribed intensity for each work item.");
     assert.match(engineRunnerSource,/\["Hold",item\.hold\?\?item\.prescription\?\.hold\]/,"Runner must show set-specific or movement-level hold targets.");
     assert.match(engineRunnerSource,/\["Recovery",item\.rest\]/,"Runner must show the recovery/rest prescription.");
+    assert.match(engineRunnerSource,/Recovery timer/,"Shared-engine runner must provide a recovery timer when a valid rest target exists.");
+    assert.match(engineRunnerSource,/startRestTimer\(prescribedRestSeconds\)/,"Saving a shared-engine result must automatically start the prescribed recovery timer.");
+    assert.match(engineRunnerSource,/current\?\.engineRun\?\.state\?\.status/,"The shared recovery timer must remain available to engine-runner sessions.");
     assert.match(engineRunnerSource,/addNumber\("recovery","Actual recovery"/,"Interval runner must provide a separate actual-recovery field.");
     assert.match(engineRunnerSource,/key==="recovery"\?item\.target\.recovery/,"Actual recovery must be compared against its own prescribed target.");
     assert.match(engineRunnerSource,/addNumber\("height","Actual height"/,"Jump runner must capture actual height separately from reps or contacts.");
