@@ -9,7 +9,7 @@ function prescription(raw,kind){const p={protocol:raw};let m;
  if(kind==="sprint"&&sprint.length===1){
   p.sets=+sprint[0][1];p.distance={value:+sprint[0][2],unit:/^y/i.test(sprint[0][3])?"yd":"m"};
  }else if(kind==="sprint"&&sprint.length>1){
-  const rest=/\\b(?:with|w\\/)\\s*(\\d+(?:\\.\\d+)?)\\s*(seconds?|secs?|s|minutes?|mins?|min)\\s*(?:of\\s*)?(?:rest|recovery)\\b|\\b(\\d+(?:\\.\\d+)?)\\s*(seconds?|secs?|s|minutes?|mins?|min)\\s*(?:rest|recovery)\\b/i.exec(raw);
+  const rest=/\b(?:with|w\/)\s*(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|min)\s*(?:of\s*)?(?:rest|recovery)\b|\b(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|min)\s*(?:rest|recovery)\b/i.exec(raw);
   const restValue=rest?(Number(rest[1]??rest[3])):null;
   const restUnit=rest?(rest[2]??rest[4]):null;
   const recovery=rest?{value:restValue,unit:/^(?:m|min)/i.test(restUnit)?"min":"sec"}:null;
