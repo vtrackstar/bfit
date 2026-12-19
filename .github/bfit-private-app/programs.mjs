@@ -92,11 +92,21 @@ function addManualMovement(){
   const panel=el("section","","movement manual-movement");
   panel.dataset.index=String(index);
   panel.append(el("h3","Exercise or activity "+index));
-  const name=manualField("Name","");
+  const name=manualField("Exercise or activity name","");
   name.input.maxLength=120;name.input.placeholder="e.g. Back squat";
   const sets=manualField("Sets","3","number",1,1);
   const reps=manualField("Reps or duration count","8","number",1,1);
-  const metricLabel=el("label","Tracking type"), metric=document.createElement("select");
+  const help=(field,text,suffix)=>{
+    const id="manual-"+index+"-"+suffix;
+    const note=el("p",text,"field-help");
+    note.id=id;
+    field.input.setAttribute("aria-describedby",id);
+    return note;
+  };
+  const nameHelp=help(name,"Type the movement you plan to do. An activity can also be a run, bike, or mobility drill.","name");
+  const setsHelp=help(sets,"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.","sets");
+  const repsHelp=help(reps,"Reps are how many times you repeat the movement in one set. Example: 8 reps means do it eight times, then rest.","reps");
+  const metricLabel=el("label","How will you track it?"), metric=document.createElement("select");
   for(const [value,label] of [["repetitions","Reps"],["loaded-repetitions","Reps with weight"]]){
     const option=el("option",label);option.value=value;metric.append(option);
   }
@@ -105,11 +115,13 @@ function addManualMovement(){
   const unitLabel=el("label","Weight unit"), unit=document.createElement("select");
   for(const value of ["lb","kg"]){const option=el("option",value);option.value=value;unit.append(option);}
   unitLabel.append(unit);
-  const rest=manualField("Rest (seconds)","90","number",0,1);
+  const rest=manualField("Rest between sets (seconds)","90","number",0,1);
+  const restHelp=help(rest,"How long to recover before the next set. You can keep the 90-second starting value or change it.","rest");
   const tempo=manualField("Tempo (optional)","");
   tempo.input.maxLength=80;tempo.input.placeholder="e.g. 3-1-X-0";
+  const tempoHelp=el("p","Tempo describes how quickly you lower, pause, and lift. Leave this blank if you are not sure.","field-help");
   const remove=button("Remove this item",()=>{panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));},true);
-  panel.append(name.label,sets.label,reps.label,metricLabel,load.label,unitLabel,rest.label,tempo.label,remove);
+  panel.append(name.label,nameHelp,sets.label,setsHelp,reps.label,repsHelp,metricLabel,load.label,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,remove);
   metric.addEventListener("change",()=>{const weighted=metric.value==="loaded-repetitions";load.label.classList.toggle("hidden",!weighted);unitLabel.classList.toggle("hidden",!weighted);});
   load.label.classList.add("hidden");unitLabel.classList.add("hidden");
   manualMovements.append(panel);
