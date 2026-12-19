@@ -187,7 +187,15 @@ try{
      await page.locator("#replacement-exercise-name").fill("Box squat");
      await page.locator("#replacement-exercise-reason").fill("No goblet available");
      await page.locator("#runner button").filter({hasText:"Save exercise change"}).click();
-     await page.locator("#runner").getByText("Substituted from Goblet squat").waitFor();
+     try{await page.locator("#runner").getByText("Substituted from Goblet squat").waitFor({timeout:8000});}
+     catch(error){
+      const diagnostic={runnerText:await page.locator("#runner").innerText(),status:await page.locator("#status").innerText(),programs:await page.evaluate(async()=>{
+       const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+       const authority=await runtime.inspectAuthority(indexedDB);
+       return {status:authority.status,revision:authority.snapshot?.revision,rows:authority.snapshot?.rows?.map(([key,value])=>({key,value:String(value).slice(0,5000)})).filter(row=>row.key.includes("programs"))};
+      }),pageErrors:runtimeErrors};
+      throw new Error("Exercise substitution was not visible after save: "+JSON.stringify(diagnostic)+". "+error.message);
+     }
      assert.equal(await page.evaluate(()=>document.activeElement?.id==="actual-reps"),true,"Saving an exercise substitution must return focus to the next workout control.");
      await page.locator("#actual-reps").fill("5");
      await page.locator("#runner button").filter({hasText:"Save set"}).click();
