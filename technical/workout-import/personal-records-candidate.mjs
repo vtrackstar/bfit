@@ -222,6 +222,8 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
   const attempts = new Set();
   for (const a of record.attempts) {
     if ((!keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds"]) &&
+         !keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds","engineEntries"]) &&
+         !keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds","engineSubstitutions"]) &&
          !keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds","engineEntries","engineSubstitutions"])) ||
         !idOK(a.id) || attempts.has(a.id) || !idOK(a.programId) || !idOK(a.sessionId) ||
         !timeOK(a.startedAt) || !(a.completedAt === null || timeOK(a.completedAt)) ||
