@@ -11,8 +11,8 @@ const profiles = {
   strength: ["sets", "reps", "load", "rest", "tempo", "effort"],
   sprint: ["distance", "time", "rest", "effort", "surface", "equipment", "protocol"],
   endurance: ["distance", "time", "rest", "effort", "surface", "protocol"],
-  jump: ["sets", "reps", "contacts", "rest", "effort", "landingNotes"],
-  plyometric: ["sets", "reps", "contacts", "rest", "effort", "landingNotes"],
+  jump: ["sets", "reps", "contacts", "height", "rest", "effort", "landingNotes"],
+  plyometric: ["sets", "reps", "contacts", "height", "rest", "effort", "landingNotes"],
   isometric: ["sets", "hold", "rest", "effort", "sideBasis"],
   mobility: ["sets", "reps", "hold", "sideBasis", "notes"],
   conditioning: ["intervals", "work", "recovery", "rounds", "distance", "time", "effort"],
@@ -44,7 +44,7 @@ export function normalizeWorkoutMovement(input, order = 0) {
   const typed = {};
   for (const [key, value] of Object.entries(prescription)) {
     if (!hasValue(value)) continue;
-    if (["sets", "reps", "contacts", "rounds", "distance", "time", "hold", "work", "recovery"].includes(key)) {
+    if (["sets", "reps", "contacts", "rounds", "distance", "time", "hold", "work", "recovery", "height"].includes(key)) {
       validateQuantity(value, key);
     }
     // Preserve recognized and future coach-authored fields. The profile tells
