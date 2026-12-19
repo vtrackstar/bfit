@@ -33,7 +33,8 @@ function engineEntriesFromState(state) {
       movementName:entry.movementName, setNumber:entry.setNumber, repNumber:entry.repNumber,
       protocolSegmentIndex:entry.protocolSegmentIndex, protocolSegmentNotes:entry.protocolSegmentNotes,
       circuitName:entry.circuitName, circuitRound:entry.circuitRound,
-      circuitStationNumber:entry.circuitStationNumber, rest:clone(entry.rest??null)
+      circuitStationNumber:entry.circuitStationNumber, rest:clone(entry.rest??null),
+      substitution:clone(entry.substitution??entry.context?.substitution??null)
     }
   }));
 }
@@ -128,11 +129,23 @@ export async function restorePersonalEngineSession({ store, idb, programId, sess
     if (!item || item.workIndex !== entry.workIndex || item.movementIndex !== entry.movementIndex || item.measure !== entry.measure) {
       fail("Saved typed history no longer matches the workout plan. Review the source before continuing.");
     }
+    const savedSubstitution=entry.context?.substitution;
+    if(savedSubstitution&&typeof savedSubstitution.selectedExercise==="string"&&savedSubstitution.selectedExercise.trim()){
+      const original=item.movementName;
+      for(const queued of queue.items){
+        if(queued.movementIndex===entry.movementIndex&&queued.movementName===original&&
+          queued.circuitStationIndex===item.circuitStationIndex){
+          queued.originalMovementName=queued.originalMovementName??original;
+          queued.movementName=savedSubstitution.selectedExercise;
+          queued.substitution=clone(savedSubstitution);
+        }
+      }
+    }
     state = entry.status === "skipped"
       ? completeWorkoutWorkItem(queue, state, { status: "skipped", notes: entry.notes ?? "Skipped", recordedAt: entry.recordedAt })
       : recordWorkoutResult(queue, state, {
           ...(entry.actual && typeof entry.actual === "object" ? entry.actual : { value: entry.actual }),
-          effort: entry.effort, notes: entry.notes
+          effort: entry.effort, notes: entry.notes, substitution:savedSubstitution??undefined
         }, { recordedAt: entry.recordedAt });
   }
   return { idb, store, program, session, queue, state, attemptId: attempt.id, revision: snapshot.revision };
@@ -180,6 +193,21 @@ export function runPersonalEngineRunnerTests() {
     const skipped=completeWorkoutWorkItem(queue,state,{status:"skipped",notes:"No equipment",recordedAt:"2026-12-18T12:01:00Z"});
     return skipped.activeIndex===1&&skipped.entries[0].status==="skipped"&&
       skipped.entries[0].actual===null&&skipped.status==="active";
+  });
+  test("restores a saved exercise substitution across the remaining sets", () => {
+    const queue=buildPersonalEngineSessionQueue(program,session);
+    let state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
+    state=recordWorkoutResult(queue,state,{value:5,substitution:{originalExercise:"Back squat",selectedExercise:"Goblet squat",reason:"No rack"}},{recordedAt:"2026-12-18T12:01:00Z"});
+    const history=engineEntriesFromState(state);
+    const restoredQueue=buildPersonalEngineSessionQueue(program,session);
+    const saved=history[0].context.substitution;
+    for(const queued of restoredQueue.items){
+      if(queued.movementIndex===0&&queued.movementName==="Back squat"){
+        queued.originalMovementName="Back squat";queued.movementName=saved.selectedExercise;queued.substitution=clone(saved);
+      }
+    }
+    return restoredQueue.items[0].movementName==="Goblet squat"&&restoredQueue.items[1].movementName==="Row"&&
+      restoredQueue.items[2].movementName==="Goblet squat"&&history[0].context.substitution.reason==="No rack";
   });
   test("replays skipped items before later completed results", () => {
     const queue=buildPersonalEngineSessionQueue(program,session);
