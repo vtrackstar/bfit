@@ -587,7 +587,7 @@ function renderDraft(draft){
     item.append(element("div","Source row "+sourceRow+" · "+(movement.metric??movement.dayType??"metric not specified")+(contextText?" · "+contextText:""),"source"));
     if(movement.prescription&&Object.keys(movement.prescription).length)item.append(element("div",JSON.stringify(movement.prescription),"source"));
     if(!requiresMetric&&movement.exercise&&movement.dayType!=="rest"&&movementCanUse(movement).length===0){
-      item.append(element("p","This movement will be preserved in the shared workout plan. The current legacy set tracker does not yet log this measurement type, so it will remain source/engine-only until the shared runner is connected.","muted"));
+      item.append(element("p","This movement will be preserved in the shared workout plan and opened in BFIT's typed workout runner, which tracks its own measurement type. It will not be converted into ordinary reps.","muted"));
     }
     const sourceCells=movement.source??[];const sourceSummary=sourceCells.map(cell=>{const locator=cell.address??(Number.isInteger(cell.sourceTableRow)?"Table "+(Number.isInteger(cell.sourceBlock)?cell.sourceBlock+1:"")+" row "+cell.sourceTableRow+" col "+cell.column:"Column "+cell.column);return locator+" · "+(cell.header||"Source")+": "+String(cell.raw??"");}).filter(x=>!x.endsWith(": ")).join(" · ");
     if(sourceSummary)item.append(element("div","Original cells: "+sourceSummary.slice(0,700),"source"));
@@ -767,10 +767,11 @@ async function prepareProgram(){
     if(currentPrepared.status!=="READY_FOR_EXPLICIT_SAVE"){
       savePanel.classList.add("hidden");status(currentPrepared.reason??"This program still needs review. Unsupported movements have not been converted.");return;
     }
-    const runnableSessions=currentPrepared.program.sessions.filter(session=>session.dayType==="training").length;
-    const engineMovements=currentPrepared.program.source.enginePlan.sessions.reduce((n,session)=>n+session.movements.length,0);
-    const retainedOnly=currentPrepared.program.sessions.filter(session=>session.dayType==="incomplete").length;
-    preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" session(s) · "+engineMovements+" typed workout movements retained · "+runnableSessions+" legacy-runner-ready session(s) · "+retainedOnly+" source/engine-only session(s). Unsupported work is preserved, not discarded; those sessions need the shared workout runner before they can be logged.";
+    const standardSessions=currentPrepared.program.sessions.filter(session=>session.dayType==="training").length;
+    const enginePlan=currentPrepared.program.source.enginePlan;
+    const engineMovements=enginePlan.sessions.reduce((n,session)=>n+session.movements.length,0);
+    const typedSessions=currentPrepared.program.sessions.filter((session,index)=>session.dayType==="incomplete"&&(enginePlan.sessions[index]?.movements?.length??0)>0).length;
+    preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" session(s) · "+engineMovements+" typed workout movements retained · "+standardSessions+" standard-tracker session(s) · "+typedSessions+" shared-engine session(s) ready to run. Unsupported prescriptions stay in their original measurement type instead of being converted.";
     savePanel.classList.remove("hidden");
     status("Personal program record validated. Nothing has been saved yet.");
   }catch(error){status("Program preparation stopped safely: "+String(error?.message??error));}
@@ -785,7 +786,7 @@ async function saveProgram(){
       idb:indexedDB,expectedRevision:authority.snapshot.revision,inspectAuthority,mutateAuthority
     });
     if(!saved.ok){status(saved.error??"The save could not be confirmed. Review the program and try again.");return;}
-    status("Saved to this device's Personal library. The complete typed workout plan is retained; sessions marked source/engine-only still need the shared workout runner before they can be logged.");
+    status("Saved to this device's My Workouts. The complete typed workout plan is retained; sessions with nonstandard measurements open in the shared workout runner.");
     savePanel.classList.add("hidden");
   }catch(error){status("Save failed safely: "+String(error?.message??error));}
   finally{saveButton.disabled=false;}
