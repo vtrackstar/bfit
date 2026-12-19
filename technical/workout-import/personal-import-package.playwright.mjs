@@ -214,6 +214,7 @@ try{
  await page.locator("#start-rest-timer").click();
  await page.locator("#start-rest-timer").getByText("Restart rest timer").waitFor();
  await page.locator("#actual-reps").fill("5");
+ await page.locator("#actual-load").fill("100");
  await page.locator("#runner button").filter({hasText:"Save set"}).click();
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
  const savedSetButton=page.locator("#runner button").filter({hasText:"Save set"});
@@ -257,6 +258,8 @@ try{
  for(const [index,reps] of [5,5,8,8].entries()){
   await page.locator("#actual-reps").waitFor({state:"visible"});
   await page.locator("#actual-reps").fill(String(reps));
+  const loadField=page.locator("#actual-load");
+  if(await loadField.count())await loadField.fill("100");
   const previousStatus=await page.locator("#status").textContent();
   await page.locator("#runner button").filter({hasText:"Save set"}).click();
   await page.waitForFunction(({expected,previousStatus})=>{
