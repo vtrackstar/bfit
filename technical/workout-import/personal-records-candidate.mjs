@@ -221,20 +221,41 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
       !Array.isArray(record.attempts) || record.attempts.length > 10000) throw new Error("Invalid Personal history record");
   const attempts = new Set();
   for (const a of record.attempts) {
-    if (!keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds"]) ||
+    if ((!keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds"]) &&
+         !keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds","engineEntries"])) ||
         !idOK(a.id) || attempts.has(a.id) || !idOK(a.programId) || !idOK(a.sessionId) ||
         !timeOK(a.startedAt) || !(a.completedAt === null || timeOK(a.completedAt)) ||
         !["active","completed","completed-with-skips"].includes(a.status) ||
         !Array.isArray(a.entries) || a.entries.length > 10000 ||
         !Array.isArray(a.skipped) || a.skipped.length > 10000 ||
         !Array.isArray(a.remainingMovementIds) || a.remainingMovementIds.length > 100 ||
-        !a.remainingMovementIds.every(idOK)) throw new Error("Invalid Personal session attempt");
+        !a.remainingMovementIds.every(idOK) ||
+        (a.engineEntries !== undefined && (!Array.isArray(a.engineEntries) || a.engineEntries.length > 10000))) throw new Error("Invalid Personal session attempt");
     attempts.add(a.id);
     const program = programsRecord.programs.find(p => p.id === a.programId);
     const session = program?.sessions.find(s => s.id === a.sessionId);
-    if (!session || session.dayType !== "training") throw new Error("Attempt references an unknown or non-training session");
+    const engineSession = program?.source?.enginePlan?.sessions?.[session?.order];
+    const hasEngineHistory = Array.isArray(a.engineEntries);
+    if (!session || (session.dayType !== "training" && !(hasEngineHistory && engineSession))) throw new Error("Attempt references an unknown or non-training session");
     const movementIds = new Set(session.movements.map(m => m.id));
     const seenSets = new Set();
+    if (hasEngineHistory) {
+      if (!engineSession || !Array.isArray(engineSession.movements) ||
+          a.engineEntries.some(entry => !keys(entry,["workIndex","movementIndex","setIndex","measure","target","actual","status","recordedAt","belowTarget","aboveTarget","effort","notes"]) ||
+            !integer(entry.workIndex,0,10000) || !integer(entry.movementIndex,0,1000) ||
+            !integer(entry.setIndex,0,1000) || !text(entry.measure,40) ||
+            entry.movementIndex >= engineSession.movements.length ||
+            !["completed","skipped"].includes(entry.status) || !timeOK(entry.recordedAt) ||
+            (entry.actual !== null && typeof entry.actual !== "number" && !obj(entry.actual)) ||
+            (entry.belowTarget !== null && typeof entry.belowTarget !== "boolean") ||
+            (entry.aboveTarget !== null && typeof entry.aboveTarget !== "boolean") ||
+            (entry.effort !== null && !text(entry.effort,80)) ||
+            (entry.notes !== null && !text(entry.notes,1000)))) {
+        throw new Error("Invalid typed workout engine result");
+      }
+      const workIndexes = a.engineEntries.map(entry => entry.workIndex);
+      if (new Set(workIndexes).size !== workIndexes.length) throw new Error("Duplicate typed workout work item");
+    }
     for (const e of a.entries) {
       if (!keys(e,["movementId","setIndex","reps","recordedAt","belowTarget","aboveTarget","load","loadUnit","loadBasis","sideBasis"]) ||
           !movementIds.has(e.movementId) || !integer(e.setIndex,0,100) || !integer(e.reps,1,10000) ||
@@ -374,7 +395,8 @@ export function createPersonalAttemptRecord(program,sessionId,runnerState,{attem
     id:attemptId,programId:program.id,sessionId,startedAt:runnerState.startedAt,
     completedAt:runnerState.completedAt??null,
     status:runnerState.status==="active"?"active":runnerState.status==="completed"&&!skipped.length&&!remainingMovementIds.length?"completed":"completed-with-skips",
-    entries,skipped,remainingMovementIds
+    entries,skipped,remainingMovementIds,
+    ...(Array.isArray(runnerState.engineEntries) ? {engineEntries:clone(runnerState.engineEntries)} : {})
   };
   return attempt;
 }
