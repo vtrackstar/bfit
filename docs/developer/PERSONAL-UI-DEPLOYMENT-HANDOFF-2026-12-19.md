@@ -51,6 +51,8 @@ The browser failure is reproducible in `technical/workout-import/browser-import-
 
 ## Importer boundary and handoff
 
+The importer owner maintains a separate [Importer deployment handoff](../../technical/workout-import/IMPORTER-DEPLOYMENT-HANDOFF.md). That document owns parser/source-mapping, importer-specific runner diagnosis and importer acceptance. This UI handoff owns the surrounding Personal shell and deployment presentation. Reconcile the two after both are qualified; do not duplicate their status ledgers.
+
 Importer work is deliberately separate. The UI owner should preserve:
 - The Train/My Workouts import entry point.
 - File selection, upload and review presentation currently represented in the Personal UI.
