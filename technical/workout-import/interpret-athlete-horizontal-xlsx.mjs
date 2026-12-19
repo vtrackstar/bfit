@@ -30,7 +30,7 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
   for(let i=0;i<starts.length;i++){
    const start=starts[i],end=i+1<starts.length?starts[i+1]-1:start+defaultWidth-1;
    const nextSectionHeader=weekRows.find(candidate=>candidate.row>header.row)?.row??Infinity;
-   const lastDataRow=Math.min(nextSectionHeader-1,sheet.rows.at(-1)?.row??dataStart+12,dataStart+12);
+   const lastDataRow=Math.min(nextSectionHeader-3,sheet.rows.at(-1)?.row??dataStart+12,dataStart+12);
    const weekLabel=txt(at(header.row,start)?.value);
    if(!week(weekLabel))return hold("week label is invalid at "+letters(start)+header.row);
    for(let exerciseColumn=start;exerciseColumn<=end;exerciseColumn+=2){
