@@ -18,6 +18,7 @@ import { ethanCalendarInterpreterTests } from "./interpret-ethan-calendar-xlsx.m
 import { paragraphWorkoutDocxTests } from "./interpret-paragraph-workout-docx.mjs";
 import { ampmWorkoutPlanTests } from "./interpret-ampm-workout-plan-xlsx.mjs";
 import { legacyMergedGridTests } from "./interpret-legacy-merged-training-grid.test.mjs";
+import { xlsxAssemblyRegressionTests } from "./assemble-xlsx-review-draft.test.mjs";
 
 const suites = [
   ["Delimited CSV/TSV", () => delimitedTests(previewImport)],
@@ -31,6 +32,7 @@ const suites = [
   ["Training Plan Personal + engine candidates", trainingPlanPersonalTests],
   ["Athlete horizontal workbook", athleteHorizontalInterpreterTests],
   ["Merged athlete workbook", legacyMergedGridTests],
+  ["XLSX review assembly", xlsxAssemblyRegressionTests],
   ["Weekly matrix workbook", weeklyMatrixInterpreterTests],
   ["Ethan phase/microcycle calendar", ethanCalendarInterpreterTests],
   ["Paragraph and weekly-table DOCX", paragraphWorkoutDocxTests],
