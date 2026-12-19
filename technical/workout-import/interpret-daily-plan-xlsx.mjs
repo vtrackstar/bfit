@@ -67,7 +67,7 @@ export function interpretDailyPlanWorkbookSheet(sheet,workbook){
  }));
  const enginePlan=createWorkoutEnginePlan({name:"56-day training plan",sessions:engineSessions,
   source:{kind:"xlsx",sheet:sheet.name,profile:"daily-plan-56-day-v1",programStart:startDate,requiresHumanReview:true}});
- if(enginePlan.status!=="REVIEW_REQUIRED")return hold("daily plan could not be represented in the shared workout engine review contract");
+ if(enginePlan.schema!=="bfit-workout-engine-plan-v1")return hold("daily plan could not be represented in the shared workout engine review contract");
  return {status:"REVIEW_REQUIRED",profile:"daily-plan-56-day-v1",sheetName:sheet.name,programStart:startDate,programDays,days,enginePlan,
   summary:{trainingDays:days.filter(day=>day.dayType==="training").length,recoveryDays:days.filter(day=>day.dayType==="recovery").length,engineSessions:engineSessions.length},
   authority:"none",saveAuthorized:false,executionAuthorized:false};
