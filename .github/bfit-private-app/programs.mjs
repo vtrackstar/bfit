@@ -225,7 +225,9 @@ function renderHistory(attempts,programs=[]){
           context.repNumber?" · Set "+context.setNumber+" · Rep "+context.repNumber:
           context.setNumber?" · Set "+context.setNumber:"";
         const restLabel=context.rest?" · Recovery "+formatEngineQuantity(context.rest):"";
-        list.append(el("li",(context.movementName??movement?.name??"Movement")+workLabel+" · "+entry.measure+": "+actual+flags+restLabel));
+        const substitution=context.substitution;
+        const substitutionLabel=substitution?" · Substituted from "+substitution.originalExercise+" to "+substitution.selectedExercise+" ("+substitution.reason+")":"";
+        list.append(el("li",(context.movementName??movement?.name??"Movement")+workLabel+" · "+entry.measure+": "+actual+flags+restLabel+substitutionLabel));
       }
       typed.append(list);details.append(typed);
     }
@@ -492,7 +494,8 @@ function renderEngineRunner(){
       const value=entry.status==="skipped"?"Skipped"+(entry.notes?": "+entry.notes:""):entry.actual&&typeof entry.actual==="object"
         ? Object.entries(entry.actual).map(([key,item])=>key+": "+(item?.value??item)+(item?.unit?" "+item.unit:"")).join(" · ")
         : String(entry.actual??"Completed");
-      list.append(el("li",entry.movementName+" · "+entry.measure+": "+value));
+      const substitution=entry.substitution?" · Substituted from "+entry.substitution.originalExercise+" to "+entry.substitution.selectedExercise:"";
+      list.append(el("li",entry.movementName+" · "+entry.measure+": "+value+substitution));
     }
     panel.append(list,button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
     runner.append(panel);return;
