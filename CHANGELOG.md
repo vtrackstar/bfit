@@ -3,7 +3,7 @@
 ## 2026-12-19 — Personal UI deployment preparation and contractor handoff
 
 - Added [Personal UI deployment and contractor handoff](docs/developer/PERSONAL-UI-DEPLOYMENT-HANDOFF-2026-12-19.md), including the guest-only scope, importer boundary, exact-head CI evidence, deployment sequence, rollback boundary and contractor acceptance record.
-- Added isolated draft [PR #228](https://github.com/vtrackstar/bfit/pull/228) for the shared runner target-shape investigation and contractor handoff. The shared-engine regression workflow passed 326 assertions with zero failures (run [50509551096](https://github.com/vtrackstar/bfit/actions/runs/50509551096)); the parent Personal browser failure remains unresolved, so this is not a confirmed browser fix.
+- Added isolated draft [PR #228](https://github.com/vtrackstar/bfit/pull/228) for the shared runner target-shape investigation and contractor handoff. The browser diagnostic established the scalar target/measure and actual payload; the UI's explicit `unit:null` was rejected by the validator. PR #228 now accepts null as no unit and adds a matching regression. The earlier shared-engine suite passed 326 assertions (run [50509551096](https://github.com/vtrackstar/bfit/actions/runs/50509551096)), but that run predates the null-unit fix; the new fix and browser flow still need exact-head CI.
 - Updated the owner start page, developer packet, technical onboarding map, app/data instructions, release/QA instructions and continuity guide. Importer parser work remains separate and importer presentation remains in scope.
 
 ## 2026-12-19 — Importer deployment handoff and qualification status
