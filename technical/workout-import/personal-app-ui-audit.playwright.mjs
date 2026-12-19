@@ -80,7 +80,7 @@ try{
      });
      assert.equal(admission.status,"fresh-guest-ready","Manual fallback journey must start from a clean guest-local authority.");
      await page.reload();
-     await page.locator("#status").waitFor();
+     await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("0 saved workout(s) available on this device."));
      await page.locator("#manual-workout-name").fill("UI audit manual workout");
      const manualInputs=page.locator("#manual-movements .manual-movement input");
      await manualInputs.nth(0).fill("Goblet squat");
