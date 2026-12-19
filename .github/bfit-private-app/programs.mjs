@@ -461,14 +461,21 @@ function renderEngineRunner(){
   if(item.purpose)panel.append(el("p","Purpose: "+item.purpose,"muted"));
   if(item.rest)panel.append(el("p","Rest after this work: "+formatEngineQuantity(item.rest),"muted"));
   const fields={};
-  const addNumber=(key,label,unit=null)=>{
+  const addNumber=(key,label,target=null,unit=null)=>{
     const wrap=el("label",label+(unit?" ("+unit+")":""));
-    const input=document.createElement("input");input.type="number";input.min="0";input.step="any";input.required=true;input.inputMode="decimal";input.id="engine-actual-"+key;
+    const discrete=["reps","contacts"].includes(item.measure)&&key==="value";
+    const input=document.createElement("input");input.type="number";input.min=discrete?"1":"0";input.step=discrete?"1":"any";input.required=true;input.inputMode=discrete?"numeric":"decimal";input.id="engine-actual-"+key;
+    if(target!==null&&target!==undefined)input.placeholder="Target: "+formatEngineQuantity(target);
     wrap.append(input);panel.append(wrap);fields[key]=input;
   };
-  if(item.measure==="distance-and-time"){addNumber("distance","Actual distance",item.target.distance?.unit);addNumber("time","Actual time",item.target.time?.unit);}
-  else addNumber("value","Actual "+({reps:"reps",contacts:"contacts",duration:"duration",distance:"distance",interval:"work"}[item.measure]??item.measure),item.target?.unit??item.target?.value?.unit);
-  if(item.prescribedLoad?.value!==undefined)addNumber("load","Actual load",item.prescribedLoad.unit);
+  if(item.measure==="distance-and-time"){
+    addNumber("distance","Actual distance",item.target.distance,item.target.distance?.unit);
+    addNumber("time","Actual time",item.target.time,item.target.time?.unit);
+  }else{
+    const target=item.measure==="interval"?item.target?.work:item.target;
+    addNumber("value","Actual "+({reps:"reps",contacts:"contacts",duration:"duration",distance:"distance",interval:"work"}[item.measure]??item.measure),target,target?.unit??target?.value?.unit);
+  }
+  if(item.prescribedLoad?.value!==undefined)addNumber("load","Actual load",item.prescribedLoad,item.prescribedLoad.unit);
   const effort=document.createElement("input");effort.type="text";effort.maxLength=80;
   const effortLabel=el("label","Effort (optional)");effortLabel.append(effort);panel.append(effortLabel);
   const notes=document.createElement("textarea");notes.maxLength=1000;
