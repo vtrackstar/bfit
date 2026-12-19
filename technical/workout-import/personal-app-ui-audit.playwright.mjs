@@ -41,8 +41,12 @@ try{
    await page.goto(origin+name,{waitUntil:"domcontentloaded"});
    if(name==="app/index.html"){
     try{
-     // The first-use welcome gate intentionally waits for the user to start.
      await page.waitForFunction(()=>document.readyState==="complete"&&!!document.querySelector("nav.navigation")&&!!document.querySelector("#screen"),null,{timeout:12000});
+     const startToday=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
+     if(await startToday.count()&&await startToday.isVisible())await startToday.click();
+     await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor({timeout:12000});
+     const currentTab=page.locator("nav.navigation [aria-current='page']");
+     assert.equal((await currentTab.innerText()).trim(),"Today","The guest app must open on the Today dashboard with its current navigation state exposed.");
     }catch(error){
      console.error("BFIT_APP_UI_LOAD_TIMEOUT",JSON.stringify({page:name,viewport:viewport.name,bodyText:(await page.locator("body").innerText()).slice(0,5000),runtimeErrors}));
      throw error;
