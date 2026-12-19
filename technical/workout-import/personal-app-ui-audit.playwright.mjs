@@ -37,11 +37,9 @@ try{
    page.on("console",message=>{if(message.type()==="error")runtimeErrors.push("console: "+message.text());});
    await page.goto(origin+name,{waitUntil:"domcontentloaded"});
    try{
-    await page.waitForFunction(()=>{
-     const screen=document.querySelector("#screen");
-     const text=document.body?.innerText||"";
-     return !!document.body&&screen?.getAttribute("aria-busy")!=="true"&&!/(loading|checking|initializing)/i.test(text);
-    },null,{timeout:12000});
+    // The first-use welcome gate intentionally waits for the user to start.
+    // Wait for the shell to mount, then let the audit click that gate explicitly.
+    await page.waitForFunction(()=>document.readyState==="complete"&&!!document.querySelector("nav.navigation")&&!!document.querySelector("#screen"),null,{timeout:12000});
    }catch(error){
     console.error("BFIT_APP_UI_LOAD_TIMEOUT",JSON.stringify({page:name,viewport:viewport.name,bodyText:(await page.locator("body").innerText()).slice(0,5000),runtimeErrors}));
     throw error;
