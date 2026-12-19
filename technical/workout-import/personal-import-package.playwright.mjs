@@ -18,7 +18,11 @@ function testProductionAuthorityBytes(bytes){
  const matches=source.match(new RegExp(guard.source,"g"))??[];
  assert.equal(matches.length,1,"Expected exact production authority origin guard");
  const replacement='if (globalThis.isSecureContext !== true || typeof path !== "string" || !path.startsWith("/bfit/app/") || /[%\\\\\\\\]/.test(path) || path.split("/").some(part => part === "." || part === "..")) fail("Unsupported guest authority origin");';
- return Buffer.from(source.replace(guard,replacement));
+ let patched=source.replace(guard,replacement);
+ const validationCatch='catch { nextRows = current.rows; quarantined = true; }';
+ assert.equal(patched.split(validationCatch).length,2,"Expected exact authority snapshot-validation quarantine seam");
+ patched=patched.replace(validationCatch,'catch (error) { nextRows = current.rows; quarantined = true; globalThis.__bfitAuthorityValidationError = String(error); }');
+ return Buffer.from(patched);
 }
 function testNativeReviewBytes(bytes){
  const source=bytes.toString();
@@ -139,7 +143,7 @@ try{
     savePanelHidden:document.querySelector("#save-panel")?.classList.contains("hidden")??null,
     successPanelHidden:document.querySelector("#success-panel")?.classList.contains("hidden")??null,
     summary:document.querySelector("#success-summary")?.textContent??"",
-    authorityStatus:current.status,expectedRevision:window.__bfitExpectedRevision??null,actualRevision:current.snapshot?.revision??null
+    authorityStatus:current.status,expectedRevision:window.__bfitExpectedRevision??null,actualRevision:current.snapshot?.revision??null,authorityValidationError:window.__bfitAuthorityValidationError??null
    };
   });
   throw new Error("Personal import save did not confirm: "+JSON.stringify(diagnostic)+"; "+String(error));
