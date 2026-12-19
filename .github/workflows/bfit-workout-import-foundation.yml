@@ -365,7 +365,7 @@ jobs:
               archive.extractall(target)
           PY
           node .github/bfit-private-tools/inspect-captured-authority.mjs bfit-core-authority-readback
-      - name: Build sealed Personal package without running importer parser qualification
+      - name: Build sealed Personal package without advanced XLSX/DOCX/PDF parser qualification
         run: |
           set -euo pipefail
           python3 - <<'PY'
