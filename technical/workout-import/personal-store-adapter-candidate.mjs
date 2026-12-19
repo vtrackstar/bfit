@@ -54,6 +54,24 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
       }
     });
   }
+  async function updateProgram(idb, program, { expectedRevision } = {}) {
+    validatePersonalProgramRecord(program);
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error("Expected local revision is required");
+    return mutateAuthority(idb, {
+      expectedRevision,
+      decide(storage) {
+        const programs = validatePersonalProgramsRow(PROGRAM_KEY, storage.getItem(PROGRAM_KEY) ?? JSON.stringify(emptyPrograms()));
+        const history = validatePersonalHistoryRow(HISTORY_KEY, storage.getItem(HISTORY_KEY) ?? JSON.stringify(emptyHistory()), programs);
+        const index = programs.programs.findIndex(item => item.id === program.id);
+        if (index < 0) return { ok: false, error: "Saved workout no longer exists on this device" };
+        const next = { schema: 1, programs: programs.programs.map((item, itemIndex) => itemIndex === index ? clone(program) : item) };
+        validatePersonalProgramsRow(PROGRAM_KEY, JSON.stringify(next));
+        validatePersonalHistoryRow(HISTORY_KEY, JSON.stringify(history), next);
+        storage.setItem(PROGRAM_KEY, JSON.stringify(next));
+        return { ok: true, programId: program.id };
+      }
+    });
+  }
   async function saveAttempt(idb, attempt, { expectedRevision } = {}) {
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error("Expected local revision is required");
     return mutateAuthority(idb, {
@@ -69,7 +87,7 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
       }
     });
   }
-  return Object.freeze({ read, saveProgram, saveAttempt });
+  return Object.freeze({ read, saveProgram, updateProgram, saveAttempt });
 }
 
 function tests() {
