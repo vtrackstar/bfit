@@ -525,6 +525,14 @@ function renderRunner(){
       if(save.isConnected){save.disabled=false;save.textContent="Save set";}
     }
   });
+  for(const input of [reps,load].filter(Boolean)){
+    input.addEventListener("keydown",event=>{
+      if(event.key==="Enter"){
+        event.preventDefault();
+        save.click();
+      }
+    });
+  }
   panel.append(save);
   const reasonLabel=el("label","Reason for skipping or finishing early (required)");
   const reason=document.createElement("input");reason.id="skip-reason";reason.maxLength=240;reason.placeholder="e.g. Ran out of time or stopped due to discomfort";
