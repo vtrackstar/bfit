@@ -111,7 +111,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
  }
  const enginePlan=createWorkoutEnginePlan({name:sheet.name+" training calendar",sessions:engineSessions,
   source:{kind:"xlsx",sheet:sheet.name,profile:"weekly-matrix-v1",requiresHumanReview:true}});
- if(enginePlan.status!=="REVIEW_REQUIRED")return hold("weekly calendar could not be represented in the shared workout engine review contract");
+ if(enginePlan.schema!=="bfit-workout-engine-plan-v1")return hold("weekly calendar could not be represented in the shared workout engine review contract");
  return {
   status:"REVIEW_REQUIRED",profile:"weekly-matrix-v1",sheetName:sheet.name,headerRow,
   dayColumns:dayColumns.map(item=>({day:item.day,column:item.column})),weeks,sessions,sourceNotes,enginePlan,
