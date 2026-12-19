@@ -629,6 +629,7 @@ function renderRunner(){
       status("Rest skipped. Continue when ready.");
     },true);
     skipTimer.id="skip-rest-timer";
+    skipTimer.disabled=true;
     controls.append(startTimer,skipTimer);
     timer.append(controls);
     panel.append(timer);
