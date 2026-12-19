@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve, sep, dirname } from "node:path";
 import { chromium } from "playwright";
@@ -8,30 +7,27 @@ const root=resolve("artifacts/personal-import-package/candidate");
 const output=resolve("artifacts/bfit-app-ui-audit");
 mkdirSync(output,{recursive:true});
 const types={html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",js:"text/javascript; charset=utf-8",css:"text/css; charset=utf-8",svg:"image/svg+xml",png:"image/png",webp:"image/webp",woff2:"font/woff2",woff:"font/woff",json:"application/json"};
-const server=createServer((req,res)=>{
- const pathname=new URL(req.url,"http://127.0.0.1").pathname;
- const file=resolve(root,"."+pathname);
- if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403);res.end();return;}
- try{
-  const ext=file.toLowerCase().split(".").pop();
-  let bytes=readFileSync(file);
-  // Serve the sealed package unchanged so its real application scripts,
-  // dynamic states, navigation, and runtime styling are included in the audit.
-  res.writeHead(200,{"Content-Type":types[ext]??"application/octet-stream","Cache-Control":"no-store"});
-  res.end(bytes);
- }catch{res.writeHead(404);res.end();}
-});
-await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
 const browser=await chromium.launch({headless:true,timeout:20000});
 const findings=[];
+
 const pages=["app/index.html","app/programs.html","app/import.html"];
 const viewports=[{name:"mobile",width:390,height:844},{name:"tablet",width:768,height:1024},{name:"desktop",width:1440,height:900}];
 const add=(page,viewport,category,detail)=>findings.push({page,viewport,category,detail});
 try{
- const origin="http://127.0.0.1:"+server.address().port+"/";
+ const origin="https://bfit-host-rehearsal.trainwithbfit.workers.dev/bfit/app/";
  for(const name of pages){
   for(const viewport of viewports){
-   const page=await browser.newPage({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:1});
+   const page=await browser.newPage({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:1,ignoreHTTPSErrors:true});
+   await page.route(origin+"**",async route=>{
+    const url=new URL(route.request().url()),prefix="/bfit/app/";
+    if(!url.pathname.startsWith(prefix)){await route.fulfill({status:403,body:"outside rehearsal package"});return;}
+    const relative=url.pathname.slice(prefix.length),file=resolve(root,relative);
+    if(file!==root&&!file.startsWith(root+sep)){await route.fulfill({status:403,body:"outside package"});return;}
+    try{
+     const ext=file.toLowerCase().split(".").pop(),bytes=readFileSync(file);
+     await route.fulfill({status:200,headers:{"content-type":types[ext]??"application/octet-stream","cache-control":"no-store"},body:bytes});
+    }catch{await route.fulfill({status:404,body:"not found"});}
+   });
    const runtimeErrors=[];
    page.on("pageerror",error=>runtimeErrors.push(error.message));
    page.on("console",message=>{if(message.type()==="error")runtimeErrors.push("console: "+message.text());});
@@ -119,4 +115,4 @@ try{
  writeFileSync(resolve(output,"report.json"),JSON.stringify(report,null,2)+"\n");
  console.log("BFIT_APP_UI_AUDIT_SUMMARY "+JSON.stringify({pages:pages.length,viewports:viewports.length,checks:pages.length*viewports.length,findings:findings.length,hardFailures:findings.filter(x=>["responsive-overflow","heading-hierarchy","form-labels","target-size-hard-fail","keyboard-focus","text-contrast"].includes(x.category)).length,report:resolve(output,"report.json")}));
  assert.equal(findings.filter(x=>["responsive-overflow","heading-hierarchy","form-labels","target-size-hard-fail","keyboard-focus","text-contrast"].includes(x.category)).length,0,"BFIT app UI audit found blocking accessibility/responsive issues; see artifacts/bfit-app-ui-audit/report.json");
-}finally{await browser.close();await new Promise(resolveClose=>server.close(resolveClose));}
+}finally{await browser.close();}
