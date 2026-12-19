@@ -372,7 +372,7 @@ jobs:
           name: bfit-personal-core-ui-package
           path: artifacts/personal-import-package
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 14
 
   personal-core-ui-audit:
     needs: personal-core-package
