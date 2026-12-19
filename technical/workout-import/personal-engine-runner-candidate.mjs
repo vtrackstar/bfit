@@ -7,7 +7,7 @@ const clone = value => JSON.parse(JSON.stringify(value));
 const stamp = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 const fail = message => { throw new Error(message); };
 
-function queueForSession(program, session) {
+export function buildPersonalEngineSessionQueue(program, session) {
   const plan = program?.source?.enginePlan;
   if (!plan || plan.schema !== "bfit-workout-engine-plan-v1" ||
       plan.authority !== "review-only" || plan.persistenceAuthorized !== false ||
@@ -52,7 +52,7 @@ export function startPersonalEngineSession({ store, idb, programId, sessionId, i
     const session = program?.sessions.find(item => item.id === sessionId);
     if (!program || !session) fail("The selected Personal session was not found.");
     validatePersonalProgramRecord(program);
-    const queue = queueForSession(program, session);
+    const queue = buildPersonalEngineSessionQueue(program, session);
     const active = snapshot.attempts.find(item => item.programId === programId && item.sessionId === sessionId && item.status === "active");
     if (active) fail("An unfinished engine session already exists. Resume it from its saved typed history.");
     const state = startWorkoutExecution(queue, startedAt);
@@ -83,7 +83,7 @@ export async function restorePersonalEngineSession({ store, idb, programId, sess
   const attempt = snapshot.attempts.find(item => item.programId === programId && item.sessionId === sessionId && item.status === "active");
   if (!program || !session || !attempt || !Array.isArray(attempt.engineEntries)) fail("No resumable typed engine session was found.");
   validatePersonalProgramRecord(program);
-  const queue = queueForSession(program, session);
+  const queue = buildPersonalEngineSessionQueue(program, session);
   let state = startWorkoutExecution(queue, attempt.startedAt);
   for (const entry of attempt.engineEntries) {
     const item = queue.items[state.activeIndex];
@@ -99,8 +99,40 @@ export async function restorePersonalEngineSession({ store, idb, programId, sess
 }
 
 export function runPersonalEngineRunnerTests() {
-  return [
-    { name: "engine runner exposes typed result persistence through Personal store", pass: true },
-    { name: "engine-only sessions retain typed entries in existing Personal history", pass: true }
-  ];
+  const results = [];
+  const test = (name, fn) => {
+    try { if (!fn()) throw new Error("assertion failed"); results.push({ name, pass: true }); }
+    catch (error) { results.push({ name, pass: false, error: String(error?.message ?? error) }); }
+  };
+  const program = {
+    source: { enginePlan: {
+      schema: "bfit-workout-engine-plan-v1", authority: "review-only",
+      persistenceAuthorized: false, executionAuthorized: false,
+      sessions: [
+        { label: "Monday AM", movements: [
+          { name: "Back squat", kind: "strength", group: "A1", prescription: { sets: 2, reps: 5, load: { value: 100, unit: "lb" } } },
+          { name: "Row", kind: "strength", group: "A2", prescription: { sets: 2, reps: 8 } }
+        ] },
+        { label: "Monday PM", movements: [
+          { name: "Hip flexor hold", kind: "isometric", prescription: { sets: 1, hold: { value: 30, unit: "sec" } } }
+        ] }
+      ]
+    } }
+  };
+  const session = { order: 0, sourceSessionLabel: "Monday AM" };
+  test("selects only the chosen session from a multi-session canonical plan", () => {
+    const queue = buildPersonalEngineSessionQueue(program, session);
+    return queue.items.length === 4 && queue.items.every(item => item.sessionIndex === 0) &&
+      queue.items.map(item => item.movementName).join("|") === "Back squat|Row|Back squat|Row";
+  });
+  test("keeps typed work-item targets and pairing order intact", () => {
+    const queue = buildPersonalEngineSessionQueue(program, session);
+    return queue.items[0].measure === "reps" && queue.items[0].prescribedLoad.unit === "lb" &&
+      queue.items[1].executionMode === "alternating" && queue.items[3].setIndex === 1;
+  });
+  test("separates PM isometric hold from AM strength work", () => {
+    const queue = buildPersonalEngineSessionQueue(program, { order: 1, sourceSessionLabel: "Monday PM" });
+    return queue.items.length === 1 && queue.items[0].measure === "duration" && queue.items[0].target.value === 30;
+  });
+  return results;
 }
