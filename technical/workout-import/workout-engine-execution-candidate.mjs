@@ -567,6 +567,16 @@ export function runTests() {
     }
     return state.status==="completed" && state.entries.length===queue.items.length && state.entries[4].actual.unit==="m";
   });
+  test("accepts object-shaped numeric rep ranges rendered by the Personal runner", () => {
+    const rangedQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Range",movements:[
+      {name:"Squat",kind:"strength",prescription:{sets:1,reps:{min:5,max:7}}}
+    ]}]});
+    const item=rangedQueue.items[0];
+    const state=startWorkoutExecution(rangedQueue,"2026-12-18T12:00:00Z");
+    const next=recordWorkoutResult(rangedQueue,state,{value:6},{recordedAt:"2026-12-18T12:01:00Z"});
+    return item.target.min===5&&item.target.max===7&&next.entries[0].actual.value===6&&
+      next.entries[0].belowTarget===false&&next.entries[0].aboveTarget===false;
+  });
   test("records an exercise substitution without changing its original planned name", () => {
     const queue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
       {name:"Back squat",kind:"strength",prescription:{sets:2,reps:5}}
