@@ -112,3 +112,15 @@ When importer functionality is qualified, the integration owner should compare t
 ## Release language
 
 Until the gates above pass, describe this as a private importer/workout-engine candidate under qualification, not a deployed feature and not a fully supported universal spreadsheet importer. The appropriate milestone after automated and device acceptance is a usable personal beta, not a claim of complete compatibility with every coach-authored workbook.
+
+
+## Qualification update — December 19, 2026 (evening)
+
+- PR #225 exact head: `62f5a41e5a453f2ebce4143062551278666171f1`.
+- Foundation run `50545851573`: bounded parser and source-capture/reconciliation steps passed; the sealed private Personal package builder passed; post-transform source/admission reverification passed; private package artifact `17333017285` was retained. The package inventory contains 228 files and explicitly sets `localBetaAdmission: true` and `releaseAdmission: false`. This artifact is not deployed and is not release-admitted.
+- Importer regression run `50545851660`: passed.
+- Browser qualification job `155964866374` in run `50545851573`: queued at last check. No packaged browser journey pass is claimed yet.
+- PR #191's independently reconciled source foundation reached its package builder but exposed a strict presentation seam mismatch: its current guest shell already had the reviewed `Today` default route. The private transform was corrected to accept exactly the old route (and transform it) or exactly the already-admitted route (and preserve it), rejecting missing/duplicated/unexpected states. Correction commit `95d166ca094392d317e63133362b07da1ea8603b`; documentation commit `af5b0adbc8ab2bbc8cae3fc7f4d381ccd4757b25`. PR #191 exact-head runs `50546499330` (push) and `50546502510` (PR) are queued.
+- Cloudflare build configuration for both relevant Workers confirms non-release branches use the explicit no-deploy preview command. No new live Worker deployment was observed from these branch builds.
+
+Next gate: exact-head PR #191 private package build, then its packaged browser qualification; in parallel, PR #225 packaged browser qualification. After automated browser qualification, complete WebKit/accessibility/offline cross-browser checks and physical-device acceptance. Only then reconcile the final importer presentation with the main UI and request explicit merge/deployment approval.
