@@ -275,11 +275,23 @@ try{
   assert.match(await second.locator("#import-row-3").textContent(),/typed workout runner|measurement type/i);
  await second.locator("#review-content button").filter({hasText:"Approve all eligible rows"}).click();
  await second.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
- assert.equal(await second.locator("#prepare-program").isDisabled(),true);
- assert.equal(await second.locator("#save-panel").isVisible(),false);
- const afterHeld=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
- assert.equal(afterHeld,0);
- assert.match(await second.locator("#status").textContent(),/unsupported|review/i);
+ assert.equal(await second.locator("#prepare-program").isDisabled(),false,"a typed sprint with an explicit distance and unit is eligible for the shared workout engine");
+ assert.equal(await second.locator("#save-panel").isVisible(),false,"review approval must remain separate from saving");
+ await second.locator("#prepare-program").click();
+ await second.locator("#save-panel").waitFor({state:"visible"});
+ await second.locator("#save-program").click();
+ await second.waitForFunction(()=>/Saved to this device|Saved successfully/.test(document.querySelector("#status")?.textContent??""),{timeout:10000});
+ const sprintSaved=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");const rows=new Map(m.mockSnapshot().rows);return rows.get("bfit-personal-programs-v1")??"";});
+ assert.match(sprintSaved,/Acceleration/);
+ assert.match(sprintSaved,/sprint/);
+ await second.goto(base+"/app/programs.html");
+ await second.locator("#library button").filter({hasText:"Start session"}).click();
+ await second.locator("#runner").waitFor({state:"visible"});
+ assert.match(await second.locator("#runner").textContent(),/Acceleration/);
+ assert.match(await second.locator("#runner").textContent(),/20\\s*m/i);
+ const afterSprint=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(afterSprint,1);
+ console.log("PASS typed sprint import: explicit distance and unit reviewed, saved to Personal, and opened in the shared workout runner");
 
  await second.close();
   const third=await browser.newPage();
