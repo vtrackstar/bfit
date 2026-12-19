@@ -30,7 +30,11 @@ function testNativeReviewBytes(bytes){
  const matches=source.match(new RegExp(guard.source,"g"))??[];
  assert.equal(matches.length,1,"Expected exact native review origin guard");
  const replacement='if(!(globalThis.isSecureContext===true&&location.pathname.startsWith("/bfit/app/")&&!/[\\\\\\\\%]/.test(location.pathname)))throw Error("Local diagnostic only");';
- return Buffer.from(source.replace(guard,replacement));
+ let patched=source.replace(guard,replacement);
+ const validationCatch='try { validateGuestSnapshot({ schema: 1, revision: current.revision + 1, quarantined, rows: nextRows }); }\\n    catch { nextRows = current.rows; quarantined = true; }';
+ assert.equal(patched.split(validationCatch).length,2,"Expected staged snapshot validation boundary");
+ patched=patched.replace(validationCatch,'try { validateGuestSnapshot({ schema: 1, revision: current.revision + 1, quarantined, rows: nextRows }); }\\n    catch (error) { console.error("AUTHORITY_SNAPSHOT_VALIDATION_FAILED "+String(error?.message??error)); nextRows = current.rows; quarantined = true; }');
+ return Buffer.from(patched);
 }
 
 function testAuthorityBytes(bytes){
