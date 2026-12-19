@@ -8,7 +8,7 @@ const validStamp = value => typeof value === "string" && Number.isFinite(Date.pa
 const quantity = value => {
   if (Number.isFinite(value) && value >= 0) return { value, unit: null };
   if (object(value) && Number.isFinite(value.value) && value.value >= 0 &&
-      (value.unit === undefined || typeof value.unit === "string")) return { value: value.value, unit: value.unit ?? null };
+      (value.unit === undefined || value.unit === null || typeof value.unit === "string")) return { value: value.value, unit: value.unit ?? null };
   return null;
 };
 // Treat common seconds spellings as the same unit while storing results in the
@@ -537,6 +537,16 @@ export function runTests() {
     {name:"Split squat hold",kind:"isometric",prescription:{sets:1,hold:{value:30,unit:"sec"}}}
   ]}]};
   const queue = buildWorkoutExecutionQueue(plan);
+  test("accepts the Personal runner's explicit null unit for unitless scalar targets", () => {
+    const scalarQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Squat",kind:"strength",prescription:{sets:1,reps:5}}
+    ]}]});
+    const state=startWorkoutExecution(scalarQueue,"2026-12-18T12:00:00Z");
+    const accepted=recordWorkoutResult(scalarQueue,state,{value:{value:5,unit:null}},{recordedAt:"2026-12-18T12:01:00Z"});
+    let unitRejected=false;
+    try{recordWorkoutResult(scalarQueue,state,{value:{value:5,unit:"lb"}},{recordedAt:"2026-12-18T12:01:00Z"});}catch{unitRejected=true;}
+    return accepted.entries[0].actual.value===5&&accepted.entries[0].actual.unit===null&&unitRejected;
+  });
   test("alternates paired A1/A2 sets before proceeding to next exercise", () =>
     queue.items.slice(0,4).map(x=>x.movementName+":"+x.setIndex).join("|")==="Squat:0|Row:0|Squat:1|Row:1");
   test("preserves per-exercise targets and unequal work types", () =>
