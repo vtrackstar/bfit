@@ -330,7 +330,8 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
   }
   const item = queue.items[state.activeIndex];
   if (!item) throw new Error("There is no remaining work item.");
-  const scalarActual = actual.unit != null && !object(actual.value)
+  const countUnit=actual.unit===item.measure&&["reps","contacts"].includes(item.measure);
+  const scalarActual = actual.unit != null && !object(actual.value) && !countUnit
     ? { value: actual.value, unit: actual.unit } : actual.value;
   const compare = (value, targetValue) => {
     const measured = quantity(value);
