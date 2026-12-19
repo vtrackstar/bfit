@@ -330,7 +330,8 @@ jobs:
       - name: Capture the current public guest package source
         run: |
           set -euo pipefail
-          python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py
+          python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py technical/workout-import/fetch-current-guest-source.test.py
+          python3 technical/workout-import/fetch-current-guest-source.test.py
           python3 technical/workout-import/capture-current-guest-source.py
           node --check runtime/guest-record-authority.mjs
           node --check technical/workout-import/guest-authority-snapshot-validator.mjs
