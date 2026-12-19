@@ -380,6 +380,7 @@ function runTests(){
  };
  const program=createPersonalProgramRecord(candidate,{name:"My Personal Plan",createdAt:now,idFactory,executionMetricBySourceRow:mapping});
  const programs={schema:1,programs:[program]};
+ const plan=prepareNativeSession(candidate.candidate.sessions[0],{executionMetricBySourceRow:mapping}).plan;
  test("creates a versioned Personal program only from a reviewed candidate",()=>program.schema===1&&program.name==="My Personal Plan"&&program.sessions.length===1);
  test("allocates distinct program, session and movement IDs after save is invoked",()=>new Set([program.id,program.sessions[0].id,...program.sessions[0].movements.map(m=>m.id)]).size===4);
  test("preserves source rows, AM label, movement order and source metric",()=>program.sessions[0].sourceSessionLabel==="AM"&&program.sessions[0].sourceRows.length===3&&program.sessions[0].movements[0].order===0&&program.sessions[0].movements[0].sourceMetric===null&&program.sessions[0].movements[0].group==="A1"&&program.sessions[0].movements[0].role==="main"&&program.sessions[0].movements[0].kind==="strength"&&program.sessions[0].movements[1].role==="supplemental"&&program.sessions[0].movements[1].group==="A2");
@@ -393,7 +394,7 @@ function runTests(){
  test("rejects duplicate native IDs",()=>{try{validatePersonalProgramRecord({...program,sessions:[{...program.sessions[0],movements:[program.sessions[0].movements[0],{...program.sessions[0].movements[1],id:program.sessions[0].movements[0].id}]}]});return false;}catch{return true;}});
  test("rejects unsupported execution metric before record creation",()=>{try{createPersonalProgramRecord(candidate,{name:"Hold",createdAt:now,idFactory,executionMetricBySourceRow:{}});return false;}catch{return true;}});
  test("rejects malformed program row JSON",()=>{try{validatePersonalProgramsRow("bfit-personal-programs-v1","{");return false;}catch{return true;}});
- const session=program.sessions[0],plan=prepareNativeSession(candidate.candidate.sessions[0],{executionMetricBySourceRow:mapping}).plan;
+ const session=program.sessions[0];
  let state=startSessionRun(plan,{startedAt:now});
  state=recordSet(state,plan,{reps:5,load:100,loadUnit:"lb",loadBasis:"combined",sideBasis:"total"},{recordedAt:now});
  const attempt=createPersonalAttemptRecord(program,session.id,state,{attemptId:idFactory(),idFactory});
