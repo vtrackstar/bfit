@@ -9,6 +9,7 @@ import { runTests as personalRecordTests } from "./personal-records-candidate.mj
 import { runTests as nativeRunnerTests } from "./native-session-runner-candidate.mjs";
 import { runTests as engineContractTests } from "./workout-engine-contract.mjs";
 import { runTests as engineExecutionTests } from "./workout-engine-execution-candidate.mjs";
+import { runPersonalEngineRunnerTests } from "./personal-engine-runner-candidate.mjs";
 import { trainingPlanInterpreterTests } from "./interpret-training-plan-xlsx.mjs";
 import { dailyPlanInterpreterTests } from "./interpret-daily-plan-xlsx.mjs";
 import { athleteHorizontalInterpreterTests } from "./interpret-athlete-horizontal-xlsx.mjs";
@@ -37,7 +38,8 @@ const suites = [
   ["Personal records and history", personalRecordTests],
   ["Legacy native runner", nativeRunnerTests],
   ["Shared workout engine contract", engineContractTests],
-  ["Shared workout engine execution", engineExecutionTests]
+  ["Shared workout engine execution", engineExecutionTests],
+  ["Personal shared-engine runner bridge", runPersonalEngineRunnerTests]
 ];
 
 const summary=[];
