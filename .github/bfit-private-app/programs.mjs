@@ -961,7 +961,8 @@ function renderRunner(){
   movementHeading.append(exerciseOptions);
   panel.append(movementHeading);
   const sourceMovement=movement.sourceMovement??{};
-  const substitution=sourceMovement.sourceDetails?.additionalFields?.bfitSubstitution;
+  const savedSourceMovement=current.session.movements?.[current.state.activeMovementIndex]??{};
+  const substitution=(sourceMovement.sourceDetails??savedSourceMovement.sourceDetails)?.additionalFields?.bfitSubstitution;
   if(substitution?.originalExercise){
     panel.append(el("p","Substituted from "+substitution.originalExercise,"muted"));
     if(substitution.reason)panel.append(el("p","Reason for change: "+substitution.reason,"muted"));
