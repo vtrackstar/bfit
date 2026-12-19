@@ -77,11 +77,11 @@ try{
     row.checks.push("route:"+path);
    }
 
-   await p.goto(base+"app/index.html#train");await checkTabs();
+   await p.goto(base+"app/index.html#today");await checkTabs();
    // Exercise the actual existing native adapter, not the standalone guide HTML.
    await p.goto(base+"guides/build-your-glutes/index.html#bfit-start-workout");await idle();const focus=p.locator("[data-bfit-card-focus]");await focus.waitFor();if(!(await focus.getAttribute("data-bfit-active-view"))){await focus.getByRole("button",{name:"Start workout",exact:true}).click();}await p.locator("[data-bfit-card-focus][data-bfit-active-view]").waitFor();const current=p.locator("#cards > article:visible");assert.equal(await current.count(),1);assert(await current.locator("fieldset input[type=number]:visible").count()>0);assert(await current.locator("h3").evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=22));const detail=current.locator("details.athlete-movement-instructions");assert.equal(await detail.count(),1);assert.equal(await detail.evaluate(e=>e.open),false);assert.match(await current.locator(".athlete-prescribed-dose").textContent(),/\d+–\d+ reps/);const originalCue=await detail.locator(".cue").textContent();await detail.locator("summary").click();assert(await detail.locator(".cue").isVisible());await detail.locator("summary").click();const bounds=await current.locator("fieldset").boundingBox(),nextAction=p.locator(".athlete-current-actions").getByRole("button",{name:"Next exercise",exact:true}),nextBounds=await nextAction.boundingBox();assert(bounds&&nextBounds&&nextBounds.y>=bounds.y+bounds.height,"Next exercise must follow actual fields");await p.evaluate(()=>document.querySelector("[data-bfit-card-focus]").scrollIntoView({block:"start"}));await p.screenshot({path:out+"/"+width+"-native-active.png"});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));row.checks.push("native-active");const nativeBefore=(await read()).snapshot.rows.find(([k])=>k==="bfit-glutes-v1");await focus.getByRole("button",{name:"Show workout overview",exact:true}).click();await idle();assert.equal(await focus.getAttribute("data-bfit-active-view"),null);assert.equal(await p.locator("details.athlete-movement-instructions").count(),0);assert.equal(await p.locator("#cards > article").first().locator(":scope > .cue").textContent(),originalCue);assert.deepEqual((await read()).snapshot.rows.find(([k])=>k==="bfit-glutes-v1"),nativeBefore,"presentation navigation cannot change native workout record");
    // One 390px end-to-end run completes a real native routine session in the
-   // disposable fixture, reloads it, and checks the read-only Progress view.
+   // disposable fixture, reloads it, and checks the progress summary on Today.
    if(width===390){
     await p.locator("#sessionOutcome").selectOption("normal");await idle();
     await focus.getByRole("button",{name:"Start workout",exact:true}).click();
@@ -112,8 +112,8 @@ try{
     const completed=await read(),gluteRow=completed.snapshot.rows.find(([k])=>k==="bfit-glutes-v1");assert(gluteRow,"completed routine must persist to the shared authority");
     const completedVisit=JSON.parse(gluteRow[1]).records["4B"];assert.equal(completedVisit.done,true);assert.notEqual(completedVisit.shortened,true);assert.notEqual(completedVisit.interrupted,true);assert.notEqual(completedVisit.skipped,true);
     await p.reload();await idle();const reloaded=await read(),reloadedGlutes=reloaded.snapshot.rows.find(([k])=>k==="bfit-glutes-v1");assert.deepEqual(reloadedGlutes,gluteRow,"completed native workout survives reload byte-for-byte");
-    await p.goto(base+"app/index.html#progress");await checkTabs();await screen.getByText("1 completed visit",{exact:true}).waitFor();
-    row.checks.push("completed-workout-save-reload-progress");await snap("progress-after-workout");
+    await p.goto(base+"app/index.html#today");await checkTabs();await screen.getByRole("heading",{name:"Your progress",exact:true}).waitFor();await screen.getByText("1 completed visit",{exact:true}).waitFor();
+    row.checks.push("completed-workout-save-reload-today-progress");await snap("progress-after-workout");
    }
    assert.deepEqual(row.errors,[]);row.status="pass";
   }catch(e){baseline=false;row.status="fail";row.error=e.message;row.nav=await nav.locator("button,a").evaluateAll(es=>es.map(e=>({label:e.textContent.trim(),hidden:e.hidden,visible:e.getClientRects().length>0,secondary:e.hasAttribute("data-athlete-secondary")}))).catch(()=>[]);await p.screenshot({path:out+"/"+width+"-failure.png"}).catch(()=>{});}
