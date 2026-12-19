@@ -77,6 +77,14 @@ try{
     await manualBuilder.locator("select").first().selectOption("repetitions");
     assert.equal(await weightHelp.isVisible(),false,"Weight instructions should hide again for bodyweight repetitions.");
     for(const field of ['input[aria-describedby*="name"]','input[aria-describedby*="sets"]','input[aria-describedby*="reps"]','input[aria-describedby*="rest"]'])assert.equal(await manualBuilder.locator(field).count(),1,"Beginner field help must be programmatically associated with its input: "+field);
+    const typedEngineSource=readFileSync(resolve("technical/workout-import/personal-engine-runner-candidate.mjs"),"utf8");
+    assert.match(typedEngineSource,/function uniqueActiveEngineAttempt\\(attempts,programId,sessionId\\)/,"Typed workout resume must use an explicit unique-active-attempt resolver.");
+    assert.match(typedEngineSource,/if\\(active\\.length>1\\)fail\\(/,"Typed workout resume must refuse duplicate unfinished attempts.");
+    assert.match(typedEngineSource,/if\\(replayed\\.state\\.status!=="active"\\)/,"Typed workout resume must reject records marked active when replay shows all work is complete.");
+    assert.match(typedEngineSource,/async function persistEngineAttempt\\(run,attempt\\)/,"Typed workout writes must pass through a readback-verifying persistence helper.");
+    assert.match(typedEngineSource,/JSON\\.stringify\\(persisted\\)!==JSON\\.stringify\\(attempt\\)/,"Typed workout persistence must compare the complete saved attempt, not just counts.");
+    assert.match(typedEngineSource,/readback\\.revision!==saved\\.revision/,"Typed workout persistence must confirm the write revision against local readback.");
+    assert.equal((typedEngineSource.match(/await persistEngineAttempt\\(run,attempt\\)/g)??[]).length,5,"Every typed workout mutation must use exact readback verification.");
     const engineRunnerSource=await page.evaluate(async()=>await(await fetch("./programs.mjs")).text());
     assert.match(engineRunnerSource,/const discrete=\["reps","contacts"\]\.includes\(item\.measure\)&&key==="value"/,"Shared-engine reps and contacts must use discrete numeric inputs.");
     assert.match(engineRunnerSource,/input\.min=discrete\?"1":"0";input\.step=discrete\?"1":"any"/,"Shared-engine numeric input constraints must distinguish counts from continuous measurements.");
