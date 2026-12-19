@@ -1,6 +1,7 @@
 import { normalizeBrowserXlsxSheet } from "./browser-xlsx-review-bridge.mjs";
 import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
 
+export function xlsxAssemblyRegressionTests(){
 const tests=[];
 const test=(name,fn)=>{try{if(!fn())throw Error("assertion");tests.push({name,pass:true});}catch(error){tests.push({name,pass:false,error:String(error)});}};
 const makeSheet=(headers,rows,mergedRanges=[])=>({
@@ -75,5 +76,6 @@ test("existing simple XLSX source coordinates remain unchanged",()=>{
   assembled.draft.sessions[0].movements[0].source.some(cell=>cell.address==="C2"&&cell.raw==="Split squat");
 });
 
-console.log(JSON.stringify(tests,null,2));
-if(tests.some(x=>!x.pass))process.exitCode=1;
+return tests;
+}
+if(typeof process!=="undefined"&&process.argv[1]&&new URL(import.meta.url).pathname.endsWith("/"+process.argv[1].split("/").pop())){const results=xlsxAssemblyRegressionTests();console.log(JSON.stringify(results,null,2));if(results.some(x=>!x.pass))process.exitCode=1;}
