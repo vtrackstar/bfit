@@ -23,7 +23,7 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
       const fields = { ...(row.fields ?? {}) };
       const unknownCells = (row.sourceCells ?? []).filter(cell =>
         cell.raw !== null && cell.raw !== undefined && String(cell.raw).trim() !== "" &&
-        !headerFields.get(cell.column)
+        !(cell.field ?? headerFields.get(cell.column))
       );
       const sourceNotes = unknownCells.map(cell =>
         (cell.header ? String(cell.header).trim() : "Unmapped column " + cell.column) + ": " + String(cell.raw).trim()
@@ -78,10 +78,16 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
       record.sourceRow = sourceRow.sourceRow;
       record.issues = rowIssues;
       mappedIssues.push(...rowIssues);
+      if (Array.isArray(sourceRow.setDetails)) {
+        record.prescription.setDetails = JSON.parse(JSON.stringify(sourceRow.setDetails));
+      }
+      if (sourceRow.sourceDetails && typeof sourceRow.sourceDetails === "object") {
+        record.sourceDetails = JSON.parse(JSON.stringify(sourceRow.sourceDetails));
+      }
       record.source = sourceRow.sourceCells.map(cell=>({
         column:cell.column,
         header:cell.header??null,
-        field:headerFields.get(cell.column)??null,
+        field:cell.field??headerFields.get(cell.column)??null,
         raw:String(cell.raw??""),
         rawValue:cell.raw??null,
         rawType:cell.cellType??(cell.raw===null||cell.raw===undefined?"null":typeof cell.raw),
