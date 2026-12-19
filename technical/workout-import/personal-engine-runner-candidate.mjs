@@ -85,6 +85,17 @@ function createAttempt(run, state) {
   };
 }
 
+async function persistEngineAttempt(run,attempt) {
+  const saved=await persistEngineAttempt(run,attempt);
+  if(!saved?.ok)fail(saved?.error??"The typed workout result was not saved. Refresh and review Personal records.");
+  const readback=await run.store.read(run.idb);
+  const persisted=readback.status==="ready"?readback.attempts.find(item=>item.id===attempt.id&&item.programId===attempt.programId&&item.sessionId===attempt.sessionId):null;
+  if(readback.status!=="ready"||!persisted||JSON.stringify(persisted)!==JSON.stringify(attempt)||readback.revision!==saved.revision){
+    fail("The typed workout save could not be confirmed against local readback. Refresh and review Personal records before continuing.");
+  }
+  return saved;
+}
+
 export function startPersonalEngineSession({ store, idb, programId, sessionId, idFactory, startedAt = new Date().toISOString() }) {
   if (!store || typeof store.read !== "function" || typeof store.saveAttempt !== "function" ||
       typeof idFactory !== "function" || !stamp(startedAt)) fail("A validated Personal store, ID allocator and start time are required.");
@@ -99,7 +110,7 @@ export function startPersonalEngineSession({ store, idb, programId, sessionId, i
     if (active) fail("An unfinished engine session already exists. Resume it from its saved typed history.");
     const state = startWorkoutExecution(queue, startedAt);
     const run = { idb, store, program, session, queue, state, attemptId: idFactory(), revision: snapshot.revision };
-    const saved = await store.saveAttempt(idb, createAttempt(run, state), { expectedRevision: run.revision });
+    const saved = await persistEngineAttempt(run,createAttempt(run,state));
     if (!saved?.ok) fail(saved?.error ?? "The engine session could not be saved.");
     run.revision = saved.revision;
     return run;
@@ -129,7 +140,7 @@ export async function savePersonalEngineSubstitution(run, {movementIndex,circuit
   applyEngineSubstitutionToQueue(run.queue,change);
   try{
     const attempt=createAttempt(run,run.state);
-    const saved=await run.store.saveAttempt(run.idb,attempt,{expectedRevision:run.revision});
+    const saved=await persistEngineAttempt(run,attempt);
     if(!saved?.ok)fail(saved?.error??"The exercise change was not saved. Refresh and review Personal records.");
     run.revision=saved.revision;
     return {saved:true,substitution:change};
@@ -147,7 +158,7 @@ export async function completePersonalEngineWorkItem(run, notes = "Completed as 
     status: "completed", notes: notes.trim() || null, recordedAt
   });
   const attempt = createAttempt(run, next);
-  const saved = await run.store.saveAttempt(run.idb, attempt, { expectedRevision: run.revision });
+  const saved = await persistEngineAttempt(run,attempt);
   if (!saved?.ok) fail(saved?.error ?? "The completion was not saved. Refresh and review Personal records.");
   run.state = next;
   run.revision = saved.revision;
@@ -163,7 +174,7 @@ export async function skipPersonalEngineWorkItem(run, reason = "Skipped by user"
     status: "skipped", notes: reason.trim(), recordedAt
   });
   const attempt = createAttempt(run, next);
-  const saved = await run.store.saveAttempt(run.idb, attempt, { expectedRevision: run.revision });
+  const saved = await persistEngineAttempt(run,attempt);
   if (!saved?.ok) fail(saved?.error ?? "The skipped work item was not saved. Refresh and review Personal records.");
   run.state = next;
   run.revision = saved.revision;
@@ -175,7 +186,7 @@ export async function recordPersonalEngineResult(run, actual, { recordedAt = new
   if (!run || !stamp(recordedAt)) fail("An active Personal engine session and valid timestamp are required.");
   const next = recordWorkoutResult(run.queue, run.state, actual, { recordedAt });
   const attempt = createAttempt(run, next);
-  const saved = await run.store.saveAttempt(run.idb, attempt, { expectedRevision: run.revision });
+  const saved = await persistEngineAttempt(run,attempt);
   if (!saved?.ok) fail(saved?.error ?? "The typed result was not saved. Refresh and review Personal records.");
   run.state = next;
   run.revision = saved.revision;
