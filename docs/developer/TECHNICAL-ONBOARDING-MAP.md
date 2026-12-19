@@ -1,6 +1,6 @@
 # BFit technical onboarding and change map
 
-**Reviewed:** December 16, 2026  
+**Reviewed:** December 19, 2026  
 **Audience:** Any human or AI contributor working in a technical, creative, operational or product capacity.  
 **Purpose:** Make it possible to understand BFit, identify what is actually live, find the authoritative source for a change, verify it safely, and hand it to the next person without relying on private chat history.
 
@@ -51,7 +51,7 @@ Use the canonical current-state document and fresh evidence for exact status. Th
 
 ### Active development signals observed on Dec 16
 
-The workout-importer and Personal runner work is consolidated in the current private draft PR #225. Start with [Importer Deployment Handoff](../../technical/workout-import/IMPORTER-DEPLOYMENT-HANDOFF.md) and [source-workbook coverage](../../technical/workout-import/SOURCE-WORKBOOK-COVERAGE.md), then fetch PR #225's current head and exact CI. Older importer PRs (#170–#177, #180, #182–#183, #190–#191) are historical staged work, not independent release targets. PR #188 remains a separate sprint-analysis foundation. Connected account/Coach/Team seams (#152, #154), Coach Mode foundation (#145), and app visual/experience candidates (#148–#151) remain separate workstreams. These are candidate workstreams, not a single merged release. Always re-fetch PR state, branch bases, exact heads and checks before joining or building on them.
+The open PR list includes a substantial, deliberately staged workout-importer and Personal runner sequence, including #170–#177, #180, #182–#183 and #190–#191. PR #188 is a sprint-analysis foundation. PR #181 documents real-program import acceptance. Other open work includes connected account/Coach/Team seams (#152, #154), Coach Mode foundation (#145), and app visual/experience candidates (#148–#151). These are candidate workstreams, not a single merged release. Always re-fetch PR state, branch bases, exact heads and checks before joining or building on them.
 
 The current-state document is the authoritative place to reconcile which candidates are active, superseded, blocked or accepted. Do not stack new branches on a PR merely because its number appears here.
 
