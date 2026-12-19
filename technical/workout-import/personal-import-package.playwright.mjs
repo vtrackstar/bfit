@@ -226,6 +226,29 @@ try{
  assert.equal(completedReadback.attempts[0].status,"completed");
  assert.equal(completedReadback.attempts[0].entries.length,5);
 
+ stage("review a session ended with skipped and unfinished work");
+ await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
+ await page.locator("#library button").filter({hasText:"Start session"}).first().click();
+ await page.locator("#skip-reason").fill("Stopped before the remaining work");
+ await page.locator("#runner button").filter({hasText:"Skip this set"}).click();
+ await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+ await page.locator("#runner button").filter({hasText:"End session and save remaining work as incomplete"}).click();
+ await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
+ await page.locator("#runner .session-review").getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
+ await page.locator("#runner .session-review").getByText("Not completed").waitFor();
+ const partialReadback=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  return history.attempts;
+ });
+ assert.equal(partialReadback.length,2);
+ assert.equal(partialReadback[1].status,"completed-with-skips");
+ assert.equal(partialReadback[1].skipped.length,1);
+ assert.equal(partialReadback[1].remainingMovementIds.length,2);
+
  await page.goto(origin+basePath+"app/import.html");
  stage("register offline worker");
  const registration=await page.evaluate(async()=>{
