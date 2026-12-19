@@ -495,7 +495,7 @@ async function startEngineSession(program,session,data){
     status(active?"Resumed your typed workout.":"Typed workout started. Results save to your Personal history.");
   }catch(error){status(String(error?.message??error));}
 }
-async async function startSession(program,session,data){
+async function startSession(program,session,data){
   if(!session.movements.length&&program.source?.enginePlan?.sessions?.[session.order]?.movements?.length){
     return startEngineSession(program,session,data);
   }
