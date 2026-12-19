@@ -63,11 +63,13 @@ const workItemCount = movement => {
     if(prescribedSets!==null&&prescribedSets!==explicitSetDetails.length)
       throw new Error("The number of set-specific prescriptions does not match the prescribed set count.");
   }
-  if (p.protocolSegments !== undefined &&
-      (!Array.isArray(p.protocolSegments) || !p.protocolSegments.length ||
-       !p.protocolSegments.every(segment => object(segment) && Number.isSafeInteger(segment.reps) &&
-         segment.reps > 0 && quantity(segment.distance)))) {
-    throw new Error("Protocol segments must each include a positive whole-number rep count and a valid distance.");
+  if (p.protocolSegments !== undefined) {
+    if (!Array.isArray(p.protocolSegments) || !p.protocolSegments.length ||
+        !p.protocolSegments.every(segment => object(segment) && Number.isSafeInteger(segment.reps) &&
+          segment.reps > 0 && quantity(segment.distance))) {
+      throw new Error("Protocol segments must each include a positive whole-number rep count and a valid distance.");
+    }
+    for (const segment of p.protocolSegments) validatePrescriptionRanges(segment);
   }
   if (Array.isArray(p.setDetails)) return p.setDetails.length===1?setCount(movement):p.setDetails.length;
   if (Array.isArray(p.protocolSegments)) return p.protocolSegments.reduce((sum, segment) => sum + segment.reps, 0);
@@ -733,6 +735,17 @@ export function runTests() {
     } catch (error) {
       return String(error.message).includes("both setDetails and setEntries");
     }
+  });
+  test("protocol segment load ranges require their own explicit unit", () => {
+    const make = segment => ({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Sprint",movements:[
+      {name:"Sprint",kind:"sprint",prescription:{protocolSegments:[{reps:2,distance:{value:20,unit:"m"},...segment}]}}
+    ]}]});
+    let rejected=false;
+    try { buildWorkoutExecutionQueue(make({loadRange:[10,20]})); } catch { rejected=true; }
+    const valid=buildWorkoutExecutionQueue(make({loadRange:[10,20],loadUnit:"kg"}));
+    return rejected && valid.items.length===2 &&
+      valid.items[0].prescribedLoadRange.join(",")==="10,20" &&
+      valid.items[0].prescribedLoadUnit==="kg";
   });
   test("protocol segments retain segment-specific intensity, tempo and load", () => {
     const segmented=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Track",movements:[
