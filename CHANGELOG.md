@@ -1,3 +1,7 @@
+## December 19, 2026 — Personal workout accessibility and independent UI audit
+
+Draft [PR #229](https://github.com/vtrackstar/bfit/pull/229) adds screen-reader announcements for native and typed workout transitions (exercise, position, target and completion) and an independent Today/My Workouts browser audit across mobile, tablet and desktop. The importer page and its full audit remain unchanged. Validation run [50543815805](https://github.com/vtrackstar/bfit/actions/runs/50543815805) was queued after this code change; browser proof is pending.
+
 ## December 19, 2026 — Independent Personal core UI audit
 
 Draft [PR #229](https://github.com/vtrackstar/bfit/pull/229) adds a mobile/tablet/desktop audit for Today and My Workouts that runs independently from importer-specific browser review. The full importer audit remains intact; this change only prevents importer test failures from blocking visibility into the rest of the Personal UI. Validation run [50543608003](https://github.com/vtrackstar/bfit/actions/runs/50543608003) was queued at first poll; screenshots/report are pending. No app behavior or deployment settings changed.
