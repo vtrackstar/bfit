@@ -26,7 +26,9 @@ export function assembleReviewDraft(preview,options={}){
    if(rawExerciseOverride!==undefined&&rawExerciseOverride!==null&&(!validLabel(String(rawExerciseOverride).trim())||String(rawExerciseOverride).trim().length>120))return hold("invalid exercise label override");
    const exerciseOverride=rawExerciseOverride===undefined||rawExerciseOverride===null?null:String(rawExerciseOverride).trim();
    const exercise=exerciseOverride??r.exercise??null;
-   const sourceIssues=clone(r.issues??preview.issues.filter(issue=>issue.row===r.sourceRow));
+   const rowIssues=Array.isArray(r.issues)?clone(r.issues):[];
+   const parserIssues=preview.issues.filter(issue=>issue.row===r.sourceRow&&!rowIssues.some(existing=>existing.code===issue.code&&existing.column===issue.column));
+   const sourceIssues=[...rowIssues,...clone(parserIssues)];
    const reviewIssues=exerciseOverride?sourceIssues.filter(issue=>!["MISSING_EXERCISE","MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE"].includes(issue.code)):sourceIssues;
    const sourceOnlyRow=!exercise&&(
     r.dayType==="incomplete" ||
