@@ -280,6 +280,17 @@ export function runTests() {
     const next=recordWorkoutResult(sprintQueue,state,{distance:{value:30,unit:"m"},time:{value:3.3,unit:"s"}},{recordedAt:"2026-12-18T12:01:00Z"});
     return next.entries[0].actual.distance.unit==="m" && next.entries[0].actual.time.unit==="s";
   });
+  test("set-specific loads and repetitions survive into separate work items", () => {
+    const setQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Clean",kind:"strength",prescription:{sets:2,setDetails:[
+        {setNumber:1,reps:3,loadValue:100,loadRaw:100},
+        {setNumber:2,reps:2,loadValue:110,loadRaw:110}
+      ]}}
+    ]}]});
+    return setQueue.items.length===2 && setQueue.items[0].target===3 &&
+      setQueue.items[0].prescribedLoad.value===100 &&
+      setQueue.items[1].target===2 && setQueue.items[1].prescribedLoad.value===110;
+  });
   test("repetition target ranges are compared without collapsing the prescription", () => {
     const rangeQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
       {name:"Squat",kind:"strength",prescription:{sets:1,reps:[6,8]}}
