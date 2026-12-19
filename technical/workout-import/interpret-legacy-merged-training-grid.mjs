@@ -37,6 +37,8 @@ const inferKind = name => {
 
 export function interpretLegacyMergedTrainingGrid(sheet) {
   if(!sheet||sheet.hidden||!Array.isArray(sheet.rows)||!Array.isArray(sheet.mergedRanges)||sheet.mergedRanges.length<20)return null;
+  if(sheet.rows.some(row=>row.hidden))return {disposition:"HOLD",reason:"hidden source rows require an explicit include or exclude decision",rows:[],authority:"none"};
+  if((sheet.hiddenColumns??[]).length)return {disposition:"HOLD",reason:"hidden source columns require an explicit include or exclude decision",rows:[],authority:"none"};
   const cells=new Map();
   let lastRow=0;
   for(const row of sheet.rows){
@@ -96,13 +98,14 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
           const loadCell=cells.get(dataRow+":"+slot.column)??null;
           const repsCell=cells.get(dataRow+":"+(slot.column+1))??null;
           if(!loadCell&&!repsCell)continue;
-          const loadRaw=loadCell?.value??null;
-          let repsRaw=repsCell?.value??null;
+          const formulaInSet=!!loadCell&&cellKind(loadCell)!=="literal" || !!repsCell&&cellKind(repsCell)!=="literal";
+          const loadRaw=formulaInSet?null:(loadCell?.value??null);
+          let repsRaw=formulaInSet?null:(repsCell?.value??null);
           let effectiveLoadRaw=loadRaw;
           if((repsRaw===null||text(repsRaw)==="")&&parseReps(loadRaw)){
             repsRaw=loadRaw;effectiveLoadRaw=null;
           }
-          if((effectiveLoadRaw===null||text(effectiveLoadRaw)==="")&&(repsRaw===null||text(repsRaw)===""))continue;
+          if((effectiveLoadRaw===null||text(effectiveLoadRaw)==="")&&(repsRaw===null||text(repsRaw)==="")&&!formulaInSet)continue;
           const parsedReps=parseReps(repsRaw);
           const loadValue=numeric(effectiveLoadRaw);
           const detail={
@@ -113,6 +116,8 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
             reps:parsedReps?.reps??null,
             rawReps:repsRaw,
             each:parsedReps?.each??false,
+            formulaInSet,
+            formulas:[loadCell?.formula??null,repsCell?.formula??null],
             sourceWorksheetRow:dataRow,
             sourceCells:[loadCell?.address??null,repsCell?.address??null].filter(Boolean)
           };
@@ -127,6 +132,7 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
         const kind=inferKind(name);
         const issues=[];
         if(setDetails.some(item=>item.loadValue!==null))issues.push({code:"LOAD_UNIT_REQUIRES_REVIEW",severity:"hold"});
+        if(setDetails.some(item=>item.formulaInSet))issues.push({code:"FORMULA_PRESCRIPTION_REQUIRES_REVIEW",severity:"hold"});
         if(setDetails.some(item=>item.each))issues.push({code:"SIDE_BASIS_REQUIRES_REVIEW",severity:"hold"});
         if(!allRepsKnown)issues.push({code:"PRESCRIPTION_VALUE_REQUIRES_REVIEW",severity:"hold"});
         if(kind!=="other")issues.push({code:"MOVEMENT_KIND_INFERRED_FROM_NAME",severity:"review"});
