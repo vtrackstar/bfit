@@ -88,6 +88,11 @@ try{
     await manualBuilder.locator("select").first().selectOption("repetitions");
     assert.equal(await weightHelp.isVisible(),false,"Weight instructions should hide again for bodyweight repetitions.");
     for(const field of ['input[aria-describedby*="name"]','input[aria-describedby*="sets"]','input[aria-describedby*="reps"]','input[aria-describedby*="rest"]'])assert.equal(await manualBuilder.locator(field).count(),1,"Beginner field help must be programmatically associated with its input: "+field);
+    await manualBuilder.getByRole("button",{name:"Remove this item"}).click();
+    await page.locator("#add-manual-movement").click();
+    const manualHelpIntegrity=await page.evaluate(()=>{const ids=[...document.querySelectorAll("#manual-movements [id^=manual-]")].map(node=>node.id);const refs=[...document.querySelectorAll("#manual-movements [aria-describedby]")].flatMap(node=>node.getAttribute("aria-describedby").split(/\\s+/));return {unique:ids.length===new Set(ids).size,allReferencesResolve:refs.every(id=>document.getElementById(id)),ids};});
+    assert(manualHelpIntegrity.unique,"Removing an exercise and adding another must not create duplicate help IDs.");
+    assert(manualHelpIntegrity.allReferencesResolve,"Every manual-builder help reference must still point to an existing explanation.");
     const typedEngineSource=readFileSync(resolve("technical/workout-import/personal-engine-runner-candidate.mjs"),"utf8");
     assert.match(typedEngineSource,/function uniqueActiveEngineAttempt\\(attempts,programId,sessionId\\)/,"Typed workout resume must use an explicit unique-active-attempt resolver.");
     assert.match(typedEngineSource,/if\\(active\\.length>1\\)fail\\(/,"Typed workout resume must refuse duplicate unfinished attempts.");
