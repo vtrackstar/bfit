@@ -307,7 +307,7 @@ try{
  const sprintRunner=await second.locator("#runner").textContent();
  assert.match(sprintRunner,/Acceleration/);
  assert.match(sprintRunner,/20\s*m/i);
- assert.match(sprintRunner,/Sprint segment/);
+ assert.match(sprintRunner,/Work item 4 of 4/);\n assert.match(sprintRunner,/Distance:\s*20\s*m/i);
  const afterSprint=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(afterSprint,4,"Starting and recording three work items must persist each result");
  console.log("PASS typed sprint import: explicit distance and unit reviewed, saved to Personal, and opened in the shared workout runner");
