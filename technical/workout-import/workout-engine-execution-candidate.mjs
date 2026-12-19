@@ -88,7 +88,9 @@ function buildWorkItem(movementIndex, workIndex, movement) {
     movementIndex, setIndex: setNumber - 1, setNumber, repNumber, workIndex,
     movementName: movement.name, kind, role:movement.role??null, cues:movement.cues??null, purpose:movement.purpose??null,
     measure, target: clone(target), prescription:clone(p), sourceDetails:clone(movement.sourceDetails??null),
-    rest: clone(p.rest ?? p.recovery ?? null),
+    protocolSegmentIndex: protocolSegment ? protocolSegments.indexOf(protocolSegment) : null,
+    protocolSegmentNotes: protocolSegment?.notes ?? null,
+    rest: clone(protocolSegment?.rest ?? p.rest ?? p.recovery ?? null),
     prescribedLoad: setDetail?.loadValue != null ? setDetail.loadValue : clone(p.load ?? null),
     prescribedLoadRaw: setDetail?.loadRaw ?? setDetail?.load ?? null,
     prescribedLoadRange: clone(p.loadRange ?? null), loadBasis: p.loadBasis ?? null,
@@ -449,6 +451,12 @@ export function runTests() {
   test("expands mixed sprint-distance segments in source order", () => {
     const segmented=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Hill sprints",movements:[{name:"Hill sprints",kind:"sprint",prescription:{protocolSegments:[{reps:5,distance:{value:10,unit:"m"}},{reps:4,distance:{value:20,unit:"m"}}]}}]}]});
     return segmented.items.length===9&&segmented.items[0].target.value===10&&segmented.items[4].target.value===10&&segmented.items[5].target.value===20&&segmented.items[5].setNumber===2&&segmented.items[8].repNumber===4;
+  });
+  test("mixed sprint segments retain segment-specific recovery and notes", () => {
+    const segmented=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Track",movements:[{name:"Sprint",kind:"sprint",prescription:{protocolSegments:[{reps:2,distance:{value:10,unit:"m"},rest:{value:60,unit:"sec"},notes:"Full recovery"},{reps:1,distance:{value:20,unit:"m"},rest:{value:120,unit:"sec"},notes:"Longer acceleration"}]}}]}]});
+    return segmented.items.length===3&&segmented.items[0].protocolSegmentIndex===0&&
+      segmented.items[0].rest.value===60&&segmented.items[1].protocolSegmentNotes==="Full recovery"&&
+      segmented.items[2].protocolSegmentIndex===1&&segmented.items[2].rest.value===120;
   });
   test("plyometric contacts use a distinct whole-number target", () => {
     const jumpQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Jump",movements:[
