@@ -127,7 +127,14 @@ export async function assembleBrowserDocxReviewDraft(file, options = {}) {
     status:"HOLD",reason:document.reason??"DOCX extraction failed",document,normalized:null,draft:null,
     authority:"none",saveAuthorized:false,executionAuthorized:false
   };
-  const paragraphDraft=assembleParagraphWorkoutDocxReviewDraft(document);
+  const weekdayNames=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
+  const hasWideWeekdayTable=document.blocks.some(block=>{
+    if(block.kind!=="table")return false;
+    const rows=block.table?.rows??[];
+    const tableText=String(typeof block.table.text==="string"&&block.table.text.trim()?block.table.text:rows.map(row=>(row.cells??[]).map(cell=>String(cell.text??"")).join("\t")).join("\n")).toLowerCase();
+    return rows.some(row=>(row.cells??[]).length>=5)&&weekdayNames.filter(day=>tableText.includes(day)).length>=3;
+  });
+  const paragraphDraft=hasWideWeekdayTable?{status:"HOLD"}:assembleParagraphWorkoutDocxReviewDraft(document);
   if(paragraphDraft.status==="REVIEW_REQUIRED")return {
     status:paragraphDraft.status,reason:null,document,normalized:null,assembly:paragraphDraft,
     draft:paragraphDraft.draft,workoutProfileReview:{profile:"paragraph-and-weekly-table-workout"},
