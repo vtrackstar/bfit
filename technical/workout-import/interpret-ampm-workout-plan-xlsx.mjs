@@ -7,7 +7,6 @@ const dateValue=v=>{
 };
 const addDays=(d,n)=>new Date(Date.parse(d+"T00:00:00Z")+n*86400000).toISOString().slice(0,10);
 const col=n=>{let s="";while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;};
-const kindOf=v=>{const s=v.toLowerCase();if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/sprint|run|acceleration|hill/.test(s))return "sprint";if(/mobility|hip|stretch|yoga|recovery/.test(s))return "mobility";if(/strength|squat|deadlift|press|row|lift|clean|snatch/.test(s))return "strength";return "other";};
 export function interpretAmPmWorkoutPlanWorkbookSheet(sheet){
  const hold=reason=>({status:"HOLD",reason,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!sheet||sheet.hidden||sheet.name!=="Workout Plan"||!Array.isArray(sheet.rows))return null;
