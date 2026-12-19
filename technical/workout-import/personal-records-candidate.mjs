@@ -366,6 +366,12 @@ function runTests(){
  const parsed=previewImport(csv),assembled=assembleReviewDraft(parsed),candidate=createProgramContractCandidate(assembled.draft,{name:"My Personal Plan"});
  if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error("grouped program candidate diagnostic: "+JSON.stringify({preview:parsed.disposition,issues:parsed.issues,assembly:assembled.status,reason:assembled.reason,unassigned:assembled.draft?.unassignedRows,candidate}));
  const mapping={"2":"loaded-repetitions","3":"repetitions"};
+ candidate.candidate.sessions[0].movements[0].sourceDetails={
+  section:"A",sourceLabel:"Back squat",plannedPrescription:"3×5 @ 100 lb",
+  keyCue:"Brace before descent",purpose:"Primary strength",
+  lookupKey:"back squat",plyometricPrescription:null,contactCounts:null,
+  additionalFields:{intensity:"heavy"}
+ };
  candidate.candidate.sessions[0].sourceRows.push({sourceRow:4,sourceId:null,source:[{address:"A4",column:1,raw:"Coach cue",formula:null,kind:"literal"},{address:null,column:2,raw:null,formula:null,kind:"literal"},{address:"C4",column:3,raw:true,formula:null,kind:"literal"}],dayType:"training"});
  candidate.candidate.source.trainingPlan={
   schema:1,scheduleSemantics:"planned-prescription-only",
@@ -380,6 +386,7 @@ function runTests(){
  test("retains the 56-day Training Plan schedule and source-only coaching note",()=>{const actual={schedule:program.source.trainingPlan.schedule.length,semantics:program.source.trainingPlan.scheduleSemantics,sourceNote:program.source.trainingPlan.nonExecutableRows[0]?.sourceRow,sessionRows:program.sessions[0].sourceRows.length,sourceRowCount:program.source.sourceRowCount};if(actual.schedule!==56||actual.semantics!=="planned-prescription-only"||actual.sourceNote!==4||actual.sessionRows!==3||actual.sourceRowCount!==3)throw new Error(JSON.stringify(actual));return true;});
  test("rejects invalid Training Plan schedule dates",()=>{const bad=JSON.parse(JSON.stringify(program));bad.source.trainingPlan.schedule[0].date="2027-02-30";try{validatePersonalProgramRecord(bad);return false;}catch{return true;}});
  test("rejects Training Plan notes without retained detail-row provenance",()=>{const bad=JSON.parse(JSON.stringify(program));bad.sessions[0].sourceRows=bad.sessions[0].sourceRows.filter(row=>row.sourceRow!==4);try{validatePersonalProgramRecord(bad);return false;}catch{return true;}});
+ test("carries imported coach context through the runner plan into the saved workout",()=>program.sessions[0].movements[0].sourceDetails?.keyCue==="Brace before descent"&&program.sessions[0].movements[0].sourceDetails?.additionalFields.intensity==="heavy"&&plan.movements[0].sourceMovement.sourceDetails?.plannedPrescription==="3×5 @ 100 lb");
  test("preserves reviewed execution metrics, load basis, rest and tempo",()=>{const m=program.sessions[0].movements[0];return m.executionMetric==="loaded-repetitions"&&m.target.load.unit==="lb"&&m.target.loadBasis==="combined"&&m.target.rest.unit==="min"&&m.target.tempo==="3-1-X-0";});
  test("validates the persisted program schema",()=>validatePersonalProgramRecord(program)===program&&validatePersonalProgramsRow("bfit-personal-programs-v1",JSON.stringify(programs)).programs.length===1);
  test("rejects unknown top-level program fields",()=>{try{validatePersonalProgramRecord({...program,unsafe:true});return false;}catch{return true;}});
