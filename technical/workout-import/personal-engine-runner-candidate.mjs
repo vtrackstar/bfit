@@ -1,5 +1,5 @@
 import {
-  buildWorkoutExecutionQueue, startWorkoutExecution, recordWorkoutResult
+  buildWorkoutExecutionQueue, startWorkoutExecution, recordWorkoutResult, completeWorkoutWorkItem
 } from "./workout-engine-execution-candidate.mjs";
 import { validatePersonalProgramRecord } from "./personal-records-candidate.mjs";
 
@@ -64,6 +64,22 @@ export function startPersonalEngineSession({ store, idb, programId, sessionId, i
   });
 }
 
+export async function skipPersonalEngineWorkItem(run, reason = "Skipped by user", { recordedAt = new Date().toISOString() } = {}) {
+  if (!run || !stamp(recordedAt) || typeof reason !== "string" || !reason.trim() || reason.length > 1000) {
+    fail("An active Personal engine session, skip reason and valid timestamp are required.");
+  }
+  const next = completeWorkoutWorkItem(run.queue, run.state, {
+    status: "skipped", notes: reason.trim(), recordedAt
+  });
+  const attempt = createAttempt(run, next);
+  const saved = await run.store.saveAttempt(run.idb, attempt, { expectedRevision: run.revision });
+  if (!saved?.ok) fail(saved?.error ?? "The skipped work item was not saved. Refresh and review Personal records.");
+  run.state = next;
+  run.revision = saved.revision;
+  return { saved: true, status: attempt.status, completed: next.status !== "active",
+    activeIndex: next.activeIndex, total: run.queue.items.length };
+}
+
 export async function recordPersonalEngineResult(run, actual, { recordedAt = new Date().toISOString() } = {}) {
   if (!run || !stamp(recordedAt)) fail("An active Personal engine session and valid timestamp are required.");
   const next = recordWorkoutResult(run.queue, run.state, actual, { recordedAt });
@@ -90,10 +106,12 @@ export async function restorePersonalEngineSession({ store, idb, programId, sess
     if (!item || item.workIndex !== entry.workIndex || item.movementIndex !== entry.movementIndex || item.measure !== entry.measure) {
       fail("Saved typed history no longer matches the workout plan. Review the source before continuing.");
     }
-    state = recordWorkoutResult(queue, state, {
-      ...(entry.actual && typeof entry.actual === "object" ? entry.actual : { value: entry.actual }),
-      effort: entry.effort, notes: entry.notes
-    }, { recordedAt: entry.recordedAt });
+    state = entry.status === "skipped"
+      ? completeWorkoutWorkItem(queue, state, { status: "skipped", notes: entry.notes ?? "Skipped", recordedAt: entry.recordedAt })
+      : recordWorkoutResult(queue, state, {
+          ...(entry.actual && typeof entry.actual === "object" ? entry.actual : { value: entry.actual }),
+          effort: entry.effort, notes: entry.notes
+        }, { recordedAt: entry.recordedAt });
   }
   return { idb, store, program, session, queue, state, attemptId: attempt.id, revision: snapshot.revision };
 }
