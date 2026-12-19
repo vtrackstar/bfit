@@ -400,8 +400,22 @@ function renderRunner(){
     loadLabel.append(load);panel.append(loadLabel);
   }
   const save=button("Save set",async()=>{
-    const actual={reps:Number(reps.value)};
-    if(load){actual.load=Number(load.value);actual.loadUnit=target.load.unit;actual.loadBasis=target.loadBasis;actual.sideBasis=target.sideBasis;}
+    const actualReps=Number(reps.value);
+    if(!reps.value.trim()||!Number.isSafeInteger(actualReps)||actualReps<1){
+      status("Enter the number of reps you completed (a whole number of at least 1) before saving.");
+      reps.focus();
+      return;
+    }
+    const actual={reps:actualReps};
+    if(load){
+      const actualLoad=Number(load.value);
+      if(!load.value.trim()||!Number.isFinite(actualLoad)||actualLoad<0){
+        status("Enter the actual weight used (0 or more) before saving.");
+        load.focus();
+        return;
+      }
+      actual.load=actualLoad;actual.loadUnit=target.load.unit;actual.loadBasis=target.loadBasis;actual.sideBasis=target.sideBasis;
+    }
     try{
       const next=recordSet(current.state,current.plan,actual,{recordedAt:now()});
       status("Saving set to this device…");
