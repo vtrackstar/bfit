@@ -6,7 +6,7 @@ import { createPersonalLocalStore } from "../shared/workout-import/personal-stor
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
 import { prepareSavedPersonalSession, restoreActivePersonalSession } from "../shared/workout-import/saved-program-runner.mjs";
-import { startPersonalEngineSession, restorePersonalEngineSession, recordPersonalEngineResult } from "../shared/workout-import/personal-engine-runner-candidate.mjs";
+import { startPersonalEngineSession, restorePersonalEngineSession, recordPersonalEngineResult, skipPersonalEngineWorkItem } from "../shared/workout-import/personal-engine-runner-candidate.mjs";
 import { startSessionRun, recordSet, skipCurrentSet, finishCurrentMovement, finishSessionRun } from "../shared/workout-import/native-session-runner-candidate.mjs";
 
 const store=createPersonalLocalStore({inspectAuthority,mutateAuthority});
@@ -439,7 +439,7 @@ function renderEngineRunner(){
     panel.append(el("p","Session "+state.status.replaceAll("-"," ")+". Typed results are saved in Personal history."));
     const list=el("ul");
     for(const entry of state.entries){
-      const value=entry.actual&&typeof entry.actual==="object"
+      const value=entry.status==="skipped"?"Skipped"+(entry.notes?": "+entry.notes:""):entry.actual&&typeof entry.actual==="object"
         ? Object.entries(entry.actual).map(([key,item])=>key+": "+(item?.value??item)+(item?.unit?" "+item.unit:"")).join(" · ")
         : String(entry.actual??"Completed");
       list.append(el("li",entry.movementName+" · "+entry.measure+": "+value));
@@ -497,7 +497,18 @@ function renderEngineRunner(){
   for(const input of [...Object.values(fields),effort,notes])input.addEventListener("keydown",event=>{
     if(event.key==="Enter"&&event.target.tagName!=="TEXTAREA"){event.preventDefault();save.click();}
   });
-  panel.append(save,button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
+  const skip=button("Skip this work item",async()=>{
+    skip.disabled=true;skip.textContent="Saving skip…";
+    try{
+      const result=await skipPersonalEngineWorkItem(run,"Skipped by user",{recordedAt:now()});
+      renderRunner();
+      const refreshed=await store.read(indexedDB);
+      if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
+      status(result.completed?"Workout finished with skipped work. Skip saved to Personal history.":"Work item skipped and saved to Personal history.");
+    }catch(error){status(String(error?.message??error));}
+    finally{if(skip.isConnected){skip.disabled=false;skip.textContent="Skip this work item";}}
+  },true);
+  panel.append(save,skip,button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
   runner.append(panel);
 }
 function renderRunner(){
