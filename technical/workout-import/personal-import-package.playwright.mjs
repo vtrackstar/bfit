@@ -310,7 +310,6 @@ try{
  assert.equal(await endingStateButton.isDisabled(),true);
  await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
  await page.locator("#runner .session-review").getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
- await page.locator("#runner .session-review").getByText("Not completed").waitFor();
  const partialReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
   const records=await import("/bfit/app/shared/workout-import/personal-records.mjs");
@@ -319,6 +318,10 @@ try{
   const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
   return history.attempts;
  });
+ console.log("PARTIAL_HISTORY_STATE "+JSON.stringify(partialReadback[1]));
+ console.log("PARTIAL_RUNNER_TEXT "+JSON.stringify(await page.locator("#runner").innerText()));
+ assert.equal(partialReadback[1].remainingMovementIds.length,2,"Early finish must retain the current and later unfinished movements");
+ await page.locator("#runner .session-review").getByText("Not completed").waitFor();
  assert.equal(partialReadback.length,2);
  assert.equal(partialReadback[1].status,"completed-with-skips");
  assert.equal(partialReadback[1].skipped.length,1);
