@@ -42,6 +42,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
   if(startColumn===endColumn&&startRow===endRow)continue;
   const origin=cellAt(map,startRow,startColumn);
   if(!origin||text(origin.value)==="")continue;
+   mergedDayCells.set(startRow+":"+startColumn,{...origin,merged:true,mergedFrom:origin.address});
   for(let row=startRow;row<=endRow;row++)for(let column=startColumn;column<=endColumn;column++){
    if(row===startRow&&column===startColumn)continue;
    mergedDayCells.set(row+":"+column,{...origin,row,column,address:null,merged:true,mergedFrom:origin.address,rawType:origin.rawType,formula:origin.formula});
