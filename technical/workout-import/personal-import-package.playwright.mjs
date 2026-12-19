@@ -418,7 +418,7 @@ assert.deepEqual(substitutionReadback.importedAttemptStatuses.sort(),["active","
  await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
  stage("review saved session history with program context and expandable set details");
  await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
- await page.locator("#library").getByText("2 attempt(s) · 1 completed · 1 partial · 0 in progress").waitFor();
+ await page.locator("#library").getByText("3 attempt(s) · 1 completed · 2 partial · 0 in progress").waitFor();
  await page.locator("#history h2").getByText("Workout history").waitFor();
  await page.locator("#history-content .history-row").first().waitFor();
  const importedProgramHistory=page.locator("#history-content .history-row").filter({hasText:"Personal Strength Plan"});
