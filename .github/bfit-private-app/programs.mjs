@@ -432,6 +432,50 @@ function renderExerciseChangeForm(panel,heading,movement){
   heading.insertAdjacentElement("afterend",form);
   name.focus();
 }
+function renderEngineExerciseChangeForm(panel,heading,item){
+  panel.querySelector(".engine-exercise-change-form")?.remove();
+  const form=el("form","","engine-exercise-change-form");
+  form.noValidate=true;
+  form.append(el("h4","Change exercise"));
+  form.append(el("p","The planned exercise and its targets stay in your program. BFIT records the replacement and your reason with the work you log.","muted"));
+  const nameLabel=el("label","Replacement exercise name");
+  const name=document.createElement("input");
+  name.maxLength=120;name.required=true;name.placeholder="e.g. Goblet squat";
+  const alternatives=[...new Set(current.program.source?.enginePlan?.sessions?.flatMap(session=>session.movements??[])
+    .map(movement=>String(movement.name??"").trim()).filter(value=>value&&value.toLowerCase()!==(item.originalMovementName??item.movementName).toLowerCase()))].sort((a,b)=>a.localeCompare(b));
+  if(alternatives.length){
+    const suggestions=document.createElement("datalist");suggestions.id="bfit-engine-exercise-suggestions";
+    for(const value of alternatives){const option=el("option");option.value=value;suggestions.append(option);}
+    name.setAttribute("list",suggestions.id);form.append(suggestions);
+    form.append(el("p","Suggestions from other exercises in this workout. You can also type a different name.","muted"));
+  }
+  nameLabel.append(name);
+  const reasonLabel=el("label","Why are you changing it? (required)");
+  const reason=document.createElement("input");reason.maxLength=240;reason.required=true;reason.placeholder="e.g. No barbell available";
+  reasonLabel.append(reason);
+  const save=button("Save exercise change",()=>{
+    const replacement=name.value.trim(),why=reason.value.trim();
+    if(!replacement){status("Enter the replacement exercise name.");name.focus();return;}
+    if(!why){status("Add a short reason so your history keeps the context.");reason.focus();return;}
+    const original=item.originalMovementName??item.movementName;
+    if(replacement.toLowerCase()===original.toLowerCase()){status("Enter a different exercise name.");name.focus();return;}
+    const substitution={originalExercise:original,selectedExercise:replacement,reason:why};
+    for(const queued of current.engineRun.queue.items){
+      if(queued.movementIndex===item.movementIndex&&queued.circuitStationIndex===item.circuitStationIndex&&
+        (queued.movementName===original||queued.originalMovementName===original)){
+        queued.originalMovementName=original;
+        queued.movementName=replacement;
+        queued.substitution={...substitution};
+      }
+    }
+    renderRunner();
+    status("Exercise changed for this workout. BFIT will keep the original prescription and save the replacement and reason with your next result or skip.");
+  });
+  const cancel=button("Cancel",()=>form.remove(),true);
+  form.append(nameLabel,reasonLabel,save,cancel);
+  heading.insertAdjacentElement("afterend",form);
+  name.focus();
+}
 function renderEngineRunner(){
   const run=current.engineRun, state=run.state, queue=run.queue;
   const panel=el("section","","panel");
@@ -455,7 +499,25 @@ function renderEngineRunner(){
   }
   const item=queue.items[state.activeIndex];
   if(!item){panel.append(el("p","No work items remain."));runner.append(panel);return;}
-  panel.append(el("h3",item.movementName));
+  const movementHeading=el("div","","runner-movement-heading");
+  movementHeading.append(el("h3",item.movementName));
+  const exerciseOptions=document.createElement("details");
+  exerciseOptions.className="exercise-options";
+  const exerciseOptionsTrigger=el("summary","⋮");
+  exerciseOptionsTrigger.setAttribute("aria-label","Exercise options");
+  exerciseOptionsTrigger.title="Exercise options";
+  const exerciseOptionsMenu=el("div","","exercise-options-menu");
+  exerciseOptionsMenu.append(button("Change exercise",()=>{
+    exerciseOptions.open=false;
+    renderEngineExerciseChangeForm(panel,movementHeading,item);
+  },true));
+  exerciseOptions.append(exerciseOptionsTrigger,exerciseOptionsMenu);
+  movementHeading.append(exerciseOptions);
+  panel.append(movementHeading);
+  if(item.substitution?.originalExercise){
+    panel.append(el("p","Substituted from "+item.substitution.originalExercise,"muted"));
+    panel.append(el("p","Reason: "+item.substitution.reason,"muted"));
+  }
   panel.append(el("p",[item.kind,item.role,item.group?"Group "+item.group:null].filter(Boolean).join(" · "),"muted"));
   if(item.circuitName)panel.append(el("p",item.circuitName+" · Round "+item.circuitRound+" · Station "+item.circuitStationNumber,"muted"));
   else if(item.protocolSegmentIndex!==null&&item.protocolSegmentIndex!==undefined)panel.append(el("p","Sprint segment "+(item.protocolSegmentIndex+1)+" · Effort "+item.repNumber,"muted"));
