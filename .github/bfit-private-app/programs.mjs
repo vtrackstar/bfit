@@ -568,6 +568,7 @@ function renderExerciseChangeForm(panel,heading,movement){
       if(prepared.status!=="READY_FOR_RUNNER_REVIEW")throw new Error(prepared.reason??"The updated exercise needs review before continuing.");
       current.program=confirmed;current.session=confirmedSession;current.plan=prepared.plan;current.revision=readback.revision;
       renderRunner();
+      focusRunnerNextControl();
       status(replacement+" saved to this workout on this device. The original exercise and reason are retained in the workout record.");
     }catch(error){status(String(error?.message??error));}
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
@@ -612,6 +613,7 @@ function renderEngineExerciseChangeForm(panel,heading,item){
       const refreshed=await store.read(indexedDB);
       if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
       renderRunner();
+      focusRunnerNextControl();
       status("Exercise change saved to this device. The original exercise and prescription remain intact, and the replacement will still be there if you leave and resume the workout.");
     }catch(error){status(String(error?.message??error));}
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
@@ -888,6 +890,7 @@ function renderEngineRunner(){
       try{
         const result=await completePersonalEngineWorkItem(run,"Completed as written",{recordedAt:now()});
         renderRunner();
+        focusRunnerNextControl();
         const refreshed=await store.read(indexedDB);
         if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
         status(result.completed?"Workout completed and saved to Personal history.":"Work item completed and saved to Personal history.");
