@@ -141,13 +141,15 @@ function renderHistory(attempts,programs=[]){
     const session=program?.sessions.find(item=>item.id===attempt.sessionId);
     const movementById=new Map((session?.movements??[]).map(movement=>[movement.id,movement]));
     const row=el("article","","history-row");
-    const label=attempt.status==="active"?"In progress":attempt.status==="completed"?"Completed":"Completed with skips";
+    const label=attempt.status==="active"?"In progress":attempt.status==="completed"?"Completed":"Partially completed";
     const heading=el("div","","history-row-heading");
     heading.append(el("strong",program?.name??"Saved workout"),el("span",label,"history-status"));
     row.append(heading);
     row.append(el("p",session?.sourceSessionLabel??(session?"Session "+(session.order+1):"Workout session"),"history-session-name"));
     const duration=formatSessionDuration(attempt.startedAt,attempt.completedAt);
-    const meta=[formatDate(attempt.startedAt),duration,attempt.entries.length+" sets saved",attempt.skipped.length+" skipped"].filter(Boolean).join(" · ");
+    const movementCount=new Set([...attempt.entries,...attempt.skipped].map(entry=>entry.movementId)).size;
+    const repCount=attempt.entries.reduce((sum,entry)=>sum+(Number.isFinite(entry.reps)?entry.reps:0),0);
+    const meta=[formatDate(attempt.startedAt),duration,movementCount+" movements",repCount+" reps logged",attempt.entries.length+" sets saved",attempt.skipped.length+" skipped"].filter(Boolean).join(" · ");
     row.append(el("p",meta,"muted"));
     const details=document.createElement("details");
     details.className="history-details";
