@@ -104,7 +104,10 @@ function buildWorkItem(movementIndex, workIndex, movement) {
   const detailIndex = circuitStations ? stationWorkIndex : workIndex;
   const setDetail = Array.isArray(p.setDetails) ? p.setDetails[detailIndex] ?? (circuitStations && p.setDetails.length===1 ? p.setDetails[0] : null) :
     Array.isArray(p.setEntries) ? p.setEntries[detailIndex] ?? (circuitStations && p.setEntries.length===1 ? p.setEntries[0] : null) : null;
-  const protocolSegments = Array.isArray(p.protocolSegments) ? p.protocolSegments : [];
+  const detailPrescription=object(setDetail?.prescription)?setDetail.prescription:{};
+  const effectivePrescription=setDetail?{...p,...detailPrescription,...setDetail}:p;
+  const effective=effectivePrescription;
+  const protocolSegments = Array.isArray(effective.protocolSegments) ? effective.protocolSegments : [];
   let protocolSegment = null, protocolRepIndex = null;
   if (!setDetail && protocolSegments.length) { let offset=workIndex; for (const segment of protocolSegments) { if (offset < segment.reps) { protocolSegment=segment; protocolRepIndex=offset+1; break; } offset-=segment.reps; } }
   const rawDetailReps = setDetail?.repsValue ?? setDetail?.reps ?? setDetail?.repsRaw ?? null;
@@ -116,50 +119,50 @@ function buildWorkItem(movementIndex, workIndex, movement) {
       const parsed = Number(numberText);
       return Number.isFinite(parsed) ? parsed : null;
     })() : null;
-  const repeatedEfforts = !setDetail && !protocolSegment && ["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null);
+  const repeatedEfforts = !setDetail && !protocolSegment && ["sprint", "endurance", "agility", "throw"].includes(kind) && (effective.reps != null || effective.repsRange != null);
   const repsPerSet = repeatedEfforts ? repCount(movement) : null;
   const setNumber = circuitStations ? circuitRound : protocolSegment ? protocolSegments.indexOf(protocolSegment)+1 : repeatedEfforts ? Math.floor(workIndex / repsPerSet) + 1 : workIndex + 1;
   const repNumber = protocolSegment ? protocolRepIndex : repeatedEfforts ? workIndex % repsPerSet + 1 : null;
   let measure = "reps";
-  let target = protocolSegment ? protocolSegment.distance : Number.isFinite(detailReps) ? detailReps : p.reps ?? p.repsRange ?? null;
+  let target = protocolSegment ? protocolSegment.distance : Number.isFinite(detailReps) ? detailReps : effective.reps ?? effective.repsRange ?? null;
   if (protocolSegment) { measure="distance"; target=protocolSegment.distance;
-  } else if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null && p.time != null) {
-    measure = "distance-and-time"; target = { distance: p.distance, time: p.time };
-  } else if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null) {
-    measure = "distance"; target = p.distance;
-  } else if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.time != null) {
-    measure = "duration"; target = p.time;
-  } else if (["jump", "plyometric"].includes(kind) && p.contacts != null) {
-    measure = "contacts"; target = p.contacts;
-  } else if (["isometric", "mobility"].includes(kind) && p.hold != null) {
-    measure = "duration"; target = p.hold;
-  } else if (["conditioning", "circuit"].includes(kind) && p.work != null) {
-    measure = "interval"; target = { work: p.work, recovery: p.recovery ?? null };
-  } else if (p.time != null && target == null) {
-    measure = "duration"; target = p.time;
+  } else if (["sprint", "endurance", "agility", "throw"].includes(kind) && effective.distance != null && effective.time != null) {
+    measure = "distance-and-time"; target = { distance: effective.distance, time: effective.time };
+  } else if (["sprint", "endurance", "agility", "throw"].includes(kind) && effective.distance != null) {
+    measure = "distance"; target = effective.distance;
+  } else if (["sprint", "endurance", "agility", "throw"].includes(kind) && effective.time != null) {
+    measure = "duration"; target = effective.time;
+  } else if (["jump", "plyometric"].includes(kind) && effective.contacts != null) {
+    measure = "contacts"; target = effective.contacts;
+  } else if (["isometric", "mobility"].includes(kind) && effective.hold != null) {
+    measure = "duration"; target = effective.hold;
+  } else if (["conditioning", "circuit"].includes(kind) && effective.work != null) {
+    measure = "interval"; target = { work: effective.work, recovery: effective.recovery ?? null };
+  } else if (effective.time != null && target == null) {
+    measure = "duration"; target = effective.time;
   }
   return {
     movementIndex, setIndex: setNumber - 1, setNumber, repNumber, workIndex,
     movementName: stationMovement.name, kind, role:stationMovement.role??null, cues:stationMovement.cues??null, purpose:stationMovement.purpose??null,
     circuitRound, circuitStationIndex, circuitStationNumber:circuitStationIndex===null?null:circuitStationIndex+1,
-    measure, target: clone(target), prescription:clone(p), sourceDetails:clone(stationMovement.sourceDetails??null),
+    measure, target: clone(target), prescription:clone(effective), sourceDetails:clone(stationMovement.sourceDetails??null),
     protocolSegmentIndex: protocolSegment ? protocolSegments.indexOf(protocolSegment) : null,
     protocolSegmentNotes: protocolSegment?.notes ?? null,
     // Set-level prescription overrides movement defaults; retain the raw detail too
     // so future runner surfaces can render workbook-specific fields without loss.
-    rest: clone(setDetail?.rest ?? protocolSegment?.rest ?? p.rest ?? p.recovery ?? null),
-    tempo: clone(setDetail?.tempo ?? protocolSegment?.tempo ?? p.tempo ?? null),
-    hold: clone(setDetail?.hold ?? protocolSegment?.hold ?? p.hold ?? null),
-    intensity: clone(setDetail?.intensity ?? protocolSegment?.intensity ?? p.intensity ?? null),
-    effort: clone(setDetail?.effort ?? protocolSegment?.effort ?? p.effort ?? null),
-    cadence: clone(setDetail?.cadence ?? protocolSegment?.cadence ?? p.cadence ?? null),
-    notes: clone(setDetail?.notes ?? protocolSegment?.notes ?? p.notes ?? null),
+    rest: clone(setDetail?.rest ?? protocolSegment?.rest ?? effective.rest ?? effective.recovery ?? null),
+    tempo: clone(setDetail?.tempo ?? protocolSegment?.tempo ?? effective.tempo ?? null),
+    hold: clone(setDetail?.hold ?? protocolSegment?.hold ?? effective.hold ?? null),
+    intensity: clone(setDetail?.intensity ?? protocolSegment?.intensity ?? effective.intensity ?? null),
+    effort: clone(setDetail?.effort ?? protocolSegment?.effort ?? effective.effort ?? null),
+    cadence: clone(setDetail?.cadence ?? protocolSegment?.cadence ?? effective.cadence ?? null),
+    notes: clone(setDetail?.notes ?? protocolSegment?.notes ?? effective.notes ?? null),
     prescribedLoad: setDetail?.loadValue != null ? setDetail.loadValue :
       protocolSegment?.loadValue != null ? protocolSegment.loadValue :
-      clone(setDetail?.load ?? protocolSegment?.load ?? p.load ?? null),
-    prescribedLoadRaw: setDetail?.loadRaw ?? setDetail?.load ?? protocolSegment?.loadRaw ?? protocolSegment?.load ?? p.loadRaw ?? null,
-    prescribedLoadRange: clone(setDetail?.loadRange ?? protocolSegment?.loadRange ?? p.loadRange ?? null),
-    loadBasis: setDetail?.loadBasis ?? protocolSegment?.loadBasis ?? p.loadBasis ?? null,
+      clone(setDetail?.load ?? protocolSegment?.load ?? effective.load ?? null),
+    prescribedLoadRaw: setDetail?.loadRaw ?? setDetail?.load ?? protocolSegment?.loadRaw ?? protocolSegment?.load ?? effective.loadRaw ?? null,
+    prescribedLoadRange: clone(setDetail?.loadRange ?? protocolSegment?.loadRange ?? effective.loadRange ?? null),
+    loadBasis: setDetail?.loadBasis ?? protocolSegment?.loadBasis ?? effective.loadBasis ?? null,
     sourceSetDetail: clone(setDetail), group: movement.group ?? null, circuitName:circuitStations?movement.name:null
   };
 }
@@ -656,6 +659,19 @@ export function runTests() {
     return circuit.items.length===4&&circuit.items[0].target===8&&circuit.items[0].prescribedLoad===40&&
       circuit.items[2].target===6&&circuit.items[2].prescribedLoad===50&&circuit.items[2].rest.value===45&&
       circuit.items[2].circuitRound===2;
+  });
+  test("applies per-set target, distance, duration, recovery and load overrides", () => {
+    const plan={schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Variable sprint",movements:[
+      {name:"Sprint",kind:"sprint",prescription:{sets:2,reps:1,distance:{value:20,unit:"m"},time:{value:4,unit:"sec"},
+        rest:{value:60,unit:"sec"},setDetails:[
+          {distance:{value:20,unit:"m"},time:{value:4,unit:"sec"},rest:{value:60,unit:"sec"},load:{value:0,unit:"kg"}},
+          {distance:{value:30,unit:"m"},time:{value:5,unit:"sec"},rest:{value:90,unit:"sec"},load:{value:5,unit:"kg"}}
+        ]}
+    ]}]};
+    const queue=buildWorkoutExecutionQueue(plan);
+    return queue.items.length===2&&queue.items[0].target.distance.value===20&&queue.items[0].target.time.value===4&&
+      queue.items[1].target.distance.value===30&&queue.items[1].target.time.value===5&&
+      queue.items[1].rest.value===90&&queue.items[1].prescribedLoad.value===5;
   });
   test("rejects circuit station set details that do not match one or every round", () => {
     try {
