@@ -124,20 +124,31 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
     sourceReviewByRow, movementMappingBySourceRow
   });
   if (conversion.status !== "REVIEW_REQUIRED" || !conversion.candidate ||
-      conversion.candidate.held.length ||
-      conversion.candidate.movements.length !== allExerciseRows.length) {
-    return blocked("Every exercise candidate must have an approved, lossless repetition mapping; unsupported prescriptions remain held.");
+      conversion.candidate.movements.length + conversion.candidate.held.length !== allExerciseRows.length) {
+    return blocked("Exercise candidates could not all be accounted for as executable movements or preserved source rows.");
   }
 
   const convertedByRow = new Map(conversion.candidate.movements.map(item => [item.sourceRow, item]));
+  const exerciseByRow = new Map(allExerciseRows.map(row => [row.sourceRow, row]));
+  for (const held of conversion.candidate.held) {
+    const row = exerciseByRow.get(held.sourceRow);
+    const day = allDetailRows.find(item => item.row.sourceRow === held.sourceRow)?.date;
+    if (!row || !day) return blocked("An unsupported exercise could not be linked back to its original schedule day.");
+    nonExecutableRows.push({
+      sourceRow:row.sourceRow,date:day,order:row.order,kind:"exercise-candidate",
+      disposition:"preserved-unmapped-source",section:asText(row.section),label:asText(row.label),
+      prescriptionText:asText(row.prescriptionText),keyCue:asText(row.keyCue),purpose:asText(row.purpose)
+    });
+  }
   const sessions = [];
   for (const day of program.candidate.days) {
     const schedule = scheduleByDate.get(day.date);
     const rows = dayRows(day).filter(row => sourceReviewByRow[String(row.sourceRow)] === "approved");
     if (!rows.length) continue;
-    const movements = (day.exerciseCandidates ?? []).filter(row => sourceReviewByRow[String(row.sourceRow)] === "approved").map(row => {
+    const movements = (day.exerciseCandidates ?? []).filter(row =>
+      sourceReviewByRow[String(row.sourceRow)] === "approved" && convertedByRow.has(row.sourceRow)
+    ).map(row => {
       const converted = convertedByRow.get(row.sourceRow);
-      if (!converted) return null;
       return {
         sourceRow: row.sourceRow,
         exercise: converted.name,
@@ -168,7 +179,6 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
         executionMetric: "repetitions"
       };
     });
-    if (movements.some(item => !item)) return blocked("An approved exercise row could not be linked to its converted movement.");
     const dayType = movements.length ? "training" : "incomplete";
     sessions.push({
       sourceContext: {
