@@ -38,6 +38,7 @@ const workItemCount = movement => {
   if (p.setsRange !== undefined && !validRange(p.setsRange,true)) throw new Error("Set ranges must be ascending whole-number pairs.");
   if (p.repsRange !== undefined && !validRange(p.repsRange,true)) throw new Error("Rep ranges must be ascending whole-number pairs.");
   if (p.loadRange !== undefined && !validRange(p.loadRange,false)) throw new Error("Load ranges must be ascending numeric pairs.");
+  if (p.loadRange !== undefined && (typeof p.loadUnit !== "string" || !p.loadUnit.trim())) throw new Error("A load range requires an explicit load unit.");
   if (p.setDetails !== undefined && (!Array.isArray(p.setDetails) || !p.setDetails.length)) {
     throw new Error("Set-specific prescription details must be a non-empty list.");
   }
