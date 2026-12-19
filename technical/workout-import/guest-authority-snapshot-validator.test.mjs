@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { createManualWorkoutProgramCandidate } from "./manual-workout-candidate.mjs";
+import { createPersonalProgramRecord } from "./personal-records-candidate.mjs";
 import {
   createGuestAuthoritySnapshotValidator,
   GUEST_AUTHORITY_ROW_KEYS
@@ -117,6 +119,45 @@ test("accepts explicit empty Personal program and attempt collections", () => {
     ["bfit-personal-session-history-v1", JSON.stringify({ schema: 1, attempts: [] })]
   );
   assert.equal(validate(snapshot), snapshot);
+});
+test("accepts a reviewed Personal program with a validated read-only engine plan", () => {
+  let nextId = 0;
+  const candidate = createManualWorkoutProgramCandidate({
+    name: "Snapshot validator test", workoutType: "strength",
+    movements: [{ name: "Goblet squat", sets: 2, reps: 5, metric: "repetitions",
+      load: 0, unit: "lb", restSeconds: 60, tempo: null }]
+  });
+  const program = createPersonalProgramRecord(candidate, {
+    name: "Snapshot validator test", createdAt: "2026-12-19T00:00:00.000Z",
+    idFactory: () => "snapshot_test_" + (++nextId),
+    executionMetricBySourceRow: candidate.executionMetricBySourceRow
+  });
+  const snapshot = empty();
+  snapshot.rows.push(
+    ["bfit-personal-programs-v1", JSON.stringify({ schema: 1, programs: [program] })],
+    ["bfit-personal-session-history-v1", JSON.stringify({ schema: 1, attempts: [] })]
+  );
+  assert.equal(validate(snapshot), snapshot);
+});
+test("rejects an engine plan that claims execution or persistence authority", () => {
+  let nextId = 0;
+  const candidate = createManualWorkoutProgramCandidate({
+    name: "Snapshot validator test", workoutType: "strength",
+    movements: [{ name: "Goblet squat", sets: 2, reps: 5, metric: "repetitions",
+      load: 0, unit: "lb", restSeconds: 60, tempo: null }]
+  });
+  const program = createPersonalProgramRecord(candidate, {
+    name: "Snapshot validator test", createdAt: "2026-12-19T00:00:00.000Z",
+    idFactory: () => "snapshot_test_" + (++nextId),
+    executionMetricBySourceRow: candidate.executionMetricBySourceRow
+  });
+  program.source.enginePlan.executionAuthorized = true;
+  const snapshot = empty();
+  snapshot.rows.push(
+    ["bfit-personal-programs-v1", JSON.stringify({ schema: 1, programs: [program] })],
+    ["bfit-personal-session-history-v1", JSON.stringify({ schema: 1, attempts: [] })]
+  );
+  rejects(() => validate(snapshot));
 });
 test("accepts a canonical idempotency receipt at the committed revision", () => {
   const snapshot = empty();
