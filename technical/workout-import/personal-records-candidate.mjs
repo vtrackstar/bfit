@@ -529,8 +529,8 @@ function runTests(){
     reason:"Treadmill unavailable",updatedAt:now}]};
   const engineQueue=createExecutionQueueFromPersonalProgramRecord(engineOnly).queue.items.filter(item=>item.sessionIndex===0);
   const cleanTypedAttempt={...typedAttempt,completedAt:now,status:"completed",engineSubstitutions:[],
-   engineEntries:engineQueue.map((item,index)=>({...typedAttempt.engineEntries[0],workIndex:item.workIndex,
-    movementIndex:item.movementIndex,setIndex:index,measure:item.measure,actual:{value:1,unit:"m"},status:"completed"}))};
+   engineEntries:engineQueue.map(item=>({...typedAttempt.engineEntries[0],workIndex:item.workIndex,
+    movementIndex:item.movementIndex,setIndex:item.setIndex,measure:item.measure,target:item.target,actual:{value:1,unit:"m"},status:"completed"}))};
   let cleanTypedAccepted=false;
   try{validatePersonalHistoryRecord({schema:1,attempts:[cleanTypedAttempt]},enginePrograms);cleanTypedAccepted=true;}catch{}
   const validatedRecord=validatePersonalHistoryRecord({schema:1,attempts:[typedAttempt]},enginePrograms);
