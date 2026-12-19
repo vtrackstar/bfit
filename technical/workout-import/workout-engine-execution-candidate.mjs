@@ -28,6 +28,7 @@ const workItemCount = movement => {
   const p = movement.prescription ?? {};
   const kind = movement.kind ?? "other";
   if (Array.isArray(p.setDetails) && p.setDetails.length) return p.setDetails.length;
+  if (Array.isArray(p.protocolSegments) && p.protocolSegments.length && p.protocolSegments.every(segment => Number.isSafeInteger(segment.reps) && segment.reps > 0 && quantity(segment.distance))) return p.protocolSegments.reduce((sum, segment) => sum + segment.reps, 0);
   if (Array.isArray(p.setEntries) && p.setEntries.length) return p.setEntries.length;
   if (["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null)) {
     return setCount(movement) * repCount(movement);
@@ -49,6 +50,9 @@ function buildWorkItem(movementIndex, workIndex, movement) {
   const kind = movement.kind ?? "other";
   const setDetail = Array.isArray(p.setDetails) ? p.setDetails[workIndex] ?? null :
     Array.isArray(p.setEntries) ? p.setEntries[workIndex] ?? null : null;
+  const protocolSegments = Array.isArray(p.protocolSegments) ? p.protocolSegments : [];
+  let protocolSegment = null, protocolRepIndex = null;
+  if (!setDetail && protocolSegments.length) { let offset=workIndex; for (const segment of protocolSegments) { if (offset < segment.reps) { protocolSegment=segment; protocolRepIndex=offset+1; break; } offset-=segment.reps; } }
   const rawDetailReps = setDetail?.repsValue ?? setDetail?.reps ?? setDetail?.repsRaw ?? null;
   const detailReps = Number.isFinite(rawDetailReps) ? rawDetailReps :
     typeof rawDetailReps === "string" ? (() => {
@@ -58,13 +62,14 @@ function buildWorkItem(movementIndex, workIndex, movement) {
       const parsed = Number(numberText);
       return Number.isFinite(parsed) ? parsed : null;
     })() : null;
-  const repeatedEfforts = !setDetail && ["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null);
+  const repeatedEfforts = !setDetail && !protocolSegment && ["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null);
   const repsPerSet = repeatedEfforts ? repCount(movement) : null;
-  const setNumber = repeatedEfforts ? Math.floor(workIndex / repsPerSet) + 1 : workIndex + 1;
-  const repNumber = repeatedEfforts ? workIndex % repsPerSet + 1 : null;
+  const setNumber = protocolSegment ? protocolSegments.indexOf(protocolSegment)+1 : repeatedEfforts ? Math.floor(workIndex / repsPerSet) + 1 : workIndex + 1;
+  const repNumber = protocolSegment ? protocolRepIndex : repeatedEfforts ? workIndex % repsPerSet + 1 : null;
   let measure = "reps";
-  let target = Number.isFinite(detailReps) ? detailReps : p.reps ?? p.repsRange ?? null;
-  if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null && p.time != null) {
+  let target = protocolSegment ? protocolSegment.distance : Number.isFinite(detailReps) ? detailReps : p.reps ?? p.repsRange ?? null;
+  if (protocolSegment) { measure="distance"; target=protocolSegment.distance;
+  } else if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null && p.time != null) {
     measure = "distance-and-time"; target = { distance: p.distance, time: p.time };
   } else if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null) {
     measure = "distance"; target = p.distance;
@@ -440,6 +445,10 @@ export function runTests() {
     const next=recordWorkoutResult(rangeQueue,state,{value:7},{recordedAt:"2026-12-18T12:01:00Z"});
     return next.entries[0].belowTarget===false && next.entries[0].aboveTarget===false &&
       JSON.stringify(next.entries[0].target)==="[6,8]";
+  });
+  test("expands mixed sprint-distance segments in source order", () => {
+    const segmented=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Hill sprints",movements:[{name:"Hill sprints",kind:"sprint",prescription:{protocolSegments:[{reps:5,distance:{value:10,unit:"m"}},{reps:4,distance:{value:20,unit:"m"}}]}}]}]});
+    return segmented.items.length===9&&segmented.items[0].target.value===10&&segmented.items[4].target.value===10&&segmented.items[5].target.value===20&&segmented.items[5].setNumber===2&&segmented.items[8].repNumber===4;
   });
   test("plyometric contacts use a distinct whole-number target", () => {
     const jumpQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Jump",movements:[
