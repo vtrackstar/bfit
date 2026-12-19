@@ -343,6 +343,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
       scheduleDays: sessions.length,
       sourceDetailRows: allDetailRows.length,
       executableMovements: conversion.candidate.movements.length,
+      unsupportedExerciseRows: nonExecutableRows.filter(row => row.kind === "exercise-candidate" && row.disposition === "preserved-unmapped-source").length,
       nonExecutableSourceRows: nonExecutableRows.length,
       mobilityRows: nonExecutableRows.filter(row => row.kind === "mobility-candidate").length,
       coachingRows: nonExecutableRows.filter(row => row.kind !== "mobility-candidate" && row.kind !== "unclassified-session-content").length,
