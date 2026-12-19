@@ -76,7 +76,8 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
           role: movement.role ?? null,
           kind: movement.kind ?? null,
           pairingGroup: movement.group ?? null,
-          prescription: clone(movement.prescription)
+          prescription: clone(movement.prescription),
+          sourceDetails: movement.sourceDetails == null ? null : clone(movement.sourceDetails)
         };
       });
       sessions.push({
@@ -200,6 +201,18 @@ function runTests() {
     return sessions.length === 2 && sessions[0].sourceSessionLabel === "AM" &&
       sessions[1].sourceSessionLabel === "PM" &&
       sessions[0].sourceContext.date === sessions[1].sourceContext.date;
+  });
+  test("preserves reviewed movement source details through the Personal contract", () => {
+    const draft = clone(base);
+    draft.sessions[0].movements[0].sourceDetails = {
+      section: "B1", keyCue: "Stay tall", purpose: "Strength",
+      plannedPrescription: "3×5 @ 185 lb", additionalFields: { intensity: "Heavy" }
+    };
+    const result = create(draft);
+    const details = result.candidate.sessions[0].movements[0].sourceDetails;
+    return details.section === "B1" && details.keyCue === "Stay tall" &&
+      details.plannedPrescription === "3×5 @ 185 lb" &&
+      details.additionalFields.intensity === "Heavy";
   });
   test("preserves load and side basis, units, ranges, rest and tempo", () => {
     const first = create().candidate.sessions[0].movements;
