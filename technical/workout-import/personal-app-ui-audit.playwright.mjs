@@ -80,9 +80,9 @@ try{
     if(viewport.name==="mobile"){
      const admission=await page.evaluate(async()=>{
       const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
-      return await runtime.admitFreshFixture(indexedDB);
+      return await runtime.inspectAuthority(indexedDB);
      });
-     assert.equal(admission.status,"fresh-guest-ready","Manual fallback journey must start from a clean guest-local authority.");
+     assert.equal(admission.status,"ready","Manual fallback journey must reuse the guest-local authority admitted by the first-use setup test.");
      await page.reload();
      await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("0 saved workout(s) available on this device."));
      await page.locator("#manual-workout-name").fill("UI audit manual workout");
