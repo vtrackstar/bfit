@@ -10,6 +10,14 @@ on:
         description: Exact main-branch BFit workout import foundation run ID with the independent Personal core package and UI audit passing
         required: true
         type: string
+      offline_qualification_run_id:
+        description: Exact successful main-branch BFit unified guest sealed rebuild and offline qualification run
+        required: true
+        type: string
+      origin_migration_run_id:
+        description: Exact successful main-branch BFit Personal origin migration contract run
+        required: true
+        type: string
       expected_previous_version_id:
         description: Exact currently deployed bfit-app Worker version UUID confirmed by a fresh Cloudflare readback
         required: true
@@ -60,6 +68,20 @@ jobs:
           test "$source_event" = "push"
           test "$source_branch" = "main"
           test "$source_sha" = "$main_sha"
+          OFFLINE_RUN_ID="${{ inputs.offline_qualification_run_id }}"
+          offline_run="$(gh api "repos/vtrackstar/bfit/actions/runs/$OFFLINE_RUN_ID")"
+          test "$(jq -r '.name' <<<"$offline_run")" = "BFit unified guest sealed rebuild and offline qualification"
+          test "$(jq -r '.conclusion' <<<"$offline_run")" = "success"
+          test "$(jq -r '.event' <<<"$offline_run")" = "push"
+          test "$(jq -r '.head_branch' <<<"$offline_run")" = "main"
+          test "$(jq -r '.head_sha' <<<"$offline_run")" = "$main_sha"
+          MIGRATION_RUN_ID="${{ inputs.origin_migration_run_id }}"
+          migration_run="$(gh api "repos/vtrackstar/bfit/actions/runs/$MIGRATION_RUN_ID")"
+          test "$(jq -r '.name' <<<"$migration_run")" = "BFit Personal origin migration contract"
+          test "$(jq -r '.conclusion' <<<"$migration_run")" = "success"
+          test "$(jq -r '.event' <<<"$migration_run")" = "push"
+          test "$(jq -r '.head_branch' <<<"$migration_run")" = "main"
+          test "$(jq -r '.head_sha' <<<"$migration_run")" = "$main_sha"
           jobs="$(gh api "repos/vtrackstar/bfit/actions/runs/$SOURCE_RUN_ID/jobs?per_page=100")"
           for required_job in personal-core-package personal-core-ui-audit; do
             conclusion="$(jq -r --arg name "$required_job" '[.jobs[] | select(.name == $name)] | if length == 1 then .[0].conclusion // "" else "" end' <<<"$jobs")"
