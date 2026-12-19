@@ -28,9 +28,24 @@ const repCount = movement => {
 const workItemCount = movement => {
   const p = movement.prescription ?? {};
   const kind = movement.kind ?? "other";
-  if (Array.isArray(p.setDetails) && p.setDetails.length) return p.setDetails.length;
-  if (Array.isArray(p.protocolSegments) && p.protocolSegments.length && p.protocolSegments.every(segment => Number.isSafeInteger(segment.reps) && segment.reps > 0 && quantity(segment.distance))) return p.protocolSegments.reduce((sum, segment) => sum + segment.reps, 0);
-  if (Array.isArray(p.setEntries) && p.setEntries.length) return p.setEntries.length;
+  if (p.setDetails !== undefined && (!Array.isArray(p.setDetails) || !p.setDetails.length)) {
+    throw new Error("Set-specific prescription details must be a non-empty list.");
+  }
+  if (p.setEntries !== undefined && (!Array.isArray(p.setEntries) || !p.setEntries.length)) {
+    throw new Error("Set entries must be a non-empty list.");
+  }
+  if (p.setDetails !== undefined && p.setEntries !== undefined) {
+    throw new Error("A movement cannot contain both setDetails and setEntries; review the source mapping.");
+  }
+  if (p.protocolSegments !== undefined &&
+      (!Array.isArray(p.protocolSegments) || !p.protocolSegments.length ||
+       !p.protocolSegments.every(segment => object(segment) && Number.isSafeInteger(segment.reps) &&
+         segment.reps > 0 && quantity(segment.distance)))) {
+    throw new Error("Protocol segments must each include a positive whole-number rep count and a valid distance.");
+  }
+  if (Array.isArray(p.setDetails)) return p.setDetails.length;
+  if (Array.isArray(p.protocolSegments)) return p.protocolSegments.reduce((sum, segment) => sum + segment.reps, 0);
+  if (Array.isArray(p.setEntries)) return p.setEntries.length;
   if (["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null)) {
     return setCount(movement) * repCount(movement);
   }
@@ -479,6 +494,26 @@ export function runTests() {
   test("expands mixed sprint-distance segments in source order", () => {
     const segmented=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Hill sprints",movements:[{name:"Hill sprints",kind:"sprint",prescription:{protocolSegments:[{reps:5,distance:{value:10,unit:"m"}},{reps:4,distance:{value:20,unit:"m"}}]}}]}]});
     return segmented.items.length===9&&segmented.items[0].target.value===10&&segmented.items[4].target.value===10&&segmented.items[5].target.value===20&&segmented.items[5].setNumber===2&&segmented.items[8].repNumber===4;
+  });
+  test("holds malformed protocol segments instead of silently falling back to ordinary sets", () => {
+    try {
+      buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Hill sprints",movements:[
+        {name:"Hill sprints",kind:"sprint",prescription:{sets:4,protocolSegments:[{reps:5,distance:{value:10,unit:"m"}},{reps:0,distance:{value:20,unit:"m"}}]}}
+      ]}]});
+      return false;
+    } catch (error) {
+      return String(error.message).includes("Protocol segments must each include");
+    }
+  });
+  test("rejects competing set-detail representations rather than choosing one", () => {
+    try {
+      buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+        {name:"Clean",kind:"strength",prescription:{setDetails:[{reps:3}],setEntries:[{reps:2}]}}
+      ]}]});
+      return false;
+    } catch (error) {
+      return String(error.message).includes("both setDetails and setEntries");
+    }
   });
   test("mixed sprint segments retain segment-specific recovery and notes", () => {
     const segmented=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Track",movements:[{name:"Sprint",kind:"sprint",prescription:{protocolSegments:[{reps:2,distance:{value:10,unit:"m"},rest:{value:60,unit:"sec"},notes:"Full recovery"},{reps:1,distance:{value:20,unit:"m"},rest:{value:120,unit:"sec"},notes:"Longer acceleration"}]}}]}]});
