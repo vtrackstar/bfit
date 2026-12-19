@@ -87,6 +87,8 @@ try{
     assert.match(engineRunnerSource,/\["Intensity",item\.intensity\?\?item\.prescription\?\.intensity\]/,"Runner must show the prescribed intensity for each work item.");
     assert.match(engineRunnerSource,/\["Hold",item\.hold\?\?item\.prescription\?\.hold\]/,"Runner must show set-specific or movement-level hold targets.");
     assert.match(engineRunnerSource,/\["Recovery",item\.rest\]/,"Runner must show the recovery/rest prescription.");
+    assert.match(engineRunnerSource,/addNumber\("recovery","Actual recovery"/,"Interval runner must provide a separate actual-recovery field.");
+    assert.match(engineRunnerSource,/key==="recovery"\?item\.target\.recovery/,"Actual recovery must be compared against its own prescribed target.");
     assert.match(engineRunnerSource,/const nextItem=queue\.items\[state\.activeIndex\+1\]/,"Runner must preview the next work item.");
     assert.match(engineRunnerSource,/skipReason\.value\.trim\(\)\|\|"Skipped by user"/,"Runner must allow an optional skip reason.");
     assert.match(engineRunnerSource,/Prescription details/,"Runner must group advanced prescription context into a readable section.");
