@@ -34,12 +34,16 @@ console.log("PASS primary navigation: Today, Train, More, and a bottom Learn lin
 
 const hidden='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}';
 const refresh='manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;';
-const dashboardSource='const projection=authority.projectShellRows(snapshot); if(tab==="Today"){'+hidden+refresh+'} if(tab==="Progress"){section(host,"Your saved training",copy.progressIntro);}';
+const emptyCta='else{const s=section(host,"Choose what to work on",o.chooseMain?copy.choose:"Explore a guide that fits your goal. You can read its instructions first.");button(s,"Explore training",()=>controls.navigate("Train"));}';
+const dashboardSource='const projection=authority.projectShellRows(snapshot); if(tab==="Today"){'+emptyCta+hidden+refresh+'} if(tab==="Progress"){section(host,"Your saved training",copy.progressIntro);}';
 const dashboard=athleteFirstDashboard(dashboardSource);
 assert.match(dashboard,/authority\.projectGuestShellRows\(snapshot\)/);
 assert.doesNotMatch(dashboard,/authority\.projectShellRows\(snapshot\)/);
 assert.match(dashboard,/bfitProgressOnToday/);
 assert.match(dashboard,/progress-program-filter/);
 assert.match(dashboard,/progress-date-filter/);
+assert.match(dashboard,/Build or import a workout/);
+assert.doesNotMatch(dashboard,/Explore training/);
+assert.match(dashboard,/No saved progress yet/);
 assert.doesNotMatch(dashboard,/View my progress/);
 console.log("PASS Today dashboard: saved training progress and filters are included in Today.");
