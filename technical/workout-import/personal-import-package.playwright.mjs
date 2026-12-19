@@ -178,6 +178,7 @@ try{
  await page.locator("#start-rest-timer").getByText("Restart rest timer").waitFor();
  assert.match(await page.locator("#rest-countdown").textContent(),/^1:([0-2][0-9]|30)$/);
  assert.equal(await page.locator("#runner progress").getAttribute("value"),"1");
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),"actual-reps","After clicking Save set, focus should move to the next reps field.");
  await page.locator("#runner").getByText("1 of 5 sets recorded or skipped").waitFor();
 
  stage("reload and resume the saved session");
@@ -301,7 +302,6 @@ try{
  await page.locator("#actual-load").press("Enter");
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
  assert.equal(await page.evaluate(()=>document.activeElement?.id),"actual-reps","After Enter saves a set, focus should move to the next reps field.");
- assert.equal(await page.evaluate(()=>document.activeElement?.id),"actual-reps","After saving a set, focus should move to the next reps field for quick set entry.");
  await page.locator("#runner button").filter({hasText:"End session and save remaining work as incomplete"}).click();
  await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
  await page.locator("#history-content details").last().locator("summary").click();
