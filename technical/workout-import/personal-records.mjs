@@ -137,34 +137,50 @@ const trainingPlanContextErrors = value => {
 };
 const trainingPlanContextOK = value => trainingPlanContextErrors(value).length === 0;
 const ENGINE_KINDS = new Set(["strength","sprint","endurance","jump","plyometric","isometric","mobility","conditioning","throw","skill","circuit","agility","other"]);
-const enginePlanOK = value => {
-  if(!obj(value)||value.schema!=="bfit-workout-engine-plan-v1"||!text(value.name,120)||!obj(value.source)||
-    value.authority!=="review-only"||value.persistenceAuthorized!==false||value.executionAuthorized!==false||
-    !Array.isArray(value.sessions)||value.sessions.length<1||value.sessions.length>500) return false;
-  return value.sessions.every((session,index)=>keys(session,["id","label","phase","week","day","date","sessionType","order","movements"])&&
-    (session.id===null||text(session.id,120))&&text(session.label,120)&&
-    ["phase","week","day","date"].every(key=>session[key]===null||text(session[key],120))&&
-    (session.date===null||session.date===undefined||/^\\d{4}-\\d{2}-\\d{2}$/.test(session.date))&&
-    text(session.sessionType,60)&&integer(session.order,0,499)&&session.order===index&&
-    Array.isArray(session.movements)&&session.movements.length<=100&&
-    session.movements.every((movement,movementIndex)=>keys(movement,["schema","id","order","name","kind","role","group","prescription","prescriptionFields","cues","purpose","sourceDetails"])&&
-      movement.schema==="bfit-workout-movement-v1"&&(movement.id===null||text(movement.id,120))&&
-      integer(movement.order,0,99)&&movement.order===movementIndex&&text(movement.name,160)&&ENGINE_KINDS.has(movement.kind)&&
-      (movement.role===null||text(movement.role,60))&&(movement.group===null||text(movement.group,40))&&
-      obj(movement.prescription)&&JSON.stringify(movement.prescription).length<=8192&&
-      Array.isArray(movement.prescriptionFields)&&movement.prescriptionFields.length<=32&&movement.prescriptionFields.every(field=>text(field,40))&&
-      (movement.cues===null||text(movement.cues,1000))&&(movement.purpose===null||text(movement.purpose,1000))&&
-      (movement.sourceDetails===null||obj(movement.sourceDetails)&&JSON.stringify(movement.sourceDetails).length<=8192)));
+const enginePlanProblem = value => {
+  if(!obj(value))return "enginePlan is not an object";
+  if(value.schema!=="bfit-workout-engine-plan-v1")return "enginePlan schema";
+  if(!text(value.name,120))return "enginePlan name";
+  if(!obj(value.source))return "enginePlan source";
+  if(value.authority!=="review-only"||value.persistenceAuthorized!==false||value.executionAuthorized!==false)return "enginePlan authority flags";
+  if(!Array.isArray(value.sessions)||value.sessions.length<1||value.sessions.length>500)return "enginePlan sessions";
+  for(let index=0;index<value.sessions.length;index++){
+    const session=value.sessions[index];
+    if(!keys(session,["id","label","phase","week","day","date","sessionType","order","movements"]))return "enginePlan session "+index+" fields";
+    if(!(session.id===null||text(session.id,120)))return "enginePlan session "+index+" id";
+    if(!text(session.label,120))return "enginePlan session "+index+" label";
+    if(!["phase","week","day","date"].every(key=>session[key]===null||text(session[key],120)))return "enginePlan session "+index+" context";
+    if(!(session.date===null||session.date===undefined||/^\\d{4}-\\d{2}-\\d{2}$/.test(session.date)))return "enginePlan session "+index+" date";
+    if(!text(session.sessionType,60)||!integer(session.order,0,499)||session.order!==index)return "enginePlan session "+index+" order/type";
+    if(!Array.isArray(session.movements)||session.movements.length>100)return "enginePlan session "+index+" movements";
+    for(let movementIndex=0;movementIndex<session.movements.length;movementIndex++){
+      const movement=session.movements[movementIndex];
+      if(!keys(movement,["schema","id","order","name","kind","role","group","prescription","prescriptionFields","cues","purpose","sourceDetails"]))return "enginePlan movement "+index+":"+movementIndex+" fields";
+      if(movement.schema!=="bfit-workout-movement-v1"||!(movement.id===null||text(movement.id,120)))return "enginePlan movement "+index+":"+movementIndex+" identity";
+      if(!integer(movement.order,0,99)||movement.order!==movementIndex||!text(movement.name,160)||!ENGINE_KINDS.has(movement.kind))return "enginePlan movement "+index+":"+movementIndex+" identity/kind";
+      if(!(movement.role===null||text(movement.role,60))||!(movement.group===null||text(movement.group,40)))return "enginePlan movement "+index+":"+movementIndex+" role/group";
+      if(!obj(movement.prescription)||JSON.stringify(movement.prescription).length>8192)return "enginePlan movement "+index+":"+movementIndex+" prescription";
+      if(!Array.isArray(movement.prescriptionFields)||movement.prescriptionFields.length>32||!movement.prescriptionFields.every(field=>text(field,40)))return "enginePlan movement "+index+":"+movementIndex+" prescription fields";
+      if(!(movement.cues===null||text(movement.cues,1000))||!(movement.purpose===null||text(movement.purpose,1000)))return "enginePlan movement "+index+":"+movementIndex+" cues/purpose";
+      if(!(movement.sourceDetails===null||obj(movement.sourceDetails)&&JSON.stringify(movement.sourceDetails).length<=8192))return "enginePlan movement "+index+":"+movementIndex+" source details";
+    }
+  }
+  return null;
 };
-const sourceMetadataOK = source => obj(source) &&
-  ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
-  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan","enginePlan"].includes(key)) &&
-  ["manual","delimited-text","xlsx","docx","pdf"].includes(source.kind) &&
-  integer(source.sourceRowCount,0,5000) &&
-  (source.blankRows === undefined || Array.isArray(source.blankRows) && source.blankRows.length <= 5000 && source.blankRows.every(row=>sourceRowOK(row))) &&
-  (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK)) &&
-  (source.trainingPlan === undefined || trainingPlanContextOK(source.trainingPlan)) &&
-  (source.enginePlan === undefined || enginePlanOK(source.enginePlan));
+const enginePlanOK = value => enginePlanProblem(value)===null;
+const sourceMetadataProblem = source => {
+  if(!obj(source))return "source is not an object";
+  if(!["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)))return "source kind/count missing";
+  if(!Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan","enginePlan"].includes(key)))return "source has unknown fields";
+  if(!["manual","delimited-text","xlsx","docx","pdf"].includes(source.kind))return "source kind";
+  if(!integer(source.sourceRowCount,0,5000))return "source row count";
+  if(!(source.blankRows===undefined||Array.isArray(source.blankRows)&&source.blankRows.length<=5000&&source.blankRows.every(row=>sourceRowOK(row))))return "source blank rows";
+  if(!(source.notes===undefined||Array.isArray(source.notes)&&source.notes.length<=5000&&source.notes.every(sourceNoteOK)))return "source notes";
+  if(!(source.trainingPlan===undefined||trainingPlanContextOK(source.trainingPlan)))return "source Training Plan metadata";
+  if(source.enginePlan!==undefined){const problem=enginePlanProblem(source.enginePlan);if(problem)return problem;}
+  return null;
+};
+const sourceMetadataOK = source => sourceMetadataProblem(source)===null;
 const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) &&
   idOK(s.id) && integer(s.order,0,499) && contextOK(s.sourceContext) &&
   (s.sourceSessionLabel === null || text(s.sourceSessionLabel,120)) &&
@@ -177,7 +193,7 @@ export function validatePersonalProgramRecord(record) {
   if (!keys(record,["schema","id","name","createdAt","updatedAt","source","sessions"])) throw new Error("Invalid Personal program record shape");
   if (record.schema !== 1 || !idOK(record.id) || !text(record.name,100)) throw new Error("Invalid Personal program identity");
   if (!timeOK(record.createdAt) || !timeOK(record.updatedAt) || Date.parse(record.updatedAt) < Date.parse(record.createdAt)) throw new Error("Invalid Personal program timestamps");
-  if (!sourceMetadataOK(record.source)) { const details=record.source?.trainingPlan?trainingPlanContextErrors(record.source.trainingPlan):[]; throw new Error("Invalid Personal program source metadata"+(details.length?": "+details.join("; "):"")); }
+  if (!sourceMetadataOK(record.source)) throw new Error("Invalid Personal program source metadata: "+sourceMetadataProblem(record.source));
   if (!Array.isArray(record.sessions) || record.sessions.length < 1 || record.sessions.length > 500) throw new Error("Invalid Personal program session collection");
   for (let i=0;i<record.sessions.length;i++) if(!sessionOK(record.sessions[i])) {
     const session=record.sessions[i];
