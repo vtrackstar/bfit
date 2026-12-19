@@ -327,6 +327,10 @@ jobs:
           package-manager-cache: false
       - name: Install package-build dependencies
         run: python -m pip install 'pypdf>=5,<7' 'reportlab>=4,<5'
+      - name: Syntax-check Personal UI and qualify production release gate
+        run: |
+          node --check .github/bfit-private-app/programs.mjs
+          node technical/combined-qualification/production-release-gate.test.mjs
       - name: Capture the current public guest package source
         run: |
           set -euo pipefail
