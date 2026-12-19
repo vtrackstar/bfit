@@ -50,7 +50,13 @@ function buildWorkItem(movementIndex, workIndex, movement) {
   const setDetail = Array.isArray(p.setDetails) ? p.setDetails[workIndex] ?? null :
     Array.isArray(p.setEntries) ? p.setEntries[workIndex] ?? null : null;
   const detailReps = Number.isFinite(setDetail?.reps) ? setDetail.reps :
-    typeof setDetail?.reps === "string" ? Number(/^x\\s*(\\d+(?:\\.\\d+)?)/i.exec(setDetail.reps)?.[1] ?? setDetail.reps) : null;
+    typeof setDetail?.reps === "string" ? (() => {
+      const raw = setDetail.reps.trim();
+      const withoutPrefix = raw.toLowerCase().startsWith("x") ? raw.slice(1) : raw;
+      const numberText = withoutPrefix.toLowerCase().endsWith("e") ? withoutPrefix.slice(0, -1) : withoutPrefix;
+      const parsed = Number(numberText);
+      return Number.isFinite(parsed) ? parsed : null;
+    })() : null;
   const repeatedEfforts = !setDetail && ["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null);
   const repsPerSet = repeatedEfforts ? repCount(movement) : null;
   const setNumber = repeatedEfforts ? Math.floor(workIndex / repsPerSet) + 1 : workIndex + 1;
