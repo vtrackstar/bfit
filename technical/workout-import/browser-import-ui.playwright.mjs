@@ -290,10 +290,26 @@ try{
  await second.waitForFunction(previous=>{const runner=document.querySelector("#runner");const status=document.querySelector("#status")?.textContent??"";return !runner?.classList.contains("hidden")||status!==previous;},libraryStatus,{timeout:10000});
  const startStatus=await second.locator("#status").textContent();
  assert.equal(await second.locator("#runner").isVisible(),true,"Typed runner did not open. Personal status: "+startStatus);
- assert.match(await second.locator("#runner").textContent(),/Acceleration/);
- assert.match(await second.locator("#runner").textContent(),/20\s*m/i);
+ const firstRunner=await second.locator("#runner").textContent();
+ assert.match(firstRunner,/Sprint Plan/);
+ assert.match(firstRunner,/Squat/);
+ assert.match(firstRunner,/1 of 4 work items logged/);
+ assert.match(firstRunner,/Work item 1 of 4/);
+ // The strength row is intentionally first in the source file. Complete its
+ // three prescribed sets to verify the later typed sprint is in the same
+ // saved execution queue rather than expecting it on the first screen.
+ for(let set=0;set<3;set++){
+  await second.locator("#engine-actual-value").fill("5");
+  await second.locator("#runner button").filter({hasText:"Save result"}).click();
+  if(set<2)await second.waitForFunction(index=>document.querySelector("#runner")?.textContent?.includes("Work item "+index+" of 4"),set+2,{timeout:10000});
+ }
+ await second.waitForFunction(()=>document.querySelector("#runner")?.textContent?.includes("Acceleration"),{timeout:10000});
+ const sprintRunner=await second.locator("#runner").textContent();
+ assert.match(sprintRunner,/Acceleration/);
+ assert.match(sprintRunner,/20\\s*m/i);
+ assert.match(sprintRunner,/Sprint segment/);
  const afterSprint=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
- assert.equal(afterSprint,1);
+ assert.equal(afterSprint,4,"Starting and recording three work items must persist each result");
  console.log("PASS typed sprint import: explicit distance and unit reviewed, saved to Personal, and opened in the shared workout runner");
 
  await second.close();
