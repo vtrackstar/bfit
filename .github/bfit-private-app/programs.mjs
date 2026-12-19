@@ -88,6 +88,12 @@ function focusRunnerHeading(){
   try{heading.focus({preventScroll:true});}
   catch{heading.focus();}
 }
+function focusRunnerNextControl(){
+  const next=runner.querySelector("#actual-reps, #engine-actual-value, #engine-actual-distance, #engine-actual-time, h2[tabindex='-1']");
+  if(!next)return;
+  try{next.focus({preventScroll:true});}
+  catch{next.focus();}
+}
 const range=value=>value.min===value.max?String(value.min):value.min+"–"+value.max;
 function formatEngineQuantity(value){
   if(value===null||value===undefined)return "not specified";
@@ -848,6 +854,7 @@ function renderEngineRunner(){
       const result=await recordPersonalEngineResult(run,actual,{recordedAt:now()});
       pendingEngineRecoverySeconds=!result.completed&&current?.engineRun?.state?.status==="active"?prescribedRestSeconds:null;
       renderRunner();
+      focusRunnerNextControl();
       const recoveryToStart=pendingEngineRecoverySeconds;pendingEngineRecoverySeconds=null;
       if(recoveryToStart!==null)startRestTimer(recoveryToStart);
       const refreshed=await store.read(indexedDB);
@@ -869,6 +876,7 @@ function renderEngineRunner(){
       const reason=skipReason.value.trim()||"Skipped by user";
       const result=await skipPersonalEngineWorkItem(run,reason,{recordedAt:now()});
       renderRunner();
+      focusRunnerNextControl();
       const refreshed=await store.read(indexedDB);
       if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
       status(result.completed?"Workout finished with skipped work. Skip saved to Personal history.":"Work item skipped and saved to Personal history.");
@@ -1125,7 +1133,8 @@ async function runRunnerAction(control,pendingLabel,makeNext){
   try{
     const next=makeNext();
     status("Saving workout update to this device…");
-    await persistState(next);
+    const saved=await persistState(next);
+    if(saved)focusRunnerNextControl();
   }catch(error){status(String(error?.message??error));}
   finally{
     if(control.isConnected){control.disabled=false;control.textContent=originalLabel;}
@@ -1138,7 +1147,8 @@ async function endSession(control=null){
   try{
     const next=finishSessionRun(current.state,current.plan,now());
     status("Saving unfinished work to this device…");
-    await persistState(next);
+    const saved=await persistState(next);
+    if(saved)focusRunnerNextControl();
   }catch(error){status(String(error?.message??error));}
   finally{
     if(control?.isConnected){control.disabled=false;control.textContent=originalLabel;}
