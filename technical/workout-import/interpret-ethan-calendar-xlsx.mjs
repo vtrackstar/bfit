@@ -5,6 +5,15 @@ const text=value=>value==null?"":String(value).trim();
 const dayNames=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const validDate=value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&
  Number.isFinite(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
+const dateOnly=value=>{
+ if(value instanceof Date&&Number.isFinite(value.valueOf()))return value.toISOString().slice(0,10);
+ if(typeof value==="string"){const v=value.trim();return validDate(v)?v:null;}
+ if(typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=100000){
+  const d=new Date(Date.UTC(1899,11,30)+Math.floor(value)*86400000);
+  const v=d.toISOString().slice(0,10);return validDate(v)?v:null;
+ }
+ return null;
+};
 const addDays=(date,days)=>new Date(Date.parse(date+"T00:00:00Z")+days*86400000).toISOString().slice(0,10);
 const columnNumber=letters=>[...letters].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
 const classification=value=>{
