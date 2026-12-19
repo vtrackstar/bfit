@@ -10,7 +10,11 @@ const types={html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8
 const browser=await chromium.launch({headless:true,timeout:20000});
 const findings=[];
 
-const pages=["app/index.html","app/programs.html","app/import.html"];
+const auditScope=process.env.BFIT_UI_AUDIT_SCOPE??"full";
+if(!["full","personal-core"].includes(auditScope))throw new Error("Unsupported BFIT_UI_AUDIT_SCOPE: "+auditScope);
+const pages=auditScope==="personal-core"
+  ? ["app/index.html","app/programs.html"]
+  : ["app/index.html","app/programs.html","app/import.html"];
 const viewports=[{name:"mobile",width:390,height:844},{name:"tablet",width:768,height:1024},{name:"desktop",width:1440,height:900}];
 const add=(page,viewport,category,detail)=>findings.push({page,viewport,category,detail});
 const contexts=new Map();
