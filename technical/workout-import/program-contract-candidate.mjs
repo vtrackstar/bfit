@@ -234,6 +234,14 @@ function runTests() {
     return sprint.protocol === "acceleration" && sprint.surface === "grass" &&
       sprint.equipment === "sled" && sprint.distance.value === 20;
   });
+  test("accepts XLSX worksheet context notes with source row provenance", () => {
+    const draft=clone(base);
+    draft.sourceKind="xlsx";
+    draft.sourceNotes=[{sourceRow:1,worksheet:"Mirocke",style:"Athlete metadata",text:"Athlete: Test Athlete"}];
+    const result=create(draft);
+    return result.status==="REVIEW_REQUIRED"&&result.candidate.source.notes[0].sourceRow===1&&
+      result.candidate.source.notes[0].worksheet==="Mirocke";
+  });
   test("preserves blank source rows", () => create().candidate.blankRows[0].sourceRow === 5);
   test("holds unresolved session boundaries", () => {
     const draft = clone(base);
