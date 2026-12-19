@@ -118,7 +118,7 @@ def run():
         "capturedEntries": captured,
     }
     (output / "source-reconciliation.json").write_text(
-        json.dumps(reconciliation, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(reconciliation, indent=2) + "\n", encoding="utf-8"
     )
 
     archive = pathlib.Path("bfit-current-guest-source.zip")
@@ -129,7 +129,7 @@ def run():
     github_output = os.environ.get("GITHUB_OUTPUT")
     if github_output:
         with open(github_output, "a", encoding="utf-8") as handle:
-            handle.write(f"seal_matches_expected={'true' if seal_matches else 'false'}\\n")
+            handle.write(f"seal_matches_expected={'true' if seal_matches else 'false'}\n")
 
     if not seal_matches:
         assert reconcile_only, "Seal mismatch cannot continue into package admission"
