@@ -14,7 +14,7 @@ This work is importer and workout-engine scope. The separate main UI workstream 
 ## Current repository state
 
 - PR #225 remains open, draft, unmerged, and not a production release. Production has not been changed.
-- The latest implementation/test correction is `829a1a1b30ffeebc5ada278f17458e03718657eb`; fetch the live PR head and exact-head workflow runs before any release action. Do not rely on a pinned branch-head SHA in this document—fetch the live PR head and exact-head workflow runs before any release action.
+- The latest test-code correction recorded here is `137371afe311836b47b5f2ed51e4a6e2f1e47c99`; subsequent commits are documentation-only reconciliations. Do not rely on a pinned branch-head SHA in this document—fetch the live PR head and exact-head workflow runs before any release action.
 - The browser importer supports CSV/TSV, XLSX/XLSM and DOCX intake. PDF has bounded parser/contract coverage but is not enabled in the browser import page.
 - Specialized workbook interpreters preserve source structure and provenance; unsupported or ambiguous content remains in review rather than being guessed.
 - The reviewed importer candidate saves into Personal and starts the same typed workout runner used by the shared engine. The manual one-workout builder and import path converge on the same Personal library and runner.
