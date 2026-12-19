@@ -8,6 +8,11 @@ const hostCheck = readFileSync("technical/combined-qualification/check-personal-
 assert(workflow.includes("workflow_dispatch:"), "production must be manually dispatched");
 assert(workflow.includes("qualification_run_id:"), "production must consume an exact qualification run");
 assert(workflow.includes("expected_previous_version_id:"), "production must require a fresh readback of the current Worker version");
+assert(workflow.includes('[[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]'), "release must validate the qualification run ID before API use");
+assert(workflow.includes('[[ "$OFFLINE_RUN_ID" =~ ^[0-9]+$ ]]'), "release must validate the offline run ID before API use");
+assert(workflow.includes('[[ "$MIGRATION_RUN_ID" =~ ^[0-9]+$ ]]'), "release must validate the migration run ID before API use");
+assert(!workflow.includes('OFFLINE_RUN_ID="${{ inputs.'), "release inputs must not be interpolated into shell source");
+assert(!workflow.includes('MIGRATION_RUN_ID="${{ inputs.'), "release inputs must not be interpolated into shell source");
 assert(workflow.includes("offline_qualification_run_id:"), "production must require exact-main offline qualification");
 assert(workflow.includes("origin_migration_run_id:"), "production must require exact-main origin migration qualification");
 assert(workflow.includes("BFit unified guest sealed rebuild and offline qualification"), "production must verify the guest offline workflow");
