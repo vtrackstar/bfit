@@ -64,6 +64,22 @@ export function startPersonalEngineSession({ store, idb, programId, sessionId, i
   });
 }
 
+export async function completePersonalEngineWorkItem(run, notes = "Completed as written", { recordedAt = new Date().toISOString() } = {}) {
+  if (!run || !stamp(recordedAt) || typeof notes !== "string" || notes.length > 1000) {
+    fail("An active Personal engine session and valid timestamp are required.");
+  }
+  const next = completeWorkoutWorkItem(run.queue, run.state, {
+    status: "completed", notes: notes.trim() || null, recordedAt
+  });
+  const attempt = createAttempt(run, next);
+  const saved = await run.store.saveAttempt(run.idb, attempt, { expectedRevision: run.revision });
+  if (!saved?.ok) fail(saved?.error ?? "The completion was not saved. Refresh and review Personal records.");
+  run.state = next;
+  run.revision = saved.revision;
+  return { saved: true, status: attempt.status, completed: next.status !== "active",
+    activeIndex: next.activeIndex, total: run.queue.items.length };
+}
+
 export async function skipPersonalEngineWorkItem(run, reason = "Skipped by user", { recordedAt = new Date().toISOString() } = {}) {
   if (!run || !stamp(recordedAt) || typeof reason !== "string" || !reason.trim() || reason.length > 1000) {
     fail("An active Personal engine session, skip reason and valid timestamp are required.");
