@@ -64,6 +64,11 @@
    #runner h3{font-size:clamp(1.4rem,4vw,1.8rem);line-height:1.2;margin:14px 0 8px}
    #runner button{width:100%;min-height:50px}
    #runner label{margin-top:16px}
+   .rest-timer{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 14px;margin:14px 0;padding:14px;border:1px solid var(--bfit-line);border-radius:14px;background:#14232c}
+   .rest-timer strong{font-size:.95rem}
+   .rest-timer output{font-size:clamp(1.8rem,7vw,2.4rem);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+   .rest-timer button{grid-column:1/-1;margin-top:2px}
+   @media(max-width:520px){.rest-timer{padding:12px}}
    @media(max-width:520px){.session-progress{padding:12px}.session-progress-heading{display:grid;gap:2px}}
   @media(min-width:760px){#create-workout{padding:28px 30px}#create-workout #manual-movements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}}
   @media(max-width:520px){main{padding-top:16px}header{margin-bottom:26px}.panel{border-radius:15px}.action{width:100%}button{width:100%}}
