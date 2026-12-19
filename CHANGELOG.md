@@ -1,3 +1,7 @@
+## December 19, 2026 — Exact-commit release qualification
+
+The manual guest production workflow now requires successful unified guest sealed/offline qualification and Personal origin-migration contract runs on the same exact current main commit as the Personal core UI package and audit. This prevents deployment from relying on mismatched or stale qualification evidence.
+
 ## December 19, 2026 — Focus recovery after runner redraws
 
 Keyboard focus is restored after exercise substitutions and typed “mark completed as written” actions, in addition to result and skip actions. The runner returns focus to the next actionable field or the workout heading when finished; the Personal core audit checks these paths.
