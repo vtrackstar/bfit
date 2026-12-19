@@ -208,7 +208,19 @@ function renderRunner(){
   panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
   const context=[current.session.sourceContext?.phase? "Phase "+current.session.sourceContext.phase:null,current.session.sourceContext?.week? "Week "+current.session.sourceContext.week:null,current.session.sourceContext?.day??current.session.sourceContext?.date??null].filter(Boolean).join(" · ");
   if(context)panel.append(el("p",context,"muted"));
+  const totalSets=current.plan.movements.reduce((sum,item)=>sum+item.target.sets.max,0);
+  const loggedSets=current.state.entries.length+current.state.skipped.length;
+  const progressWrap=el("div","","session-progress");
+  const progressHeading=el("div","","session-progress-heading");
+  progressHeading.append(el("strong","Workout progress"),el("span",loggedSets+" of "+totalSets+" sets recorded or skipped","muted"));
+  const progress=document.createElement("progress");progress.max=Math.max(1,totalSets);progress.value=Math.min(loggedSets,totalSets);progress.setAttribute("aria-label","Workout sets recorded or skipped");
+  progressWrap.append(progressHeading,progress);
+  if(current.state.status==="active"){
+    progressWrap.append(el("p","Movement "+Math.min(current.state.activeMovementIndex+1,current.plan.movements.length)+" of "+current.plan.movements.length,"muted"));
+  }
+  panel.append(progressWrap);
   if(current.state.status!=="active"){
+    panel.append(el("p",current.state.entries.length+" sets completed · "+current.state.skipped.length+" sets skipped.","muted"));
     panel.append(el("p",current.state.status==="completed"?"Session completed and saved.":"Session ended with work remaining. Your completed sets and skips are saved."));
     panel.append(button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
     runner.append(panel);return;
@@ -220,6 +232,7 @@ function renderRunner(){
     runner.append(panel);return;
   }
   const target=movement.target;
+  panel.append(el("p","Movement "+(current.state.activeMovementIndex+1)+" of "+current.plan.movements.length,"muted"));
   panel.append(el("h3",movement.name));
   const sourceMovement=movement.sourceMovement??{};
   if(sourceMovement.group)panel.append(el("p","Program group: "+sourceMovement.group,"muted"));
