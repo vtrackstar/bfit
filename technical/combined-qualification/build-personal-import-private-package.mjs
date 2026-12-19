@@ -149,6 +149,11 @@ assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-p
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-personal-program-candidate.mjs"),"Training Plan Personal program bridge must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-source-details.mjs"),"Training Plan source-details renderer must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/manual-workout-candidate.mjs"),"Single-workout builder contract must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path===engineRunnerPath),"Personal shared-engine runner must be included in the offline cohort");
+const personalProgramsSource=files.get("app/programs.mjs").toString();
+assert(personalProgramsSource.includes("renderEngineRunner")&&personalProgramsSource.includes("recordPersonalEngineResult"),
+  "Packaged Personal workout screen must include the typed shared-engine runner");
+
 assert.deepEqual(cohort.entries.map(e=>e.path).sort(),paths);
 assert.notEqual(cohort.id,parent.id);
 assert(!paths.includes("install-worker.js")&&!paths.includes("install/download-info.json"));
