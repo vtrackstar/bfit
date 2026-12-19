@@ -20,6 +20,7 @@ export function interpretAmPmWorkoutPlanWorkbookSheet(sheet){
   if(row.row<=5)continue;
   const first=text(get(row.row,1)?.value);
   if(/^Week\s*\d+/i.test(first)){weekHeading=first;continue;}
+  if(first==="Date")continue;
   if(first==="Training Rules"||first==="Reference")break;
   const am=text(get(row.row,3)?.value),pm=text(get(row.row,4)?.value);
   const date=dateValue(get(row.row,1)?.value);
@@ -43,9 +44,10 @@ export function interpretAmPmWorkoutPlanWorkbookSheet(sheet){
     purpose:day.qualities||null,lookupKey:null,plyometricPrescription:null,contactCounts:null,
     additionalFields:{sourceKind:"ampm-workout-plan",worksheet:sheet.name,weekHeading:day.weekHeading,
      originalRow:day.row,day:day.day,date:day.date,qualities:day.qualities,guardrail:day.guardrail}};
+   const off=label==="AM"&&/^off\s*\/\s*recovery/i.test(value);
    records.push({sourceRow:sourceRow++,sourceId:null,source,phase:day.weekHeading,week:String(day.week),day:day.day,date:day.date,
-    session:"Day "+(index+1)+" "+label,exercise:value.slice(0,120),metric:null,role,kind,group:null,dayType:"training",
-    prescription:{kind,role,protocol:value,notes:day.guardrail||null,purpose:day.qualities||null},sourceDetails,reviewIssues:[]});
+    session:"Day "+(index+1)+" "+label,exercise:off?null:value.slice(0,120),metric:null,role,kind,group:null,dayType:off?"rest":"training",
+    prescription:off?{}:{kind,role,protocol:value,notes:day.guardrail||null,purpose:day.qualities||null},sourceDetails,reviewIssues:[]});
   }
  }
  const assembled=assembleReviewDraft({version:"bfit-import-preview-v1",mode:"prescription",authority:"none",disposition:"REVIEW_REQUIRED",records,blankRows:[],issues:[]});
