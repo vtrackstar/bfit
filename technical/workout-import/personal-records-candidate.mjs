@@ -286,6 +286,21 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
       }
       const workIndexes = a.engineEntries.map(entry => entry.workIndex);
       if (new Set(workIndexes).size !== workIndexes.length) throw new Error("Duplicate typed workout work item");
+      const execution=createExecutionQueueFromPersonalProgramRecord(program);
+      if(execution.status!=="REVIEW_REQUIRED"||!execution.queue) throw new Error("Typed workout history cannot be matched to its execution plan");
+      const sessionItems=execution.queue.items.filter(item=>item.sessionIndex===session.order);
+      const expectedByIndex=new Map(sessionItems.map(item=>[item.workIndex,item]));
+      for(const entry of a.engineEntries){
+        const expected=expectedByIndex.get(entry.workIndex);
+        if(!expected||expected.movementIndex!==entry.movementIndex||expected.measure!==entry.measure)
+          throw new Error("Typed workout result does not match its planned work item");
+      }
+      if(a.status!=="active"){
+        if(a.engineEntries.length!==sessionItems.length||sessionItems.some(item=>!workIndexes.includes(item.workIndex)))
+          throw new Error("Completed typed workout is missing planned work items");
+        if(a.status==="completed"&&a.engineEntries.some(entry=>entry.status==="skipped"))
+          throw new Error("Clean typed workout completion cannot contain skipped work");
+      }
     }
     for (const e of a.entries) {
       if (!keys(e,["movementId","setIndex","reps","recordedAt","belowTarget","aboveTarget","load","loadUnit","loadBasis","sideBasis"]) ||
@@ -313,7 +328,7 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
     if (a.status === "active" && a.completedAt !== null) throw new Error("Active attempt cannot have completion time");
     if (a.status !== "active" && a.completedAt === null) throw new Error("Completed attempt needs completion time");
     if (a.status === "completed" && (a.skipped.length || a.remainingMovementIds.length)) throw new Error("Clean completion cannot contain skips or remaining movements");
-    if (a.status === "completed") {
+    if (a.status === "completed" && !hasEngineHistory) {
       for (const movement of session.movements) {
         const completedSets = a.entries.filter(entry => entry.movementId === movement.id).length;
         if (completedSets < movement.target.sets.min) throw new Error("Clean completion is missing prescribed sets");
