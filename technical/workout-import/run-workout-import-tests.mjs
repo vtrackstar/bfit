@@ -15,6 +15,7 @@ import { athleteHorizontalInterpreterTests } from "./interpret-athlete-horizonta
 import { weeklyMatrixInterpreterTests } from "./interpret-weekly-matrix-xlsx.mjs";
 import { ethanCalendarInterpreterTests } from "./interpret-ethan-calendar-xlsx.mjs";
 import { paragraphWorkoutDocxTests } from "./interpret-paragraph-workout-docx.mjs";
+import { ampmWorkoutPlanTests } from "./interpret-ampm-workout-plan-xlsx.mjs";
 import { legacyMergedGridTests } from "./interpret-legacy-merged-training-grid.test.mjs";
 
 const suites = [
@@ -32,6 +33,7 @@ const suites = [
   ["Weekly matrix workbook", weeklyMatrixInterpreterTests],
   ["Ethan phase/microcycle calendar", ethanCalendarInterpreterTests],
   ["Paragraph and weekly-table DOCX", paragraphWorkoutDocxTests],
+  ["56-day AM/PM workout plan", ampmWorkoutPlanTests],
   ["Personal records and history", personalRecordTests],
   ["Legacy native runner", nativeRunnerTests],
   ["Shared workout engine contract", engineContractTests],
