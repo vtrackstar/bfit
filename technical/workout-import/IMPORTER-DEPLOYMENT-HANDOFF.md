@@ -14,7 +14,7 @@ This work is importer and workout-engine scope. The separate main UI workstream 
 ## Current repository state
 
 - PR #225 remains open, draft, unmerged, and not a production release. Production has not been changed.
-- Current candidate head verified for this reconciliation: `c7981398b20c286a9e95bb315d3b1a7d6b977bb8`. Fetch the live PR head and exact-head workflow runs again before acting.
+- Current PR branch head at this documentation reconciliation: `a455fb4f2bf4fc676be097e4087cd2d90b55ae68` (documentation-only commits after the latest test-code correction). Latest test-code correction: `137371afe311836b47b5f2ed51e4a6e2f1e47c99`. The latest parser and regression results are recorded below; the exact-head browser run is pending. Fetch the live PR head and exact-head workflow runs again before any release action.
 - The browser importer supports CSV/TSV, XLSX/XLSM and DOCX intake. PDF has bounded parser/contract coverage but is not enabled in the browser import page.
 - Specialized workbook interpreters preserve source structure and provenance; unsupported or ambiguous content remains in review rather than being guessed.
 - The reviewed importer candidate saves into Personal and starts the same typed workout runner used by the shared engine. The manual one-workout builder and import path converge on the same Personal library and runner.
@@ -22,9 +22,9 @@ This work is importer and workout-engine scope. The separate main UI workstream 
 - The main UI integration is being tested in the packaged Personal app, including the athlete-first shell, mobile import review, WebKit flows, and responsive/accessibility audit. Keep using those shared app patterns; do not create a parallel importer design system.
 - Source-workbook coverage is documented in [SOURCE-WORKBOOK-COVERAGE.md](SOURCE-WORKBOOK-COVERAGE.md).
 
-## Exact-head qualification — December 19, 2026
+## Qualification history and exact-head results — December 19, 2026
 
-For PR #225 implementation head `c7981398b20c286a9e95bb315d3b1a7d6b977bb8`:
+The first exact-head baseline was PR #225 implementation head `c7981398b20c286a9e95bb315d3b1a7d6b977bb8`; the later correction sequence and latest run state follow below.
 
 - The bounded-import-parsers job in [BFit workout import foundation run 50542375488](https://github.com/vtrackstar/bfit/actions/runs/50542375488) passed all 55 steps, including parser/contract checks, 46 Python source-inventory tests, XLSX/DOCX source inventory, current guest source capture verification, exact guest Personal authority inspection, sealed private package construction, post-transform candidate admission re-verification, and artifact retention.
 - [BFIT Workout Import Regression Tests run 50542375469](https://github.com/vtrackstar/bfit/actions/runs/50542375469) passed.
