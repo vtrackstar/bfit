@@ -56,7 +56,10 @@ const dashboardAfter=athleteFirstDashboard(dashboardBefore);
 assert.notEqual(dashboardBefore,dashboardAfter,"Today must include the training progress overview");
 files.set("app/training-dashboard.mjs",Buffer.from(dashboardAfter));
 const additions=[];
-const uiReplacements=["app/import.html","app/programs.html"];
+const uiReplacements=["app/import.html","app/programs.html","app/programs.mjs"];
+const engineRunnerPath="shared/workout-import/personal-engine-runner-candidate.mjs";
+files.set(engineRunnerPath,read(join(process.cwd(),"technical/workout-import/personal-engine-runner-candidate.mjs")));
+additions.push(engineRunnerPath);
 for(const path of uiReplacements){
   const sourcePath=path.replace("app/",".github/bfit-private-app/");
   files.set(path,read(join(process.cwd(),sourcePath)));
@@ -182,6 +185,7 @@ const review={
     "Personal import page and browser parsers are included in the offline cohort.",
     "Guest authority accepts only validated Personal program/history records.",
     "Imported programs can be started in the Personal imported-workout runner; set history is saved through the same local authority.",
+    "Typed strength, sprint, jump, isometric, mobility and conditioning work uses the shared-engine runner and writes typed results into the existing Personal history record.",
     "The Personal library includes a one-workout-at-a-time manual builder that saves into the same program, session runner and history records as imports.",
     "The Personal library links to the BFIT paid-premade and free-guide catalog; paid entitlements and purchases are not inferred or granted by this private beta."
   ]
