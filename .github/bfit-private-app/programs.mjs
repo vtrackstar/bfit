@@ -19,7 +19,40 @@ const manualType=document.querySelector("#manual-workout-type");
 const addManualMovementButton=document.querySelector("#add-manual-movement");
 const saveManualWorkout=document.querySelector("#save-manual-workout");
 let current=null;
+let restTimerInterval=null;
 const makeId=prefix=>prefix+"_"+crypto.randomUUID();
+function restDurationSeconds(rest){
+  if(!rest||!Number.isFinite(rest.value)||rest.value<=0)return null;
+  const unit=String(rest.unit??"").trim().toLowerCase();
+  const factor=["s","sec","second","seconds"].includes(unit)?1:["min","mins","minute","minutes"].includes(unit)?60:null;
+  if(!factor)return null;
+  const seconds=Math.round(rest.value*factor);
+  return Number.isSafeInteger(seconds)&&seconds>0&&seconds<=7200?seconds:null;
+}
+function formatClock(seconds){
+  return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+}
+function startRestTimer(seconds){
+  if(!current||current.state.status!=="active"||!Number.isSafeInteger(seconds)||seconds<1)return;
+  if(restTimerInterval!==null)clearInterval(restTimerInterval);
+  const display=runner.querySelector("#rest-countdown");
+  const start=runner.querySelector("#start-rest-timer");
+  if(!display||!start)return;
+  const endsAt=Date.now()+seconds*1000;
+  start.textContent="Restart rest timer";
+  const update=()=>{
+    const remaining=Math.max(0,Math.ceil((endsAt-Date.now())/1000));
+    display.textContent=formatClock(remaining);
+    if(remaining===0){
+      clearInterval(restTimerInterval);
+      restTimerInterval=null;
+      start.textContent="Start rest again";
+      status("Rest complete. Get ready for your next set.");
+    }
+  };
+  update();
+  restTimerInterval=setInterval(update,250);
+}
 const now=()=>new Date().toISOString();
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(className)node.className=className;return node;};
 const button=(text,handler,secondary=false)=>{const node=el("button",text,secondary?"secondary":"");node.type="button";node.addEventListener("click",handler);return node;};
@@ -201,6 +234,7 @@ async function startSession(program,session,data){
   else current=null;
 }
 function renderRunner(){
+  if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
   runner.replaceChildren();
   if(!current){runner.classList.add("hidden");return;}
   runner.classList.remove("hidden");
@@ -243,6 +277,17 @@ function renderRunner(){
     panel.append(el("p","Target load: "+target.load.value+" "+target.load.unit+" · "+target.loadBasis+" · "+target.sideBasis,"muted"));
   }
   if(target.rest)panel.append(el("p","Rest: "+target.rest.value+" "+target.rest.unit,"muted"));
+  const prescribedRestSeconds=restDurationSeconds(target.rest);
+  if(prescribedRestSeconds!==null){
+    const timer=el("div","","rest-timer");
+    timer.append(el("strong","Rest timer"));
+    timer.append(el("output",formatClock(prescribedRestSeconds),"rest-countdown"));
+    timer.lastChild.id="rest-countdown";
+    timer.lastChild.setAttribute("aria-live","off");
+    timer.append(button("Start rest timer",()=>startRestTimer(prescribedRestSeconds),true));
+    timer.lastChild.id="start-rest-timer";
+    panel.append(timer);
+  }
   if(target.tempo)panel.append(el("p","Tempo: "+target.tempo,"muted"));
   const repsLabel=el("label","Reps completed");
   const reps=document.createElement("input");reps.id="actual-reps";reps.type="number";reps.min="1";reps.step="1";reps.required=true;reps.inputMode="numeric";
@@ -259,7 +304,8 @@ function renderRunner(){
     try{
       const next=recordSet(current.state,current.plan,actual,{recordedAt:now()});
       status("Saving set to this device…");
-      await persistState(next);
+      const saved=await persistState(next);
+      if(saved&&prescribedRestSeconds!==null&&current?.state.status==="active")startRestTimer(prescribedRestSeconds);
     }catch(error){status(String(error?.message??error));}
   });
   panel.append(save);
