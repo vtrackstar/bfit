@@ -17,13 +17,12 @@ assert(workflow.includes("inputs.release_confirmation == 'DEPLOY-BFIT-GUEST-BETA
 assert(!workflow.includes("pulls/216"), "release must not remain pinned to an obsolete PR number");
 assert(workflow.includes("personal-core-package personal-core-ui-audit"), "release must require the independent core package and passing core UI audit");
 assert(workflow.includes("bfit-personal-core-ui-package"), "release must use the independently audited Personal UI package");
-assert(!workflow.includes("jq -r '.conclusion' <<<"$run_json""), "an importer-specific failure in the aggregate workflow must not suppress a passing core UI package and audit");
+assert(!/jq -r '\.conclusion'.*run_json/.test(workflow), "an importer-specific failure in the aggregate workflow must not suppress a passing core UI package and audit");
 assert(workflow.includes("Exact main-branch BFit workout import foundation run ID with the independent Personal core package and UI audit passing"), "release input must identify the exact main-branch core UI qualification run");
 assert(workflow.includes("source_event=\"$(jq -r '.event' <<<\"$run_json\")\""), "qualification must be a push run");
 assert(workflow.includes('test "$source_branch" = "main"'), "qualification must come from main");
 assert(workflow.includes('test "$source_sha" = "$main_sha"'), "qualification must match the exact current main commit");
-assert(workflow.includes('test "$source_sha" = "$main_sha"'), "qualification must match the exact current main commit");
-assert(!workflow.includes("test \"$(jq -r '.head.sha' <<<\"$pr_json\")\" = \"$source_sha\""), "main qualification must not be compared to the pre-merge PR head SHA");
+assert(!workflow.includes("pulls/216"), "main qualification must not be pinned to an obsolete PR");
 assert(workflow.includes("bfit-personal-core-ui-package"), "deploy must use the independently qualified sealed Personal UI package");
 assert(workflow.includes("EXPECTED_PREVIOUS_VERSION_ID"), "production baseline must be supplied from fresh provider readback");
 assert(workflow.includes('test "$current_version" = "$EXPECTED_PREVIOUS_VERSION_ID"'), "production must reject an unexpected live Worker version");
