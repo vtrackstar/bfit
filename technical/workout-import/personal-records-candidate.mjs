@@ -249,6 +249,18 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
     const hasEngineHistory = Array.isArray(a.engineEntries);
     const hasEngineSubstitutions = Array.isArray(a.engineSubstitutions);
     if (!session || (session.dayType !== "training" && !((hasEngineHistory||hasEngineSubstitutions) && engineSession))) throw new Error("Attempt references an unknown or non-training session");
+    if(hasEngineSubstitutions){
+      const execution=createExecutionQueueFromPersonalProgramRecord(program);
+      if(execution.status!=="REVIEW_REQUIRED"||!execution.queue)throw new Error("Saved exercise substitutions cannot be matched to the current workout plan");
+      const sessionItems=execution.queue.items.filter(item=>item.sessionIndex===session.order);
+      for(const change of a.engineSubstitutions){
+        const start=change.fromWorkIndex??0;
+        if(!sessionItems.some(item=>item.movementIndex===change.movementIndex&&
+          (item.circuitStationIndex??null)===(change.circuitStationIndex??null)&&item.workIndex===start)){
+          throw new Error("Exercise substitution does not point to a valid work item in its saved session");
+        }
+      }
+    }
     const movementIds = new Set(session.movements.map(m => m.id));
     const seenSets = new Set();
     if (hasEngineHistory) {
@@ -510,9 +522,13 @@ function runTests(){
   const badActiveChange=JSON.parse(JSON.stringify({schema:1,attempts:[typedAttempt]}));
   badActiveChange.attempts[0].engineSubstitutions[0].reason="";
   try{validatePersonalHistoryRecord(badActiveChange,enginePrograms);}catch{malformedActiveChangeRejected=true;}
+  const badChangePosition=JSON.parse(JSON.stringify({schema:1,attempts:[typedAttempt]}));
+  badChangePosition.attempts[0].engineSubstitutions[0].fromWorkIndex=999;
+  let invalidPositionRejected=false;
+  try{validatePersonalHistoryRecord(badChangePosition,enginePrograms);}catch{invalidPositionRejected=true;}
   return validated.context.movementName==="Sprint"&&validated.context.protocolSegmentIndex===1&&validated.context.rest.value===90&&
    validated.context.substitution.selectedExercise==="Bike sprint"&&validated.context.substitution.reason==="Treadmill unavailable"&&
-   validatedRecord.attempts[0].engineSubstitutions[0].selectedExercise==="Bike sprint"&&typedSkipAccepted&&malformedRejected&&malformedActiveChangeRejected;
+   validatedRecord.attempts[0].engineSubstitutions[0].selectedExercise==="Bike sprint"&&typedSkipAccepted&&malformedRejected&&malformedActiveChangeRejected&&invalidPositionRejected;
  });
  test("rejects a loaded actual recorded with the wrong basis",()=>{const bad={...attempt,entries:[{...attempt.entries[0],loadBasis:"per-implement"}]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
  test("rejects duplicate movement/set observations",()=>{const bad={...attempt,entries:[attempt.entries[0],attempt.entries[0]]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
