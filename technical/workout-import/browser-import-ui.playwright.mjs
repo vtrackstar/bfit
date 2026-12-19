@@ -288,7 +288,7 @@ try{
  await second.locator("#library button").filter({hasText:"Start session"}).click();
  await second.locator("#runner").waitFor({state:"visible"});
  assert.match(await second.locator("#runner").textContent(),/Acceleration/);
- assert.match(await second.locator("#runner").textContent(),/20\\s*m/i);
+ assert.match(await second.locator("#runner").textContent(),/20\s*m/i);
  const afterSprint=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(afterSprint,1);
  console.log("PASS typed sprint import: explicit distance and unit reviewed, saved to Personal, and opened in the shared workout runner");
