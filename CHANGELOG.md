@@ -1,3 +1,7 @@
+## December 19, 2026 — Verify Today dashboard offline
+
+Extended Personal offline browser qualification to open Today after disconnected reload and verify the progress card and selected navigation without network access, in addition to saved workout/history verification.
+
 ## December 19, 2026 — Personal release gate scoped to Personal offline evidence
 
 Removed the unrelated unified-guest offline workflow dependency from the Personal production release gate. The Personal core browser workflow itself must pass manual save/run, service-worker activation and offline reload, and retain its own offline report artifact; exact-main Personal origin migration remains required. This keeps the release tied to the actual guest Personal package rather than broader unified-guest staging.
