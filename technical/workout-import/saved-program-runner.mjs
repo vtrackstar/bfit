@@ -132,6 +132,10 @@ function tests() {
     const session = program.sessions[0];
     const prepared = prepareSavedPersonalSession(program, session.id);
     test("prepares a saved session from the validated Personal program record", () => prepared.status === "READY_FOR_RUNNER_REVIEW" && prepared.plan.movements.length === 2);
+    const substitutionDetails = { section:null,sourceLabel:"Squat",plannedPrescription:null,keyCue:null,purpose:null,lookupKey:null,plyometricPrescription:null,contactCounts:null,additionalFields:{bfitSubstitution:{originalExercise:"Back squat",reason:"Equipment unavailable",changedAt:startedAt}} };
+    const substitutedProgram = { ...program, updatedAt:"2026-12-15T18:01:00.000Z", sessions:program.sessions.map(item=>item.id===session.id?{...item,movements:item.movements.map((movement,index)=>index===0?{...movement,name:"Goblet squat",sourceDetails:substitutionDetails}:movement)}:item) };
+    const substitutedPlan = prepareSavedPersonalSession(substitutedProgram,session.id);
+    test("preserves exercise substitution provenance when preparing a saved or resumed workout",()=>substitutedPlan.status==="READY_FOR_RUNNER_REVIEW"&&substitutedPlan.plan.movements[0].name==="Goblet squat"&&substitutedPlan.plan.movements[0].sourceMovement.sourceDetails.additionalFields.bfitSubstitution.originalExercise==="Back squat");
     test("preserves superset group and movement role after save and runner preparation", () => prepared.plan.movements[0].sourceMovement.group==="A1"&&prepared.plan.movements[0].sourceMovement.role==="main"&&prepared.plan.movements[1].sourceMovement.group==="A2");
     test("preserves reviewed load basis, unit and repetition targets", () => {
       const target = prepared.plan.movements[0].target;
