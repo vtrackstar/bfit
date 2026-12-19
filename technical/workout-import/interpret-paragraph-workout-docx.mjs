@@ -9,7 +9,11 @@ function prescription(raw,kind){const p={protocol:raw};let m;
  if(kind==="sprint"&&sprint.length===1){
   p.sets=+sprint[0][1];p.distance={value:+sprint[0][2],unit:/^y/i.test(sprint[0][3])?"yd":"m"};
  }else if(kind==="sprint"&&sprint.length>1){
-  p.protocolSegments=sprint.map(match=>({reps:Number(match[1]),distance:{value:Number(match[2]),unit:/^y/i.test(match[3])?"yd":"m"}}));
+  const rest=/\\b(?:with|w\\/)\\s*(\\d+(?:\\.\\d+)?)\\s*(seconds?|secs?|s|minutes?|mins?|min)\\s*(?:of\\s*)?(?:rest|recovery)\\b|\\b(\\d+(?:\\.\\d+)?)\\s*(seconds?|secs?|s|minutes?|mins?|min)\\s*(?:rest|recovery)\\b/i.exec(raw);
+  const restValue=rest?(Number(rest[1]??rest[3])):null;
+  const restUnit=rest?(rest[2]??rest[4]):null;
+  const recovery=rest?{value:restValue,unit:/^(?:m|min)/i.test(restUnit)?"min":"sec"}:null;
+  p.protocolSegments=sprint.map(match=>({reps:Number(match[1]),distance:{value:Number(match[2]),unit:/^y/i.test(match[3])?"yd":/^f/i.test(match[3])?"ft":"m"},...(recovery?{rest:recovery}: {})}));
   p.notes="Multiple sprint distances were parsed into separate segments; review the sequence and recovery before execution.";
  }else{
   m=/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(sec(?:ond)?s?|s|min(?:ute)?s?)\b/i.exec(raw);
@@ -97,6 +101,8 @@ export function paragraphWorkoutDocxTests(){
  check("groups DOCX rows by program phase and workout day",()=>result.draft.sessions.some(s=>s.sourceContext.phase==="GPP - Phase I"&&s.sourceContext.day==="Monday")&&result.draft.sessions.some(s=>s.sourceContext.phase.startsWith("3. (Weekend Warrior)")&&s.sourceContext.day==="Monday"));
  check("retains typed timed holds and intensity",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="isometric"&&m.prescription.hold?.value===45&&m.prescription.effort?.value===70)));
  check("parses multiple sprint distances into reviewable ordered segments",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="sprint"&&m.prescription.protocolSegments?.length===2&&m.prescription.protocolSegments[0].reps===5&&m.prescription.protocolSegments[1].distance.value===20)));
+ const recoveryDraft=assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"Combo Linebacker"),p(1,1,"Monday"),p(2,2,"Hill sprints"),p(3,3,"5x10m, 4x20m with 90 sec rest") ]});
+ check("attaches explicit shared recovery to every sprint segment",()=>{const segments=recoveryDraft.draft.sessions[0].movements[0].prescription.protocolSegments;return segments.length===2&&segments.every(segment=>segment.rest?.value===90&&segment.rest?.unit==="sec");});
  check("builds a review-only shared-engine preview",()=>result.draft.enginePlanPreview?.schema==="bfit-workout-engine-plan-v1"&&result.draft.enginePlanPreview.executionAuthorized===false);
  return tests;
 }
