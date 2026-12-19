@@ -86,7 +86,7 @@ try{
     assert.equal(navGeometry.position,"fixed","Primary navigation must stay available while scrolling.");
     assert.equal(navGeometry.itemCount,4,"Primary navigation must contain Today, Train, More and Learn.");
     assert(Math.abs(navGeometry.bottom-navGeometry.viewportHeight)<=1,"Bottom navigation must sit at the viewport edge.");
-    assert(navGeometry.width<=navGeometry.viewport,"Bottom navigation must not overflow the mobile viewport.");
+    assert(navGeometry.width<=navGeometry.viewportWidth,"Bottom navigation must not overflow the mobile viewport ("+navGeometry.width+"px > "+navGeometry.viewportWidth+"px).");
    }
    assert.deepEqual(runtimeErrors,[],"Packaged app must not produce browser runtime errors.");
    const result=await page.evaluate(()=>{
