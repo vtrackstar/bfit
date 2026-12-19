@@ -148,9 +148,15 @@ function renderHistory(attempts,programs=[]){
     row.append(heading);
     row.append(el("p",session?.sourceSessionLabel??(session?"Session "+(session.order+1):"Workout session"),"history-session-name"));
     const duration=formatSessionDuration(attempt.startedAt,attempt.completedAt);
-    const movementCount=new Set([...attempt.entries,...attempt.skipped].map(entry=>entry.movementId)).size;
-    const repCount=attempt.entries.reduce((sum,entry)=>sum+(Number.isFinite(entry.reps)?entry.reps:0),0);
-    const meta=[formatDate(attempt.startedAt),duration,movementCount+" movements",repCount+" reps logged",attempt.entries.length+" sets saved",attempt.skipped.length+" skipped"].filter(Boolean).join(" · ");
+    const engineEntries=attempt.engineEntries??[];
+    const engineSession=program?.source?.enginePlan?.sessions?.[session?.order];
+    const movementCount=new Set([...attempt.entries,...attempt.skipped].map(entry=>entry.movementId)).size+
+      new Set(engineEntries.map(entry=>entry.movementIndex)).size;
+    const repCount=attempt.entries.reduce((sum,entry)=>sum+(Number.isFinite(entry.reps)?entry.reps:0),0)+
+      engineEntries.filter(entry=>entry.measure==="reps").reduce((sum,entry)=>sum+(Number.isFinite(entry.actual?.value)?entry.actual.value:0),0);
+    const meta=[formatDate(attempt.startedAt),duration,movementCount+" movements",
+      repCount?repCount+" reps logged":null,attempt.entries.length+" sets saved",
+      engineEntries.length?engineEntries.length+" typed work items":null,attempt.skipped.length+" skipped"].filter(Boolean).join(" · ");
     row.append(el("p",meta,"muted"));
     const details=document.createElement("details");
     details.className="history-details";
@@ -184,6 +190,20 @@ function renderHistory(attempts,programs=[]){
       skipped.append(list);
     }else skipped.append(el("p","No sets skipped.","muted"));
     details.append(skipped);
+    if(engineEntries.length){
+      const typed=el("div","","history-detail-group");
+      typed.append(el("h4","Shared-engine results"));
+      const list=el("ul");
+      for(const entry of engineEntries){
+        const movement=engineSession?.movements?.[entry.movementIndex];
+        const actual=entry.actual&&typeof entry.actual==="object"
+          ? Object.entries(entry.actual).map(([key,value])=>key+": "+(value?.value??value)+(value?.unit?" "+value.unit:"")).join(" · ")
+          : String(entry.actual??entry.status);
+        const flags=entry.belowTarget===true?" · below target":entry.aboveTarget===true?" · above target":"";
+        list.append(el("li",(movement?.name??"Movement")+" · "+entry.measure+": "+actual+flags));
+      }
+      typed.append(list);details.append(typed);
+    }
     if(attempt.remainingMovementIds.length){
       const remaining=el("div","","history-detail-group");
       remaining.append(el("h4","Remaining movements"));
