@@ -153,9 +153,15 @@ try{
  await page.locator("#library").getByText("Personal Strength Plan").waitFor();
  await page.locator("#library").getByText("Monday AM").waitFor();
  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
+ await page.locator("#runner progress[aria-label="Workout sets recorded or skipped"]").waitFor();
+ assert.equal(await page.locator("#runner progress").getAttribute("max"),"5");
+ assert.equal(await page.locator("#runner progress").getAttribute("value"),"0");
+ await page.locator("#runner").getByText("Movement 1 of 2").waitFor();
  await page.locator("#actual-reps").fill("5");
  await page.locator("#runner button").filter({hasText:"Save set"}).click();
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+ assert.equal(await page.locator("#runner progress").getAttribute("value"),"1");
+ await page.locator("#runner").getByText("1 of 5 sets recorded or skipped").waitFor();
 
  stage("reload and resume the saved session");
  const activeReadback=await page.evaluate(async()=>{
@@ -193,6 +199,8 @@ try{
   assert.ok(runnerText.includes(expectedRunnerStates[index]));
  }
  await page.locator("#runner").getByText("Session completed and saved.").waitFor();
+ assert.equal(await page.locator("#runner progress").getAttribute("value"),"5");
+ await page.locator("#runner").getByText("5 sets completed · 0 sets skipped.").waitFor();
  const completedReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
   const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
