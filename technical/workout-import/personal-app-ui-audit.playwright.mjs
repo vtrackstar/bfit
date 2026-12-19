@@ -172,7 +172,11 @@ try{
      await manualInputs.nth(2).fill("5");
      await manualInputs.nth(4).fill("5");
      await page.locator("#save-manual-workout").click();
-     await page.getByText("One workout saved to your Personal library on this device.").waitFor();
+     try{await page.getByText("One workout saved to your Personal library on this device.").waitFor({timeout:8000});}
+     catch(error){
+      const diagnostic={status:await page.locator("#status").innerText(),fields:await page.locator("#manual-movements .manual-movement input").evaluateAll(nodes=>nodes.map(node=>({value:node.value,type:node.type,min:node.min,valid:node.validity.valid,message:node.validationMessage}))),pageErrors:runtimeErrors};
+      throw new Error("Manual workout save did not complete: "+JSON.stringify(diagnostic)+". "+error.message);
+     }
      await page.locator("#library").getByText("UI audit manual workout").waitFor();
      const startManual=page.locator("#library button").filter({hasText:"Start session"}).first();
      await startManual.click();
