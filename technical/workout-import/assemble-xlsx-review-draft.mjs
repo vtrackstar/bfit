@@ -62,7 +62,9 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
           .filter(cell => cell.raw !== null && cell.raw !== undefined && String(cell.raw).trim() !== "")
           .map(cell => (cell.header ? String(cell.header).trim() + ": " : "") + String(cell.raw).trim())
           .join(" | ");
-        rowIssues.push({ code: "COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW" });
+        rowIssues.push(fields.notes
+          ? { code: "COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW" }
+          : { code: "MISSING_EXERCISE" });
       }
       return { ...row, fields, issues: rowIssues };
     });
