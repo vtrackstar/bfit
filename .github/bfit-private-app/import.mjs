@@ -45,6 +45,10 @@ function optionsFor(file){
   if(ext===".csv"||ext===".tsv")return 500_000;
   return ext===".xlsx"?2_500_000:2_000_000;
 }
+function sizeLimitLabel(file){
+  const ext=extension(file);
+  return ext===".csv"||ext===".tsv"?"500 KB":ext===".xlsx"?"2.5 MB":"2 MB";
+}
 function clearReview(){
   currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;trainingPlanProgramCandidate=null;trainingPlanPersonalProgramCandidate=null;trainingPlanExecutionMetricBySourceRow={};trainingPlanNativeNameInputs=new Map();trainingPlanNativeMetricInputs=new Map();trainingPlanNativeMappingGroups=new Map();
   reviewPanel.classList.add("hidden");savePanel.classList.add("hidden");successPanel.classList.add("hidden");prepareButton.disabled=false;saveButton.disabled=false;
@@ -70,7 +74,8 @@ async function inspectSelectedFile(){
   if(selectedFileName)selectedFileName.textContent=selectedFile?"Selected file: "+selectedFile.name:"No file selected yet.";
   sheetControls.classList.add("hidden");sheetSelect.replaceChildren();sessionControls.classList.add("hidden");sessionControls.replaceChildren();
   if(!selectedFile){status("Choose a file to begin.");return;}
-  if(selectedFile.size<1||selectedFile.size>optionsFor(selectedFile)){status("File is empty or exceeds the supported size limit.");return;}
+  if(selectedFile.size<1){status("This file is empty. Choose a file that contains your workout.");return;}
+  if(selectedFile.size>optionsFor(selectedFile)){status("This file is larger than the "+sizeLimitLabel(selectedFile)+" limit for this file type. Choose a smaller file or export a smaller version.");return;}
   const ext=extension(selectedFile);
   try{
     if(ext===".xlsx"){
