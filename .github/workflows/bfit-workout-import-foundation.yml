@@ -338,6 +338,7 @@ jobs:
       - name: Syntax-check Personal UI and qualify production release gate
         run: |
           node --check .github/bfit-private-app/programs.mjs
+          node --check technical/workout-import/personal-core-offline.playwright.mjs
           node technical/combined-qualification/production-release-gate.test.mjs
       - name: Capture the current public guest package source
         run: |
@@ -412,6 +413,16 @@ jobs:
         env:
           BFIT_UI_AUDIT_SCOPE: personal-core
         run: node technical/workout-import/personal-app-ui-audit.playwright.mjs
+      - name: Qualify manual Personal workout save, service worker and offline reload
+        run: node technical/workout-import/personal-core-offline.playwright.mjs
+      - name: Retain Personal core offline evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bfit-personal-core-offline
+          path: artifacts/bfit-personal-core-offline/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Retain independent Personal core UI screenshots and report
         if: always()
         uses: actions/upload-artifact@v4
