@@ -57,14 +57,14 @@ test("preserves per-set load and reps without guessing load units",()=>{
  const clean=result.rows.find(row=>row.fields.exercise==="Hang Clean");
  return clean?.setDetails?.length===1&&clean.setDetails[0].loadValue===111&&
   clean.setDetails[0].reps===3&&clean.setDetails[0].loadUnit===null&&
-  clean.issues.some(issue=>issue.code==="LOAD_UNIT_REQUIRES_REVIEW");
+  clean.sourceDetails.loadUnitRequired===true&&clean.fields.notes.includes("does not state a load unit");
 });
 
 test("preserves each-side notation as a review issue",()=>{
  const result=interpretLegacyMergedTrainingGrid(makeSheet());
  const movement=result.rows.find(row=>row.fields.exercise==="Med Ball Throw");
  return movement?.setDetails?.[0]?.reps===8&&movement.setDetails[0].each===true&&
-  movement.issues.some(issue=>issue.code==="SIDE_BASIS_REQUIRES_REVIEW");
+  movement.sourceDetails.eachNotationNeedsReview===true&&movement.fields.notes.includes("confirm whether this means per side");
 });
 
 test("legacy athlete rows become normal shared workout sessions with set details",()=>{
