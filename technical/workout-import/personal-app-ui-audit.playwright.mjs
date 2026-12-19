@@ -120,6 +120,11 @@ try{
     assert.equal((typedEngineSource.match(/await persistEngineAttempt\\(run,attempt\\)/g)??[]).length,5,"Every typed workout mutation must use exact readback verification.");
     const engineRunnerSource=await page.evaluate(async()=>await(await fetch("./programs.mjs")).text());
     const programMarkup=await page.evaluate(async()=>await(await fetch("./programs.html")).text());
+    assert.equal(await page.locator("#runner-announcement").getAttribute("aria-live"),"polite","Workout step changes must have a dedicated polite live announcement.");
+    assert.equal(await page.locator("#runner-announcement").getAttribute("aria-atomic"),"true","Workout step announcements must be read as complete updates.");
+    assert.match(programMarkup,/\.sr-only\{/,"The runner announcement must be visually hidden without being removed from the accessibility tree.");
+    assert.match(engineRunnerSource,/announceRunnerStep\(item\.movementName/,"Typed workout transitions must announce the next exercise and target.");
+    assert.match(engineRunnerSource,/announceRunnerStep\(movement\.name/,"Native workout transitions must announce the next exercise and set target.");
     assert.match(programMarkup,/\.session-preview summary,\.history-details summary\{display:flex;align-items:center;min-height:44px/,"Workout previews and history disclosure controls must meet the 44px mobile touch-target standard.");
     assert.match(programMarkup,/\.session-preview summary:focus-visible,\.history-details summary:focus-visible/,"Workout preview and history disclosures must have a visible keyboard-focus treatment.");
     assert.match(engineRunnerSource,/const discrete=\["reps","contacts"\]\.includes\(item\.measure\)&&key==="value"/,"Shared-engine reps and contacts must use discrete numeric inputs.");
