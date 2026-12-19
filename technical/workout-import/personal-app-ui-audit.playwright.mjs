@@ -104,7 +104,7 @@ try{
     assert.match(engineRunnerSource,/key==="recovery"\?item\.target\.recovery/,"Actual recovery must be compared against its own prescribed target.");
     assert.match(engineRunnerSource,/addNumber\("height","Actual height"/,"Jump runner must capture actual height separately from reps or contacts.");
     assert.match(engineRunnerSource,/key==="height"\?item\.prescription\.height/,"Actual jump height must retain its prescribed unit.");
-    assert.match(engineRunnerSource,/if\(item\.prescribedLoad!==null&&item\.prescribedLoad!==undefined\)/,"Actual-load entry must appear for scalar as well as unit-bearing load prescriptions.");
+    assert.match(engineRunnerSource,/if\(Number\.isFinite\(item\.prescribedLoad\)\|\|\(item\.prescribedLoad&&Number\.isFinite\(item\.prescribedLoad\.value\)\)\)/,"Actual-load entry must appear for numeric scalar as well as unit-bearing load prescriptions.");
     assert.match(engineRunnerSource,/\["Implement",item\.prescription\?\.implement/,"Throwing prescriptions must show the implement.");
     assert.match(engineRunnerSource,/\["Load range",item\.prescribedLoadRange\]/,"Variable load ranges must remain visible in prescription details.");
     assert.match(engineRunnerSource,/const nextItem=queue\.items\[state\.activeIndex\+1\]/,"Runner must preview the next work item.");
