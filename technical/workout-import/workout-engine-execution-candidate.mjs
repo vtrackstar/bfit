@@ -274,8 +274,9 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
       {value:actualResult.value,unit:actualResult.unit,height:{value:measuredHeight.value,unit:measuredHeight.unit}};
   }
   let substitution = null;
-  if (actual.substitution !== undefined && actual.substitution !== null) {
-    const change = actual.substitution;
+  const requestedSubstitution=actual.substitution ?? item.substitution ?? null;
+  if (requestedSubstitution !== null) {
+    const change = requestedSubstitution;
     if (!object(change) || typeof change.selectedExercise !== "string" ||
         !change.selectedExercise.trim() || change.selectedExercise.trim().length > 120 ||
         typeof change.reason !== "string" || !change.reason.trim() || change.reason.trim().length > 240 ||
