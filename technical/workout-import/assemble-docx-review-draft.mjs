@@ -56,8 +56,14 @@ export function assembleDocxReviewDraft(normalized,options={}) {
    }
    if (!hasExercise && !hasDayType) {
     fields.dayType = "incomplete";
-    if (!fields.notes) fields.notes = populated.map(cell => (cell.header ? cell.header + ": " : "") + String(cell.raw).trim()).join(" | ");
-    row.issues.push({code:"COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW"});
+    const noteCells=row.source.filter(cell =>
+     /^(?:notes?|comments?|coach notes?|coaching cues?|cues|purpose)$/i.test(String(cell.header??"").trim()) &&
+     cell.raw !== null && cell.raw !== undefined && String(cell.raw).trim() !== "");
+    if (!fields.notes && noteCells.length) fields.notes=noteCells
+     .map(cell=>(cell.header?cell.header+": ":"")+String(cell.raw).trim()).join(" | ");
+    row.issues.push(typeof fields.notes==="string"&&fields.notes.trim()
+     ? {code:"COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW"}
+     : {code:"MISSING_EXERCISE"});
    }
   }
   const keys=[];
