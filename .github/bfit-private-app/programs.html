@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111827">
-  <title>My imported workouts | BFIT</title>
+  <title>My workouts | BFIT</title>
   <style>
     :root{color-scheme:dark;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#101820;color:#f7f7f4;--bfit-bg:#101820;--bfit-card:#1b2832;--bfit-heading:#b8ddf2;--bfit-text:#f7f7f4;--bfit-muted:#c0cbd0;--bfit-line:#75938b;--bfit-action:#a7e3aa;--bfit-focus:#b8ddf2}
     *{box-sizing:border-box}body{margin:0;background:var(--bfit-bg);color:var(--bfit-text);line-height:1.6}
@@ -62,9 +62,15 @@
 </head>
 <body>
 <main>
-  <header><a class="back-link" href="./index.html#personal">← BFIT Personal</a><span class="muted">Coach Bryan</span></header>
+  <header><a class="back-link" href="./index.html#today">← BFIT Personal</a><span class="muted">Coach Bryan</span></header>
   <h1>My workouts</h1>
-  <p>Build one workout, import a longer plan, or open a workout you already saved. All approved workouts use the same Personal library and session tracker.</p>
+  <p>Import a training plan, build one workout, or open a session you already saved. All approved workouts use the same Personal library and session tracker.</p>
+  <section class="panel" id="import-workout">
+    <h2>Upload your workout</h2>
+    <p>Choose your workout file, review the sessions and exercises BFIT finds, then save it to My Workouts. Your file stays on this device.</p>
+    <a class="action" href="./import.html">Upload my workout</a>
+    <p class="muted">Supported file types in this beta: CSV, TSV, XLSX and DOCX. The importer preserves the source duration up to its 500-session and file-size limits; manual creation remains one workout per save.</p>
+  </section>
   <section class="panel" id="create-workout">
     <h2>Build one workout</h2>
     <p class="muted">Create a single session at a time. Add the exercises, set the targets, then save it to your Personal library.</p>
@@ -78,12 +84,6 @@
     <button id="add-manual-movement" type="button" class="secondary">Add exercise or activity</button>
     <button id="save-manual-workout" type="button">Save one workout</button>
     <p class="muted">This builder saves one session, not a multi-week schedule. Its current tracker supports sets, reps and optional weight. For longer plans, use Import; for running prescriptions with pace, distance or intervals, import the source rather than converting them into reps.</p>
-  </section>
-  <section class="panel">
-    <h2>Add a workout from a file</h2>
-    <p>Have a workout file already? Open the importer, choose the file from your iPhone or computer, check the exercises BFIT finds, and save the plan to My Workouts.</p>
-    <a class="action" href="./import.html">Choose a workout file</a>
-    <p class="muted">Supported file types in this beta: CSV, TSV, XLSX and DOCX. The importer preserves the source duration up to its 500-session and file-size limits; manual creation remains one workout per save.</p>
   </section>
   <section class="panel" aria-label="BFIT paid training programs">
     <h2>Paid BFIT training programs</h2>
