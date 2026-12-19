@@ -1,6 +1,6 @@
 # BFIT workout import source-workbook coverage
 
-Status: private draft implementation on `phase-2/personal-app-ui-refresh-2026-12-18` / PR #225. The current candidate now includes explicit review, local save, shared-engine execution, typed result persistence, and runner resume paths. These are not production-released. Exact-head browser qualification is currently blocked by a reproducible first-result validation failure; see `IMPORTER-DEPLOYMENT-HANDOFF.md`. Nothing in this document authorizes merging or production deployment.
+Status: private draft implementation on `phase-2/personal-app-ui-refresh-2026-12-18` / PR #225. The candidate includes explicit review, local save, shared-engine execution, typed result persistence, and runner resume paths. These are not production-released. The latest browser run exposed a history-label integrity defect after exercise substitution; the renderer fix is committed as `fa0d00cf7a331bafa4ed6fdd1c98485d6a3031b3` and is awaiting exact-head browser, visual/accessibility and WebKit verification. See `IMPORTER-DEPLOYMENT-HANDOFF.md`. Nothing in this document authorizes merging or production deployment.
 
 ## Source layouts inspected
 
