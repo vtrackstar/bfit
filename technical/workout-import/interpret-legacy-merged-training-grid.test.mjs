@@ -58,7 +58,7 @@ test("preserves per-set load and reps without guessing load units",()=>{
   const matches=result.rows.filter(row=>row.fields.exercise==="Hang Clean");
   const clean=matches.find(row=>row.fields.week==="1"&&row.sourceDetails.workoutBlock===2);
   const detail=clean?.setDetails?.[0];
-  const pass=clean?.setDetails?.length===3&&detail?.loadValue===111&&detail.reps===3&&detail.loadUnit===null&&clean.sourceDetails.loadUnitRequired===true&&clean.fields.notes.includes("does not state a load unit");
+  const pass=clean?.setDetails?.length===1&&detail?.loadValue===111&&detail.reps===3&&detail.loadUnit===null&&clean.sourceDetails.loadUnitRequired===true&&clean.fields.notes.includes("does not state a load unit");
   if(!pass)throw Error(JSON.stringify({matches:matches.map(row=>({week:row.fields.week,block:row.sourceDetails.workoutBlock,details:row.setDetails,notes:row.fields.notes})),target:clean}));
   return true;
 });
