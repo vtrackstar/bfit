@@ -94,7 +94,7 @@ export const athleteShellCSS=`
  .skip{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;box-sizing:border-box}
  #screen :is(button,a.button){min-height:44px}
  html[data-bfit-launch="local-first"] header{padding:10px 16px}\n html[data-bfit-launch="local-first"] header p{margin:2px 0;font-size:14px}\n #screen>h1{margin:8px 0 12px;font-size:clamp(26px,5vw,30px)}\n #screen .home-back{min-height:44px}\n #screen .athlete-dashboard-tools{margin:12px 0;padding:8px 12px;border:1px solid var(--border);border-radius:12px}\n #screen .athlete-dashboard-tools summary{min-height:44px;padding:8px 0;cursor:pointer}
- #screen{min-width:0;overflow-wrap:break-word}
+ #screen{min-width:0;overflow-wrap:break-word;padding-bottom:88px}\n html[data-bfit-launch="local-first"] body{padding-bottom:84px}
  html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"],
  html[data-bfit-launch="local-first"] body>aside[aria-label="Nutrition"]{width:100%;max-width:760px;margin:8px auto;padding:0 16px;display:grid;gap:6px;box-sizing:border-box}
  html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"] p,
@@ -121,11 +121,10 @@ export function athleteFirstDashboard(source){
  const anchor='manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;';
  const progress=[
  'const progress=section(host,"Your progress","Your completed workouts and logged training will appear here.");progress.dataset.bfitProgressOnToday="true";',
- 'const field=el("label",copy.filter),select=el("select");select.id="progress-program-filter";',
- 'for(const [id,title] of [["all",copy.all],...registry.map(x=>[x.id,x.title])]){const opt=el("option",title);opt.value=id;select.append(opt);}field.htmlFor=select.id;progress.append(field,select);',
- 'const rangeLabel=el("label","Show entries from"),range=el("select");range.id="progress-date-filter";rangeLabel.htmlFor=range.id;for(const [value,label] of [["all","Any time"],["week","Last 7 days"],["month","Last 30 days"],["undated","Entries without a date"]]){const option=el("option",label);option.value=value;range.append(option);}progress.append(rangeLabel,range,el("p","Filter your saved training by program and date."));',
- 'const count=el("p");count.className="training-filter-status";count.setAttribute("role","status");count.setAttribute("aria-live","polite");progress.append(count);const result=el("div");result.className="training-progress-results";progress.append(result);',
- 'function drawProgress(){result.replaceChildren();const filtered=organizeTraining(view,p,select.value),visible=filtered.progress.filter(x=>warning.has(x.status)||(x.metrics&&x.metrics.length>0)||x.history?.totalEntries>0||x.history?.entries?.length>0);for(const x of visible)renderItem(result,x,{metrics:true,range:range.value});count.textContent=visible.length?(select.value==="all"?"Showing "+visible.length+" programs with saved progress.":"Showing "+visible[0].title+"."):"No saved progress yet. Finish a workout and your training history will appear here.";}select.onchange=range.onchange=drawProgress;drawProgress();link(progress,"View workout history","./programs.html#history");'
+ 'const result=el("div");result.className="training-progress-results";progress.append(result);',
+ 'const visible=organizeTraining(view,p,"all").progress.filter(x=>warning.has(x.status)||(x.metrics&&x.metrics.length>0)||x.history?.totalEntries>0||x.history?.entries?.length>0);',
+ 'if(visible.length){for(const x of visible.slice(0,3))renderItem(result,x,{metrics:true});const count=el("p",visible.length+" programs with saved progress.");count.setAttribute("role","status");progress.append(count);}else{const empty=el("p","No saved workouts yet. Finish your first session and your training history will show here.");empty.setAttribute("role","status");progress.append(empty);}',
+ 'link(progress,"View workout history","./programs.html#history");'
  ].join("\n");
  return unique(source,anchor,progress+"\n"+anchor);
 }
