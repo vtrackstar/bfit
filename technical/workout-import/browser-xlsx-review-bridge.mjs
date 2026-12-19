@@ -1,3 +1,4 @@
+import { interpretAmPmWorkoutPlanWorkbookSheet } from "./interpret-ampm-workout-plan-xlsx.mjs";
 import { readBrowserXlsxFile } from "./browser-xlsx-reader.mjs";
 import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
 import { interpretTrainingPlanWorkbookSheet } from "./interpret-training-plan-xlsx.mjs";
@@ -278,6 +279,12 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
         authority:"none",saveAuthorized:false,executionAuthorized:false}
     });
   }
+  const ampmReview=interpretAmPmWorkoutPlanWorkbookSheet(sheet);
+  if(ampmReview?.status==="HOLD")return hold(ampmReview.reason,{workbook,specializedReview:ampmReview});
+  if(ampmReview?.status==="REVIEW_REQUIRED")return {
+    status:"REVIEW_REQUIRED",workbook,workoutProfileReview:ampmReview,normalized:null,assembly:ampmReview,draft:ampmReview.draft,
+    authority:"none",saveAuthorized:false,executionAuthorized:false
+  };
   const legacyGridReview = interpretLegacyMergedTrainingGrid(sheet);
   if (legacyGridReview?.disposition === "HOLD") {
     return hold(legacyGridReview.reason ?? "merged athlete workout sheet needs review", { workbook, specializedReview:legacyGridReview });
