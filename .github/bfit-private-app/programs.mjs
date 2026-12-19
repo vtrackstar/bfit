@@ -697,7 +697,8 @@ function renderEngineRunner(){
     if(item.measure==="interval"&&item.target?.recovery!=null)
       addNumber("recovery","Actual recovery",item.target.recovery,item.target.recovery?.unit??item.target.recovery?.value?.unit);
   }
-  if(item.prescription?.height?.value!==undefined)addNumber("height","Actual height",item.prescription.height,item.prescription.height.unit);
+  if(item.prescription?.height!==null&&item.prescription?.height!==undefined)
+    addNumber("height","Actual height",item.prescription.height,item.prescription.height?.unit??null);
   if(Number.isFinite(item.prescribedLoad)||(item.prescribedLoad&&Number.isFinite(item.prescribedLoad.value)))addNumber("load","Actual load",item.prescribedLoad,item.prescribedLoad?.unit??null);
   const actualHelp=el("p","Enter what you actually completed. The target is a guide, not an automatic entry.","muted");
   actualHelp.id="engine-actual-help";panel.append(actualHelp);
