@@ -106,11 +106,15 @@ export const athleteShellCSS=`
 // Refine only the actual dashboard presentation. The same original alert,
 // route, refresh and preferences handlers are called in the same render.
 export function athleteFirstDashboard(source){
- if(source.includes("bfitProgressOnToday")&&source.includes("authority.projectGuestShellRows(snapshot)"))return source;
+ if(source.includes("bfitProgressOnToday")&&source.includes("Build or import a workout")&&source.includes("authority.projectGuestShellRows(snapshot)"))return source;
  const projectionCall="authority.projectShellRows(snapshot)";
  const supportedProjectionCall="authority.projectGuestShellRows(snapshot)";
  if(source.includes(projectionCall))source=unique(source,projectionCall,supportedProjectionCall);
  else if(!source.includes(supportedProjectionCall))throw new Error("Missing supported guest shell projection API seam");
+ const emptyCta='else{const s=section(host,"Choose what to work on",o.chooseMain?copy.choose:"Explore a guide that fits your goal. You can read its instructions first.");button(s,"Explore training",()=>controls.navigate("Train"));}';
+ const workoutCta='else{const s=section(host,"Ready for your next workout","Build a session or import your training plan. Your saved workouts stay on this device.");button(s,"Build or import a workout",()=>controls.navigate("Train"));}';
+ if(source.includes(emptyCta))source=unique(source,emptyCta,workoutCta);
+ else if(!source.includes(workoutCta))throw new Error("Missing supported Today empty-state action seam");
  const hidden='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}';
  const hiddenOnToday='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is included below.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));}';
  if(source.includes(hidden))source=unique(source,hidden,hiddenOnToday);
@@ -121,7 +125,7 @@ export function athleteFirstDashboard(source){
  'for(const [id,title] of [["all",copy.all],...registry.map(x=>[x.id,x.title])]){const opt=el("option",title);opt.value=id;select.append(opt);}field.htmlFor=select.id;progress.append(field,select);',
  'const rangeLabel=el("label","Show entries from"),range=el("select");range.id="progress-date-filter";rangeLabel.htmlFor=range.id;for(const [value,label] of [["all","Any time"],["week","Last 7 days"],["month","Last 30 days"],["undated","Entries without a date"]]){const option=el("option",label);option.value=value;range.append(option);}progress.append(rangeLabel,range,el("p","Totals are for all saved training in each guide. The date choice changes the recent entries shown. Some guides save a week or visit instead of a date."));',
  'const count=el("p");count.className="training-filter-status";count.setAttribute("role","status");count.setAttribute("aria-live","polite");progress.append(count);const result=el("div");result.className="training-progress-results";progress.append(result);',
- 'function drawProgress(){result.replaceChildren();const filtered=organizeTraining(view,p,select.value);for(const x of filtered.progress)renderItem(result,x,{metrics:true,range:range.value});count.textContent=select.value==="all"?"Showing all training guides.":"Showing "+filtered.progress[0].title+".";}select.onchange=range.onchange=drawProgress;drawProgress();'
+ 'function drawProgress(){result.replaceChildren();const filtered=organizeTraining(view,p,select.value),visible=filtered.progress.filter(x=>warning.has(x.status)||(x.metrics&&x.metrics.length>0)||x.history?.totalEntries>0||x.history?.entries?.length>0);for(const x of visible)renderItem(result,x,{metrics:true,range:range.value});count.textContent=visible.length?(select.value==="all"?"Showing "+visible.length+" guides with saved progress.":"Showing "+visible[0].title+"."):"No saved progress yet. Complete a workout or log a guide session and your progress will appear here.";}select.onchange=range.onchange=drawProgress;drawProgress();'
  ].join("\n");
  return unique(source,anchor,progress+"\n"+anchor);
 }
