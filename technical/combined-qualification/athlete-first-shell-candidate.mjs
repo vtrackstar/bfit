@@ -106,7 +106,11 @@ export const athleteShellCSS=`
 // Refine only the actual dashboard presentation. The same original alert,
 // route, refresh and preferences handlers are called in the same render.
 export function athleteFirstDashboard(source){
- if(source.includes("bfitProgressOnToday"))return source;
+ if(source.includes("bfitProgressOnToday")&&source.includes("authority.projectGuestShellRows(snapshot)"))return source;
+ const projectionCall="authority.projectShellRows(snapshot)";
+ const supportedProjectionCall="authority.projectGuestShellRows(snapshot)";
+ if(source.includes(projectionCall))source=unique(source,projectionCall,supportedProjectionCall);
+ else if(!source.includes(supportedProjectionCall))throw new Error("Missing supported guest shell projection API seam");
  const hidden='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}';
  const hiddenOnToday='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is included below.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));}';
  if(source.includes(hidden))source=unique(source,hidden,hiddenOnToday);
