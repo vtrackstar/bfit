@@ -70,13 +70,20 @@ const sourceRowOK = r => keys(r,["sourceRow","sourceId","cells","dayType"]) &&
   Array.isArray(r.cells) && r.cells.length <= 64 && r.cells.every(sourceCellOK) &&
   ["training","rest","blank","incomplete"].includes(r.dayType);
 const movementRequiredKeys=["id","sourceRow","order","name","sourceMetric","executionMetric","target"];
-const movementOptionalKeys=["group","role","kind"];
+const movementOptionalKeys=["group","role","kind","sourceDetails"];
+const sourceDetailsOK = value => {
+  if (!obj(value) || !keys(value,["section","sourceLabel","plannedPrescription","keyCue","purpose","lookupKey","plyometricPrescription","contactCounts","additionalFields"])) return false;
+  if (!["section","sourceLabel","plannedPrescription","keyCue","purpose","lookupKey","plyometricPrescription"].every(key=>nullableText(value[key],500))) return false;
+  if (!obj(value.additionalFields)) return false;
+  try { return JSON.stringify(value).length<=8192 && JSON.stringify(value.contactCounts??null).length<=2048; } catch { return false; }
+};
 const movementOK = m => obj(m) &&
   movementRequiredKeys.every(key=>Object.hasOwn(m,key)) &&
   Object.keys(m).every(key=>movementRequiredKeys.includes(key)||movementOptionalKeys.includes(key)) &&
   idOK(m.id) && (m.sourceRow === null || integer(m.sourceRow,2)) && integer(m.order,0,99) &&
   text(m.name,120) && (m.sourceMetric === null || text(m.sourceMetric,80)) &&
-  movementOptionalKeys.every(key=>m[key]===undefined||m[key]===null||text(m[key],80)) &&
+  movementOptionalKeys.filter(key=>key!=="sourceDetails").every(key=>m[key]===undefined||m[key]===null||text(m[key],80)) &&
+  (m.sourceDetails===undefined||sourceDetailsOK(m.sourceDetails)) &&
   ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
 const sourceNoteOK = note => obj(note) &&
   ["sourceBlock","style","text"].every(k=>Object.hasOwn(note,k)) &&
@@ -298,6 +305,7 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
       group:movement.sourceMovement.pairingGroup??movement.sourceMovement.group??null,
       role:movement.sourceMovement.role??null,
       kind:movement.sourceMovement.kind??null,
+      ...(movement.sourceMovement.sourceDetails?{sourceDetails:clone(movement.sourceMovement.sourceDetails)}:{}),
       target:{
         sets:movement.target.sets,reps:movement.target.reps,metric:movement.target.metric,
         rest:movement.target.rest,tempo:movement.target.tempo,
