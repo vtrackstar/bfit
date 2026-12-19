@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - phase-2/personal-app-ui-refresh-2026-12-18
+      - handoff/ui-deployment-and-contractor-2026-12-19-v2
   pull_request:
     branches:
       - main
