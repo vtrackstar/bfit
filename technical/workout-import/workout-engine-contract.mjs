@@ -58,6 +58,9 @@ export function normalizeWorkoutMovement(input, order = 0) {
     if (["setsRange", "repsRange", "loadRange"].includes(key)) {
       validateRange(value, key, key !== "loadRange");
     }
+    if (key === "loadUnit" && !cleanText(value, 24)) {
+      throw new Error("loadUnit must be a valid unit label.");
+    }
     // Preserve recognized and future coach-authored fields. The profile tells
     // the UI which controls to foreground; it never discards source detail.
     typed[key] = clone(value);
@@ -142,6 +145,15 @@ export function runTests() {
   test("keeps custom prescription fields rather than dropping coach context", () => {
     const m = normalizeWorkoutMovement({ name: "Custom drill", kind: "other", prescription: { coachDefinedMetric: "quality", note: "crisp reps" } });
     return m.prescription.coachDefinedMetric === "quality" && m.prescription.note === "crisp reps";
+  });
+  test("preserves a ranged load with its unit without inventing a scalar load",()=>{
+    const movement=normalizeWorkoutMovement({name:"Squat",kind:"strength",prescription:{sets:3,reps:5,loadRange:[100,110],loadUnit:"lb",loadBasis:"per-implement"}});
+    return movement.prescription.load===undefined&&movement.prescription.loadRange.join(",")==="100,110"&&
+      movement.prescription.loadUnit==="lb";
+  });
+  test("rejects a malformed load-range unit",()=>{
+    try{normalizeWorkoutMovement({name:"Squat",kind:"strength",prescription:{loadRange:[100,110],loadUnit:""}});return false;}
+    catch{return true;}
   });
   test("creates one shared multi-session plan with review-only authority", () => {
     const plan = createWorkoutEnginePlan({ name: "Test", sessions: [{ label: "AM", movements: [{ name: "Squat", kind: "strength", prescription: { sets: 3, reps: 5 } }] }, { label: "PM", movements: [{ name: "Sprint", kind: "sprint", prescription: { distance: { value: 20, unit: "m" } }] }] });
