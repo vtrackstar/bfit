@@ -53,6 +53,8 @@ const runtimeMock=[
 ' snapshot={schema:1,revision:snapshot.revision+1,quarantined:false,rows:[...map]};',
 ' return {...result,revision:snapshot.revision};',
 '}',
+'export const inspectGuestAuthority=inspectAuthority;',
+'export const mutateGuestAuthority=mutateAuthority;',
 'export function mockRevision(){return snapshot.revision;}',
 'export function mockSnapshot(){return clone(snapshot);}'
 ].join("\n");
