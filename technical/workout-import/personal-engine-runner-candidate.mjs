@@ -43,7 +43,7 @@ function engineSubstitutionsFromQueue(queue) {
   const substitutions=new Map();
   for(const item of queue.items){
     if(!item.substitution)continue;
-    const key=item.movementIndex+":"+String(item.circuitStationIndex);
+    const key=item.movementIndex+":"+String(item.circuitStationIndex)+":"+String(item.substitution.fromWorkIndex??item.workIndex);
     substitutions.set(key,{
       movementIndex:item.movementIndex,circuitStationIndex:item.circuitStationIndex??null,
       originalExercise:item.substitution.originalExercise,
@@ -262,6 +262,17 @@ export function runPersonalEngineRunnerTests() {
       queue.items[2].movementName==="Goblet squat"&&queue.items[1].originalMovementName==="Back squat"&&
       program.source.enginePlan.sessions[0].movements[0].name==="Back squat"&&
       queue.items[2].substitution.reason==="No rack";
+  });
+  test("retains successive exercise changes as separate history events", () => {
+    const queue=buildPersonalEngineSessionQueue(program,session);
+    applyEngineSubstitutionToQueue(queue,{movementIndex:0,circuitStationIndex:null,fromWorkIndex:0,
+      originalExercise:"Back squat",selectedExercise:"Goblet squat",reason:"No rack",updatedAt:"2026-12-18T12:00:00Z"});
+    applyEngineSubstitutionToQueue(queue,{movementIndex:0,circuitStationIndex:null,fromWorkIndex:2,
+      originalExercise:"Back squat",selectedExercise:"Split squat",reason:"Goblet unavailable",updatedAt:"2026-12-18T12:05:00Z"});
+    const changes=engineSubstitutionsFromQueue(queue);
+    return changes.length===2&&changes[0].selectedExercise==="Goblet squat"&&changes[0].fromWorkIndex===0&&
+      changes[1].selectedExercise==="Split squat"&&changes[1].fromWorkIndex===2&&
+      queue.items[0].movementName==="Goblet squat"&&queue.items[2].movementName==="Split squat";
   });
   test("skips a prescribed numeric work item without inventing an actual result", () => {
     const queue=buildPersonalEngineSessionQueue(program,session);
