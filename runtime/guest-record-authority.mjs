@@ -271,8 +271,9 @@ export async function mutateGuestAuthority(idb, { expectedRevision, allowStaleSa
     // Preserve the last validated rows: failed decisions never commit staged partial writes; quarantine only the authority envelope for review.
     let nextRows = result.ok && !result.quarantine ? [...map] : current.rows;
     let quarantined = result.quarantine === true || (!result.ok && changed);
+    let validationError = null;
     try { validateGuestSnapshot({ schema: 1, revision: current.revision + 1, quarantined, rows: nextRows }); }
-    catch { nextRows = current.rows; quarantined = true; }
+    catch (error) { validationError = String(error?.message ?? error); nextRows = current.rows; quarantined = true; }
     const anyChange = JSON.stringify(nextRows) !== JSON.stringify(current.rows) || quarantined !== current.quarantined;
     const nextRevision = anyChange ? current.revision + 1 : current.revision;
     if (anyChange) {
@@ -280,7 +281,7 @@ export async function mutateGuestAuthority(idb, { expectedRevision, allowStaleSa
       const next = validateGuestSnapshot({ schema: 1, revision: nextRevision, quarantined, rows: nextRows });
       store.put(next, KEY);
     }
-    return { ...result, ok: result.ok && !quarantined, revision: nextRevision, quarantined, trainingAuthorized: result.ok && !quarantined };
+    return { ...result, ...(validationError ? { error: "Personal record validation failed: " + validationError } : {}), ok: result.ok && !quarantined, revision: nextRevision, quarantined, trainingAuthorized: result.ok && !quarantined };
   }, { create: false, expectedDestination });
 }
 
