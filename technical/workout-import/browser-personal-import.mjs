@@ -2,7 +2,7 @@ import { readDelimitedWorkoutFile } from "./browser-file-intake.mjs";
 import { assembleBrowserXlsxReviewDraft } from "./browser-xlsx-review-bridge.mjs";
 import { assembleBrowserDocxReviewDraft } from "./browser-docx-review-bridge.mjs";
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
-import { createPersonalProgramRecord, validatePersonalProgramRecord } from "./personal-records-candidate.mjs";
+import { createPersonalProgramRecord, validatePersonalProgramRecord } from "./personal-records.mjs";
 import { createPersonalLocalStore } from "./personal-store-adapter-candidate.mjs";
 import { createExecutionQueueFromProgramContract } from "./workout-engine-execution-candidate.mjs";
 
