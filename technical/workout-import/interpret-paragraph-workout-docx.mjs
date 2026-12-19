@@ -35,9 +35,10 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
  const add=(block,p,raw,kind,role="main",source=null,name=null)=>{
   if(!day||!raw)return;
   const target=prescription(raw,kind);target.kind=kind;target.role=role;
-  records.push({sourceRow:row++,sourceId:null,source:source??[paraCell(block,p)],exercise:(name??raw.replace(/^\d+\s*[.)]\s*/,"").slice(0,120)),
+  records.push({sourceRow:row++,sourceId:null,source:source??[paraCell(block,p)],phase:programLabel,week:null,day:dayLabel,date:null,session,
+   exercise:(name??raw.replace(/^\d+\s*[.)]\s*/,"").slice(0,120)),
    metric:null,role,kind,group:null,dayType:"training",prescription:target,
-   sourceDetails:detail(program,section,block,p,raw),reviewIssues:[]});
+   sourceDetails:detail(programLabel,sectionLabel,block,p,raw),reviewIssues:[]});
  };
  for(const block of document.blocks){
   if(block.kind==="paragraph"){
