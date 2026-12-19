@@ -201,6 +201,10 @@ try{
  assert.equal(activeReadback.attempts.length,1);
  assert.equal(activeReadback.attempts[0].status,"active");
  assert.equal(activeReadback.attempts[0].entries.length,1);
+ await page.locator("#runner button").filter({hasText:"Save and leave workout"}).click();
+ await page.locator("#library button").filter({hasText:"Resume session"}).first().waitFor();
+ await page.locator("#library button").filter({hasText:"Resume session"}).first().click();
+ await page.locator("#runner").getByText("Set 2 of 3").waitFor();
  await page.reload();
  await page.locator("#library button").filter({hasText:"Resume session"}).first().click();
  await page.locator("#runner").getByText("Set 2 of 3").waitFor();
