@@ -267,6 +267,11 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
     if (workTarget === null) throw new Error("The interval work target is missing.");
     const result = compare(actual.value, workTarget);
     actualResult = result.actual; belowTarget = result.belowTarget; aboveTarget = result.aboveTarget;
+    if (actual.recovery !== undefined && actual.recovery !== null) {
+      if (item.target?.recovery == null) throw new Error("This interval has no prescribed recovery target to compare.");
+      const recovery = compare(actual.recovery, item.target.recovery);
+      actualResult = { ...actualResult, recovery: recovery.actual };
+    }
   } else {
     const result = compare(actual.value, item.target);
     if (["reps", "contacts"].includes(item.measure) && !Number.isSafeInteger(result.actual.value)) {
