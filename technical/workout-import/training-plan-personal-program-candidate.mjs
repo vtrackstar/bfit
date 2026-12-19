@@ -115,7 +115,7 @@ function createTrainingPlanEngineProgramCandidate(program, {
       sourceContext:{phase:asText(schedule?.phase),week:asText(schedule?.trainingWeek),day:asText(schedule?.day),date:day.date},
       sourceSessionLabel:(asText(schedule?.plannedMainSession)||asText(schedule?.day)||"Training session").slice(0,120),
       dayType:movements.length?"training":"incomplete",
-      sourceRows:rows.map(row=>({sourceRow:row.sourceRow,sourceId:null,source:clone(row.source),dayType:movements.length?"training":"incomplete"})).sort((a,b)=>a.sourceRow-b.sourceRow),
+      sourceRows:rows.map(row=>({sourceRow:row.sourceRow,sourceId:null,source:clone(row.source??[]),dayType:movements.length?"training":"incomplete"})).sort((a,b)=>a.sourceRow-b.sourceRow),
       movements
     });
   }
