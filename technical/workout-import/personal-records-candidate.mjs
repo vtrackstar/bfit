@@ -1,4 +1,4 @@
-import { createExecutionQueueFromProgramContract } from "./workout-engine-execution-candidate.mjs";
+import { createExecutionQueueFromProgramContract, createExecutionQueueFromPersonalProgramRecord } from "./workout-engine-execution-candidate.mjs";
 import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
 import { prepareNativeSession } from "./native-session-runner-candidate.mjs";
 const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
