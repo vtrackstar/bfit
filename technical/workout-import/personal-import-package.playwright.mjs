@@ -332,6 +332,23 @@ try{
  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
  await page.locator("#runner h3").filter({hasText:"Squat"}).waitFor();
  assert.match(await page.locator("#actual-reps").getAttribute("placeholder"),/Target: 5 reps/);
+ await page.locator("#actual-load").waitFor({state:"visible",timeout:10000}).catch(async error=>{
+  const diagnostic=await page.evaluate(async()=>{
+   const authority=await import("/bfit/app/runtime/guest-record-authority.mjs");
+   const inspected=await authority.inspectAuthority(indexedDB);
+   const rows=new Map(inspected.snapshot.rows);
+   const saved=JSON.parse(rows.get("bfit-personal-programs-v1")??"{}");
+   const program=saved.programs?.find(item=>item.name==="Personal Strength Plan");
+   return {
+    status:document.querySelector("#status")?.textContent??"",
+    runner:document.querySelector("#runner")?.innerText??"",
+    inputs:[...document.querySelectorAll("#runner input")].map(input=>({id:input.id,placeholder:input.placeholder})),
+    savedTarget:program?.sessions?.[0]?.movements?.[0]?.target??null,
+    savedMovement:program?.sessions?.[0]?.movements?.[0]??null
+   };
+  });
+  throw new Error("Loaded squat input missing after restart: "+JSON.stringify(diagnostic)+"; "+String(error));
+ });
  assert.match(await page.locator("#actual-load").getAttribute("placeholder"),/Target: 100/);
  const originalTarget=await page.locator("#runner .target").textContent();
  await page.locator("#runner details.exercise-options summary").click();
