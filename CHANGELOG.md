@@ -1,3 +1,7 @@
+## December 19, 2026 — Personal UI journey audit and manual builder scope
+
+Corrected manual builder guidance so users are not led to enter running, cycling or distance/time-based activities as set-and-rep prescriptions. The independent responsive audit now completes first-use setup in an isolated browser and checks the Today progress card and selected navigation across mobile, tablet and desktop. Corrected the Personal package workflow's extracted-source directory mismatch. CI proof is pending; no production deployment was made.
+
 ## December 19, 2026 — Exact-commit release qualification
 
 The manual guest production workflow now requires successful unified guest sealed/offline qualification and Personal origin-migration contract runs on the same exact current main commit as the Personal core UI package and audit. This prevents deployment from relying on mismatched or stale qualification evidence.
