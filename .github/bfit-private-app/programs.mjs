@@ -416,12 +416,17 @@ function renderRunner(){
       }
       actual.load=actualLoad;actual.loadUnit=target.load.unit;actual.loadBasis=target.loadBasis;actual.sideBasis=target.sideBasis;
     }
+    save.disabled=true;
+    save.textContent="Saving set…";
     try{
       const next=recordSet(current.state,current.plan,actual,{recordedAt:now()});
       status("Saving set to this device…");
       const saved=await persistState(next);
       if(saved&&prescribedRestSeconds!==null&&current?.state.status==="active")startRestTimer(prescribedRestSeconds);
     }catch(error){status(String(error?.message??error));}
+    finally{
+      if(save.isConnected){save.disabled=false;save.textContent="Save set";}
+    }
   });
   panel.append(save);
   const reasonLabel=el("label","Reason for skipping or finishing early (required)");
