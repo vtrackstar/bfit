@@ -86,20 +86,37 @@ const workItemCount = movement => {
     }
     const rounds = rangeMaximum(p.rounds ?? p.intervals ?? p.sets);
     if (!Number.isSafeInteger(rounds) || rounds < 1) throw new Error("A circuit with stations requires a positive whole-number round count.");
+    const inheritedStationDefaults = { ...p };
+    for (const field of ["stations", "rounds", "intervals", "sets", "setDetails", "setEntries"]) {
+      delete inheritedStationDefaults[field];
+    }
     for (const station of p.stations) {
       const stationPrescription=object(station)?station.prescription??{}:{};
-      validatePrescriptionRanges(stationPrescription);
-      validateSetDetailRanges(stationPrescription, stationPrescription.setDetails);
-      validateSetDetailRanges(stationPrescription, stationPrescription.setEntries);
-      if (stationPrescription.setDetails !== undefined && stationPrescription.setEntries !== undefined) {
+      // Validate the same merged prescription that buildWorkItem will execute.
+      // This catches inherited units and station overrides consistently, and
+      // prevents malformed station protocol segments from bypassing review.
+      const effectiveStationPrescription={ ...inheritedStationDefaults, ...stationPrescription };
+      validatePrescriptionRanges(effectiveStationPrescription);
+      validateSetDetailRanges(effectiveStationPrescription, effectiveStationPrescription.setDetails);
+      validateSetDetailRanges(effectiveStationPrescription, effectiveStationPrescription.setEntries);
+      if (effectiveStationPrescription.setDetails !== undefined && effectiveStationPrescription.setEntries !== undefined) {
         throw new Error("A circuit station cannot contain both setDetails and setEntries.");
       }
       for (const field of ["setDetails","setEntries"]) {
-        const details=stationPrescription[field];
+        const details=effectiveStationPrescription[field];
         if (details !== undefined && (!Array.isArray(details) || !details.length ||
             (details.length !== 1 && details.length !== rounds))) {
           throw new Error("Circuit station set details must contain one shared prescription or exactly one prescription per round.");
         }
+      }
+      if (effectiveStationPrescription.protocolSegments !== undefined) {
+        const segments=effectiveStationPrescription.protocolSegments;
+        if (!Array.isArray(segments) || !segments.length ||
+            !segments.every(segment => object(segment) && Number.isSafeInteger(segment.reps) &&
+              segment.reps > 0 && quantity(segment.distance))) {
+          throw new Error("Circuit station protocol segments must each include a positive whole-number rep count and a valid distance.");
+        }
+        for (const segment of segments) validatePrescriptionRanges(segment);
       }
     }
     return p.stations.length * rounds;
@@ -837,6 +854,20 @@ export function runTests() {
     return queue.items.length===2&&queue.items[0].target.distance.value===20&&queue.items[0].target.time.value===4&&
       queue.items[1].target.distance.value===30&&queue.items[1].target.time.value===5&&
       queue.items[1].rest.value===90&&queue.items[1].prescribedLoad.value===5;
+  });
+  test("validates circuit station ranges against inherited defaults and station protocol segments", () => {
+    const make=prescription=>({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Circuit",movements:[
+      {name:"Circuit",kind:"circuit",prescription:{rounds:2,loadUnit:"kg",stations:[
+        {name:"Resisted sprint",kind:"sprint",prescription}
+      ]}}
+    ]}]});
+    const inheritedUnit=buildWorkoutExecutionQueue(make({loadRange:[10,20]}));
+    let badRange=false,badSegmentUnit=false,badSegmentShape=false;
+    try{buildWorkoutExecutionQueue(make({loadRange:[20,10],loadUnit:"kg"}));}catch{badRange=true;}
+    try{buildWorkoutExecutionQueue(make({protocolSegments:[{reps:2,distance:{value:10,unit:"m"},loadRange:[10,20]}]}));}catch{badSegmentUnit=true;}
+    try{buildWorkoutExecutionQueue(make({protocolSegments:[{reps:0,distance:{value:10,unit:"m"}}]}));}catch{badSegmentShape=true;}
+    return inheritedUnit.items.length===2&&inheritedUnit.items[0].prescribedLoadUnit==="kg"&&
+      badRange&&badSegmentUnit&&badSegmentShape;
   });
   test("rejects circuit station set details that do not match one or every round", () => {
     try {
