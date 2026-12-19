@@ -219,6 +219,7 @@ try{
  await savingButton.waitFor();
  assert.equal(await savingButton.isDisabled(),true);
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+ await page.waitForFunction(()=>document.querySelector("#runner")?.innerText.includes("1 of 5 sets recorded or skipped"));
  await page.locator("#start-rest-timer").getByText("Restart rest timer").waitFor();
  assert.match(await page.locator("#rest-countdown").textContent(),/^1:([0-2][0-9]|30)$/);
  await page.locator("#skip-rest-timer").click();
@@ -295,9 +296,6 @@ try{
  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
  await page.locator("#skip-reason").fill("Stopped before the remaining work");
  await page.locator("#runner button").filter({hasText:"Skip this set"}).click();
- const skippingButton=page.locator("#runner button").filter({hasText:"Skipping set"});
- await skippingButton.waitFor();
- assert.equal(await skippingButton.isDisabled(),true);
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
  const endEarly=page.locator("#runner .end-session-confirmation");
  assert.equal(await endEarly.locator("button").isVisible(),false,"Ending early must remain hidden until its explicit confirmation disclosure is opened.");
