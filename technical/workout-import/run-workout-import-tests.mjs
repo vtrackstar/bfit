@@ -10,6 +10,7 @@ import { runTests as nativeRunnerTests } from "./native-session-runner-candidate
 import { runTests as engineContractTests } from "./workout-engine-contract.mjs";
 import { runTests as engineExecutionTests } from "./workout-engine-execution-candidate.mjs";
 import { trainingPlanInterpreterTests } from "./interpret-training-plan-xlsx.mjs";
+import { dailyPlanInterpreterTests } from "./interpret-daily-plan-xlsx.mjs";
 import { athleteHorizontalInterpreterTests } from "./interpret-athlete-horizontal-xlsx.mjs";
 import { weeklyMatrixInterpreterTests } from "./interpret-weekly-matrix-xlsx.mjs";
 import { ethanCalendarInterpreterTests } from "./interpret-ethan-calendar-xlsx.mjs";
@@ -22,6 +23,7 @@ const suites = [
   ["Program contract", programContractTests],
   ["Training Plan program candidate", trainingPlanProgramTests],
   ["Training Plan workbook", trainingPlanInterpreterTests],
+  ["Simple 56-day daily plan workbook", dailyPlanInterpreterTests],
   ["Training Plan prescription parser", trainingPlanPrescriptionTests],
   ["Training Plan legacy conversion", trainingPlanConversionTests],
   ["Training Plan Personal + engine candidates", trainingPlanPersonalTests],
