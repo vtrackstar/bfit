@@ -1,0 +1,82 @@
+// Review-only interpreter for the simple 56-day "Training Plan" workbook.
+const text=value=>value==null?"":String(value).trim();
+const dateOnly=value=>{
+ if(typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)){const d=new Date(value+"T00:00:00Z");return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===value?value:null;}
+ if(value instanceof Date&&Number.isFinite(value.valueOf()))return value.toISOString().slice(0,10);
+ return null;
+};
+const addDays=(iso,n)=>new Date(Date.parse(iso+"T00:00:00Z")+n*86400000).toISOString().slice(0,10);
+const dayName=iso=>new Intl.DateTimeFormat("en-US",{weekday:"long",timeZone:"UTC"}).format(new Date(iso+"T00:00:00Z"));
+const get=(sheet,row,col)=>sheet.rows.find(item=>item.row===row)?.cells.find(cell=>cell.column===col)??null;
+export function interpretDailyPlanWorkbookSheet(sheet,workbook){
+ const hold=reason=>({status:"HOLD",reason,authority:"none",saveAuthorized:false,executionAuthorized:false});
+ if(!sheet||sheet.hidden||!Array.isArray(sheet.rows)||!workbook?.sheets)return hold("daily plan and workbook context required");
+ if(sheet.rows.some(row=>row.hidden))return hold("hidden source rows require explicit review");
+ const headers=Array.from({length:8},(_,i)=>text(get(sheet,4,i+1)?.value));
+ const expected=["Day #","Date","Week","Day","Type","Main Session","Mobility Focus","Coaching Cue"];
+ if(JSON.stringify(headers)!==JSON.stringify(expected))return hold("not the recognized 56-day daily-plan layout");
+ const settings=workbook.sheets.find(item=>item.name==="Settings");
+ const startDate=dateOnly(get(settings,5,2)?.value);
+ const programDays=Number(get(settings,6,2)?.value);
+ if(!startDate||!Number.isSafeInteger(programDays)||programDays<1||programDays>365)return hold("program start or duration is missing or invalid in Settings");
+ const days=[];
+ for(let row=5;row<5+programDays;row++){
+  const cells=Array.from({length:8},(_,i)=>get(sheet,row,i+1));
+  const values=cells.map(cell=>cell?.value??null);
+  const dayNumber=Number(values[0]);
+  if(dayNumber!==row-4)return hold("day numbering is missing or out of order at row "+row);
+  const expectedDate=addDays(startDate,dayNumber-1);
+  const dateCell=cells[1],dateFormula=text(dateCell?.formula).replace(/^=/,"");
+  const allowedDateFormula="Settings!$B$5+A"+row+"-1";
+  let date=null;
+  if(dateCell?.formula!=null){
+   if(dateFormula!==allowedDateFormula)return hold("unsupported date formula at row "+row);
+   date=expectedDate;
+  }else date=dateOnly(values[1]);
+  if(date!==expectedDate)return hold("date does not match the literal program start and day sequence at row "+row);
+  const type=text(values[4]).toUpperCase();
+  if(!["TRAIN","RECOVERY","REST","OFF"].includes(type))return hold("unrecognized plan type at row "+row);
+  const dayFormula=text(cells[3]?.formula).replace(/^=/,"");
+  const expectedDay=dayName(date);
+  const dayFormulaAllowed=dayFormula==='TEXT(B'+row+',"ddd")';
+  const dayValue=dayFormulaAllowed?expectedDay:text(values[3]);
+  if(cells[3]?.formula!=null&&!dayFormulaAllowed)return hold("unsupported weekday formula at row "+row);
+  if(dayValue&&dayValue.toLowerCase()!==expectedDay.toLowerCase()&&dayValue.slice(0,3).toLowerCase()!==expectedDay.slice(0,3).toLowerCase())return hold("weekday label conflicts with date at row "+row);
+  if(cells.slice(4).some(cell=>cell?.formula!=null||cell?.rawType==="e"))return hold("formula or error inside plan instructions at row "+row);
+  days.push({
+   dayNumber,date,week:Number(values[2])||Math.ceil(dayNumber/7),day:expectedDay,
+   dayType:type==="TRAIN"?"training": "recovery",
+   mainSession:text(values[5])||null,mobilityFocus:text(values[6])||null,coachingCue:text(values[7])||null,
+   contentKind:type==="TRAIN"?"composite-session-instruction":"recovery-instruction",
+   requiresHumanClassification:type==="TRAIN",
+   source:cells.map(cell=>({address:cell?.address??null,raw:cell?.value??null,formula:cell?.formula??null,rawType:cell?.rawType??null}))
+  });
+ }
+ return {status:"REVIEW_REQUIRED",profile:"daily-plan-56-day-v1",sheetName:sheet.name,programStart:startDate,programDays,days,
+  summary:{trainingDays:days.filter(day=>day.dayType==="training").length,recoveryDays:days.filter(day=>day.dayType==="recovery").length},
+  authority:"none",saveAuthorized:false,executionAuthorized:false};
+}
+export function dailyPlanInterpreterTests(){
+ const tests=[],check=(name,fn)=>{try{tests.push({name,pass:!!fn()});}catch(error){tests.push({name,pass:false,error:String(error)});}};
+ const settings={name:"Settings",hidden:false,rows:[{row:5,hidden:false,cells:[{address:"B5",row:5,column:2,value:"2026-07-06",rawType:"inlineStr",formula:null}]},{row:6,hidden:false,cells:[{address:"B6",row:6,column:2,value:56,rawType:"n",formula:null}]}]};
+ const headers=["Day #","Date","Week","Day","Type","Main Session","Mobility Focus","Coaching Cue"];
+ const rows=[{row:4,hidden:false,cells:headers.map((value,i)=>({address:String.fromCharCode(65+i)+"4",row:4,column:i+1,value,rawType:"inlineStr",formula:null}))}];
+ for(let day=1;day<=56;day++){const row=day+4,date=addDays("2026-07-06",day-1),type=day%2?"TRAIN":"RECOVERY";rows.push({row,hidden:false,cells:[
+  {address:"A"+row,row,column:1,value:day,rawType:"n",formula:null},
+  {address:"B"+row,row,column:2,value:null,rawType:"n",formula:"Settings!$B$5+A"+row+"-1"},
+  {address:"C"+row,row,column:3,value:Math.ceil(day/7),rawType:"n",formula:null},
+  {address:"D"+row,row,column:4,value:null,rawType:"str",formula:'TEXT(B'+row+',"ddd")'},
+  {address:"E"+row,row,column:5,value:type,rawType:"inlineStr",formula:null},
+  {address:"F"+row,row,column:6,value:type==="TRAIN"?"Full body A: squat, row, push": "Walk or active recovery",rawType:"inlineStr",formula:null},
+  {address:"G"+row,row,column:7,value:"Warm-up + movement control",rawType:"inlineStr",formula:null},
+  {address:"H"+row,row,column:8,value:"Quality over load",rawType:"inlineStr",formula:null}
+ ]});}
+ const sheet={name:"Training Plan",hidden:false,rows};
+ const workbook={sheets:[settings]};
+ check("recognizes 56-day daily plan and resolves only exact date formulas",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.status==="REVIEW_REQUIRED"&&r.days.length===56&&r.days[0].date==="2026-07-06"&&r.days[1].day==="Tuesday";});
+ check("keeps composite training instruction separate from recovery instruction",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.days[0].contentKind==="composite-session-instruction"&&r.days[1].contentKind==="recovery-instruction";});
+ check("rejects changed date formula instead of evaluating it",()=>{const bad=structuredClone(sheet);bad.rows[1].cells[1].formula="TODAY()";return interpretDailyPlanWorkbookSheet(bad,workbook).status==="HOLD";});
+ check("does not grant persistence or execution authority",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
+ return tests;
+}
+if(typeof process!=="undefined"&&process.argv[1]&&new URL(import.meta.url).pathname.endsWith("/"+process.argv[1].split("/").pop())){const results=dailyPlanInterpreterTests();console.log(JSON.stringify(results,null,2));if(results.some(x=>!x.pass))process.exitCode=1;}
