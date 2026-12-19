@@ -605,6 +605,7 @@ function renderEngineRunner(){
     if(item.measure==="interval"&&item.target?.recovery!=null)
       addNumber("recovery","Actual recovery",item.target.recovery,item.target.recovery?.unit??item.target.recovery?.value?.unit);
   }
+  if(item.prescription?.height?.value!==undefined)addNumber("height","Actual height",item.prescription.height,item.prescription.height.unit);
   if(item.prescribedLoad?.value!==undefined)addNumber("load","Actual load",item.prescribedLoad,item.prescribedLoad.unit);
   const actualHelp=el("p","Enter what you actually completed. The target is a guide, not an automatic entry.","muted");
   actualHelp.id="engine-actual-help";panel.append(actualHelp);
@@ -621,9 +622,10 @@ function renderEngineRunner(){
         input.focus();return;
       }
       const targetValue=key==="distance"?item.target.distance:key==="time"?item.target.time:
-        key==="recovery"?item.target.recovery:item.measure==="interval"?item.target.work:item.target;
+        key==="recovery"?item.target.recovery:key==="height"?item.prescription.height:
+        item.measure==="interval"?item.target.work:item.target;
       const unit=targetValue?.unit??targetValue?.value?.unit??null;
-      if(key==="distance"||key==="time"||key==="recovery")actual[key]={value:Number(input.value),unit};
+      if(key==="distance"||key==="time"||key==="recovery"||key==="height")actual[key]={value:Number(input.value),unit};
       else if(key==="load")actual.load={value:Number(input.value),unit:item.prescribedLoad.unit??null};
       else actual.value={value:Number(input.value),unit};
     }
