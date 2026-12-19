@@ -16,9 +16,9 @@ Do not merge PR #225, publish a production Worker, activate accounts/cloud sync/
 
 ## December 18 prior Personal importer beta baseline (historical)
 
-**Current Personal importer beta:** [PR #216](https://github.com/vtrackstar/bfit/pull/216) remains draft and unmerged. Consult the PR for the live branch head and exact-head check ledger; the application code qualified in the checks below is unchanged by the subsequent release-ledger documentation update.
+**Historical candidate at that time:** [PR #216](https://github.com/vtrackstar/bfit/pull/216) remains draft and unmerged. Consult the PR for the live branch head and exact-head check ledger; the application code qualified in the checks below is unchanged by the subsequent release-ledger documentation update.
 
-All exact-head checks passed:
+At that point, the following exact-head checks passed:
 - Importer foundation (push): [run 50195474264](https://github.com/vtrackstar/bfit/actions/runs/50195474264).
 - Importer foundation (pull request): [run 50195481784](https://github.com/vtrackstar/bfit/actions/runs/50195481784).
 - Private rehearsal deployment and remote runtime verification: [run 50195474267](https://github.com/vtrackstar/bfit/actions/runs/50195474267).
