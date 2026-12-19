@@ -1,3 +1,4 @@
+import { assembleReviewDraft } from "./assemble-review-draft.mjs";
 // Review-only interpreter for week-by-row / weekday-by-column coaching calendars.
 // It preserves each cell verbatim and never invents sets, reps, distances or timing.
 const DAYS = new Map([
@@ -99,6 +100,55 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
   authority:"none",saveAuthorized:false,executionAuthorized:false
  };
 }
+export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
+ const hold = reason => ({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
+ if(!review||review.status!=="REVIEW_REQUIRED"||review.authority!=="none"||!Array.isArray(review.sessions))return hold("weekly matrix is not cleared for review assembly");
+ const records=review.sessions.map((item,index)=>{
+  const sourceRow=index+2;
+  const isRest=item.rowKind==="rest-day";
+  const kind=item.classification==="running-or-conditioning-session"?"endurance":
+   item.classification==="strength-session"?"strength":
+   item.classification==="jump-or-throw-session"?"plyometric":
+   item.classification==="skill-or-drill-session"?"skill":"other";
+  const source=[{
+   column:item.source?.column??null,header:item.day,raw:item.description,
+   address:item.source?.cell??null,rawType:item.source?.rawType??null,
+   merged:item.source?.merged===true,mergedFrom:item.source?.mergedFrom??null
+  }];
+  return {
+   sourceRow,sourceId:null,source,phase:null,week:item.weekLabel,day:item.day,date:null,
+   session:item.weekLabel+" / "+item.day,dayType:isRest?"rest":"training",
+   exercise:isRest?null:item.description,metric:null,
+   prescription:isRest?{}:{
+    sets:null,reps:null,role:"main",kind,protocol:item.prescriptionText,
+    notes:"Imported from a weekly schedule cell. The source did not provide a separate exercise-by-exercise prescription."
+   },
+   observation:null,
+   sourceDetails:{
+    sourceKind:"xlsx-weekly-matrix",worksheet:review.sheetName,
+    weekLabel:item.weekLabel,day:item.day,rowKind:item.rowKind,
+    classification:item.classification,prescriptionText:item.prescriptionText,
+    requiresHumanClassification:item.requiresHumanClassification,source:item.source
+   },
+   issues:item.requiresHumanClassification?[{row:sourceRow,code:"SESSION_DESCRIPTION_REQUIRES_COACH_REVIEW",severity:"hold"}]:[]
+  };
+ });
+ const preview={
+  version:"bfit-import-preview-v1",mode:"prescription",authority:"none",
+  disposition:"REVIEW_REQUIRED",records,blankRows:[],issues:[]
+ };
+ const assembled=assembleReviewDraft(preview,options);
+ if(assembled.status!=="REVIEW_REQUIRED")return assembled;
+ assembled.draft.sourceKind="xlsx-weekly-matrix";
+ assembled.draft.sourceSheet=review.sheetName;
+ assembled.draft.sourceNotes=JSON.parse(JSON.stringify(review.sourceNotes??[]));
+ assembled.draft.sourceRowCount=records.length;
+ assembled.draft.requiresReview=true;
+ assembled.draft.scheduleSummary=JSON.parse(JSON.stringify(review.summary??{}));
+ assembled.authority="none";assembled.saveAuthorized=false;assembled.executionAuthorized=false;
+ return assembled;
+}
+
 export function weeklyMatrixInterpreterTests(){
  const tests=[],check=(name,fn)=>{try{tests.push({name,pass:!!fn()});}catch(error){tests.push({name,pass:false,error:String(error)});}};
  const sheet={name:"Mid Distance",hidden:false,hiddenColumns:[],rows:[
