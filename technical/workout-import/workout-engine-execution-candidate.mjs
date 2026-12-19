@@ -481,7 +481,10 @@ export function createExecutionQueueFromProgramContract(programContract) {
         }))
       }))
     });
-    const queue = buildWorkoutExecutionQueue(plan);
+    // Rest-only programs are valid records even though they have no runnable
+    // queue. Keep the canonical plan; the runner will remain unavailable.
+    const hasWorkItems=plan.sessions.some(session=>session.movements.length>0);
+    const queue=hasWorkItems?buildWorkoutExecutionQueue(plan):null;
     return { status:"REVIEW_REQUIRED", plan, queue, authority:"none",
       persistenceAuthorized:false, executionAuthorized:false };
   } catch (error) {
