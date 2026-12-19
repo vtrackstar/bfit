@@ -127,6 +127,9 @@ try{
     assert.match(engineRunnerSource,/\["Recovery",item\.rest\]/,"Runner must show the recovery/rest prescription.");
     assert.match(engineRunnerSource,/Recovery timer/,"Shared-engine runner must provide a recovery timer when a valid rest target exists.");
     assert.match(engineRunnerSource,/startRestTimer\(prescribedRestSeconds\)/,"Saving a shared-engine result must automatically start the prescribed recovery timer.");
+    assert.match(engineRunnerSource,/const displayedRestSeconds=activeRestEndsAt!==null\?Math\.max\(0,Math\.ceil\(\(activeRestEndsAt-Date\.now\(\)\)\/1000\)\):prescribedRestSeconds/,"Native rest timer must preserve the live countdown when the runner re-renders.");
+    assert.match(engineRunnerSource,/skipTimer\.disabled=activeRestEndsAt===null/,"Native rest timer must expose Skip only while a timer is running.");
+    assert.match(engineRunnerSource,/activeRestEndsAt=null;\s*const display=runner\.querySelector\("#rest-countdown"\)/,"Skipping native rest must clear the active deadline as well as the interval.");
     assert.match(engineRunnerSource,/current\?\.engineRun\?\.state\?\.status/,"The shared recovery timer must remain available to engine-runner sessions.");
     assert.match(engineRunnerSource,/activeRestEndsAt/,"Shared recovery countdown must survive movement-to-movement screen refreshes.");
     assert.match(engineRunnerSource,/pendingEngineRecoverySeconds/,"Recovery after a saved work item must appear even when the next item has no rest target of its own.");
