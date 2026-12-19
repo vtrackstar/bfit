@@ -126,6 +126,11 @@ try{
     assert.match(engineRunnerSource,/\["Hold",item\.hold\?\?item\.prescription\?\.hold\]/,"Runner must show set-specific or movement-level hold targets.");
     assert.match(engineRunnerSource,/\["Recovery",item\.rest\]/,"Runner must show the recovery/rest prescription.");
     assert.match(engineRunnerSource,/Recovery timer/,"Shared-engine runner must provide a recovery timer when a valid rest target exists.");
+    assert.match(engineRunnerSource,/savedAttempt\\.id!==attempt\\.id\\|\\|savedAttempt\\.programId!==attempt\\.programId\\|\\|savedAttempt\\.sessionId!==attempt\\.sessionId/,"Personal workout readback must verify attempt identity, program and session.");
+    assert.match(engineRunnerSource,/savedAttempt\\.startedAt!==attempt\\.startedAt\\|\\|savedAttempt\\.completedAt!==attempt\\.completedAt/,"Personal workout readback must verify the saved session timestamps.");
+    assert.match(engineRunnerSource,/JSON\\.stringify\\(savedAttempt\\.entries\\)!==JSON\\.stringify\\(attempt\\.entries\\)/,"Personal workout readback must compare exact saved set values, not only the number of sets.");
+    assert.match(engineRunnerSource,/JSON\\.stringify\\(savedAttempt\\.skipped\\)!==JSON\\.stringify\\(attempt\\.skipped\\)/,"Personal workout readback must compare exact skip reasons and positions, not only the number of skips.");
+    assert.match(engineRunnerSource,/readback\\.revision!==saved\\.revision/,"Personal workout readback must confirm the revision returned by the write.");
     assert.match(engineRunnerSource,/function stopRestTimer\(\)[\s\S]*?activeRestEndsAt=null;[\s\S]*?pendingEngineRecoverySeconds=null;/,"Leaving a workout must stop its timer and clear any pending recovery countdown.");
     assert.match(engineRunnerSource,/function leaveWorkout\(\)[\s\S]*?stopRestTimer\(\);[\s\S]*?current=null;/,"The shared leave-workout action must stop the timer before clearing the active session.");
     assert.match(engineRunnerSource,/button\("Save and leave workout",leaveWorkout,true\)/,"Both workout runners must use the safe leave action that stops the timer.");
