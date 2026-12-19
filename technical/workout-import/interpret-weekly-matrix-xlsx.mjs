@@ -118,7 +118,7 @@ export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
   return {
    sourceRow,sourceId:null,source,phase:null,week:item.weekLabel,day:item.day,date:null,
    session:item.weekLabel+" / "+item.day,dayType:isRest?"rest":"training",
-   exercise:isRest?null:item.description,metric:null,
+   exercise:isRest?null:(item.description.length>120?item.description.slice(0,117)+"...":item.description),metric:null,
    prescription:isRest?{}:{
     sets:null,reps:null,role:"main",kind,protocol:item.prescriptionText,
     notes:"Imported from a weekly schedule cell. The source did not provide a separate exercise-by-exercise prescription."
