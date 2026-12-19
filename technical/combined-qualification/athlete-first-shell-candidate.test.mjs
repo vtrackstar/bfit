@@ -32,7 +32,10 @@ assert.match(index,/<a class="bfit-learn-link" href="https:\/\/vtrackstar\.githu
 assert.doesNotMatch(index,/data-tab="Progress"/);
 assert.doesNotMatch(index,/Download educational guides/);
 assert.doesNotMatch(index,/Start saving workouts on this device before opening nutrition/);
-console.log("PASS primary navigation: Today, Train, More, and a bottom Learn link to the mobile Hub.");
+assert.match(index,/position:fixed!important/,"Primary navigation must remain fixed at the bottom while scrolling.");
+assert.match(index,/env\\\(safe-area-inset-bottom/,"Bottom navigation must respect the iPhone safe area.");
+assert.match(index,/button\\\[aria-current="page"\\\]/,"Current app destination must be visually distinguishable.");
+console.log("PASS primary navigation: fixed thumb-accessible Today, Train, More and Learn with safe-area spacing.");
 
 const hidden='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}';
 const refresh='manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;';
