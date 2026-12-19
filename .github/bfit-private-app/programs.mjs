@@ -246,6 +246,7 @@ async function loadLibrary(){
 }
 async function persistState(nextState){
   if(!current)return false;
+  const previousEntryCount=current.state.entries.length;
   try{
     const attempt=createPersonalAttemptRecord(current.program,current.session.id,nextState,{attemptId:current.attemptId,idFactory:()=>makeId("bfit_attempt")});
     const saved=await store.saveAttempt(indexedDB,attempt,{expectedRevision:current.revision});
@@ -272,6 +273,13 @@ async function persistState(nextState){
     current.state=nextState;
     renderHistory(readback.attempts,readback.programs);
     renderRunner();
+    if(nextState.entries.length>previousEntryCount){
+      const nextRepsInput=runner.querySelector("#actual-reps");
+      if(nextRepsInput){
+        try{nextRepsInput.focus({preventScroll:true});}
+        catch{nextRepsInput.focus();}
+      }
+    }
     status("Set saved to this device. Your session history is up to date.");
     return true;
   }catch(error){
