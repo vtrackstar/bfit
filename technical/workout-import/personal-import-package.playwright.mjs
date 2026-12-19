@@ -126,6 +126,8 @@ try{
  await page.locator("#prepare-program").click();
  await page.locator("#save-panel").waitFor({state:"visible"});
  stage("explicitly save reviewed program");
+ const revisionBeforeSave=await page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");return (await a.inspectGuestAuthority(indexedDB)).snapshot?.revision??null;});
+ console.log("PERSONAL_IMPORT_EXPECTED_REVISION "+revisionBeforeSave);
  await page.locator("#save-program").click();
  await page.waitForFunction(()=>/Saved to this device|Saved successfully/.test(document.querySelector("#status")?.textContent??""),{timeout:15000}).catch(async error=>{
   const diagnostic=await page.evaluate(async()=>{
@@ -137,7 +139,7 @@ try{
     savePanelHidden:document.querySelector("#save-panel")?.classList.contains("hidden")??null,
     successPanelHidden:document.querySelector("#success-panel")?.classList.contains("hidden")??null,
     summary:document.querySelector("#success-summary")?.textContent??"",
-    authorityStatus:current.status,actualRevision:current.snapshot?.revision??null
+    authorityStatus:current.status,expectedRevision:window.__bfitExpectedRevision??null,actualRevision:current.snapshot?.revision??null
    };
   });
   throw new Error("Personal import save did not confirm: "+JSON.stringify(diagnostic)+"; "+String(error));
