@@ -2,7 +2,7 @@ import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
 
 const text=value=>value==null?"":String(value).trim();
 const dayNames=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
-const validDate=value=>typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&
+const validDate=value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&
  Number.isFinite(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
 const addDays=(date,days)=>new Date(Date.parse(date+"T00:00:00Z")+days*86400000).toISOString().slice(0,10);
 const columnNumber=letters=>[...letters].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
@@ -28,7 +28,7 @@ export function interpretEthanCalendarWorkbookSheet(sheet){
  if(JSON.stringify(headers)!==JSON.stringify(expected))return hold("not the recognized Ethan phase/microcycle weekly calendar");
  const merged=new Map();
  for(const range of sheet.mergedRanges??[]){
-  const match=/^([A-Z]{1,3})([1-9]\\d*):([A-Z]{1,3})([1-9]\\d*)$/.exec(range);
+  const match=/^([A-Z]{1,3})([1-9]\d*):([A-Z]{1,3})([1-9]\d*)$/.exec(range);
   if(!match)continue;
   const c1=columnNumber(match[1]),r1=Number(match[2]),c2=columnNumber(match[3]),r2=Number(match[4]);
   const origin=at(r1,c1);
@@ -72,7 +72,7 @@ export function interpretEthanCalendarWorkbookSheet(sheet){
   label:"Week "+item.weekNumber+" · "+item.day,phase:item.phase,week:item.weekNumber,day:item.day,date:item.date,
   sessionType:item.rowKind==="recovery-day"?"recovery":item.rowKind==="event-day"?"event":"training",
   movements:item.rowKind==="recovery-day"?[]:[{
-   name:item.description.split(/\\r?\\n/)[0].slice(0,120)||item.day,
+   name:item.description.split(/\r?\n/)[0].slice(0,120)||item.day,
    kind:"other",role:"main",prescription:{protocol:item.description,notes:"Full coach-authored calendar cell preserved verbatim; review and structure the prescription before execution."},
    sourceDetails:{sourceKind:"ethan-weekly-calendar",description:item.description,classification:item.classification,
     phase:item.phase,microcycle:item.microcycle,cycleWeek:item.cycleWeek,weekNumber:item.weekNumber,weekOf:item.weekOf,
@@ -92,7 +92,7 @@ export function ethanCalendarInterpreterTests(){
  const tests=[],check=(name,fn)=>{try{tests.push({name,pass:!!fn()});}catch(error){tests.push({name,pass:false,error:String(error)});}};
  const rows=[
   {row:1,hidden:false,cells:["Phase","Microcycle","Cycle Week","Week Number","Week of",...dayNames].map((value,i)=>({address:String.fromCharCode(65+i)+"1",row:1,column:i+1,value,rawType:"inlineStr"}))},
-  {row:2,hidden:false,cells:[{address:"A2",row:2,column:1,value:"I | Summer"},{address:"B2",row:2,column:2,value:1},{address:"C2",row:2,column:3,value:1},{address:"D2",row:2,column:4,value:1},{address:"E2",row:2,column:5,value:"2025-05-05"},{address:"F2",row:2,column:6,value:"Max Velocity Sprints\\n5x10sec Isometric Circuit"},{address:"L2",row:2,column:12,value:"Yoga / Active Recovery"}]},
+  {row:2,hidden:false,cells:[{address:"A2",row:2,column:1,value:"I | Summer"},{address:"B2",row:2,column:2,value:1},{address:"C2",row:2,column:3,value:1},{address:"D2",row:2,column:4,value:1},{address:"E2",row:2,column:5,value:"2025-05-05"},{address:"F2",row:2,column:6,value:"Max Velocity Sprints\n5x10sec Isometric Circuit"},{address:"L2",row:2,column:12,value:"Yoga / Active Recovery"}]},
   {row:3,hidden:false,cells:[{address:"C3",row:3,column:3,value:2},{address:"D3",row:3,column:4,value:2},{address:"E3",row:3,column:5,value:"2025-05-12"},{address:"F3",row:3,column:6,value:"Track Meet"}]}
  ];
  const sheet={name:"Workout Calendar",hidden:false,rows,mergedRanges:["A2:A3","F2:K2"]};
