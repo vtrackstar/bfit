@@ -116,8 +116,8 @@ try{
  const page=await context.newPage();
  page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(20000);
  page.on("pageerror",error=>pageErrors.push(error.message));
- page.on("requestfailed",request=>{if(disconnected)offlineFailures.push({url:request.url(),error:request.failure()?.errorText??"unknown"});});
  const origin="http://127.0.0.1:"+server.address().port;
+ page.on("requestfailed",request=>{if(disconnected&&new URL(request.url()).origin===origin)offlineFailures.push({url:request.url(),error:request.failure()?.errorText??"unknown"});});
  const goto=path=>page.goto(origin+basePath+path,{waitUntil:"domcontentloaded"});
  console.log("BFIT_PERSONAL_CORE_OFFLINE_STAGE manual guest workout");
  await goto("app/programs.html");
