@@ -104,7 +104,7 @@ function buildWorkItem(movementIndex, workIndex, movement) {
     })() : null;
   const repeatedEfforts = !setDetail && !protocolSegment && ["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null);
   const repsPerSet = repeatedEfforts ? repCount(movement) : null;
-  const setNumber = protocolSegment ? protocolSegments.indexOf(protocolSegment)+1 : repeatedEfforts ? Math.floor(workIndex / repsPerSet) + 1 : workIndex + 1;
+  const setNumber = circuitStations ? circuitRound : protocolSegment ? protocolSegments.indexOf(protocolSegment)+1 : repeatedEfforts ? Math.floor(workIndex / repsPerSet) + 1 : workIndex + 1;
   const repNumber = protocolSegment ? protocolRepIndex : repeatedEfforts ? workIndex % repsPerSet + 1 : null;
   let measure = "reps";
   let target = protocolSegment ? protocolSegment.distance : Number.isFinite(detailReps) ? detailReps : p.reps ?? p.repsRange ?? null;
