@@ -57,9 +57,25 @@ assert.notEqual(dashboardBefore,dashboardAfter,"Today must include the training 
 files.set("app/training-dashboard.mjs",Buffer.from(dashboardAfter));
 const additions=[];
 const uiReplacements=["app/import.html","app/programs.html","app/programs.mjs"];
+const syncWorkoutModule=name=>{
+  const path="shared/workout-import/"+name;
+  files.set(path,read(join(process.cwd(),"technical/workout-import",name)));
+  if(!parent.entries.some(entry=>entry.path===path)&&!additions.includes(path))additions.push(path);
+};
+for(const name of [
+  "browser-personal-import.mjs","browser-file-intake.mjs","browser-xlsx-review-bridge.mjs","browser-docx-review-bridge.mjs",
+  "browser-xlsx-reader.mjs","browser-docx-reader.mjs","browser-zip-reader.mjs",
+  "assemble-review-draft.mjs","assemble-xlsx-review-draft.mjs","assemble-docx-review-draft.mjs","preview-delimited.mjs",
+  "interpret-training-plan-xlsx.mjs","interpret-daily-column-training-plan-xlsx.mjs","interpret-ampm-workout-plan-xlsx.mjs",
+  "interpret-weekly-matrix-xlsx.mjs","interpret-athlete-horizontal-xlsx.mjs","interpret-daily-plan-xlsx.mjs",
+  "interpret-ethan-calendar-xlsx.mjs","interpret-legacy-merged-training-grid.mjs","interpret-paragraph-workout-docx.mjs",
+  "training-plan-program-candidate.mjs","training-plan-prescription-review.mjs","training-plan-native-conversion-candidate.mjs",
+  "training-plan-personal-program-candidate.mjs","training-plan-source-details.mjs","manual-workout-candidate.mjs",
+  "program-contract-candidate.mjs","personal-records-candidate.mjs","personal-store-adapter-candidate.mjs",
+  "native-session-runner-candidate.mjs","personal-engine-runner-candidate.mjs",
+  "workout-engine-contract.mjs","workout-engine-execution-candidate.mjs"
+])syncWorkoutModule(name);
 const engineRunnerPath="shared/workout-import/personal-engine-runner-candidate.mjs";
-files.set(engineRunnerPath,read(join(process.cwd(),"technical/workout-import/personal-engine-runner-candidate.mjs")));
-additions.push(engineRunnerPath);
 for(const path of uiReplacements){
   const sourcePath=path.replace("app/",".github/bfit-private-app/");
   files.set(path,read(join(process.cwd(),sourcePath)));
