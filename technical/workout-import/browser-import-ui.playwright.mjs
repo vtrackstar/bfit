@@ -271,7 +271,8 @@ try{
  await second.locator("#review-file").click();
  await second.locator("#review-panel").waitFor({state:"visible"});
  await second.locator('select[data-source-row="2"]').selectOption("repetitions");
- assert.equal(await second.locator('select[data-source-row="3"] option:disabled').count(),1);
+ assert.equal(await second.locator('select[data-source-row="3"]').count(),0,"Typed sprint work must bypass the legacy repetition mapper");
+  assert.match(await second.locator("#import-row-3").textContent(),/typed workout runner|measurement type/i);
  await second.locator("#review-content button").filter({hasText:"Approve all eligible rows"}).click();
  await second.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  assert.equal(await second.locator("#prepare-program").isDisabled(),true);
