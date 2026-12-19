@@ -338,7 +338,11 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
     const prescribed = Array.isArray(targetValue) && targetValue.length === 2 &&
       targetValue.every(number => Number.isFinite(number) && number >= 0) && targetValue[0] <= targetValue[1]
       ? { min: targetValue[0], max: targetValue[1], unit: null }
-      : (() => { const q = quantity(targetValue); return q ? { min: q.value, max: q.value, unit: q.unit } : null; })();
+      : object(targetValue) && Number.isFinite(targetValue.min) && targetValue.min >= 0 &&
+        Number.isFinite(targetValue.max) && targetValue.max >= targetValue.min &&
+        (targetValue.unit === undefined || typeof targetValue.unit === "string")
+        ? { min: targetValue.min, max: targetValue.max, unit: targetValue.unit ?? null }
+        : (() => { const q = quantity(targetValue); return q ? { min: q.value, max: q.value, unit: q.unit } : null; })();
     if (!measured || !prescribed) throw new Error("Actual result must match the prescribed numeric target or range.");
     if (prescribed.unit && !sameUnit(measured.unit,prescribed.unit)) throw new Error("Actual result unit must match the prescription unit.");
     if (!prescribed.unit && measured.unit != null) throw new Error("Do not add a unit when the prescription has none.");
