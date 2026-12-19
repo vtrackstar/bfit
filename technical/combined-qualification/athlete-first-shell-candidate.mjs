@@ -97,6 +97,12 @@ export const athleteShellCSS=`
  .skip{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;box-sizing:border-box}
  #screen :is(button,a.button){min-height:44px}
  html[data-bfit-launch="local-first"] header{padding:10px 16px}\n html[data-bfit-launch="local-first"] header p{margin:2px 0;font-size:14px}\n #screen>h1{margin:8px 0 12px;font-size:clamp(26px,5vw,30px)}\n #screen .home-back{min-height:44px}\n #screen .athlete-dashboard-tools{margin:12px 0;padding:8px 12px;border:1px solid var(--border);border-radius:12px}\n #screen .athlete-dashboard-tools summary{min-height:44px;padding:8px 0;cursor:pointer}
+ #screen [data-bfit-next-workout]{border:1px solid var(--bfit-line,#405a64);border-radius:16px;padding:16px;background:linear-gradient(145deg,rgba(167,227,170,.12),var(--bfit-card,#1b2832));box-shadow:0 8px 24px rgba(0,0,0,.12)}
+ #screen [data-bfit-next-workout] a{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:12px;padding:10px 16px;border:1px solid var(--bfit-action,#a7e3aa);border-radius:12px;background:var(--bfit-action,#a7e3aa);color:var(--bfit-action-ink,#14251a);font-weight:800;text-align:center;text-decoration:none}
+ #screen [data-bfit-next-workout] a:focus-visible{outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:3px}
+ #screen [data-bfit-progress-on-today]{border:1px solid var(--bfit-line,#405a64);border-radius:16px;padding:14px;background:var(--bfit-card,#1b2832)}
+ #screen [data-bfit-progress-on-today] .training-progress-results{display:grid;gap:10px;min-width:0}
+ #screen [data-bfit-progress-on-today] [role=status]{font-size:14px;line-height:1.45}
  #screen{min-width:0;overflow-wrap:break-word;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}\n html[data-bfit-launch="local-first"] body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
  html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"],
  html[data-bfit-launch="local-first"] body>aside[aria-label="Nutrition"]{width:100%;max-width:760px;margin:8px auto;padding:0 16px;display:grid;gap:6px;box-sizing:border-box}
@@ -115,7 +121,7 @@ export function athleteFirstDashboard(source){
  if(source.includes(projectionCall))source=unique(source,projectionCall,supportedProjectionCall);
  else if(!source.includes(supportedProjectionCall))throw new Error("Missing supported guest shell projection API seam");
  const emptyCta='else{const s=section(host,"Choose what to work on",o.chooseMain?copy.choose:"Explore a guide that fits your goal. You can read its instructions first.");button(s,"Explore training",()=>controls.navigate("Train"));}';
- const workoutCta='else{const s=section(host,"Ready for your next workout","Build a session or import your training plan. Your saved workouts stay on this device.");link(s,"Build or import a workout","./programs.html");}';
+ const workoutCta='else{const s=section(host,"Ready for your next workout","Build a session or import your training plan. Your saved workouts stay on this device.");s.dataset.bfitNextWorkout="true";link(s,"Build or import a workout","./programs.html");}';
  if(source.includes(emptyCta))source=unique(source,emptyCta,workoutCta);
  else if(!source.includes(workoutCta))throw new Error("Missing supported Today empty-state action seam");
  const hidden='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}';
