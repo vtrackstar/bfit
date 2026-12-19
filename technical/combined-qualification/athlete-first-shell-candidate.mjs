@@ -89,12 +89,15 @@ export function athleteFirstShell(source){
 }
 export const athleteShellCSS=`
 @media screen{
- nav[data-athlete-primary]{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px;width:100%;max-width:760px;margin-inline:auto;box-sizing:border-box}
- nav[data-athlete-primary] :is(a,button){min-width:0;min-height:48px;white-space:normal;font-size:14px}\n nav[data-athlete-primary] :is(.bfit-train-link,.bfit-learn-link){display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px solid var(--bfit-line,#75938b);border-radius:var(--bfit-control-radius,10px);padding:8px 4px;text-decoration:none;font-weight:700;background:var(--bfit-card,#1b2832);color:var(--bfit-text,#f7f7f4)}\n nav[data-athlete-primary] :is(.bfit-train-link,.bfit-learn-link):focus-visible{outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:3px}
+ nav[data-athlete-primary]{position:fixed!important;left:50%;bottom:0;transform:translateX(-50%);z-index:1000;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px;width:min(100%,760px);max-width:760px;margin:0;box-sizing:border-box;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(13,21,28,.97);border:1px solid var(--bfit-line,#405a64);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.28);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+ nav[data-athlete-primary] :is(a,button){min-width:0;min-height:48px;white-space:normal;font-size:14px}
+ nav[data-athlete-primary] button[aria-current="page"]{background:var(--bfit-action,#a7e3aa);color:var(--bfit-action-ink,#14251a);border-color:var(--bfit-action,#a7e3aa);font-weight:800}
+ nav[data-athlete-primary] :is(a,button):focus-visible{outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:2px}
+ @supports not (backdrop-filter:blur(1px)){nav[data-athlete-primary]{background:#0d151c}}\n nav[data-athlete-primary] :is(.bfit-train-link,.bfit-learn-link){display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px solid var(--bfit-line,#75938b);border-radius:var(--bfit-control-radius,10px);padding:8px 4px;text-decoration:none;font-weight:700;background:var(--bfit-card,#1b2832);color:var(--bfit-text,#f7f7f4)}\n nav[data-athlete-primary] :is(.bfit-train-link,.bfit-learn-link):focus-visible{outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:3px}
  .skip{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;box-sizing:border-box}
  #screen :is(button,a.button){min-height:44px}
  html[data-bfit-launch="local-first"] header{padding:10px 16px}\n html[data-bfit-launch="local-first"] header p{margin:2px 0;font-size:14px}\n #screen>h1{margin:8px 0 12px;font-size:clamp(26px,5vw,30px)}\n #screen .home-back{min-height:44px}\n #screen .athlete-dashboard-tools{margin:12px 0;padding:8px 12px;border:1px solid var(--border);border-radius:12px}\n #screen .athlete-dashboard-tools summary{min-height:44px;padding:8px 0;cursor:pointer}
- #screen{min-width:0;overflow-wrap:break-word;padding-bottom:88px}\n html[data-bfit-launch="local-first"] body{padding-bottom:84px}
+ #screen{min-width:0;overflow-wrap:break-word;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}\n html[data-bfit-launch="local-first"] body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
  html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"],
  html[data-bfit-launch="local-first"] body>aside[aria-label="Nutrition"]{width:100%;max-width:760px;margin:8px auto;padding:0 16px;display:grid;gap:6px;box-sizing:border-box}
  html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"] p,
