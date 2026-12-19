@@ -16,8 +16,8 @@ _fetch = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_fetch)
 get, sha256 = _fetch.get, _fetch.sha256
 
-SEAL = "ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42"
-COHORT = "ac4daf2fc2ff70ed8d0462bd5b4e6ff026167cd1aea3a97bb4bd8b2a6bba5614"
+SEAL = "599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3"
+COHORT = "06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc"
 INVENTORY = "app/package-inventory.json"
 SELECTED = (
     "app/index.html",
@@ -59,7 +59,7 @@ def run():
 
     inventory = json.loads(raw)
     entries = inventory.get("entries") if isinstance(inventory, dict) else None
-    assert isinstance(entries, list) and 1 <= len(entries) <= 1000
+    assert isinstance(entries, list) and len(entries) == 218
     assert len({entry.get("path") for entry in entries if isinstance(entry, dict)}) == len(entries)
     by_path = {entry["path"]: entry for entry in entries}
     assert set(SELECTED) <= set(by_path)
@@ -137,7 +137,7 @@ def run():
         print("Read-only source archive created:", archive, archive.stat().st_size)
         return
 
-    assert cohort.get("id") == COHORT and len(cohort_entries) == 121
+    assert cohort.get("id") == COHORT and len(cohort_entries) == 163
     print("BFIT_CURRENT_GUEST_SOURCE_CAPTURE_PASS", SEAL, COHORT, len(entries), json.dumps(captured))
     print("Read-only selected source archive created:", archive, archive.stat().st_size)
 
