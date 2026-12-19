@@ -255,7 +255,38 @@ function renderRunner(){
   panel.append(progressWrap);
   if(current.state.status!=="active"){
     panel.append(el("p",current.state.entries.length+" sets completed · "+current.state.skipped.length+" sets skipped.","muted"));
-    panel.append(el("p",current.state.status==="completed"?"Session completed and saved.":"Session ended with work remaining. Your completed sets and skips are saved."));
+    const completedCleanly=current.state.status==="completed";
+    panel.append(el("p",completedCleanly?"Session completed and saved.":"Session saved with skipped or unfinished work. Review what you completed and what remains."));
+    const review=el("section","","session-review");
+    review.append(el("h3","Session review"));
+    const recorded=el("div","","session-review-group");
+    recorded.append(el("h4","Completed sets"));
+    if(current.state.entries.length){
+      const list=el("ul");
+      for(const entry of current.state.entries){
+        const details=[entry.reps+" reps",entry.load!==undefined?entry.load+" "+entry.loadUnit:null].filter(Boolean).join(" · ");
+        const flags=entry.belowTarget?" · below target":entry.aboveTarget?" · above target":"";
+        list.append(el("li",entry.movementName+" · Set "+(entry.setIndex+1)+": "+details+flags));
+      }
+      recorded.append(list);
+    }else recorded.append(el("p","No sets were recorded.","muted"));
+    review.append(recorded);
+    const skipped=el("div","","session-review-group");
+    skipped.append(el("h4","Skipped sets"));
+    if(current.state.skipped.length){
+      const list=el("ul");
+      for(const item of current.state.skipped)list.append(el("li",item.movementName+" · Set "+(item.setIndex+1)+": "+item.reason));
+      skipped.append(list);
+    }else skipped.append(el("p","No sets were skipped.","muted"));
+    review.append(skipped);
+    if(Array.isArray(current.state.remainingMovements)&&current.state.remainingMovements.length){
+      const remaining=el("div","","session-review-group");
+      remaining.append(el("h4","Not completed"));
+      const list=el("ul");
+      for(const name of current.state.remainingMovements)list.append(el("li",name));
+      remaining.append(list);
+    }
+    panel.append(review);
     panel.append(button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
     runner.append(panel);return;
   }
@@ -270,6 +301,14 @@ function renderRunner(){
   const sourceMovement=movement.sourceMovement??{};
   if(sourceMovement.group)panel.append(el("p","Program group: "+sourceMovement.group,"muted"));
   if(sourceMovement.role||sourceMovement.kind)panel.append(el("p",[sourceMovement.role,sourceMovement.kind].filter(Boolean).join(" · "),"muted"));
+  const nextMovement=current.plan.movements[current.state.activeMovementIndex+1];
+  if(nextMovement){
+    const preview=el("div","","next-movement");
+    preview.append(el("span","Up next","muted"),el("strong",nextMovement.name));
+    const nextGroup=nextMovement.sourceMovement?.group;
+    if(nextGroup)preview.append(el("span","Program group "+nextGroup,"muted"));
+    panel.append(preview);
+  }
   panel.append(el("p","Target sets: "+range(target.sets),"muted"));
   panel.append(el("p","Set "+(current.state.activeSetIndex+1)+" of "+target.sets.max,"muted"));
   panel.append(el("p","Target: "+range(target.reps)+" reps","target"));
