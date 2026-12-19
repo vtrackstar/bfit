@@ -246,6 +246,15 @@ export function runPersonalEngineRunnerTests() {
     const queue = buildPersonalEngineSessionQueue(program, { order: 1, sourceSessionLabel: "Monday PM" });
     return queue.items.length === 1 && queue.items[0].measure === "duration" && queue.items[0].target.value === 30;
   });
+  test("applies an exercise substitution to all remaining sets without changing the source plan", () => {
+    const queue=buildPersonalEngineSessionQueue(program,session);
+    applyEngineSubstitutionToQueue(queue,{movementIndex:0,circuitStationIndex:null,
+      originalExercise:"Back squat",selectedExercise:"Goblet squat",reason:"No rack",updatedAt:"2026-12-18T12:00:00Z"});
+    return queue.items[0].movementName==="Goblet squat"&&queue.items[2].movementName==="Goblet squat"&&
+      queue.items[0].originalMovementName==="Back squat"&&
+      program.source.enginePlan.sessions[0].movements[0].name==="Back squat"&&
+      queue.items[2].substitution.reason==="No rack";
+  });
   test("skips a prescribed numeric work item without inventing an actual result", () => {
     const queue=buildPersonalEngineSessionQueue(program,session);
     const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
