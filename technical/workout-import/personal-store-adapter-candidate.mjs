@@ -3,7 +3,7 @@ import {
   validatePersonalProgramsRow,
   validatePersonalHistoryRow,
   validatePersonalHistoryRecord
-} from "./personal-records.mjs";
+} from "./personal-records-candidate.mjs";
 
 const PROGRAM_KEY = "bfit-personal-programs-v1";
 const HISTORY_KEY = "bfit-personal-session-history-v1";
@@ -197,7 +197,7 @@ export { tests as runTests };
 import { previewImport } from "./preview-delimited.mjs";
 import { assembleReviewDraft } from "./assemble-review-draft.mjs";
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
-import { createPersonalProgramRecord, createPersonalAttemptRecord } from "./personal-records.mjs";
+import { createPersonalProgramRecord, createPersonalAttemptRecord } from "./personal-records-candidate.mjs";
 import { prepareNativeSession, startSessionRun, recordSet } from "./native-session-runner-candidate.mjs";
 if (typeof process !== "undefined" && process.argv[1] && new URL(import.meta.url).pathname.endsWith("/" + process.argv[1].split("/").pop())) {
   tests().then(results => { console.log(JSON.stringify(results, null, 2)); if (results.some(x => !x.pass)) process.exitCode = 1; });
