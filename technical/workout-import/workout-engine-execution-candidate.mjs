@@ -109,12 +109,21 @@ function buildWorkItem(movementIndex, workIndex, movement) {
   const circuitStationIndex = circuitStations ? workIndex % circuitStations.length : null;
   const circuitRound = circuitStations ? Math.floor(workIndex / circuitStations.length) + 1 : null;
   const station = circuitStations ? circuitStations[circuitStationIndex] : null;
+  // Circuit-level defaults (work/recovery/rest/effort/equipment) apply to
+  // each station unless that station supplies an explicit override. Structural
+  // circuit fields must not leak into the station's own prescription.
+  const inheritedStationPrescription = { ...sourcePrescription };
+  for (const field of ["stations", "rounds", "intervals", "sets", "setDetails", "setEntries"]) {
+    delete inheritedStationPrescription[field];
+  }
+  const stationKind = sourcePrescription.work != null ? "conditioning" : "other";
   const stationMovement = station && typeof station === "object"
-    ? { ...movement, name:station.name, kind:station.kind ?? "other",
+    ? { ...movement, name:station.name, kind:station.kind ?? stationKind,
         role:station.role ?? movement.role, cues:station.cues ?? movement.cues,
         purpose:station.purpose ?? movement.purpose, sourceDetails:station.sourceDetails ?? movement.sourceDetails,
-        prescription:station.prescription ?? {} }
-    : station ? { ...movement, name:station, kind:"other", prescription:{} } : movement;
+        prescription:{ ...inheritedStationPrescription, ...(station.prescription ?? {}) } }
+    : station ? { ...movement, name:station, kind:stationKind,
+        prescription:{ ...inheritedStationPrescription } } : movement;
   const p = station ? stationMovement.prescription ?? {} : sourcePrescription;
   const kind = station ? stationMovement.kind ?? "other" : movement.kind ?? "other";
   const stationWorkIndex = circuitStations ? circuitRound-1 : workIndex;
@@ -844,5 +853,21 @@ export function runTests() {
     return bounded.items.length===10000;
   });
   test("keeps execution and persistence authority disabled", () => !queue.executionAuthorized && !queue.persistenceAuthorized);
+  test("inherits circuit-level work, recovery and rest while allowing station overrides", () => {
+    const circuit=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Circuit",movements:[
+      {name:"Conditioning circuit",kind:"circuit",prescription:{
+        rounds:2,work:{value:30,unit:"s"},recovery:{value:15,unit:"s"},rest:{value:60,unit:"s"},
+        stations:[
+          {name:"Bike",kind:"conditioning",prescription:{work:{value:20,unit:"s"}}},
+          {name:"Push-up",kind:"strength",prescription:{reps:10}}
+        ]
+      }}
+    ]}]});
+    const bike=circuit.items[0],pushup=circuit.items[1];
+    return circuit.items.length===4&&bike.measure==="interval"&&bike.target.work.value===20&&
+      bike.target.recovery.value===15&&bike.rest.value===60&&
+      pushup.measure==="reps"&&pushup.target===10&&pushup.rest.value===60&&
+      circuit.items[2].circuitRound===2&&circuit.items[3].circuitRound===2;
+  });
   return {passed:results.filter(x=>x.pass).length,failed:results.filter(x=>!x.pass).length,results};
 }
