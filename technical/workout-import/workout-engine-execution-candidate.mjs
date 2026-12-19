@@ -242,7 +242,7 @@ export function completeWorkoutWorkItem(queue, state, { status = "completed", no
   }
   const item=queue.items[state.activeIndex];
   if(!item)throw new Error("There is no remaining work item.");
-  if(item.target!==null&&item.target!==undefined)throw new Error("A numeric result is required for this prescribed work item.");
+  if(status==="completed"&&item.target!==null&&item.target!==undefined)throw new Error("A numeric result is required for this prescribed work item.");
   const next=clone(state);
   next.entries.push({...clone(item),actual:null,status,recordedAt,belowTarget:null,aboveTarget:null,effort:null,notes});
   next.activeIndex+=1;
