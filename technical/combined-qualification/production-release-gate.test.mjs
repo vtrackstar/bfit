@@ -23,6 +23,7 @@ assert(!workflow.includes("pulls/216"), "release must not remain pinned to an ob
 assert(workflow.includes("personal-core-package personal-core-ui-audit"), "release must require the independent core package and passing core UI audit");
 assert(workflow.includes("BFit Personal origin migration contract"), "release must require a passing Personal origin-migration contract on the exact main commit");
 assert(workflow.includes("matching_runs="), "release must query matching exact-SHA qualification runs");
+assert(workflow.includes('for required_workflow in "BFit Personal origin migration contract"; do'), "release must iterate and require the exact-main Personal origin-migration workflow");
 assert(workflow.includes('and .head_sha == $sha and .head_branch == "main" and .event == "push" and .conclusion == "success"'), "origin migration gate must pass on the same main commit as the core UI package and Personal offline test");
 assert(workflow.includes("bfit-personal-core-ui-package"), "release must use the independently audited Personal UI package");
 assert(workflow.includes("bfit-personal-core-ui-audit"), "release must retain the core UI screenshots and report as qualification evidence");
