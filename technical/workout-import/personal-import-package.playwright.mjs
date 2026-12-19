@@ -171,6 +171,9 @@ try{
  await page.locator("#start-rest-timer").getByText("Restart rest timer").waitFor();
  await page.locator("#actual-reps").fill("5");
  await page.locator("#runner button").filter({hasText:"Save set"}).click();
+ const savingButton=page.locator("#runner button").filter({hasText:"Saving set"});
+ await savingButton.waitFor();
+ assert.equal(await savingButton.isDisabled(),true);
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
  await page.locator("#start-rest-timer").getByText("Restart rest timer").waitFor();
  assert.match(await page.locator("#rest-countdown").textContent(),/^1:([0-2][0-9]|30)$/);
