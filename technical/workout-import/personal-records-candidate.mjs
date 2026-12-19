@@ -56,7 +56,8 @@ const sourceCellOK = c => {
       (c.formula === null || typeof c.formula === "string" && c.formula.length <= 8192);
   }
   if (Object.hasOwn(c,"sourceBlock") || Object.hasOwn(c,"sourceTableRow")) {
-    return keys(c,["column","header","raw","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge","nestedTable"]) &&
+    return keys(c,["column","header","raw","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge","nestedTable","field"]) &&
+      (c.field===undefined||c.field===null||text(c.field,120)) &&
       integer(c.sourceBlock,0,5000) && integer(c.sourceTableRow,0,5000) &&
       Array.isArray(c.cellParagraphs) && c.cellParagraphs.length <= 100 &&
       c.cellParagraphs.every(docxParagraphOK) &&
