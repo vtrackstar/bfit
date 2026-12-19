@@ -75,6 +75,8 @@ jobs:
           test "$(jq -r '.event' <<<"$offline_run")" = "push"
           test "$(jq -r '.head_branch' <<<"$offline_run")" = "main"
           test "$(jq -r '.head_sha' <<<"$offline_run")" = "$main_sha"
+          offline_artifacts="$(gh api "repos/vtrackstar/bfit/actions/runs/$OFFLINE_RUN_ID/artifacts")"
+          test "$(jq '[.artifacts[] | select(.name == "PRIVATE-ONLY-unified-guest-package" and .expired == false)] | length' <<<"$offline_artifacts")" -eq 1
           MIGRATION_RUN_ID="${{ inputs.origin_migration_run_id }}"
           migration_run="$(gh api "repos/vtrackstar/bfit/actions/runs/$MIGRATION_RUN_ID")"
           test "$(jq -r '.name' <<<"$migration_run")" = "BFit Personal origin migration contract"
