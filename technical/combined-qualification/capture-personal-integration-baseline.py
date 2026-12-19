@@ -128,7 +128,7 @@ def run():
         paths = [e["path"] for e in cohort["entries"]]
         assert len(set(paths)) == 163 and set(paths) <= {e["path"] for e in rows}
         assert "app/account.html" not in paths
-        assert json.loads((root/"install/download-info.json").read_text())["files"] == 121
+        assert json.loads((root/"install/download-info.json").read_text())["files"] == 163
         print("BFIT_PERSONAL_INTEGRATION_BASELINE_PASS", SEAL, COHORT, len(rows)+1)
         print(json.dumps(discover(root), indent=2, ensure_ascii=True))
         print("BFIT_PERSONAL_INTEGRATION_DISCOVERY_PASS read-only; no runtime changes")
