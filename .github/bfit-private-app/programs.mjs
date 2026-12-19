@@ -21,6 +21,8 @@ const addManualMovementButton=document.querySelector("#add-manual-movement");
 const saveManualWorkout=document.querySelector("#save-manual-workout");
 let current=null;
 let restTimerInterval=null;
+let activeRestEndsAt=null;
+let pendingEngineRecoverySeconds=null;
 const makeId=prefix=>prefix+"_"+crypto.randomUUID();
 function restDurationSeconds(rest){
   if(!rest||!Number.isFinite(rest.value)||rest.value<=0)return null;
@@ -37,24 +39,26 @@ function startRestTimer(seconds){
   const activeState=current?.engineRun?.state??current?.state;
   if(!current||activeState?.status!=="active"||!Number.isSafeInteger(seconds)||seconds<1)return;
   if(restTimerInterval!==null)clearInterval(restTimerInterval);
-  const display=runner.querySelector("#rest-countdown");
-  const start=runner.querySelector("#start-rest-timer");
-  const skip=runner.querySelector("#skip-rest-timer");
-  if(!display||!start||!skip)return;
-  const endsAt=Date.now()+seconds*1000;
-  start.textContent="Restart rest timer";
-  skip.disabled=false;
+  activeRestEndsAt=Date.now()+seconds*1000;
   const update=()=>{
-    const remaining=Math.max(0,Math.ceil((endsAt-Date.now())/1000));
-    display.textContent=formatClock(remaining);
+    const remaining=Math.max(0,Math.ceil((activeRestEndsAt-Date.now())/1000));
+    const display=runner.querySelector("#rest-countdown");
+    const start=runner.querySelector("#start-rest-timer");
+    const skip=runner.querySelector("#skip-rest-timer");
+    if(display)display.textContent=formatClock(remaining);
     if(remaining===0){
       clearInterval(restTimerInterval);
-      restTimerInterval=null;
-      start.textContent="Start rest again";
-      skip.disabled=true;
+      restTimerInterval=null;activeRestEndsAt=null;
+      if(start)start.textContent="Start rest again";
+      if(skip)skip.disabled=true;
       status("Rest complete. Get ready for your next set.");
     }
   };
+  const start=runner.querySelector("#start-rest-timer");
+  const skip=runner.querySelector("#skip-rest-timer");
+  if(!runner.querySelector("#rest-countdown")||!start||!skip){activeRestEndsAt=null;return;}
+  start.textContent="Restart rest timer";
+  skip.disabled=false;
   update();
   restTimerInterval=setInterval(update,250);
 }
@@ -607,16 +611,18 @@ function renderEngineRunner(){
     panel.append(next);
   }
   const prescribedRestSeconds=restDurationSeconds(item.rest);
-  if(prescribedRestSeconds!==null){
+  const displayedRestSeconds=activeRestEndsAt!==null?Math.max(0,Math.ceil((activeRestEndsAt-Date.now())/1000)):(pendingEngineRecoverySeconds??prescribedRestSeconds);
+  if(displayedRestSeconds!==null){
     const timer=el("section","","rest-timer");
     timer.append(el("strong","Recovery timer"));
-    const display=el("output",formatClock(prescribedRestSeconds),"rest-countdown");
+    const display=el("output",formatClock(displayedRestSeconds),"rest-countdown");
     display.id="rest-countdown";display.setAttribute("aria-label","Recovery time remaining");display.setAttribute("aria-live","off");
     timer.append(display);
     const controls=el("div","","rest-timer-controls");
-    const start=button("Start recovery timer",()=>startRestTimer(prescribedRestSeconds),true);start.id="start-rest-timer";
+    const start=button(activeRestEndsAt!==null?"Restart recovery timer":"Start recovery timer",()=>startRestTimer(prescribedRestSeconds??displayedRestSeconds),true);start.id="start-rest-timer";
     const skip=button("Skip recovery",()=>{
       if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
+      activeRestEndsAt=null;
       const output=runner.querySelector("#rest-countdown"),startButton=runner.querySelector("#start-rest-timer"),skipButton=runner.querySelector("#skip-rest-timer");
       if(output)output.textContent="0:00";
       if(startButton)startButton.textContent="Start recovery again";
@@ -625,7 +631,7 @@ function renderEngineRunner(){
       if(first){try{first.focus({preventScroll:true});}catch{first.focus();}}
       status("Recovery skipped. Continue when ready.");
     },true);
-    skip.id="skip-rest-timer";skip.disabled=true;
+    skip.id="skip-rest-timer";skip.disabled=activeRestEndsAt===null;
     controls.append(start,skip);timer.append(controls);panel.append(timer);
   }
   const fields={};
@@ -673,8 +679,10 @@ function renderEngineRunner(){
     save.disabled=true;save.textContent="Saving result…";
     try{
       const result=await recordPersonalEngineResult(run,actual,{recordedAt:now()});
+      pendingEngineRecoverySeconds=!result.completed&&current?.engineRun?.state?.status==="active"?prescribedRestSeconds:null;
       renderRunner();
-      if(!result.completed&&current?.engineRun?.state?.status==="active"&&prescribedRestSeconds!==null)startRestTimer(prescribedRestSeconds);
+      const recoveryToStart=pendingEngineRecoverySeconds;pendingEngineRecoverySeconds=null;
+      if(recoveryToStart!==null)startRestTimer(recoveryToStart);
       const refreshed=await store.read(indexedDB);
       if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
       status(result.completed?"Workout completed and saved to Personal history.":"Typed result saved to Personal history.");
@@ -715,7 +723,7 @@ function renderEngineRunner(){
   runner.append(panel);
 }
 function renderRunner(){
-  if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
+  if(restTimerInterval!==null&&!(current?.engineRun&&current.engineRun.state.status==="active")){clearInterval(restTimerInterval);restTimerInterval=null;activeRestEndsAt=null;}
   runner.replaceChildren();
   if(!current){runner.classList.add("hidden");return;}
   runner.classList.remove("hidden");
