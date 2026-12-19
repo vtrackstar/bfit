@@ -474,6 +474,20 @@ export function runTests() {
       next.entries[0].substitution.originalExercise==="Back squat"&&
       next.entries[0].substitution.selectedExercise==="Goblet squat";
   });
+  test("records an already-applied Personal runner substitution with the selected name", () => {
+    const queue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Back squat",kind:"strength",prescription:{sets:2,reps:5}}
+    ]}]});
+    for(const item of queue.items){
+      item.originalMovementName="Back squat";item.movementName="Goblet squat";
+      item.substitution={originalExercise:"Back squat",selectedExercise:"Goblet squat",reason:"No rack"};
+    }
+    const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
+    const next=recordWorkoutResult(queue,state,{value:5},{recordedAt:"2026-12-18T12:01:00Z"});
+    return next.entries[0].movementName==="Goblet squat"&&
+      next.entries[0].substitution.originalExercise==="Back squat"&&
+      next.entries[0].substitution.selectedExercise==="Goblet squat";
+  });
   test("rejects a substitution without a reason or different exercise", () => {
     const queue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
       {name:"Back squat",kind:"strength",prescription:{sets:1,reps:5}}
