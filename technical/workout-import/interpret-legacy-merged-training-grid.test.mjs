@@ -1,6 +1,7 @@
 import { interpretLegacyMergedTrainingGrid } from "./interpret-legacy-merged-training-grid.mjs";
 import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
 
+export function legacyMergedGridTests(){
 const tests=[];
 const test=(name,fn)=>{try{if(!fn())throw Error("assertion");tests.push({name,pass:true});}catch(error){tests.push({name,pass:false,error:String(error)});}};
 const col=n=>{let s="";while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;};
@@ -82,5 +83,8 @@ test("worksheet metadata remains visible as source notes",()=>{
   result.sourceNotes.some(note=>note.text.includes("Back Squat 1RM"));
 });
 
-console.log(JSON.stringify(tests,null,2));
-if(tests.some(result=>!result.pass))process.exitCode=1;
+return tests;
+}
+if(typeof process!=="undefined"&&process.argv[1]&&new URL(import.meta.url).pathname.endsWith("/"+process.argv[1].split("/").pop())){
+ const results=legacyMergedGridTests();console.log(JSON.stringify(results,null,2));if(results.some(result=>!result.pass))process.exitCode=1;
+}
