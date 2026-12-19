@@ -142,7 +142,7 @@ try{
     assert(await page.locator("#download").isEnabled(),"The production training download action must be enabled when no download exists.");
     assert(await page.locator("#check").count(),"Offline training downloads must expose a local download check.");
     assert.equal(await page.locator('a[href="/bfit/app/offline/pilot.html"]').count(),0,"The production download manager must not link to the development-only educational download pilot.");
-    await page.getByText("The training download includes BFit reading resources.",{exact:false}).waitFor();
+    await page.getByText("Beta feature: Download and verify BFit training and reading resources",{exact:false}).waitFor();
    }
    if(name==="app/import.html"){
     assert((await page.locator("body").innerText()).includes("Select the file on your phone."),"Import must explain the phone file picker in plain language.");
