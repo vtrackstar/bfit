@@ -21,7 +21,7 @@ const ALIASES = Object.freeze({
   "load basis":"loadBasis", "weight basis":"loadBasis", "load min":"loadMin", "load max":"loadMax", "weight min":"loadMin", "weight max":"loadMax",
   "side basis":"sideBasis", distance:"distance", "distance unit":"distanceUnit", height:"height", "jump height":"height", "height unit":"heightUnit", "jump height unit":"heightUnit", time:"time", duration:"time", "time unit":"timeUnit", "duration unit":"timeUnit",
   rest:"rest", "rest unit":"restUnit", recovery:"rest", "recovery time":"rest", "recovery unit":"restUnit",
-  hold:"hold", "hold time":"hold", "hold unit":"holdUnit", duration:"hold", "duration unit":"holdUnit", contacts:"contacts", "jump contacts":"contacts", intervals:"intervals", rounds:"rounds", work:"work", "work unit":"workUnit", recovery:"recovery", "recovery time":"recovery", "recovery unit":"recoveryUnit", stations:"stations", implement:"implement", "landing notes":"landingNotes",
+  hold:"hold", "hold time":"hold", "hold duration":"hold", "hold unit":"holdUnit", "hold duration unit":"holdUnit", contacts:"contacts", "jump contacts":"contacts", intervals:"intervals", rounds:"rounds", work:"work", "work unit":"workUnit", recovery:"recovery", "recovery time":"recovery", "recovery unit":"recoveryUnit", stations:"stations", implement:"implement", "landing notes":"landingNotes",
   effort:"effort", "effort unit":"effortUnit", rpe:"effort", "rpe unit":"effortUnit",
   target:"target", "target unit":"targetUnit", actual:"actual", "actual unit":"actualUnit", metric:"metric", status:"status",
   tempo:"tempo", superset:"group", "superset group":"group", pairing:"group",
