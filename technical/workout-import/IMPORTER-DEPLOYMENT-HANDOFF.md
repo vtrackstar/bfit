@@ -14,7 +14,7 @@ This work is importer and workout-engine scope. The separate main UI workstream 
 ## Current repository state
 
 - PR #225 remains open, draft, unmerged, and not a production release. Production has not been changed.
-- Current candidate head verified for this reconciliation: `c9152096e878cc53d3e9eb4835ec2d89ac6beb12`. Fetch the live PR head and exact-head workflow runs again before acting.
+- Current candidate head verified for this reconciliation: `c7981398b20c286a9e95bb315d3b1a7d6b977bb8`. Fetch the live PR head and exact-head workflow runs again before acting.
 - The browser importer supports CSV/TSV, XLSX/XLSM and DOCX intake. PDF has bounded parser/contract coverage but is not enabled in the browser import page.
 - Specialized workbook interpreters preserve source structure and provenance; unsupported or ambiguous content remains in review rather than being guessed.
 - The reviewed importer candidate saves into Personal and starts the same typed workout runner used by the shared engine. The manual one-workout builder and import path converge on the same Personal library and runner.
@@ -24,13 +24,14 @@ This work is importer and workout-engine scope. The separate main UI workstream 
 
 ## Exact-head qualification — December 19, 2026
 
-For PR #225 head `c9152096e878cc53d3e9eb4835ec2d89ac6beb12`:
+For PR #225 implementation head `c7981398b20c286a9e95bb315d3b1a7d6b977bb8`:
 
-- [BFIT Workout Import Regression Tests](https://github.com/vtrackstar/bfit/actions/runs/50536891654) — **passed** on the exact head.
-- [BFit workout import foundation](https://github.com/vtrackstar/bfit/actions/runs/50536891651) — **passed** on the exact head. This run completed parser and contract checks, read-only XLSX/DOCX inventory, current guest source capture verification, inspection of the exact guest Personal authority, sealed private package construction, post-transform candidate admission re-verification, and artifact retention.
-- The preceding browser qualification [run 50531211315](https://github.com/vtrackstar/bfit/actions/runs/50531211315) still records a failure in the fresh-session/substitution scenario after a deliberately partial session. The browser log confirms the partial history was persisted with both unfinished movement IDs retained; the next session did not render the expected Squat heading. Do not claim that browser journey passed.
-- A diagnostic-only test update was committed in `c9152096`: if the fresh-session heading still fails, the test now reports the runner visibility, library content/buttons, authority revision/status, saved program count and attempt statuses. This preserves the original assertions and does not bypass or relax behavior. The current two passing workflows do not themselves prove that this browser-only failure is resolved; a full browser qualification remains required.
-- The browser qualification must still execute the visual/accessibility, WebKit and offline steps after the fresh-session issue is understood. Physical-device acceptance remains separate.
+- The bounded-import-parsers job in [BFit workout import foundation run 50542375488](https://github.com/vtrackstar/bfit/actions/runs/50542375488) passed all 55 steps, including parser/contract checks, 46 Python source-inventory tests, XLSX/DOCX source inventory, current guest source capture verification, exact guest Personal authority inspection, sealed private package construction, post-transform candidate admission re-verification, and artifact retention.
+- [BFIT Workout Import Regression Tests run 50542375469](https://github.com/vtrackstar/bfit/actions/runs/50542375469) passed.
+- The browser job in run 50542375488 is still running. Its purpose is to qualify production IndexedDB authority, real XLSX/DOCX layouts, import review and specialized Training Plan fallbacks, sealed-package save/reload/offline behavior, packaged Personal UI visual/mobile/accessibility, WebKit flows, recreational-running DOCX review and Personal backup export. Do not claim these have passed until the job concludes successfully.
+- The prior browser failure on diagnostic head `c9152096e878cc53d3e9eb4835ec2d89ac6beb12` was traced from the actual workflow log. The partial-session history persisted correctly, the new session rendered, exercise substitution saved with the reviewed prescription and reason, and the runner reached history review. The failure was a Playwright strict-mode locator ambiguity: a text lookup matched two legitimate list elements. It was not an app restart defect. The test now targets the matching history list item explicitly in `c7981398`; no application behavior or safety assertion was weakened.
+- [BFit unified guest sealed rebuild and offline qualification run 50542375419](https://github.com/vtrackstar/bfit/actions/runs/50542375419) is still running its exact-source capture, rebuild and browser/offline qualification. Wait for its final result.
+- No physical-device acceptance has been performed. CI passing is not iPhone/PWA acceptance.
 
 ## Related importer source-identity workstream
 
@@ -44,7 +45,7 @@ PR [#191](https://github.com/vtrackstar/bfit/pull/191) remains a separate draft 
 
 ## Immediate work order
 
-1. Rerun the full PR #225 browser qualification with the new failure diagnostics; determine whether the fresh-session failure is an application defect, state/timing issue, or test-selection defect. Fix the cause without weakening the unfinished-work history assertions.
+1. Complete the current PR #225 browser qualification on `c7981398`; confirm the corrected history locator passes and all remaining Chromium, visual/accessibility, WebKit, backup, and offline steps complete.
 2. Rerun PR #225's complete importer foundation workflow. Require Chromium, visual/mobile/accessibility, WebKit, save/reload and disconnected offline steps to complete and pass.
 3. Reconcile PR #191's source-capture seal against a freshly verified current guest package; do not bypass the guard. Rerun its complete parser and browser workflow after reconciliation.
 4. Confirm the importer candidate preserves source rows/cells, phase/week/day/session identity, AM/PM, supersets, typed prescriptions, cues and unknown content for the real source layouts. Do not infer missing session labels, prescriptions, rests, loads or athlete identity.
