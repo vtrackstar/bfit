@@ -112,7 +112,7 @@ try{
  await page.locator("#program-name").fill("Personal Strength Plan");
  await page.locator("#workout-file").setInputFiles({
   name:"strength.csv",mimeType:"text/csv",
-  buffer:Buffer.from("id,day,session,exercise,sets,reps\na,Monday,AM,Squat,3,5\nb,Monday,AM,Push-up,2,8")
+  buffer:Buffer.from("id,day,session,exercise,sets,reps,rest,rest unit\na,Monday,AM,Squat,3,5,90,sec\nb,Monday,AM,Push-up,2,8,60,sec")
  });
  await page.locator("#review-file").click();
  await page.locator("#review-panel").waitFor({state:"visible"});
@@ -157,9 +157,15 @@ try{
  assert.equal(await page.locator("#runner progress").getAttribute("max"),"5");
  assert.equal(await page.locator("#runner progress").getAttribute("value"),"0");
  await page.locator("#runner").getByText("Movement 1 of 2").waitFor();
+ await page.locator("#rest-countdown").waitFor();
+ assert.equal(await page.locator("#rest-countdown").textContent(),"1:30");
+ await page.locator("#start-rest-timer").click();
+ await page.locator("#start-rest-timer").getByText("Restart rest timer").waitFor();
  await page.locator("#actual-reps").fill("5");
  await page.locator("#runner button").filter({hasText:"Save set"}).click();
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+ await page.locator("#start-rest-timer").getByText("Restart rest timer").waitFor();
+ assert.match(await page.locator("#rest-countdown").textContent(),/^1:([0-2][0-9]|30)$/);
  assert.equal(await page.locator("#runner progress").getAttribute("value"),"1");
  await page.locator("#runner").getByText("1 of 5 sets recorded or skipped").waitFor();
 
