@@ -126,17 +126,17 @@ export function buildWorkoutExecutionQueue(plan) {
   for (const [sessionIndex, session] of plan.sessions.entries()) {
     const movements = session.movements ?? [];
     const parsed = movements.map((movement, index) => ({ movement, index, pair: pairingLabel(movement) }));
-    const pairedBlocks = new Map();
-    for (const item of parsed) {
-      if (!item.pair) continue;
-      if (!pairedBlocks.has(item.pair.block)) pairedBlocks.set(item.pair.block, []);
-      pairedBlocks.get(item.pair.block).push(item);
-    }
-    const consumed = new Set();
-    for (const item of parsed) {
-      if (consumed.has(item.index)) continue;
-      const block = item.pair && pairedBlocks.get(item.pair.block);
-      if (block && block.length > 1) {
+    // Pair only adjacent source rows. Reusing a label later in the session must
+    // not pull a movement forward across an intervening block or exercise.
+    for (let cursor = 0; cursor < parsed.length;) {
+      const item = parsed[cursor];
+      const block = item.pair ? [item] : [];
+      let next = cursor + 1;
+      while (item.pair && next < parsed.length && parsed[next].pair?.block === item.pair.block) {
+        block.push(parsed[next]);
+        next += 1;
+      }
+      if (block.length > 1) {
         const ordered = [...block].sort((a,b) => a.pair.position - b.pair.position || a.index - b.index);
         const maxSets = Math.max(...ordered.map(x => workItemCount(x.movement)));
         for (let setIndex = 0; setIndex < maxSets; setIndex += 1) {
@@ -146,12 +146,12 @@ export function buildWorkoutExecutionQueue(plan) {
             }
           }
         }
-        ordered.forEach(x => consumed.add(x.index));
+        cursor = next;
       } else {
         for (let setIndex = 0; setIndex < workItemCount(item.movement); setIndex += 1) {
           queue.push({ sessionIndex, ...buildWorkItem(item.index, setIndex, item.movement), pairingBlock: null, executionMode: "sequential" });
         }
-        consumed.add(item.index);
+        cursor += 1;
       }
     }
     sessionSummaries.push({ sessionIndex, label: session.label, workItemCount: queue.filter(item => item.sessionIndex === sessionIndex).length });
@@ -353,6 +353,16 @@ export function runTests() {
   test("preserves per-exercise targets and unequal work types", () =>
     queue.items[4].measure==="distance" && queue.items[4].target.unit==="m" &&
     queue.items[6].measure==="duration" && queue.items[6].target.value===30);
+  test("does not pair non-adjacent blocks across an intervening movement", () => {
+    const ordered=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Mixed blocks",movements:[
+      {name:"Squat",kind:"strength",group:"A1",prescription:{sets:2,reps:5}},
+      {name:"Sprint",kind:"sprint",group:"B1",prescription:{sets:1,distance:{value:20,unit:"m"}}},
+      {name:"Row",kind:"strength",group:"A2",prescription:{sets:2,reps:8}}
+    ]}]});
+    return ordered.items.map(item=>item.movementName+":"+item.setNumber).join("|")===
+      "Squat:1|Squat:2|Sprint:1|Row:1|Row:2" &&
+      ordered.items.every(item=>item.executionMode==="sequential");
+  });
   test("records typed actual results and completes the queue", () => {
     let state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
     for (let i=0;i<queue.items.length;i++) {
