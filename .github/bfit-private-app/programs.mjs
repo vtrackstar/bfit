@@ -565,7 +565,10 @@ function renderRunner(){
   panel.append(movementHeading);
   const sourceMovement=movement.sourceMovement??{};
   const substitution=sourceMovement.sourceDetails?.additionalFields?.bfitSubstitution;
-  if(substitution?.originalExercise)panel.append(el("p","Substituted from "+substitution.originalExercise,"muted"));
+  if(substitution?.originalExercise){
+    panel.append(el("p","Substituted from "+substitution.originalExercise,"muted"));
+    if(substitution.reason)panel.append(el("p","Reason for change: "+substitution.reason,"muted"));
+  }
   if(sourceMovement.group)panel.append(el("p","Program group: "+sourceMovement.group,"muted"));
   if(sourceMovement.role||sourceMovement.kind)panel.append(el("p",[sourceMovement.role,sourceMovement.kind].filter(Boolean).join(" · "),"muted"));
   const nextMovement=current.plan.movements[current.state.activeMovementIndex+1];
