@@ -91,8 +91,9 @@ export function assembleDailyPlanReviewDraft(review){
     purpose:day.contentKind,lookupKey:null,plyometricPrescription:null,contactCounts:null,
     additionalFields:{sourceKind:"daily-plan-56-day",dayNumber:day.dayNumber,date:day.date,week:day.week,day:day.day,
      planType:day.dayType,guardrail:day.guardrail??null,source:day.source,requiresHumanClassification:day.requiresHumanClassification}};
-   records.push({sourceRow:sourceRow++,sourceId:null,source,exercise:value.slice(0,120),metric:null,role,kind,group:null,
-    dayType:"training",prescription:{kind,role,protocol:value,notes:day.coachingCue??null,purpose:day.contentKind},sourceDetails:details,reviewIssues:[]});
+   records.push({sourceRow:sourceRow++,sourceId:null,source,phase:null,week:String(day.week),day:day.day,date:day.date,session,
+    exercise:value.slice(0,120),metric:null,role,kind,group:null,dayType:"training",
+    prescription:{kind,role,protocol:value,notes:day.coachingCue??null,purpose:day.contentKind},sourceDetails:details,reviewIssues:[]});
   };
   add(day.mainSession,"Main session",6,day.dayType==="recovery"?"recovery":"main",kindOf(day.mainSession??""));
   add(day.mobilityFocus,"Mobility focus",7,"recovery","mobility");
