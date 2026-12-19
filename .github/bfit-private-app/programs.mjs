@@ -298,7 +298,20 @@ function createSessionPreview(program,session){
       prescription=[p.sets?formatEngineQuantity(p.sets)+" sets":null,p.reps?formatEngineQuantity(p.reps)+" reps":null,
         p.tempo??null,p.rest? "Rest "+formatEngineQuantity(p.rest):null].filter(Boolean).join(" · ");
     }
-    list.append(el("li",prescription?name+" · "+prescription:name));
+    const item=el("li",prescription?name+" · "+prescription:name);
+    const stations=movement.prescription?.stations??[];
+    if(stations.length){
+      const stationList=el("ul");
+      for(const station of stations){
+        const stationName=typeof station==="string"?station:String(station?.name??station?.movementName??"Station");
+        const stationPrescription=station&&typeof station==="object"
+          ? [station.sets?formatEngineQuantity(station.sets)+" sets":null,station.reps?formatEngineQuantity(station.reps)+" reps":null,station.tempo??null].filter(Boolean).join(" · ")
+          : "";
+        stationList.append(el("li",stationPrescription?stationName+" · "+stationPrescription:stationName));
+      }
+      item.append(stationList);
+    }
+    list.append(item);
   }
   preview.append(list);
   return preview;
