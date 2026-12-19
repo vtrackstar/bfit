@@ -38,6 +38,10 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
     }
     const parsed = previewImport(lines.join("\n"), {mode:"prescription",defaultSessionLabel:options.defaultSessionLabel});
     if (parsed.disposition !== "REVIEW_REQUIRED") return hold("shared parser held the XLSX file structure");
+    // The delimited parser omits all-empty normalized rows into blankRows. Positional
+    // provenance mapping would then attach later exercises to earlier source rows.
+    // Until the row-object IR replaces this bridge, fail closed instead of shifting data.
+    if (parsed.records.length !== syntheticRows.length) return hold("XLSX row identity could not be preserved; review the source rows before retrying");
     const sourceByParsedRow = new Map(parsed.records.map((record,index)=>[record.sourceRow,syntheticRows[index]]));
     const mappedIssues=[];
     for (const record of parsed.records) {
