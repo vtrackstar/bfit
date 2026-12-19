@@ -231,7 +231,7 @@ function renderHistory(attempts,programs=[]){
       for(const change of attempt.engineSubstitutions){
         const movement=engineSession?.movements?.[change.movementIndex];
         const station=movement?.prescription?.stations?.[change.circuitStationIndex];
-        const original=station?.name??movement?.name??change.originalExercise;
+        const original=station?.name??change.originalExercise??movement?.name;
         list.append(el("li",original+" → "+change.selectedExercise+" · "+change.reason));
       }
       changes.append(list);details.append(changes);
