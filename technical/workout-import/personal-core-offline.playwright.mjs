@@ -32,6 +32,18 @@ function testNativeReviewBytes(bytes){
  const replacement='if(!(globalThis.isSecureContext===true&&location.pathname.startsWith("/bfit/app/")&&!/[\\\\%]/.test(location.pathname)))throw Error("Local diagnostic only");';
  return Buffer.from(source.replace(guard,replacement));
 }
+function testNutritionShellBytes(bytes){
+ const source=bytes.toString();
+ const guard='if(location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||location.pathname!=="/bfit/app/nutrition/full-session-preview.html")$("unavailable").hidden=false;';
+ assert.equal(source.split(guard).length,2,"Expected exact Nutrition workspace origin guard");
+ return Buffer.from(source.replace(guard,'if(location.pathname!=="/bfit/app/nutrition/full-session-preview.html")$("unavailable").hidden=false;'));
+}
+function testNutritionBridgeBytes(bytes){
+ const source=bytes.toString();
+ const guard='location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||';
+ assert.equal(source.split(guard).length,2,"Expected exact Nutrition iframe bridge origin guard");
+ return Buffer.from(source.replace(guard,""));
+}
 function testAuthorityBytes(bytes){
  const source=bytes.toString();
  const guard='if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");';
@@ -58,6 +70,8 @@ const server=createServer((req,res)=>{
   if(rel==="runtime/common-transaction.fixture.mjs")bytes=testAuthorityBytes(bytes);
   if(rel==="runtime/guest-record-authority.mjs")bytes=testProductionAuthorityBytes(bytes);
   if(rel==="app/native-recovery-review.mjs")bytes=testNativeReviewBytes(bytes);
+  if(rel==="nutrition/full-session-preview.mjs")bytes=testNutritionShellBytes(bytes);
+  if(rel==="nutrition/full-preview-bridge.mjs")bytes=testNutritionBridgeBytes(bytes);
   if(rel==="install-worker.js"){
    const source=bytes.toString();
    const guard='if(prefix.href!=="https://bfit-app.trainwithbfit.workers.dev/bfit/app/")throw Error("Unreviewed worker scope");';
@@ -69,7 +83,9 @@ const server=createServer((req,res)=>{
    for(const [path,bytesForPath,patch] of [
     ["runtime/common-transaction.fixture.mjs",readFileSync(resolve(root,"runtime/common-transaction.fixture.mjs")),testAuthorityBytes],
     ["runtime/guest-record-authority.mjs",readFileSync(resolve(root,"runtime/guest-record-authority.mjs")),testProductionAuthorityBytes],
-    ["app/native-recovery-review.mjs",readFileSync(resolve(root,"app/native-recovery-review.mjs")),testNativeReviewBytes]
+    ["app/native-recovery-review.mjs",readFileSync(resolve(root,"app/native-recovery-review.mjs")),testNativeReviewBytes],
+    ["nutrition/full-session-preview.mjs",readFileSync(resolve(root,"nutrition/full-session-preview.mjs")),testNutritionShellBytes],
+    ["nutrition/full-preview-bridge.mjs",readFileSync(resolve(root,"nutrition/full-preview-bridge.mjs")),testNutritionBridgeBytes]
    ]){
     const entry=cohort.entries.find(item=>item.path===path);
     assert(entry,"Worker cohort must include "+path);
@@ -134,6 +150,28 @@ try{
  assert.equal(onlineReadback.programs[0].name,"Core offline workout");
  assert.equal(onlineReadback.attempts.length,1);
  assert.equal(onlineReadback.attempts[0].status,"completed");
+ console.log("BFIT_PERSONAL_CORE_OFFLINE_STAGE nutrition create and persist");
+ await goto("nutrition/full-session-preview.html");
+ await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,{timeout:15000});
+ const diary=page.frameLocator("#diary-frame");
+ await diary.getByRole("heading",{name:"My food diary",exact:true}).waitFor();
+ await diary.locator("#start-log").click();
+ await diary.locator("#mode").selectOption("custom");
+ await diary.locator("#custom-name").fill("Core offline food");
+ await diary.locator("#basis").fill("1");
+ await diary.locator("#basis-unit").selectOption("serving");
+ await diary.locator("#kcal").fill("150");
+ await diary.locator("#protein").fill("5");
+ await diary.locator("#carbs").fill("25");
+ await diary.locator("#fat").fill("3");
+ await diary.locator("#custom-amount").fill("1");
+ await diary.locator("#save-entry").click();
+ await diary.getByText("Core offline food",{exact:false}).waitFor();
+ await page.locator("#summary-tab").click();
+ await page.getByText("Food entries today: 1").waitFor();
+ await page.reload({waitUntil:"domcontentloaded"});
+ await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,{timeout:15000});
+ await page.frameLocator("#diary-frame").getByText("Core offline food",{exact:false}).waitFor();
  const registration=await page.evaluate(async()=>{
   const timeout=ms=>new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service worker registration exceeded "+ms+"ms")),ms));
   const r=await Promise.race([navigator.serviceWorker.register("/bfit/app/install-worker.js"),timeout(20000)]);
@@ -153,10 +191,16 @@ try{
  await page.reload({waitUntil:"domcontentloaded"});
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{timeout:15000});
  assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL),origin+"/bfit/app/install-worker.js");
- console.log("BFIT_PERSONAL_CORE_OFFLINE_STAGE disconnected reload");
+ console.log("BFIT_PERSONAL_CORE_OFFLINE_STAGE disconnected nutrition reload");
  disconnected=true;await context.setOffline(true);
- const offlineResponse=await page.reload({waitUntil:"domcontentloaded"});
- assert.equal(offlineResponse?.status(),200);
+ const offlineNutritionResponse=await page.reload({waitUntil:"domcontentloaded"});
+ assert.equal(offlineNutritionResponse?.status(),200);
+ await page.locator("#workspace").waitFor({state:"visible"});
+ await page.frameLocator("#diary-frame").getByText("Core offline food",{exact:false}).waitFor();
+ await page.locator("#summary-tab").click();
+ await page.getByText("Food entries today: 1").waitFor();
+ const offlineProgramsResponse=await page.goto(origin+basePath+"app/programs.html",{waitUntil:"domcontentloaded"});
+ assert.equal(offlineProgramsResponse?.status(),200);
  assert.match(await page.title(),/My workouts/i);
  await page.locator("#library").getByText("Core offline workout").waitFor();
  await page.locator("#history-content .history-row").getByText("Completed").waitFor();
