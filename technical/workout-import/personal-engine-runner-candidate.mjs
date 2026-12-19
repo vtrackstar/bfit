@@ -291,7 +291,12 @@ export function runPersonalEngineRunnerTests() {
     return queue.items.length === 4 && queue.items.every(item => item.sessionIndex === 0) &&
       queue.items.map(item => item.movementName).join("|") === "Back squat|Row|Back squat|Row";
   });
-  test("assigns unique stable work indexes across paired movements and repeated sets", () => {\n    const queue = buildPersonalEngineSessionQueue(program, session);\n    return queue.items.map(item => item.workIndex).join(",") === "0,1,2,3" &&\n      new Set(queue.items.map(item => item.workIndex)).size === queue.items.length;\n  });\n  test("keeps typed work-item targets and pairing order intact", () => {
+  test("assigns unique stable work indexes across paired movements and repeated sets", () => {
+    const queue = buildPersonalEngineSessionQueue(program, session);
+    return queue.items.map(item => item.workIndex).join(",") === "0,1,2,3" &&
+      new Set(queue.items.map(item => item.workIndex)).size === queue.items.length;
+  });
+  test("keeps typed work-item targets and pairing order intact", () => {
     const queue = buildPersonalEngineSessionQueue(program, session);
     return queue.items[0].measure === "reps" && queue.items[0].prescribedLoad.unit === "lb" &&
       queue.items[1].executionMode === "alternating" && queue.items[3].setIndex === 1;
