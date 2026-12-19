@@ -625,6 +625,7 @@ function renderRunner(){
     timer.append(el("strong","Rest timer"));
     timer.append(el("output",formatClock(prescribedRestSeconds),"rest-countdown"));
     timer.lastChild.id="rest-countdown";
+    timer.lastChild.setAttribute("aria-label","Rest time remaining");
     timer.lastChild.setAttribute("aria-live","off");
     const controls=el("div","","rest-timer-controls");
     const startTimer=button("Start rest timer",()=>startRestTimer(prescribedRestSeconds),true);
