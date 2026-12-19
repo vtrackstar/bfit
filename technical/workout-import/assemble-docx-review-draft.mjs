@@ -44,6 +44,22 @@ export function assembleDocxReviewDraft(normalized,options={}) {
   }
   }
   if(!sourceRows.length)return hold("DOCX contains no visible workout rows");
+  for (const row of sourceRows) {
+   const fields = row.fields;
+   const populated = row.source.filter(cell => String(cell.raw ?? "").trim() !== "");
+   const hasExercise = typeof fields.exercise === "string" && fields.exercise.trim() !== "";
+   const hasDayType = typeof fields.dayType === "string" && fields.dayType.trim() !== "";
+   const unmapped = populated.filter(cell => !cell.field && !cell.header);
+   if (unmapped.length) {
+    fields.notes = [fields.notes, ...unmapped.map(cell => "Unmapped source cell " + cell.column + ": " + String(cell.raw).trim())].filter(Boolean).join(" | ");
+    row.issues.push({code:"UNMAPPED_DOCX_SOURCE_CELL_REQUIRES_REVIEW"});
+   }
+   if (!hasExercise && !hasDayType) {
+    fields.dayType = "incomplete";
+    if (!fields.notes) fields.notes = populated.map(cell => (cell.header ? cell.header + ": " : "") + String(cell.raw).trim()).join(" | ");
+    row.issues.push({code:"COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW"});
+   }
+  }
   const keys=[];
   for(const row of sourceRows)for(const key of Object.keys(row.fields))if(!keys.includes(key))keys.push(key);
   if(!keys.includes("exercise")&&!keys.includes("dayType"))return hold("DOCX tables have no exercise or explicit day-type column");
@@ -51,9 +67,11 @@ export function assembleDocxReviewDraft(normalized,options={}) {
   for(const row of sourceRows)csv.push(keys.map(key=>csvCell(row.fields[key]??"")).join(","));
   const parsed=previewImport(csv.join("\n"),{mode:"prescription",defaultSessionLabel:options.defaultSessionLabel});
   if(parsed.disposition!=="REVIEW_REQUIRED")return hold("shared parser held the DOCX file structure");
+  if(parsed.records.length!==sourceRows.length)return hold("DOCX row identity changed during normalization");
+  const sourceByParsedRow=new Map(sourceRows.map((sourceRow,index)=>[index+2,sourceRow]));
   const mappedIssues=[];
-  for(const [i,record] of parsed.records.entries()) {
-   const sourceRow=sourceRows[i];
+  for(const record of parsed.records) {
+   const sourceRow=sourceByParsedRow.get(record.sourceRow);
    if(!sourceRow)return hold("DOCX source-row mapping failed");
    const rowIssues=[
     ...(record.issues??[]).map(issue=>({...issue,row:sourceRow.sourceRow})),
