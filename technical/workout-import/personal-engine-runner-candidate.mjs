@@ -1,7 +1,7 @@
 import {
   buildWorkoutExecutionQueue, startWorkoutExecution, recordWorkoutResult, completeWorkoutWorkItem
 } from "./workout-engine-execution-candidate.mjs";
-import { validatePersonalProgramRecord } from "./personal-records.mjs";
+import { validatePersonalProgramRecord } from "./personal-records-candidate.mjs";
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const stamp = value => typeof value === "string" && Number.isFinite(Date.parse(value));
