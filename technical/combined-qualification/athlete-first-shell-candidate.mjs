@@ -6,7 +6,10 @@ export function athleteFirstShell(source){
  const routes='const tabs=["Home","Personal","Today","Train","Progress","Learn","More"];';
  const deployedDefaultRoute='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===location.hash)||"Home"):(location.hash==="#learn"?"Learn":"Today");';
  if(source.includes("Your training starts here")&&source.includes("admitFreshFixture")){
-  let next=unique(source,deployedDefaultRoute,deployedDefaultRoute.replace('||"Home"','||"Today"'));
+  const alreadyToday=deployedDefaultRoute.replace('||"Home"','||"Today"');
+  let next=source;
+  if(next.includes(deployedDefaultRoute))next=unique(next,deployedDefaultRoute,alreadyToday);
+  else assert.equal(next.split(alreadyToday).length,2,"Guest default route must be exactly the already-admitted Today route");
   const remove=snippet=>{if(!next.includes(snippet))throw new Error("Missing guest simplification seam: "+snippet);next=next.replaceAll(snippet,"");};
   remove('external(s,"Review existing training records","../destination-record-review.html");');
   remove('action(s,"Check a previously saved file",()=>navigate("More"),true);');
