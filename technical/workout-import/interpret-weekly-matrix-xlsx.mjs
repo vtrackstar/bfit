@@ -144,7 +144,8 @@ export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
  };
  const assembled=assembleReviewDraft(preview,options);
  if(assembled.status!=="REVIEW_REQUIRED")return assembled;
- assembled.draft.sourceKind="xlsx-weekly-matrix";
+ assembled.draft.sourceKind="xlsx";
+ assembled.draft.sourceLayout="weekly-matrix";
  assembled.draft.sourceSheet=review.sheetName;
  assembled.draft.sourceNotes=JSON.parse(JSON.stringify(review.sourceNotes??[]));
  assembled.draft.sourceRowCount=records.length;
