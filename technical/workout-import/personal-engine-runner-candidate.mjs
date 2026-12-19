@@ -210,15 +210,24 @@ function replayPersonalEngineAttempt(program,session,attempt) {
   return {queue,state};
 }
 
+function uniqueActiveEngineAttempt(attempts,programId,sessionId) {
+  const active=attempts.filter(item=>item.programId===programId&&item.sessionId===sessionId&&item.status==="active");
+  if(active.length>1)fail("More than one unfinished typed workout exists for this session. Review saved history before resuming.");
+  if(active.length!==1||!Array.isArray(active[0].engineEntries))fail("No resumable typed engine session was found.");
+  return active[0];
+}
+
 export async function restorePersonalEngineSession({ store, idb, programId, sessionId }) {
   const snapshot = await store.read(idb);
   if (snapshot.status !== "ready") fail("Personal records need review before resuming.");
   const program = snapshot.programs.find(item => item.id === programId);
   const session = program?.sessions.find(item => item.id === sessionId);
-  const attempt = snapshot.attempts.find(item => item.programId === programId && item.sessionId === sessionId && item.status === "active");
-  if (!program || !session || !attempt || !Array.isArray(attempt.engineEntries)) fail("No resumable typed engine session was found.");
+  if (!program || !session) fail("The selected typed workout session was not found.");
+  const attempt=uniqueActiveEngineAttempt(snapshot.attempts,programId,sessionId);
   validatePersonalProgramRecord(program);
   const replayed=replayPersonalEngineAttempt(program,session,attempt);
+  if(replayed.state.status!=="active")fail("Saved typed history is marked unfinished, but its work is already complete. Review saved history before continuing.");
+  if(replayed.state.startedAt!==attempt.startedAt)fail("Saved typed workout start time does not match its replayed state. Review saved history before continuing.");
   return { idb, store, program, session, queue:replayed.queue, state:replayed.state, attemptId:attempt.id, revision:snapshot.revision };
 }
 
@@ -244,6 +253,23 @@ export function runPersonalEngineRunnerTests() {
     } }
   };
   const session = { order: 0, sourceSessionLabel: "Monday AM" };
+  test("typed workout resume refuses duplicate unfinished attempts instead of selecting the first",()=>{
+    const attempt={id:"attempt-a",programId:"program-a",sessionId:"session-a",status:"active",engineEntries:[]};
+    const selected=uniqueActiveEngineAttempt([attempt],"program-a","session-a");
+    if(selected!==attempt)return false;
+    try{uniqueActiveEngineAttempt([attempt,{...attempt,id:"attempt-b"}],"program-a","session-a");return false;}catch(error){
+      return String(error?.message??error).includes("More than one unfinished typed workout");
+    }
+  });
+  test("typed workout resume refuses missing or non-typed active history",()=>{
+    try{uniqueActiveEngineAttempt([],"program-a","session-a");return false;}catch(error){
+      if(!String(error?.message??error).includes("No resumable typed engine session"))return false;
+    }
+    try{uniqueActiveEngineAttempt([{programId:"program-a",sessionId:"session-a",status:"active"}],"program-a","session-a");return false;}catch(error){
+      return String(error?.message??error).includes("No resumable typed engine session");
+    }
+  });
+
   test("selects only the chosen session from a multi-session canonical plan", () => {
     const queue = buildPersonalEngineSessionQueue(program, session);
     return queue.items.length === 4 && queue.items.every(item => item.sessionIndex === 0) &&
