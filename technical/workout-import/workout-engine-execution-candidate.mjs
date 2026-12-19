@@ -81,13 +81,13 @@ function buildWorkItem(movementIndex, workIndex, movement) {
   }
   return {
     movementIndex, setIndex: setNumber - 1, setNumber, repNumber, workIndex,
-    movementName: movement.name, kind, measure, target: clone(target),
+    movementName: movement.name, kind, role:movement.role??null, cues:movement.cues??null, purpose:movement.purpose??null,
+    measure, target: clone(target), prescription:clone(p), sourceDetails:clone(movement.sourceDetails??null),
     rest: clone(p.rest ?? p.recovery ?? null),
     prescribedLoad: setDetail?.loadValue != null ? setDetail.loadValue : clone(p.load ?? null),
     prescribedLoadRaw: setDetail?.loadRaw ?? setDetail?.load ?? null,
     prescribedLoadRange: clone(p.loadRange ?? null), loadBasis: p.loadBasis ?? null,
-    sourceSetDetail: clone(setDetail),
-    group: movement.group ?? null
+    sourceSetDetail: clone(setDetail), group: movement.group ?? null
   };
 }
 
