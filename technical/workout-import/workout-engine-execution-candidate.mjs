@@ -131,10 +131,19 @@ function buildWorkItem(movementIndex, workIndex, movement) {
     measure, target: clone(target), prescription:clone(p), sourceDetails:clone(stationMovement.sourceDetails??null),
     protocolSegmentIndex: protocolSegment ? protocolSegments.indexOf(protocolSegment) : null,
     protocolSegmentNotes: protocolSegment?.notes ?? null,
-    rest: clone(protocolSegment?.rest ?? p.rest ?? p.recovery ?? null),
-    prescribedLoad: setDetail?.loadValue != null ? setDetail.loadValue : clone(p.load ?? null),
-    prescribedLoadRaw: setDetail?.loadRaw ?? setDetail?.load ?? null,
-    prescribedLoadRange: clone(p.loadRange ?? null), loadBasis: p.loadBasis ?? null,
+    // Set-level prescription overrides movement defaults; retain the raw detail too
+    // so future runner surfaces can render workbook-specific fields without loss.
+    rest: clone(setDetail?.rest ?? protocolSegment?.rest ?? p.rest ?? p.recovery ?? null),
+    tempo: clone(setDetail?.tempo ?? p.tempo ?? null),
+    hold: clone(setDetail?.hold ?? p.hold ?? null),
+    intensity: clone(setDetail?.intensity ?? p.intensity ?? null),
+    effort: clone(setDetail?.effort ?? p.effort ?? null),
+    cadence: clone(setDetail?.cadence ?? p.cadence ?? null),
+    notes: clone(setDetail?.notes ?? protocolSegment?.notes ?? p.notes ?? null),
+    prescribedLoad: setDetail?.loadValue != null ? setDetail.loadValue : clone(setDetail?.load ?? p.load ?? null),
+    prescribedLoadRaw: setDetail?.loadRaw ?? setDetail?.load ?? p.loadRaw ?? null,
+    prescribedLoadRange: clone(setDetail?.loadRange ?? p.loadRange ?? null),
+    loadBasis: setDetail?.loadBasis ?? p.loadBasis ?? null,
     sourceSetDetail: clone(setDetail), group: movement.group ?? null, circuitName:circuitStations?movement.name:null
   };
 }
@@ -482,6 +491,19 @@ export function runTests() {
     const state=startWorkoutExecution(sprintQueue,"2026-12-18T12:00:00Z");
     const next=recordWorkoutResult(sprintQueue,state,{distance:{value:30,unit:"m"},time:{value:3.3,unit:"s"}},{recordedAt:"2026-12-18T12:01:00Z"});
     return next.entries[0].actual.distance.unit==="m" && next.entries[0].actual.time.unit==="s";
+  });
+  test("set-specific rest, tempo, hold, intensity and notes override movement defaults", () => {
+    const detailQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Paused squat",kind:"strength",prescription:{sets:2,reps:5,rest:{value:90,unit:"sec"},tempo:"2-0-X-1",intensity:"RPE 7",setDetails:[
+        {reps:5,rest:{value:120,unit:"sec"},tempo:"3-2-X-1",intensity:"RPE 8",notes:"Pause below parallel"},
+        {reps:3,hold:{value:4,unit:"sec"},effort:"80%",cadence:"controlled",notes:"Top set"}
+      ]}}
+    ]}]});
+    const first=detailQueue.items[0], second=detailQueue.items[1];
+    return first.rest.value===120&&first.tempo==="3-2-X-1"&&first.intensity==="RPE 8"&&
+      first.notes==="Pause below parallel"&&second.rest.value===90&&second.tempo==="2-0-X-1"&&
+      second.hold.value===4&&second.effort==="80%"&&second.cadence==="controlled"&&second.notes==="Top set"&&
+      second.prescribedLoad===null;
   });
   test("set-specific loads and repetitions survive into separate work items", () => {
     const setQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
