@@ -379,6 +379,7 @@ async function startEngineSession(program,session,data){
     const run=active
       ? await restorePersonalEngineSession({store,idb:indexedDB,programId:program.id,sessionId:session.id})
       : await startPersonalEngineSession({store,idb:indexedDB,programId:program.id,sessionId:session.id,idFactory:()=>makeId("bfit_attempt"),startedAt:now()});
+    run.priorAttempts=priorAttemptsFor(data,program,session);
     current={program,session,engineRun:run};
     renderRunner();
     status(active?"Resumed your typed workout.":"Typed workout started. Results save to your Personal history.");
@@ -395,14 +396,14 @@ async function startSession(program,session,data){
   const currentRevision=data.revision;
   if(active.length===1){
     try{
-      current={program,session,plan:prepared.plan,state:restoreActivePersonalSession(session,prepared.plan,active[0]),attemptId:active[0].id,revision:currentRevision};
+      current={program,session,plan:prepared.plan,state:restoreActivePersonalSession(session,prepared.plan,active[0]),attemptId:active[0].id,revision:currentRevision,priorAttempts:priorAttemptsFor(data,program,session)};
       renderRunner();status("Resumed your saved session.");
     }catch(error){current=null;status("This saved session needs review before it can resume: "+String(error?.message??error));}
     return;
   }
   const attemptId=makeId("bfit_attempt");
   const state=startSessionRun(prepared.plan,{startedAt:now()});
-  current={program,session,plan:prepared.plan,state,attemptId,revision:currentRevision};
+  current={program,session,plan:prepared.plan,state,attemptId,revision:currentRevision,priorAttempts:priorAttemptsFor(data,program,session)};
   if(await persistState(state))status("Session started. Your progress is saved as you record each set.");
   else current=null;
 }
@@ -509,6 +510,36 @@ function renderEngineExerciseChangeForm(panel,heading,item){
   heading.insertAdjacentElement("afterend",form);
   name.focus();
 }
+function priorAttemptsFor(data,program,session){
+  return data.attempts.filter(attempt=>attempt.programId===program.id&&attempt.sessionId===session.id&&attempt.status!=="active")
+    .sort((a,b)=>String(b.startedAt).localeCompare(String(a.startedAt)));
+}
+function previousEngineResult(item,attempts){
+  for(const attempt of attempts??[]){
+    const entry=(attempt.engineEntries??[]).find(candidate=>
+      candidate.workIndex===item.workIndex&&candidate.movementIndex===item.movementIndex&&
+      candidate.setIndex===item.setIndex&&candidate.measure===item.measure&&candidate.status!=="skipped"&&
+      (candidate.context?.movementName??"").trim().toLowerCase()===(item.movementName??"").trim().toLowerCase());
+    if(entry)return {attempt,entry};
+  }
+  return null;
+}
+function previousNativeSet(movement,setIndex,attempts){
+  for(const attempt of attempts??[]){
+    const entry=attempt.entries.find(candidate=>candidate.movementId===movement.id&&candidate.setIndex===setIndex);
+    if(entry)return {attempt,entry};
+  }
+  return null;
+}
+function previousDateLabel(attempt){
+  const date=new Date(attempt.startedAt);
+  return Number.isNaN(date.getTime())?"Previous session":date.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+}
+function formatPreviousEngineActual(actual){
+  if(actual&&typeof actual==="object")return Object.entries(actual).map(([key,value])=>
+    key+": "+formatEngineQuantity(value)).join(" · ");
+  return formatEngineQuantity(actual);
+}
 function renderEngineRunner(){
   const run=current.engineRun, state=run.state, queue=run.queue;
   const panel=el("section","","panel");
@@ -559,6 +590,13 @@ function renderEngineRunner(){
   else if(item.setNumber!==null&&item.setNumber!==undefined)panel.append(el("p","Set "+item.setNumber,"muted"));
   panel.append(el("p","Work item "+(state.activeIndex+1)+" of "+total,"muted"));
   panel.append(el("p",formatEngineTarget(item),"target"));
+  const previous=previousEngineResult(item,run.priorAttempts);
+  if(previous){
+    const last=el("section","","previous-performance");
+    last.append(el("strong","Last time · "+previousDateLabel(previous.attempt)),
+      el("p",formatPreviousEngineActual(previous.entry.actual),"previous-performance-value"));
+    panel.append(last);
+  }
   const keyPrescriptionRows=[
     ["Tempo",item.tempo??item.prescription?.tempo],
     ["Hold",item.hold??item.prescription?.hold],
@@ -830,6 +868,16 @@ function renderRunner(){
   panel.append(el("p","Target sets: "+range(target.sets),"muted"));
   panel.append(el("p","Set "+(current.state.activeSetIndex+1)+" of "+target.sets.max,"muted"));
   panel.append(el("p","Target: "+range(target.reps)+" reps","target"));
+  const previous=previousNativeSet(current.session.movements[current.state.activeMovementIndex],current.state.activeSetIndex,current.priorAttempts);
+  if(previous){
+    const parts=[previous.entry.reps+" reps"];
+    if(previous.entry.load!==null&&previous.entry.load!==undefined)parts.push(previous.entry.load+" "+previous.entry.loadUnit);
+    panel.append(el("section","","previous-performance",
+      ));
+    const last=panel.lastChild;
+    last.append(el("strong","Last time · "+previousDateLabel(previous.attempt)),
+      el("p",parts.join(" · "),"previous-performance-value"));
+  }
   if(target.metric==="loaded-repetitions"){
     panel.append(el("p","Target load: "+target.load.value+" "+target.load.unit+" · "+target.loadBasis+" · "+target.sideBasis,"muted"));
   }
