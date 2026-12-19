@@ -9,7 +9,8 @@ function prescription(raw,kind){const p={protocol:raw};let m;
  if(kind==="sprint"&&sprint.length===1){
   p.sets=+sprint[0][1];p.distance={value:+sprint[0][2],unit:/^y/i.test(sprint[0][3])?"yd":"m"};
  }else if(kind==="sprint"&&sprint.length>1){
-  p.notes="Multiple sprint distances are preserved in the original protocol; confirm each interval before execution.";
+  p.protocolSegments=sprint.map(match=>({reps:Number(match[1]),distance:{value:Number(match[2]),unit:/^y/i.test(match[3])?"yd":"m"}}));
+  p.notes="Multiple sprint distances were parsed into separate segments; review the sequence and recovery before execution.";
  }else{
   m=/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(sec(?:ond)?s?|s|min(?:ute)?s?)\b/i.exec(raw);
   if(m&&/iso|hold|plank|wall sit|bridge/i.test(raw)){p.sets=+m[1];p.hold={value:+m[2],unit:/^m/i.test(m[3])?"min":"sec"};}
@@ -35,10 +36,10 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
  const add=(block,p,raw,kind,role="main",source=null,name=null)=>{
   if(!day||!raw)return;
   const target=prescription(raw,kind);target.kind=kind;target.role=role;
-  records.push({sourceRow:row++,sourceId:null,source:source??[paraCell(block,p)],phase:programLabel,week:null,day:dayLabel,date:null,session,
-   exercise:(name??raw.replace(/^\d+\s*[.)]\s*/,"").slice(0,120)),
+  records.push({sourceRow:row++,sourceId:null,source:source??[paraCell(block,p)],phase:program,week:null,day,date:null,session:day,
+   exercise:(name??raw.replace(/^\\d+\\s*[.)]\\s*/,"").slice(0,120)),
    metric:null,role,kind,group:null,dayType:"training",prescription:target,
-   sourceDetails:detail(programLabel,sectionLabel,block,p,raw),reviewIssues:[]});
+   sourceDetails:detail(program,section,block,p,raw),reviewIssues:[]});
  };
  for(const block of document.blocks){
   if(block.kind==="paragraph"){
@@ -94,7 +95,7 @@ export function paragraphWorkoutDocxTests(){
  const result=assembleParagraphWorkoutDocxReviewDraft(document);
  check("converts paragraph and weekly-table layouts into a standard draft",()=>result.status==="REVIEW_REQUIRED"&&result.draft.sessions.length>=4);
  check("retains typed timed holds and intensity",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="isometric"&&m.prescription.hold?.value===45&&m.prescription.effort?.value===70)));
- check("keeps multiple sprint distances as protocol instead of guessing one target",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="sprint"&&m.prescription.notes?.includes("Multiple sprint distances"))));
+ check("parses multiple sprint distances into reviewable ordered segments",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="sprint"&&m.prescription.protocolSegments?.length===2&&m.prescription.protocolSegments[0].reps===5&&m.prescription.protocolSegments[1].distance.value===20)));
  check("builds a review-only shared-engine preview",()=>result.draft.enginePlanPreview?.schema==="bfit-workout-engine-plan-v1"&&result.draft.enginePlanPreview.executionAuthorized===false);
  return tests;
 }
