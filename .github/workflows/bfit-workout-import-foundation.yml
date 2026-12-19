@@ -366,12 +366,12 @@ jobs:
           python3 - <<'PY'
           import zipfile
           from pathlib import Path
-          target = Path("bfit-core-integration-current-guest")
+          target = Path("bfit-private-integration-core-current-guest")
           target.mkdir()
           with zipfile.ZipFile("bfit-current-guest-source.zip") as archive:
               archive.extractall(target)
           PY
-          node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-core-integration-current-guest
+          node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-private-integration-core-current-guest
           node technical/combined-qualification/build-personal-import-private-package.mjs bfit-core-integration-current-guest
           node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-core-integration-current-guest artifacts/personal-import-package
       - name: Retain independently built Personal core UI package
