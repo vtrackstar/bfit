@@ -36,7 +36,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
  const mergedDayCells=new Map();
  const toColumn=letters=>[...letters].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
  for(const range of sheet.mergedRanges??[]){
-  const match=/^([A-Z]{1,3})([1-9]\\d*):([A-Z]{1,3})([1-9]\\d*)$/.exec(range);
+  const match=/^([A-Z]{1,3})([1-9]\d*):([A-Z]{1,3})([1-9]\d*)$/.exec(range);
   if(!match)continue;
   const startColumn=toColumn(match[1]),startRow=Number(match[2]),endColumn=toColumn(match[3]),endRow=Number(match[4]);
   if(startColumn===endColumn&&startRow===endRow)continue;
