@@ -35,7 +35,7 @@ export function assembleReviewDraft(preview,options={}){
    );
    const commentOnly=sourceIssues.some(issue=>issue.code==="COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW");
    const missingExercise=sourceIssues.some(issue=>["MISSING_EXERCISE","MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE"].includes(issue.code));
-   const dayType=(exerciseOverride||commentOnly)&&r.dayType==="incomplete"?"training":r.dayType??(!exercise&&missingExercise?"incomplete":"training");
+   const dayType=exerciseOverride&&r.dayType==="incomplete"?"training":!exercise&&missingExercise?"incomplete":commentOnly?"training":r.dayType??"training";
    if(!["training","rest","blank","incomplete"].includes(dayType))return hold("invalid day type");
    if(dayType==="training"&&!sourceOnlyRow&&(!validLabel(exercise)||exercise.length>120))return hold("invalid movement label");
    const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise,metric:r.metric??null,role:r.prescription.role??null,kind:r.prescription.kind??null,group:r.prescription.group??null,prescription:clone(r.prescription),sourceDetails:clone(r.sourceDetails??null),dayType,rowKind:sourceOnlyRow?"coach-note":null,sourceOnly:sourceOnlyRow,reviewIssues};
