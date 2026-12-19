@@ -606,7 +606,7 @@ function renderEngineRunner(){
       addNumber("recovery","Actual recovery",item.target.recovery,item.target.recovery?.unit??item.target.recovery?.value?.unit);
   }
   if(item.prescription?.height?.value!==undefined)addNumber("height","Actual height",item.prescription.height,item.prescription.height.unit);
-  if(item.prescribedLoad?.value!==undefined)addNumber("load","Actual load",item.prescribedLoad,item.prescribedLoad.unit);
+  if(item.prescribedLoad!==null&&item.prescribedLoad!==undefined)addNumber("load","Actual load",item.prescribedLoad,item.prescribedLoad?.unit??null);
   const actualHelp=el("p","Enter what you actually completed. The target is a guide, not an automatic entry.","muted");
   actualHelp.id="engine-actual-help";panel.append(actualHelp);
   const effort=document.createElement("input");effort.type="text";effort.maxLength=80;
