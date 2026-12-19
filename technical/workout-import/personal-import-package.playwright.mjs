@@ -298,8 +298,9 @@ try{
  assert.equal(substitutionReadback.attempts,3);
  await page.locator("#actual-reps").fill("5");
  await page.locator("#actual-load").fill("100");
- await page.locator("#runner button").filter({hasText:"Save set"}).click();
+ await page.locator("#actual-load").press("Enter");
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),"actual-reps","After Enter saves a set, focus should move to the next reps field.");
  assert.equal(await page.evaluate(()=>document.activeElement?.id),"actual-reps","After saving a set, focus should move to the next reps field for quick set entry.");
  await page.locator("#runner button").filter({hasText:"End session and save remaining work as incomplete"}).click();
  await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
