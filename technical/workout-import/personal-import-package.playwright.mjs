@@ -253,7 +253,11 @@ try{
  await skippingButton.waitFor();
  assert.equal(await skippingButton.isDisabled(),true);
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
- const endingButton=page.locator("#runner button").filter({hasText:"End session and save remaining work as incomplete"});
+ const endEarly=page.locator("#runner .end-session-confirmation");
+ assert.equal(await endEarly.locator("button").count(),0,"Ending early must require an explicit confirmation step.");
+ await endEarly.locator("summary").click();
+ await endEarly.getByText("Any remaining work will be marked incomplete.",{exact:false}).waitFor();
+ const endingButton=endEarly.locator("button").filter({hasText:"End session and save incomplete work"});
  await endingButton.click();
  const endingStateButton=page.locator("#runner button").filter({hasText:"Ending session"});
  await endingStateButton.waitFor();
