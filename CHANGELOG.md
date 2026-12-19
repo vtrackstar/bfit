@@ -1,3 +1,7 @@
+## December 19, 2026 — Expanded Personal navigation and workout UI qualification
+
+Expanded the independent Personal core audit to cover Home, Personal, Today, Train, Progress, Learn, More, all nine free programs/routines, Nutrition, training downloads and educational downloads. Added browser coverage for exercise substitution/reason, multi-set logging, rest-timer skip, completion announcements, CSV/TSV manual-conversion fallback, and exact-package offline persistence of Nutrition and workout records. Exact-head CI is pending; no production deployment was made.
+
 ## December 19, 2026 — Verify Today dashboard offline
 
 Extended Personal offline browser qualification to open Today after disconnected reload and verify the progress card and selected navigation without network access, in addition to saved workout/history verification.
