@@ -56,8 +56,8 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
    const day=DAYS.get(text(cell.value).toLowerCase());
    if(day)found.push({column:cell.column,day});
   }
-  const first=cellAt(map,row,1);
-  if(found.length>=4&&found.length<=7&&first&&found.every((item,index)=>index===0||item.column>found[index-1].column)){
+  const weekEvidence=sheet.rows.some(candidate=>candidate.row>row&&isWeek(cellAt(map,candidate.row,1)?.value));
+  if(found.length>=4&&found.length<=7&&weekEvidence&&found.every((item,index)=>index===0||item.column>found[index-1].column)){
    headerCandidates.push({headerRow:row,dayColumns:found,weekColumn:1});
   }
  }
