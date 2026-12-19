@@ -314,8 +314,63 @@ jobs:
           BFIT_IMPORT_BROWSER: webkit
         run: node technical/personal-migration/browser-export-page.playwright.mjs
 
+  personal-core-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install package-build dependencies
+        run: python -m pip install 'pypdf>=5,<7' 'reportlab>=4,<5'
+      - name: Capture the current public guest package source
+        run: |
+          set -euo pipefail
+          python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py
+          python3 technical/workout-import/capture-current-guest-source.py
+          node --check runtime/guest-record-authority.mjs
+          node --check technical/workout-import/guest-authority-snapshot-validator.mjs
+          node technical/workout-import/guest-record-authority-validation.test.mjs
+      - name: Inspect the captured guest Personal authority
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          target = Path("bfit-core-authority-readback")
+          target.mkdir()
+          with zipfile.ZipFile("bfit-current-guest-source.zip") as archive:
+              archive.extractall(target)
+          PY
+          node .github/bfit-private-tools/inspect-captured-authority.mjs bfit-core-authority-readback
+      - name: Build sealed Personal package without running importer parser qualification
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          target = Path("bfit-core-integration-current-guest")
+          target.mkdir()
+          with zipfile.ZipFile("bfit-current-guest-source.zip") as archive:
+              archive.extractall(target)
+          PY
+          node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-core-integration-current-guest
+          node technical/combined-qualification/build-personal-import-private-package.mjs bfit-core-integration-current-guest
+          node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-core-integration-current-guest artifacts/personal-import-package
+      - name: Retain independently built Personal core UI package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bfit-personal-core-ui-package
+          path: artifacts/personal-import-package
+          if-no-files-found: error
+          retention-days: 1
+
   personal-core-ui-audit:
-    needs: bounded-import-parsers
+    needs: personal-core-package
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -338,7 +393,7 @@ jobs:
       - name: Download sealed private Personal package
         uses: actions/download-artifact@v4
         with:
-          name: bfit-personal-import-private-package
+          name: bfit-personal-core-ui-package
           path: artifacts/personal-import-package
       - name: Audit Today and My Workouts UI on mobile, tablet and desktop
         env:
