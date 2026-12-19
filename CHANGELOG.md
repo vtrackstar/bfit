@@ -1,3 +1,7 @@
+## December 19, 2026 — Manual workout builder limitations clarified
+
+My Workouts now clearly discloses that manual entry supports one set-and-rep session at a time, optionally with weight, and does not support pace, distance, jump contacts, throws, timed intervals or isometric holds. The category control is associated with the explanation for accessibility, and the core UI audit checks the disclosure. This prevents inaccurate manual entry of non-repetition training prescriptions.
+
 ## December 19, 2026 — Workout runner keyboard focus
 
 Starting or resuming a native or typed workout now moves keyboard focus to its programmatically focusable heading. The independent Personal core UI audit asserts this focus behavior's implementation alongside screen-reader announcements. Included in draft [PR #229](https://github.com/vtrackstar/bfit/pull/229); browser qualification is pending.
