@@ -2,7 +2,7 @@
 
 - Added [Personal UI deployment and contractor handoff](docs/developer/PERSONAL-UI-DEPLOYMENT-HANDOFF-2026-12-19.md), including the guest-only scope, importer boundary, exact-head CI evidence, deployment sequence, rollback boundary and contractor acceptance record.
 - PR [#225](https://github.com/vtrackstar/bfit/pull/225) remains a draft UI/runner candidate. Exact-head guest/offline rebuild, origin migration, source checks, importer regression suite and public site smoke passed; the Personal typed-result browser flow failed and caused Personal visual/mobile and downstream offline/WebKit checks to be skipped. See [canonical current state](docs/BFIT-CURRENT-STATE.md) for run IDs and the isolated follow-up branch.
-- Added a targeted shared-runner fix for the canonical `{min,max}` rep-target object stored in Personal records, a regression test and a branch-specific shared-engine test trigger on `handoff/ui-deployment-and-contractor-2026-12-19-v2`. Exact-head CI has not yet qualified this fix. No merge or deployment occurred; importer presentation remains and importer internals remain deferred.
+- Added a targeted shared-runner change for canonical `{min,max}` rep targets and a regression test on [PR #228](https://github.com/vtrackstar/bfit/pull/228). The shared-engine suite passed 326 assertions with zero failures (run [50509551096](https://github.com/vtrackstar/bfit/actions/runs/50509551096)); the parent Personal browser failure remains unresolved, so this is not yet a confirmed browser fix. No merge or deployment occurred; importer presentation remains and importer internals remain deferred.
 
 # BFit Training Hub — Change Log
 
