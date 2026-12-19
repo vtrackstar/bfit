@@ -307,7 +307,8 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
         if (completedSets < movement.target.sets.min) throw new Error("Clean completion is missing prescribed sets");
       }
     }
-    if (a.status === "completed-with-skips" && !a.skipped.length && !a.remainingMovementIds.length) throw new Error("Partial completion needs an explicit skip or remaining movement");
+    if (a.status === "completed-with-skips" && !a.skipped.length && !a.remainingMovementIds.length &&
+        !(a.engineEntries??[]).some(entry=>entry.status==="skipped")) throw new Error("Partial completion needs an explicit skip or remaining movement");
   }
   return record;
 }
