@@ -552,8 +552,10 @@ export function runTests() {
     let state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
     for (let i=0;i<queue.items.length;i++) {
       const item=queue.items[i];
-      const unit=quantity(item.target)?.unit ?? null;
-      state=recordWorkoutResult(queue,state,{value:item.measure==="reps"?5:(quantity(item.target)?.value ?? 1),unit},{recordedAt:"2026-12-18T12:01:00Z"});
+      const prescribed=item.measure==="interval"?item.target?.work:item.target;
+      const measured=quantity(prescribed);
+      const unit=measured?.unit ?? null;
+      state=recordWorkoutResult(queue,state,{value:item.measure==="reps"?5:(measured?.value ?? 1),unit},{recordedAt:"2026-12-18T12:01:00Z"});
     }
     return state.status==="completed" && state.entries.length===queue.items.length && state.entries[4].actual.unit==="m";
   });
