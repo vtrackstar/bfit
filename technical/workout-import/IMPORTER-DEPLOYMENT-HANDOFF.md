@@ -1,6 +1,6 @@
 # BFIT importer deployment handoff
 
-Last reconciled: 2026-12-19 20:05 UTC  
+Last reconciled: 2026-12-19  
 Repository: `vtrackstar/bfit`  
 Active integration PR: [#225](https://github.com/vtrackstar/bfit/pull/225)  
 Branch: `phase-2/personal-app-ui-refresh-2026-12-18`
@@ -14,7 +14,7 @@ This work is importer and workout-engine scope. The separate main UI workstream 
 ## Current repository state
 
 - PR #225 remains open, draft, unmerged, and not a production release. Production has not been changed.
-- Current candidate head verified for this reconciliation: `99cb0ada132ea5bfe2f0f35038003522ea8c2542`. Fetch the live PR head and exact-head workflow runs again before acting.
+- Current candidate head verified for this reconciliation: `c9152096e878cc53d3e9eb4835ec2d89ac6beb12`. Fetch the live PR head and exact-head workflow runs again before acting.
 - The browser importer supports CSV/TSV, XLSX/XLSM and DOCX intake. PDF has bounded parser/contract coverage but is not enabled in the browser import page.
 - Specialized workbook interpreters preserve source structure and provenance; unsupported or ambiguous content remains in review rather than being guessed.
 - The reviewed importer candidate saves into Personal and starts the same typed workout runner used by the shared engine. The manual one-workout builder and import path converge on the same Personal library and runner.
@@ -24,17 +24,13 @@ This work is importer and workout-engine scope. The separate main UI workstream 
 
 ## Exact-head qualification — December 19, 2026
 
-For PR #225 head `99cb0ada132ea5bfe2f0f35038003522ea8c2542`:
+For PR #225 head `c9152096e878cc53d3e9eb4835ec2d89ac6beb12`:
 
-- [BFIT Workout Import Regression Tests](https://github.com/vtrackstar/bfit/actions/runs/50531211299) — **passed**.
-- [BFit unified guest integration source checks](https://github.com/vtrackstar/bfit/actions/runs/50531211282) — **passed**.
-- [BFit Personal origin migration contract](https://github.com/vtrackstar/bfit/actions/runs/50531211297) — **passed**.
-- [BFit unified guest sealed rebuild and offline qualification](https://github.com/vtrackstar/bfit/actions/runs/50531211319) — **passed**.
-- [Technical foundation](https://github.com/vtrackstar/bfit/actions/runs/50531211400), [synthetic PostgreSQL backend](https://github.com/vtrackstar/bfit/actions/runs/50531211301), [coaching regression](https://github.com/vtrackstar/bfit/actions/runs/50531211312), and [site smoke](https://github.com/vtrackstar/bfit/actions/runs/50531211327) — **passed**.
-- [BFit workout import foundation](https://github.com/vtrackstar/bfit/actions/runs/50531211315) — **failed overall**. The bounded-import-parsers job passed, including all 46 Python source-inventory tests, the parser/contract suite, specialized Training Plan adapters, source capture, and sealed private package build. The Chromium browser job passed IndexedDB authority, real XLSX/DOCX layouts, source review, Training Plan fallbacks, typed sprint, explicit save, and multiple Personal execution flows. It then failed in `personal-import-package.playwright.mjs` at line 334: after the test deliberately ends a session early and returns to My Workouts, the subsequent substitution scenario cannot find the expected Squat heading within 15 seconds. The visual/accessibility audit and later WebKit/offline steps were consequently skipped.
-- This is a real end-to-end qualification blocker. Do not describe the importer as fully qualified based only on the passing regression workflow or parser job. Diagnose whether the failure is runner/library state after a completed-with-skips attempt, the test's session selection, or an actual restart defect. Preserve the partial-history test and its assertion that unfinished movement IDs remain in saved history; do not weaken or delete it merely to obtain green CI.
-
-The latest browser log confirms that actual set saves and the partial-completion record were persisted before the failure. The failed step is specifically the following fresh-session/substitution setup. The next test change should make the intended program/session selection explicit or fix the underlying restart path, then rerun the full exact-head browser workflow so visual, mobile, WebKit and offline steps execute.
+- [BFIT Workout Import Regression Tests](https://github.com/vtrackstar/bfit/actions/runs/50536891654) — **passed** on the exact head.
+- [BFit workout import foundation](https://github.com/vtrackstar/bfit/actions/runs/50536891651) — **passed** on the exact head. This run completed parser and contract checks, read-only XLSX/DOCX inventory, current guest source capture verification, inspection of the exact guest Personal authority, sealed private package construction, post-transform candidate admission re-verification, and artifact retention.
+- The preceding browser qualification [run 50531211315](https://github.com/vtrackstar/bfit/actions/runs/50531211315) still records a failure in the fresh-session/substitution scenario after a deliberately partial session. The browser log confirms the partial history was persisted with both unfinished movement IDs retained; the next session did not render the expected Squat heading. Do not claim that browser journey passed.
+- A diagnostic-only test update was committed in `c9152096`: if the fresh-session heading still fails, the test now reports the runner visibility, library content/buttons, authority revision/status, saved program count and attempt statuses. This preserves the original assertions and does not bypass or relax behavior. The current two passing workflows do not themselves prove that this browser-only failure is resolved; a full browser qualification remains required.
+- The browser qualification must still execute the visual/accessibility, WebKit and offline steps after the fresh-session issue is understood. Physical-device acceptance remains separate.
 
 ## Related importer source-identity workstream
 
@@ -48,7 +44,7 @@ PR [#191](https://github.com/vtrackstar/bfit/pull/191) remains a separate draft 
 
 ## Immediate work order
 
-1. Diagnose and fix the exact PR #225 browser failure after partial completion, keeping the unfinished-work history assertions intact.
+1. Rerun the full PR #225 browser qualification with the new failure diagnostics; determine whether the fresh-session failure is an application defect, state/timing issue, or test-selection defect. Fix the cause without weakening the unfinished-work history assertions.
 2. Rerun PR #225's complete importer foundation workflow. Require Chromium, visual/mobile/accessibility, WebKit, save/reload and disconnected offline steps to complete and pass.
 3. Reconcile PR #191's source-capture seal against a freshly verified current guest package; do not bypass the guard. Rerun its complete parser and browser workflow after reconciliation.
 4. Confirm the importer candidate preserves source rows/cells, phase/week/day/session identity, AM/PM, supersets, typed prescriptions, cues and unknown content for the real source layouts. Do not infer missing session labels, prescriptions, rests, loads or athlete identity.
