@@ -2,6 +2,9 @@
 
 [Packet index](README.md) | [Current state](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md) | [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)
 
+## Personal guest UI deployment gate — December 19, 2026
+For the current Personal UI candidate, follow the [task-specific deployment and contractor handoff](PERSONAL-UI-DEPLOYMENT-HANDOFF-2026-12-19.md). The Personal runner must pass exact-head browser tests before the visual/mobile audit, sealed candidate save/reload/offline checks and WebKit checks can count. Inspect screenshots; a skipped audit is not a pass. Rebuild and verify a fresh package seal, then rehearse the exact artifact behind protected staging/Access. Complete owner physical-iPhone acceptance and update the canonical current state before requesting separate explicit deployment approval. Preserve the importer UI entry point; do not make importer parser/conversion completion a prerequisite for the UI presentation handoff, and do not remove the importer. No PR-branch build, successful source check or staging rehearsal alone authorizes production.
+
 ## Before opening a PR
 1. Confirm owner scope, current main and owning branch, live baseline, exact source and dependent generated outputs; inspect other PRs for conflict. Agree acceptance criteria and tests, including unchanged behavior.
 2. Classify ECAS applicable domains (language, evidence, programming, safety, journey, UX, data/privacy, commercial and release); record why each excluded domain is not applicable. Do not require unrelated research for a typo, but do not omit relevant domains.

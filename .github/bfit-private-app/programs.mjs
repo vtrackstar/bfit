@@ -661,6 +661,8 @@ function renderEngineRunner(){
   }
   const item=queue.items[state.activeIndex];
   if(!item){panel.append(el("p","No work items remain."));runner.append(panel);return;}
+  panel.dataset.activeMeasure=item.measure;
+  panel.dataset.activeTarget=JSON.stringify(item.target);
   const movementHeading=el("div","","runner-movement-heading");
   movementHeading.append(el("h3",item.movementName));
   const exerciseOptions=document.createElement("details");

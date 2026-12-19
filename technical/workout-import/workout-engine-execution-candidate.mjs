@@ -8,7 +8,7 @@ const validStamp = value => typeof value === "string" && Number.isFinite(Date.pa
 const quantity = value => {
   if (Number.isFinite(value) && value >= 0) return { value, unit: null };
   if (object(value) && Number.isFinite(value.value) && value.value >= 0 &&
-      (value.unit === undefined || typeof value.unit === "string")) return { value: value.value, unit: value.unit ?? null };
+      (value.unit === undefined || value.unit === null || typeof value.unit === "string")) return { value: value.value, unit: value.unit ?? null };
   return null;
 };
 // Treat common seconds spellings as the same unit while storing results in the
@@ -562,6 +562,23 @@ export function runTests() {
       state=recordWorkoutResult(queue,state,{value:item.measure==="reps"?5:(measured?.value ?? 1),unit},{recordedAt:"2026-12-18T12:01:00Z"});
     }
     return state.status==="completed" && state.entries.length===queue.items.length && state.entries[4].actual.unit==="m";
+  });
+  test("accepts the Personal runner's explicit null unit for scalar actual results", () => {
+    const queue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Typed",movements:[
+      {name:"Squat",kind:"strength",prescription:{sets:1,reps:5}}
+    ]}]});
+    const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
+    const next=recordWorkoutResult(queue,state,{value:{value:5,unit:null}},{recordedAt:"2026-12-18T12:01:00Z"});
+    return queue.items[0].target===5&&next.entries[0].actual.value===5&&
+      next.entries[0].actual.unit===null&&next.entries[0].belowTarget===false&&next.entries[0].aboveTarget===false;
+  });
+  test("accepts explicit null unit on unitless typed numeric actuals from the Personal runner", () => {
+    const unitlessQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Unitless",movements:[
+      {name:"Squat",kind:"strength",prescription:{sets:1,reps:5}}
+    ]}]});
+    const state=startWorkoutExecution(unitlessQueue,"2026-12-18T12:00:00Z");
+    const next=recordWorkoutResult(unitlessQueue,state,{value:{value:5,unit:null}},{recordedAt:"2026-12-18T12:01:00Z"});
+    return next.status==="completed"&&next.entries[0].actual.value===5&&next.entries[0].actual.unit===null;
   });
   test("records an exercise substitution without changing its original planned name", () => {
     const queue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[

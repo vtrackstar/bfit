@@ -301,7 +301,7 @@ try{
  for(let set=0;set<3;set++){
   await second.locator("#engine-actual-value").fill("5");
   await second.locator("#runner button").filter({hasText:"Save result"}).click();
-   if(set<2){try{await second.waitForFunction(index=>document.querySelector("#runner")?.textContent?.includes("Work item "+index+" of 4"),set+2,{timeout:10000});}catch(error){const diagnostic=await second.evaluate(()=>({runner:document.querySelector("#runner")?.textContent??"",status:document.querySelector("#status")?.textContent??"",saveButtons:[...document.querySelectorAll("#runner button")].map(button=>({text:button.textContent,disabled:button.disabled}))}));throw new Error("Typed workout did not advance after set "+(set+1)+": "+JSON.stringify(diagnostic)+"; "+String(error));}}
+   if(set<2){try{await second.waitForFunction(index=>document.querySelector("#runner")?.textContent?.includes("Work item "+index+" of 4"),set+2,{timeout:10000});}catch(error){const diagnostic=await second.evaluate(()=>({runner:document.querySelector("#runner")?.textContent??"",status:document.querySelector("#status")?.textContent??"",measure:document.querySelector("#runner .panel")?.dataset.activeMeasure??null,target:document.querySelector("#runner .panel")?.dataset.activeTarget??null,actual:document.querySelector("#engine-actual-value")?.value??null,saveButtons:[...document.querySelectorAll("#runner button")].map(button=>({text:button.textContent,disabled:button.disabled}))}));throw new Error("Typed workout did not advance after set "+(set+1)+": "+JSON.stringify(diagnostic)+"; "+String(error));}}
  }
  await second.waitForFunction(()=>document.querySelector("#runner")?.textContent?.includes("Acceleration"),{timeout:10000});
  const sprintRunner=await second.locator("#runner").textContent();

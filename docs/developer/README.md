@@ -2,7 +2,7 @@
 
 Audience: a first-time contractor, software engineer, web designer, data engineer, maintainer or owner. Goal: BFit remains maintainable without its original author, ChatGPT or access to private conversations.
 
-Reviewed 2026-12-16. This packet is the detailed how-to set; the [technical onboarding and specialty change map](TECHNICAL-ONBOARDING-MAP.md) is the cross-discipline starting point and current source-navigation guide. The [canonical current-state index](../BFIT-CURRENT-STATE.md) controls live status, active PRs and exact release evidence. The review updated navigation only; it does not certify a full local build, fresh-clone contractor rehearsal, provider access or deployment authority.
+Reviewed 2026-12-19. The [Personal UI deployment and contractor handoff](PERSONAL-UI-DEPLOYMENT-HANDOFF-2026-12-19.md) is the task-specific route for the current guest UI candidate; use the canonical current-state index for mutable status. This packet is the detailed how-to set; the [technical onboarding and specialty change map](TECHNICAL-ONBOARDING-MAP.md) is the cross-discipline starting point and current source-navigation guide. The [canonical current-state index](../BFIT-CURRENT-STATE.md) controls live status, active PRs and exact release evidence. The review updated navigation only; it does not certify a full local build, fresh-clone contractor rehearsal, provider access or deployment authority.
 
 ## Choose the work you need to do
 
