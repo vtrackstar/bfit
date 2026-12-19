@@ -36,8 +36,8 @@ for (const path of privatePaths) {
 const builder = readFileSync("technical/combined-qualification/build-personal-import-private-package.mjs", "utf8");
 assert(builder.includes('path.replace("app/",".github/bfit-private-app/")'),
   "Private package builder must read app pages from the `.github` source directory excluded from the Pages artifact");
-assert(builder.includes('const uiReplacements=["app/import.html","app/programs.html"]'),
-  "Only the approved import and program HTML pages may be replaced from private UI sources");
+assert(builder.includes('const uiReplacements=["app/import.html","app/programs.html","app/programs.mjs"]'),
+  "Only the approved import and Personal program UI files may be replaced from private UI sources");
 assert(!builder.includes('"app/data-transfer.html"') && !builder.includes('"app/data-transfer.mjs"'),
   "Existing sealed backup pages must be preserved from the live guest package, not replaced during this UI-only change");
 console.log("Private Personal app publication boundary passed.");
