@@ -112,7 +112,7 @@ export function athleteFirstDashboard(source){
  if(source.includes(projectionCall))source=unique(source,projectionCall,supportedProjectionCall);
  else if(!source.includes(supportedProjectionCall))throw new Error("Missing supported guest shell projection API seam");
  const emptyCta='else{const s=section(host,"Choose what to work on",o.chooseMain?copy.choose:"Explore a guide that fits your goal. You can read its instructions first.");button(s,"Explore training",()=>controls.navigate("Train"));}';
- const workoutCta='else{const s=section(host,"Ready for your next workout","Build a session or import your training plan. Your saved workouts stay on this device.");button(s,"Build or import a workout",()=>controls.navigate("Train"));}';
+ const workoutCta='else{const s=section(host,"Ready for your next workout","Build a session or import your training plan. Your saved workouts stay on this device.");link(s,"Build or import a workout","./programs.html");}';
  if(source.includes(emptyCta))source=unique(source,emptyCta,workoutCta);
  else if(!source.includes(workoutCta))throw new Error("Missing supported Today empty-state action seam");
  const hidden='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}';
@@ -131,7 +131,7 @@ export function athleteFirstDashboard(source){
 }
 export function athleteFirstIndex(source){
  if(source.includes('class="bfit-learn-link"'))return source;
- const next='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="More">More</button><a class="bfit-learn-link" href="https://vtrackstar.github.io/bfit/" target="_blank" rel="noopener">Learn</a></nav>';
+ const next='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><a class="bfit-train-link" href="./programs.html">Train</a><button data-tab="More">More</button><a class="bfit-learn-link" href="https://vtrackstar.github.io/bfit/" target="_blank" rel="noopener">Learn</a></nav>';
  const old='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
  const legacy='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
  let s=source.includes(old)?unique(source,old,next):unique(source,legacy,next);
