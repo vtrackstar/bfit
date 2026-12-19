@@ -630,6 +630,82 @@ function runTests() {
       result.rows[1].cells[1].raw==="A1"&&result.rows[1].cells[1].formulaCachedValue==="30";
   });
 
+  test("XLSX horizontal merged prescription is carried into every covered weekday column",()=>{
+    const sheet={name:"Strength",hidden:false,hiddenColumns:[],mergedRanges:["B2:D2"],rows:[
+      {row:1,cells:[
+        {address:"A1",row:1,column:1,value:"Exercise",rawValue:"Exercise",rawType:"s",formula:null},
+        {address:"B1",row:1,column:2,value:"Monday",rawValue:"Monday",rawType:"s",formula:null},
+        {address:"C1",row:1,column:3,value:"Wednesday",rawValue:"Wednesday",rawType:"s",formula:null},
+        {address:"D1",row:1,column:4,value:"Friday",rawValue:"Friday",rawType:"s",formula:null}
+      ]},
+      {row:2,cells:[
+        {address:"A2",row:2,column:1,value:"Rack Deadlift",rawValue:"Rack Deadlift",rawType:"s",formula:null},
+        {address:"B2",row:2,column:2,value:"3x5 @ 245lb",rawValue:"3x5 @ 245lb",rawType:"s",formula:null}
+      ]}
+    ]};
+    const result=xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{
+      exercise:"movement.name",monday:"prescription.monday",wednesday:"prescription.wednesday",friday:"prescription.friday"
+    }});
+    const cells=result.rows?.[1]?.cells??[];
+    const monday=cells.find(cell=>cell.locator.address==="B2");
+    const wednesday=cells.find(cell=>cell.locator.address==="C2");
+    const friday=cells.find(cell=>cell.locator.address==="D2");
+    return result.status==="READY"&&monday?.value==="3x5 @ 245lb"&&
+      wednesday?.value===monday.value&&friday?.value===monday.value&&
+      wednesday.field==="prescription.wednesday"&&friday.field==="prescription.friday"&&
+      wednesday.mergedFrom==="B2"&&friday.mergedRange==="B2:D2";
+  });
+  test("XLSX unmerged blank weekday cells stay blank and are never filled from adjacent cells",()=>{
+    const sheet={name:"Strength",hidden:false,hiddenColumns:[],mergedRanges:[],rows:[
+      {row:1,cells:[
+        {address:"A1",row:1,column:1,value:"Monday",rawValue:"Monday",rawType:"s",formula:null},
+        {address:"B1",row:1,column:2,value:"Wednesday",rawValue:"Wednesday",rawType:"s",formula:null},
+        {address:"C1",row:1,column:3,value:"Friday",rawValue:"Friday",rawType:"s",formula:null}
+      ]},
+      {row:2,cells:[
+        {address:"A2",row:2,column:1,value:"Squat 3x5",rawValue:"Squat 3x5",rawType:"s",formula:null},
+        {address:"B2",row:2,column:2,value:"",rawValue:"",rawType:"s",formula:null}
+      ]}
+    ]};
+    const result=xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{
+      monday:"prescription.monday",wednesday:"prescription.wednesday",friday:"prescription.friday"
+    }});
+    const cells=result.rows?.[1]?.cells??[];
+    return result.status==="READY"&&cells.find(cell=>cell.locator.address==="A2")?.value==="Squat 3x5"&&
+      cells.find(cell=>cell.locator.address==="B2")?.disposition==="note"&&
+      !cells.some(cell=>cell.locator.address==="C2"&&cell.disposition==="mapped");
+  });
+  test("XLSX merged weekday values do not overwrite a separate day-specific prescription",()=>{
+    const sheet={name:"Strength",hidden:false,hiddenColumns:[],mergedRanges:["B2:C2"],rows:[
+      {row:1,cells:[
+        {address:"A1",row:1,column:1,value:"Exercise",rawValue:"Exercise",rawType:"s",formula:null},
+        {address:"B1",row:1,column:2,value:"Monday",rawValue:"Monday",rawType:"s",formula:null},
+        {address:"C1",row:1,column:3,value:"Wednesday",rawValue:"Wednesday",rawType:"s",formula:null},
+        {address:"D1",row:1,column:4,value:"Friday",rawValue:"Friday",rawType:"s",formula:null}
+      ]},
+      {row:2,cells:[
+        {address:"A2",row:2,column:1,value:"Front Squat",rawValue:"Front Squat",rawType:"s",formula:null},
+        {address:"B2",row:2,column:2,value:"3x5 @ 185lb",rawValue:"3x5 @ 185lb",rawType:"s",formula:null},
+        {address:"D2",row:2,column:4,value:"3x5 @ 195lb",rawValue:"3x5 @ 195lb",rawType:"s",formula:null}
+      ]}
+    ]};
+    const result=xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{
+      exercise:"movement.name",monday:"prescription.monday",wednesday:"prescription.wednesday",friday:"prescription.friday"
+    }});
+    const cells=result.rows?.[1]?.cells??[];
+    return result.status==="READY"&&cells.find(cell=>cell.locator.address==="B2")?.value==="3x5 @ 185lb"&&
+      cells.find(cell=>cell.locator.address==="C2")?.value==="3x5 @ 185lb"&&
+      cells.find(cell=>cell.locator.address==="D2")?.value==="3x5 @ 195lb";
+  });
+  test("XLSX vertical merged ranges remain held rather than guessing cross-row meaning",()=>{
+    const sheet={name:"Strength",hidden:false,hiddenColumns:[],mergedRanges:["B2:B3"],rows:[
+      {row:1,cells:[{address:"A1",row:1,column:1,value:"Exercise",rawValue:"Exercise",rawType:"s",formula:null}]},
+      {row:2,cells:[{address:"A2",row:2,column:1,value:"Squat",rawValue:"Squat",rawType:"s",formula:null}]},
+      {row:3,cells:[{address:"A3",row:3,column:1,value:"Deadlift",rawValue:"Deadlift",rawType:"s",formula:null}]}
+    ]};
+    return xlsxWorksheetToSourceRows(sheet,{fieldByHeader:{exercise:"movement.name"}}).status==="HOLD";
+  });
+
   test("DOCX native block adapter preserves prose and table-row identity",()=>{
     const document={sourceKind:"docx",blocks:[
       {order:0,kind:"paragraph",paragraph:{index:0,text:"Rest 3 minutes between sprints",style:"Normal"}},
