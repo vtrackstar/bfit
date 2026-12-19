@@ -1,3 +1,5 @@
+import { createExecutionQueueFromProgramContract } from "./workout-engine-execution-candidate.mjs";
+import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
 import { prepareNativeSession } from "./native-session-runner-candidate.mjs";
 const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
 const text = (x, max=240) => typeof x === "string" && x.trim().length > 0 && x.length <= max && !/[\u0000-\u001f\u007f]/.test(x);
@@ -140,14 +142,26 @@ const trainingPlanContextErrors = value => {
   return errors.slice(0,12);
 };
 const trainingPlanContextOK = value => trainingPlanContextErrors(value).length === 0;
+const enginePlanOK = value => {
+  if (!obj(value) || value.schema !== "bfit-workout-engine-plan-v1" ||
+      value.authority !== "review-only" || value.persistenceAuthorized !== false ||
+      value.executionAuthorized !== false || !Array.isArray(value.sessions)) return false;
+  try {
+    const rebuilt=createWorkoutEnginePlan({name:value.name,sessions:value.sessions,source:value.source??{}});
+    return rebuilt.sessions.length===value.sessions.length && rebuilt.sessions.every((session,index)=>
+      session.label===value.sessions[index].label && session.movements.length===value.sessions[index].movements.length
+    );
+  } catch { return false; }
+};
 const sourceMetadataOK = source => obj(source) &&
   ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
-  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan"].includes(key)) &&
+  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan","enginePlan"].includes(key)) &&
   ["manual","delimited-text","xlsx","docx","pdf"].includes(source.kind) &&
   integer(source.sourceRowCount,0,5000) &&
   (source.blankRows === undefined || Array.isArray(source.blankRows) && source.blankRows.length <= 5000 && source.blankRows.every(row=>sourceRowOK(row))) &&
   (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK)) &&
-  (source.trainingPlan === undefined || trainingPlanContextOK(source.trainingPlan));
+  (source.trainingPlan === undefined || trainingPlanContextOK(source.trainingPlan)) &&
+  (source.enginePlan === undefined || enginePlanOK(source.enginePlan));
 const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) &&
   idOK(s.id) && integer(s.order,0,499) && contextOK(s.sourceContext) &&
   (s.sourceSessionLabel === null || text(s.sourceSessionLabel,120)) &&
@@ -278,6 +292,9 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
       !Array.isArray(programCandidate.candidate.sessions) || typeof idFactory !== "function" ||
       !text(name,100) || !timeOK(createdAt)) throw new Error("Reviewed candidate, name, timestamp and ID allocator are required");
   const candidate = programCandidate.candidate;
+  const engineContract=programCandidate.engineCandidate?.candidate??candidate;
+  const enginePreview=createExecutionQueueFromProgramContract(engineContract);
+  if(enginePreview.status!=="REVIEW_REQUIRED"||!enginePreview.plan)throw new Error(enginePreview.reason??"Shared workout engine plan could not be prepared.");
   const sessionSourceRowCount = candidate.sessions.reduce((n,s)=>n+(s.sourceRows?.length??0),0);
   const blankRows = (candidate.blankRows??[]).map(row=>({
     sourceRow:row.sourceRow,sourceId:row.sourceId??null,cells:clone(row.cells??row.source??[]),dayType:"blank"
@@ -321,7 +338,7 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
   });
   const record={
     schema:1,id:idFactory(),name:name.trim(),createdAt,updatedAt:createdAt,
-    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[]),...(candidate.source.trainingPlan?{trainingPlan:clone(candidate.source.trainingPlan)}:{})},sessions
+    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[]),...(candidate.source.trainingPlan?{trainingPlan:clone(candidate.source.trainingPlan)}:{}),enginePlan:clone(enginePreview.plan)},sessions
   };
   validatePersonalProgramRecord(record);
   return record;
