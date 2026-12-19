@@ -447,7 +447,7 @@ assert.deepEqual(substitutionReadback.importedAttemptStatuses.sort(),["active","
  await earlyStopHistory.getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
  const completedHistory=importedProgramHistory.filter({hasText:"Push-up · Set 2: 8 reps"});
  assert.equal(await completedHistory.count(),1,"The completed session must remain in saved history.");
- await completedHistory.getByText("Completed").waitFor();
+ await completedHistory.getByText("Completed",{exact:true}).waitFor();
  await completedHistory.locator("details summary").click();
  await completedHistory.getByText("Squat · Set 1: 5 reps").waitFor();
 
