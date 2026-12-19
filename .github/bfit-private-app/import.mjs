@@ -66,6 +66,8 @@ function showSessionInputs(blocks){
 async function inspectSelectedFile(){
   reviewButton.disabled=true;
   selectedFile=fileInput.files?.[0]??null;workbook=null;documentInventory=null;clearReview();
+  const selectedFileName=byId("selected-file-name");
+  if(selectedFileName)selectedFileName.textContent=selectedFile?"Selected file: "+selectedFile.name:"No file selected yet.";
   sheetControls.classList.add("hidden");sheetSelect.replaceChildren();sessionControls.classList.add("hidden");sessionControls.replaceChildren();
   if(!selectedFile){status("Choose a file to begin.");return;}
   if(selectedFile.size<1||selectedFile.size>optionsFor(selectedFile)){status("File is empty or exceeds the supported size limit.");return;}
