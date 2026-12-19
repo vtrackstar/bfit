@@ -227,8 +227,9 @@ try{
   const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
   const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  const movement=programs.programs[0]?.sessions[0]?.movements[0];
   const moduleResponse=await fetch("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
-  return {status:inspected.status,revision:inspected.snapshot.revision,programs:programs.programs,attempts:history.attempts,moduleStatus:moduleResponse.status};
+  return {status:inspected.status,revision:inspected.snapshot.revision,programs:programs.programs,attempts:history.attempts,movement:movement?{name:movement.name,substitution:movement.sourceDetails?.additionalFields?.bfitSubstitution??null}:null,moduleStatus:moduleResponse.status};
  });
  assert.equal(offlineReadback.status,"ready");
  assert.equal(offlineReadback.revision,onlineReadback.revision);
