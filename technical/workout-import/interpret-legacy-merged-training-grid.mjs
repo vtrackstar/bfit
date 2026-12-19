@@ -62,7 +62,7 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
     const block=weekRows[blockIndex],weekRow=block.row;
     const exerciseRow=weekRow+2;
     const dataStart=weekRow+4;
-    const dataEnd=Math.min(lastRow,(weekRows[blockIndex+1]?.row??lastRow+1)-1);
+    const dataEnd=Math.min(lastRow,(weekRows[blockIndex+1]?.row??lastRow+3)-3);
     const groups=block.labels.map(labelCell=>{
       const merge=mergeByOrigin.get(weekRow+":"+labelCell.column);
       if(!merge)return null;
