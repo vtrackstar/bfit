@@ -273,8 +273,24 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
     actualResult=object(actualResult)?{...actualResult,height:{value:measuredHeight.value,unit:measuredHeight.unit}}:
       {value:actualResult.value,unit:actualResult.unit,height:{value:measuredHeight.value,unit:measuredHeight.unit}};
   }
+  let substitution = null;
+  if (actual.substitution !== undefined && actual.substitution !== null) {
+    const change = actual.substitution;
+    if (!object(change) || typeof change.selectedExercise !== "string" ||
+        !change.selectedExercise.trim() || change.selectedExercise.trim().length > 120 ||
+        typeof change.reason !== "string" || !change.reason.trim() || change.reason.trim().length > 240 ||
+        change.selectedExercise.trim().toLowerCase() === item.movementName.toLowerCase()) {
+      throw new Error("Exercise substitutions need a different exercise name and a short reason.");
+    }
+    substitution = {
+      originalExercise: item.originalMovementName ?? item.movementName,
+      selectedExercise: change.selectedExercise.trim(),
+      reason: change.reason.trim()
+    };
+  }
   const entry = {
     ...clone(item), actual: actualResult, recordedAt, belowTarget, aboveTarget,
+    ...(substitution ? { substitution } : {}),
     effort: actual.effort ?? null,
     notes: typeof actual.notes === "string" ? actual.notes.slice(0, 1000) : null
   };
@@ -422,6 +438,24 @@ export function runTests() {
       state=recordWorkoutResult(queue,state,{value:item.measure==="reps"?5:(quantity(item.target)?.value ?? 1),unit},{recordedAt:"2026-12-18T12:01:00Z"});
     }
     return state.status==="completed" && state.entries.length===queue.items.length && state.entries[4].actual.unit==="m";
+  });
+  test("records an exercise substitution without changing its original planned name", () => {
+    const queue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Back squat",kind:"strength",prescription:{sets:2,reps:5}}
+    ]}]});
+    const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
+    const next=recordWorkoutResult(queue,state,{value:5,substitution:{selectedExercise:"Goblet squat",reason:"No barbell available"}},{recordedAt:"2026-12-18T12:01:00Z"});
+    return queue.items[0].movementName==="Back squat"&&next.entries[0].movementName==="Back squat"&&
+      next.entries[0].substitution.originalExercise==="Back squat"&&
+      next.entries[0].substitution.selectedExercise==="Goblet squat";
+  });
+  test("rejects a substitution without a reason or different exercise", () => {
+    const queue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Back squat",kind:"strength",prescription:{sets:1,reps:5}}
+    ]}]});
+    const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
+    try { recordWorkoutResult(queue,state,{value:5,substitution:{selectedExercise:"Back squat",reason:""}},{recordedAt:"2026-12-18T12:01:00Z"}); return false; }
+    catch { return true; }
   });
   test("rejects mismatched units", () => {
     try { const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z"); recordWorkoutResult(queue,state,{value:20,unit:"ft"},{recordedAt:"2026-12-18T12:01:00Z"}); return false; } catch { return true; }
