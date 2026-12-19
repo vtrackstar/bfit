@@ -10,11 +10,31 @@ const quantity = value => {
       (value.unit === undefined || typeof value.unit === "string")) return { value: value.value, unit: value.unit ?? null };
   return null;
 };
+const rangeMaximum = value => {
+  if (Number.isSafeInteger(value) && value >= 0) return value;
+  if (Array.isArray(value) && value.length === 2 && Number.isSafeInteger(value[1]) && value[1] >= 0) return value[1];
+  if (object(value) && Number.isFinite(value.value) && value.value >= 0) return value.value;
+  return null;
+};
 const setCount = movement => {
-  const value = movement.prescription?.sets;
-  if (Number.isSafeInteger(value) && value > 0) return value;
-  if (Array.isArray(value) && Number.isSafeInteger(value[1]) && value[1] > 0) return value[1];
-  return 1;
+  const value = rangeMaximum(movement.prescription?.sets);
+  return Number.isSafeInteger(value) && value > 0 ? value : 1;
+};
+const repCount = movement => {
+  const value = rangeMaximum(movement.prescription?.reps);
+  return Number.isSafeInteger(value) && value > 0 ? value : 1;
+};
+const workItemCount = movement => {
+  const p = movement.prescription ?? {};
+  const kind = movement.kind ?? "other";
+  if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.reps != null) {
+    return setCount(movement) * repCount(movement);
+  }
+  if (kind === "conditioning" || kind === "circuit") {
+    const intervals = rangeMaximum(p.intervals ?? p.rounds ?? p.sets);
+    if (Number.isSafeInteger(intervals) && intervals > 0) return intervals;
+  }
+  return setCount(movement);
 };
 const pairingLabel = movement => {
   const label = movement.group ?? movement.pairingGroup;
@@ -22,24 +42,35 @@ const pairingLabel = movement => {
   return match ? { block: match[1].toUpperCase(), position: Number(match[2]) } : null;
 };
 
-function buildWorkItem(movementIndex, setIndex, movement) {
+function buildWorkItem(movementIndex, workIndex, movement) {
   const p = movement.prescription ?? {};
   const kind = movement.kind ?? "other";
+  const repeatedEfforts = ["sprint", "endurance", "agility", "throw"].includes(kind) && p.reps != null;
+  const repsPerSet = repeatedEfforts ? repCount(movement) : null;
+  const setNumber = repeatedEfforts ? Math.floor(workIndex / repsPerSet) + 1 : workIndex + 1;
+  const repNumber = repeatedEfforts ? workIndex % repsPerSet + 1 : null;
   let measure = "reps";
-  let target = p.reps ?? p.contacts ?? null;
-  if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null) {
+  let target = p.reps ?? null;
+  if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null && p.time != null) {
+    measure = "distance-and-time"; target = { distance: p.distance, time: p.time };
+  } else if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.distance != null) {
     measure = "distance"; target = p.distance;
+  } else if (["sprint", "endurance", "agility", "throw"].includes(kind) && p.time != null) {
+    measure = "duration"; target = p.time;
+  } else if (["jump", "plyometric"].includes(kind) && p.contacts != null) {
+    measure = "contacts"; target = p.contacts;
   } else if (["isometric", "mobility"].includes(kind) && p.hold != null) {
     measure = "duration"; target = p.hold;
   } else if (["conditioning", "circuit"].includes(kind) && p.work != null) {
-    measure = "duration"; target = p.work;
+    measure = "interval"; target = { work: p.work, recovery: p.recovery ?? null };
   } else if (p.time != null && target == null) {
     measure = "duration"; target = p.time;
   }
   return {
-    movementIndex, setIndex, movementName: movement.name, kind,
-    measure, target: clone(target), rest: clone(p.rest ?? null),
-    prescribedLoad: clone(p.load ?? null), group: movement.group ?? null
+    movementIndex, setIndex: setNumber - 1, setNumber, repNumber, workIndex,
+    movementName: movement.name, kind, measure, target: clone(target),
+    rest: clone(p.rest ?? p.recovery ?? null), prescribedLoad: clone(p.load ?? null),
+    group: movement.group ?? null
   };
 }
 
@@ -65,17 +96,17 @@ export function buildWorkoutExecutionQueue(plan) {
       const block = item.pair && pairedBlocks.get(item.pair.block);
       if (block && block.length > 1) {
         const ordered = [...block].sort((a,b) => a.pair.position - b.pair.position || a.index - b.index);
-        const maxSets = Math.max(...ordered.map(x => setCount(x.movement)));
+        const maxSets = Math.max(...ordered.map(x => workItemCount(x.movement)));
         for (let setIndex = 0; setIndex < maxSets; setIndex += 1) {
           for (const member of ordered) {
-            if (setIndex < setCount(member.movement)) {
+            if (setIndex < workItemCount(member.movement)) {
               queue.push({ sessionIndex, ...buildWorkItem(member.index, setIndex, member.movement), pairingBlock: item.pair.block, executionMode: "alternating" });
             }
           }
         }
         ordered.forEach(x => consumed.add(x.index));
       } else {
-        for (let setIndex = 0; setIndex < setCount(item.movement); setIndex += 1) {
+        for (let setIndex = 0; setIndex < workItemCount(item.movement); setIndex += 1) {
           queue.push({ sessionIndex, ...buildWorkItem(item.index, setIndex, item.movement), pairingBlock: null, executionMode: "sequential" });
         }
         consumed.add(item.index);
@@ -101,17 +132,37 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
   }
   const item = queue.items[state.activeIndex];
   if (!item) throw new Error("There is no remaining work item.");
-  const normalized = quantity(actual.value);
-  if (!normalized) throw new Error("Actual result must be a non-negative numeric value.");
-  if (item.measure === "reps" && !Number.isSafeInteger(normalized.value)) throw new Error("Repetitions must be a whole number.");
-  const target = quantity(item.target);
-  if (target && target.unit && actual.unit !== target.unit) throw new Error("Actual result unit must match the prescription unit.");
-  if (target && !target.unit && actual.unit != null) throw new Error("Do not add a unit when the prescription has none.");
+  const compare = (value, targetValue) => {
+    const measured = quantity(value), prescribed = quantity(targetValue);
+    if (!measured || !prescribed) throw new Error("Actual result must match the prescribed numeric target.");
+    if (prescribed.unit && measured.unit !== prescribed.unit) throw new Error("Actual result unit must match the prescription unit.");
+    if (!prescribed.unit && measured.unit != null) throw new Error("Do not add a unit when the prescription has none.");
+    const low = prescribed.value, high = prescribed.value;
+    return { actual: { value: measured.value, unit: measured.unit ?? null },
+      belowTarget: measured.value < low, aboveTarget: measured.value > high };
+  };
+  let actualResult, belowTarget = null, aboveTarget = null;
+  if (item.measure === "distance-and-time") {
+    if (!object(actual.distance) || !object(actual.time)) throw new Error("Record both sprint distance and time.");
+    const distance = compare(actual.distance, item.target.distance);
+    const time = compare(actual.time, item.target.time);
+    actualResult = { distance: distance.actual, time: time.actual };
+    belowTarget = distance.belowTarget || time.aboveTarget;
+    aboveTarget = distance.aboveTarget || time.belowTarget;
+  } else if (item.measure === "interval") {
+    const workTarget = item.target?.work ?? null;
+    if (workTarget === null) throw new Error("The interval work target is missing.");
+    const result = compare(actual.value, workTarget);
+    actualResult = result.actual; belowTarget = result.belowTarget; aboveTarget = result.aboveTarget;
+  } else {
+    const result = compare(actual.value, item.target);
+    if (["reps", "contacts"].includes(item.measure) && !Number.isSafeInteger(result.actual.value)) {
+      throw new Error("Repetitions and contacts must be whole numbers.");
+    }
+    actualResult = result.actual; belowTarget = result.belowTarget; aboveTarget = result.aboveTarget;
+  }
   const entry = {
-    ...clone(item), actual: { value: normalized.value, unit: actual.unit ?? null },
-    recordedAt,
-    belowTarget: target ? normalized.value < target.value : null,
-    aboveTarget: target ? normalized.value > target.value : null,
+    ...clone(item), actual: actualResult, recordedAt, belowTarget, aboveTarget,
     effort: actual.effort ?? null,
     notes: typeof actual.notes === "string" ? actual.notes.slice(0, 1000) : null
   };
@@ -194,6 +245,30 @@ export function runTests() {
     ]};
     const adapted=createExecutionQueueFromNativeSession(native);
     return adapted.items.length===4 && adapted.items[0].movementName==="Squat" && adapted.items[1].movementName==="Row";
+  });
+  test("expands sprint sets by reps and keeps distance plus time together", () => {
+    const sprintPlan = { schema:"bfit-workout-engine-plan-v1", sessions:[{label:"Track",movements:[
+      {name:"Flying sprint",kind:"sprint",prescription:{sets:4,reps:3,distance:{value:30,unit:"m"},time:{value:3.2,unit:"s"},rest:{value:3,unit:"min"}}}
+    ]}]};
+    const sprintQueue = buildWorkoutExecutionQueue(sprintPlan);
+    return sprintQueue.items.length===12 && sprintQueue.items[0].setNumber===1 &&
+      sprintQueue.items[0].repNumber===1 && sprintQueue.items[3].setNumber===2 &&
+      sprintQueue.items[0].measure==="distance-and-time" &&
+      sprintQueue.items[0].target.distance.value===30 && sprintQueue.items[0].target.time.value===3.2;
+  });
+  test("records sprint distance and time as separate typed actuals", () => {
+    const sprintQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Track",movements:[
+      {name:"Sprint",kind:"sprint",prescription:{sets:1,reps:1,distance:{value:30,unit:"m"},time:{value:3.2,unit:"s"}}}
+    ]}]});
+    const state=startWorkoutExecution(sprintQueue,"2026-12-18T12:00:00Z");
+    const next=recordWorkoutResult(sprintQueue,state,{distance:{value:30,unit:"m"},time:{value:3.3,unit:"s"}},{recordedAt:"2026-12-18T12:01:00Z"});
+    return next.entries[0].actual.distance.unit==="m" && next.entries[0].actual.time.unit==="s";
+  });
+  test("plyometric contacts use a distinct whole-number target", () => {
+    const jumpQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Jump",movements:[
+      {name:"Pogos",kind:"plyometric",prescription:{sets:2,contacts:10}}
+    ]}]});
+    return jumpQueue.items.length===2 && jumpQueue.items[0].measure==="contacts" && jumpQueue.items[0].target===10;
   });
   test("keeps execution and persistence authority disabled", () => !queue.executionAuthorized && !queue.persistenceAuthorized);
   return {passed:results.filter(x=>x.pass).length,failed:results.filter(x=>!x.pass).length,results};
