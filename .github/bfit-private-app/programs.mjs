@@ -193,7 +193,7 @@ function renderLibrary(data){
   library.replaceChildren();
   if(!data.programs.length){
     const empty=el("section","","panel");
-    empty.append(el("h2","No imported programs yet"),el("p","Import a CSV, TSV, Excel or Word workout file, review it, and save it to this device."));
+    empty.append(el("h2","No workouts saved yet"),el("p","Import a workout file or build one below. Saved workouts will appear here."));
     const link=el("a","Import a workout");link.href="./import.html";link.className="action";empty.append(link);
     library.append(empty);return;
   }
@@ -236,7 +236,7 @@ async function loadLibrary(){
   }
   renderLibrary(data);
   renderHistory(data.attempts,data.programs);
-  status(data.programs.length+" imported program(s) available on this device.");
+  status(data.programs.length+" saved workout(s) available on this device.");
 }
 async function persistState(nextState){
   if(!current)return false;
