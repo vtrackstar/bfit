@@ -578,6 +578,19 @@ export function runTests() {
     return heightQueue.items[0].prescription.height.value===30&&next.entries[0].actual.height.unit==="in"&&rejected&&
       scalarNext.entries[0].actual.height.value===250&&scalarNext.entries[0].actual.height.unit===null&&scalarUnitRejected;
   });
+  test("program-contract adapter carries imported load ranges into Personal execution",()=>{
+    const adapted=createExecutionQueueFromProgramContract({
+      version:"bfit-program-contract-candidate-v1",name:"Ranged load import",
+      source:{kind:"csv",notes:[]},
+      sessions:[{sourceSessionLabel:"Monday AM",sourceContext:{week:"1",day:"Monday"},
+        movements:[{sourceRow:2,order:0,name:"Squat",kind:"strength",pairingGroup:null,
+          prescription:{sets:1,reps:5,loadRange:[100,110],loadUnit:"lb",loadBasis:"per-implement"},
+          sourceDetails:{worksheet:"Imported CSV",sourceRow:2}}]}]
+    });
+    return adapted.status==="REVIEW_REQUIRED"&&adapted.queue.items.length===1&&
+      adapted.queue.items[0].prescribedLoadRange.join(",")==="100,110"&&
+      adapted.queue.items[0].prescribedLoadUnit==="lb";
+  });
   test("program contract enters the shared workout engine without losing set details", () => {
     const result=createExecutionQueueFromProgramContract({
       version:"bfit-program-contract-candidate-v1",name:"Legacy athlete program",
