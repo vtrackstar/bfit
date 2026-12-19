@@ -64,13 +64,13 @@
 <body>
 <main>
   <header><a class="back-link" href="./programs.html">← My workouts</a><span class="muted">Coach Bryan</span></header>
-  <h1>Bring your workout into BFIT</h1>
-  <p>You do not need to type your whole program again. Choose the workout file you already have, check what BFIT reads, and save it to your Personal library.</p>
+  <h1>Add your workout to BFIT</h1>
+  <p>Already have a workout in a spreadsheet or document? Choose that file below. BFIT will show you what it found so you can check it before saving.</p>
   <section class="panel" aria-label="How workout import works">
     <h2>How this works</h2>
     <ol>
-      <li><strong>Find the file.</strong> Use the workout attachment Coach Bryan sent you, or export your spreadsheet as an Excel file (.xlsx). You can also use CSV, TSV or DOCX.</li>
-      <li><strong>Choose it below.</strong> On iPhone, tap the file picker, choose Browse, then find the file in Downloads, iCloud Drive or On My iPhone.</li>
+      <li><strong>Find your workout.</strong> Use the file Coach Bryan sent you, or export your spreadsheet from Excel or Google Sheets as an Excel file (.xlsx). CSV, TSV and DOCX files also work.</li>
+      <li><strong>Choose the file.</strong> Tap Choose Workout File, then Browse. Find it in Downloads, iCloud Drive or On My iPhone.</li>
       <li><strong>Review before saving.</strong> BFIT shows the sessions it found. Check the exercise names and workout details, fix anything unclear, then prepare and save the plan.</li>
     </ol>
     <p class="muted"><strong>Important:</strong> Choosing a file does not upload it to a coach or publish it online. Your import is reviewed first. It is not saved to your workout library until you choose Save.</p>
@@ -86,7 +86,7 @@
       <option value="recreational-running">Recreational running plan (review only)</option>
     </select>
     <p class="muted">Choose the running option for recreational running DOCX plans. It keeps pace, distance, duration, effort and intervals separate and does not convert them into lifting workouts.</p>
-    <label for="workout-file">Workout file</label>
+    <label for="workout-file">Choose workout file</label>
     <input id="workout-file" type="file" accept=".csv,.tsv,.xlsx,.docx">
     <p class="muted">Accepted in this build: CSV, TSV, XLSX and DOCX. Up to 500 sessions per plan; CSV/TSV up to 500 KB; XLSX/DOCX up to 2 MB. Excel and Google Sheets exports are supported as XLSX. PDF is not enabled in this browser flow yet.</p>
     <div id="sheet-controls" class="hidden">
@@ -96,18 +96,18 @@
     <div id="session-controls" class="hidden"></div>
     <label for="default-session">Default session label (optional; imported session labels can be corrected and unassigned rows grouped during review)</label>
     <input id="default-session" maxlength="120" placeholder="e.g. Monday AM">
-    <button id="review-file" type="button">Review file</button>
+    <button id="review-file" type="button">Show me what’s in this file</button>
   </section>
   <section id="review-panel" class="panel hidden">
     <h2>Review the workout</h2>
     <p class="muted">Source rows stay attached to the review. You can approve rows individually, by session, or in bulk. Unsupported prescriptions remain held rather than being converted into reps.</p>
     <div id="review-content"></div>
-    <button id="prepare-program" type="button">Prepare Personal program</button>
+    <button id="prepare-program" type="button">Continue to save</button>
   </section>
   <section id="save-panel" class="panel hidden">
     <h2>Ready to save</h2>
     <p id="prepared-summary"></p>
-    <button id="save-program" type="button">Save to Personal library on this device</button>
+    <button id="save-program" type="button">Save plan to My Workouts</button>
   </section>
   <div id="status" class="status" role="status" aria-live="polite">Step 1 of 3: Choose your workout file. BFIT will show you a review before anything is saved.</div>
 </main>
