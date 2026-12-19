@@ -104,6 +104,7 @@ try{
     assert.match(engineRunnerSource,/p\.tempo\?\?null/,"Typed workout preview must preserve tempo details when supplied.");
     assert.match(engineRunnerSource,/p\.sets\?formatEngineQuantity\(p\.sets\)/,"Typed workout preview must safely format numeric or structured set prescriptions.");
     assert.match(engineRunnerSource,/p\.reps\?formatEngineQuantity\(p\.reps\)/,"Typed workout preview must safely format numeric or structured rep prescriptions.");
+    assert.match(engineRunnerSource,/["load","distance","duration","pace","intensity","hold","height","implement"]/,"Pre-start workout preview must retain non-repetition targets such as load, pace, duration and intensity.");
     assert.match(engineRunnerSource,/const stations=movement\.prescription\?\.stations\?\?\[\]/,"Workout preview must expose stations inside circuit-style movements.");
     assert.match(engineRunnerSource,/stationPrescription\?stationName\+" · "\+stationPrescription:stationName/,"Circuit preview must include station prescriptions when present.");
     assert.match(engineRunnerSource,/Enter what you actually completed\. The target is a guide, not an automatic entry\./,"Shared-engine runner must explain the difference between the target and the actual result.");
