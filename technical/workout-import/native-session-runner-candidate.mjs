@@ -57,19 +57,44 @@ export function prepareNativeSession(session, { executionMetricBySourceRow = {} 
         // Promote coach-authored grouping and classification into the reviewed
         // runner plan. The original movement remains attached for full provenance.
         group: movement.pairingGroup ?? movement.group ?? null,
+        pairing: (() => {
+          const label = movement.pairingGroup ?? movement.group;
+          if (typeof label !== "string") return null;
+          const match = /^([A-Z]+)([1-9][0-9]*)$/i.exec(label.trim());
+          return match ? { label: label.trim(), block: match[1].toUpperCase(), position: Number(match[2]) } : null;
+        })(),
         role: movement.role ?? null,
         kind: movement.kind ?? null,
         sourceDetails: movement.sourceDetails == null ? null : clone(movement.sourceDetails),
         target
       };
     });
+    const pairingGroups = new Map();
+    for (const [movementIndex, movement] of movements.entries()) {
+      if (!movement.pairing) continue;
+      if (!pairingGroups.has(movement.pairing.block)) pairingGroups.set(movement.pairing.block, []);
+      pairingGroups.get(movement.pairing.block).push({
+        movementIndex,
+        label: movement.pairing.label,
+        position: movement.pairing.position
+      });
+    }
+    const pairings = [...pairingGroups.entries()].map(([block, members]) => ({
+      block,
+      members,
+      // Preserve the pairing structure now; do not claim alternating execution
+      // until the interactive runner implements and tests that sequence.
+      executionMode: "sequential",
+      requiresPairingExecutionSupport: members.length > 1
+    }));
     return {
       status: "READY_FOR_RUNNER_REVIEW",
       plan: {
         version: "bfit-native-session-candidate-v1",
         sourceSessionLabel: session.sourceSessionLabel ?? null,
         sourceContext: clone(session.sourceContext ?? {}),
-        movements
+        movements,
+        pairings
       },
       runnerAuthorized: false,
       persistenceAuthorized: false
@@ -225,16 +250,20 @@ function runTests() {
   const loaded = { reps: 5, load: 100, loadUnit: "lb", loadBasis: "combined", sideBasis: "total" };
   test("accepts explicit rep and loaded-rep prescriptions", () => ready.status === "READY_FOR_RUNNER_REVIEW" && plan.movements.length === 2);
   test("retains same-day context and AM/PM label", () => plan.sourceSessionLabel === "AM" && plan.sourceContext.day === "Monday");
-  test("promotes imported A1/A2 pairing labels and movement classifications into the runner plan", () => {
+  test("promotes imported A1/A2 labels into an explicit pairing block without claiming alternating execution", () => {
     const grouped = prepareNativeSession({ ...session, movements: [
-      { ...session.movements[0], group: "A1", role: "main", kind: "strength", sourceDetails: { keyCue: "Brace" } },
-      { ...session.movements[1], group: "A2", role: "supplemental", kind: "strength" }
+      { ...session.movements[0], pairingGroup: "A1", role: "main", kind: "strength", sourceDetails: { keyCue: "Brace" } },
+      { ...session.movements[1], pairingGroup: "A2", role: "supplemental", kind: "strength" }
     ] });
+    const pair = grouped.plan.pairings[0];
     return grouped.status === "READY_FOR_RUNNER_REVIEW" &&
       grouped.plan.movements[0].group === "A1" && grouped.plan.movements[1].group === "A2" &&
+      grouped.plan.movements[0].pairing.block === "A" && grouped.plan.movements[1].pairing.position === 2 &&
+      pair.block === "A" && pair.members.length === 2 && pair.members[0].position === 1 &&
+      pair.executionMode === "sequential" && pair.requiresPairingExecutionSupport === true &&
       grouped.plan.movements[0].role === "main" && grouped.plan.movements[0].kind === "strength" &&
       grouped.plan.movements[0].sourceDetails.keyCue === "Brace" &&
-      grouped.plan.movements[0].sourceMovement.group === "A1";
+      grouped.plan.movements[0].sourceMovement.pairingGroup === "A1";
   });
   test("retains load basis, side basis, unit, rest and tempo", () => { const t = plan.movements[0].target; return t.loadBasis === "combined" && t.sideBasis === "total" && t.load.unit === "lb" && t.rest.value === 120 && t.tempo === "3-1-X-0"; });
   test("holds unsupported sprint execution metrics rather than guessing", () => prepareNativeSession({ ...session, movements: [{ name: "Sprint", executionMetric: "sprint", prescription: { distance: { value: 20, unit: "m" } } }] }).status === "HOLD");
