@@ -1,5 +1,5 @@
 import { prepareNativeSession, startSessionRun } from "./native-session-runner-candidate.mjs";
-import { validatePersonalProgramRecord } from "./personal-records.mjs";
+import { validatePersonalProgramRecord } from "./personal-records-candidate.mjs";
 
 const object = value => !!value && typeof value === "object" && !Array.isArray(value);
 const integer = value => Number.isSafeInteger(value) && value >= 0;
