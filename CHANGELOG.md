@@ -1,3 +1,7 @@
+## December 19, 2026 — Personal release gate scoped to Personal offline evidence
+
+Removed the unrelated unified-guest offline workflow dependency from the Personal production release gate. The Personal core browser workflow itself must pass manual save/run, service-worker activation and offline reload, and retain its own offline report artifact; exact-main Personal origin migration remains required. This keeps the release tied to the actual guest Personal package rather than broader unified-guest staging.
+
 ## December 19, 2026 — Personal UI journey audit and manual builder scope
 
 Corrected manual builder guidance so users are not led to enter running, cycling or distance/time-based activities as set-and-rep prescriptions. The independent responsive audit now completes first-use setup in an isolated browser and checks the Today progress card and selected navigation across mobile, tablet and desktop. Corrected the Personal package workflow's extracted-source directory mismatch. CI proof is pending; no production deployment was made.
