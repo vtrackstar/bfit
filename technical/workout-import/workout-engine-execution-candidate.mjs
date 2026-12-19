@@ -49,6 +49,17 @@ const workItemCount = movement => {
   if (["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null)) {
     return setCount(movement) * repCount(movement);
   }
+  if (kind === "circuit" && p.stations !== undefined) {
+    if (!Array.isArray(p.stations) || !p.stations.length ||
+        !p.stations.every(station => typeof station === "string" ||
+          (object(station) && typeof station.name === "string" && station.name.trim().length > 0 &&
+            (station.prescription === undefined || object(station.prescription))))) {
+      throw new Error("Circuit stations must be a non-empty list of names or named station objects with optional prescription objects.");
+    }
+    const rounds = rangeMaximum(p.rounds ?? p.intervals ?? p.sets);
+    if (!Number.isSafeInteger(rounds) || rounds < 1) throw new Error("A circuit with stations requires a positive whole-number round count.");
+    return p.stations.length * rounds;
+  }
   if (kind === "conditioning" || kind === "circuit") {
     const intervals = rangeMaximum(p.intervals ?? p.rounds ?? p.sets);
     if (Number.isSafeInteger(intervals) && intervals > 0) return intervals;
@@ -62,10 +73,23 @@ const pairingLabel = movement => {
 };
 
 function buildWorkItem(movementIndex, workIndex, movement) {
-  const p = movement.prescription ?? {};
-  const kind = movement.kind ?? "other";
-  const setDetail = Array.isArray(p.setDetails) ? p.setDetails[workIndex] ?? null :
-    Array.isArray(p.setEntries) ? p.setEntries[workIndex] ?? null : null;
+  const sourcePrescription = movement.prescription ?? {};
+  const circuitStations = movement.kind === "circuit" && Array.isArray(sourcePrescription.stations)
+    ? sourcePrescription.stations : null;
+  const circuitStationIndex = circuitStations ? workIndex % circuitStations.length : null;
+  const circuitRound = circuitStations ? Math.floor(workIndex / circuitStations.length) + 1 : null;
+  const station = circuitStations ? circuitStations[circuitStationIndex] : null;
+  const stationMovement = station && typeof station === "object"
+    ? { ...movement, name:station.name, kind:station.kind ?? "other",
+        role:station.role ?? movement.role, cues:station.cues ?? movement.cues,
+        purpose:station.purpose ?? movement.purpose, sourceDetails:station.sourceDetails ?? movement.sourceDetails,
+        prescription:station.prescription ?? {} }
+    : station ? { ...movement, name:station, kind:"other", prescription:{} } : movement;
+  const p = station ? stationMovement.prescription ?? {} : sourcePrescription;
+  const kind = station ? stationMovement.kind ?? "other" : movement.kind ?? "other";
+  const stationWorkIndex = circuitStations ? 0 : workIndex;
+  const setDetail = Array.isArray(p.setDetails) ? p.setDetails[stationWorkIndex] ?? null :
+    Array.isArray(p.setEntries) ? p.setEntries[stationWorkIndex] ?? null : null;
   const protocolSegments = Array.isArray(p.protocolSegments) ? p.protocolSegments : [];
   let protocolSegment = null, protocolRepIndex = null;
   if (!setDetail && protocolSegments.length) { let offset=workIndex; for (const segment of protocolSegments) { if (offset < segment.reps) { protocolSegment=segment; protocolRepIndex=offset+1; break; } offset-=segment.reps; } }
@@ -102,15 +126,16 @@ function buildWorkItem(movementIndex, workIndex, movement) {
   }
   return {
     movementIndex, setIndex: setNumber - 1, setNumber, repNumber, workIndex,
-    movementName: movement.name, kind, role:movement.role??null, cues:movement.cues??null, purpose:movement.purpose??null,
-    measure, target: clone(target), prescription:clone(p), sourceDetails:clone(movement.sourceDetails??null),
+    movementName: stationMovement.name, kind, role:stationMovement.role??null, cues:stationMovement.cues??null, purpose:stationMovement.purpose??null,
+    circuitRound, circuitStationIndex, circuitStationNumber:circuitStationIndex===null?null:circuitStationIndex+1,
+    measure, target: clone(target), prescription:clone(p), sourceDetails:clone(stationMovement.sourceDetails??null),
     protocolSegmentIndex: protocolSegment ? protocolSegments.indexOf(protocolSegment) : null,
     protocolSegmentNotes: protocolSegment?.notes ?? null,
     rest: clone(protocolSegment?.rest ?? p.rest ?? p.recovery ?? null),
     prescribedLoad: setDetail?.loadValue != null ? setDetail.loadValue : clone(p.load ?? null),
     prescribedLoadRaw: setDetail?.loadRaw ?? setDetail?.load ?? null,
     prescribedLoadRange: clone(p.loadRange ?? null), loadBasis: p.loadBasis ?? null,
-    sourceSetDetail: clone(setDetail), group: movement.group ?? null
+    sourceSetDetail: clone(setDetail), group: movement.group ?? null, circuitName:circuitStations?movement.name:null
   };
 }
 
@@ -520,6 +545,23 @@ export function runTests() {
     return segmented.items.length===3&&segmented.items[0].protocolSegmentIndex===0&&
       segmented.items[0].rest.value===60&&segmented.items[1].protocolSegmentNotes==="Full recovery"&&
       segmented.items[2].protocolSegmentIndex===1&&segmented.items[2].rest.value===120;
+  });
+  test("expands multi-station circuits in round order with station-specific prescriptions", () => {
+    const circuit=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Circuit",movements:[
+      {name:"Field circuit",kind:"circuit",prescription:{rounds:2,work:{value:30,unit:"sec"},recovery:{value:15,unit:"sec"},stations:[
+        {name:"Bike",kind:"conditioning",prescription:{work:{value:30,unit:"sec"},recovery:{value:15,unit:"sec"}}},
+        {name:"Push-ups",kind:"strength",prescription:{reps:12}},
+        {name:"Carry",kind:"other",prescription:{protocol:"Down and back"}}]}}
+    ]}]});
+    return circuit.items.length===6&&circuit.items.map(x=>x.movementName).join("|")==="Bike|Push-ups|Carry|Bike|Push-ups|Carry"&&
+      circuit.items[0].circuitRound===1&&circuit.items[2].circuitStationNumber===3&&
+      circuit.items[3].circuitRound===2&&circuit.items[0].measure==="interval"&&
+      circuit.items[1].target===12&&circuit.items[2].target===null;
+  });
+  test("rejects circuit station lists without a positive round count", () => {
+    try { buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Circuit",movements:[
+      {name:"Bad circuit",kind:"circuit",prescription:{stations:["Bike"]}}
+    ]}]}); return false; } catch { return true; }
   });
   test("plyometric contacts use a distinct whole-number target", () => {
     const jumpQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Jump",movements:[
