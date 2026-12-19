@@ -289,11 +289,11 @@ function createSessionPreview(program,session){
     let prescription="";
     if(movement.target){
       const target=movement.target;
-      const sets=target.sets?range(target.sets):null;
-      const reps=target.reps?range(target.reps):null;
+      const sets=target.sets!==undefined&&target.sets!==null?formatEngineQuantity(target.sets):null;
+      const reps=target.reps!==undefined&&target.reps!==null?formatEngineQuantity(target.reps):null;
       prescription=[sets?sets+" sets":null,reps?reps+" reps":null,
-        target.load?.value!==undefined?target.load.value+" "+(target.load.unit??""):null,
-        target.rest?.value!==undefined?"Rest "+target.rest.value+" "+(target.rest.unit??""):null,
+        target.load!==undefined&&target.load!==null?"Load "+formatEngineQuantity(target.load):null,
+        target.rest!==undefined&&target.rest!==null?"Rest "+formatEngineQuantity(target.rest):null,
         ...["distance","duration","pace","intensity","tempo","hold","height","implement"].filter(key=>target[key]!==undefined&&target[key]!==null).map(key=>key[0].toUpperCase()+key.slice(1)+" "+formatEngineQuantity(target[key]))].filter(Boolean).join(" · ");
     }else{
       const p=movement.prescription??{};
