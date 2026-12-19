@@ -43,7 +43,9 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
             (["day","date","week","phase","session"].some(k=>keys.has(k)) || hasPrescriptionField ||
              (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) candidates.push({row:ri,mapped});
       }
-      const wideWeekdayHeader=rows.slice(0,3).some(row=>(row.cells??[]).filter(cell=>["monday","tuesday","wednesday","thursday","friday","saturday","sunday"].some(day=>String(cell.text??"").toLowerCase().includes(day))).length>=3);
+      const weekdayNames=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
+      const tableText=String(block.table.text??rows.map(row=>(row.cells??[]).map(cell=>String(cell.text??"")).join("\t")).join("\n")).toLowerCase();
+      const wideWeekdayHeader=rows.some(row=>(row.cells??[]).length>=5)&&weekdayNames.filter(day=>tableText.includes(day)).length>=3;
       if(wideWeekdayHeader)candidates.length=0;
       if (candidates.length!==1) {
         const normalized=[];
