@@ -652,7 +652,7 @@ function renderDraft(draft){
     reviewItems.push({id:rowId,sourceRow,sessionIndex,requiresExercise,requiresMetricMapping:requiresMetric,sourceIssues:movement.reviewIssues??[],blockers,status:previousStatuses.get(rowId)??"pending"});
   };
   for(const [sessionIndex,session] of draft.sessions.entries()){
-    const section=element("section","","panel");section.id="import-session-"+(sessionIndex+1);
+    const section=element("section","","panel");section.id="import-session-"+(sessionIndex+1);section.tabIndex=-1;
     const heading=element("h3",session.sourceSessionLabel??("Session "+(sessionIndex+1)));
     section.append(heading);
     const sessionLabel=element("label","Session label");
@@ -720,6 +720,7 @@ function renderDraft(draft){
     prepareButton.disabled=false;
   });
   reviewContent.append(confirmButton);
+  syncReviewItems();
   const counts=reviewItems.reduce((total,item)=>{total[item.status]=(total[item.status]??0)+1;if(item.blockers?.length)total.blocked++;return total;},{approved:0,rejected:0,pending:0,blocked:0});
   const progress=element("div","","review-progress");progress.tabIndex=-1;progress.setAttribute("role","status");progress.setAttribute("aria-live","polite");
   const progressTitle=element("strong","Review progress");progress.append(progressTitle);
