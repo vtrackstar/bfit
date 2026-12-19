@@ -17,6 +17,7 @@ assert(workflow.includes("inputs.release_confirmation == 'DEPLOY-BFIT-GUEST-BETA
 assert(!workflow.includes("pulls/216"), "release must not remain pinned to an obsolete PR number");
 assert(workflow.includes("personal-core-package personal-core-ui-audit"), "release must require the independent core package and passing core UI audit");
 assert(workflow.includes("bfit-personal-core-ui-package"), "release must use the independently audited Personal UI package");
+assert(workflow.includes("bfit-personal-core-ui-audit"), "release must retain the core UI screenshots and report as qualification evidence");
 assert(!/jq -r '\.conclusion'.*run_json/.test(workflow), "an importer-specific failure in the aggregate workflow must not suppress a passing core UI package and audit");
 assert(workflow.includes("Exact main-branch BFit workout import foundation run ID with the independent Personal core package and UI audit passing"), "release input must identify the exact main-branch core UI qualification run");
 assert(workflow.includes("source_event=\"$(jq -r '.event' <<<\"$run_json\")\""), "qualification must be a push run");
@@ -49,4 +50,4 @@ assert(hostCheck.includes('assert.equal(review.deploy, true)'));
 assert(hostCheck.includes('review.productionApproval?.acceptanceStage, "closed-beta-cbt-after-deployment"'), "runtime verifier must preserve post-deployment CBT stage");
 assert(!hostCheck.includes("deviceAcceptance"), "physical-device acceptance must not gate deployment");
 assert(readFileSync("docs/BFIT-PERSONAL-IMPORT-IPHONE-ACCEPTANCE.md", "utf8").includes("post-deployment CBT"), "physical-device acceptance must be documented as post-deployment CBT");
-console.log("PASS production release gate: manual dispatch, merged exact candidate, explicit release approval, post-deploy device CBT, release admission, baseline guard and rollback");
+console.log("PASS production release gate: manual dispatch, exact-main core UI package and audit, explicit release approval, post-deploy device CBT, release admission, current-version guard and rollback");
