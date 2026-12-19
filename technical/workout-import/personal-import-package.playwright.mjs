@@ -167,6 +167,7 @@ try{
  await page.locator("#runner button").filter({hasText:"Save set"}).click();
  await page.getByText("Enter the number of reps you completed (a whole number of at least 1) before saving.").waitFor();
  await page.locator("#actual-reps").fill("5");
+ assert.equal(await page.locator("#skip-rest-timer").isDisabled(),true,"Skip rest should stay disabled until the timer starts.");
  await page.locator("#start-rest-timer").click();
  await page.locator("#start-rest-timer").getByText("Restart rest timer").waitFor();
  await page.locator("#actual-reps").fill("5");
