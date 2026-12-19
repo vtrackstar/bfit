@@ -21,6 +21,9 @@ const rangeMaximum = value => {
   if (object(value) && Number.isFinite(value.value) && value.value >= 0) return value.value;
   return null;
 };
+const validRange = (value, integer = false) => Array.isArray(value) && value.length === 2 &&
+  value.every(number => Number.isFinite(number) && number >= 0 && (!integer || Number.isSafeInteger(number))) &&
+  value[0] <= value[1];
 const setCount = movement => {
   const value = rangeMaximum(movement.prescription?.sets ?? movement.prescription?.setsRange);
   return Number.isSafeInteger(value) && value > 0 ? value : 1;
@@ -32,6 +35,9 @@ const repCount = movement => {
 const workItemCount = movement => {
   const p = movement.prescription ?? {};
   const kind = movement.kind ?? "other";
+  if (p.setsRange !== undefined && !validRange(p.setsRange,true)) throw new Error("Set ranges must be ascending whole-number pairs.");
+  if (p.repsRange !== undefined && !validRange(p.repsRange,true)) throw new Error("Rep ranges must be ascending whole-number pairs.");
+  if (p.loadRange !== undefined && !validRange(p.loadRange,false)) throw new Error("Load ranges must be ascending numeric pairs.");
   if (p.setDetails !== undefined && (!Array.isArray(p.setDetails) || !p.setDetails.length)) {
     throw new Error("Set-specific prescription details must be a non-empty list.");
   }
@@ -667,6 +673,17 @@ export function runTests() {
     } catch (error) {
       return String(error.message).includes("Protocol segments must each include");
     }
+  });
+  test("rejects malformed set, rep and load ranges instead of defaulting to one work item", () => {
+    const badPlans=[
+      {name:"Squat",kind:"strength",prescription:{setsRange:[1.5,3],reps:5}},
+      {name:"Squat",kind:"strength",prescription:{sets:3,repsRange:[8,4]}},
+      {name:"Squat",kind:"strength",prescription:{sets:3,reps:5,loadRange:[200,100]}}
+    ];
+    return badPlans.every(movement=>{
+      try{buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Review",movements:[movement]}]});return false;}
+      catch{return true;}
+    });
   });
   test("rejects competing set-detail representations rather than choosing one", () => {
     try {
