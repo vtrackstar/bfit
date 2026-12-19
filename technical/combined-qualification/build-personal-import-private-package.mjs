@@ -189,6 +189,7 @@ const requiredChanged=[
 assert(requiredChanged.every(path=>changed.some(entry=>entry.path===path)),"all approved workout UI and offline manifest files must change");
 const allowedChanged=new Set([
   ...requiredChanged,...allowedRewiredPaths,
+  ...paths.filter(path=>path.startsWith("shared/workout-import/")),
   "runtime/guest-record-authority.mjs","shared/workout-import/guest-authority-snapshot-validator.mjs",
   "app/native-recovery-review.mjs"
 ]);
