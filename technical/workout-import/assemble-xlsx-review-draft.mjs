@@ -40,6 +40,7 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
     const headerFields = new Map((normalized.headerMap ?? []).map(item => [item.column, item.field]));
     const syntheticRows = visible.map(row => {
       const fields = { ...(row.fields ?? {}) };
+      const explicitNotes=typeof fields.notes==="string"&&fields.notes.trim()!=="";
       const unknownCells = (row.sourceCells ?? []).filter(cell =>
         cell.raw !== null && cell.raw !== undefined && String(cell.raw).trim() !== "" &&
         !(cell.field ?? headerFields.get(cell.column))
@@ -63,7 +64,7 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
           cell.raw !== null && cell.raw !== undefined && String(cell.raw).trim() !== "");
         if (!fields.notes && noteCells.length) fields.notes=noteCells
           .map(cell=>(cell.header?String(cell.header).trim()+": ":"")+String(cell.raw).trim()).join(" | ");
-        rowIssues.push(typeof fields.notes==="string"&&fields.notes.trim()
+        rowIssues.push(explicitNotes||noteCells.length
           ? { code: "COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW" }
           : { code: "MISSING_EXERCISE" });
       }
