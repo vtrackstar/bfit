@@ -281,7 +281,7 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
                  !text(entry.context.substitution.originalExercise,120) ||
                  !text(entry.context.substitution.selectedExercise,120) ||
                  !text(entry.context.substitution.reason,240) ||
-                 entry.context.substitution.originalExercise.trim().toLowerCase()===entry.context.substitution.selectedExercise.trim().toLowerCase()))))) {
+                 entry.context.substitution.originalExercise.trim().toLowerCase()===entry.context.substitution.selectedExercise.trim().toLowerCase())))))) {
         throw new Error("Invalid typed workout engine result");
       }
       const workIndexes = a.engineEntries.map(entry => entry.workIndex);
