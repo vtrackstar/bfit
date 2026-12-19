@@ -4,6 +4,25 @@ import { previewImport } from "./preview-delimited.mjs";
 import { assembleReviewDraft } from "./assemble-review-draft.mjs";
 
 const label = key => key.replace(/[A-Z]/g, c => " " + c.toLowerCase()).trim();
+const personalSourceDetails = (value, fields) => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const expected=["section","sourceLabel","plannedPrescription","keyCue","purpose","lookupKey","plyometricPrescription","contactCounts","additionalFields"];
+  if (Object.keys(value).sort().join(",") === [...expected].sort().join(",") &&
+      value.additionalFields && typeof value.additionalFields === "object" && !Array.isArray(value.additionalFields)) {
+    return JSON.parse(JSON.stringify(value));
+  }
+  return {
+    section:typeof value.sectionTitle==="string"?value.sectionTitle:null,
+    sourceLabel:typeof fields.exercise==="string"?fields.exercise:null,
+    plannedPrescription:typeof fields.notes==="string"?fields.notes:null,
+    keyCue:null,
+    purpose:typeof fields.purpose==="string"?fields.purpose:null,
+    lookupKey:null,
+    plyometricPrescription:null,
+    contactCounts:null,
+    additionalFields:JSON.parse(JSON.stringify(value))
+  };
+};
 const csvCell = value => {
   const text = String(value ?? "");
   return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g,'""') + '"' : text;
@@ -81,9 +100,8 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
       if (Array.isArray(sourceRow.setDetails)) {
         record.prescription.setDetails = JSON.parse(JSON.stringify(sourceRow.setDetails));
       }
-      if (sourceRow.sourceDetails && typeof sourceRow.sourceDetails === "object") {
-        record.sourceDetails = JSON.parse(JSON.stringify(sourceRow.sourceDetails));
-      }
+      const normalizedSourceDetails=personalSourceDetails(sourceRow.sourceDetails,sourceRow.fields??{});
+      if (normalizedSourceDetails) record.sourceDetails=normalizedSourceDetails;
       record.source = sourceRow.sourceCells.map(cell=>({
         column:cell.column,
         header:cell.header??null,
