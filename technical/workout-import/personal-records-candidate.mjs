@@ -490,14 +490,21 @@ function runTests(){
    engineEntries:[{workIndex:0,movementIndex:0,setIndex:0,measure:"distance",target:{value:20,unit:"m"},
     actual:{value:19,unit:"m"},status:"completed",recordedAt:now,belowTarget:true,aboveTarget:false,effort:null,notes:null,
     context:{movementName:"Sprint",protocolSegmentIndex:1,repNumber:2,rest:{value:90,unit:"sec"},
-     substitution:{originalExercise:"Sprint",selectedExercise:"Bike sprint",reason:"Treadmill unavailable"}}}]};
-  const validated=validatePersonalHistoryRecord({schema:1,attempts:[typedAttempt]},enginePrograms).attempts[0].engineEntries[0];
+     substitution:{originalExercise:"Sprint",selectedExercise:"Bike sprint",reason:"Treadmill unavailable"}}}],
+   engineSubstitutions:[{movementIndex:0,circuitStationIndex:null,originalExercise:"Sprint",selectedExercise:"Bike sprint",
+    reason:"Treadmill unavailable",updatedAt:now}]};
+  const validatedRecord=validatePersonalHistoryRecord({schema:1,attempts:[typedAttempt]},enginePrograms);
+  const validated=validatedRecord.attempts[0].engineEntries[0];
   const bad=JSON.parse(JSON.stringify({schema:1,attempts:[typedAttempt]}));
   bad.attempts[0].engineEntries[0].context.substitution.reason="";
-  let malformedRejected=false;
+  let malformedRejected=false,malformedActiveChangeRejected=false;
   try{validatePersonalHistoryRecord(bad,enginePrograms);}catch{malformedRejected=true;}
+  const badActiveChange=JSON.parse(JSON.stringify({schema:1,attempts:[typedAttempt]}));
+  badActiveChange.attempts[0].engineSubstitutions[0].reason="";
+  try{validatePersonalHistoryRecord(badActiveChange,enginePrograms);}catch{malformedActiveChangeRejected=true;}
   return validated.context.movementName==="Sprint"&&validated.context.protocolSegmentIndex===1&&validated.context.rest.value===90&&
-   validated.context.substitution.selectedExercise==="Bike sprint"&&validated.context.substitution.reason==="Treadmill unavailable"&&malformedRejected;
+   validated.context.substitution.selectedExercise==="Bike sprint"&&validated.context.substitution.reason==="Treadmill unavailable"&&
+   validatedRecord.attempts[0].engineSubstitutions[0].selectedExercise==="Bike sprint"&&malformedRejected&&malformedActiveChangeRejected;
  });
  test("rejects a loaded actual recorded with the wrong basis",()=>{const bad={...attempt,entries:[{...attempt.entries[0],loadBasis:"per-implement"}]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
  test("rejects duplicate movement/set observations",()=>{const bad={...attempt,entries:[attempt.entries[0],attempt.entries[0]]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
