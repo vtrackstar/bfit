@@ -56,7 +56,7 @@ test("recognizes a multi-block merged athlete training grid",()=>{
 test("preserves per-set load and reps without guessing load units",()=>{
  const result=interpretLegacyMergedTrainingGrid(makeSheet());
  const clean=result.rows.find(row=>row.fields.exercise==="Hang Clean"&&row.fields.week==="1"&&row.sourceDetails.workoutBlock===2);
- return clean?.setDetails?.length===1&&clean.setDetails[0].loadValue===111&&
+ return clean?.setDetails?.length===3&&clean.setDetails[0].loadValue===111&&
   clean.setDetails[0].reps===3&&clean.setDetails[0].loadUnit===null&&
   clean.sourceDetails.loadUnitRequired===true&&clean.fields.notes.includes("does not state a load unit");
 });
