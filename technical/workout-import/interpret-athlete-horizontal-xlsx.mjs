@@ -54,7 +54,7 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
     const uniformReps=setDetails.every(entry=>entry.repsValue===setDetails[0].repsValue)?setDetails[0].repsValue:null;
     const repsValue=uniformReps;
     const movement={
-     name:exercise,kind,week:weekLabel,sectionTitle:title,order:movements.length,
+     name:exercise,kind:"strength",week:weekLabel,sectionTitle:title,order:movements.length,
      prescription:{sets:setDetails.length,reps:Number.isSafeInteger(repsValue)?repsValue:null,
       setDetails,loadBasis:null,notes:"Original set-by-set cells retained; confirm load basis and shorthand during review."},
      source:{sheet:sheet.name,exerciseCell:exerciseCell.address,weekCell:at(header.row,start)?.address??null,
