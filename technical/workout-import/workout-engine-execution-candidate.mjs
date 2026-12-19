@@ -504,6 +504,16 @@ export function runTests() {
     return descriptionQueue.items[0].target===null&&next.status==="completed"&&
       next.entries[0].actual===null&&next.entries[0].status==="completed";
   });
+  test("records scalar actual load and rejects an unprescribed unit", () => {
+    const loadQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Power clean",kind:"strength",prescription:{sets:1,reps:2,load:185}}
+    ]}]});
+    const state=startWorkoutExecution(loadQueue,"2026-12-18T12:00:00Z");
+    const next=recordWorkoutResult(loadQueue,state,{value:2,load:185},{recordedAt:"2026-12-18T12:01:00Z"});
+    let rejected=false;
+    try{recordWorkoutResult(loadQueue,state,{value:2,load:{value:185,unit:"lb"}},{recordedAt:"2026-12-18T12:01:00Z"});}catch{rejected=true;}
+    return next.entries[0].actual.load.value===185&&next.entries[0].actual.load.unit===null&&rejected;
+  });
   test("retains plyometric height targets and validates recorded height units", () => {
     const heightQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Jumps",movements:[
       {name:"Depth drop to hurdle hop",kind:"plyometric",prescription:{sets:3,reps:4,height:{value:30,unit:"in"}}}
