@@ -1,3 +1,7 @@
+## December 19, 2026 — Independent Personal core UI audit
+
+Draft [PR #229](https://github.com/vtrackstar/bfit/pull/229) adds a mobile/tablet/desktop audit for Today and My Workouts that runs independently from importer-specific browser review. The full importer audit remains intact; this change only prevents importer test failures from blocking visibility into the rest of the Personal UI. Validation run [50543608003](https://github.com/vtrackstar/bfit/actions/runs/50543608003) was queued at first poll; screenshots/report are pending. No app behavior or deployment settings changed.
+
 # BFit Training Hub — Change Log
 
 ## 2026-12-19 — Personal UI deployment preparation and contractor handoff
