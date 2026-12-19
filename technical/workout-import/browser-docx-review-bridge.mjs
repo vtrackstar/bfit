@@ -6,9 +6,9 @@ const ALIASES = Object.freeze({
   session:"session", "session name":"session", exercise:"exercise", "exercise name":"exercise",
   movement:"exercise", "movement name":"exercise", activity:"exercise", sets:"sets", reps:"reps",
   load:"load", weight:"load", "load unit":"loadUnit", "weight unit":"loadUnit",
-  "load basis":"loadBasis", "side basis":"sideBasis", rest:"rest", "rest unit":"restUnit",
+  "load basis":"loadBasis", "side basis":"sideBasis", distance:"distance", "distance unit":"distanceUnit", time:"time", "time unit":"timeUnit", contacts:"contacts", "jump contacts":"contacts", intervals:"intervals", rounds:"rounds", work:"work", "work unit":"workUnit", recovery:"recovery", "recovery unit":"recoveryUnit", hold:"hold", "hold unit":"holdUnit", effort:"effort", "effort unit":"effortUnit", target:"target", "target unit":"targetUnit", actual:"actual", "actual unit":"actualUnit", metric:"metric", rest:"rest", "rest unit":"restUnit",
   tempo:"tempo", superset:"group", "superset group":"group", group:"group",
-  equipment:"equipment", surface:"surface", protocol:"protocol", notes:"notes",
+  equipment:"equipment", implement:"implement", surface:"surface", protocol:"protocol", "landing notes":"landingNotes", stations:"stations", notes:"notes", purpose:"purpose", cue:"cues", "key cue":"cues",
   "day type":"dayType", role:"role", "training role":"role", kind:"kind", "movement kind":"kind"
 });
 const cleanLabel = value => String(value ?? "").trim().toLowerCase().replace(/[_-]/g," ").split(/\s+/).filter(Boolean).join(" ");
