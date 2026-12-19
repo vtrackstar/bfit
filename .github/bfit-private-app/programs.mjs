@@ -161,9 +161,11 @@ function renderHistory(attempts,programs=[]){
       const list=el("ul");
       for(const entry of attempt.entries){
         const movement=movementById.get(entry.movementId);
+        const substitution=movement?.sourceDetails?.additionalFields?.bfitSubstitution;
+        const substitutionLabel=substitution?" (substituted from "+substitution.originalExercise+": "+substitution.reason+")":"";
         const load=entry.load!==null&&entry.load!==undefined?" · "+entry.load+" "+entry.loadUnit+(entry.loadBasis==="per-implement"?" each":""):"";
         const flags=entry.belowTarget?" · below target":entry.aboveTarget?" · above target":"";
-        list.append(el("li",(movement?.name??"Exercise")+" · Set "+(entry.setIndex+1)+": "+entry.reps+" reps"+load+flags));
+        list.append(el("li",(movement?.name??"Exercise")+substitutionLabel+" · Set "+(entry.setIndex+1)+": "+entry.reps+" reps"+load+flags));
       }
       completed.append(list);
     }else completed.append(el("p","No sets recorded.","muted"));
@@ -174,7 +176,9 @@ function renderHistory(attempts,programs=[]){
       const list=el("ul");
       for(const item of attempt.skipped){
         const movement=movementById.get(item.movementId);
-        list.append(el("li",(movement?.name??"Exercise")+" · Set "+(item.setIndex+1)+": "+item.reason));
+        const substitution=movement?.sourceDetails?.additionalFields?.bfitSubstitution;
+        const substitutionLabel=substitution?" (substituted from "+substitution.originalExercise+")":"";
+        list.append(el("li",(movement?.name??"Exercise")+substitutionLabel+" · Set "+(item.setIndex+1)+": "+item.reason));
       }
       skipped.append(list);
     }else skipped.append(el("p","No sets skipped.","muted"));
