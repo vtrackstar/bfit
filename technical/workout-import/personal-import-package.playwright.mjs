@@ -331,7 +331,26 @@ try{
  stage("substitute an exercise from the in-workout options menu and retain its prescription");
  await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
- await page.locator("#runner h3").filter({hasText:"Squat"}).waitFor();
+ await page.locator("#runner h3").filter({hasText:"Squat"}).waitFor().catch(async error=>{
+  const diagnostic=await page.evaluate(async()=>{
+   const authority=await import("/bfit/app/runtime/guest-record-authority.mjs");
+   const inspected=await authority.inspectAuthority(indexedDB);
+   const rows=new Map(inspected.snapshot?.rows??[]);
+   const history=JSON.parse(rows.get("bfit-personal-session-history-v1")??"{}");
+   const programs=JSON.parse(rows.get("bfit-personal-programs-v1")??"{}");
+   return {
+    status:document.querySelector("#status")?.textContent??"",
+    runnerVisible:!document.querySelector("#runner")?.classList.contains("hidden"),
+    runner:document.querySelector("#runner")?.innerText??"",
+    library:document.querySelector("#library")?.innerText??"",
+    libraryButtons:[...document.querySelectorAll("#library button")].map(button=>({text:button.textContent,disabled:button.disabled})),
+    authorityStatus:inspected.status,revision:inspected.snapshot?.revision??null,
+    attempts:(history.attempts??[]).map(item=>({id:item.id,status:item.status,sessionId:item.sessionId})),
+    programCount:(programs.programs??[]).length
+   };
+  });
+  throw new Error("A fresh session did not render after an earlier partial attempt: "+JSON.stringify(diagnostic)+"; "+String(error));
+ });
  assert.match(await page.locator("#actual-reps").getAttribute("placeholder"),/Target: 5 reps/);
  await page.locator("#actual-load").waitFor({state:"visible",timeout:10000}).catch(async error=>{
   const diagnostic=await page.evaluate(async()=>{
