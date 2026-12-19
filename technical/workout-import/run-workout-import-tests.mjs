@@ -18,6 +18,7 @@ const suites = [
   ["Delimited CSV/TSV", () => delimitedTests(previewImport)],
   ["Session assembly", draftTests],
   ["Program contract", programContractTests],
+  ["Training Plan program candidate", trainingPlanProgramTests],
   ["Training Plan workbook", trainingPlanInterpreterTests],
   ["Training Plan prescription parser", trainingPlanPrescriptionTests],
   ["Training Plan legacy conversion", trainingPlanConversionTests],
