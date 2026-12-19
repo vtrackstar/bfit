@@ -1,6 +1,7 @@
 import { previewImport } from "./preview-delimited.mjs";
 import { assembleReviewDraft } from "./assemble-review-draft.mjs";
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
+import { normalizeWorkoutMovement } from "./workout-engine-contract.mjs";
 // Pure, review-only session runner candidate. No BFit IDs, storage, writes, assignment or UI authority.
 const clone = value => JSON.parse(JSON.stringify(value));
 const obj = value => !!value && typeof value === "object" && !Array.isArray(value);
@@ -26,6 +27,12 @@ export function prepareNativeSession(session, { executionMetricBySourceRow = {} 
         throw new Error("Movement " + (index + 1) + " is missing a name or typed prescription.");
       }
       const p = movement.prescription;
+      const engineMovement = normalizeWorkoutMovement({
+        ...movement,
+        name: movement.name,
+        kind: movement.kind ?? "other",
+        prescription: p
+      }, index);
       const metric = movement.executionMetric ?? (Number.isSafeInteger(movement.sourceRow) ? executionMetricBySourceRow[String(movement.sourceRow)] : undefined);
       if (!["repetitions", "loaded-repetitions"].includes(metric)) {
         throw new Error("Movement " + (index + 1) + " needs review: unsupported metric " + String(metric) + ".");
@@ -52,6 +59,7 @@ export function prepareNativeSession(session, { executionMetricBySourceRow = {} 
       }
       return {
         sourceMovement: clone(movement),
+        engineMovement,
         order: index,
         name: movement.name.trim(),
         // Promote coach-authored grouping and classification into the reviewed
