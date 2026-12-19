@@ -104,6 +104,12 @@ function manualField(labelText, value, type="text", min=null, step=null){
   label.append(input);return {label,input};
 }
 function addManualMovement(){
+  if(manualMovements.children.length>=30){
+    addManualMovementButton.disabled=true;
+    addManualMovementButton.textContent="30-item limit reached";
+    status("A single workout can contain up to 30 items. Remove an item before adding another.");
+    return;
+  }
   const index=[...manualMovements.children].reduce((maximum,node)=>Math.max(maximum,Number(node.dataset.index)||0),0)+1;
   const panel=el("section","","movement manual-movement");
   panel.dataset.index=String(index);
@@ -139,11 +145,14 @@ function addManualMovement(){
   const tempo=manualField("Tempo (optional)","");
   tempo.input.maxLength=80;tempo.input.placeholder="e.g. 3-1-X-0";
   const tempoHelp=el("p","Tempo describes how quickly you lower, pause, and lift. Leave this blank if you are not sure.","field-help");
-  const remove=button("Remove this item",()=>{panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));},true);
+  const remove=button("Remove this item",()=>{panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));addManualMovementButton.disabled=manualMovements.children.length>=30;addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";},true);
   panel.append(name.label,nameHelp,sets.label,setsHelp,reps.label,repsHelp,metricLabel,load.label,loadHelp,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,remove);
   metric.addEventListener("change",()=>{const weighted=metric.value==="loaded-repetitions";load.label.classList.toggle("hidden",!weighted);loadHelp.classList.toggle("hidden",!weighted);unitLabel.classList.toggle("hidden",!weighted);});
   load.label.classList.add("hidden");loadHelp.classList.add("hidden");unitLabel.classList.add("hidden");
   manualMovements.append(panel);
+  addManualMovementButton.disabled=manualMovements.children.length>=30;
+  addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";
+  if(addManualMovementButton.disabled)status("This workout has reached the 30-item limit. Remove an item to add another.");
 }
 async function saveManualWorkoutRecord(){
   saveManualWorkout.disabled=true;
