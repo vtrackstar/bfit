@@ -189,6 +189,14 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
     actualResult = object(actualResult) ? { ...actualResult, load:{ value:measuredLoad.value, unit:measuredLoad.unit } }
       : { value:actualResult.value, unit:actualResult.unit, load:{ value:measuredLoad.value, unit:measuredLoad.unit } };
   }
+  if (actual.height !== undefined && actual.height !== null) {
+    const measuredHeight=quantity(actual.height);
+    if(!measuredHeight)throw new Error("Actual height must be a non-negative numeric value with an optional unit.");
+    const prescribedUnit=item.prescription?.height?.unit??null;
+    if(prescribedUnit&&measuredHeight.unit!==prescribedUnit)throw new Error("Actual height unit must match the prescribed height unit.");
+    actualResult=object(actualResult)?{...actualResult,height:{value:measuredHeight.value,unit:measuredHeight.unit}}:
+      {value:actualResult.value,unit:actualResult.unit,height:{value:measuredHeight.value,unit:measuredHeight.unit}};
+  }
   const entry = {
     ...clone(item), actual: actualResult, recordedAt, belowTarget, aboveTarget,
     effort: actual.effort ?? null,
@@ -350,6 +358,15 @@ export function runTests() {
     const next=completeWorkoutWorkItem(descriptionQueue,state,{status:"completed",notes:"Completed as written",recordedAt:"2026-12-18T12:10:00Z"});
     return descriptionQueue.items[0].target===null&&next.status==="completed"&&
       next.entries[0].actual===null&&next.entries[0].status==="completed";
+  });
+  test("retains plyometric height targets and validates recorded height units", () => {
+    const heightQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Jumps",movements:[
+      {name:"Depth drop to hurdle hop",kind:"plyometric",prescription:{sets:3,reps:4,height:{value:30,unit:"in"}}}
+    ]}]});
+    const state=startWorkoutExecution(heightQueue,"2026-12-18T12:00:00Z");
+    const next=recordWorkoutResult(heightQueue,state,{value:4,unit:"reps",height:{value:30,unit:"in"}},{recordedAt:"2026-12-18T12:02:00Z"});
+    let rejected=false;try{recordWorkoutResult(heightQueue,state,{value:4,unit:"reps",height:{value:30,unit:"cm"}},{recordedAt:"2026-12-18T12:02:00Z"});}catch{rejected=true;}
+    return heightQueue.items[0].prescription.height.value===30&&next.entries[0].actual.height.unit==="in"&&rejected;
   });
   test("program contract enters the shared workout engine without losing set details", () => {
     const result=createExecutionQueueFromProgramContract({
