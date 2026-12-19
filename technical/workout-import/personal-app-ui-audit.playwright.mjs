@@ -116,14 +116,15 @@ try{
    });
    if(result.documentWidth>result.viewportWidth)add(name,viewport.name,"responsive-overflow",result.documentWidth+"px content in "+result.viewportWidth+"px viewport");
    if(result.headingCount!==1)add(name,viewport.name,"heading-hierarchy","Expected one visible h1; found "+result.headingCount);
-   if(name==="import.html"){
+   if(name==="app/import.html"){
     const importGuide=await page.locator('main').innerText();
     const acceptedTypes=await page.locator('#workout-file').getAttribute('accept');
-    if(!/Bring your workout into BFIT/i.test(importGuide))add(name,viewport.name,"import-guidance","Missing plain-language import heading");
-    if(!/Find the file/i.test(importGuide)||!/Choose it below/i.test(importGuide)||!/Review before saving/i.test(importGuide))add(name,viewport.name,"import-guidance","Import instructions must explain find, choose and review steps");
-    if(!/iPhone/i.test(importGuide)||!/\.xlsx/i.test(importGuide))add(name,viewport.name,"import-guidance","Missing iPhone file-picker or spreadsheet export guidance");
+    if(!/How this works/i.test(importGuide))add(name,viewport.name,"import-guidance","Missing plain-language import overview");
+    if(!/Select the file on your phone/i.test(importGuide)||!/then Browse/i.test(importGuide)||!/Review the workout/i.test(importGuide)||!/Save plan to My Workouts/i.test(importGuide))add(name,viewport.name,"import-guidance","Import instructions must explain phone file selection, review and save");
+    if(!/iPhone/i.test(importGuide)||!/.xlsx/i.test(importGuide)||!/Google Sheets/i.test(importGuide))add(name,viewport.name,"import-guidance","Missing iPhone file-picker or spreadsheet export guidance");
     if(!/Step 1 of 3/i.test(await page.locator('#status').innerText()))add(name,viewport.name,"import-progress","Initial import status must explain the first step");
     if(acceptedTypes!==".csv,.tsv,.xlsx,.docx")add(name,viewport.name,"import-file-types","Visible accepted file types do not match the supported importer formats: "+acceptedTypes);
+    if(!await page.locator('label[for="workout-file"]').count())add(name,viewport.name,"import-guidance","File chooser must have a visible associated label");
    }
    if(result.unlabelled.length)add(name,viewport.name,"form-labels",JSON.stringify(result.unlabelled));
    if(result.smallTargets.length)add(name,viewport.name,"target-size-hard-fail",JSON.stringify(result.smallTargets));
