@@ -333,8 +333,8 @@ export function runTests() {
     });
     return result.status==="REVIEW_REQUIRED"&&result.plan.schema==="bfit-workout-engine-plan-v1"&&
       result.queue.items.length===2&&result.queue.items[0].target===3&&
-      result.queue.items[0].prescribedLoad.value===185&&result.queue.items[1].target===2&&
-      result.queue.items[1].prescribedLoad.value===205&&result.executionAuthorized===false;
+      result.queue.items[0].prescribedLoad===185&&result.queue.items[1].target===2&&
+      result.queue.items[1].prescribedLoad===205&&result.executionAuthorized===false;
   });
   test("adapts the existing native-session candidate into the shared engine", () => {
     const native = {version:"bfit-native-session-candidate-v1",sourceSessionLabel:"AM",sourceContext:{week:1},movements:[
