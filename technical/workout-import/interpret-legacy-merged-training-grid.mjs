@@ -67,6 +67,8 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
       return {start:labelCell.column,end:merge.c2,week:text(labelCell.value)};
     }).filter(Boolean);
     if(groups.length<8)return null;
+    const titleRow=sheet.rows.find(row=>row.row===weekRow-2);
+    const sectionStarts=(titleRow?.cells??[]).filter(cell=>text(cell.value)!=="").map(cell=>cell.column).sort((a,b)=>a-b);
     const sessionRows=[];
     for(const group of groups){
       const slots=(sheet.rows.find(row=>row.row===exerciseRow)?.cells??[])
@@ -75,7 +77,7 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
       for(const slot of slots){
         const name=text(slot.value);
         if(!name||/^week\s*\d+$/i.test(name))continue;
-        const sectionStart=[...new Set(groups.map(item=>item.start))].filter(start=>start<=group.start).sort((a,b)=>b-a)[0]??group.start;
+        const sectionStart=sectionStarts.filter(start=>start<=group.start).sort((a,b)=>b-a)[0]??group.start;
         const titleCell=cells.get((weekRow-2)+":"+sectionStart);
         const sectionTitle=text(titleCell?.value)||null;
         const setDetails=[],sourceCells=[];
