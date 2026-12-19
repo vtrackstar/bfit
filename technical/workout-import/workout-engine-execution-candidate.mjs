@@ -862,11 +862,14 @@ export function runTests() {
       ]}}
     ]}]});
     const inheritedUnit=buildWorkoutExecutionQueue(make({loadRange:[10,20]}));
+    const inheritedSetUnit=buildWorkoutExecutionQueue(make({setDetails:[{reps:8,loadRange:[10,20]}]}));
     let badRange=false,badSegmentUnit=false,badSegmentShape=false;
     try{buildWorkoutExecutionQueue(make({loadRange:[20,10],loadUnit:"kg"}));}catch{badRange=true;}
     try{buildWorkoutExecutionQueue(make({protocolSegments:[{reps:2,distance:{value:10,unit:"m"},loadRange:[10,20]}]}));}catch{badSegmentUnit=true;}
     try{buildWorkoutExecutionQueue(make({protocolSegments:[{reps:0,distance:{value:10,unit:"m"}}]}));}catch{badSegmentShape=true;}
     return inheritedUnit.items.length===2&&inheritedUnit.items[0].prescribedLoadUnit==="kg"&&
+      inheritedSetUnit.items.length===2&&inheritedSetUnit.items.every(item=>
+        item.prescribedLoadRange.join(",")==="10,20"&&item.prescribedLoadUnit==="kg")&&
       badRange&&badSegmentUnit&&badSegmentShape;
   });
   test("rejects circuit station set details that do not match one or every round", () => {
