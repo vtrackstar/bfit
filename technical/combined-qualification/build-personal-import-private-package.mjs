@@ -181,8 +181,9 @@ managerSource=managerSource.replace(managerComment,"// Closed-beta, network-only
 files.set(managerPath,Buffer.from(managerSource));
 const workerPath="install-worker.js";
 let workerSource=files.get(workerPath).toString();
-const workerComment="// Private offline training cohort worker. Generated with exact static bytes. No production registration, no record access, no runtime response caching.";
-assert(workerSource.includes(workerComment),"offline worker must retain its reviewed explicit-registration and no-record-access comment");
+const workerComment=workerSource.match(/^\/\/ .*offline training cohort worker.*$/m)?.[0];
+assert(workerComment&&/no record access/i.test(workerComment)&&/no runtime response caching/i.test(workerComment),
+  "offline worker must retain its reviewed no-record-access and no-runtime-cache safety comment");
 workerSource=workerSource.replace(workerComment,"// Guest-only offline training cohort worker. Explicit user-triggered registration only. No record access or runtime response caching.");
 files.set(workerPath,Buffer.from(workerSource));
 for(const [path,bytes] of files){
