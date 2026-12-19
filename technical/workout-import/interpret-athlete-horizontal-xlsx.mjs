@@ -45,7 +45,7 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
      const load=txt(loadCell?.value),reps=txt(repCell?.value);
      if(!load&&!reps)continue;
      setDetails.push({sourceRow:row,loadRaw:load||null,loadValue:num(loadCell?.value),
-      repsValue:/^x?\\d+(?:\\.\\d+)?$/i.test(reps)?Number(reps.replace(/^x/i,"")):null,repsRaw:reps||null,
+      repsValue:/^x?\d+(?:\.\d+)?$/i.test(reps)?Number(reps.replace(/^x/i,"")):null,repsRaw:reps||null,
       loadCell:loadCell?.address??null,repsCell:repCell?.address??null,
       loadFormula:loadCell?.formula??null,repsFormula:repCell?.formula??null});
     }
