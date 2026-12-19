@@ -3,7 +3,7 @@ import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
 const clean=v=>String(v??"").replace(/\s+/g," ").trim();
 const daySet=new Set(["monday","tuesday","wednesday","thursday","friday","saturday","sunday"]);
 const headings=new Set(["hill sprints","weight room","pilates","barefoot in sand","pool jumps","weight room circuit","stadium runs","beach workout","med ball throws","partner takedowns"]);
-function kindOf(v){const s=v.toLowerCase();if(/sprint|run|acceleration|backpedal/.test(s))return "sprint";if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/iso|hold|wall sit/.test(s))return "isometric";if(/mobility|pilates|stretch|tibialis|yoga/.test(s))return "mobility";if(/circuit|hiit|interval/.test(s))return "conditioning";if(/throw|med ball/.test(s))return "throw";if(/deadlift|squat|press|snatch|clean|row|pull.?up|curl|lunge|push.?up/.test(s))return "strength";return "skill";}
+function kindOf(v){const s=v.toLowerCase();if(/sprint|run|acceleration|backpedal/.test(s))return "sprint";if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/iso|hold|wall sit/.test(s))return "isometric";if(/mobility|pilates|stretch|tibialis|yoga/.test(s))return "mobility";if(/circuit|hiit|interval|off work|seconds? rest|rounds/.test(s))return "conditioning";if(/throw|med ball/.test(s))return "throw";if(/deadlift|squat|press|snatch|clean|row|pull.?up|curl|lunge|push.?up/.test(s))return "strength";return "skill";}
 function prescription(raw,kind){const p={protocol:raw};let m;
  const sprint=[...raw.matchAll(/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(m|meters?|yd|yards?)\b/gi)];
  if(kind==="sprint"&&sprint.length===1){
