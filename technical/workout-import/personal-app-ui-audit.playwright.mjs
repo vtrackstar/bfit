@@ -50,6 +50,8 @@ try{
     assert((await page.locator("body").innerText()).includes("Select the file on your phone."),"Import must explain the phone file picker in plain language.");
     assert((await page.locator("body").innerText()).includes("The file is read on this device."),"Import must clarify local file handling.");
     assert.equal(await page.locator("#workout-file").getAttribute("accept"),".csv,.tsv,.xlsx,.docx");
+    assert.equal(await page.locator("#selected-file-name").getAttribute("aria-live"),"polite","The selected filename must be announced to assistive technology.");
+    assert((await page.locator("#selected-file-name").innerText()).includes("No file selected yet."),"Import must clearly show the empty file-selection state.");
     assert.equal(await page.locator("#import-success").count(),1,"A successful import must have a dedicated next-step panel.");
     assert.equal(await page.locator("#import-success a").getAttribute("href"),"./programs.html","The post-save action must return to My Workouts.");
     assert((await page.locator("#import-success").innerText()).includes("device you will train with"),"The post-save guidance must remind users to verify the workout on their training device.");
