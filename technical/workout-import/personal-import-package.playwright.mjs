@@ -127,7 +127,16 @@ try{
  await page.locator("#save-panel").waitFor({state:"visible"});
  stage("explicitly save reviewed program");
  await page.locator("#save-program").click();
- await page.waitForFunction(()=>/Saved to this device|Saved successfully/.test(document.querySelector("#status")?.textContent??""),{timeout:15000});
+ await page.waitForFunction(()=>/Saved to this device|Saved successfully/.test(document.querySelector("#status")?.textContent??""),{timeout:15000}).catch(async error=>{
+  const diagnostic=await page.evaluate(()=>({
+   status:document.querySelector("#status")?.textContent??"",
+   saveDisabled:document.querySelector("#save-program")?.disabled??null,
+   savePanelHidden:document.querySelector("#save-panel")?.classList.contains("hidden")??null,
+   successPanelHidden:document.querySelector("#success-panel")?.classList.contains("hidden")??null,
+   summary:document.querySelector("#success-summary")?.textContent??""
+  }));
+  throw new Error("Personal import save did not confirm: "+JSON.stringify(diagnostic)+"; "+String(error));
+ });
  stage("validate saved IndexedDB readback");
  const readback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
