@@ -35,6 +35,17 @@ function restDurationSeconds(rest){
 function formatClock(seconds){
   return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
 }
+function stopRestTimer(){
+  if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
+  activeRestEndsAt=null;
+  pendingEngineRecoverySeconds=null;
+}
+function leaveWorkout(){
+  stopRestTimer();
+  current=null;
+  runner.classList.add("hidden");
+  void loadLibrary();
+}
 function startRestTimer(seconds){
   const activeState=current?.engineRun?.state??current?.state;
   if(!current||activeState?.status!=="active"||!Number.isSafeInteger(seconds)||seconds<1)return;
@@ -633,7 +644,7 @@ function renderEngineRunner(){
       const substitution=entry.substitution?" · Substituted from "+entry.substitution.originalExercise+" to "+entry.substitution.selectedExercise+" ("+entry.substitution.reason+")":"";
       list.append(el("li",entry.movementName+context+" · "+entry.measure+": "+value+substitution));
     }
-    panel.append(list,button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
+    panel.append(list,button("Back to my programs",leaveWorkout,true));
     runner.append(panel);return;
   }
   const item=queue.items[state.activeIndex];
@@ -845,7 +856,7 @@ function renderEngineRunner(){
       }catch(error){status(String(error?.message??error));}
     }));
   }else panel.append(save);
-  panel.append(skip,el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
+  panel.append(skip,el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",leaveWorkout,true));
   runner.append(panel);
 }
 function renderRunner(){
@@ -904,7 +915,7 @@ function renderRunner(){
       remaining.append(list);
     }
     panel.append(review);
-    panel.append(button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
+    panel.append(button("Back to my programs",leaveWorkout,true));
     runner.append(panel);return;
   }
   const movement=current.plan.movements[current.state.activeMovementIndex];
@@ -1069,7 +1080,7 @@ function renderRunner(){
   endEarly.append(el("p","Your completed sets and skipped-set reasons will stay in your workout history. Any remaining work will be marked incomplete. You cannot resume this attempt after ending it.","muted"));
   endEarly.append(button("End session and save incomplete work",event=>void endSession(event.currentTarget),true));
   panel.append(endEarly);
-  panel.append(el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
+  panel.append(el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",leaveWorkout,true));
   runner.append(panel);
 }
 async function runRunnerAction(control,pendingLabel,makeNext){
