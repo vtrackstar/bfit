@@ -1,8 +1,9 @@
 ## 2026-12-19 — Importer history integrity correction under qualification
 
-- Expanded the sealed Personal browser journey to account for all three saved attempts for the imported program: completed, earlier partial, and later substituted/partial.
-- The expanded test exposed a real history display defect: a later exercise substitution could make an earlier set appear under the replacement exercise name. The renderer now uses the saved set timestamp and substitution timestamp to preserve the original exercise name for pre-change work and show the replacement/reason only for later work.
-- Implementation: `fa0d00cf7a331bafa4ed6fdd1c98485d6a3031b3`. Handoff and current-state docs updated. Exact-head browser verification is pending; no merge or production deployment is authorized.
+- Expanded the sealed Personal browser journey to preserve all three attempts for the imported program: one completed, one earlier partial, and one later substituted/partial.
+- Corrected the history renderer to compare each saved result timestamp with the exercise-substitution timestamp. Earlier completed work remains labeled with the original exercise; later work shows the replacement and reason. Row-level browser diagnostics verified the three distinct rows and their correct labels.
+- Fixed test-only ordering and locator issues without removing history or safety assertions: history is inspected after navigating back to the library, the final summary expects three attempts (one completed, two partial), and the completed status uses exact text matching.
+- Implementation commit: `fa0d00cf7a331bafa4ed6fdd1c98485d6a3031b3`. Test correction: `137371afe311836b47b5f2ed51e4a6e2f1e47c99`. Importer regression passed on the test correction (`50543884174`); the fresh full parser/browser qualification is pending (`50543884168`). Sealed guest/offline rebuild passed on the preceding corrected head (`50543641513`). Visual/accessibility, WebKit, backup/offline browser checks and physical-device acceptance remain open. PR #225 remains draft/unmerged; no production deployment is authorized.
 
 # BFit Training Hub — Change Log
 
