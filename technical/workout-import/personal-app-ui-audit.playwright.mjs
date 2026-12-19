@@ -44,10 +44,15 @@ try{
     const start=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
     if(await start.count()){
      await start.click();
-     await page.waitForFunction(()=>{
-      const screen=document.querySelector("#screen"),text=screen?.innerText||"";
-      return screen?.getAttribute("aria-busy")!=="true"&&text.includes("Your progress")&&!/(loading|checking|initializing)/i.test(text);
-     },null,{timeout:12000});
+     try{
+      await page.waitForFunction(()=>{
+       const screen=document.querySelector("#screen"),text=screen?.innerText||"";
+       return screen?.getAttribute("aria-busy")!=="true"&&text.includes("Your progress")&&!/(loading|checking|initializing)/i.test(text);
+      },null,{timeout:12000});
+     }catch(error){
+      console.error("BFIT_APP_UI_START_TIMEOUT",JSON.stringify({viewport:viewport.name,screenText:await page.locator("#screen").innerText().catch(()=>""),statusText:await page.locator("#status").innerText().catch(()=>""),runtimeErrors}));
+      throw error;
+     }
     }
     const labels=(await page.locator("nav.navigation > *").allTextContents()).map(x=>x.trim());
     assert.deepEqual(labels,["Today","Train","More","Learn"],"Primary navigation must be workout-first with Learn as the external Hub link.");
