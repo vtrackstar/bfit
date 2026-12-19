@@ -103,6 +103,9 @@ try{
     assert.match(engineRunnerSource,/input\.setAttribute\("aria-describedby","engine-actual-help"\)/,"Shared-engine actual-result fields must be connected to their entry guidance.");
     assert.match(engineRunnerSource,/function createSessionPreview\(program,session\)/,"Saved workout library must provide a pre-start session preview.");
     assert.match(engineRunnerSource,/Preview workout · /,"Workout preview must be discoverable before a session starts.");
+    assert.match(engineRunnerSource,/movement\.cues\)item\.append\(el\("p","Coaching cue: "\+movement\.cues,"preview-coaching-note"\)\)/,"Pre-start workout preview must retain coach-authored movement cues.");
+    assert.match(engineRunnerSource,/movement\.purpose\)item\.append\(el\("p","Purpose: "\+movement\.purpose,"preview-coaching-note"\)\)/,"Pre-start workout preview must explain the purpose of a movement when supplied.");
+    assert.match(engineRunnerSource,/const context=\[movement\.kind\?\?movement\.prescription\?\.kind,movement\.role,movement\.group\?"Group "\+movement\.group:null\]/,"Pre-start workout preview must retain movement type, role and pairing-group context.");
     assert.match(engineRunnerSource,/const preview=createSessionPreview\(program,session\)/,"Workout preview must be rendered within each saved session.");
     assert.match(engineRunnerSource,/target\.sets!==undefined&&target\.sets!==null\?formatEngineQuantity\(target\.sets\)/,"Native workout preview must safely format scalar and structured set targets.");
     assert.match(engineRunnerSource,/target\.reps!==undefined&&target\.reps!==null\?formatEngineQuantity\(target\.reps\)/,"Native workout preview must safely format scalar and structured rep targets.");
