@@ -18,7 +18,7 @@ export function assembleReviewDraft(preview,options={}){
   for(const r of preview.records){
    if(!r||!Number.isSafeInteger(r.sourceRow)||r.sourceRow<2||seenRows.has(r.sourceRow)||!validDate(r.date??null)||!Array.isArray(r.source)||!r.source.length)return hold("invalid source provenance");
    seenRows.add(r.sourceRow);
-   if(r.observation!==null)return hold("prescription import cannot include historical actuals");
+   if(r.observation!=null)return hold("prescription import cannot include historical actuals");
    let label=options.sessionBySourceRow?.[String(r.sourceRow)]??r.session??options.defaultSessionLabel??null;
    if(label!==null&&!validLabel(label))return hold("invalid session label");
    if(!r.prescription||typeof r.prescription!=="object"||Array.isArray(r.prescription))return hold("invalid prescription shape");
@@ -33,7 +33,7 @@ export function assembleReviewDraft(preview,options={}){
     reviewIssues.length>0 ||
     sourceIssues.some(issue=>issue.code==="COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW")
    );
-   const dayType=sourceOnlyRow?"training":exerciseOverride&&r.dayType==="incomplete"?"training":r.dayType??(!exercise&&reviewIssues.length?"incomplete":"training");
+   const dayType=exerciseOverride&&r.dayType==="incomplete"?"training":r.dayType??(sourceOnlyRow?"incomplete":"training");
    if(!["training","rest","blank","incomplete"].includes(dayType))return hold("invalid day type");
    if(dayType==="training"&&!sourceOnlyRow&&(!validLabel(exercise)||exercise.length>120))return hold("invalid movement label");
    const item={sourceRow:r.sourceRow,sourceId:r.sourceId??null,source:clone(r.source),exercise,metric:r.metric??null,role:r.prescription.role??null,kind:r.prescription.kind??null,group:r.prescription.group??null,prescription:clone(r.prescription),sourceDetails:clone(r.sourceDetails??null),dayType,rowKind:sourceOnlyRow?"coach-note":null,sourceOnly:sourceOnlyRow,reviewIssues};
