@@ -54,7 +54,7 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
     const uniformReps=setDetails.every(entry=>entry.repsValue===setDetails[0].repsValue)?setDetails[0].repsValue:null;
     const repsValue=uniformReps;
     const movement={
-     name:exercise,week:weekLabel,sectionTitle:title,order:movements.length,
+     name:exercise,kind,week:weekLabel,sectionTitle:title,order:movements.length,
      prescription:{sets:setDetails.length,reps:Number.isSafeInteger(repsValue)?repsValue:null,
       setDetails,loadBasis:null,notes:"Original set-by-set cells retained; confirm load basis and shorthand during review."},
      source:{sheet:sheet.name,exerciseCell:exerciseCell.address,weekCell:at(header.row,start)?.address??null,
@@ -73,7 +73,7 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
  const engineSessions=[];
  for(const weekLabel of weekLabels)for(const section of sections){
   const movements=section.movements.filter(movement=>movement.week===weekLabel).map(movement=>({
-   name:movement.name,kind:"strength",prescription:{...movement.prescription},
+   name:movement.name,kind:movement.kind??"other",prescription:{...movement.prescription},
    sourceDetails:{sectionTitle:section.title,week:weekLabel,source:movement.source,requiresHumanReview:true}
   }));
   if(movements.length)engineSessions.push({label:section.title+" · "+weekLabel,week:weekLabel,sessionType:"training",movements});
@@ -108,7 +108,7 @@ export function assembleAthleteHorizontalReviewDraft(review, options = {}) {
    }
    rows.push({
     sourceRow,disposition:"REVIEW_REQUIRED",
-    fields:{week:movement.week,session:section.title+" · "+movement.week,exercise:movement.name,kind:"strength",
+    fields:{week:movement.week,session:section.title+" · "+movement.week,exercise:movement.name,kind:movement.kind??"other",
      sets:String(details.length),reps:movement.prescription?.reps==null?"":String(movement.prescription.reps),
      notes:"Horizontal athlete plan. Each set's original load/repetition cells are retained separately; confirm load basis and any shorthand."},
     sourceCells,
