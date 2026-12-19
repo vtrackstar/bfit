@@ -79,6 +79,8 @@ try{
     assert.match(engineRunnerSource,/input\.min=discrete\?"1":"0";input\.step=discrete\?"1":"any"/,"Shared-engine numeric input constraints must distinguish counts from continuous measurements.");
     assert.match(engineRunnerSource,/function renderEngineExerciseChangeForm/,"The shared runner must expose its exercise-change form.");
     assert.match(engineRunnerSource,/savePersonalEngineSubstitution/,"Shared-runner substitutions must save to the active Personal attempt.");
+    assert.match(engineRunnerSource,/movement\.prescription\?\.stations\?\?\[\]/,"Substitution suggestions must include exercises nested inside circuit stations.");
+    assert.match(engineRunnerSource,/formatEngineQuantity\(item\)/,"Completed typed workout summaries must format nested actual measurements and units.");
     assert.match(engineRunnerSource,/exerciseOptionsTrigger=el\("summary","⋮"\)/,"The shared runner must expose exercise options from the three-dot menu.");
     assert.match(engineRunnerSource,/Number\.isSafeInteger\(Number\(input\.value\)\)/,"Shared-engine save handling must reject fractional reps and contacts before persistence.");
     assert.match(engineRunnerSource,/input\.placeholder="Target: "\+formatEngineQuantity\(target\)/,"Shared-engine actual-result inputs must show the prescribed target without auto-filling it.");
