@@ -97,6 +97,11 @@ try{
     assert.match(engineRunnerSource,/priorAttempts:priorAttemptsFor\(data,program,session\)/,"Native runner must retain historical attempts for comparison.");
     assert.match(engineRunnerSource,/input\.placeholder="Target: "\+formatEngineQuantity\(target\)/,"Previous performance must not auto-fill today's actual-result inputs.");
     assert.match(engineRunnerSource,/input\.setAttribute\("aria-describedby","engine-actual-help"\)/,"Shared-engine actual-result fields must be connected to their entry guidance.");
+    assert.match(engineRunnerSource,/function createSessionPreview\(program,session\)/,"Saved workout library must provide a pre-start session preview.");
+    assert.match(engineRunnerSource,/Preview workout · /,"Workout preview must be discoverable before a session starts.");
+    assert.match(engineRunnerSource,/const preview=createSessionPreview\(program,session\)/,"Workout preview must be rendered within each saved session.");
+    assert.match(engineRunnerSource,/prescription\?sets\+" sets":null/,"Native workout preview must summarize prescribed sets.");
+    assert.match(engineRunnerSource,/p\.tempo\?\?null/,"Typed workout preview must preserve tempo details when supplied.");
     assert.match(engineRunnerSource,/Enter what you actually completed\. The target is a guide, not an automatic entry\./,"Shared-engine runner must explain the difference between the target and the actual result.");
     assert.match(engineRunnerSource,/\["Intensity",item\.intensity\?\?item\.prescription\?\.intensity\]/,"Runner must show the prescribed intensity for each work item.");
     assert.match(engineRunnerSource,/\["Hold",item\.hold\?\?item\.prescription\?\.hold\]/,"Runner must show set-specific or movement-level hold targets.");
