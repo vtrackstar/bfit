@@ -192,6 +192,8 @@ const runtimeMock=[
 ' write(next);',
 ' return {...result,revision:next.revision};',
 '}',
+'export const inspectGuestAuthority=inspectAuthority;',
+'export const mutateGuestAuthority=mutateAuthority;',
 'export function mockRevision(){return read().revision;}',
 'export function mockSnapshot(){return clone(read());}'
 ].join("\n");
