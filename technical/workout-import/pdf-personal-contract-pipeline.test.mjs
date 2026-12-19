@@ -40,7 +40,7 @@ const checks=[
  ["unmapped or duplicated PDF line references are held",()=>assemblePdfReviewDraft(extracted,[...mappings,mappings[0]]).status==="HOLD"&&assemblePdfReviewDraft(extracted,[{page:9,line:1,fields:{day:"Monday",session:"AM",exercise:"Squat"}}]).status==="HOLD"],
  ["PDF mapping requires explicit exercise/day and session context",()=>assemblePdfReviewDraft(extracted,[{page:1,line:2,fields:{sets:"3",reps:"5"}}]).status==="HOLD"],
  ["Personal record validator accepts supported PDF source provenance",()=>program?.source.kind==="pdf"&&validatePersonalProgramRecord(program)===program],
- ["typed distance work is retained in the shared engine without a legacy repetitions mapping",()=>result.draft.sessions[1].movements[0].prescription.distance.value===200&&typedProgram?.source.enginePlan.sessions[1].movements[0].prescription.distance.value===200&&typedProgram.authority==="none"&&typedProgram.executionAuthorized===false],
+ ["typed distance work is retained in the shared engine without a legacy repetitions mapping",()=>result.draft.sessions[1].movements[0].prescription.distance.value===200&&typedProgram?.source.enginePlan.sessions[1].movements[0].prescription.distance.value===200&&typedProgram.source.enginePlan.authority==="review-only"&&typedProgram.source.enginePlan.persistenceAuthorized===false&&typedProgram.source.enginePlan.executionAuthorized===false],
  ["PDF remains review-only before explicit save",()=>result.authority==="none"&&result.saveAuthorized===false&&candidate.authority==="none"]
 ];
 const results=checks.map(([name,fn])=>{try{return {name,pass:!!fn()};}catch(error){return {name,pass:false,error:String(error)};}});
