@@ -219,7 +219,13 @@ function renderHistory(attempts,programs=[]){
           ? Object.entries(entry.actual).map(([key,value])=>key+": "+(value?.value??value)+(value?.unit?" "+value.unit:"")).join(" · ")
           : String(entry.actual??entry.status);
         const flags=entry.belowTarget===true?" · below target":entry.aboveTarget===true?" · above target":"";
-        list.append(el("li",(movement?.name??"Movement")+" · "+entry.measure+": "+actual+flags));
+        const context=entry.context??{};
+        const workLabel=context.circuitName?" · "+context.circuitName+" · Round "+context.circuitRound+" · Station "+context.circuitStationNumber:
+          context.protocolSegmentIndex!==null&&context.protocolSegmentIndex!==undefined?" · Sprint segment "+(context.protocolSegmentIndex+1)+(context.repNumber?" · Effort "+context.repNumber:""):
+          context.repNumber?" · Set "+context.setNumber+" · Rep "+context.repNumber:
+          context.setNumber?" · Set "+context.setNumber:"";
+        const restLabel=context.rest?" · Recovery "+formatEngineQuantity(context.rest):"";
+        list.append(el("li",(context.movementName??movement?.name??"Movement")+workLabel+" · "+entry.measure+": "+actual+flags+restLabel));
       }
       typed.append(list);details.append(typed);
     }
