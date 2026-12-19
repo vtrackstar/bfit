@@ -9,9 +9,7 @@ assert(workflow.includes("workflow_dispatch:"), "production must be manually dis
 assert(workflow.includes("qualification_run_id:"), "production must consume an exact qualification run");
 assert(workflow.includes("expected_previous_version_id:"), "production must require a fresh readback of the current Worker version");
 assert(workflow.includes('[[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]'), "release must validate the qualification run ID before API use");
-assert(workflow.includes('[[ "$OFFLINE_RUN_ID" =~ ^[0-9]+$ ]]'), "release must validate the offline run ID before API use");
 assert(workflow.includes('[[ "$MIGRATION_RUN_ID" =~ ^[0-9]+$ ]]'), "release must validate the migration run ID before API use");
-assert(!workflow.includes('OFFLINE_RUN_ID="${{ inputs.'), "release inputs must not be interpolated into shell source");
 assert(!workflow.includes('MIGRATION_RUN_ID="${{ inputs.'), "release inputs must not be interpolated into shell source");
 assert(workflow.includes("origin_migration_run_id:"), "production must require exact-main origin migration qualification");
 assert(workflow.includes("BFit Personal origin migration contract"), "production must verify the Personal origin migration workflow");
@@ -25,11 +23,10 @@ assert(!workflow.includes("pulls/216"), "release must not remain pinned to an ob
 assert(workflow.includes("personal-core-package personal-core-ui-audit"), "release must require the independent core package and passing core UI audit");
 assert(workflow.includes("BFit Personal origin migration contract"), "release must require a passing Personal origin-migration contract on the exact main commit");
 assert(workflow.includes("matching_runs="), "release must query matching exact-SHA qualification runs");
-assert(workflow.includes('and .head_sha == $sha and .head_branch == "main" and .event == "push" and .conclusion == "success"'), "offline and migration gates must pass on the same main commit as the core UI package");
+assert(workflow.includes('and .head_sha == $sha and .head_branch == "main" and .event == "push" and .conclusion == "success"'), "origin migration gate must pass on the same main commit as the core UI package and Personal offline test");
 assert(workflow.includes("bfit-personal-core-ui-package"), "release must use the independently audited Personal UI package");
 assert(workflow.includes("bfit-personal-core-ui-audit"), "release must retain the core UI screenshots and report as qualification evidence");
 assert(workflow.includes("bfit-personal-core-offline"), "release must retain the Personal service-worker offline save/reload qualification evidence");
-assert(workflow.includes("bfit-personal-core-offline"), "release must retain exact Personal manual-run/offline evidence");
 assert(!/jq -r '\.conclusion'.*run_json/.test(workflow), "an importer-specific failure in the aggregate workflow must not suppress a passing core UI package and audit");
 assert(workflow.includes("Exact main-branch BFit workout import foundation run ID with the Personal core package, responsive UI audit and service-worker offline qualification passing"), "release input must identify the exact main-branch Personal core and offline qualification run");
 assert(workflow.includes("source_event=\"$(jq -r '.event' <<<\"$run_json\")\""), "qualification must be a push run");
