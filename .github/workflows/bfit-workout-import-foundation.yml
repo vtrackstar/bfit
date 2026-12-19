@@ -7,6 +7,7 @@ on:
       - phase-2/xlsx-*
       - phase-2/import-*
       - phase-2/production-*
+      - handoff/ui-deployment-and-contractor-2026-12-19-v2
     paths:
       - technical/workout-import/**
       - technical/workout-import/**/*.mjs
