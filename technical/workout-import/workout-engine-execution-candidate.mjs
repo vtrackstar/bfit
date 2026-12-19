@@ -338,11 +338,7 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
     const prescribed = Array.isArray(targetValue) && targetValue.length === 2 &&
       targetValue.every(number => Number.isFinite(number) && number >= 0) && targetValue[0] <= targetValue[1]
       ? { min: targetValue[0], max: targetValue[1], unit: null }
-      : object(targetValue) && Number.isFinite(targetValue.min) && targetValue.min >= 0 &&
-        Number.isFinite(targetValue.max) && targetValue.max >= targetValue.min &&
-        (targetValue.unit === undefined || typeof targetValue.unit === "string")
-        ? { min: targetValue.min, max: targetValue.max, unit: targetValue.unit ?? null }
-        : (() => { const q = quantity(targetValue); return q ? { min: q.value, max: q.value, unit: q.unit } : null; })();
+      : (() => { const q = quantity(targetValue); return q ? { min: q.value, max: q.value, unit: q.unit } : null; })();
     if (!measured || !prescribed) throw new Error("Actual result must match the prescribed numeric target or range.");
     if (prescribed.unit && !sameUnit(measured.unit,prescribed.unit)) throw new Error("Actual result unit must match the prescription unit.");
     if (!prescribed.unit && measured.unit != null) throw new Error("Do not add a unit when the prescription has none.");
@@ -576,15 +572,13 @@ export function runTests() {
     return queue.items[0].target===5&&next.entries[0].actual.value===5&&
       next.entries[0].actual.unit===null&&next.entries[0].belowTarget===false&&next.entries[0].aboveTarget===false;
   });
-  test("accepts canonical object-shaped rep ranges used by Personal program records", () => {
-    const rangedQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Range",movements:[
-      {name:"Squat",kind:"strength",prescription:{sets:1,reps:{min:5,max:7}}}
+  test("accepts explicit null unit on unitless typed numeric actuals from the Personal runner", () => {
+    const unitlessQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Unitless",movements:[
+      {name:"Squat",kind:"strength",prescription:{sets:1,reps:5}}
     ]}]});
-    const item=rangedQueue.items[0];
-    const state=startWorkoutExecution(rangedQueue,"2026-12-18T12:00:00Z");
-    const next=recordWorkoutResult(rangedQueue,state,{value:6},{recordedAt:"2026-12-18T12:01:00Z"});
-    return item.target.min===5&&item.target.max===7&&next.entries[0].actual.value===6&&
-      next.entries[0].belowTarget===false&&next.entries[0].aboveTarget===false;
+    const state=startWorkoutExecution(unitlessQueue,"2026-12-18T12:00:00Z");
+    const next=recordWorkoutResult(unitlessQueue,state,{value:{value:5,unit:null}},{recordedAt:"2026-12-18T12:01:00Z"});
+    return next.status==="completed"&&next.entries[0].actual.value===5&&next.entries[0].actual.unit===null;
   });
   test("records an exercise substitution without changing its original planned name", () => {
     const queue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
