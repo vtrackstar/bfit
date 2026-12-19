@@ -82,6 +82,12 @@ const runnerAnnouncement=document.querySelector("#runner-announcement");
 function announceRunnerStep(message){
   if(runnerAnnouncement)runnerAnnouncement.textContent=message;
 }
+function focusRunnerHeading(){
+  const heading=runner.querySelector("h2[tabindex='-1']");
+  if(!heading)return;
+  try{heading.focus({preventScroll:true});}
+  catch{heading.focus();}
+}
 const range=value=>value.min===value.max?String(value.min):value.min+"–"+value.max;
 function formatEngineQuantity(value){
   if(value===null||value===undefined)return "not specified";
@@ -479,6 +485,7 @@ async function startEngineSession(program,session,data){
     run.priorAttempts=priorAttemptsFor(data,program,session);
     current={program,session,engineRun:run};
     renderRunner();
+    focusRunnerHeading();
     status(active?"Resumed your typed workout.":"Typed workout started. Results save to your Personal history.");
   }catch(error){status(String(error?.message??error));}
 }
@@ -494,14 +501,14 @@ async function startSession(program,session,data){
   if(active.length===1){
     try{
       current={program,session,plan:prepared.plan,state:restoreActivePersonalSession(session,prepared.plan,active[0]),attemptId:active[0].id,revision:currentRevision,priorAttempts:priorAttemptsFor(data,program,session)};
-      renderRunner();status("Resumed your saved session.");
+      renderRunner();focusRunnerHeading();status("Resumed your saved session.");
     }catch(error){current=null;status("This saved session needs review before it can resume: "+String(error?.message??error));}
     return;
   }
   const attemptId=makeId("bfit_attempt");
   const state=startSessionRun(prepared.plan,{startedAt:now()});
   current={program,session,plan:prepared.plan,state,attemptId,revision:currentRevision,priorAttempts:priorAttemptsFor(data,program,session)};
-  if(await persistState(state))status("Session started. Your progress is saved as you record each set.");
+  if(await persistState(state)){focusRunnerHeading();status("Session started. Your progress is saved as you record each set.");}
   else current=null;
 }
 function renderExerciseChangeForm(panel,heading,movement){
@@ -641,7 +648,9 @@ function formatPreviousEngineActual(actual){
 function renderEngineRunner(){
   const run=current.engineRun, state=run.state, queue=run.queue;
   const panel=el("section","","panel");
-  panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const runnerHeading=el("h2",current.program.name);
+  runnerHeading.tabIndex=-1;
+  panel.append(runnerHeading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
   const total=queue.items.length,done=state.entries.length;
   const progress=el("div","","session-progress");
   progress.append(el("strong","Workout progress"),el("span",done+" of "+total+" work items logged","muted"));
@@ -887,7 +896,9 @@ function renderRunner(){
   runner.classList.remove("hidden");
   if(current.engineRun){renderEngineRunner();return;}
   const panel=el("section","","panel");
-  panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const runnerHeading=el("h2",current.program.name);
+  runnerHeading.tabIndex=-1;
+  panel.append(runnerHeading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
   const context=[current.session.sourceContext?.phase? "Phase "+current.session.sourceContext.phase:null,current.session.sourceContext?.week? "Week "+current.session.sourceContext.week:null,current.session.sourceContext?.day??current.session.sourceContext?.date??null].filter(Boolean).join(" · ");
   if(context)panel.append(el("p",context,"muted"));
   const totalSets=current.plan.movements.reduce((sum,item)=>sum+item.target.sets.max,0);
