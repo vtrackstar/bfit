@@ -284,6 +284,7 @@ try{
  await page.locator("#runner h3").filter({hasText:"Goblet squat"}).waitFor();
  assert.equal(await page.locator("#runner .target").textContent(),originalTarget,"Substitution must retain the reviewed set and rep prescription.");
  await page.locator("#runner").getByText("Substituted from Squat").waitFor();
+ await page.locator("#runner").getByText("Reason for change: No barbell available").waitFor();
  const substitutionReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
   const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
