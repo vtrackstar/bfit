@@ -10,7 +10,7 @@ const nav=start>=0&&end>=0?result.slice(start,end+6):null;
 assert.ok(nav,"Primary navigation missing");
 assert.equal((nav.match(/data-tab=/g)||[]).length,2,"Expected Today and More as app tabs, with Train as a direct library link");
 for(const tab of ["Today","More"])assert.ok(nav.includes('data-tab="'+tab+'"'),"Missing app tab "+tab);
-assert.match(nav,/<a class="bfit-train-link" href="\\.\\/programs\\.html">Train<\\/a>/,"Train must open My Workouts directly");
+assert.ok(nav.includes('<a class="bfit-train-link" href="./programs.html">Train</a>'),"Train must open My Workouts directly");
 for(const tab of ["Home","Personal","Progress","Learn"])assert.ok(!nav.includes('data-tab="'+tab+'"'),"Secondary route leaked into primary navigation: "+tab);
 assert.match(result,/<a class="bfit-learn-link" href="https:\/\/vtrackstar\.github\.io\/bfit\/" target="_blank" rel="noopener">Learn<\/a>/,"Learn must open the public BFit Hub in a new tab");
 assert.equal(typeof m.athleteFirstCleanGuestAuthority,"function","Missing clean guest authority transform");
