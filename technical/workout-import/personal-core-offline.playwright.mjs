@@ -44,6 +44,12 @@ function testNutritionBridgeBytes(bytes){
  assert.equal(source.split(guard).length,2,"Expected exact Nutrition iframe bridge origin guard");
  return Buffer.from(source.replace(guard,""));
 }
+function testTrainingDownloadManagerBytes(bytes){
+ const source=bytes.toString();
+ const guard='if(location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!isSecureContext||!navigator.serviceWorker||!globalThis.caches)throw Error("Unsupported diagnostic environment");';
+ assert.equal(source.split(guard).length,2,"Expected exact training download manager origin guard");
+ return Buffer.from(source.replace(guard,'if(!isSecureContext||!navigator.serviceWorker||!globalThis.caches)throw Error("Unsupported diagnostic environment");'));
+}
 function testAuthorityBytes(bytes){
  const source=bytes.toString();
  const guard='if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith("/bfit/app/"))fail("Unsupported guest app origin");';
@@ -72,6 +78,7 @@ const server=createServer((req,res)=>{
   if(rel==="app/native-recovery-review.mjs")bytes=testNativeReviewBytes(bytes);
   if(rel==="nutrition/full-session-preview.mjs")bytes=testNutritionShellBytes(bytes);
   if(rel==="nutrition/full-preview-bridge.mjs")bytes=testNutritionBridgeBytes(bytes);
+  if(rel==="install/download.mjs")bytes=testTrainingDownloadManagerBytes(bytes);
   if(rel==="install-worker.js"){
    const source=bytes.toString();
    const guard='if(prefix.href!=="https://bfit-app.trainwithbfit.workers.dev/bfit/app/")throw Error("Unreviewed worker scope");';
@@ -189,19 +196,21 @@ try{
  await page.reload({waitUntil:"domcontentloaded"});
  await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,null,{timeout:15000});
  await page.frameLocator("#diary-frame").getByText("Core offline food",{exact:false}).waitFor();
+ console.log("BFIT_PERSONAL_CORE_OFFLINE_STAGE production training download manager");
+ await goto("install/download.html");
+ await page.waitForFunction(()=>{
+  const button=document.querySelector("#download"),status=document.querySelector("#status");
+  return button&&!button.disabled&&status?.textContent.includes("Training is not downloaded on this device.");
+ },null,{timeout:15000});
+ await page.locator("#download").click();
+ await page.getByText("Saved download verified.",{exact:true}).waitFor({timeout:60000});
+ await page.locator("#details").getByText("saved files").waitFor();
+ assert.equal(await page.locator("#open").isVisible(),true,"Verified training download must expose the Open BFit training link.");
+ await page.locator("#check").click();
+ await page.getByText("Saved download verified.",{exact:true}).waitFor({timeout:30000});
  const registration=await page.evaluate(async()=>{
-  const timeout=ms=>new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service worker registration exceeded "+ms+"ms")),ms));
-  const r=await Promise.race([navigator.serviceWorker.register("/bfit/app/install-worker.js"),timeout(20000)]);
-  const worker=r.installing??r.waiting??r.active;
-  const state=()=>({scope:r.scope,active:r.active?.state??null,installing:r.installing?.state??null,waiting:r.waiting?.state??null});
-  if(r.active?.state!=="activated"){
-   await Promise.race([new Promise((resolve,reject)=>{
-    if(!worker)return reject(new Error("No installing, waiting, or active worker"));
-    const changed=()=>{if(worker.state==="activated")resolve();else if(worker.state==="redundant")reject(new Error("Worker became redundant"));};
-    worker.addEventListener("statechange",changed);changed();
-   }),timeout(60000)]).catch(error=>{throw new Error(error.message+"; state="+JSON.stringify(state()));});
-  }
-  return state();
+  const r=await navigator.serviceWorker.getRegistration("/bfit/app/");
+  return {scope:r?.scope??null,active:r?.active?.state??null};
  });
  assert(registration.scope.endsWith("/bfit/app/"));
  assert.equal(registration.active,"activated");
