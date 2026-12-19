@@ -2,7 +2,7 @@ import {
   prepareNativeSession, startSessionRun, recordSet, skipCurrentSet,
   finishCurrentMovement, finishSessionRun
 } from "./native-session-runner-candidate.mjs";
-import { createPersonalAttemptRecord } from "./personal-records.mjs";
+import { createPersonalAttemptRecord } from "./personal-records-candidate.mjs";
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const range = value => {
