@@ -1,12 +1,10 @@
+## 2026-12-19 — Personal UI deployment preparation and contractor handoff
+
+- Added [Personal UI deployment and contractor handoff](docs/developer/PERSONAL-UI-DEPLOYMENT-HANDOFF-2026-12-19.md), including the guest-only scope, importer boundary, exact-head CI evidence, deployment sequence, rollback boundary and contractor acceptance record.
+- PR [#225](https://github.com/vtrackstar/bfit/pull/225) remains a draft UI/runner candidate. Exact-head guest/offline rebuild, origin migration, source checks, importer regression suite and public site smoke passed; the Personal typed-result browser flow failed and caused Personal visual/mobile and downstream offline/WebKit checks to be skipped. See [canonical current state](docs/BFIT-CURRENT-STATE.md) for run IDs and the isolated follow-up branch.
+- Added a targeted shared-runner fix for the canonical `{min,max}` rep-target object stored in Personal records, a regression test and a branch-specific shared-engine test trigger on `handoff/ui-deployment-and-contractor-2026-12-19-v2`. Exact-head CI has not yet qualified this fix. No merge or deployment occurred; importer presentation remains and importer internals remain deferred.
+
 # BFit Training Hub — Change Log
-
-## 2026-12-19 — Importer deployment handoff and qualification status
-
-- Added [Importer Deployment Handoff](technical/workout-import/IMPORTER-DEPLOYMENT-HANDOFF.md) for the next developer/agent, including scope, current PR/CI evidence, architecture boundaries, next work order, coordination with the main UI workstream, and explicit release gates.
-- Updated [source-workbook coverage](technical/workout-import/SOURCE-WORKBOOK-COVERAGE.md) to reflect the current private candidate: explicit review, save, typed execution and Personal history exist in the candidate, but production release remains blocked.
-- Updated [canonical current state](docs/BFIT-CURRENT-STATE.md) with the exact-head browser qualification failure and links to the handoff.
-- PR #225 remains draft/unmerged/undeployed. The last verified functional CI head, `a12b1e00a1b46724a81f7d81984ce253a3d02f17`, passed parser/regression, migration, guest integration, backend, offline rebuild and site smoke checks, but both browser qualification paths failed on first imported strength result validation. The actual queue target must be inspected and corrected; do not weaken the test.
-- Documentation-only status: this entry does not represent a production release or authorize merge/deployment.
 
 ## 2026-12-16 — Hub Free Guides carousel
 
