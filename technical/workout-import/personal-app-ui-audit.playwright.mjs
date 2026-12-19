@@ -58,6 +58,11 @@ try{
     assert(headings.indexOf("Upload your workout")>=0&&headings.indexOf("Build one workout")>headings.indexOf("Upload your workout"),"Workout upload must be the first action in My Workouts.");
     assert.equal(await page.locator("header .back-link").getAttribute("href"),"./index.html#today","My Workouts must return to Today.");
     assert.equal(await page.getByRole("link",{name:"Upload my workout",exact:true}).getAttribute("href"),"./import.html");
+    const engineRunnerSource=await page.evaluate(async()=>await(await fetch("./programs.mjs")).text());
+    assert.match(engineRunnerSource,/const discrete=\["reps","contacts"\]\.includes\(item\.measure\)&&key==="value"/,"Shared-engine reps and contacts must use discrete numeric inputs.");
+    assert.match(engineRunnerSource,/input\.min=discrete\?"1":"0";input\.step=discrete\?"1":"any"/,"Shared-engine numeric input constraints must distinguish counts from continuous measurements.");
+    assert.match(engineRunnerSource,/Number\.isSafeInteger\(Number\(input\.value\)\)/,"Shared-engine save handling must reject fractional reps and contacts before persistence.");
+    assert.match(engineRunnerSource,/input\.placeholder="Target: "\+formatEngineQuantity\(target\)/,"Shared-engine actual-result inputs must show the prescribed target without auto-filling it.");
    }
    if(name==="app/index.html"){
     const start=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
