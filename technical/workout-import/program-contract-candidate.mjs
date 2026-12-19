@@ -234,6 +234,12 @@ function runTests() {
     return sprint.protocol === "acceleration" && sprint.surface === "grass" &&
       sprint.equipment === "sled" && sprint.distance.value === 20;
   });
+  test("accepts exact XLSX cell provenance shape emitted by the workbook assembler", () => {
+    const draft=clone(base);draft.sourceKind="xlsx";
+    draft.sessions[0].sourceRows[0].source=[{column:6,header:"Exercise",raw:"Back squat",rawValue:"Back squat",rawType:"inlineStr",cellType:"inlineStr",address:"F2",kind:"literal",formula:null}];
+    draft.sessions[0].movements[0].source=draft.sessions[0].sourceRows[0].source;
+    return create(draft).status==="REVIEW_REQUIRED";
+  });
   test("accepts XLSX worksheet context notes with source row provenance", () => {
     const draft=clone(base);
     draft.sourceKind="xlsx";
