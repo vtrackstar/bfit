@@ -426,6 +426,18 @@ assert.deepEqual(substitutionReadback.importedAttemptStatuses.sort(),["active","
  await page.locator("#history-content .history-row").first().waitFor();
  const importedProgramHistory=page.locator("#history-content .history-row").filter({hasText:"Personal Strength Plan"});
  assert.equal(await importedProgramHistory.count(),3,"History review should show all three attempts for the imported program.");
+ const historyDiagnostics=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  return {
+   rows:[...document.querySelectorAll("#history-content .history-row")].map(row=>row.innerText),
+   attempts:history.attempts.map(attempt=>({status:attempt.status,sessionId:attempt.sessionId,entries:attempt.entries,skipped:attempt.skipped}))
+  };
+ });
+ console.log("PERSONAL_IMPORT_HISTORY_DIAGNOSTICS "+JSON.stringify(historyDiagnostics));
  const substitutedHistory=importedProgramHistory.filter({hasText:"Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps"});
  assert.equal(await substitutedHistory.count(),1,"The substituted completed set must remain in saved history.");
  await substitutedHistory.getByText("Partially completed").waitFor();
