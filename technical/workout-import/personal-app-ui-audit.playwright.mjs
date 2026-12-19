@@ -16,7 +16,7 @@ const add=(page,viewport,category,detail)=>findings.push({page,viewport,category
 const contexts=new Map();
 for(const viewport of viewports)contexts.set(viewport.name,await browser.newContext({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:1,ignoreHTTPSErrors:true}));
 try{
- const origin="https://bfit-host-rehearsal.trainwithbfit.workers.dev/bfit/app/";
+ const origin="https://bfit-app.trainwithbfit.workers.dev/bfit/app/";
  for(const name of pages){
   for(const viewport of viewports){
    const context=contexts.get(viewport.name);
