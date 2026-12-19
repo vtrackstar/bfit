@@ -28,6 +28,10 @@ export function athleteFirstShell(source){
   remove('const historyCard=card("My progress","Review the training you have saved on this device.");action(historyCard,"View my progress",()=>navigate("Progress"));');
   remove('const services=card("Programs and coaching","Want a plan built around your goals? See my programs, prices and coaching options. Orders and program delivery are handled on the BFit services site.");external(services,"Open BFit storefront","https://bfittraining.tiiny.site/");');
   remove('const hub=card("Training Hub and community","Browse public resources or join the BFit community.");external(hub,"Open Training Hub","https://vtrackstar.github.io/bfit/");external(hub,"Join BFit Discord","https://discord.gg/9yfqjvZPg");');
+  const todayFallback='if(selected==="Today")card("Choose or review your training",lean?"No account required. Choose a guide and save records on this device. Opening a guide does not count a workout.":"Your native guide decides the next session. Opening a guide does not itself count practice or create a workout.");';
+  const todayWithProgress='if(selected==="Today"){card("Choose or review your training",lean?"No account required. Choose a guide and save records on this device. Opening a guide does not count a workout.":"Your native guide decides the next session. Opening a guide does not itself count practice or create a workout.");card("Your progress","Your saved workouts and completed sets will appear here as you train. Your records stay on this device.");}';
+  if(next.includes(todayFallback))next=unique(next,todayFallback,todayWithProgress);
+  else if(!next.includes('card("Your progress","Your saved workouts and completed sets will appear here as you train. Your records stay on this device.")'))throw new Error("Missing Today fallback progress seam");
   return next;
  }
  // Preserve all original routes and old hashes. Only the primary navigation changes.
