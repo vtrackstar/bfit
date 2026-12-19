@@ -2,6 +2,7 @@ import { readBrowserXlsxFile } from "./browser-xlsx-reader.mjs";
 import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
 import { interpretTrainingPlanWorkbookSheet } from "./interpret-training-plan-xlsx.mjs";
 import { createTrainingPlanProgramCandidate } from "./training-plan-program-candidate.mjs";
+import { interpretLegacyMergedTrainingGrid } from "./interpret-legacy-merged-training-grid.mjs";
 
 const ALIASES = Object.freeze({
   id:"sourceId", "row id":"sourceId", "source id":"sourceId",
@@ -139,6 +140,8 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
       cells.set(key, { ...cell, kind:cellKind(cell) });
     }
   }
+  const legacyGrid = interpretLegacyMergedTrainingGrid(sheet);
+  if (legacyGrid) return legacyGrid;
   const hiddenRows = sheet.rows.filter(row => row.hidden).map(row => [row.row,row.row]);
   const hiddenColumns = sheet.hiddenColumns ?? [];
   const headerCandidates = [];
