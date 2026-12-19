@@ -62,14 +62,14 @@ PR [#191](https://github.com/vtrackstar/bfit/pull/191) remains a separate draft 
 
 ## Immediate work order
 
-1. Run the current test correction `137371afe311836b47b5f2ed51e4a6e2f1e47c99`; verify the final three-attempt summary, exact completed-status locator, all three saved-history rows and original/substituted movement labels, then finish Chromium/WebKit/offline qualification.
-2. Require the remaining Chromium, visual/mobile/accessibility, WebKit, backup, save/reload and disconnected offline steps to complete and pass. Rerun the complete importer foundation workflow after any further code changes.
-3. Reconcile PR #191's source-capture seal against a freshly verified current guest package; do not bypass the guard. Rerun its complete parser and browser workflow after reconciliation.
-4. Confirm the importer candidate preserves source rows/cells, phase/week/day/session identity, AM/PM, supersets, typed prescriptions, cues and unknown content for the real source layouts. Do not infer missing session labels, prescriptions, rests, loads or athlete identity.
-5. Verify the sealed package contains the production Personal validator and the complete importer/runner modules in its offline cohort.
-6. Demonstrate import → review → explicit save → Personal library → start → actual result → persisted history → reload/resume, including mixed strength/sprint, skip, early finish, substitution and history behavior.
-7. Reconcile importer-specific presentation with the main UI workstream only after functional behavior is stable; rerun importer browser tests after visual integration.
-8. Perform physical-device acceptance on the intended PWA origin: import a representative file, save, start, record, resume and inspect history. Automation is not iPhone acceptance.
+1. Monitor the exact-head PR #191 foundation runs [50545670138](https://github.com/vtrackstar/bfit/actions/runs/50545670138) and [50545674279](https://github.com/vtrackstar/bfit/actions/runs/50545674279). Confirm source readback, all 218 inventory hashes, the 163-entry offline cohort, and the corrected private package builder complete successfully.
+2. If the private package build passes, inspect its retained review manifest: verify parent/candidate seals, exact changed-path allowlist, 169-entry candidate offline cohort, releaseAdmission:false, and deploy:false. Then inspect and complete the dependent browser qualification. Do not treat package creation alone as browser acceptance.
+3. Monitor PR #225 exact-head foundation runs [50545706699](https://github.com/vtrackstar/bfit/actions/runs/50545706699) and [50545715631](https://github.com/vtrackstar/bfit/actions/runs/50545715631), regression runs [50545706681](https://github.com/vtrackstar/bfit/actions/runs/50545706681) and [50545715681](https://github.com/vtrackstar/bfit/actions/runs/50545715681), and the sealed guest/offline run [50545715649](https://github.com/vtrackstar/bfit/actions/runs/50545715649). Verify exact-head completion, not merely workflow creation.
+4. Diagnose any failing step from its logs and preserve the strength of all source, authority, offline, and history assertions. Fix only the demonstrated cause; rerun exact-head qualification after code changes.
+5. Finish Chromium/WebKit, mobile visual/accessibility, backup/restore, save/reload/resume and disconnected offline qualification.
+6. Reconcile importer presentation with the main UI branch only after functional behavior is stable; rerun importer browser tests after visual integration.
+7. Reconcile source-to-preview behavior against authorized original coach workbooks. Do not use fictional demo files or empty scaffolds as acceptance evidence; keep unknown prescriptions, labels, loads, rests and athlete identity unresolved rather than guessing.
+8. Perform physical-device PWA acceptance on the intended origin: import a representative file, review, save, start, record results, resume and inspect history. Automation is not iPhone acceptance.
 9. Update this handoff, source coverage, current-state log and changelog with exact commit/run evidence.
 10. Obtain explicit approval before merge or production deployment.
 
