@@ -5,6 +5,7 @@ const text = (x, max=240) => typeof x === "string" && x.trim().length > 0 && x.l
 const idOK = x => typeof x === "string" && /^[A-Za-z0-9_-]{8,80}$/.test(x);
 const timeOK = x => typeof x === "string" && Number.isFinite(Date.parse(x)) && x.length <= 40;
 const integer = (x,min=0,max=100000) => Number.isSafeInteger(x) && x >= min && x <= max;
+const integerRange = x => Array.isArray(x) && x.length===2 && integer(x[0],1) && integer(x[1],x[0]);
 const keys = (x, expected) => obj(x) && Object.keys(x).sort().join(",") === [...expected].sort().join(",");
 const clone = x => JSON.parse(JSON.stringify(x));
 const rangeOK = x => keys(x,["min","max"]) && integer(x.min,1) && integer(x.max,x.min);
@@ -55,6 +56,27 @@ const docxParagraphOK = p => obj(p) &&
   (p.breaks === undefined || Array.isArray(p.breaks) && p.breaks.length <= 100 &&
     p.breaks.every(v=>["page","column","line","rendered-page"].includes(v)));
 const sourceCellOK = c => {
+  // Universal source-IR cells retain stable identity, native coordinates and explicit review disposition.
+  if (obj(c) && Object.hasOwn(c,"locator")) {
+    const locatorKeys=["sheet","row","column","address","sourceBlock","tableRow","paragraph","page","line","block"];
+    const locator=c.locator;
+    const locatorOK=obj(locator)&&Object.keys(locator).length>0&&Object.keys(locator).every(key=>locatorKeys.includes(key))&&
+      Object.entries(locator).every(([key,value])=>key==="sheet"||key==="address"?text(value,160)&&value.trim().length>0:Number.isSafeInteger(value)&&value>=(["row","column","tableRow","page","line"].includes(key)?1:0));
+    const dispositionOK=["mapped","note","held","ignored"].includes(c.disposition);
+    const common=keys(c,["id","locator","header","raw","rawType","disposition","reason","field","value"])||
+      keys(c,["id","locator","header","raw","rawType","disposition","reason","field","value","formula"])||
+      keys(c,["id","locator","header","raw","rawType","disposition","reason","field","value","formula","formulaCachedValue"])||
+      keys(c,["id","locator","header","raw","rawType","disposition","reason","field","value","formulaCachedValue"]);
+    if(!common||!text(c.id,220)||!locatorOK||!(c.header===null||text(c.header,240))||!text(c.raw,8192)||
+      !["string","number","boolean","date","formula","error","blank","unknown"].includes(c.rawType)||!dispositionOK||
+      !(c.reason===null||text(c.reason,240))||!(c.field===null||text(c.field,120))) return false;
+    if(c.disposition==="mapped") return c.field!==null&&Object.hasOwn(c,"value")&&
+      (c.value===null||typeof c.value==="string"||typeof c.value==="number"||typeof c.value==="boolean"||obj(c.value)||integerRange(c.value));
+    return c.field===null&&c.value===null&&
+      (c.disposition==="note"||text(c.reason,240))&&
+      (c.formula===undefined||c.rawType==="formula"&&text(c.formula,8192))&&
+      (c.formulaCachedValue===undefined||c.rawType==="formula"&&text(c.formulaCachedValue,8192));
+  }
   if (!sourceCellBaseOK(c)) return false;
   if (Object.hasOwn(c,"page") || Object.hasOwn(c,"line") || c.kind === "pdf-line") {
     return keys(c,["column","header","raw","kind","page","line"]) && c.kind === "pdf-line" &&
@@ -103,13 +125,40 @@ const sourceNoteOK = note => obj(note) &&
     [note.numbering.id,note.numbering.level].every(v=>v===null||text(v,32))) &&
   (note.breaks === undefined || Array.isArray(note.breaks) && note.breaks.length<=100 &&
     note.breaks.every(b=>keys(b,["type"])&&["page","column","line"].includes(b.type)));
+const importProvenanceOK = value => obj(value) &&
+  keys(value,["schema","fileName","sha256","importedAt","extractor","sizeBytes","reviewProjectionSchema","sourceCellAccounting"]) &&
+  value.schema === "bfit-workout-source-ir-v1" && text(value.fileName,240) &&
+  /^[a-f0-9]{64}$/.test(value.sha256) && timeOK(value.importedAt) && text(value.extractor,120) &&
+  integer(value.sizeBytes,1,50_000_000) && value.reviewProjectionSchema === "bfit-workout-review-projection-v1" &&
+  obj(value.sourceCellAccounting) &&
+  keys(value.sourceCellAccounting,["sourceRows","sourceCells","mappedCells","noteCells","heldCells","ignoredCells","mappedFieldCounts"]) &&
+  integer(value.sourceCellAccounting.sourceRows,1,5000) && integer(value.sourceCellAccounting.sourceCells,0,320000) &&
+  ["mappedCells","noteCells","heldCells","ignoredCells"].every(key=>integer(value.sourceCellAccounting[key],0,320000)) &&
+  value.sourceCellAccounting.mappedCells+value.sourceCellAccounting.noteCells+value.sourceCellAccounting.heldCells+value.sourceCellAccounting.ignoredCells===value.sourceCellAccounting.sourceCells &&
+  obj(value.sourceCellAccounting.mappedFieldCounts) && Object.entries(value.sourceCellAccounting.mappedFieldCounts).every(([key,count])=>text(key,120)&&integer(count,1,320000));
+const originalSourceRowOK = row => obj(row) &&
+  keys(row,["id","kind","locator","disposition","reason","notes"]) &&
+  text(row.id,220) && ["row","cell","paragraph","table","sheet","page","block"].includes(row.kind) &&
+  obj(row.locator) && Object.keys(row.locator).length>0 &&
+  Object.keys(row.locator).every(key=>["sheet","row","column","address","sourceBlock","tableRow","paragraph","page","line","block"].includes(key)) &&
+  Object.entries(row.locator).every(([key,value])=>key==="sheet"||key==="address"
+    ? text(value,160) : Number.isSafeInteger(value)&&value>=(["row","column","tableRow","page","line"].includes(key)?1:0)) &&
+  ["mapped","note","held","ignored"].includes(row.disposition) &&
+  (row.reason===null||text(row.reason,240)) &&
+  Array.isArray(row.notes)&&row.notes.length<=64&&row.notes.every(note=>typeof note==="string"&&note.length<=8192);
 const sourceMetadataOK = source => obj(source) &&
   ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
-  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes"].includes(key)) &&
+  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","importProvenance","originalRows"].includes(key)) &&
   ["manual","delimited-text","xlsx","xlsm","docx","pdf"].includes(source.kind) &&
   integer(source.sourceRowCount,0,5000) &&
   (source.blankRows === undefined || Array.isArray(source.blankRows) && source.blankRows.length <= 5000 && source.blankRows.every(row=>sourceRowOK(row))) &&
-  (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK));
+  (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK)) &&
+  (source.importProvenance === undefined
+    ? source.originalRows===undefined
+    : importProvenanceOK(source.importProvenance) && Array.isArray(source.originalRows) &&
+      source.originalRows.length===source.sourceRowCount && source.originalRows.length<=5000 &&
+      source.originalRows.every(originalSourceRowOK) &&
+      new Set(source.originalRows.map(row=>row.id)).size===source.originalRows.length);
 const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) &&
   idOK(s.id) && integer(s.order,0,499) && contextOK(s.sourceContext) &&
   (s.sourceSessionLabel === null || text(s.sourceSessionLabel,120)) &&
@@ -138,6 +187,15 @@ export function validatePersonalProgramRecord(record) {
   sourceRowIds.push(...blankRows.map(r=>r.sourceRow));
   if(new Set(sourceRowIds).size!==sourceRowIds.length) throw new Error("Duplicate source row provenance");
   if(record.source.sourceRowCount!==sourceRowIds.length) throw new Error("Source row count does not match retained provenance");
+  if(record.source.importProvenance){
+    const retainedSourceIds=[...record.sessions.flatMap(session=>session.sourceRows.map(row=>row.sourceId)),...blankRows.map(row=>row.sourceId)];
+    const originalSourceIds=record.source.originalRows.map(row=>row.id);
+    if(retainedSourceIds.some(id=>!text(id,160))||
+      new Set(retainedSourceIds).size!==retainedSourceIds.length||
+      retainedSourceIds.length!==originalSourceIds.length||
+      originalSourceIds.some(id=>!retainedSourceIds.includes(id)))
+      throw new Error("Universal source row decisions do not match retained session and blank-row provenance");
+  }
   return record;
 }
 export function validatePersonalHistoryRecord(record, programsRecord) {
@@ -278,7 +336,10 @@ export function createPersonalProgramRecord(programCandidate,{name,createdAt,idF
   });
   const record={
     schema:1,id:idFactory(),name:name.trim(),createdAt,updatedAt:createdAt,
-    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[])},sessions
+    source:{kind:candidate.source.kind,sourceRowCount:sourceRows,blankRows,notes:clone(candidate.source.notes??[]),...(candidate.source.provenance==="source-ir-row-and-cell"?{
+      importProvenance:{schema:candidate.source.sourceIrSchema,fileName:candidate.source.sourceFileName,sha256:candidate.source.sourceHash,importedAt:candidate.source.importedAt,extractor:candidate.source.extractor,sizeBytes:candidate.source.sizeBytes,reviewProjectionSchema:candidate.source.reviewProjectionSchema,sourceCellAccounting:clone(candidate.source.sourceCellAccounting)},
+      originalRows:(candidate.source.originalRows??[]).map(row=>({id:row.id,kind:row.kind,locator:clone(row.locator),disposition:row.disposition,reason:row.reason??null,notes:clone(row.notes??[])}))
+    }:{})},sessions
   };
   validatePersonalProgramRecord(record);
   return record;
@@ -332,6 +393,15 @@ function runTests(){
  test("creates a versioned Personal program only from a reviewed candidate",()=>program.schema===1&&program.name==="My Personal Plan"&&program.sessions.length===1);
  test("allocates distinct program, session and movement IDs after save is invoked",()=>new Set([program.id,program.sessions[0].id,...program.sessions[0].movements.map(m=>m.id)]).size===4);
  test("preserves source rows, AM label, movement order and source metric",()=>program.sessions[0].sourceSessionLabel==="AM"&&program.sessions[0].sourceRows.length===2&&program.sessions[0].movements[0].order===0&&program.sessions[0].movements[0].sourceMetric===null&&program.sessions[0].movements[0].group==="A1"&&program.sessions[0].movements[0].role==="main"&&program.sessions[0].movements[0].kind==="strength"&&program.sessions[0].movements[1].role==="supplemental"&&program.sessions[0].movements[1].group==="A2");
+ const provenanceCandidate=clone(candidate);provenanceCandidate.candidate.sessions=provenanceCandidate.candidate.sessions.map(session=>({...session,sourceRows:session.sourceRows.map(row=>({...row,sourceId:"row-"+row.sourceRow}))}));provenanceCandidate.candidate.source={...provenanceCandidate.candidate.source,provenance:"source-ir-row-and-cell",sourceIrSchema:"bfit-workout-source-ir-v1",sourceHash:"a".repeat(64),sourceFileName:"coach-plan.xlsx",importedAt:now,extractor:"bfit-browser-xlsx-source-ir-v1",sizeBytes:2048,reviewProjectionSchema:"bfit-workout-review-projection-v1",sourceCellAccounting:{sourceRows:2,sourceCells:4,mappedCells:4,noteCells:0,heldCells:0,ignoredCells:0,mappedFieldCounts:{"movement.name":2,"prescription.sets":2}},originalRows:[
+   {id:"row-2",kind:"row",locator:{sheet:"Week 1",row:2},disposition:"mapped",reason:null,notes:["Coach note retained"]},
+   {id:"row-3",kind:"row",locator:{sheet:"Week 1",row:3},disposition:"mapped",reason:null,notes:[]}
+ ]};
+ const provenanceProgram=createPersonalProgramRecord(provenanceCandidate,{name:"Imported plan",createdAt:now,idFactory,executionMetricBySourceRow:mapping});
+ test("persists universal source identity, row decisions and review accounting through JSON reload",()=>{const reloaded=JSON.parse(JSON.stringify(provenanceProgram));return validatePersonalProgramRecord(reloaded)===reloaded&&reloaded.source.importProvenance.sha256==="a".repeat(64)&&reloaded.source.importProvenance.fileName==="coach-plan.xlsx"&&reloaded.source.importProvenance.sourceCellAccounting.sourceCells===4&&reloaded.source.originalRows.length===2&&reloaded.source.originalRows[0].locator.sheet==="Week 1"&&reloaded.source.originalRows[0].notes[0]==="Coach note retained"&&reloaded.source.originalRows[1].id==="row-3";});
+ test("rejects incomplete row-level provenance on a universal-source record",()=>{try{validatePersonalProgramRecord({...provenanceProgram,source:{...provenanceProgram.source,originalRows:provenanceProgram.source.originalRows.slice(0,1)}});return false;}catch{return true;}});
+ test("rejects source row metadata detached from its retained session row",()=>{try{const bad=clone(provenanceProgram);bad.source.originalRows[1].id="unlinked-row";validatePersonalProgramRecord(bad);return false;}catch{return true;}});
+ test("rejects malformed persisted source identity metadata",()=>{try{validatePersonalProgramRecord({...provenanceProgram,source:{...provenanceProgram.source,importProvenance:{...provenanceProgram.source.importProvenance,sha256:"bad"}}});return false;}catch{return true;}});
  test("preserves reviewed execution metrics, load basis, rest and tempo",()=>{const m=program.sessions[0].movements[0];return m.executionMetric==="loaded-repetitions"&&m.target.load.unit==="lb"&&m.target.loadBasis==="combined"&&m.target.rest.unit==="min"&&m.target.tempo==="3-1-X-0";});
  test("validates the persisted program schema",()=>validatePersonalProgramRecord(program)===program&&validatePersonalProgramsRow("bfit-personal-programs-v1",JSON.stringify(programs)).programs.length===1);
  test("rejects unknown top-level program fields",()=>{try{validatePersonalProgramRecord({...program,unsafe:true});return false;}catch{return true;}});

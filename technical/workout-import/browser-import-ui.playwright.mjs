@@ -23,6 +23,13 @@ function zipStored(files) {
  end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);
  return Buffer.concat([...local,cd,end]);
 }
+function minimalDocx() {
+ const xml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+
+  '<w:p><w:r><w:t>Rest 3 minutes between sprints</w:t></w:r></w:p>'+
+  '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Day</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Session</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Exercise</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Sets</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Reps</w:t></w:r></w:p></w:tc></w:tr>'+
+  '<w:tr><w:tc><w:p><w:r><w:t>Monday</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>AM</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Squat</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>3</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>5</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>';
+ return zipStored({"word/document.xml":xml});
+}
 function minimalXlsm() {
  const inline=(address,value)=>'<c r="'+address+'" t="inlineStr"><is><t>'+value+'</t></is></c>';
  const number=(address,value)=>'<c r="'+address+'" t="n"><v>'+value+'</v></c>';
@@ -74,8 +81,12 @@ function minimalMultiSheetXlsx() {
 }
 const root=process.cwd();
 const paths=[
-"app/import.html","app/import.mjs",
+"app/import.html","app/import.mjs","app/universal-import-review.mjs",
 "technical/workout-import/browser-personal-import.mjs",
+"technical/workout-import/workout-source-ir-candidate.mjs",
+"technical/workout-import/workout-review-projection-candidate.mjs",
+"technical/workout-import/workout-review-projection-to-program-candidate.mjs",
+"technical/workout-import/browser-universal-source-intake.mjs",
 "technical/workout-import/browser-file-intake.mjs",
 "technical/workout-import/browser-xlsx-reader.mjs",
 "technical/workout-import/browser-xlsx-review-bridge.mjs",
@@ -136,8 +147,93 @@ try{
  await page.locator("#sheet-name").waitFor({state:"visible"});
  assert.equal(await page.locator("#sheet-name option").count(),3);
  assert.equal(await page.locator("#review-file").isDisabled(),false);
+ const ambiguousSource=await page.evaluate(async()=>{
+  const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
+  const result=await intake.readBrowserXlsxSourceIR(document.querySelector("#workout-file").files[0],{
+   fieldByHeader:{day:"schedule.day",session:"schedule.label",exercise:"movement.name",sets:"prescription.sets",reps:"prescription.reps"}
+  });
+  return {status:result.status,reason:result.reason,availableSheets:result.details?.availableSheets??result.details?.details?.availableSheets};
+ });
+ assert.equal(ambiguousSource.status,"HOLD","Multiple visible worksheets must require an explicit selection");
  await page.locator("#sheet-name").selectOption("Recovery");
+ const sourceIntake=await page.evaluate(async()=>{
+  const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
+  const result=await intake.readBrowserXlsxSourceIR(document.querySelector("#workout-file").files[0],{
+   sheetName:"Recovery",importedAt:"2026-12-16T15:00:00.000Z",
+   fieldByHeader:{day:"schedule.day",session:"schedule.label",exercise:"movement.name",sets:"prescription.sets",reps:"prescription.reps"}
+  });
+  return {status:result.status,selectedSheet:result.selectedSheet,hash:result.source?.sha256,
+   movement:result.projection?.rows?.[1]?.fields?.movement?.name,authority:result.authority,archive:result.sourceArchiveStatus};
+ });
+ assert.equal(sourceIntake.status,"READY_FOR_REVIEW");
+ assert.equal(sourceIntake.selectedSheet,"Recovery");
+ assert.equal(sourceIntake.hash?.length,64);
+ assert.equal(sourceIntake.movement,"Recovery Squat");
+ assert.equal(sourceIntake.authority,"none");
+ assert.equal(sourceIntake.archive,"not-retained-by-this-adapter");
+ const xlsxHeaderWithoutMappings=await page.evaluate(async()=>{
+  const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
+  const result=await intake.readBrowserXlsxSourceIR(document.querySelector("#workout-file").files[0],{
+   sheetName:"Recovery",headerRow:1,fieldByHeader:{},importedAt:"2026-12-16T15:00:00.000Z"
+  });
+  return {status:result.status,headerDisposition:result.projection?.rows?.[0]?.cells?.[0]?.disposition,
+   dataDisposition:result.projection?.rows?.[1]?.cells?.[2]?.disposition,
+   dataRaw:result.projection?.rows?.[1]?.cells?.[2]?.raw};
+ });
+ assert.equal(xlsxHeaderWithoutMappings.status,"REVIEW_REQUIRED");
+ assert.equal(xlsxHeaderWithoutMappings.headerDisposition,"note");
+ assert.equal(xlsxHeaderWithoutMappings.dataDisposition,"held");
+ assert.equal(xlsxHeaderWithoutMappings.dataRaw,"Recovery Squat");
  assert.match(await page.locator("#status").textContent(),/Worksheet changed/);
+ const docxMissingHeaderSelection=await page.evaluate(async base64=>{
+  const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
+  const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+  const file=new File([bytes],"coach-plan-no-header-choice.docx");
+  const result=await intake.readBrowserDocxSourceIR(file,{
+   importedAt:"2026-12-16T15:00:00.000Z",
+   fieldByHeader:{day:"schedule.day",session:"schedule.label",exercise:"movement.name",sets:"prescription.sets",reps:"prescription.reps"}
+  });
+  return {status:result.status,reason:result.reason};
+ },minimalDocx().toString("base64"));
+ assert.equal(docxMissingHeaderSelection.status,"HOLD",
+  "Universal DOCX intake must not assume the first table row is a header");
+ const docxSource=await page.evaluate(async base64=>{
+  const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
+  const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+  const file=new File([bytes],"coach-plan.docx");
+  const result=await intake.readBrowserDocxSourceIR(file,{
+   importedAt:"2026-12-16T15:00:00.000Z",headerRowByBlock:{"1":1},
+   fieldByHeader:{day:"schedule.day",session:"schedule.label",exercise:"movement.name",sets:"prescription.sets",reps:"prescription.reps"}
+  });
+  return {status:result.status,hash:result.source?.sha256,rows:result.projection?.rows,
+   archive:result.sourceArchiveStatus,authority:result.authority};
+ },minimalDocx().toString("base64"));
+ assert.equal(docxSource.status,"REVIEW_REQUIRED");
+ assert.equal(docxSource.hash?.length,64);
+ assert.equal(docxSource.rows?.[0]?.cells?.[0]?.raw,"Rest 3 minutes between sprints");
+ assert.equal(docxSource.rows?.[2]?.fields?.movement?.name,"Squat");
+ assert.equal(docxSource.archive,"not-retained-by-this-adapter");
+ assert.equal(docxSource.authority,"none");
+ const docxPreamble=zipStored({"word/document.xml":'<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+
+  '<w:p><w:r><w:t>Coach program</w:t></w:r></w:p>'+
+  '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>WEEK 1 STRENGTH PLAN</w:t></w:r></w:p></w:tc></w:tr>'+
+  '<w:tr><w:tc><w:p><w:r><w:t>Exercise</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Distance</w:t></w:r></w:p></w:tc></w:tr>'+
+  '<w:tr><w:tc><w:p><w:r><w:t>Flying Sprint</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>30 m</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>'});
+ const docxHeaderSelection=await page.evaluate(async base64=>{
+  const intake=await import("/shared/workout-import/browser-universal-source-intake.mjs");
+  const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+  const file=new File([bytes],"coach-preamble.docx");
+  const result=await intake.readBrowserDocxSourceIR(file,{
+   importedAt:"2026-12-16T15:00:00.000Z",headerRowByBlock:{"1":2},
+   fieldByHeader:{exercise:"movement.name",distance:"prescription.distance"}
+  });
+  return {status:result.status,rows:result.projection?.rows};
+ },docxPreamble.toString("base64"));
+ assert.equal(docxHeaderSelection.status,"REVIEW_REQUIRED");
+ assert.equal(docxHeaderSelection.rows?.[1]?.cells?.[0]?.raw,"WEEK 1 STRENGTH PLAN");
+ assert.equal(docxHeaderSelection.rows?.[2]?.disposition,"note");
+ assert.equal(docxHeaderSelection.rows?.[3]?.fields?.movement?.name,"Flying Sprint");
+ assert.equal(docxHeaderSelection.rows?.[3]?.fields?.prescription?.distance,"30 m");
  await page.locator("#review-file").click();
  await page.locator("#review-panel").waitFor({state:"visible"});
  assert.match(await page.locator("#review-content").textContent(),/Recovery Squat/);
@@ -363,6 +459,130 @@ try{
   return row?JSON.parse(row[1]).programs[0]?.source?.kind:null;
  });
  assert.equal(xlsmSourceKind,"xlsm","The saved Personal program must retain the XLSM source kind");
+
+
+ const universalPage=await browser.newPage();
+ await universalPage.goto(base+"/app/import.html");
+ await universalPage.locator("#program-name").fill("Universal XLSM Plan");
+ await universalPage.locator("#workout-file").setInputFiles({
+  name:"universal-plan.xlsm",mimeType:"application/vnd.ms-excel.sheet.macroEnabled.12",buffer:minimalXlsm()
+ });
+ await universalPage.waitForFunction(()=>document.querySelector("#sheet-name")?.value==="Plan");
+ await universalPage.locator("#universal-review").click();
+ await universalPage.locator("#universal-review-panel").waitFor({state:"visible"});
+ await universalPage.locator("#universal-setup select").nth(0).selectOption("Plan");
+ await universalPage.locator("#universal-setup select").nth(1).selectOption("1");
+ await universalPage.locator("#universal-setup button").filter({hasText:"Choose column mappings"}).click();
+ await universalPage.locator('select[data-header-field="exercise"]').selectOption("movement.name");
+ await universalPage.locator('select[data-header-field="sets"]').selectOption("prescription.sets");
+ await universalPage.locator('select[data-header-field="reps"]').selectOption("prescription.reps");
+ await universalPage.locator("#universal-setup button").filter({hasText:"Read source into Universal Review"}).click();
+ await universalPage.locator("#resolve-universal-cells").waitFor({state:"visible"});
+ const cell=(id)=>universalPage.locator('select[data-cell-disposition="'+id+'"]');
+ await cell("Plan:r2:c1").selectOption("");
+ await universalPage.locator("#resolve-universal-cells").click();
+ assert.match(await universalPage.locator("#status").textContent(),/explicit disposition for every source cell/);
+ await cell("Plan:r2:c1").selectOption("note");
+ await cell("Plan:r2:c2").selectOption("note");
+ await cell("Plan:r2:c3").selectOption("mapped");
+ await universalPage.locator('select[data-cell-field="Plan:r2:c3"]').selectOption("movement.name");
+ await universalPage.locator('input[data-cell-value="Plan:r2:c3"]').fill("Squat");
+ await cell("Plan:r2:c4").selectOption("mapped");
+ await universalPage.locator('select[data-cell-field="Plan:r2:c4"]').selectOption("prescription.sets");
+ await cell("Plan:r2:c5").selectOption("mapped");
+ await universalPage.locator('select[data-cell-field="Plan:r2:c5"]').selectOption("prescription.reps");
+ await universalPage.locator('select[data-cell-value-type="Plan:r2:c4"]').selectOption("number");
+ await universalPage.locator('input[data-cell-value="Plan:r2:c5"]').fill("4-6");
+ await universalPage.locator('select[data-cell-value-type="Plan:r2:c5"]').selectOption("range");
+ await universalPage.locator("#resolve-universal-cells").click();
+ await universalPage.locator("#build-universal-candidate").waitFor({state:"visible"});
+ await universalPage.locator('select[data-row-type="Plan:r1"]').selectOption("ignore");
+ await universalPage.locator('select[data-row-type="Plan:r2"]').selectOption("movement");
+ await universalPage.locator('input[data-row-session="Plan:r2"]').fill("Monday AM");
+ await universalPage.locator('select[data-row-metric="Plan:r2"]').selectOption("repetitions");
+ await universalPage.locator("#build-universal-candidate").click();
+ await universalPage.waitForFunction(()=>document.querySelector("#prepare-universal-program")||document.querySelector("#status").textContent.startsWith("Candidate blocked:"),{timeout:10000});
+ assert.equal(await universalPage.locator("#prepare-universal-program").isVisible(),true,"Universal candidate blocked: "+await universalPage.locator("#status").textContent);
+ await universalPage.locator("#prepare-universal-program").click();
+ await universalPage.waitForFunction(()=>document.querySelector("#universal-save-panel")?.classList.contains("hidden")===false||document.querySelector("#status").textContent.startsWith("Preparation blocked:"),{timeout:10000});
+ assert.equal(await universalPage.locator("#universal-save-panel").isVisible(),true,"Universal Personal preparation blocked: "+await universalPage.locator("#status").textContent);
+ assert.match(await universalPage.locator("#universal-summary").textContent(),/1 session/);
+ const universalBefore=await universalPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(universalBefore,0,"Universal Review preparation must not save automatically");
+ await universalPage.locator("#universal-save").click();
+ await universalPage.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const universalAfter=await universalPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(universalAfter,1,"Universal Review must use the explicit Personal local save path");
+ const universalRecord=await universalPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");const row=m.mockSnapshot().rows.find(([key])=>key==="bfit-personal-programs-v1");return row?.[1]??"";});
+ assert.match(universalRecord,/Squat/);
+ assert.match(universalRecord,/Plan:r2:c3/,"Saved Personal records must retain the original stable source-cell identity");
+ assert.match(universalRecord,/"reps":\{"min":4,"max":6\}/,"An explicitly selected integer range must become the typed Personal rep target");
+ assert.match(universalRecord,/"raw":"5","rawType":"number".*?"value":\[4,6\]/,"The corrected range must retain the original source value alongside the typed correction");
+ console.log("PASS integrated Universal Review: explicit XLSM worksheet/header, cell mapping, row/session classification, Personal preparation, and separate save/readback");
+
+
+ const universalMultiPage=await browser.newPage();
+ await universalMultiPage.goto(base+"/app/import.html");
+ await universalMultiPage.locator("#workout-file").setInputFiles({
+  name:"universal-multi-sheet.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:minimalMultiSheetXlsx()
+ });
+ await universalMultiPage.locator("#sheet-name").waitFor({state:"visible"});
+ await universalMultiPage.locator("#universal-review").click();
+ await universalMultiPage.locator("#universal-review-panel").waitFor({state:"visible"});
+ assert.equal(await universalMultiPage.locator("#universal-setup select").nth(1).locator('option[value="1"]').count(),0,"Universal Review must not read a worksheet before an explicit selection");
+ await universalMultiPage.locator("#universal-setup select").nth(0).selectOption("Recovery");
+ await universalMultiPage.waitForFunction(()=>document.querySelectorAll("#universal-setup select")[1]?.querySelector('option[value="1"]'));
+ await universalMultiPage.locator("#universal-setup select").nth(1).selectOption("1");
+ await universalMultiPage.locator("#universal-setup button").filter({hasText:"Choose column mappings"}).click();
+ await universalMultiPage.locator('select[data-header-field="exercise"]').selectOption("movement.name");
+ await universalMultiPage.locator("#universal-setup button").filter({hasText:"Read source into Universal Review"}).click();
+ await universalMultiPage.locator("#resolve-universal-cells").waitFor({state:"visible"});
+ const universalMultiText=await universalMultiPage.locator("#universal-cells").textContent();
+ assert.match(universalMultiText,/Recovery Squat/);
+ assert.doesNotMatch(universalMultiText,/Strength Squat/,"Universal Review must read the worksheet explicitly selected in its own controls");
+ console.log("PASS Universal Review multi-sheet selection refreshes the selected worksheet and header inventory");
+ const universalDocxPage=await browser.newPage();
+ await universalDocxPage.goto(base+"/app/import.html");
+ await universalDocxPage.locator("#program-name").fill("Universal DOCX Plan");
+ await universalDocxPage.locator("#workout-file").setInputFiles({
+  name:"universal-plan.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer:minimalDocx()
+ });
+ await universalDocxPage.locator("#universal-review").click();
+ await universalDocxPage.locator("#universal-review-panel").waitFor({state:"visible"});
+ await universalDocxPage.locator("#universal-setup select").nth(0).selectOption("1");
+ await universalDocxPage.locator("#universal-setup button").filter({hasText:"Choose column mappings"}).click();
+ await universalDocxPage.locator('select[data-header-field="exercise"]').selectOption("movement.name");
+ await universalDocxPage.locator('select[data-header-field="sets"]').selectOption("prescription.sets");
+ await universalDocxPage.locator('select[data-header-field="reps"]').selectOption("prescription.reps");
+ await universalDocxPage.locator("#universal-setup button").filter({hasText:"Read source into Universal Review"}).click();
+ await universalDocxPage.locator("#resolve-universal-cells").waitFor({state:"visible"});
+ await universalDocxPage.locator('select[data-cell-disposition="block:0:paragraph:0:text"]').selectOption("ignored");
+ for(const id of ["block:1:row:2:cell:1","block:1:row:2:cell:2"]) {
+  await universalDocxPage.locator('select[data-cell-disposition="'+id+'"]').selectOption("note");
+ }
+ for(const [id,field] of [["block:1:row:2:cell:3","movement.name"],["block:1:row:2:cell:4","prescription.sets"],["block:1:row:2:cell:5","prescription.reps"]]){
+  await universalDocxPage.locator('select[data-cell-disposition="'+id+'"]').selectOption("mapped");
+  await universalDocxPage.locator('select[data-cell-field="'+id+'"]').selectOption(field);
+ }
+ await universalDocxPage.locator('select[data-cell-value-type="block:1:row:2:cell:4"]').selectOption("number");
+ await universalDocxPage.locator('select[data-cell-value-type="block:1:row:2:cell:5"]').selectOption("number");
+ await universalDocxPage.locator("#resolve-universal-cells").click();
+ await universalDocxPage.locator('select[data-row-type="block:0:paragraph:0"]').selectOption("ignore");
+ await universalDocxPage.locator('select[data-row-type="block:1:row:1"]').selectOption("ignore");
+ await universalDocxPage.locator('select[data-row-type="block:1:row:2"]').selectOption("movement");
+ await universalDocxPage.locator('input[data-row-session="block:1:row:2"]').fill("Monday AM");
+ await universalDocxPage.locator('select[data-row-metric="block:1:row:2"]').selectOption("repetitions");
+ await universalDocxPage.locator("#build-universal-candidate").click();
+ await universalDocxPage.waitForFunction(()=>document.querySelector("#prepare-universal-program")||document.querySelector("#status").textContent.startsWith("Candidate blocked:"),{timeout:10000});
+ assert.equal(await universalDocxPage.locator("#prepare-universal-program").isVisible(),true,"Universal DOCX candidate blocked: "+await universalDocxPage.locator("#status").textContent);
+ await universalDocxPage.locator("#prepare-universal-program").click();
+ await universalDocxPage.waitForFunction(()=>document.querySelector("#universal-save-panel")?.classList.contains("hidden")===false||document.querySelector("#status").textContent.startsWith("Preparation blocked:"),{timeout:10000});
+ assert.equal(await universalDocxPage.locator("#universal-save-panel").isVisible(),true,"Universal DOCX Personal preparation blocked: "+await universalDocxPage.locator("#status").textContent);
+ await universalDocxPage.locator("#universal-save").click();
+ await universalDocxPage.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ const universalDocxRecord=await universalDocxPage.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
+ assert.match(universalDocxRecord,/block:1:row:2:cell:3/,"Saved DOCX Personal records must retain original table-cell identity");
+ console.log("PASS integrated Universal Review DOCX: explicit table header, paragraph disposition, cell mapping, row/session classification, and separate Personal save/readback");
 
  console.log("PASS macro-enabled XLSM file routes through safe OOXML review, explicit approval and Personal save");
  console.log("PASS incomplete source-row recovery: reviewer supplies movement name and session label, approves, and saves corrected program");
