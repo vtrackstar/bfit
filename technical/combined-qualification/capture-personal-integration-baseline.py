@@ -54,7 +54,7 @@ def inventory(raw):
             "unique_path_count": observed_unique,
             "entries": observed_rows if isinstance(observed_rows, list) else [],
             "instruction": "Diagnostic evidence only. Do not accept this inventory as a release baseline until every live asset hash and release boundary has been independently reviewed."
-        }, indent=2) + "\\n", encoding="utf-8")
+        }, indent=2) + "\n", encoding="utf-8")
         raise AssertionError(
             "Released source changed; review new baseline first "
             f"(expected sha256={SEAL}, observed sha256={observed_seal}, "
