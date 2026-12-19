@@ -311,7 +311,7 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
   const weeklyMatrixReview = interpretWeeklyMatrixWorkbookSheet(sheet);
   if (weeklyMatrixReview.status === "REVIEW_REQUIRED") {
     const assembly = assembleWeeklyMatrixReviewDraft(weeklyMatrixReview, options);
-    return {status:assembly.status,reason:assembly.reason??null,workbook,specializedReview:weeklyMatrixReview,
+    return {status:assembly.status,reason:assembly.reason??null,workbook,workoutProfileReview:weeklyMatrixReview,
       normalized:null,assembly,draft:assembly.draft??null,
       authority:"none",saveAuthorized:false,executionAuthorized:false};
   }
