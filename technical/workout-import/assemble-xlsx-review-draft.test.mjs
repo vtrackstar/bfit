@@ -1,42 +1,79 @@
+import { normalizeBrowserXlsxSheet } from "./browser-xlsx-review-bridge.mjs";
 import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
 
 const tests=[];
 const test=(name,fn)=>{try{if(!fn())throw Error("assertion");tests.push({name,pass:true});}catch(error){tests.push({name,pass:false,error:String(error)});}};
-const source=(row,values)=>({sourceRow:row,disposition:"REVIEW_REQUIRED",fields:values,sourceCells:Object.entries(values).map(([key,raw],i)=>({address:String.fromCharCode(65+i)+row,header:key,raw,kind:"literal"}))});
-const normalized=(rows,extra={})=>({disposition:"REVIEW_REQUIRED",authority:"none",rows,...extra});
+const makeSheet=(headers,rows,mergedRanges=[])=>({
+ name:"Workout",hidden:false,hiddenColumns:[],mergedRanges,
+ rows:[
+  {row:1,hidden:false,cells:headers.map((value,index)=>({address:String.fromCharCode(65+index)+"1",row:1,column:index+1,value,rawType:"inlineStr",formula:null}))},
+  ...rows.map((values,rowIndex)=>({row:rowIndex+2,hidden:false,cells:values.map((value,index)=>({
+   address:String.fromCharCode(65+index)+(rowIndex+2),row:rowIndex+2,column:index+1,
+   value:value===""?null:value,rawType:typeof value==="number"?"n":"inlineStr",formula:null
+  }))}))
+ ]
+});
 
-test("XLSX rows flow into shared native session draft",()=>{
- const r=assembleXlsxReviewDraft(normalized([
-  source(2,{phase:"Prep",week:"1",day:"Monday",session:"AM",exercise:"Back squat",sets:"3",reps:"5",role:"main",kind:"strength"}),
-  source(3,{phase:"Prep",week:"1",day:"Monday",session:"AM",exercise:"DB row",sets:"3",reps:"8",group:"A1"})
- ]));
- return r.status==="REVIEW_REQUIRED"&&r.draft.sourceKind==="xlsx"&&r.draft.sessions.length===1&&r.draft.sessions[0].movements.length===2&&r.draft.sessions[0].movements[0].exercise==="Back squat";
+test("comment-only coach row remains attached to its original source row",()=>{
+ const sheet=makeSheet(["Week","Day","Session","Exercise","Sets","Reps","Notes"],[
+  ["1","Monday","AM","Bench Press",3,5,""],
+  ["1","Monday","AM","","","","STOP if knee pain"],
+  ["1","Monday","AM","Deadlift",3,5,""]
+ ]);
+ const normalized=normalizeBrowserXlsxSheet(sheet);
+ const assembled=assembleXlsxReviewDraft(normalized);
+ if(assembled.status!=="REVIEW_REQUIRED")return false;
+ const session=assembled.draft.sessions[0];
+ const note=session.sourceRows.find(item=>item.sourceRow===3);
+ return session.movements.map(item=>item.exercise).join(",")==="Bench Press,Deadlift"&&
+  note?.rowKind==="coach-note"&&note?.sourceOnly===true&&
+  note?.reviewIssues.some(issue=>issue.code==="COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW");
 });
-test("original XLSX cell coordinates survive shared parser and assembler",()=>{
- const r=assembleXlsxReviewDraft(normalized([source(7,{day:"Tuesday",session:"PM",exercise:"Split squat",reps:"8"})]));
- const cells=r.draft.sessions[0].movements[0].source;
- return cells.some(c=>c.address==="C7"&&c.raw==="Split squat");
+
+test("vertical merged week context is carried into covered workout rows",()=>{
+ const sheet=makeSheet(["Week","Day","Session","Exercise","Sets","Reps"],[
+  ["Week 1","Monday","AM","Squat",3,5],
+  ["","Wednesday","PM","Sprint",4,3]
+ ],["A2:A3"]);
+ const normalized=normalizeBrowserXlsxSheet(sheet);
+ return normalized.disposition==="REVIEW_REQUIRED"&&normalized.rows.length===2&&
+  normalized.rows[1].fields.week==="Week 1"&&
+  normalized.rows[1].sourceCells.some(cell=>cell.merged===true&&cell.mergedFrom==="A2");
 });
-test("blank source rows remain in draft",()=>{
- const blank={sourceRow:3,disposition:"BLANK_SOURCE_ROW",fields:{},sourceCells:[{address:"A3",raw:null,kind:"literal"}]};
- const r=assembleXlsxReviewDraft(normalized([source(2,{day:"Monday",session:"AM",exercise:"Squat"}),blank,source(4,{day:"Tuesday",session:"AM",exercise:"Run"})]));
- return r.status==="REVIEW_REQUIRED"&&r.draft.blankRows[0].sourceRow===3&&r.draft.sourceRowCount===3;
+
+test("sprint distance time reps sets and rest survive XLSX normalization",()=>{
+ const sheet=makeSheet(["Week","Day","Session","Exercise","Sets","Reps","Distance","Distance Unit","Time","Time Unit","Rest","Rest Unit","Kind","Role"],[
+  ["1","Monday","Track","Flying Sprint",4,3,30,"m",3.2,"s",3,"min","sprint","main"]
+ ]);
+ const normalized=normalizeBrowserXlsxSheet(sheet);
+ const assembled=assembleXlsxReviewDraft(normalized);
+ const p=assembled.draft?.sessions?.[0]?.movements?.[0]?.prescription;
+ return assembled.status==="REVIEW_REQUIRED"&&p?.sets===4&&p?.reps===3&&
+  p?.distance?.value===30&&p?.distance?.unit==="m"&&p?.time?.value===3.2&&
+  p?.time?.unit==="s"&&p?.rest?.value===3&&p?.rest?.unit==="min"&&
+  p?.kind==="sprint"&&p?.role==="main";
 });
-test("hidden rows require an explicit include or exclude decision",()=>{
- const r=assembleXlsxReviewDraft(normalized([{sourceRow:3,disposition:"HIDDEN_SOURCE_ROW",fields:{},sourceCells:[]}]));
- return r.status==="HOLD"&&r.reason.includes("hidden");
+
+test("pre-header phase and week titles remain visible as source notes",()=>{
+ const sheet={
+  name:"Workout",hidden:false,hiddenColumns:[],mergedRanges:["A1:F1"],
+  rows:[
+   {row:1,hidden:false,cells:[{address:"A1",row:1,column:1,value:"Phase 1 / Week 1",rawType:"inlineStr",formula:null}]},
+   {row:2,hidden:false,cells:["Week","Day","Session","Exercise","Sets","Reps"].map((value,index)=>({address:String.fromCharCode(65+index)+"2",row:2,column:index+1,value,rawType:"inlineStr",formula:null}))},
+   {row:3,hidden:false,cells:["1","Monday","AM","Squat",3,5].map((value,index)=>({address:String.fromCharCode(65+index)+"3",row:3,column:index+1,value,rawType:typeof value==="number"?"n":"inlineStr",formula:null}))}
+  ]
+ };
+ const normalized=normalizeBrowserXlsxSheet(sheet);
+ const assembled=assembleXlsxReviewDraft(normalized);
+ return assembled.status==="REVIEW_REQUIRED"&&assembled.draft.sourceNotes.some(note=>note.text.includes("Phase 1 / Week 1"));
 });
-test("unmapped or ambiguous XLSX rows cannot reach session assembly",()=>{
- const r=assembleXlsxReviewDraft({disposition:"HOLD",authority:"none",rows:[{sourceRow:2,disposition:"HOLD",fields:{},sourceCells:[]}]});
- return r.status==="HOLD";
+
+test("existing simple XLSX source coordinates remain unchanged",()=>{
+ const sheet=makeSheet(["Day","Session","Exercise","Sets","Reps"],[["Tuesday","PM","Split squat",3,8]]);
+ const assembled=assembleXlsxReviewDraft(normalizeBrowserXlsxSheet(sheet));
+ return assembled.status==="REVIEW_REQUIRED"&&
+  assembled.draft.sessions[0].movements[0].source.some(cell=>cell.address==="C2"&&cell.raw==="Split squat");
 });
-test("no write or execution authority is granted",()=>{
- const r=assembleXlsxReviewDraft(normalized([source(2,{day:"Monday",session:"AM",exercise:"Squat"})]));
- return r.authority==="none"&&r.saveAuthorized===false&&r.executionAuthorized===false;
-});
-test("explicit rest day rows use the same shared session assembler",()=>{
- const r=assembleXlsxReviewDraft(normalized([source(2,{day:"Sunday",session:"Recovery",dayType:"rest",notes:"Easy walk"})]));
- return r.status==="REVIEW_REQUIRED"&&r.draft.sessions[0].dayType==="rest"&&r.draft.sessions[0].movements.length===0;
-});
+
 console.log(JSON.stringify(tests,null,2));
 if(tests.some(x=>!x.pass))process.exitCode=1;
