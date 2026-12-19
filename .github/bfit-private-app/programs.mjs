@@ -6,6 +6,7 @@ import { createPersonalLocalStore } from "../shared/workout-import/personal-stor
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
 import { prepareSavedPersonalSession, restoreActivePersonalSession } from "../shared/workout-import/saved-program-runner.mjs";
+import { startPersonalEngineSession, restorePersonalEngineSession, recordPersonalEngineResult } from "../shared/workout-import/personal-engine-runner-candidate.mjs";
 import { startSessionRun, recordSet, skipCurrentSet, finishCurrentMovement, finishSessionRun } from "../shared/workout-import/native-session-runner-candidate.mjs";
 
 const store=createPersonalLocalStore({inspectAuthority,mutateAuthority});
@@ -214,7 +215,13 @@ function renderLibrary(data){
       section.append(el("h3",title));
       const context=[session.sourceContext?.phase? "Phase "+session.sourceContext.phase:null,session.sourceContext?.week? "Week "+session.sourceContext.week:null,session.sourceContext?.day??session.sourceContext?.date??null].filter(Boolean).join(" · ");
       section.append(el("p",context||session.dayType,"muted"));
-      if(session.dayType==="incomplete"||session.dayType!=="training"||!session.movements.length){
+      if(session.dayType==="incomplete"&&!session.movements.length&&program.source?.enginePlan?.sessions?.[session.order]?.movements?.length){
+        const attempts=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id);
+        const active=attempts.filter(a=>a.status==="active");
+        const action=button(active.length?"Resume typed workout":"Start typed workout",()=>void startEngineSession(program,session,data));
+        if(active.length>1)action.disabled=true;
+        section.append(el("p","This session is ready in the shared workout engine. Results save to your Personal history.","muted"),action);
+      }else if(session.dayType==="incomplete"||session.dayType!=="training"||!session.movements.length){
         section.append(el("p",session.dayType==="incomplete"?"Source day retained, but no executable movements were mapped. See the original schedule and notes above.":"This is a rest or blank day. No workout was created for it.","muted"));
       }else{
         const attempts=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id);
@@ -287,7 +294,21 @@ async function persistState(nextState){
     return false;
   }
 }
+async function startEngineSession(program,session,data){
+  try{
+    const active=data.attempts.some(a=>a.programId===program.id&&a.sessionId===session.id&&a.status==="active");
+    const run=active
+      ? await restorePersonalEngineSession({store,idb:indexedDB,programId:program.id,sessionId:session.id})
+      : await startPersonalEngineSession({store,idb:indexedDB,programId:program.id,sessionId:session.id,idFactory:()=>makeId("bfit_attempt"),startedAt:now()});
+    current={program,session,engineRun:run};
+    renderRunner();
+    status(active?"Resumed your typed workout.":"Typed workout started. Results save to your Personal history.");
+  }catch(error){status(String(error?.message??error));}
+}
 async function startSession(program,session,data){
+  if(!session.movements.length&&program.source?.enginePlan?.sessions?.[session.order]?.movements?.length){
+    return startEngineSession(program,session,data);
+  }
   const prepared=prepareSavedPersonalSession(program,session.id);
   if(prepared.status!=="READY_FOR_RUNNER_REVIEW"){status(prepared.reason??"This session cannot be started safely.");return;}
   const active=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id&&a.status==="active");
@@ -366,11 +387,83 @@ function renderExerciseChangeForm(panel,heading,movement){
   heading.insertAdjacentElement("afterend",form);
   name.focus();
 }
+function renderEngineRunner(){
+  const run=current.engineRun, state=run.state, queue=run.queue;
+  const panel=el("section","","panel");
+  panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const total=queue.items.length,done=state.entries.length;
+  const progress=el("div","","session-progress");
+  progress.append(el("strong","Workout progress"),el("span",done+" of "+total+" work items logged","muted"));
+  const meter=document.createElement("progress");meter.max=Math.max(1,total);meter.value=done;meter.setAttribute("aria-label","Workout work items logged");
+  progress.append(meter);panel.append(progress);
+  if(state.status!=="active"){
+    panel.append(el("p","Session "+state.status.replaceAll("-"," ")+". Typed results are saved in Personal history."));
+    const list=el("ul");
+    for(const entry of state.entries){
+      const value=entry.actual&&typeof entry.actual==="object"
+        ? Object.entries(entry.actual).map(([key,item])=>key+": "+(item?.value??item)+(item?.unit?" "+item.unit:"")).join(" · ")
+        : String(entry.actual??"Completed");
+      list.append(el("li",entry.movementName+" · "+entry.measure+": "+value));
+    }
+    panel.append(list,button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
+    runner.append(panel);return;
+  }
+  const item=queue.items[state.activeIndex];
+  if(!item){panel.append(el("p","No work items remain."));runner.append(panel);return;}
+  panel.append(el("h3",item.movementName));
+  panel.append(el("p",[item.kind,item.role,item.group?"Group "+item.group:null].filter(Boolean).join(" · "),"muted"));
+  panel.append(el("p","Work item "+(state.activeIndex+1)+" of "+total,"muted"));
+  const target=item.measure==="distance-and-time"
+    ? "Distance "+JSON.stringify(item.target.distance)+" · Time "+JSON.stringify(item.target.time)
+    : item.measure==="interval" ? "Work "+JSON.stringify(item.target.work)+" · Recovery "+JSON.stringify(item.target.recovery)
+    : "Target "+JSON.stringify(item.target);
+  panel.append(el("p",target,"target"));
+  const fields={};
+  const addNumber=(key,label,unit=null)=>{
+    const wrap=el("label",label+(unit?" ("+unit+")":""));
+    const input=document.createElement("input");input.type="number";input.min="0";input.step="any";input.required=true;input.inputMode="decimal";input.id="engine-actual-"+key;
+    wrap.append(input);panel.append(wrap);fields[key]=input;
+  };
+  if(item.measure==="distance-and-time"){addNumber("distance","Actual distance",item.target.distance?.unit);addNumber("time","Actual time",item.target.time?.unit);}
+  else addNumber("value","Actual "+({reps:"reps",contacts:"contacts",duration:"duration",distance:"distance",interval:"work"}[item.measure]??item.measure),item.target?.unit??item.target?.value?.unit);
+  if(item.prescribedLoad?.value!==undefined)addNumber("load","Actual load",item.prescribedLoad.unit);
+  const effort=document.createElement("input");effort.type="text";effort.maxLength=80;
+  const effortLabel=el("label","Effort (optional)");effortLabel.append(effort);panel.append(effortLabel);
+  const notes=document.createElement("textarea");notes.maxLength=1000;
+  const notesLabel=el("label","Training notes (optional)");notesLabel.append(notes);panel.append(notesLabel);
+  const save=button("Save result",async()=>{
+    const actual={};
+    for(const [key,input] of Object.entries(fields)){
+      if(!input.value.trim()||!Number.isFinite(Number(input.value))||Number(input.value)<0){status("Enter a valid actual result before saving.");input.focus();return;}
+      const targetValue=key==="distance"?item.target.distance:key==="time"?item.target.time:item.measure==="interval"?item.target.work:item.target;
+      const unit=targetValue?.unit??null;
+      if(key==="distance"||key==="time")actual[key]={value:Number(input.value),unit};
+      else if(key==="load")actual.load={value:Number(input.value),unit:item.prescribedLoad.unit??null};
+      else actual.value={value:Number(input.value),unit};
+    }
+    actual.effort=effort.value.trim()||null;actual.notes=notes.value.trim()||null;
+    save.disabled=true;save.textContent="Saving result…";
+    try{
+      const result=await recordPersonalEngineResult(run,actual,{recordedAt:now()});
+      renderRunner();
+      const refreshed=await store.read(indexedDB);
+      if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
+      status(result.completed?"Workout completed and saved to Personal history.":"Typed result saved to Personal history.");
+    }catch(error){status(String(error?.message??error));}
+    finally{if(save.isConnected){save.disabled=false;save.textContent="Save result";}}
+  });
+  for(const input of [...Object.values(fields),effort,notes])input.addEventListener("keydown",event=>{
+    if(event.key==="Enter"&&event.target.tagName!=="TEXTAREA"){event.preventDefault();save.click();}
+  });
+  panel.append(save,button("Back to my programs",()=>{current=null;runner.classList.add("hidden");void loadLibrary();},true));
+  runner.append(panel);
+}
 function renderRunner(){
   if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
   runner.replaceChildren();
   if(!current){runner.classList.add("hidden");return;}
   runner.classList.remove("hidden");
+  if(current.engineRun){renderEngineRunner();return;}
   const panel=el("section","","panel");
   panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
   const context=[current.session.sourceContext?.phase? "Phase "+current.session.sourceContext.phase:null,current.session.sourceContext?.week? "Week "+current.session.sourceContext.week:null,current.session.sourceContext?.day??current.session.sourceContext?.date??null].filter(Boolean).join(" · ");
