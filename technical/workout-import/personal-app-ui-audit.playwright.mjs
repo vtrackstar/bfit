@@ -90,6 +90,9 @@ try{
     assert.match(engineRunnerSource,/Recovery timer/,"Shared-engine runner must provide a recovery timer when a valid rest target exists.");
     assert.match(engineRunnerSource,/startRestTimer\(prescribedRestSeconds\)/,"Saving a shared-engine result must automatically start the prescribed recovery timer.");
     assert.match(engineRunnerSource,/current\?\.engineRun\?\.state\?\.status/,"The shared recovery timer must remain available to engine-runner sessions.");
+    assert.match(engineRunnerSource,/activeRestEndsAt/,"Shared recovery countdown must survive movement-to-movement screen refreshes.");
+    assert.match(engineRunnerSource,/pendingEngineRecoverySeconds/,"Recovery after a saved work item must appear even when the next item has no rest target of its own.");
+    assert.match(engineRunnerSource,/runner\.querySelector\("#rest-countdown"\)/,"Recovery timer updates must target the currently rendered screen after navigation.");
     assert.match(engineRunnerSource,/addNumber\("recovery","Actual recovery"/,"Interval runner must provide a separate actual-recovery field.");
     assert.match(engineRunnerSource,/key==="recovery"\?item\.target\.recovery/,"Actual recovery must be compared against its own prescribed target.");
     assert.match(engineRunnerSource,/addNumber\("height","Actual height"/,"Jump runner must capture actual height separately from reps or contacts.");
