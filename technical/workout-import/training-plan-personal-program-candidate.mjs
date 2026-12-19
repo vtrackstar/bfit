@@ -1,6 +1,7 @@
 import { interpretTrainingPlanPrescription } from "./training-plan-prescription-review.mjs";
 import { createTrainingPlanNativeConversionCandidate } from "./training-plan-native-conversion-candidate.mjs";
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
+import { interpretTrainingPlanPrescription } from "./training-plan-prescription-review.mjs";
 
 const plainObject = value => !!value && typeof value === "object" && !Array.isArray(value);
 const safeText = (value, max = 500) => value === null || value === undefined ||
@@ -44,7 +45,7 @@ const engineKind = (row, review) => {
   return "other";
 };
 const buildEnginePrescription = (row, kind) => {
-  const review=row.prescriptionReview??{};
+  const review=row.prescriptionReview??interpretTrainingPlanPrescription(row.prescriptionText);
   const prescription={protocol:review.raw??row.prescriptionText??null};
   if(review.kind==="sets-and-repetitions"){
     prescription.sets=rangeValue(review.sets);
