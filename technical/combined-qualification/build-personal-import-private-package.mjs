@@ -173,6 +173,18 @@ assert(downloadHtml.includes(oldEducationCopy),"Training download page must cont
 downloadHtml=downloadHtml.replace(oldEducationCopy,'<p><strong>Beta feature:</strong> Download and verify BFit training and reading resources on this device before relying on offline access. Your saved workout and Nutrition records are stored separately.</p><p><a href="https://vtrackstar.github.io/bfit/">Open the Training Hub</a> while connected.</p>');
 assert(!downloadHtml.includes("/bfit/app/offline/pilot.html"),"Training download page must not link to the development-only educational download pilot");
 files.set(downloadHtmlPath,Buffer.from(downloadHtml));
+const managerPath="install/download.mjs";
+let managerSource=files.get(managerPath).toString();
+const managerComment="// Network-only management rehearsal outside training worker scope.";
+assert(managerSource.includes(managerComment),"download manager must retain its reviewed network-only scope comment");
+managerSource=managerSource.replace(managerComment,"// Closed-beta, network-only download manager. No personal storage access, automatic registration, deletion or force activation.");
+files.set(managerPath,Buffer.from(managerSource));
+const workerPath="install-worker.js";
+let workerSource=files.get(workerPath).toString();
+const workerComment="// Private offline training cohort worker. Generated with exact static bytes. No production registration, no record access, no runtime response caching.";
+assert(workerSource.includes(workerComment),"offline worker must retain its reviewed explicit-registration and no-record-access comment");
+workerSource=workerSource.replace(workerComment,"// Guest-only offline training cohort worker. Explicit user-triggered registration only. No record access or runtime response caching.");
+files.set(workerPath,Buffer.from(workerSource));
 for(const [path,bytes] of files){
   if(path==="runtime/common-transaction.fixture.mjs"||path==="app/native-recovery-review.mjs")continue;
   const source=bytes.toString();
