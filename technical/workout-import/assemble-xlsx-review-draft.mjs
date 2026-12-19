@@ -87,7 +87,6 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
       record.source = sourceRow.sourceCells.map(cell=>({
         column:cell.column,
         header:cell.header??null,
-        field:cell.field??headerFields.get(cell.column)??null,
         raw:String(cell.raw??""),
         rawValue:cell.raw??null,
         rawType:cell.cellType??(cell.raw===null||cell.raw===undefined?"null":typeof cell.raw),
