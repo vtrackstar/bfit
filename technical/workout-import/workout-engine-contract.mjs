@@ -65,6 +65,9 @@ export function normalizeWorkoutMovement(input, order = 0) {
     // the UI which controls to foreground; it never discards source detail.
     typed[key] = clone(value);
   }
+  if (typed.loadRange && !cleanText(typed.loadUnit, 24)) {
+    throw new Error("A load range requires an explicit loadUnit.");
+  }
   return {
     schema: "bfit-workout-movement-v1",
     id: cleanText(input.id, 120) ? input.id : null,
@@ -150,6 +153,10 @@ export function runTests() {
     const movement=normalizeWorkoutMovement({name:"Squat",kind:"strength",prescription:{sets:3,reps:5,loadRange:[100,110],loadUnit:"lb",loadBasis:"per-implement"}});
     return movement.prescription.load===undefined&&movement.prescription.loadRange.join(",")==="100,110"&&
       movement.prescription.loadUnit==="lb";
+  });
+  test("requires an explicit unit for a load range",()=>{
+    try{normalizeWorkoutMovement({name:"Squat",kind:"strength",prescription:{loadRange:[100,110]}});return false;}
+    catch(error){return String(error.message).includes("requires an explicit loadUnit");}
   });
   test("rejects a malformed load-range unit",()=>{
     try{normalizeWorkoutMovement({name:"Squat",kind:"strength",prescription:{loadRange:[100,110],loadUnit:""}});return false;}
