@@ -38,9 +38,11 @@ function startRestTimer(seconds){
   if(restTimerInterval!==null)clearInterval(restTimerInterval);
   const display=runner.querySelector("#rest-countdown");
   const start=runner.querySelector("#start-rest-timer");
-  if(!display||!start)return;
+  const skip=runner.querySelector("#skip-rest-timer");
+  if(!display||!start||!skip)return;
   const endsAt=Date.now()+seconds*1000;
   start.textContent="Restart rest timer";
+  skip.disabled=false;
   const update=()=>{
     const remaining=Math.max(0,Math.ceil((endsAt-Date.now())/1000));
     display.textContent=formatClock(remaining);
@@ -48,6 +50,7 @@ function startRestTimer(seconds){
       clearInterval(restTimerInterval);
       restTimerInterval=null;
       start.textContent="Start rest again";
+      skip.disabled=true;
       status("Rest complete. Get ready for your next set.");
     }
   };
@@ -593,8 +596,22 @@ function renderRunner(){
     timer.append(el("output",formatClock(prescribedRestSeconds),"rest-countdown"));
     timer.lastChild.id="rest-countdown";
     timer.lastChild.setAttribute("aria-live","off");
-    timer.append(button("Start rest timer",()=>startRestTimer(prescribedRestSeconds),true));
-    timer.lastChild.id="start-rest-timer";
+    const controls=el("div","","rest-timer-controls");
+    const startTimer=button("Start rest timer",()=>startRestTimer(prescribedRestSeconds),true);
+    startTimer.id="start-rest-timer";
+    const skipTimer=button("Skip rest",()=>{
+      if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
+      const display=runner.querySelector("#rest-countdown");
+      const start=runner.querySelector("#start-rest-timer");
+      const skip=runner.querySelector("#skip-rest-timer");
+      if(display)display.textContent="0:00";
+      if(start)start.textContent="Start rest again";
+      if(skip)skip.disabled=true;
+      status("Rest skipped. Continue when ready.");
+    },true);
+    skipTimer.id="skip-rest-timer";
+    controls.append(startTimer,skipTimer);
+    timer.append(controls);
     panel.append(timer);
   }
   if(target.tempo)panel.append(el("p","Tempo: "+target.tempo,"muted"));
