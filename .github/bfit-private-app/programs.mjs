@@ -144,7 +144,7 @@ function addManualMovement(){
     field.input.setAttribute("aria-describedby",id);
     return note;
   };
-  const nameHelp=help(name,"Type the movement you plan to do. An activity can also be a run, bike, or mobility drill.","name");
+  const nameHelp=help(name,"Name an exercise or drill that you can track with sets and reps. For running, cycling, timed mobility, or distance-based activity, use Upload your workout instead.","name");
   const setsHelp=help(sets,"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.","sets");
   const repsHelp=help(reps,"Reps are how many times you repeat the movement in one set. Example: 8 reps means do it eight times, then rest.","reps");
   const metricLabel=el("label","How will you track it?"), metric=document.createElement("select");
