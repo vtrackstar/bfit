@@ -555,29 +555,46 @@ function renderEngineRunner(){
   else if(item.setNumber!==null&&item.setNumber!==undefined)panel.append(el("p","Set "+item.setNumber,"muted"));
   panel.append(el("p","Work item "+(state.activeIndex+1)+" of "+total,"muted"));
   panel.append(el("p",formatEngineTarget(item),"target"));
-  const prescriptionRows=[
+  const keyPrescriptionRows=[
     ["Tempo",item.tempo??item.prescription?.tempo],
     ["Hold",item.hold??item.prescription?.hold],
     ["Intensity",item.intensity??item.prescription?.intensity],
     ["Effort target",item.effort??item.prescription?.effort],
     ["Cadence",item.cadence??item.prescription?.cadence],
+    ["Target load",item.prescribedLoad],
+    ["Recovery",item.rest]
+  ].filter(([,value])=>value!==null&&value!==undefined&&value!=="");
+  const additionalPrescriptionRows=[
     ["Protocol",item.prescription?.protocol??item.protocol],
     ["Surface",item.prescription?.surface??item.surface],
     ["Equipment",item.prescription?.equipment??item.equipment],
-    ["Target load",item.prescribedLoad],
     ["Load basis",item.loadBasis??item.prescription?.loadBasis],
-    ["Recovery",item.rest],
     ["Coaching notes",item.notes??item.prescription?.notes]
   ].filter(([,value])=>value!==null&&value!==undefined&&value!=="");
-  if(prescriptionRows.length){
+  if(keyPrescriptionRows.length||additionalPrescriptionRows.length){
     const details=el("section","","engine-prescription");
     details.append(el("h4","Prescription details"));
-    const list=el("dl");
-    for(const [label,value] of prescriptionRows){
-      const term=el("dt",label),description=el("dd",formatEngineQuantity(value));
-      list.append(term,description);
+    if(keyPrescriptionRows.length){
+      const list=el("dl");
+      for(const [label,value] of keyPrescriptionRows){
+        const term=el("dt",label),description=el("dd",formatEngineQuantity(value));
+        list.append(term,description);
+      }
+      details.append(list);
     }
-    details.append(list);panel.append(details);
+    if(additionalPrescriptionRows.length){
+      const more=document.createElement("details");
+      more.className="engine-additional-prescription";
+      const summary=el("summary","More coaching details ("+additionalPrescriptionRows.length+")");
+      more.append(summary);
+      const list=el("dl");
+      for(const [label,value] of additionalPrescriptionRows){
+        const term=el("dt",label),description=el("dd",formatEngineQuantity(value));
+        list.append(term,description);
+      }
+      more.append(list);details.append(more);
+    }
+    panel.append(details);
   }
   if(item.cues)panel.append(el("p","Coaching cue: "+item.cues,"muted"));
   if(item.purpose)panel.append(el("p","Purpose: "+item.purpose,"muted"));
