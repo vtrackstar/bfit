@@ -241,7 +241,7 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
     const seenSets = new Set();
     if (hasEngineHistory) {
       if (!engineSession || !Array.isArray(engineSession.movements) ||
-          a.engineEntries.some(entry => !keys(entry,["workIndex","movementIndex","setIndex","measure","target","actual","status","recordedAt","belowTarget","aboveTarget","effort","notes"]) ||
+          a.engineEntries.some(entry => !keys(entry,["workIndex","movementIndex","setIndex","measure","target","actual","status","recordedAt","belowTarget","aboveTarget","effort","notes","context"]) ||
             !integer(entry.workIndex,0,10000) || !integer(entry.movementIndex,0,1000) ||
             !integer(entry.setIndex,0,1000) || !text(entry.measure,40) ||
             entry.movementIndex >= engineSession.movements.length ||
@@ -250,7 +250,8 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
             (entry.belowTarget !== null && typeof entry.belowTarget !== "boolean") ||
             (entry.aboveTarget !== null && typeof entry.aboveTarget !== "boolean") ||
             (entry.effort !== null && !text(entry.effort,80)) ||
-            (entry.notes !== null && !text(entry.notes,1000)))) {
+            (entry.notes !== null && !text(entry.notes,1000)) ||
+            (entry.context !== undefined && !obj(entry.context)))) {
         throw new Error("Invalid typed workout engine result");
       }
       const workIndexes = a.engineEntries.map(entry => entry.workIndex);
