@@ -89,6 +89,8 @@ try{
     assert.match(engineRunnerSource,/\["Recovery",item\.rest\]/,"Runner must show the recovery/rest prescription.");
     assert.match(engineRunnerSource,/addNumber\("recovery","Actual recovery"/,"Interval runner must provide a separate actual-recovery field.");
     assert.match(engineRunnerSource,/key==="recovery"\?item\.target\.recovery/,"Actual recovery must be compared against its own prescribed target.");
+    assert.match(engineRunnerSource,/addNumber\("height","Actual height"/,"Jump runner must capture actual height separately from reps or contacts.");
+    assert.match(engineRunnerSource,/key==="height"\?item\.prescription\.height/,"Actual jump height must retain its prescribed unit.");
     assert.match(engineRunnerSource,/const nextItem=queue\.items\[state\.activeIndex\+1\]/,"Runner must preview the next work item.");
     assert.match(engineRunnerSource,/skipReason\.value\.trim\(\)\|\|"Skipped by user"/,"Runner must allow an optional skip reason.");
     assert.match(engineRunnerSource,/Prescription details/,"Runner must group advanced prescription context into a readable section.");
