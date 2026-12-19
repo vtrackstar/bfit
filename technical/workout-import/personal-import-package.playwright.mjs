@@ -157,6 +157,7 @@ try{
  assert.equal(await page.locator("#runner progress").getAttribute("max"),"5");
  assert.equal(await page.locator("#runner progress").getAttribute("value"),"0");
  await page.locator("#runner").getByText("Movement 1 of 2").waitFor();
+ await page.locator("#runner .next-movement").getByText("Push-up").waitFor();
  await page.locator("#rest-countdown").waitFor();
  assert.equal(await page.locator("#rest-countdown").textContent(),"1:30");
  await page.locator("#start-rest-timer").click();
@@ -205,6 +206,10 @@ try{
   assert.ok(runnerText.includes(expectedRunnerStates[index]));
  }
  await page.locator("#runner").getByText("Session completed and saved.").waitFor();
+ await page.locator("#runner .session-review").getByText("Session review").waitFor();
+ await page.locator("#runner .session-review").getByText("Squat · Set 1: 5 reps").waitFor();
+ await page.locator("#runner .session-review").getByText("Push-up · Set 2: 8 reps").waitFor();
+ await page.locator("#runner .session-review").getByText("No sets were skipped.").waitFor();
  assert.equal(await page.locator("#runner progress").getAttribute("value"),"5");
  await page.locator("#runner").getByText("5 sets completed · 0 sets skipped.").waitFor();
  const completedReadback=await page.evaluate(async()=>{
