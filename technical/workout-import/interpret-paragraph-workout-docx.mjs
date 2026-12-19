@@ -1,0 +1,72 @@
+import { assembleReviewDraft } from "./assemble-review-draft.mjs";
+import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
+const clean=v=>String(v??"").replace(/\s+/g," ").trim();
+const daySet=new Set(["monday","tuesday","wednesday","thursday","friday","saturday","sunday"]);
+const headings=new Set(["hill sprints","weight room","pilates","barefoot in sand","pool jumps","weight room circuit","stadium runs","beach workout","med ball throws","partner takedowns"]);
+function kindOf(v){const s=v.toLowerCase();if(/sprint|run|acceleration|backpedal/.test(s))return "sprint";if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/iso|hold|wall sit/.test(s))return "isometric";if(/mobility|pilates|stretch|tibialis|yoga/.test(s))return "mobility";if(/circuit|hiit|interval/.test(s))return "conditioning";if(/throw|med ball/.test(s))return "throw";if(/deadlift|squat|press|snatch|clean|row|pull.?up|curl|lunge|push.?up/.test(s))return "strength";return "skill";}
+function prescription(raw,kind){const p={protocol:raw};let m;
+ m=/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(sec(?:ond)?s?|s|min(?:ute)?s?)\b/i.exec(raw);
+ if(m&&/iso|hold|plank|wall sit|bridge/i.test(raw)){p.sets=+m[1];p.hold={value:+m[2],unit:/^m/i.test(m[3])?"min":"sec"};}
+ else {m=/(\d+)\s*[x×]\s*(\d+)(?:\s*(?:per|\/|each)\s*(leg|side|arm))?/i.exec(raw);if(m){p.sets=+m[1];p.reps=+m[2];if(m[3])p.sideBasis="per-"+m[3].toLowerCase();}}
+ m=/\b(\d+)\s+sets?\s+of\s+(\d+)\s+contacts?\b/i.exec(raw);if(m){p.sets=+m[1];p.contacts=+m[2];}
+ m=/@\s*(\d+(?:\.\d+)?)\s*%/.exec(raw);if(m)p.effort={value:+m[1],unit:"%"};
+ m=/@\s*(\d+(?:\.\d+)?)\s*(lb|lbs|kg)\b/i.exec(raw);if(m)p.load={value:+m[1],unit:/^k/i.test(m[2])?"kg":"lb"};
+ m=/(\d+(?:\.\d+)?)\s*(m|meters?|yd|yards?)\b/i.exec(raw);if(m&&kind==="sprint")p.distance={value:+m[1],unit:/^y/i.test(m[2])?"yd":"m"};
+ m=/(\d+)\s*seconds?\s*(?:off\s*work|work)/i.exec(raw),r=/\b(\d+)\s*seconds?\s*rest/i.exec(raw),n=/\b(\d+)\s*rounds?/i.exec(raw);
+ if(m&&r&&n){p.work={value:+m[1],unit:"sec"};p.recovery={value:+r[1],unit:"sec"};p.rounds=+n[1];}
+ if(Object.keys(p).length===1)p.notes="Coach-authored prescription retained as written; no numeric target inferred.";
+ return p;}
+function paraCell(block,p){return {column:1,header:"Paragraph",raw:p.text,sourceBlock:block.order,sourceTableRow:p.index,
+ cellParagraphs:[{index:p.index,text:p.text,style:p.style??null,numbering:p.numbering??null,breaks:p.breaks??[]}],
+ span:"1",verticalMerge:null,nestedTable:false};}
+function detail(program,section,block,p,raw){return {section:section||null,sourceLabel:raw.slice(0,500),plannedPrescription:raw.slice(0,500),keyCue:null,
+ purpose:section||program,lookupKey:null,plyometricPrescription:null,contactCounts:null,
+ additionalFields:{sourceKind:"paragraph-workout-docx",program,section,sourceBlock:block.order,paragraphIndex:p.index,style:p.style??null,numbering:p.numbering??null}};}
+export function assembleParagraphWorkoutDocxReviewDraft(document){
+ const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
+ if(!document||document.status!=="REVIEW_REQUIRED"||document.sourceKind!=="docx"||!Array.isArray(document.blocks))return hold("Reviewed DOCX inventory required");
+ const records=[],notes=[];let program="General training",day=null,section=null,row=2;
+ const add=(block,p,raw,kind,role="main",source=null,name=null)=>{
+  if(!day||!raw)return;
+  records.push({sourceRow:row++,sourceId:null,source:source??[paraCell(block,p)],exercise:(name??raw.replace(/^\d+\s*[.)]\s*/,"").slice(0,120)),
+   metric:null,role,kind,group:null,dayType:"training",prescription:prescription(raw,kind),
+   sourceDetails:detail(program,section,block,p,raw),reviewIssues:[]});
+ };
+ for(const block of document.blocks){
+  if(block.kind==="paragraph"){
+   const p=block.paragraph,raw=clean(p?.text);if(!raw)continue;
+   if(/^GPP\s*[-–]/i.test(raw)||/^\d+\.\s*\(Weekend Warrior\)/i.test(raw)||/^Combo Linebacker\b/i.test(raw)){program=raw.slice(0,120);day=null;section=null;continue;}
+   if(daySet.has(raw.toLowerCase())){day=raw[0].toUpperCase()+raw.slice(1).toLowerCase();section=null;continue;}
+   if(/^warm\s*up$/i.test(raw)){day=day??"General warm-up";section="Warm up";continue;}
+   if(!day){if(program.startsWith("GPP")&&p.index>=3&&p.index<=10){day="General warm-up";section="Warm up";add(block,p,raw,kindOf(raw),"warmup");}else notes.push({sourceBlock:block.order,style:"Document context",text:raw,paragraphIndex:p.index});continue;}
+   if(headings.has(raw.toLowerCase())||/^hiit weight room circuit/i.test(raw)){section=raw;continue;}
+   const kind=kindOf(raw),name=raw.replace(/^\d+\s*[.)]\s*/,"").replace(/^\d+\s*[x×]\s*\d+\s*[-–:]\s*/,"").slice(0,120);
+   add(block,p,raw,kind,/warm.?up/i.test(section??"")?"warmup":"main",null,name);
+  }else if(block.kind==="table"){
+   const rows=block.table?.rows??[],header=rows[0]?.cells??[];
+   const cols=header.map((cell,i)=>({i,day:clean(cell.text)})).filter(x=>daySet.has(x.day.toLowerCase())||/wednesday\s*\/\s*saturday/i.test(x.day));
+   if(cols.length>=4&&rows.length>=3){
+    for(const col of cols){for(const [r,role] of [[rows[1],"warmup"],[rows[2],"main"]]){
+     const cell=r?.cells?.[col.i],raw=clean(cell?.text);if(!raw)continue;
+     const p=cell?.paragraphs?.[0]??{index:0,text:raw};
+     const source=[{column:col.i+1,header:col.day,raw,sourceBlock:block.order,sourceTableRow:r.row,
+      cellParagraphs:(cell.paragraphs??[{index:0,text:raw}]).map(x=>({index:x.index,text:x.text,style:x.style??null,numbering:x.numbering??null,breaks:x.breaks??[]})),
+      span:String(cell.gridSpan??1),verticalMerge:cell.verticalMerge??null,nestedTable:cell.hasNestedTable===true}];
+     const savedDay=day;day=col.day;const savedProgram=program;program="GPP - Phase I";section=role==="warmup"?"Warm up":"Main session";
+     add(block,p,raw,kindOf(raw),role,source,role==="warmup"?"Warm-up":raw.split(/\r?\n/)[0].slice(0,120));
+     day=savedDay;program=savedProgram;
+    }}
+   }else if(block.table?.text)notes.push({sourceBlock:block.order,style:"Unmapped source table",text:block.table.text.slice(0,8192)});
+  }
+ }
+ if(!records.length)return hold("No day-grouped workout content found");
+ const assembled=assembleReviewDraft({version:"bfit-import-preview-v1",mode:"prescription",authority:"none",disposition:"REVIEW_REQUIRED",records,blankRows:[],issues:[]});
+ if(assembled.status!=="REVIEW_REQUIRED")return assembled;
+ assembled.draft.sourceKind="docx";assembled.draft.sourceLayout="paragraph-and-weekly-table-workout";
+ assembled.draft.sourceNotes=notes;assembled.draft.sourceRowCount=records.length;assembled.draft.requiresReview=true;
+ assembled.draft.enginePlanPreview=createWorkoutEnginePlan({name:"DOCX imported workout",sessions:assembled.draft.sessions.map(s=>({
+  label:s.sourceSessionLabel,phase:s.sourceContext.phase,week:s.sourceContext.week,day:s.sourceContext.day,date:s.sourceContext.date,
+  movements:s.movements.map(m=>({name:m.exercise,kind:m.kind??"other",role:m.role??null,group:m.group??null,prescription:m.prescription,sourceDetails:m.sourceDetails}))
+ })),source:{kind:"docx",profile:"paragraph-and-weekly-table-workout",requiresHumanReview:true}});
+ assembled.authority="none";assembled.saveAuthorized=false;assembled.executionAuthorized=false;return assembled;
+}
