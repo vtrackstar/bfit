@@ -3,7 +3,7 @@ import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
 const clean=v=>String(v??"").replace(/\s+/g," ").trim();
 const daySet=new Set(["monday","tuesday","wednesday","thursday","friday","saturday","sunday"]);
 const headings=new Set(["hill sprints","weight room","pilates","barefoot in sand","pool jumps","weight room circuit","stadium runs","beach workout","med ball throws","partner takedowns"]);
-function kindOf(v){const s=v.toLowerCase();if(/sprint|run|acceleration|backpedal/.test(s))return "sprint";if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/iso|hold|wall sit/.test(s))return "isometric";if(/mobility|pilates|stretch|tibialis|yoga/.test(s))return "mobility";if(/circuit|hiit|interval|off work|seconds? rest|rounds/.test(s))return "conditioning";if(/throw|med ball/.test(s))return "throw";if(/deadlift|squat|press|snatch|clean|row|pull.?up|curl|lunge|push.?up/.test(s))return "strength";return "skill";}
+function kindOf(v,section=""){const s=(v+" "+section).toLowerCase();if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/sprint|run|acceleration|backpedal|stadium/.test(s))return "sprint";if(/iso|hold|wall sit/.test(s))return "isometric";if(/mobility|pilates|stretch|tibialis|yoga/.test(s))return "mobility";if(/circuit|hiit|interval|off work|seconds? rest|rounds/.test(s))return "conditioning";if(/throw|med ball/.test(s))return "throw";if(/deadlift|squat|press|snatch|clean|row|pull.?up|curl|lunge|push.?up/.test(s))return "strength";return "skill";}
 function prescription(raw,kind){const p={protocol:raw};let m;
  const sprint=[...raw.matchAll(/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(m|meters?|yd|yards?)\b/gi)];
  if(kind==="sprint"&&sprint.length===1){
@@ -47,7 +47,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
    if(/^warm\s*up$/i.test(raw)){day=day??"General warm-up";section="Warm up";continue;}
    if(!day){if(program.startsWith("GPP")&&p.index>=3&&p.index<=10){day="General warm-up";section="Warm up";add(block,p,raw,kindOf(raw),"warmup");}else notes.push({sourceBlock:block.order,style:"Document context",text:raw,paragraphIndex:p.index});continue;}
    if(headings.has(raw.toLowerCase())||/^hiit weight room circuit/i.test(raw)){section=raw;continue;}
-   const kind=kindOf(raw),name=raw.replace(/^\d+\s*[.)]\s*/,"").replace(/^\d+\s*[x×]\s*\d+\s*[-–:]\s*/,"").slice(0,120);
+   const kind=kindOf(raw,section),name=raw.replace(/^\d+\s*[.)]\s*/,"").replace(/^\d+\s*[x×]\s*\d+\s*[-–:]\s*/,"").slice(0,120);
    add(block,p,raw,kind,/warm.?up/i.test(section??"")?"warmup":"main",null,name);
   }else if(block.kind==="table"){
    const rows=block.table?.rows??[],header=rows[0]?.cells??[];
@@ -60,7 +60,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
       cellParagraphs:(cell.paragraphs??[{index:0,text:raw}]).map(x=>({index:x.index,text:x.text,style:x.style??null,numbering:x.numbering??null,breaks:x.breaks??[]})),
       span:String(cell.gridSpan??1),verticalMerge:cell.verticalMerge??null,nestedTable:cell.hasNestedTable===true}];
      const savedDay=day;day=col.day;const savedProgram=program;program="GPP - Phase I";section=role==="warmup"?"Warm up":"Main session";
-     add(block,p,raw,kindOf(raw),role,source,role==="warmup"?"Warm-up":raw.split(/\r?\n/)[0].slice(0,120));
+     add(block,p,raw,kindOf(raw,role==="warmup"?"warm up":"main"),role,source,role==="warmup"?"Warm-up":raw.split(/\r?\n/)[0].slice(0,120));
      day=savedDay;program=savedProgram;
     }}
    }else if(block.table?.text)notes.push({sourceBlock:block.order,style:"Unmapped source table",text:block.table.text.slice(0,8192)});
