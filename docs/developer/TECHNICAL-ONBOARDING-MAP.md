@@ -6,6 +6,9 @@
 
 > Start here, then follow the specialty route below. This is a navigation and working agreement, not a second status tracker. The single changing status record is [BFIT-CURRENT-STATE.md](../BFIT-CURRENT-STATE.md). Exact source, PR heads, CI runs and provider readbacks outrank old screenshots, chat summaries and dated reports.
 
+## Active Personal UI deployment handoff
+For the current guest Personal UI candidate, start with the [Personal UI deployment and contractor handoff](PERSONAL-UI-DEPLOYMENT-HANDOFF-2026-12-19.md), then reconcile PR #225 and PR #228 against the canonical current state. Preserve the importer entry point and upload/review presentation while leaving parser/conversion work with the separate importer owner.
+
 ## 1. The first 15 minutes
 
 1. Read repository [START_HERE.md](../../START_HERE.md), [AGENTS.md](../../AGENTS.md), and the [canonical current state](../BFIT-CURRENT-STATE.md).
