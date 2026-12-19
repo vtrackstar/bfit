@@ -292,7 +292,8 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
       const expectedByIndex=new Map(sessionItems.map(item=>[item.workIndex,item]));
       for(const entry of a.engineEntries){
         const expected=expectedByIndex.get(entry.workIndex);
-        if(!expected||expected.movementIndex!==entry.movementIndex||expected.measure!==entry.measure)
+        if(!expected||expected.movementIndex!==entry.movementIndex||expected.setIndex!==entry.setIndex||
+           expected.measure!==entry.measure||JSON.stringify(expected.target)!==JSON.stringify(entry.target))
           throw new Error("Typed workout result does not match its planned work item");
       }
       if(a.status!=="active"){
