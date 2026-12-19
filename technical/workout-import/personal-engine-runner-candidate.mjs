@@ -248,6 +248,11 @@ export function runPersonalEngineRunnerTests() {
     try { if (!fn()) throw new Error("assertion failed"); results.push({ name, pass: true }); }
     catch (error) { results.push({ name, pass: false, error: String(error?.message ?? error) }); }
   };
+  test("persists typed attempts through the local store without recursive self-calls",()=>{
+    const source=String(persistEngineAttempt);
+    return source.includes("run.store.saveAttempt(run.idb,attempt,{expectedRevision:run.revision})")&&
+      !source.includes("await persistEngineAttempt(run,attempt)");
+  });
   const program = {
     source: { enginePlan: {
       schema: "bfit-workout-engine-plan-v1", authority: "review-only",
