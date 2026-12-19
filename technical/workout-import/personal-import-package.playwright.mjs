@@ -57,6 +57,12 @@ const server=createServer((req,res)=>{
  try{
   const stat=statSync(file);if(!stat.isFile()){res.writeHead(404);res.end();return;}
   let bytes=readFileSync(file);
+  if(rel==="app/import.mjs"){
+   const source=bytes.toString();
+   const saveAnchor='    const saved=await savePreparedBrowserPersonalImport(currentPrepared,{';
+   assert.equal(source.split(saveAnchor).length,2,"Expected exact reviewed-program save seam");
+   bytes=Buffer.from(source.replace(saveAnchor,'    globalThis.__bfitPreparedProgram=currentPrepared.program;\n'+saveAnchor));
+  }
   if(rel==="runtime/common-transaction.fixture.mjs"){
    // Test-only origin relaxation. The worker's integrity manifest is updated
    // below to hash these exact served bytes, so this remains a valid cohort test.
@@ -141,13 +147,28 @@ try{
   const diagnostic=await page.evaluate(async()=>{
    const authority=await import("/bfit/app/runtime/guest-record-authority.mjs");
    const current=await authority.inspectGuestAuthority(indexedDB);
+   const prepared=window.__bfitPreparedProgram??null;
+   let snapshotValidationError=null,programValidationError=null;
+   if(prepared){
+    try{
+     const records=await import("/bfit/app/shared/workout-import/personal-records.mjs");
+     records.validatePersonalProgramRecord(prepared);
+    }catch(error){programValidationError=String(error);}
+    try{
+     const rows=new Map(current.snapshot.rows);
+     rows.set("bfit-personal-programs-v1",JSON.stringify({schema:1,programs:[prepared]}));
+     rows.set("bfit-personal-session-history-v1",JSON.stringify({schema:1,attempts:[]}));
+     authority.validateGuestSnapshot({...current.snapshot,revision:current.snapshot.revision+1,rows:[...rows]});
+    }catch(error){snapshotValidationError=String(error);}
+   }
    return {
     status:document.querySelector("#status")?.textContent??"",
     saveDisabled:document.querySelector("#save-program")?.disabled??null,
     savePanelHidden:document.querySelector("#save-panel")?.classList.contains("hidden")??null,
     successPanelHidden:document.querySelector("#success-panel")?.classList.contains("hidden")??null,
     summary:document.querySelector("#success-summary")?.textContent??"",
-    authorityStatus:current.status,expectedRevision:window.__bfitExpectedRevision??null,actualRevision:current.snapshot?.revision??null,authorityValidationError:window.__bfitAuthorityValidationError??null
+    authorityStatus:current.status,expectedRevision:window.__bfitExpectedRevision??null,actualRevision:current.snapshot?.revision??null,
+    authorityValidationError:window.__bfitAuthorityValidationError??null,programValidationError,snapshotValidationError
    };
   });
   throw new Error("Personal import save did not confirm: "+JSON.stringify(diagnostic)+"; "+String(error));
