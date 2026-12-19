@@ -637,6 +637,8 @@ function renderRunner(){
       if(display)display.textContent="0:00";
       if(start)start.textContent="Start rest again";
       if(skip)skip.disabled=true;
+      const reps=runner.querySelector("#actual-reps");
+      if(reps){try{reps.focus({preventScroll:true});}catch{reps.focus();}}
       status("Rest skipped. Continue when ready.");
     },true);
     skipTimer.id="skip-rest-timer";
