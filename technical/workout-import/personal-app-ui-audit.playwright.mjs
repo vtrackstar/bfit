@@ -58,6 +58,12 @@ try{
     assert(headings.indexOf("Upload your workout")>=0&&headings.indexOf("Build one workout")>headings.indexOf("Upload your workout"),"Workout upload must be the first action in My Workouts.");
     assert.equal(await page.locator("header .back-link").getAttribute("href"),"./index.html#today","My Workouts must return to Today.");
     assert.equal(await page.getByRole("link",{name:"Upload my workout",exact:true}).getAttribute("href"),"./import.html");
+    const manualBuilder=page.locator(".manual-movement").first();
+    await manualBuilder.waitFor({state:"visible",timeout:3000});
+    assert((await manualBuilder.innerText()).includes("Sets are how many rounds you repeat"),"Beginner help must explain what a set means.");
+    assert((await manualBuilder.innerText()).includes("Reps are how many times you repeat"),"Beginner help must explain repetitions in plain language.");
+    assert((await manualBuilder.innerText()).includes("How long to recover before the next set"),"Beginner help must explain rest between sets.");
+    for(const field of ['input[aria-describedby*="name"]','input[aria-describedby*="sets"]','input[aria-describedby*="reps"]','input[aria-describedby*="rest"]'])assert.equal(await manualBuilder.locator(field).count(),1,"Beginner field help must be programmatically associated with its input: "+field);
     const engineRunnerSource=await page.evaluate(async()=>await(await fetch("./programs.mjs")).text());
     assert.match(engineRunnerSource,/const discrete=\["reps","contacts"\]\.includes\(item\.measure\)&&key==="value"/,"Shared-engine reps and contacts must use discrete numeric inputs.");
     assert.match(engineRunnerSource,/input\.min=discrete\?"1":"0";input\.step=discrete\?"1":"any"/,"Shared-engine numeric input constraints must distinguish counts from continuous measurements.");
