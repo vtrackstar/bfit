@@ -416,7 +416,7 @@ assert.deepEqual(substitutionReadback.importedAttemptStatuses.sort(),["active","
  await endSessionDisclosure.locator("summary").click();
  await endSessionDisclosure.getByRole("button",{name:"End session and save incomplete work"}).click();
  await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
- await page.locator("#history-content details").last().locator("summary").click();
+ await page.locator("#history-content details").first().locator("summary").click();
  await page.locator("#history-content").getByRole("listitem").filter({hasText:"Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps"}).first().waitFor();
 
  stage("review saved session history with program context and expandable set details");
