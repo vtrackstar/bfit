@@ -1,3 +1,4 @@
+import { createWorkoutEnginePlan } from "./workout-engine-contract.mjs";
 // Review-only interpreter for the simple 56-day "Training Plan" workbook.
 const text=value=>value==null?"":String(value).trim();
 const dateOnly=value=>{
@@ -52,8 +53,22 @@ export function interpretDailyPlanWorkbookSheet(sheet,workbook){
    source:cells.map(cell=>({address:cell?.address??null,raw:cell?.value??null,formula:cell?.formula??null,rawType:cell?.rawType??null}))
   });
  }
- return {status:"REVIEW_REQUIRED",profile:"daily-plan-56-day-v1",sheetName:sheet.name,programStart:startDate,programDays,days,
-  summary:{trainingDays:days.filter(day=>day.dayType==="training").length,recoveryDays:days.filter(day=>day.dayType==="recovery").length},
+ const engineSessions=days.map(day=>({
+  label:"Day "+day.dayNumber+" · "+day.day+" · "+day.dayType,
+  date:day.date,week:day.week,sessionType:day.dayType,
+  movements:[
+   ...(day.mainSession?[{name:day.mainSession,kind:"other",role:day.dayType==="training"?"main":"recovery",
+    prescription:{notes:day.coachingCue??null,purpose:day.contentKind},
+    cues:day.coachingCue??null,sourceDetails:{source:day.source,requiresHumanClassification:day.requiresHumanClassification}}]:[]),
+   ...(day.mobilityFocus?[{name:day.mobilityFocus,kind:"other",role:"mobility",
+    prescription:{notes:day.mobilityFocus},sourceDetails:{source:day.source,contentKind:"mobility-focus"}}]:[])
+  ]
+ }));
+ const enginePlan=createWorkoutEnginePlan({name:"56-day training plan",sessions:engineSessions,
+  source:{kind:"xlsx",sheet:sheet.name,profile:"daily-plan-56-day-v1",programStart:startDate,requiresHumanReview:true}});
+ if(enginePlan.status!=="REVIEW_REQUIRED")return hold("daily plan could not be represented in the shared workout engine review contract");
+ return {status:"REVIEW_REQUIRED",profile:"daily-plan-56-day-v1",sheetName:sheet.name,programStart:startDate,programDays,days,enginePlan,
+  summary:{trainingDays:days.filter(day=>day.dayType==="training").length,recoveryDays:days.filter(day=>day.dayType==="recovery").length,engineSessions:engineSessions.length},
   authority:"none",saveAuthorized:false,executionAuthorized:false};
 }
 export function dailyPlanInterpreterTests(){
@@ -73,7 +88,7 @@ export function dailyPlanInterpreterTests(){
  ]});}
  const sheet={name:"Training Plan",hidden:false,rows};
  const workbook={sheets:[settings]};
- check("recognizes 56-day daily plan and resolves only exact date formulas",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.status==="REVIEW_REQUIRED"&&r.days.length===56&&r.days[0].date==="2026-07-06"&&r.days[1].day==="Tuesday";});
+ check("recognizes 56-day daily plan and resolves only exact date formulas",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.status==="REVIEW_REQUIRED"&&r.days.length===56&&r.days[0].date==="2026-07-06"&&r.days[1].day==="Tuesday"&&r.enginePlan.schema==="bfit-workout-engine-plan-v1"&&r.enginePlan.sessions.length===56;});
  check("keeps composite training instruction separate from recovery instruction",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.days[0].contentKind==="composite-session-instruction"&&r.days[1].contentKind==="recovery-instruction";});
  check("rejects changed date formula instead of evaluating it",()=>{const bad=structuredClone(sheet);bad.rows[1].cells[1].formula="TODAY()";return interpretDailyPlanWorkbookSheet(bad,workbook).status==="HOLD";});
  check("does not grant persistence or execution authority",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
