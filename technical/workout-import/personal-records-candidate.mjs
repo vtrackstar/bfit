@@ -472,8 +472,10 @@ function runTests(){
   const typedAttempt={id:idFactory(),programId:engineOnly.id,sessionId:engineOnly.sessions[0].id,
    startedAt:now,completedAt:null,status:"active",entries:[],skipped:[],remainingMovementIds:[],
    engineEntries:[{workIndex:0,movementIndex:0,setIndex:0,measure:"distance",target:{value:20,unit:"m"},
-    actual:{value:19,unit:"m"},status:"completed",recordedAt:now,belowTarget:true,aboveTarget:false,effort:null,notes:null}]};
-  return validatePersonalHistoryRecord({schema:1,attempts:[typedAttempt]},enginePrograms).attempts[0].engineEntries.length===1;
+    actual:{value:19,unit:"m"},status:"completed",recordedAt:now,belowTarget:true,aboveTarget:false,effort:null,notes:null,
+    context:{movementName:"Sprint",protocolSegmentIndex:1,repNumber:2,rest:{value:90,unit:"sec"}}}]};
+  const validated=validatePersonalHistoryRecord({schema:1,attempts:[typedAttempt]},enginePrograms).attempts[0].engineEntries[0];
+  return validated.context.movementName==="Sprint"&&validated.context.protocolSegmentIndex===1&&validated.context.rest.value===90;
  });
  test("rejects a loaded actual recorded with the wrong basis",()=>{const bad={...attempt,entries:[{...attempt.entries[0],loadBasis:"per-implement"}]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
  test("rejects duplicate movement/set observations",()=>{const bad={...attempt,entries:[attempt.entries[0],attempt.entries[0]]};try{validatePersonalHistoryRecord({schema:1,attempts:[bad]},programs);return false;}catch{return true;}});
