@@ -298,14 +298,14 @@ export function buildWorkoutExecutionQueue(plan) {
         for (let setIndex = 0; setIndex < maxSets; setIndex += 1) {
           for (const member of ordered) {
             if (setIndex < workItemCount(member.movement)) {
-              queue.push({ sessionIndex, ...buildWorkItem(member.index, setIndex, member.movement), pairingBlock: item.pair.block, executionMode: "alternating" });
+              queue.push({ sessionIndex, ...buildWorkItem(member.index, setIndex, member.movement), workIndex: queue.length, pairingBlock: item.pair.block, executionMode: "alternating" });
             }
           }
         }
         cursor = next;
       } else {
         for (let setIndex = 0; setIndex < workItemCount(item.movement); setIndex += 1) {
-          queue.push({ sessionIndex, ...buildWorkItem(item.index, setIndex, item.movement), pairingBlock: null, executionMode: "sequential" });
+          queue.push({ sessionIndex, ...buildWorkItem(item.index, setIndex, item.movement), workIndex: queue.length, pairingBlock: null, executionMode: "sequential" });
         }
         cursor += 1;
       }
