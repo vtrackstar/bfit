@@ -69,14 +69,14 @@
   <section class="panel" aria-label="How workout import works">
     <h2>How this works</h2>
     <ol>
-      <li><strong>Find your workout.</strong> Use the file Coach Bryan sent you, or export your spreadsheet from Excel or Google Sheets as an Excel file (.xlsx). CSV, TSV and DOCX files also work.</li>
-      <li><strong>Choose the file.</strong> Tap Choose Workout File, then Browse. Find it in Downloads, iCloud Drive or On My iPhone.</li>
-      <li><strong>Review before saving.</strong> BFIT shows the sessions it found. Check the exercise names and workout details, fix anything unclear, then prepare and save the plan.</li>
+      <li><strong>Get your workout file ready.</strong> Excel files (.xlsx), CSV files and Word documents (.docx) work. If your plan is in Google Sheets, download it as Microsoft Excel first.</li>
+      <li><strong>Select the file on your phone.</strong> Tap the file chooser below, then Browse. Look in Downloads, iCloud Drive or On My iPhone. The file is read on this device.</li>
+      <li><strong>Check it, then save it.</strong> BFIT shows the workouts it found. Review the exercises and details, make corrections, then choose Save to add them to My Workouts.</li>
     </ol>
     <p class="muted"><strong>Important:</strong> Choosing a file does not upload it to a coach or publish it online. Your import is reviewed first. It is not saved to your workout library until you choose Save.</p>
     <p class="muted">If your workout is only in Google Sheets, open it there and download it as Microsoft Excel (.xlsx) first. PDF import is not available in this browser flow yet.</p>
   </section>
-  <p class="muted">Want to create just one workout instead of importing a plan? <a href="./programs.html#create-workout">Build one workout manually</a>.</p>
+  <p class="muted">Only have one workout to enter? <a href="./programs.html#create-workout">Build one workout manually</a>.</p>
   <section class="panel">
     <label for="program-name">Program name</label>
     <input id="program-name" maxlength="100" placeholder="e.g. Off-season strength plan">
@@ -86,7 +86,7 @@
       <option value="recreational-running">Recreational running plan (review only)</option>
     </select>
     <p class="muted">Choose the running option for recreational running DOCX plans. It keeps pace, distance, duration, effort and intervals separate and does not convert them into lifting workouts.</p>
-    <label for="workout-file">Choose workout file</label>
+    <label for="workout-file">Select your workout file</label>
     <input id="workout-file" type="file" accept=".csv,.tsv,.xlsx,.docx">
     <p class="muted">Accepted in this build: CSV, TSV, XLSX and DOCX. Up to 500 sessions per plan; CSV/TSV up to 500 KB; XLSX/DOCX up to 2 MB. Excel and Google Sheets exports are supported as XLSX. PDF is not enabled in this browser flow yet.</p>
     <div id="sheet-controls" class="hidden">
