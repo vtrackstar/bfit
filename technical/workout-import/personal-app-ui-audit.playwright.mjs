@@ -164,6 +164,9 @@ try{
     assert.match(engineRunnerSource,/if\(saved\)focusRunnerNextControl\(\)/,"Native skip and early-finish actions must restore focus after saving.");
     assert.match(engineRunnerSource,/focusRunnerNextControl\(\);\s*const recoveryToStart/,"Typed result saves must move focus to the next work item.");
     assert.match(engineRunnerSource,/focusRunnerNextControl\(\);\s*const refreshed=await store\.read\(indexedDB\)/,"Typed skips must move focus to the next work item.");
+    assert.match(engineRunnerSource,/renderRunner\(\);\s*focusRunnerNextControl\(\);\s*status\(replacement\+/,"Native exercise substitutions must restore focus after the runner redraws.");
+    assert.match(engineRunnerSource,/renderRunner\(\);\s*focusRunnerNextControl\(\);\s*status\("Exercise change saved/,"Typed exercise substitutions must restore focus after the runner redraws.");
+    assert.match(engineRunnerSource,/completePersonalEngineWorkItem\(run,"Completed as written"[\s\S]*?renderRunner\(\);\s*focusRunnerNextControl\(\)/,"Marking an unmeasured item complete must restore focus.");
     assert.match(programMarkup,/\.session-preview summary,\.history-details summary\{display:flex;align-items:center;min-height:44px/,"Workout previews and history disclosure controls must meet the 44px mobile touch-target standard.");
     assert.match(programMarkup,/\.session-preview summary:focus-visible,\.history-details summary:focus-visible/,"Workout preview and history disclosures must have a visible keyboard-focus treatment.");
     assert.match(engineRunnerSource,/const discrete=\["reps","contacts"\]\.includes\(item\.measure\)&&key==="value"/,"Shared-engine reps and contacts must use discrete numeric inputs.");
