@@ -11,6 +11,16 @@ Deliver a usable private/personal importer beta that can take real coach-authore
 
 This work is importer and workout-engine scope. The separate main UI workstream is preparing the broader app presentation. Once the importer lifecycle is qualified, reconcile importer-specific presentation with that shared UI implementation; do not build a second, competing design system.
 
+## Latest qualification checkpoint — December 19, 2026 (21:59 UTC)
+
+- Current PR #225 head at last verification: `94cc7fe9c722eb73c35495283cb170e969898cd8`; open, draft, unmerged and undeployed.
+- Latest importer test/harness correction: `829a1a1b30ffeebc5ada278f17458e03718657eb`. It updates the test worker integrity manifest for the exact instrumented `app/import.mjs` bytes; production worker code and candidate package remain unchanged.
+- Exact-head foundation parser jobs passed on both events: push run [50544230272](https://github.com/vtrackstar/bfit/actions/runs/50544230272) and PR run [50544232529](https://github.com/vtrackstar/bfit/actions/runs/50544232529).
+- Exact-head regression jobs passed on both events: push run [50544230306](https://github.com/vtrackstar/bfit/actions/runs/50544230306) and PR run [50544232504](https://github.com/vtrackstar/bfit/actions/runs/50544232504).
+- The browser qualification jobs in runs `50544230272` and `50544232529` are still queued. No browser pass is claimed. Earlier diagnostics established the history renderer now preserves original Squat labels before substitution and shows Goblet squat with its reason afterward. The latest prior browser failure was the test-only worker-manifest mismatch corrected above.
+- Separate PR #191 source-seal gate is being made inspectable without bypassing it: a read-only reconciliation path is being added to capture and verify every live inventory asset and worker cohort entry, retain the exact source archive and report the observed inventory/cohort seals. The private package build and browser job are explicitly gated off when the pinned source seal differs. No new seal is automatically adopted.
+- Remaining after those gates: browser suite completion (including offline reload/navigation, WebKit and visual/accessibility checks), explicit review of any source-seal delta, importer-to-main-UI handoff reconciliation, and physical-device acceptance. PR #225 is not release-ready until these are complete.
+
 ## Current repository state
 
 - PR #225 remains open, draft, unmerged, and not a production release. Production has not been changed.
