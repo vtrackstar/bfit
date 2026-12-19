@@ -18,15 +18,42 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
     const visible = normalized.rows.filter(row => row.disposition === "REVIEW_REQUIRED" || row.disposition === "HOLD");
     const blanks = normalized.rows.filter(row => row.disposition === "BLANK_SOURCE_ROW");
     if (!visible.length) return hold("no visible workout rows");
+    const headerFields = new Map((normalized.headerMap ?? []).map(item => [item.column, item.field]));
+    const syntheticRows = visible.map(row => {
+      const fields = { ...(row.fields ?? {}) };
+      const unknownCells = (row.sourceCells ?? []).filter(cell =>
+        cell.raw !== null && cell.raw !== undefined && String(cell.raw).trim() !== "" &&
+        !headerFields.get(cell.column)
+      );
+      const sourceNotes = unknownCells.map(cell =>
+        (cell.header ? String(cell.header).trim() : "Unmapped column " + cell.column) + ": " + String(cell.raw).trim()
+      );
+      if (sourceNotes.length) {
+        fields.notes = [fields.notes, ...sourceNotes].filter(Boolean).join(" | ");
+      }
+      const hasMovement = typeof fields.exercise === "string" && fields.exercise.trim().length > 0;
+      const hasDayType = typeof fields.dayType === "string" && fields.dayType.trim().length > 0;
+      const rowIssues = [...(row.issues ?? [])];
+      if (unknownCells.length) rowIssues.push({ code: "UNMAPPED_SOURCE_CELL_REQUIRES_REVIEW" });
+      // Comment-only and instruction-only rows remain visible in their original
+      // source position instead of becoming blank CSV rows that shift provenance.
+      if (!hasMovement && !hasDayType) {
+        fields.dayType = "incomplete";
+        if (!fields.notes) fields.notes = (row.sourceCells ?? [])
+          .filter(cell => cell.raw !== null && cell.raw !== undefined && String(cell.raw).trim() !== "")
+          .map(cell => (cell.header ? String(cell.header).trim() + ": " : "") + String(cell.raw).trim())
+          .join(" | ");
+        rowIssues.push({ code: "COMMENT_ONLY_SOURCE_ROW_REQUIRES_REVIEW" });
+      }
+      return { ...row, fields, issues: rowIssues };
+    });
     const keys = [];
-    for (const row of visible) for (const key of Object.keys(row.fields ?? {})) if (!keys.includes(key)) keys.push(key);
+    for (const row of syntheticRows) for (const key of Object.keys(row.fields ?? {})) if (!keys.includes(key)) keys.push(key);
     if (!keys.includes("exercise") && !keys.includes("dayType")) return hold("no exercise or explicit day-type column");
     const header = keys.map(label);
     const lines = [header.map(csvCell).join(",")];
-    const syntheticRows = [];
-    for (const row of visible) {
+    for (const row of syntheticRows) {
       lines.push(keys.map(key => csvCell(row.fields[key] ?? "")).join(","));
-      syntheticRows.push(row);
     }
     // Empty source rows are represented explicitly in the parser input to retain ordering.
     const blankBySource = new Map(blanks.map(row => [row.sourceRow,row]));
@@ -38,7 +65,8 @@ export function assembleXlsxReviewDraft(normalized, options={}) {
     }
     const parsed = previewImport(lines.join("\n"), {mode:"prescription",defaultSessionLabel:options.defaultSessionLabel});
     if (parsed.disposition !== "REVIEW_REQUIRED") return hold("shared parser held the XLSX file structure");
-    const sourceByParsedRow = new Map(parsed.records.map((record,index)=>[record.sourceRow,syntheticRows[index]]));
+    const sourceByParsedRow = new Map(syntheticRows.map((sourceRow,index)=>[index+2,sourceRow]));
+    if (parsed.records.length !== syntheticRows.length) return hold("XLSX row identity changed during normalization");
     const mappedIssues=[];
     for (const record of parsed.records) {
       const sourceRow = sourceByParsedRow.get(record.sourceRow);
