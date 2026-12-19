@@ -37,15 +37,21 @@ const workItemCount = movement => {
   if (p.setDetails !== undefined && p.setEntries !== undefined) {
     throw new Error("A movement cannot contain both setDetails and setEntries; review the source mapping.");
   }
+  const explicitSetDetails=p.setDetails??p.setEntries;
+  if(Array.isArray(explicitSetDetails)&&explicitSetDetails.length>1){
+    const prescribedSets=rangeMaximum(p.sets??p.setsRange);
+    if(prescribedSets!==null&&prescribedSets!==explicitSetDetails.length)
+      throw new Error("The number of set-specific prescriptions does not match the prescribed set count.");
+  }
   if (p.protocolSegments !== undefined &&
       (!Array.isArray(p.protocolSegments) || !p.protocolSegments.length ||
        !p.protocolSegments.every(segment => object(segment) && Number.isSafeInteger(segment.reps) &&
          segment.reps > 0 && quantity(segment.distance)))) {
     throw new Error("Protocol segments must each include a positive whole-number rep count and a valid distance.");
   }
-  if (Array.isArray(p.setDetails)) return p.setDetails.length;
+  if (Array.isArray(p.setDetails)) return p.setDetails.length===1?setCount(movement):p.setDetails.length;
   if (Array.isArray(p.protocolSegments)) return p.protocolSegments.reduce((sum, segment) => sum + segment.reps, 0);
-  if (Array.isArray(p.setEntries)) return p.setEntries.length;
+  if (Array.isArray(p.setEntries)) return p.setEntries.length===1?setCount(movement):p.setEntries.length;
   if (["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null)) {
     return setCount(movement) * repCount(movement);
   }
@@ -102,8 +108,8 @@ function buildWorkItem(movementIndex, workIndex, movement) {
   const kind = station ? stationMovement.kind ?? "other" : movement.kind ?? "other";
   const stationWorkIndex = circuitStations ? circuitRound-1 : workIndex;
   const detailIndex = circuitStations ? stationWorkIndex : workIndex;
-  const setDetail = Array.isArray(p.setDetails) ? p.setDetails[detailIndex] ?? (circuitStations && p.setDetails.length===1 ? p.setDetails[0] : null) :
-    Array.isArray(p.setEntries) ? p.setEntries[detailIndex] ?? (circuitStations && p.setEntries.length===1 ? p.setEntries[0] : null) : null;
+  const setDetail = Array.isArray(p.setDetails) ? p.setDetails[detailIndex] ?? (p.setDetails.length===1 ? p.setDetails[0] : null) :
+    Array.isArray(p.setEntries) ? p.setEntries[detailIndex] ?? (p.setEntries.length===1 ? p.setEntries[0] : null) : null;
   const detailPrescription=object(setDetail?.prescription)?setDetail.prescription:{};
   const effectivePrescription=setDetail?{...p,...detailPrescription,...setDetail}:p;
   const effective=effectivePrescription;
@@ -709,6 +715,16 @@ export function runTests() {
     return circuit.items.length===4&&circuit.items[0].target===8&&circuit.items[0].prescribedLoad===40&&
       circuit.items[2].target===6&&circuit.items[2].prescribedLoad===50&&circuit.items[2].rest.value===45&&
       circuit.items[2].circuitRound===2;
+  });
+  test("repeats one shared set detail across the prescribed set count", () => {
+    const queue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Bench press",kind:"strength",prescription:{sets:3,reps:8,setDetails:[{reps:8,load:{value:135,unit:"lb"},rest:{value:90,unit:"sec"}}]}}
+    ]}]});
+    let mismatchRejected=false;
+    try{buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Bench press",kind:"strength",prescription:{sets:3,reps:8,setDetails:[{reps:8},{reps:6}]}}
+    ]}]});}catch{mismatchRejected=true;}
+    return queue.items.length===3&&queue.items.every(item=>item.target===8&&item.prescribedLoad.value===135&&item.rest.value===90)&&mismatchRejected;
   });
   test("applies per-set target, distance, duration, recovery and load overrides", () => {
     const plan={schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Variable sprint",movements:[
