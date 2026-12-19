@@ -381,7 +381,9 @@ try{
  await page.locator("#actual-load").press("Enter");
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
  assert.equal(await page.evaluate(()=>document.activeElement?.id),"actual-reps","After Enter saves a set, focus should move to the next reps field.");
- await page.locator("#runner button").filter({hasText:"End session and save remaining work as incomplete"}).click();
+ const endSessionDisclosure=page.locator("#runner details.end-session-confirmation");
+ await endSessionDisclosure.locator("summary").click();
+ await endSessionDisclosure.getByRole("button",{name:"End session and save incomplete work"}).click();
  await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
  await page.locator("#history-content details").last().locator("summary").click();
  await page.locator("#history-content").getByText("Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps").waitFor();
