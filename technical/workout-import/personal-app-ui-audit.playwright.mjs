@@ -93,6 +93,14 @@ try{
     const manualHelpIntegrity=await page.evaluate(()=>{const ids=[...document.querySelectorAll("#manual-movements [id^=manual-]")].map(node=>node.id);const refs=[...document.querySelectorAll("#manual-movements [aria-describedby]")].flatMap(node=>node.getAttribute("aria-describedby").split(/\\s+/));return {unique:ids.length===new Set(ids).size,allReferencesResolve:refs.every(id=>document.getElementById(id)),ids};});
     assert(manualHelpIntegrity.unique,"Removing an exercise and adding another must not create duplicate help IDs.");
     assert(manualHelpIntegrity.allReferencesResolve,"Every manual-builder help reference must still point to an existing explanation.");
+    for(let count=1;count<30;count++)await page.locator("#add-manual-movement").click();
+    const addMovementLimit=page.locator("#add-manual-movement");
+    assert.equal(await page.locator(".manual-movement").count(),30,"Manual workout builder must allow the full 30-item limit.");
+    assert.equal(await addMovementLimit.isDisabled(),true,"The add control must stop at 30 items instead of allowing an unusable 31st item.");
+    assert.equal(await addMovementLimit.innerText(),"30-item limit reached","The disabled add control must explain why no more items can be added.");
+    await page.locator(".manual-movement").first().getByRole("button",{name:"Remove this item"}).click();
+    assert.equal(await addMovementLimit.isEnabled(),true,"Removing an item must re-enable the add control.");
+    assert.equal(await addMovementLimit.innerText(),"Add exercise or activity","The add control must return to its normal label after an item is removed.");
     const typedEngineSource=readFileSync(resolve("technical/workout-import/personal-engine-runner-candidate.mjs"),"utf8");
     assert.match(typedEngineSource,/function uniqueActiveEngineAttempt\\(attempts,programId,sessionId\\)/,"Typed workout resume must use an explicit unique-active-attempt resolver.");
     assert.match(typedEngineSource,/if\\(active\\.length>1\\)fail\\(/,"Typed workout resume must refuse duplicate unfinished attempts.");
