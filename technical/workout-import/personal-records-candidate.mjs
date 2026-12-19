@@ -512,7 +512,10 @@ function runTests(){
  test("maps runner set entries to stable saved movement IDs",()=>attempt.entries.length===1&&attempt.entries[0].movementId===session.movements[0].id&&attempt.status==="active");
  test("validates an active attempt with no completion timestamp",()=>validatePersonalHistoryRecord({schema:1,attempts:[attempt]},programs).attempts.length===1);
  test("validates typed engine results for an engine-only saved session in the same history record",()=>{
-  const engineOnly={...program,sessions:program.sessions.map((item,index)=>index===0?{...item,dayType:"incomplete",movements:[]}:item)};
+  const engineOnly={...program,source:{...program.source,enginePlan:{...program.source.enginePlan,
+   sessions:program.source.enginePlan.sessions.map((item,index)=>index===0?{...item,movements:[{name:"Sprint",kind:"sprint",
+    prescription:{protocolSegments:[{reps:2,distance:{value:20,unit:"m"},rest:{value:90,unit:"sec"}}]}}]}:item)}},
+   sessions:program.sessions.map((item,index)=>index===0?{...item,dayType:"incomplete",movements:[]}:item)};
   const enginePrograms={schema:1,programs:[engineOnly]};
   validatePersonalProgramRecord(engineOnly);
   const typedAttempt={id:idFactory(),programId:engineOnly.id,sessionId:engineOnly.sessions[0].id,
