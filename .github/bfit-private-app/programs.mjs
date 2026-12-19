@@ -62,6 +62,22 @@ const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!=
 const button=(text,handler,secondary=false)=>{const node=el("button",text,secondary?"secondary":"");node.type="button";node.addEventListener("click",handler);return node;};
 const status=text=>{statusNode.textContent=text;};
 const range=value=>value.min===value.max?String(value.min):value.min+"–"+value.max;
+function formatEngineQuantity(value){
+  if(value===null||value===undefined)return "not specified";
+  if(Array.isArray(value)&&value.length===2)return range({min:value[0],max:value[1]});
+  if(typeof value==="object"){
+    if(Number.isFinite(value.value))return String(value.value)+(value.unit?" "+value.unit:"");
+    if(Number.isFinite(value.min)&&Number.isFinite(value.max))return range(value)+(value.unit?" "+value.unit:"");
+    return Object.entries(value).map(([key,item])=>key+": "+formatEngineQuantity(item)).join(" · ");
+  }
+  return String(value);
+}
+function formatEngineTarget(item){
+  if(item.measure==="distance-and-time")return "Target: "+formatEngineQuantity(item.target.distance)+" in "+formatEngineQuantity(item.target.time);
+  if(item.measure==="interval")return "Work: "+formatEngineQuantity(item.target.work)+" · Recovery: "+formatEngineQuantity(item.target.recovery);
+  const label={reps:"Reps",contacts:"Contacts",duration:"Duration",distance:"Distance",interval:"Work"}[item.measure]??"Target";
+  return label+": "+formatEngineQuantity(item.target);
+}
 const formatDate=value=>{try{return new Date(value).toLocaleString();}catch{return value;}};
 
 function manualField(labelText, value, type="text", min=null, step=null){
@@ -436,11 +452,14 @@ function renderEngineRunner(){
   panel.append(el("h3",item.movementName));
   panel.append(el("p",[item.kind,item.role,item.group?"Group "+item.group:null].filter(Boolean).join(" · "),"muted"));
   panel.append(el("p","Work item "+(state.activeIndex+1)+" of "+total,"muted"));
-  const target=item.measure==="distance-and-time"
-    ? "Distance "+JSON.stringify(item.target.distance)+" · Time "+JSON.stringify(item.target.time)
-    : item.measure==="interval" ? "Work "+JSON.stringify(item.target.work)+" · Recovery "+JSON.stringify(item.target.recovery)
-    : "Target "+JSON.stringify(item.target);
-  panel.append(el("p",target,"target"));
+  panel.append(el("p",formatEngineTarget(item),"target"));
+  if(item.prescription?.tempo)panel.append(el("p","Tempo: "+item.prescription.tempo,"muted"));
+  if(item.prescription?.protocol)panel.append(el("p","Protocol: "+formatEngineQuantity(item.prescription.protocol),"muted"));
+  if(item.prescription?.surface)panel.append(el("p","Surface: "+item.prescription.surface,"muted"));
+  if(item.prescription?.equipment)panel.append(el("p","Equipment: "+formatEngineQuantity(item.prescription.equipment),"muted"));
+  if(item.cues)panel.append(el("p","Cue: "+item.cues,"muted"));
+  if(item.purpose)panel.append(el("p","Purpose: "+item.purpose,"muted"));
+  if(item.rest)panel.append(el("p","Rest after this work: "+formatEngineQuantity(item.rest),"muted"));
   const fields={};
   const addNumber=(key,label,unit=null)=>{
     const wrap=el("label",label+(unit?" ("+unit+")":""));
