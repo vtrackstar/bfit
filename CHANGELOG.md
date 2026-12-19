@@ -1,3 +1,7 @@
+## December 19, 2026 — Correct Personal core UI audit harness
+
+The first independent audit run [50543608003](https://github.com/vtrackstar/bfit/actions/runs/50543608003) reached the packaged audit but failed before page checks because 11 existing regex assertions were over-escaped. The audit harness has been corrected; exact rerun [50543896323](https://github.com/vtrackstar/bfit/actions/runs/50543896323) is queued. No app UI defect or successful audit is inferred from the failed harness.
+
 ## December 19, 2026 — Personal workout accessibility and independent UI audit
 
 Draft [PR #229](https://github.com/vtrackstar/bfit/pull/229) adds screen-reader announcements for native and typed workout transitions (exercise, position, target and completion) and an independent Today/My Workouts browser audit across mobile, tablet and desktop. The importer page and its full audit remain unchanged. Validation run [50543815805](https://github.com/vtrackstar/bfit/actions/runs/50543815805) was queued after this code change; browser proof is pending.
