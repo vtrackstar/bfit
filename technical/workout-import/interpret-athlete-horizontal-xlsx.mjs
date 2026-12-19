@@ -25,10 +25,12 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
   if(!title)return hold("athlete workout section title is missing above week row "+header.row);
   const starts=header.starts;
   const gaps=starts.slice(1).map((column,index)=>column-starts[index]);
-  const defaultWidth=gaps.length?Math.min(...gaps):2;
+  const sortedGaps=[...gaps].sort((a,b)=>a-b);const defaultWidth=sortedGaps.length?sortedGaps[Math.floor(sortedGaps.length/2)]:2;
   const movements=[];
   for(let i=0;i<starts.length;i++){
    const start=starts[i],end=i+1<starts.length?starts[i+1]-1:start+defaultWidth-1;
+   const nextSectionHeader=weekRows.find(candidate=>candidate.row>header.row)?.row??Infinity;
+   const lastDataRow=Math.min(nextSectionHeader-1,sheet.rows.at(-1)?.row??dataStart+12,dataStart+12);
    const weekLabel=txt(at(header.row,start)?.value);
    if(!week(weekLabel))return hold("week label is invalid at "+letters(start)+header.row);
    for(let exerciseColumn=start;exerciseColumn<=end;exerciseColumn+=2){
@@ -37,7 +39,7 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
     if(!exercise)continue;
     const prescriptionColumn=exerciseColumn+1;
     const setEntries=[];
-    for(let row=dataStart;row<=Math.min(sheet.rows.at(-1)?.row??dataStart,dataStart+12);row++){
+    for(let row=dataStart;row<=lastDataRow;row++){
      const loadCell=at(row,exerciseColumn),repCell=at(row,prescriptionColumn);
      const load=txt(loadCell?.value),reps=txt(repCell?.value);
      if(!load&&!reps)continue;
