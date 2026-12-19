@@ -110,5 +110,5 @@ const seanChecks=[
  ["Sean PDF: source mapping does not claim the full seven-day grid was automatically understood",()=>seanDraft.draft.sourcePageCount===1&&seanDraft.draft.sourceRowCount===6&&seanDraft.authority==="none"&&seanDraft.saveAuthorized===false]
 ];
 for(const [name,fn] of seanChecks){try{results.push({name,pass:!!fn()});}catch(error){results.push({name,pass:false,error:String(error)});}}
-console.log(JSON.stringify({results,stages:{draft:result.status,reason:result.reason,supported:supported.status,supportedReason:supported.reason,candidate:candidate.status,supportedCandidate:supportedCandidate.status,supportedCandidateReason:supportedCandidate.reason,program:program?"created":"held",store:store?.loaded.status,unsupportedRecordHeld:unsupportedHeld}},null,2));
+console.log(JSON.stringify({results,stages:{draft:result.status,reason:result.reason,supported:supported.status,supportedReason:supported.reason,candidate:candidate.status,supportedCandidate:supportedCandidate.status,supportedCandidateReason:supportedCandidate.reason,program:program?"created":"held",store:store?.loaded.status,typedRecordCreated:Boolean(typedProgram)}},null,2));
 if(results.some(x=>!x.pass))process.exitCode=1;
