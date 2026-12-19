@@ -306,7 +306,7 @@ try{
  await second.waitForFunction(()=>document.querySelector("#runner")?.textContent?.includes("Acceleration"),{timeout:10000});
  const sprintRunner=await second.locator("#runner").textContent();
  assert.match(sprintRunner,/Acceleration/);
- assert.match(sprintRunner,/20\\s*m/i);
+ assert.match(sprintRunner,/20\s*m/i);
  assert.match(sprintRunner,/Sprint segment/);
  const afterSprint=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(afterSprint,4,"Starting and recording three work items must persist each result");
