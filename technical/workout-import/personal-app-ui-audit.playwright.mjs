@@ -109,7 +109,11 @@ try{
     assert.match(engineRunnerSource,/p\.reps\?formatEngineQuantity\(p\.reps\)/,"Typed workout preview must safely format numeric or structured rep prescriptions.");
     assert.match(engineRunnerSource,/["load","distance","duration","pace","intensity","hold","height","implement"]/,"Pre-start workout preview must retain non-repetition targets such as load, pace, duration and intensity.");
     assert.match(engineRunnerSource,/const stations=movement\.prescription\?\.stations\?\?\[\]/,"Workout preview must expose stations inside circuit-style movements.");
-    assert.match(engineRunnerSource,/stationPrescription\?stationName\+" · "\+stationPrescription:stationName/,"Circuit preview must include station prescriptions when present.");
+    assert.match(engineRunnerSource,/const own=station&&typeof station==="object"&&station\.prescription&&typeof station\.prescription==="object"/,"Circuit preview must read station targets from the canonical station.prescription object.");
+    assert.match(engineRunnerSource,/const effective=\{\.\.\.inherited,\.\.\.own\}/,"Circuit preview must show inherited circuit defaults alongside station overrides.");
+    assert.match(engineRunnerSource,/const stationFields=\["sets","reps","contacts","load","loadRange","loadUnit","distance","time","hold","work","recovery","rest","effort","intensity","tempo","height","implement","equipment","surface","pace","landingNotes","sideBasis","notes","protocol"\]/,"Circuit preview must retain the full range of station-specific training targets and coaching context.");
+    assert.match(engineRunnerSource,/const details=effective\.setDetails\?\?effective\.setEntries/,"Circuit preview must inspect round-specific station prescriptions.");
+    assert.match(engineRunnerSource,/Shared round target|Round /,"Circuit preview must label shared or round-specific station targets.");
     assert.match(engineRunnerSource,/Enter what you actually completed\. The target is a guide, not an automatic entry\./,"Shared-engine runner must explain the difference between the target and the actual result.");
     assert.match(engineRunnerSource,/\["Intensity",item\.intensity\?\?item\.prescription\?\.intensity\]/,"Runner must show the prescribed intensity for each work item.");
     assert.match(engineRunnerSource,/\["Hold",item\.hold\?\?item\.prescription\?\.hold\]/,"Runner must show set-specific or movement-level hold targets.");
