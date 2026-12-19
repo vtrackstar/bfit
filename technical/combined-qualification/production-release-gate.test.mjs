@@ -28,6 +28,8 @@ assert(workflow.includes('and .head_sha == $sha and .head_branch == "main" and .
 assert(workflow.includes("bfit-personal-core-ui-package"), "release must use the independently audited Personal UI package");
 assert(workflow.includes("bfit-personal-core-ui-audit"), "release must retain the core UI screenshots and report as qualification evidence");
 assert(workflow.includes("bfit-personal-core-offline"), "release must retain the Personal service-worker offline save/reload qualification evidence");
+assert(!workflow.includes("offline_qualification_run_id:"), "Personal release must not depend on the unrelated unified-guest offline workflow input");
+assert(!workflow.includes("BFit unified guest sealed rebuild and offline qualification"), "Personal release must use its own exact-package offline evidence");
 assert(!/jq -r '\.conclusion'.*run_json/.test(workflow), "an importer-specific failure in the aggregate workflow must not suppress a passing core UI package and audit");
 assert(workflow.includes("Exact main-branch BFit workout import foundation run ID with the Personal core package, responsive UI audit and service-worker offline qualification passing"), "release input must identify the exact main-branch Personal core and offline qualification run");
 assert(workflow.includes("source_event=\"$(jq -r '.event' <<<\"$run_json\")\""), "qualification must be a push run");
