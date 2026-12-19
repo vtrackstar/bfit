@@ -26,7 +26,7 @@ console.log("PASS guest shell transform: backup navigation does not collide with
 const navSource='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
 const index=athleteFirstIndex(navSource+"</head><main></main></body>");
 assert.match(index,/data-tab="Today"/);
-assert.match(index,/data-tab="Train"/);
+assert.match(index,/<a class="bfit-train-link" href="\.\/programs\.html">Train<\/a>/);
 assert.match(index,/data-tab="More"/);
 assert.match(index,/<a class="bfit-learn-link" href="https:\/\/vtrackstar\.github\.io\/bfit\/" target="_blank" rel="noopener">Learn<\/a>/);
 assert.doesNotMatch(index,/data-tab="Progress"/);
