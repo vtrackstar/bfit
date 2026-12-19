@@ -432,25 +432,45 @@ function renderRunner(){
   const reasonLabel=el("label","Reason for skipping or finishing early (required)");
   const reason=document.createElement("input");reason.id="skip-reason";reason.maxLength=240;reason.placeholder="e.g. Ran out of time or stopped due to discomfort";
   reasonLabel.append(reason);panel.append(reasonLabel);
-  panel.append(button("Skip this set",async()=>{
+  const skip=button("Skip this set",async()=>{
     if(!reason.value.trim()){status("Enter a reason before skipping a set.");reason.focus();return;}
-    try{const next=skipCurrentSet(current.state,current.plan,reason.value,{recordedAt:now()});await persistState(next);}
-    catch(error){status(String(error?.message??error));}
-  },true));
-  panel.append(button("Finish this movement",async()=>{
+    await runRunnerAction(skip,"Skipping set…",()=>skipCurrentSet(current.state,current.plan,reason.value,{recordedAt:now()}));
+  },true);
+  panel.append(skip);
+  const finishMovement=button("Finish this movement",async()=>{
     if(!reason.value.trim()){status("Enter a reason before finishing a movement early.");reason.focus();return;}
-    try{const next=finishCurrentMovement(current.state,current.plan,reason.value,{recordedAt:now()});await persistState(next);}
-    catch(error){status(String(error?.message??error));}
-  },true));
-  panel.append(button("End session and save remaining work as incomplete",()=>void endSession(),true));
+    await runRunnerAction(finishMovement,"Finishing movement…",()=>finishCurrentMovement(current.state,current.plan,reason.value,{recordedAt:now()}));
+  },true);
+  panel.append(finishMovement);
+  panel.append(button("End session and save remaining work as incomplete",event=>void endSession(event.currentTarget),true));
   runner.append(panel);
 }
-async function endSession(){
-  if(!current||current.state.status!=="active")return;
+async function runRunnerAction(control,pendingLabel,makeNext){
+  if(!current||control.disabled)return;
+  const originalLabel=control.textContent;
+  control.disabled=true;
+  control.textContent=pendingLabel;
   try{
-    const next=finishSessionRun(current.state,current.plan,now());
+    const next=makeNext();
+    status("Saving workout update to this device…");
     await persistState(next);
   }catch(error){status(String(error?.message??error));}
+  finally{
+    if(control.isConnected){control.disabled=false;control.textContent=originalLabel;}
+  }
+}
+async function endSession(control=null){
+  if(!current||current.state.status!=="active"||control?.disabled)return;
+  const originalLabel=control?.textContent;
+  if(control){control.disabled=true;control.textContent="Ending session…";}
+  try{
+    const next=finishSessionRun(current.state,current.plan,now());
+    status("Saving unfinished work to this device…");
+    await persistState(next);
+  }catch(error){status(String(error?.message??error));}
+  finally{
+    if(control?.isConnected){control.disabled=false;control.textContent=originalLabel;}
+  }
 }
 addManualMovement();
 addManualMovementButton.addEventListener("click",addManualMovement);
