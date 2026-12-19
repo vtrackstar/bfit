@@ -199,7 +199,7 @@ function renderLibrary(data){
   }
   for(const program of data.programs){
     const panel=el("section","","panel");
-    panel.append(el("h2",program.name),el("p",program.sessions.length+" saved session(s) · Imported "+formatDate(program.createdAt),"muted"));
+    panel.append(el("h2",program.name),el("p",program.sessions.length+" saved session(s) · Added "+formatDate(program.createdAt),"muted"));
     const trainingPlan=program.source?.trainingPlan;
     if(trainingPlan)panel.append(createTrainingPlanSourceDetails(document,trainingPlan));
     for(const session of [...program.sessions].sort((a,b)=>a.order-b.order)){
@@ -215,7 +215,7 @@ function renderLibrary(data){
         const active=attempts.filter(a=>a.status==="active");
         const action=button(active.length===1?"Resume session":active.length>1?"Review active attempts":"Start session",()=>void startSession(program,session,data));
         if(active.length>1)action.disabled=true;
-        section.append(el("p",attempts.length?attempts.length+" attempt(s) · "+attempts.filter(a=>a.status==="completed").length+" completed":"No sessions recorded yet","muted"),action);
+        const completedCount=attempts.filter(a=>a.status==="completed").length;\n        const partialCount=attempts.filter(a=>a.status==="completed-with-skips").length;\n        const activeCount=attempts.filter(a=>a.status==="active").length;\n        const attemptSummary=attempts.length?[attempts.length+" attempt(s)",completedCount+" completed",partialCount+" partial",activeCount+" in progress"].join(" · "):"No sessions recorded yet";\n        section.append(el("p",attemptSummary,"muted"),action);
       }
       panel.append(section);
     }
