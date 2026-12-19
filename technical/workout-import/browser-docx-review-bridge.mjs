@@ -46,7 +46,9 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
       const weekdayNames=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
       const tableText=String(typeof block.table.text==="string"&&block.table.text.trim()?block.table.text:rows.map(row=>(row.cells??[]).map(cell=>String(cell.text??"")).join("\t")).join("\n")).toLowerCase();
       const wideWeekdayHeader=rows.some(row=>(row.cells??[]).length>=5)&&weekdayNames.filter(day=>tableText.includes(day)).length>=3;
-      if(wideWeekdayHeader)candidates.length=0;
+      const explicitExerciseHeader=rows.some(row=>(row.cells??[]).some(cell=>["exercise","movement","lift","activity","exercise name","movement name"].includes(cleanLabel(cell.text))));
+      const wideUnlabeledTable=rows.length>=3&&rows.some(row=>(row.cells??[]).length>=5)&&!explicitExerciseHeader;
+      if(wideWeekdayHeader||wideUnlabeledTable)candidates.length=0;
       if (candidates.length!==1) {
         const normalized=[];
         const headerCells=rows[0]?.cells??[];
