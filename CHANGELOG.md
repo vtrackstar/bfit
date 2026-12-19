@@ -1,3 +1,9 @@
+## 2026-12-19 — Personal UI deployment preparation and contractor handoff
+
+- Added [Personal UI deployment and contractor handoff](docs/developer/PERSONAL-UI-DEPLOYMENT-HANDOFF-2026-12-19.md), including the guest-only scope, importer boundary, exact-head CI evidence, deployment sequence, rollback boundary and contractor acceptance record.
+- PR [#225](https://github.com/vtrackstar/bfit/pull/225) remains a draft UI/runner candidate. Exact-head guest/offline rebuild, origin migration, source checks, importer regression suite and public site smoke passed; the Personal typed-result browser flow failed and caused Personal visual/mobile and downstream offline/WebKit checks to be skipped. See [canonical current state](docs/BFIT-CURRENT-STATE.md) for run IDs and the isolated follow-up branch.
+- Added a targeted shared-runner fix for object-shaped numeric ranges and a regression test on `handoff/ui-deployment-and-contractor-2026-12-19`. Exact-head CI has not yet qualified this fix. No merge or deployment occurred; importer presentation remains and importer internals remain deferred.
+
 # BFit Training Hub — Change Log
 
 ## 2026-12-16 — Hub Free Guides carousel
