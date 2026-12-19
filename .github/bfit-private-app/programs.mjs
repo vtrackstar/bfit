@@ -1,4 +1,4 @@
-import { inspectAuthority, mutateAuthority } from "../runtime/common-transaction.fixture.mjs";
+import { inspectAuthority, mutateAuthority } from "../runtime/guest-record-authority.mjs";
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
 import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createManualWorkoutProgramCandidate } from "../shared/workout-import/manual-workout-candidate.mjs";
