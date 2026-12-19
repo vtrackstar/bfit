@@ -32,6 +32,7 @@ assert(workflow.includes("matching_runs="), "release must query matching exact-S
 assert(workflow.includes('and .head_sha == $sha and .head_branch == "main" and .event == "push" and .conclusion == "success"'), "offline and migration gates must pass on the same main commit as the core UI package");
 assert(workflow.includes("bfit-personal-core-ui-package"), "release must use the independently audited Personal UI package");
 assert(workflow.includes("bfit-personal-core-ui-audit"), "release must retain the core UI screenshots and report as qualification evidence");
+assert(workflow.includes("bfit-personal-core-offline"), "release must retain the Personal service-worker offline save/reload qualification evidence");
 assert(workflow.includes("bfit-personal-core-offline"), "release must retain exact Personal manual-run/offline evidence");
 assert(!/jq -r '\.conclusion'.*run_json/.test(workflow), "an importer-specific failure in the aggregate workflow must not suppress a passing core UI package and audit");
 assert(workflow.includes("Exact main-branch BFit workout import foundation run ID with the independent Personal core package and UI audit passing"), "release input must identify the exact main-branch core UI qualification run");
