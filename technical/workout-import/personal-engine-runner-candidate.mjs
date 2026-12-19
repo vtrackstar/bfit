@@ -28,7 +28,13 @@ function engineEntriesFromState(state) {
     measure: entry.measure, target: clone(entry.target), actual: clone(entry.actual),
     status: entry.status ?? "completed", recordedAt: entry.recordedAt,
     belowTarget: entry.belowTarget ?? null, aboveTarget: entry.aboveTarget ?? null,
-    effort: entry.effort ?? null, notes: entry.notes ?? null
+    effort: entry.effort ?? null, notes: entry.notes ?? null,
+    context: {
+      movementName:entry.movementName, setNumber:entry.setNumber, repNumber:entry.repNumber,
+      protocolSegmentIndex:entry.protocolSegmentIndex, protocolSegmentNotes:entry.protocolSegmentNotes,
+      circuitName:entry.circuitName, circuitRound:entry.circuitRound,
+      circuitStationNumber:entry.circuitStationNumber, rest:clone(entry.rest??null)
+    }
   }));
 }
 
