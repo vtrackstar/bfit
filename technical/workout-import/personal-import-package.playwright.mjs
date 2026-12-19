@@ -147,7 +147,7 @@ try{
  stage("validate saved IndexedDB readback");
  const readback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
-  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB);
   const rows=new Map(inspected.snapshot.rows);
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
@@ -207,7 +207,7 @@ try{
  stage("reload and resume the saved session");
  const activeReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
-  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
   const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
@@ -252,7 +252,7 @@ try{
  await page.locator("#runner").getByText("5 sets completed · 0 sets skipped.").waitFor();
  const completedReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
-  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
   const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
@@ -287,7 +287,7 @@ try{
  await page.locator("#runner .session-review").getByText("Not completed").waitFor();
  const partialReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
-  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
   const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
@@ -318,7 +318,7 @@ try{
  await page.locator("#runner").getByText("Reason for change: No barbell available").waitFor();
  const substitutionReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
-  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records.mjs");
   const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
   const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
