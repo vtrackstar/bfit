@@ -294,6 +294,56 @@ async function startSession(program,session,data){
   if(await persistState(state))status("Session started. Your progress is saved as you record each set.");
   else current=null;
 }
+function renderExerciseChangeForm(panel,heading,movement){
+  panel.querySelector(".exercise-change-form")?.remove();
+  const form=el("form","","exercise-change-form");
+  form.noValidate=true;
+  form.append(el("h4","Change exercise"));
+  form.append(el("p","Your current sets, reps, load, rest and tempo will stay the same. Choose a substitute that safely matches those targets.","muted"));
+  const nameLabel=el("label","Replacement exercise name");
+  const name=document.createElement("input");
+  name.id="replacement-exercise-name";name.maxLength=120;name.required=true;name.placeholder="e.g. Goblet squat";
+  nameLabel.append(name);
+  const reasonLabel=el("label","Why are you changing it? (required)");
+  const reason=document.createElement("input");
+  reason.id="replacement-exercise-reason";reason.maxLength=240;reason.required=true;reason.placeholder="e.g. No barbell available";
+  reasonLabel.append(reason);
+  const save=button("Save exercise change",async()=>{
+    const replacement=name.value.trim(),why=reason.value.trim();
+    if(!replacement){status("Enter the replacement exercise name.");name.focus();return;}
+    if(!why){status("Add a short reason so your workout history keeps the context.");reason.focus();return;}
+    if(replacement.toLowerCase()===movement.name.toLowerCase()){status("Enter a different exercise name.");name.focus();return;}
+    save.disabled=true;save.textContent="Saving exercise…";
+    try{
+      const sourceDetails=movement.sourceMovement?.sourceDetails??{
+        section:null,sourceLabel:movement.name,plannedPrescription:null,keyCue:null,purpose:null,
+        lookupKey:null,plyometricPrescription:null,contactCounts:null,additionalFields:{}
+      };
+      const updatedMovement={...current.session.movements[current.state.activeMovementIndex],name:replacement,
+        sourceDetails:{...sourceDetails,additionalFields:{...(sourceDetails.additionalFields??{}),
+          bfitSubstitution:{originalExercise:movement.name,reason:why,changedAt:now()}}}};
+      const updatedSession={...current.session,movements:current.session.movements.map((item,index)=>index===current.state.activeMovementIndex?updatedMovement:item)};
+      const updatedProgram={...current.program,updatedAt:now(),sessions:current.program.sessions.map(item=>item.id===current.session.id?updatedSession:item)};
+      status("Saving exercise change to this device…");
+      const saved=await store.updateProgram(indexedDB,updatedProgram,{expectedRevision:current.revision});
+      if(saved?.ok!==true)throw new Error(saved?.error??"The exercise change was not saved.");
+      const readback=await store.read(indexedDB);
+      const confirmed=readback.status==="ready"?readback.programs.find(item=>item.id===updatedProgram.id):null;
+      const confirmedSession=confirmed?.sessions.find(item=>item.id===current.session.id);
+      if(!confirmedSession||confirmedSession.movements[current.state.activeMovementIndex]?.name!==replacement)throw new Error("The saved exercise change did not match local readback. Refresh before continuing.");
+      const prepared=prepareSavedPersonalSession(confirmed,confirmedSession.id);
+      if(prepared.status!=="READY_FOR_RUNNER_REVIEW")throw new Error(prepared.reason??"The updated exercise needs review before continuing.");
+      current.program=confirmed;current.session=confirmedSession;current.plan=prepared.plan;current.revision=readback.revision;
+      renderRunner();
+      status(replacement+" saved to this workout on this device. The original exercise and reason are retained in the workout record.");
+    }catch(error){status(String(error?.message??error));}
+    finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
+  });
+  const cancel=button("Cancel",()=>form.remove(),true);
+  form.append(nameLabel,reasonLabel,save,cancel);
+  heading.insertAdjacentElement("afterend",form);
+  name.focus();
+}
 function renderRunner(){
   if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
   runner.replaceChildren();
@@ -359,8 +409,28 @@ function renderRunner(){
     runner.append(panel);return;
   }
   const target=movement.target;
-  panel.append(el("h3",movement.name));
+  const movementHeading=el("div","","runner-movement-heading");
+  movementHeading.append(el("h3",movement.name));
+  const exerciseOptions=document.createElement("details");
+  exerciseOptions.className="exercise-options";
+  const exerciseOptionsTrigger=el("summary","⋮");
+  exerciseOptionsTrigger.setAttribute("aria-label","Exercise options");
+  exerciseOptionsTrigger.title="Exercise options";
+  const exerciseOptionsMenu=el("div","","exercise-options-menu");
+  exerciseOptionsMenu.append(button("Change exercise",()=>{
+    exerciseOptions.open=false;
+    if(current.state.activeSetIndex!==0||current.state.entries.some(entry=>entry.movementIndex===current.state.activeMovementIndex)||current.state.skipped.some(entry=>entry.movementIndex===current.state.activeMovementIndex)){
+      status("Change this exercise before logging its first set. Previously recorded sets stay attached to the original exercise.");
+      return;
+    }
+    renderExerciseChangeForm(panel,movementHeading,movement);
+  },true));
+  exerciseOptions.append(exerciseOptionsTrigger,exerciseOptionsMenu);
+  movementHeading.append(exerciseOptions);
+  panel.append(movementHeading);
   const sourceMovement=movement.sourceMovement??{};
+  const substitution=sourceMovement.sourceDetails?.additionalFields?.bfitSubstitution;
+  if(substitution?.originalExercise)panel.append(el("p","Substituted from "+substitution.originalExercise,"muted"));
   if(sourceMovement.group)panel.append(el("p","Program group: "+sourceMovement.group,"muted"));
   if(sourceMovement.role||sourceMovement.kind)panel.append(el("p",[sourceMovement.role,sourceMovement.kind].filter(Boolean).join(" · "),"muted"));
   const nextMovement=current.plan.movements[current.state.activeMovementIndex+1];
