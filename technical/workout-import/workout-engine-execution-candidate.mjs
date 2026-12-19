@@ -58,6 +58,19 @@ const workItemCount = movement => {
     }
     const rounds = rangeMaximum(p.rounds ?? p.intervals ?? p.sets);
     if (!Number.isSafeInteger(rounds) || rounds < 1) throw new Error("A circuit with stations requires a positive whole-number round count.");
+    for (const station of p.stations) {
+      const stationPrescription=object(station)?station.prescription??{}:{};
+      if (stationPrescription.setDetails !== undefined && stationPrescription.setEntries !== undefined) {
+        throw new Error("A circuit station cannot contain both setDetails and setEntries.");
+      }
+      for (const field of ["setDetails","setEntries"]) {
+        const details=stationPrescription[field];
+        if (details !== undefined && (!Array.isArray(details) || !details.length ||
+            (details.length !== 1 && details.length !== rounds))) {
+          throw new Error("Circuit station set details must contain one shared prescription or exactly one prescription per round.");
+        }
+      }
+    }
     return p.stations.length * rounds;
   }
   if (kind === "conditioning" || kind === "circuit") {
@@ -87,9 +100,10 @@ function buildWorkItem(movementIndex, workIndex, movement) {
     : station ? { ...movement, name:station, kind:"other", prescription:{} } : movement;
   const p = station ? stationMovement.prescription ?? {} : sourcePrescription;
   const kind = station ? stationMovement.kind ?? "other" : movement.kind ?? "other";
-  const stationWorkIndex = circuitStations ? 0 : workIndex;
-  const setDetail = Array.isArray(p.setDetails) ? p.setDetails[stationWorkIndex] ?? null :
-    Array.isArray(p.setEntries) ? p.setEntries[stationWorkIndex] ?? null : null;
+  const stationWorkIndex = circuitStations ? circuitRound-1 : workIndex;
+  const detailIndex = circuitStations ? stationWorkIndex : workIndex;
+  const setDetail = Array.isArray(p.setDetails) ? p.setDetails[detailIndex] ?? (circuitStations && p.setDetails.length===1 ? p.setDetails[0] : null) :
+    Array.isArray(p.setEntries) ? p.setEntries[detailIndex] ?? (circuitStations && p.setEntries.length===1 ? p.setEntries[0] : null) : null;
   const protocolSegments = Array.isArray(p.protocolSegments) ? p.protocolSegments : [];
   let protocolSegment = null, protocolRepIndex = null;
   if (!setDetail && protocolSegments.length) { let offset=workIndex; for (const segment of protocolSegments) { if (offset < segment.reps) { protocolSegment=segment; protocolRepIndex=offset+1; break; } offset-=segment.reps; } }
@@ -628,6 +642,32 @@ export function runTests() {
       circuit.items[0].circuitRound===1&&circuit.items[2].circuitStationNumber===3&&
       circuit.items[3].circuitRound===2&&circuit.items[0].measure==="interval"&&
       circuit.items[1].target===12&&circuit.items[2].target===null;
+  });
+  test("applies circuit station set details to the matching round", () => {
+    const circuit=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Circuit",movements:[
+      {name:"Strength circuit",kind:"circuit",prescription:{rounds:2,stations:[
+        {name:"Goblet squat",kind:"strength",prescription:{reps:8,setDetails:[
+          {reps:8,loadValue:40,rest:{value:30,unit:"sec"}},
+          {reps:6,loadValue:50,rest:{value:45,unit:"sec"}}
+        ]}},
+        {name:"Bike",kind:"conditioning",prescription:{work:{value:20,unit:"sec"}}}
+      ]}}
+    ]}]});
+    return circuit.items.length===4&&circuit.items[0].target===8&&circuit.items[0].prescribedLoad===40&&
+      circuit.items[2].target===6&&circuit.items[2].prescribedLoad===50&&circuit.items[2].rest.value===45&&
+      circuit.items[2].circuitRound===2;
+  });
+  test("rejects circuit station set details that do not match one or every round", () => {
+    try {
+      buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Circuit",movements:[
+        {name:"Strength circuit",kind:"circuit",prescription:{rounds:3,stations:[
+          {name:"Squat",kind:"strength",prescription:{setDetails:[{reps:8},{reps:6}]}}
+        ]}}
+      ]}]});
+      return false;
+    } catch(error) {
+      return String(error.message).includes("exactly one prescription per round");
+    }
   });
   test("rejects circuit station lists without a positive round count", () => {
     try { buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Circuit",movements:[
