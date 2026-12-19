@@ -82,6 +82,13 @@ try{
     assert.match(engineRunnerSource,/exerciseOptionsTrigger=el\("summary","⋮"\)/,"The shared runner must expose exercise options from the three-dot menu.");
     assert.match(engineRunnerSource,/Number\.isSafeInteger\(Number\(input\.value\)\)/,"Shared-engine save handling must reject fractional reps and contacts before persistence.");
     assert.match(engineRunnerSource,/input\.placeholder="Target: "\+formatEngineQuantity\(target\)/,"Shared-engine actual-result inputs must show the prescribed target without auto-filling it.");
+    assert.match(engineRunnerSource,/function priorAttemptsFor\(data,program,session\)/,"Workout runner must load prior attempts for the exact saved program session.");
+    assert.match(engineRunnerSource,/function previousEngineResult\(item,attempts\)/,"Typed runner must match prior performance by work item, movement, set and measure.");
+    assert.match(engineRunnerSource,/function previousNativeSet\(movement,setIndex,attempts\)/,"Native runner must match prior performance by stable movement ID and set index.");
+    assert.match(engineRunnerSource,/Last time · /,"Runner must label historical results clearly as previous performance.");
+    assert.match(engineRunnerSource,/run\.priorAttempts=priorAttemptsFor\(data,program,session\)/,"Typed runner must keep historical attempts separate from the active attempt.");
+    assert.match(engineRunnerSource,/priorAttempts:priorAttemptsFor\(data,program,session\)/,"Native runner must retain historical attempts for comparison.");
+    assert.match(engineRunnerSource,/input\.placeholder="Target: "\+formatEngineQuantity\(target\)/,"Previous performance must not auto-fill today's actual-result inputs.");
     assert.match(engineRunnerSource,/input\.setAttribute\("aria-describedby","engine-actual-help"\)/,"Shared-engine actual-result fields must be connected to their entry guidance.");
     assert.match(engineRunnerSource,/Enter what you actually completed\. The target is a guide, not an automatic entry\./,"Shared-engine runner must explain the difference between the target and the actual result.");
     assert.match(engineRunnerSource,/\["Intensity",item\.intensity\?\?item\.prescription\?\.intensity\]/,"Runner must show the prescribed intensity for each work item.");
