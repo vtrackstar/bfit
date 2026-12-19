@@ -52,6 +52,9 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
         };
       });
       const movementRows = session.movements.map(movement => movement.sourceRow);
+      if (new Set(movementRows).size !== movementRows.length) {
+        return hold("a source row cannot create more than one movement", [{ sessionIndex }]);
+      }
       if (session.dayType === "training" && movementRows.length === 0) {
         return hold("training session has no movements", [{ sessionIndex }]);
       }
@@ -195,6 +198,20 @@ function runTests() {
   };
   const create = (draft = base, options = { name: "Imported training plan" }) =>
     createProgramContractCandidate(draft, options);
+  test("rejects duplicate movement mappings to one source row", () => {
+    const draft = {
+      version:"bfit-import-draft-v1",requiresReview:true,requiresSessionBoundaryReview:false,
+      sourceKind:"delimited-text",blankRows:[],unassignedRows:[],
+      sessions:[{sourceContext:{phase:null,week:"1",day:"Monday",date:null},
+        sourceSessionLabel:"Monday",dayType:"training",
+        sourceRows:[{sourceRow:2,sourceId:null,source:[],dayType:"training"}],
+        movements:[
+          {sourceRow:2,exercise:"Squat",prescription:{sets:3,reps:5}},
+          {sourceRow:2,exercise:"RDL",prescription:{sets:3,reps:8}}
+        ]}]
+    };
+    return createProgramContractCandidate(draft,{name:"Duplicate row"}).status==="HOLD";
+  });
   test("creates review-only candidate with no IDs or authority", () => {
     const result = create();
     return result.status === "REVIEW_REQUIRED" && result.authority === "none" &&
