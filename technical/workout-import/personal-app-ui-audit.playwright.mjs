@@ -92,6 +92,7 @@ try{
     assert.equal(await weightHelp.isVisible(),false,"Weight instructions should hide again for bodyweight repetitions.");
     for(const field of ['input[aria-describedby*="name"]','input[aria-describedby*="sets"]','input[aria-describedby*="reps"]','input[aria-describedby*="rest"]'])assert.equal(await manualBuilder.locator(field).count(),1,"Beginner field help must be programmatically associated with its input: "+field);
     await manualBuilder.getByRole("button",{name:"Remove this item"}).click();
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),"add-manual-movement","Removing the only item must move keyboard focus to the add control.");
     await page.locator("#add-manual-movement").click();
     const manualHelpIntegrity=await page.evaluate(()=>{const ids=[...document.querySelectorAll("#manual-movements [id^=manual-]")].map(node=>node.id);const refs=[...document.querySelectorAll("#manual-movements [aria-describedby]")].flatMap(node=>node.getAttribute("aria-describedby").split(/\\s+/));return {unique:ids.length===new Set(ids).size,allReferencesResolve:refs.every(id=>document.getElementById(id)),ids};});
     assert(manualHelpIntegrity.unique,"Removing an exercise and adding another must not create duplicate help IDs.");
@@ -102,6 +103,7 @@ try{
     assert.equal(await addMovementLimit.isDisabled(),true,"The add control must stop at 30 items instead of allowing an unusable 31st item.");
     assert.equal(await addMovementLimit.innerText(),"30-item limit reached","The disabled add control must explain why no more items can be added.");
     await page.locator(".manual-movement").first().getByRole("button",{name:"Remove this item"}).click();
+    assert.equal(await page.evaluate(()=>document.activeElement===document.querySelector("#manual-movements .manual-movement input")),true,"Removing an item must move keyboard focus to the next available movement.");
     assert.equal(await addMovementLimit.isEnabled(),true,"Removing an item must re-enable the add control.");
     assert.equal(await addMovementLimit.innerText(),"Add exercise or activity","The add control must return to its normal label after an item is removed.");
     const typedEngineSource=readFileSync(resolve("technical/workout-import/personal-engine-runner-candidate.mjs"),"utf8");
