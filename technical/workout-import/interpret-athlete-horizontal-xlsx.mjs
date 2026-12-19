@@ -1,0 +1,91 @@
+// Review-only interpreter for athlete-specific horizontal four-week strength plans.
+// Preserves each set row and source cell. Load/repetition pairing is exposed as a
+// candidate only; ambiguous shorthand and coach notes remain human-review items.
+const txt=value=>value==null?"":String(value).trim();
+const week=value=>/^week\s*[1-4]$/i.test(txt(value));
+const num=value=>typeof value==="number"&&Number.isFinite(value)?value:/^\d+(?:\.\d+)?$/.test(txt(value))?Number(value):null;
+const letters=n=>{let out="";while(n){const r=(n-1)%26;out=String.fromCharCode(65+r)+out;n=Math.floor((n-1)/26);}return out;};
+export function interpretAthleteHorizontalWorkbookSheet(sheet){
+ const hold=reason=>({status:"HOLD",reason,authority:"none",saveAuthorized:false,executionAuthorized:false});
+ if(!sheet||sheet.hidden||!Array.isArray(sheet.rows))return hold("visible athlete worksheet required");
+ if(sheet.rows.some(row=>row.hidden))return hold("hidden source rows require an explicit include or exclude decision");
+ const cells=new Map();for(const row of sheet.rows)for(const cell of row.cells)cells.set(row.row+":"+cell.column,cell);
+ const at=(r,c)=>cells.get(r+":"+c)??null;
+ const weekRows=[];
+ for(const row of sheet.rows){
+  const starts=row.cells.filter(cell=>week(cell.value)).map(cell=>cell.column).sort((a,b)=>a-b);
+  if(starts.length>=8&&starts.every((column,index)=>index===0||column>starts[index-1]))weekRows.push({row:row.row,starts});
+ }
+ if(!weekRows.length)return hold("horizontal four-week athlete layout not detected");
+ const sections=[];
+ for(const header of weekRows){
+  const titleRow=header.row-2,exerciseRow=header.row+2,dataStart=header.row+4;
+  const titleCells=[1,9,25].map(column=>at(titleRow,column)).filter(cell=>txt(cell?.value));
+  const title=titleCells.map(cell=>txt(cell.value)).join(" | ");
+  if(!title)return hold("athlete workout section title is missing above week row "+header.row);
+  const starts=header.starts;
+  const gaps=starts.slice(1).map((column,index)=>column-starts[index]);
+  const defaultWidth=gaps.length?Math.min(...gaps):2;
+  const movements=[];
+  for(let i=0;i<starts.length;i++){
+   const start=starts[i],end=i+1<starts.length?starts[i+1]-1:start+defaultWidth-1;
+   const weekLabel=txt(at(header.row,start)?.value);
+   if(!week(weekLabel))return hold("week label is invalid at "+letters(start)+header.row);
+   for(let exerciseColumn=start;exerciseColumn<=end;exerciseColumn+=2){
+    const exerciseCell=at(exerciseRow,exerciseColumn);
+    const exercise=txt(exerciseCell?.value);
+    if(!exercise)continue;
+    const prescriptionColumn=exerciseColumn+1;
+    const setEntries=[];
+    for(let row=dataStart;row<=Math.min(sheet.rows.at(-1)?.row??dataStart,dataStart+12);row++){
+     const loadCell=at(row,exerciseColumn),repCell=at(row,prescriptionColumn);
+     const load=txt(loadCell?.value),reps=txt(repCell?.value);
+     if(!load&&!reps)continue;
+     setEntries.push({sourceRow:row,load:load||null,loadValue:num(loadCell?.value),reps:reps||null,
+      loadCell:loadCell?.address??null,repsCell:repCell?.address??null,
+      loadFormula:loadCell?.formula??null,repsFormula:repCell?.formula??null});
+    }
+    if(!setEntries.length)continue;
+    const uniformReps=setEntries.every(entry=>entry.reps===setEntries[0].reps)?setEntries[0].reps:null;
+    const repsValue=uniformReps?Number(uniformReps.replace(/^x/i,"")):null;
+    const movement={
+     name:exercise,week:weekLabel,sectionTitle:title,order:movements.length,
+     prescription:{sets:setEntries.length,reps:Number.isSafeInteger(repsValue)?repsValue:null,
+      setEntries,loadBasis:null,notes:"Original set-by-set cells retained; confirm load basis and shorthand during review."},
+     source:{sheet:sheet.name,exerciseCell:exerciseCell.address,weekCell:at(header.row,start)?.address??null,
+      weekColumn:start,prescriptionColumn,exerciseRow,dataStartRow:dataStart},
+     requiresHumanReview:true
+    };
+    movements.push(movement);
+   }
+  }
+  sections.push({sourceHeaderRow:header.row,titleRow,exerciseRow,dataStartRow:dataStart,title,movements});
+ }
+ if(!sections.some(section=>section.movements.length))return hold("horizontal athlete layout contained no paired exercise and prescription cells");
+ const athleteCell=at(1,1),groupCell=at(1,13);
+ const benchmarkCells=sheet.rows.flatMap(row=>row.cells).filter(cell=>cell.row<=3&&cell.column>=26&&txt(cell.value));
+ return {
+  status:"REVIEW_REQUIRED",profile:"athlete-horizontal-four-week-v1",sheetName:sheet.name,
+  athlete:txt(athleteCell?.value)||null,group:txt(groupCell?.value)||null,
+  benchmarkContext:benchmarkCells.map(cell=>({address:cell.address,value:cell.value})),
+  sections,summary:{sections:sections.length,movements:sections.reduce((n,section)=>n+section.movements.length,0),
+   weekLabels:[...new Set(sections.flatMap(section=>section.movements.map(movement=>movement.week)))],
+   setRows:sections.reduce((n,section)=>n+section.movements.reduce((m,movement)=>m+movement.prescription.setEntries.length,0),0)},
+  authority:"none",saveAuthorized:false,executionAuthorized:false
+ };
+}
+export function athleteHorizontalInterpreterTests(){
+ const tests=[],check=(name,fn)=>{try{tests.push({name,pass:!!fn()});}catch(error){tests.push({name,pass:false,error:String(error)});}};
+ const rows=[],put=(r,c,v)=>{let row=rows.find(x=>x.row===r);if(!row)rows.push(row={row:r,hidden:false,cells:[]});row.cells.push({address:letters(c)+r,row:r,column:c,value:v,rawType:typeof v==="number"?"n":"inlineStr",formula:null});};
+ put(1,1,"Athlete A");put(1,13,"Throws Red");
+ put(9,1,"Power Clean / MB Throw / Mobility");put(11,1,"Week 1");put(11,3,"Week 2");put(11,5,"Week 3");put(11,7,"Week 4");
+ for(let c=1;c<=7;c+=2)put(13,c,"Power Clean");
+ [[185,"x3"],[205,"x3"],[225,"x2"]].forEach((pair,i)=>{put(15+i,1,pair[0]);put(15+i,2,pair[1]);});
+ put(15,3,205);put(15,4,"x3");put(15,5,215);put(15,6,"x2");put(15,7,225);put(15,8,"x2");
+ const sheet={name:"Athlete A",hidden:false,rows};
+ check("recognizes horizontal week blocks and paired set prescriptions",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.status==="REVIEW_REQUIRED"&&r.profile==="athlete-horizontal-four-week-v1"&&r.sections[0].movements.length===4&&r.sections[0].movements[0].prescription.setEntries.length===3&&r.sections[0].movements[0].prescription.setEntries[0].loadValue===185;});
+ check("preserves athlete and group context",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.athlete==="Athlete A"&&r.group==="Throws Red";});
+ check("does not grant persistence or execution authority",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
+ return tests;
+}
+if(typeof process!=="undefined"&&process.argv[1]&&new URL(import.meta.url).pathname.endsWith("/"+process.argv[1].split("/").pop())){const results=athleteHorizontalInterpreterTests();console.log(JSON.stringify(results,null,2));if(results.some(x=>!x.pass))process.exitCode=1;}
