@@ -268,7 +268,10 @@ export function runPersonalEngineRunnerTests() {
       queue.items[2].substitution.reason==="No rack";
   });
   test("retains successive exercise changes as separate history events", () => {
-    const queue=buildPersonalEngineSessionQueue(program,session);
+    const single={source:{enginePlan:{schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Back squat",kind:"strength",prescription:{sets:3,reps:5}}
+    ]}]} }};
+    const queue=buildPersonalEngineSessionQueue(single,{order:0,sourceSessionLabel:"Strength"});
     applyEngineSubstitutionToQueue(queue,{movementIndex:0,circuitStationIndex:null,fromWorkIndex:0,
       originalExercise:"Back squat",selectedExercise:"Goblet squat",reason:"No rack",updatedAt:"2026-12-18T12:00:00Z"});
     applyEngineSubstitutionToQueue(queue,{movementIndex:0,circuitStationIndex:null,fromWorkIndex:2,
