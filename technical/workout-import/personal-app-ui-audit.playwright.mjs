@@ -125,6 +125,8 @@ try{
     assert.match(programMarkup,/\.sr-only\{/,"The runner announcement must be visually hidden without being removed from the accessibility tree.");
     assert.match(engineRunnerSource,/announceRunnerStep\(item\.movementName/,"Typed workout transitions must announce the next exercise and target.");
     assert.match(engineRunnerSource,/announceRunnerStep\(movement\.name/,"Native workout transitions must announce the next exercise and set target.");
+    assert.match(engineRunnerSource,/runnerHeading\.tabIndex=-1/,"Workout heading must be programmatically focusable when the runner opens.");
+    assert.match(engineRunnerSource,/focusRunnerHeading\(\)/,"Starting or resuming a workout must move keyboard focus into the runner.");
     assert.match(programMarkup,/\.session-preview summary,\.history-details summary\{display:flex;align-items:center;min-height:44px/,"Workout previews and history disclosure controls must meet the 44px mobile touch-target standard.");
     assert.match(programMarkup,/\.session-preview summary:focus-visible,\.history-details summary:focus-visible/,"Workout preview and history disclosures must have a visible keyboard-focus treatment.");
     assert.match(engineRunnerSource,/const discrete=\["reps","contacts"\]\.includes\(item\.measure\)&&key==="value"/,"Shared-engine reps and contacts must use discrete numeric inputs.");
