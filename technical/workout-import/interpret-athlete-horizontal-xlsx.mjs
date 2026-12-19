@@ -81,11 +81,15 @@ export function athleteHorizontalInterpreterTests(){
  const rows=[],put=(r,c,v)=>{let row=rows.find(x=>x.row===r);if(!row)rows.push(row={row:r,hidden:false,cells:[]});row.cells.push({address:letters(c)+r,row:r,column:c,value:v,rawType:typeof v==="number"?"n":"inlineStr",formula:null});};
  put(1,1,"Athlete A");put(1,13,"Throws Red");
  put(9,1,"Power Clean / MB Throw / Mobility");put(11,1,"Week 1");put(11,3,"Week 2");put(11,5,"Week 3");put(11,7,"Week 4");
+ put(11,9,"Week 1");put(11,13,"Week 2");put(11,17,"Week 3");put(11,21,"Week 4");
  for(let c=1;c<=7;c+=2)put(13,c,"Power Clean");
+ for(let c=9;c<=21;c+=4){put(13,c,"Front Squat");put(13,c+2,"KB Swing");}
  [[185,"x3"],[205,"x3"],[225,"x2"]].forEach((pair,i)=>{put(15+i,1,pair[0]);put(15+i,2,pair[1]);});
  put(15,3,205);put(15,4,"x3");put(15,5,215);put(15,6,"x2");put(15,7,225);put(15,8,"x2");
+ put(15,9,185);put(15,10,"x5");put(15,11,null);put(15,12,"x5");
+ put(15,13,205);put(15,14,"x4");put(15,15,null);put(15,16,"x5");
  const sheet={name:"Athlete A",hidden:false,rows};
- check("recognizes horizontal week blocks and paired set prescriptions",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.status==="REVIEW_REQUIRED"&&r.profile==="athlete-horizontal-four-week-v1"&&r.sections[0].movements.length===4&&r.sections[0].movements[0].prescription.setEntries.length===3&&r.sections[0].movements[0].prescription.setEntries[0].loadValue===185;});
+ check("recognizes horizontal week blocks and paired set prescriptions",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.status==="REVIEW_REQUIRED"&&r.profile==="athlete-horizontal-four-week-v1"&&r.sections[0].movements.length===12&&r.sections[0].movements[0].prescription.setEntries.length===3&&r.sections[0].movements[0].prescription.setEntries[0].loadValue===185;});
  check("preserves athlete and group context",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.athlete==="Athlete A"&&r.group==="Throws Red";});
  check("does not grant persistence or execution authority",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
  return tests;
