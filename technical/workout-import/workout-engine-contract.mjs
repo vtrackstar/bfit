@@ -163,7 +163,7 @@ export function runTests() {
     catch{return true;}
   });
   test("creates one shared multi-session plan with review-only authority", () => {
-    const plan = createWorkoutEnginePlan({ name: "Test", sessions: [{ label: "AM", movements: [{ name: "Squat", kind: "strength", prescription: { sets: 3, reps: 5 } }] }, { label: "PM", movements: [{ name: "Sprint", kind: "sprint", prescription: { distance: { value: 20, unit: "m" } }] }] });
+    const plan = createWorkoutEnginePlan({ name: "Test", sessions: [{ label: "AM", movements: [{ name: "Squat", kind: "strength", prescription: { sets: 3, reps: 5 } }] }, { label: "PM", movements: [{ name: "Sprint", kind: "sprint", prescription: { distance: { value: 20, unit: "m" } } }] }] });
     return plan.schema === "bfit-workout-engine-plan-v1" && plan.sessions.length === 2 && plan.sessions[0].movements[0].kind === "strength" && plan.sessions[1].movements[0].kind === "sprint" && !plan.executionAuthorized;
   });
   test("rejects invalid ranges instead of guessing", () => {
