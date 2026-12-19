@@ -872,11 +872,10 @@ function renderRunner(){
   if(previous){
     const parts=[previous.entry.reps+" reps"];
     if(previous.entry.load!==null&&previous.entry.load!==undefined)parts.push(previous.entry.load+" "+previous.entry.loadUnit);
-    panel.append(el("section","","previous-performance",
-      ));
-    const last=panel.lastChild;
+    const last=el("section","","previous-performance");
     last.append(el("strong","Last time · "+previousDateLabel(previous.attempt)),
       el("p",parts.join(" · "),"previous-performance-value"));
+    panel.append(last);
   }
   if(target.metric==="loaded-repetitions"){
     panel.append(el("p","Target load: "+target.load.value+" "+target.load.unit+" · "+target.loadBasis+" · "+target.sideBasis,"muted"));
