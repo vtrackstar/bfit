@@ -284,6 +284,7 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
     if (!measuredLoad) throw new Error("Actual load must be a non-negative numeric value with an optional unit.");
     const prescribedUnit = item.prescribedLoad?.unit ?? null;
     if (prescribedUnit && measuredLoad.unit !== prescribedUnit) throw new Error("Actual load unit must match the prescribed load unit.");
+    if (!prescribedUnit && measuredLoad.unit != null) throw new Error("Do not add a unit when the prescribed load has none.");
     actualResult = object(actualResult) ? { ...actualResult, load:{ value:measuredLoad.value, unit:measuredLoad.unit } }
       : { value:actualResult.value, unit:actualResult.unit, load:{ value:measuredLoad.value, unit:measuredLoad.unit } };
   }
@@ -292,6 +293,7 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
     if(!measuredHeight)throw new Error("Actual height must be a non-negative numeric value with an optional unit.");
     const prescribedUnit=item.prescription?.height?.unit??null;
     if(prescribedUnit&&measuredHeight.unit!==prescribedUnit)throw new Error("Actual height unit must match the prescribed height unit.");
+    if(!prescribedUnit&&measuredHeight.unit!=null)throw new Error("Do not add a unit when the prescribed height has none.");
     actualResult=object(actualResult)?{...actualResult,height:{value:measuredHeight.value,unit:measuredHeight.unit}}:
       {value:actualResult.value,unit:actualResult.unit,height:{value:measuredHeight.value,unit:measuredHeight.unit}};
   }
