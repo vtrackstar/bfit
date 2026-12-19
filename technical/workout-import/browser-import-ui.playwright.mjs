@@ -197,7 +197,7 @@ const runtimeMock=[
 ].join("\n");
 const server=createServer((req,res)=>{
  const path=new URL(req.url,"http://127.0.0.1").pathname;
- if(path==="/runtime/common-transaction.fixture.mjs"){
+ if(path==="/runtime/common-transaction.fixture.mjs"||path==="/runtime/guest-record-authority.mjs"){
   res.writeHead(200,{"Content-Type":"text/javascript"});res.end(runtimeMock);return;
  }
  const file=files.get(path);
