@@ -878,7 +878,7 @@ export function runTests() {
         rest:{value:60,unit:"sec"},setDetails:[
           {distance:{value:20,unit:"m"},time:{value:4,unit:"sec"},rest:{value:60,unit:"sec"},load:{value:0,unit:"kg"}},
           {distance:{value:30,unit:"m"},time:{value:5,unit:"sec"},rest:{value:90,unit:"sec"},load:{value:5,unit:"kg"}}
-        ]}
+        ]}}
     ]}]};
     const queue=buildWorkoutExecutionQueue(plan);
     return queue.items.length===2&&queue.items[0].target.distance.value===20&&queue.items[0].target.time.value===4&&
