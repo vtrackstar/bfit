@@ -100,7 +100,10 @@ try{
     assert.match(engineRunnerSource,/function createSessionPreview\(program,session\)/,"Saved workout library must provide a pre-start session preview.");
     assert.match(engineRunnerSource,/Preview workout · /,"Workout preview must be discoverable before a session starts.");
     assert.match(engineRunnerSource,/const preview=createSessionPreview\(program,session\)/,"Workout preview must be rendered within each saved session.");
-    assert.match(engineRunnerSource,/prescription\?sets\+" sets":null/,"Native workout preview must summarize prescribed sets.");
+    assert.match(engineRunnerSource,/target\.sets!==undefined&&target\.sets!==null\?formatEngineQuantity\(target\.sets\)/,"Native workout preview must safely format scalar and structured set targets.");
+    assert.match(engineRunnerSource,/target\.reps!==undefined&&target\.reps!==null\?formatEngineQuantity\(target\.reps\)/,"Native workout preview must safely format scalar and structured rep targets.");
+    assert.match(engineRunnerSource,/target\.load!==undefined&&target\.load!==null\?"Load "\+formatEngineQuantity\(target\.load\)/,"Native workout preview must retain scalar or unit-bearing load targets.");
+    assert.match(engineRunnerSource,/target\.rest!==undefined&&target\.rest!==null\?"Rest "\+formatEngineQuantity\(target\.rest\)/,"Native workout preview must retain scalar or unit-bearing rest targets.");
     assert.match(engineRunnerSource,/p\.tempo\?\?null/,"Typed workout preview must preserve tempo details when supplied.");
     assert.match(engineRunnerSource,/p\.sets\?formatEngineQuantity\(p\.sets\)/,"Typed workout preview must safely format numeric or structured set prescriptions.");
     assert.match(engineRunnerSource,/p\.reps\?formatEngineQuantity\(p\.reps\)/,"Typed workout preview must safely format numeric or structured rep prescriptions.");
