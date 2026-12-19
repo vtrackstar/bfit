@@ -46,7 +46,14 @@ try{
    }else{
     await page.waitForFunction(()=>document.readyState==="complete"&&!/(loading|checking|initializing)/i.test(document.body?.innerText||""),null,{timeout:12000});
    }
+   if(name==="app/import.html"){
+    assert((await page.locator("body").innerText()).includes("Select the file on your phone."),"Import must explain the phone file picker in plain language.");
+    assert((await page.locator("body").innerText()).includes("The file is read on this device."),"Import must clarify local file handling.");
+    assert.equal(await page.locator("#workout-file").getAttribute("accept"),".csv,.tsv,.xlsx,.docx");
+   }
    if(name==="app/programs.html"){
+    const bodyText=await page.locator("body").innerText();
+    assert(!bodyText.includes("Paid BFIT training programs")&&!bodyText.includes("Free guide workouts"),"My Workouts must stay focused on personal workouts.");
     const headings=await page.locator("h2").allTextContents();
     assert(headings.indexOf("Upload your workout")>=0&&headings.indexOf("Build one workout")>headings.indexOf("Upload your workout"),"Workout upload must be the first action in My Workouts.");
     assert.equal(await page.locator("header .back-link").getAttribute("href"),"./index.html#today","My Workouts must return to Today.");
