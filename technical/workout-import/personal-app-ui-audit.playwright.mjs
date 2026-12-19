@@ -160,6 +160,10 @@ try{
     assert.match(engineRunnerSource,/announceRunnerStep\(movement\.name/,"Native workout transitions must announce the next exercise and set target.");
     assert.match(engineRunnerSource,/runnerHeading\.tabIndex=-1/,"Workout heading must be programmatically focusable when the runner opens.");
     assert.match(engineRunnerSource,/focusRunnerHeading\(\)/,"Starting or resuming a workout must move keyboard focus into the runner.");
+    assert.match(engineRunnerSource,/function focusRunnerNextControl\(\)/,"Workout runner must provide a consistent next-control focus target after an action.");
+    assert.match(engineRunnerSource,/if\(saved\)focusRunnerNextControl\(\)/,"Native skip and early-finish actions must restore focus after saving.");
+    assert.match(engineRunnerSource,/focusRunnerNextControl\(\);\s*const recoveryToStart/,"Typed result saves must move focus to the next work item.");
+    assert.match(engineRunnerSource,/focusRunnerNextControl\(\);\s*const refreshed=await store\.read\(indexedDB\)/,"Typed skips must move focus to the next work item.");
     assert.match(programMarkup,/\.session-preview summary,\.history-details summary\{display:flex;align-items:center;min-height:44px/,"Workout previews and history disclosure controls must meet the 44px mobile touch-target standard.");
     assert.match(programMarkup,/\.session-preview summary:focus-visible,\.history-details summary:focus-visible/,"Workout preview and history disclosures must have a visible keyboard-focus treatment.");
     assert.match(engineRunnerSource,/const discrete=\["reps","contacts"\]\.includes\(item\.measure\)&&key==="value"/,"Shared-engine reps and contacts must use discrete numeric inputs.");
