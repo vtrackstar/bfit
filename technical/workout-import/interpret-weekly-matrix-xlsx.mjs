@@ -31,6 +31,20 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
  if(!sheet||sheet.hidden||!Array.isArray(sheet.rows))return hold("visible worksheet required");
  if(sheet.rows.some(row=>row.hidden))return hold("hidden source rows require an explicit include or exclude decision");
  const map=cellMap(sheet);
+ const mergedDayCells=new Map();
+ const toColumn=letters=>[...letters].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
+ for(const range of sheet.mergedRanges??[]){
+  const match=/^([A-Z]{1,3})([1-9]\\d*):([A-Z]{1,3})([1-9]\\d*)$/.exec(range);
+  if(!match)continue;
+  const startColumn=toColumn(match[1]),startRow=Number(match[2]),endColumn=toColumn(match[3]),endRow=Number(match[4]);
+  if(startColumn===endColumn&&startRow===endRow)continue;
+  const origin=cellAt(map,startRow,startColumn);
+  if(!origin||text(origin.value)==="")continue;
+  for(let row=startRow;row<=endRow;row++)for(let column=startColumn;column<=endColumn;column++){
+   if(row===startRow&&column===startColumn)continue;
+   mergedDayCells.set(row+":"+column,{...origin,row,column,address:null,merged:true,mergedFrom:origin.address,rawType:origin.rawType,formula:origin.formula});
+  }
+ }
  const headerCandidates=[];
  for(let row=1;row<=Math.min(10,sheet.rows.at(-1)?.row??0);row++){
   const dayColumns=[];
@@ -55,7 +69,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
   if(row.row<=headerRow)continue;
   const weekCell=cellAt(map,row.row,1);
   const week=text(weekCell?.value);
-  const dayValues=dayColumns.map(item=>({day:item.day,column:item.column,cell:cellAt(map,row.row,item.column)}));
+  const dayValues=dayColumns.map(item=>({day:item.day,column:item.column,cell:cellAt(map,row.row,item.column)??mergedDayCells.get(row.row+":"+item.column)??null}));
   const hasContent=!!week||dayValues.some(item=>text(item.cell?.value));
   if(!hasContent)continue;
   if(!week){
@@ -72,7 +86,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
     order:sessions.length,description,rowKind,classification:classify(description),
     requiresHumanClassification:!["rest-day","event-day"].includes(rowKind)||classify(description)==="unclassified-session-content",
     prescriptionText:description,structuredPrescription:null,
-    source:{sheet:sheet.name,row:row.row,column:item.column,cell:item.cell?.address??null,raw:item.cell?.value??null,rawType:item.cell?.rawType??null,formula:item.cell?.formula??null}
+    source:{sheet:sheet.name,row:row.row,column:item.column,cell:item.cell?.address??null,merged:item.cell?.merged===true,mergedFrom:item.cell?.mergedFrom??null,raw:item.cell?.value??null,rawType:item.cell?.rawType??null,formula:item.cell?.formula??null}
    });
   }
  }
@@ -95,6 +109,7 @@ export function weeklyMatrixInterpreterTests(){
  check("recognizes weekday matrix and preserves interval descriptions",()=>{const r=interpretWeeklyMatrixWorkbookSheet(sheet);return r.status==="REVIEW_REQUIRED"&&r.sessions.length===5&&r.sessions[1].description==="600-800-1000-800-600-400 @ 5K pace w/ 2min rest"&&r.sessions[1].prescriptionText===r.sessions[1].description&&r.sessions[1].structuredPrescription===null;});
  check("keeps rest days separate from workout descriptions",()=>{const r=interpretWeeklyMatrixWorkbookSheet(sheet);return r.sessions.some(s=>s.rowKind==="rest-day"&&s.description==="Rest");});
  check("preserves week and day identity",()=>{const r=interpretWeeklyMatrixWorkbookSheet(sheet);return r.sessions[0].weekLabel==="Week 1 (Nov27-Dec3)"&&r.sessions[0].day==="Monday"&&r.sessions[2].day==="Wednesday";});
+ check("expands merged event cells across the covered weekdays",()=>{const merged={...sheet,mergedRanges:["B3:F3"],rows:sheet.rows.map(row=>row.row===3?{...row,cells:[...row.cells.filter(cell=>cell.column!==3&&cell.column!==4&&cell.column!==5&&cell.column!==6)]}:row)};const r=interpretWeeklyMatrixWorkbookSheet(merged);const eventDays=r.sessions.filter(s=>s.description==="Rest");return eventDays.length===5&&eventDays.every(s=>s.source.merged&&s.source.mergedFrom==="B3");});
  check("does not grant save or execution authority",()=>{const r=interpretWeeklyMatrixWorkbookSheet(sheet);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
  return tests;
 }
