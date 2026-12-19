@@ -275,6 +275,34 @@ function renderHistory(attempts,programs=[]){
     historyContent.append(row);
   }
 }
+function createSessionPreview(program,session){
+  const engineMovements=program.source?.enginePlan?.sessions?.[session.order]?.movements??[];
+  const movements=session.movements.length?session.movements:engineMovements;
+  if(!movements.length)return null;
+  const preview=document.createElement("details");
+  preview.className="session-preview";
+  const summary=el("summary","Preview workout · "+movements.length+" movement(s)");
+  preview.append(summary);
+  const list=el("ul");
+  for(const movement of movements){
+    const name=String(movement.name??movement.movementName??"Movement").trim()||"Movement";
+    let prescription="";
+    if(movement.target){
+      const sets=movement.target.sets?range(movement.target.sets):null;
+      const reps=movement.target.reps?range(movement.target.reps):null;
+      prescription=[sets?sets+" sets":null,reps?reps+" reps":null,
+        movement.target.load?.value!==undefined?movement.target.load.value+" "+(movement.target.load.unit??""):null,
+        movement.target.rest?.value!==undefined?"Rest "+movement.target.rest.value+" "+(movement.target.rest.unit??""):null].filter(Boolean).join(" · ");
+    }else{
+      const p=movement.prescription??{};
+      prescription=[p.sets?range(p.sets)+" sets":null,p.reps?range(p.reps)+" reps":null,
+        p.tempo??null,p.rest? "Rest "+formatEngineQuantity(p.rest):null].filter(Boolean).join(" · ");
+    }
+    list.append(el("li",prescription?name+" · "+prescription:name));
+  }
+  preview.append(list);
+  return preview;
+}
 function renderLibrary(data){
   library.replaceChildren();
   if(!data.programs.length){
@@ -294,6 +322,8 @@ function renderLibrary(data){
       section.append(el("h3",title));
       const context=[session.sourceContext?.phase? "Phase "+session.sourceContext.phase:null,session.sourceContext?.week? "Week "+session.sourceContext.week:null,session.sourceContext?.day??session.sourceContext?.date??null].filter(Boolean).join(" · ");
       section.append(el("p",context||session.dayType,"muted"));
+      const preview=createSessionPreview(program,session);
+      if(preview)section.append(preview);
       if(session.dayType==="incomplete"&&!session.movements.length&&program.source?.enginePlan?.sessions?.[session.order]?.movements?.length){
         const attempts=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id);
         const active=attempts.filter(a=>a.status==="active");
