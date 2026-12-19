@@ -12,6 +12,7 @@ assert(workflow.includes("offline_qualification_run_id:"), "production must requ
 assert(workflow.includes("origin_migration_run_id:"), "production must require exact-main origin migration qualification");
 assert(workflow.includes("BFit unified guest sealed rebuild and offline qualification"), "production must verify the guest offline workflow");
 assert(workflow.includes("BFit Personal origin migration contract"), "production must verify the Personal origin migration workflow");
+assert(workflow.includes("PRIVATE-ONLY-unified-guest-package"), "production must verify the retained sealed offline package artifact");
 assert(workflow.includes("release_confirmation:"), "production requires explicit release approval");
 assert(!workflow.includes("      device_acceptance_confirmation:"), "physical-device acceptance must not block initial deployment");
 assert(workflow.includes("DEPLOY-BFIT-GUEST-BETA"), "release confirmation must be explicit");
