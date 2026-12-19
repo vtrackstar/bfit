@@ -967,17 +967,19 @@ function renderRunner(){
   if(target.rest)panel.append(el("p","Rest: "+target.rest.value+" "+target.rest.unit,"muted"));
   const prescribedRestSeconds=restDurationSeconds(target.rest);
   if(prescribedRestSeconds!==null){
+    const displayedRestSeconds=activeRestEndsAt!==null?Math.max(0,Math.ceil((activeRestEndsAt-Date.now())/1000)):prescribedRestSeconds;
     const timer=el("div","","rest-timer");
     timer.append(el("strong","Rest timer"));
-    timer.append(el("output",formatClock(prescribedRestSeconds),"rest-countdown"));
+    timer.append(el("output",formatClock(displayedRestSeconds),"rest-countdown"));
     timer.lastChild.id="rest-countdown";
     timer.lastChild.setAttribute("aria-label","Rest time remaining");
     timer.lastChild.setAttribute("aria-live","off");
     const controls=el("div","","rest-timer-controls");
-    const startTimer=button("Start rest timer",()=>startRestTimer(prescribedRestSeconds),true);
+    const startTimer=button(activeRestEndsAt!==null?"Restart rest timer":"Start rest timer",()=>startRestTimer(prescribedRestSeconds),true);
     startTimer.id="start-rest-timer";
     const skipTimer=button("Skip rest",()=>{
       if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
+      activeRestEndsAt=null;
       const display=runner.querySelector("#rest-countdown");
       const start=runner.querySelector("#start-rest-timer");
       const skip=runner.querySelector("#skip-rest-timer");
@@ -989,7 +991,7 @@ function renderRunner(){
       status("Rest skipped. Continue when ready.");
     },true);
     skipTimer.id="skip-rest-timer";
-    skipTimer.disabled=true;
+    skipTimer.disabled=activeRestEndsAt===null;
     controls.append(startTimer,skipTimer);
     timer.append(controls);
     panel.append(timer);
