@@ -73,7 +73,7 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
  const engineSessions=[];
  for(const weekLabel of weekLabels)for(const section of sections){
   const movements=section.movements.filter(movement=>movement.week===weekLabel).map(movement=>({
-   name:movement.name,kind:"other",prescription:{...movement.prescription},
+   name:movement.name,kind:"strength",prescription:{...movement.prescription},
    sourceDetails:{sectionTitle:section.title,week:weekLabel,source:movement.source,requiresHumanReview:true}
   }));
   if(movements.length)engineSessions.push({label:section.title+" · "+weekLabel,week:weekLabel,sessionType:"training",movements});
@@ -113,9 +113,13 @@ export function assembleAthleteHorizontalReviewDraft(review, options = {}) {
      notes:"Horizontal athlete plan. Each set's original load/repetition cells are retained separately; confirm load basis and any shorthand."},
     sourceCells,
     setDetails:JSON.parse(JSON.stringify(details)),
-    sourceDetails:{profile:review.profile,worksheet:review.sheetName,athlete:review.athlete,group:review.group,
-     sectionTitle:section.title,week:movement.week,source:JSON.parse(JSON.stringify(movement.source??{})),
-     requiresHumanReview:true,loadBasisUnspecified:true}
+    sourceDetails:{section:section.title,sourceLabel:movement.name,
+     plannedPrescription:details.map(item=>[item.loadRaw,item.repsRaw].filter(Boolean).join(" × ")).join(" | "),
+     keyCue:null,purpose:"Athlete-specific horizontal strength prescription",lookupKey:null,
+     plyometricPrescription:null,contactCounts:null,
+     additionalFields:{profile:review.profile,worksheet:review.sheetName,athlete:review.athlete,group:review.group,
+      week:movement.week,source:JSON.parse(JSON.stringify(movement.source??{})),
+      requiresHumanReview:true,loadBasisUnspecified:true}}
    });
    sourceRow++;
   }
