@@ -235,7 +235,7 @@ const final=entries();
 const changed=final.filter(entry=>entry.sha256!==old.entries.find(previous=>previous.path===entry.path)?.sha256);
 const requiredChanged=[
   "app/shell.mjs","app/index.html","app/training-dashboard.mjs",
-  ...uiReplacements,"install-worker.js","install/download-info.json"
+  ...uiReplacements,"install/download.mjs","install-worker.js","install/download-info.json"
 ];
 assert(requiredChanged.every(path=>changed.some(entry=>entry.path===path)),"all approved workout UI and offline manifest files must change");
 const allowedChanged=new Set([
