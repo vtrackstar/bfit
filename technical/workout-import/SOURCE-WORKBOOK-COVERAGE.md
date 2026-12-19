@@ -1,6 +1,6 @@
 # BFIT workout import source-workbook coverage
 
-Status: review-only development candidates on `phase-2/personal-app-ui-refresh-2026-12-18`. Nothing in this document authorizes saving, publishing, or executing imported workouts.
+Status: private draft implementation on `phase-2/personal-app-ui-refresh-2026-12-18` / PR #225. The current candidate now includes explicit review, local save, shared-engine execution, typed result persistence, and runner resume paths. These are not production-released. Exact-head browser qualification is currently blocked by a reproducible first-result validation failure; see `IMPORTER-DEPLOYMENT-HANDOFF.md`. Nothing in this document authorizes merging or production deployment.
 
 ## Source layouts inspected
 
@@ -25,7 +25,7 @@ The common engine currently supports typed work targets including reps, contacts
 - Merged cells, hidden rows/columns, formula cells, unknown columns, and ambiguous source notes remain provenance or review issues.
 - A workout description such as an interval ladder is not silently converted into exact set/repetition/distance fields unless the source structure supplies those values unambiguously.
 - Athlete tabs must be selected explicitly in multi-sheet workbooks; the importer must not silently choose a person or group.
-- The imported plans and execution queues remain review-only. No persistence, local history write, or live workout execution is authorized by these candidates.
+- Source interpretation remains review-first and requires explicit approval. The private candidate has separate explicit save authority and a shared typed runner that records actual results into Personal history. Approval of source rows is not itself a save; saving is not itself execution. Keep production publication gated until exact-head CI and physical-device acceptance pass.
 
 ## Persistent source-file retrieval
 
