@@ -273,6 +273,8 @@ try{
  const originalTarget=await page.locator("#runner .target").textContent();
  await page.locator("#runner details.exercise-options summary").click();
  await page.locator("#runner .exercise-options-menu button").filter({hasText:"Change exercise"}).click();
+ assert.equal(await page.locator("#bfit-exercise-suggestions option").count(),1,"Substitution should suggest other exercises already present in this workout.");
+ assert.equal(await page.locator("#bfit-exercise-suggestions option").first().getAttribute("value"),"Push-up");
  await page.locator("#replacement-exercise-name").fill("Goblet squat");
  await page.locator("#replacement-exercise-reason").fill("No barbell available");
  await page.locator("#runner button").filter({hasText:"Save exercise change"}).click();
