@@ -463,13 +463,40 @@ function renderEngineRunner(){
   else if(item.setNumber!==null&&item.setNumber!==undefined)panel.append(el("p","Set "+item.setNumber,"muted"));
   panel.append(el("p","Work item "+(state.activeIndex+1)+" of "+total,"muted"));
   panel.append(el("p",formatEngineTarget(item),"target"));
-  if(item.prescription?.tempo)panel.append(el("p","Tempo: "+item.prescription.tempo,"muted"));
-  if(item.prescription?.protocol)panel.append(el("p","Protocol: "+formatEngineQuantity(item.prescription.protocol),"muted"));
-  if(item.prescription?.surface)panel.append(el("p","Surface: "+item.prescription.surface,"muted"));
-  if(item.prescription?.equipment)panel.append(el("p","Equipment: "+formatEngineQuantity(item.prescription.equipment),"muted"));
-  if(item.cues)panel.append(el("p","Cue: "+item.cues,"muted"));
+  const prescriptionRows=[
+    ["Tempo",item.tempo??item.prescription?.tempo],
+    ["Hold",item.hold??item.prescription?.hold],
+    ["Intensity",item.intensity??item.prescription?.intensity],
+    ["Effort target",item.effort??item.prescription?.effort],
+    ["Cadence",item.cadence??item.prescription?.cadence],
+    ["Protocol",item.prescription?.protocol??item.protocol],
+    ["Surface",item.prescription?.surface??item.surface],
+    ["Equipment",item.prescription?.equipment??item.equipment],
+    ["Target load",item.prescribedLoad],
+    ["Load basis",item.loadBasis??item.prescription?.loadBasis],
+    ["Recovery",item.rest],
+    ["Coaching notes",item.notes??item.prescription?.notes]
+  ].filter(([,value])=>value!==null&&value!==undefined&&value!=="");
+  if(prescriptionRows.length){
+    const details=el("section","","engine-prescription");
+    details.append(el("h4","Prescription details"));
+    const list=el("dl");
+    for(const [label,value] of prescriptionRows){
+      const term=el("dt",label),description=el("dd",formatEngineQuantity(value));
+      list.append(term,description);
+    }
+    details.append(list);panel.append(details);
+  }
+  if(item.cues)panel.append(el("p","Coaching cue: "+item.cues,"muted"));
   if(item.purpose)panel.append(el("p","Purpose: "+item.purpose,"muted"));
-  if(item.rest)panel.append(el("p","Rest after this work: "+formatEngineQuantity(item.rest),"muted"));
+  const nextItem=queue.items[state.activeIndex+1];
+  if(nextItem){
+    const next=el("section","","engine-up-next");
+    next.append(el("strong","Up next"),el("p",nextItem.movementName,"engine-up-next-name"),
+      el("p",formatEngineTarget(nextItem),"muted"));
+    if(nextItem.group)next.append(el("p","Group "+nextItem.group,"muted"));
+    panel.append(next);
+  }
   const fields={};
   const addNumber=(key,label,target=null,unit=null)=>{
     const wrap=el("label",label+(unit?" ("+unit+")":""));
@@ -520,10 +547,15 @@ function renderEngineRunner(){
   for(const input of [...Object.values(fields),effort,notes])input.addEventListener("keydown",event=>{
     if(event.key==="Enter"&&event.target.tagName!=="TEXTAREA"){event.preventDefault();save.click();}
   });
+  const skipReasonLabel=el("label","Why are you skipping? (optional)");
+  const skipReason=document.createElement("input");skipReason.type="text";skipReason.maxLength=160;
+  skipReason.placeholder="e.g. Equipment unavailable";
+  skipReasonLabel.append(skipReason);panel.append(skipReasonLabel);
   const skip=button("Skip this work item",async()=>{
     skip.disabled=true;skip.textContent="Saving skip…";
     try{
-      const result=await skipPersonalEngineWorkItem(run,"Skipped by user",{recordedAt:now()});
+      const reason=skipReason.value.trim()||"Skipped by user";
+      const result=await skipPersonalEngineWorkItem(run,reason,{recordedAt:now()});
       renderRunner();
       const refreshed=await store.read(indexedDB);
       if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
