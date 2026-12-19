@@ -288,15 +288,18 @@ function createSessionPreview(program,session){
     const name=String(movement.name??movement.movementName??"Movement").trim()||"Movement";
     let prescription="";
     if(movement.target){
-      const sets=movement.target.sets?range(movement.target.sets):null;
-      const reps=movement.target.reps?range(movement.target.reps):null;
+      const target=movement.target;
+      const sets=target.sets?range(target.sets):null;
+      const reps=target.reps?range(target.reps):null;
       prescription=[sets?sets+" sets":null,reps?reps+" reps":null,
-        movement.target.load?.value!==undefined?movement.target.load.value+" "+(movement.target.load.unit??""):null,
-        movement.target.rest?.value!==undefined?"Rest "+movement.target.rest.value+" "+(movement.target.rest.unit??""):null].filter(Boolean).join(" · ");
+        target.load?.value!==undefined?target.load.value+" "+(target.load.unit??""):null,
+        target.rest?.value!==undefined?"Rest "+target.rest.value+" "+(target.rest.unit??""):null,
+        ...["distance","duration","pace","intensity","tempo","hold","height","implement"].filter(key=>target[key]!==undefined&&target[key]!==null).map(key=>key[0].toUpperCase()+key.slice(1)+" "+formatEngineQuantity(target[key]))].filter(Boolean).join(" · ");
     }else{
       const p=movement.prescription??{};
       prescription=[p.sets?formatEngineQuantity(p.sets)+" sets":null,p.reps?formatEngineQuantity(p.reps)+" reps":null,
-        p.tempo??null,p.rest? "Rest "+formatEngineQuantity(p.rest):null].filter(Boolean).join(" · ");
+        p.tempo??null,p.rest?"Rest "+formatEngineQuantity(p.rest):null,
+        ...["load","distance","duration","pace","intensity","hold","height","implement"].filter(key=>p[key]!==undefined&&p[key]!==null).map(key=>key[0].toUpperCase()+key.slice(1)+" "+formatEngineQuantity(p[key]))].filter(Boolean).join(" · ");
     }
     const item=el("li",prescription?name+" · "+prescription:name);
     const stations=movement.prescription?.stations??[];
