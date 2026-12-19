@@ -24,6 +24,22 @@ const rangeMaximum = value => {
 const validRange = (value, integer = false) => Array.isArray(value) && value.length === 2 &&
   value.every(number => Number.isFinite(number) && number >= 0 && (!integer || Number.isSafeInteger(number))) &&
   value[0] <= value[1];
+const validatePrescriptionRanges = prescription => {
+  const p = prescription ?? {};
+  if (p.setsRange !== undefined && !validRange(p.setsRange,true)) throw new Error("Set ranges must be ascending whole-number pairs.");
+  if (p.repsRange !== undefined && !validRange(p.repsRange,true)) throw new Error("Rep ranges must be ascending whole-number pairs.");
+  if (p.loadRange !== undefined && !validRange(p.loadRange,false)) throw new Error("Load ranges must be ascending numeric pairs.");
+  if (p.loadRange !== undefined && (typeof p.loadUnit !== "string" || !p.loadUnit.trim())) throw new Error("A load range requires an explicit load unit.");
+};
+const validateSetDetailRanges = (base, details) => {
+  if (details === undefined) return;
+  if (!Array.isArray(details) || !details.length) throw new Error("Set-specific prescription details must be a non-empty list.");
+  for (const detail of details) {
+    if (!object(detail)) throw new Error("Each set-specific prescription must be an object.");
+    const nested = object(detail.prescription) ? detail.prescription : {};
+    validatePrescriptionRanges({ ...base, ...nested, ...detail });
+  }
+};
 const setCount = movement => {
   const value = rangeMaximum(movement.prescription?.sets ?? movement.prescription?.setsRange);
   return Number.isSafeInteger(value) && value > 0 ? value : 1;
@@ -35,16 +51,9 @@ const repCount = movement => {
 const workItemCount = movement => {
   const p = movement.prescription ?? {};
   const kind = movement.kind ?? "other";
-  if (p.setsRange !== undefined && !validRange(p.setsRange,true)) throw new Error("Set ranges must be ascending whole-number pairs.");
-  if (p.repsRange !== undefined && !validRange(p.repsRange,true)) throw new Error("Rep ranges must be ascending whole-number pairs.");
-  if (p.loadRange !== undefined && !validRange(p.loadRange,false)) throw new Error("Load ranges must be ascending numeric pairs.");
-  if (p.loadRange !== undefined && (typeof p.loadUnit !== "string" || !p.loadUnit.trim())) throw new Error("A load range requires an explicit load unit.");
-  if (p.setDetails !== undefined && (!Array.isArray(p.setDetails) || !p.setDetails.length)) {
-    throw new Error("Set-specific prescription details must be a non-empty list.");
-  }
-  if (p.setEntries !== undefined && (!Array.isArray(p.setEntries) || !p.setEntries.length)) {
-    throw new Error("Set entries must be a non-empty list.");
-  }
+  validatePrescriptionRanges(p);
+  validateSetDetailRanges(p, p.setDetails);
+  validateSetDetailRanges(p, p.setEntries);
   if (p.setDetails !== undefined && p.setEntries !== undefined) {
     throw new Error("A movement cannot contain both setDetails and setEntries; review the source mapping.");
   }
@@ -77,6 +86,9 @@ const workItemCount = movement => {
     if (!Number.isSafeInteger(rounds) || rounds < 1) throw new Error("A circuit with stations requires a positive whole-number round count.");
     for (const station of p.stations) {
       const stationPrescription=object(station)?station.prescription??{}:{};
+      validatePrescriptionRanges(stationPrescription);
+      validateSetDetailRanges(stationPrescription, stationPrescription.setDetails);
+      validateSetDetailRanges(stationPrescription, stationPrescription.setEntries);
       if (stationPrescription.setDetails !== undefined && stationPrescription.setEntries !== undefined) {
         throw new Error("A circuit station cannot contain both setDetails and setEntries.");
       }
@@ -868,6 +880,19 @@ export function runTests() {
       bike.target.recovery.value===15&&bike.rest.value===60&&
       pushup.measure==="reps"&&pushup.target===10&&pushup.rest.value===60&&
       circuit.items[2].circuitRound===2&&circuit.items[3].circuitRound===2;
+  });
+  test("rejects invalid load ranges inside station and set-level prescriptions", () => {
+    const make=prescription=>({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Circuit",movements:[
+      {name:"Circuit",kind:"circuit",prescription:{rounds:2,stations:[
+        {name:"Squat",kind:"strength",prescription}
+      ]}}
+    ]}]});
+    let stationRejected=false,setDetailRejected=false;
+    try{buildWorkoutExecutionQueue(make({loadRange:[120,100],loadUnit:"lb"}));}catch{stationRejected=true;}
+    try{buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Squat",kind:"strength",prescription:{sets:1,setDetails:[{reps:5,loadRange:[100,110]}]}}
+    ]}]});}catch{setDetailRejected=true;}
+    return stationRejected&&setDetailRejected;
   });
   return {passed:results.filter(x=>x.pass).length,failed:results.filter(x=>!x.pass).length,results};
 }
