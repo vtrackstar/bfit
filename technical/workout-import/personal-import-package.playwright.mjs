@@ -91,6 +91,14 @@ const server=createServer((req,res)=>{
    const servedNativeReview=testNativeReviewBytes(readFileSync(resolve(root,"app/native-recovery-review.mjs")));
    nativeReviewEntry.bytes=servedNativeReview.length;
    nativeReviewEntry.sha256=sha256(servedNativeReview);
+   const importEntry=cohort.entries.find(entry=>entry.path==="app/import.mjs");
+   assert(importEntry,"Worker cohort must include the Personal import module");
+   const importSource=readFileSync(resolve(root,"app/import.mjs")).toString();
+   const saveAnchor='    const saved=await savePreparedBrowserPersonalImport(currentPrepared,{';
+   assert.equal(importSource.split(saveAnchor).length,2,"Expected exact reviewed-program save seam in worker manifest");
+   const servedImport=Buffer.from(importSource.replace(saveAnchor,'    globalThis.__bfitPreparedProgram=currentPrepared.program;\\n'+saveAnchor));
+   importEntry.bytes=servedImport.length;
+   importEntry.sha256=sha256(servedImport);
    cohort.id=sha256(Buffer.from(JSON.stringify(cohort.entries)));
    lines[0]="const COHORT="+JSON.stringify(cohort)+";";
    bytes=Buffer.from(lines.join("\n"));
