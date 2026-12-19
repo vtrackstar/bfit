@@ -476,11 +476,15 @@ function renderRunner(){
   if(target.tempo)panel.append(el("p","Tempo: "+target.tempo,"muted"));
   const repsLabel=el("label","Reps completed");
   const reps=document.createElement("input");reps.id="actual-reps";reps.type="number";reps.min="1";reps.step="1";reps.required=true;reps.inputMode="numeric";
+  reps.placeholder="Target: "+range(target.reps)+" reps";
+  reps.setAttribute("aria-describedby","actual-reps-help");
   repsLabel.append(reps);panel.append(repsLabel);
+  panel.append(el("p","Enter what you actually completed. The target above is a guide, not an automatic entry.","muted")).lastChild.id="actual-reps-help";
   let load=null;
   if(target.metric==="loaded-repetitions"){
     const loadLabel=el("label","Actual load ("+target.load.unit+")");
     load=document.createElement("input");load.id="actual-load";load.type="number";load.min="0";load.step="0.1";load.required=true;load.inputMode="decimal";
+    load.placeholder="Target: "+target.load.value+" "+target.load.unit;
     loadLabel.append(load);panel.append(loadLabel);
   }
   const save=button("Save set",async()=>{
