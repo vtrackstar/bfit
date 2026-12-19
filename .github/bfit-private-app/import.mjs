@@ -538,10 +538,12 @@ async function reviewSelectedFile(){
 function movementCanUse(movement){
   const p=movement.prescription??{};
   const sourceMetric=String(movement.metric??"").toLowerCase();
-  const supported=["","reps","rep","repetition","repetitions","loaded-reps","loaded-repetitions"].includes(sourceMetric);
+  const kind=String(movement.kind??"").toLowerCase();
+  const supportedMetric=["","reps","rep","repetition","repetitions","loaded-reps","loaded-repetitions"].includes(sourceMetric);
+  const legacyRepetitionKind=["","strength","other"].includes(kind);
   const hasReps=(p.reps!==undefined&&p.reps!==null)||(p.repsRange!==undefined&&p.repsRange!==null);
   const hasLoad=p.load&&typeof p.load==="object"&&Number.isFinite(p.load.value);
-  if(!supported||!hasReps)return [];
+  if(!supportedMetric||!legacyRepetitionKind||!hasReps)return [];
   return [hasLoad?"loaded-repetitions":"repetitions"];
 }
 function syncReviewItems(){
