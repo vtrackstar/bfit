@@ -204,6 +204,24 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
 }
 
 
+export function completeWorkoutWorkItem(queue, state, { status = "completed", notes = null, recordedAt } = {}) {
+  if (!object(queue) || queue.schema !== "bfit-execution-queue-v1" ||
+      !object(state) || state.schema !== "bfit-execution-state-v1" ||
+      state.status !== "active" || !validStamp(recordedAt) ||
+      !["completed","skipped"].includes(status) ||
+      (notes !== null && (typeof notes !== "string" || notes.length > 1000))) {
+    throw new Error("An active review-only run, completion status and valid timestamp are required.");
+  }
+  const item=queue.items[state.activeIndex];
+  if(!item)throw new Error("There is no remaining work item.");
+  if(item.target!==null&&item.target!==undefined)throw new Error("A numeric result is required for this prescribed work item.");
+  const next=clone(state);
+  next.entries.push({...clone(item),actual:null,status,recordedAt,belowTarget:null,aboveTarget:null,effort:null,notes});
+  next.activeIndex+=1;
+  if(next.activeIndex>=queue.items.length){next.status=next.entries.some(entry=>entry.status==="skipped")?"completed-with-skips":"completed";next.completedAt=recordedAt;}
+  return next;
+}
+
 export function createExecutionQueueFromProgramContract(programContract) {
   if (!object(programContract) || programContract.version !== "bfit-program-contract-candidate-v1" ||
       !Array.isArray(programContract.sessions) || programContract.sessions.length > 500) {
@@ -295,6 +313,15 @@ export function runTests() {
     try { const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z"); recordWorkoutResult(queue,state,{value:20,unit:"ft"},{recordedAt:"2026-12-18T12:01:00Z"}); return false; } catch { return true; }
   });
 
+  test("allows completion of source-described sessions without inventing numeric targets", () => {
+    const descriptionQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Week 1 Tuesday",movements:[
+      {name:"600-800-1000-800-600 @ 5K pace",kind:"other",prescription:{protocol:"600-800-1000-800-600 @ 5K pace w/ 2min rest"}}
+    ]}]});
+    const state=startWorkoutExecution(descriptionQueue,"2026-12-18T12:00:00Z");
+    const next=completeWorkoutWorkItem(descriptionQueue,state,{status:"completed",notes:"Completed as written",recordedAt:"2026-12-18T12:10:00Z"});
+    return descriptionQueue.items[0].target===null&&next.status==="completed"&&
+      next.entries[0].actual===null&&next.entries[0].status==="completed";
+  });
   test("program contract enters the shared workout engine without losing set details", () => {
     const result=createExecutionQueueFromProgramContract({
       version:"bfit-program-contract-candidate-v1",name:"Legacy athlete program",
