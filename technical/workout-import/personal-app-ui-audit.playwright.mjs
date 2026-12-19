@@ -126,6 +126,9 @@ try{
     assert.match(engineRunnerSource,/\["Hold",item\.hold\?\?item\.prescription\?\.hold\]/,"Runner must show set-specific or movement-level hold targets.");
     assert.match(engineRunnerSource,/\["Recovery",item\.rest\]/,"Runner must show the recovery/rest prescription.");
     assert.match(engineRunnerSource,/Recovery timer/,"Shared-engine runner must provide a recovery timer when a valid rest target exists.");
+    assert.match(engineRunnerSource,/function stopRestTimer\(\)[\s\S]*?activeRestEndsAt=null;[\s\S]*?pendingEngineRecoverySeconds=null;/,"Leaving a workout must stop its timer and clear any pending recovery countdown.");
+    assert.match(engineRunnerSource,/function leaveWorkout\(\)[\s\S]*?stopRestTimer\(\);[\s\S]*?current=null;/,"The shared leave-workout action must stop the timer before clearing the active session.");
+    assert.match(engineRunnerSource,/button\("Save and leave workout",leaveWorkout,true\)/,"Both workout runners must use the safe leave action that stops the timer.");
     assert.match(engineRunnerSource,/startRestTimer\(prescribedRestSeconds\)/,"Saving a shared-engine result must automatically start the prescribed recovery timer.");
     assert.match(engineRunnerSource,/const displayedRestSeconds=activeRestEndsAt!==null\?Math\.max\(0,Math\.ceil\(\(activeRestEndsAt-Date\.now\(\)\)\/1000\)\):prescribedRestSeconds/,"Native rest timer must preserve the live countdown when the runner re-renders.");
     assert.match(engineRunnerSource,/skipTimer\.disabled=activeRestEndsAt===null/,"Native rest timer must expose Skip only while a timer is running.");
