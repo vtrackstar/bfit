@@ -43,8 +43,8 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
             (["day","date","week","phase","session"].some(k=>keys.has(k)) || hasPrescriptionField ||
              (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) candidates.push({row:ri,mapped});
       }
-      const firstRowDayHeaders=(rows[0]?.cells??[]).filter(cell=>["monday","tuesday","wednesday","thursday","friday","saturday","sunday"].some(day=>String(cell.text??"").toLowerCase().includes(day))).length;
-      if(firstRowDayHeaders>=3)candidates.length=0;
+      const wideWeekdayHeader=rows.slice(0,3).some(row=>(row.cells??[]).filter(cell=>["monday","tuesday","wednesday","thursday","friday","saturday","sunday"].some(day=>String(cell.text??"").toLowerCase().includes(day))).length>=3);
+      if(wideWeekdayHeader)candidates.length=0;
       if (candidates.length!==1) {
         const normalized=[];
         const headerCells=rows[0]?.cells??[];
