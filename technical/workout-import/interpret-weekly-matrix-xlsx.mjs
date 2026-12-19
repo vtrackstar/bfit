@@ -77,7 +77,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
   if(row.row<=headerRow)continue;
   const weekCell=cellAt(map,row.row,1);
   const week=text(weekCell?.value);
-  const dayValues=dayColumns.map(item=>{const actual=cellAt(map,row.row,item.column);return {day:item.day,column:item.column,cell:actual&&text(actual.value)!==""?actual:mergedDayCells.get(row.row+":"+item.column)??actual??null};});
+  const dayValues=dayColumns.map(item=>{const actual=cellAt(map,row.row,item.column);const merged=mergedDayCells.get(row.row+":"+item.column);return {day:item.day,column:item.column,cell:actual&&text(actual.value)!==""?merged??actual:merged??actual??null};});
   const hasContent=!!week||dayValues.some(item=>text(item.cell?.value));
   if(!hasContent)continue;
   if(!week){
