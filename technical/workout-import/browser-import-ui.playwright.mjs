@@ -190,7 +190,7 @@ const runtimeMock=[
 ' if(!result?.ok)return {...result,revision:snapshot.revision};',
 ' const next={schema:1,revision:snapshot.revision+1,quarantined:false,rows:[...map]};',
 ' write(next);',
-' return {...result,revision:snapshot.revision};',
+' return {...result,revision:next.revision};',
 '}',
 'export function mockRevision(){return read().revision;}',
 'export function mockSnapshot(){return clone(read());}'
