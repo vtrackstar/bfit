@@ -205,6 +205,25 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
 }
 
 
+export function createExecutionQueueFromPersonalProgramRecord(programRecord) {
+  const plan=programRecord?.source?.enginePlan;
+  if(!object(programRecord)||programRecord.schema!==1||!object(plan)||
+     plan.schema!=="bfit-workout-engine-plan-v1"||plan.authority!=="review-only"||
+     plan.persistenceAuthorized!==false||plan.executionAuthorized!==false||
+     !Array.isArray(plan.sessions)){
+    return {status:"HOLD",reason:"A saved Personal program with its canonical review-only engine plan is required.",
+      plan:null,queue:null,authority:"none",persistenceAuthorized:false,executionAuthorized:false};
+  }
+  try{
+    const queue=buildWorkoutExecutionQueue(plan);
+    return {status:"REVIEW_REQUIRED",plan,queue,authority:"none",
+      persistenceAuthorized:false,executionAuthorized:false};
+  }catch(error){
+    return {status:"HOLD",reason:String(error?.message??error).slice(0,500),
+      plan:null,queue:null,authority:"none",persistenceAuthorized:false,executionAuthorized:false};
+  }
+}
+
 export function completeWorkoutWorkItem(queue, state, { status = "completed", notes = null, recordedAt } = {}) {
   if (!object(queue) || queue.schema !== "bfit-execution-queue-v1" ||
       !object(state) || state.schema !== "bfit-execution-state-v1" ||
@@ -314,6 +333,15 @@ export function runTests() {
     try { const state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z"); recordWorkoutResult(queue,state,{value:20,unit:"ft"},{recordedAt:"2026-12-18T12:01:00Z"}); return false; } catch { return true; }
   });
 
+  test("rebuilds the shared execution queue from a saved Personal record engine plan", () => {
+    const plan=createWorkoutEnginePlan({name:"Saved program",sessions:[{label:"Track",movements:[
+      {name:"Sprint",kind:"sprint",prescription:{sets:2,reps:2,distance:{value:20,unit:"m"},time:{value:3,unit:"s"}}}
+    ]}]});
+    const result=createExecutionQueueFromPersonalProgramRecord({schema:1,id:"program_12345678",source:{enginePlan:plan}});
+    return result.status==="REVIEW_REQUIRED"&&result.queue.items.length===4&&
+      result.queue.items[0].measure==="distance-and-time"&&
+      result.queue.items[0].prescription.distance.value===20;
+  });
   test("allows completion of source-described sessions without inventing numeric targets", () => {
     const descriptionQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Week 1 Tuesday",movements:[
       {name:"600-800-1000-800-600 @ 5K pace",kind:"other",prescription:{protocol:"600-800-1000-800-600 @ 5K pace w/ 2min rest"}}
