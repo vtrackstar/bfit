@@ -484,6 +484,10 @@ function renderEngineRunner(){
     const actual={};
     for(const [key,input] of Object.entries(fields)){
       if(!input.value.trim()||!Number.isFinite(Number(input.value))||Number(input.value)<0){status("Enter a valid actual result before saving.");input.focus();return;}
+      if(key==="value"&&["reps","contacts"].includes(item.measure)&&!Number.isSafeInteger(Number(input.value))){
+        status(item.measure==="reps"?"Repetitions must be a whole number.":"Contacts must be a whole number.");
+        input.focus();return;
+      }
       const targetValue=key==="distance"?item.target.distance:key==="time"?item.target.time:item.measure==="interval"?item.target.work:item.target;
       const unit=targetValue?.unit??null;
       if(key==="distance"||key==="time")actual[key]={value:Number(input.value),unit};
