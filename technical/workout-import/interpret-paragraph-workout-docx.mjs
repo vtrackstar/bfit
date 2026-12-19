@@ -61,7 +61,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
       cellParagraphs:(cell.paragraphs??[{index:0,text:raw}]).map(x=>({index:x.index,text:x.text,style:x.style??null,numbering:x.numbering??null,breaks:x.breaks??[]})),
       span:String(cell.gridSpan??1),verticalMerge:cell.verticalMerge??null,nestedTable:cell.hasNestedTable===true}];
      const savedDay=day;day=col.day;const savedProgram=program;program="GPP - Phase I";section=role==="warmup"?"Warm up":"Main session";
-     add(block,p,raw,kindOf(raw,role==="warmup"?"warm up":"main"),role,source,role==="warmup"?"Warm-up":raw.split(/\r?\n/)[0].slice(0,120));
+     add(block,p,raw,"other",role,source,role==="warmup"?"Warm-up":raw.split(/\r?\n/)[0].slice(0,120));
      day=savedDay;program=savedProgram;
     }}
    }else if(block.table?.text)notes.push({sourceBlock:block.order,style:"Unmapped source table",text:block.table.text.slice(0,8192)});
