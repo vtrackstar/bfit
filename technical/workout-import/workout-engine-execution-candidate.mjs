@@ -27,6 +27,7 @@ const repCount = movement => {
 const workItemCount = movement => {
   const p = movement.prescription ?? {};
   const kind = movement.kind ?? "other";
+  if (Array.isArray(p.setEntries) && p.setEntries.length) return p.setEntries.length;
   if (["sprint", "endurance", "agility", "throw"].includes(kind) && (p.reps != null || p.repsRange != null)) {
     return setCount(movement) * repCount(movement);
   }
@@ -290,6 +291,17 @@ export function runTests() {
     return setQueue.items.length===2 && setQueue.items[0].target===3 &&
       setQueue.items[0].prescribedLoad.value===100 &&
       setQueue.items[1].target===2 && setQueue.items[1].prescribedLoad.value===110;
+  });
+  test("horizontal athlete set rows retain their individual loads in execution items", () => {
+    const athletePlan={schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
+      {name:"Power Clean",kind:"other",prescription:{sets:3,reps:3,setEntries:[
+        {load:"185",loadValue:185,reps:"x3"},{load:"205",loadValue:205,reps:"x3"},{load:"225",loadValue:225,reps:"x3"}
+      ]}}
+    ]}]};
+    const athleteQueue=buildWorkoutExecutionQueue(athletePlan);
+    return athleteQueue.items.length===3&&athleteQueue.items[0].prescribedLoad===185&&
+      athleteQueue.items[1].prescribedLoad===205&&athleteQueue.items[2].prescribedLoad===225&&
+      athleteQueue.items.every(item=>item.target===3);
   });
   test("repetition target ranges are compared without collapsing the prescription", () => {
     const rangeQueue=buildWorkoutExecutionQueue({schema:"bfit-workout-engine-plan-v1",sessions:[{label:"Strength",movements:[
