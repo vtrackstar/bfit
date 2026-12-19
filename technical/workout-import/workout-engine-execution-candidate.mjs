@@ -330,6 +330,8 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
   }
   const item = queue.items[state.activeIndex];
   if (!item) throw new Error("There is no remaining work item.");
+  const scalarActual = actual.unit != null && !object(actual.value)
+    ? { value: actual.value, unit: actual.unit } : actual.value;
   const compare = (value, targetValue) => {
     const measured = quantity(value);
     const prescribed = Array.isArray(targetValue) && targetValue.length === 2 &&
@@ -353,7 +355,7 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
   } else if (item.measure === "interval") {
     const workTarget = item.target?.work ?? null;
     if (workTarget === null) throw new Error("The interval work target is missing.");
-    const result = compare(actual.value, workTarget);
+    const result = compare(scalarActual, workTarget);
     actualResult = result.actual; belowTarget = result.belowTarget; aboveTarget = result.aboveTarget;
     if (actual.recovery !== undefined && actual.recovery !== null) {
       if (item.target?.recovery == null) throw new Error("This interval has no prescribed recovery target to compare.");
@@ -361,7 +363,7 @@ export function recordWorkoutResult(queue, state, actual, { recordedAt } = {}) {
       actualResult = { ...actualResult, recovery: recovery.actual };
     }
   } else {
-    const result = compare(actual.value, item.target);
+    const result = compare(scalarActual, item.target);
     if (["reps", "contacts"].includes(item.measure) && !Number.isSafeInteger(result.actual.value)) {
       throw new Error("Repetitions and contacts must be whole numbers.");
     }
