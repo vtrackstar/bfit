@@ -21,7 +21,7 @@ The Personal guest scope includes:
 
 - Repository: `vtrackstar/bfit`
 - Existing integration review: [PR #225](https://github.com/vtrackstar/bfit/pull/225), draft; branch `phase-2/personal-app-ui-refresh-2026-12-18`; last checked head `b1fface686b1c92805620c1967df2531b37df5eb`.
-- Isolated follow-up: `handoff/ui-deployment-and-contractor-2026-12-19`; created from the latest checked parent head to avoid writing into a branch concurrently used by the importer workstream.
+- Isolated follow-up: `handoff/ui-deployment-and-contractor-2026-12-19-v2`; created from the latest checked parent head to avoid writing into a branch concurrently used by the importer workstream.
 - Candidate status: review-only. No merge, staging deployment or production deployment is authorized by this handoff.
 
 ## Exact-head evidence observed December 19
