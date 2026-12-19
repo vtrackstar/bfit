@@ -15,6 +15,8 @@ try {
   mkdirSync(join(temp, "technical", "workout-import"), { recursive: true });
   copyFileSync(join(process.cwd(), "runtime", "guest-record-authority.mjs"), join(temp, "runtime", "guest-record-authority.mjs"));
   copyFileSync(join(process.cwd(), "technical", "workout-import", "personal-records.mjs"), join(temp, "technical", "workout-import", "personal-records.mjs"));
+  copyFileSync(join(process.cwd(), "technical", "workout-import", "workout-engine-execution-candidate.mjs"), join(temp, "technical", "workout-import", "workout-engine-execution-candidate.mjs"));
+  copyFileSync(join(process.cwd(), "technical", "workout-import", "workout-engine-contract.mjs"), join(temp, "technical", "workout-import", "workout-engine-contract.mjs"));
   copyFileSync(join(process.cwd(), "technical", "workout-import", "guest-authority-snapshot-validator.mjs"), join(temp, "technical", "workout-import", "guest-authority-snapshot-validator.mjs"));
   globalThis.isSecureContext = true;
   globalThis.location = { origin: "https://bfit-app.trainwithbfit.workers.dev", pathname: "/bfit/app/test.html" };
