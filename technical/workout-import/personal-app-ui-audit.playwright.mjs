@@ -54,7 +54,7 @@ try{
     assert.equal(await page.locator("#selected-file-name").getAttribute("aria-live"),"polite","The selected filename must be announced to assistive technology.");
     assert((await page.locator("#selected-file-name").innerText()).includes("No file selected yet."),"Import must clearly show the empty file-selection state.");
     const importMarkup=readFileSync(resolve(root,"app/import.html"),"utf8");
-    assert.match(importMarkup,/#review-content details>summary\\{display:flex;align-items:center;min-height:44px/,"Expandable source details in long reviews must have a mobile-sized disclosure target.");
+    assert.match(importMarkup,/#review-content details>summary\{display:flex;align-items:center;min-height:44px/,"Expandable source details in long reviews must have a mobile-sized disclosure target.");
     assert.match(importMarkup,/#review-content details>summary:focus-visible/,"Expandable source details must expose a visible keyboard-focus treatment.");
     const importSource=readFileSync(resolve(root,"app/import.mjs"),"utf8");
     assert(importSource.includes('element("div","","review-progress")')&&importSource.includes('aria-live","polite"'),"Large import reviews must expose a live review-progress summary.");
@@ -94,7 +94,7 @@ try{
     await manualBuilder.getByRole("button",{name:"Remove this item"}).click();
     assert.equal(await page.evaluate(()=>document.activeElement?.id),"add-manual-movement","Removing the only item must move keyboard focus to the add control.");
     await page.locator("#add-manual-movement").click();
-    const manualHelpIntegrity=await page.evaluate(()=>{const ids=[...document.querySelectorAll("#manual-movements [id^=manual-]")].map(node=>node.id);const refs=[...document.querySelectorAll("#manual-movements [aria-describedby]")].flatMap(node=>node.getAttribute("aria-describedby").split(/\\s+/));return {unique:ids.length===new Set(ids).size,allReferencesResolve:refs.every(id=>document.getElementById(id)),ids};});
+    const manualHelpIntegrity=await page.evaluate(()=>{const ids=[...document.querySelectorAll("#manual-movements [id^=manual-]")].map(node=>node.id);const refs=[...document.querySelectorAll("#manual-movements [aria-describedby]")].flatMap(node=>node.getAttribute("aria-describedby").split(/\s+/));return {unique:ids.length===new Set(ids).size,allReferencesResolve:refs.every(id=>document.getElementById(id)),ids};});
     assert(manualHelpIntegrity.unique,"Removing an exercise and adding another must not create duplicate help IDs.");
     assert(manualHelpIntegrity.allReferencesResolve,"Every manual-builder help reference must still point to an existing explanation.");
     for(let count=1;count<30;count++)await page.locator("#add-manual-movement").click();
@@ -116,7 +116,7 @@ try{
     assert.equal((typedEngineSource.match(/await persistEngineAttempt\\(run,attempt\\)/g)??[]).length,5,"Every typed workout mutation must use exact readback verification.");
     const engineRunnerSource=await page.evaluate(async()=>await(await fetch("./programs.mjs")).text());
     const programMarkup=await page.evaluate(async()=>await(await fetch("./programs.html")).text());
-    assert.match(programMarkup,/\.session-preview summary,\.history-details summary\\{display:flex;align-items:center;min-height:44px/,"Workout previews and history disclosure controls must meet the 44px mobile touch-target standard.");
+    assert.match(programMarkup,/\.session-preview summary,\.history-details summary\{display:flex;align-items:center;min-height:44px/,"Workout previews and history disclosure controls must meet the 44px mobile touch-target standard.");
     assert.match(programMarkup,/\.session-preview summary:focus-visible,\.history-details summary:focus-visible/,"Workout preview and history disclosures must have a visible keyboard-focus treatment.");
     assert.match(engineRunnerSource,/const discrete=\["reps","contacts"\]\.includes\(item\.measure\)&&key==="value"/,"Shared-engine reps and contacts must use discrete numeric inputs.");
     assert.match(engineRunnerSource,/input\.min=discrete\?"1":"0";input\.step=discrete\?"1":"any"/,"Shared-engine numeric input constraints must distinguish counts from continuous measurements.");
