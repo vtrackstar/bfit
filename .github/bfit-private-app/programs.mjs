@@ -305,12 +305,31 @@ function createSessionPreview(program,session){
     const stations=movement.prescription?.stations??[];
     if(stations.length){
       const stationList=el("ul");
+      const stationFields=["sets","reps","contacts","load","loadRange","loadUnit","distance","time","hold","work","recovery","rest","effort","intensity","tempo","height","implement","equipment","surface","pace","landingNotes","sideBasis","notes","protocol"];
+      const summarizeStationPrescription=prescription=>stationFields
+        .filter(key=>prescription[key]!==undefined&&prescription[key]!==null)
+        .map(key=>key[0].toUpperCase()+key.slice(1)+" "+formatEngineQuantity(prescription[key])).join(" · ");
       for(const station of stations){
         const stationName=typeof station==="string"?station:String(station?.name??station?.movementName??"Station");
-        const stationPrescription=station&&typeof station==="object"
-          ? [station.sets?formatEngineQuantity(station.sets)+" sets":null,station.reps?formatEngineQuantity(station.reps)+" reps":null,station.tempo??null].filter(Boolean).join(" · ")
-          : "";
-        stationList.append(el("li",stationPrescription?stationName+" · "+stationPrescription:stationName));
+        const inherited={...(movement.prescription??{})};
+        for(const key of ["stations","rounds","intervals","sets","setDetails","setEntries"])delete inherited[key];
+        const own=station&&typeof station==="object"&&station.prescription&&typeof station.prescription==="object"
+          ? station.prescription : {};
+        const effective={...inherited,...own};
+        const stationSummary=summarizeStationPrescription(effective);
+        const stationItem=el("li",stationSummary?stationName+" · "+stationSummary:stationName);
+        const details=effective.setDetails??effective.setEntries;
+        if(Array.isArray(details)&&details.length){
+          const roundList=el("ul");
+          details.forEach((detail,index)=>{
+            const nested=detail&&typeof detail.prescription==="object"?detail.prescription:{};
+            const round={...effective,...nested,...detail};
+            const roundSummary=summarizeStationPrescription(round);
+            if(roundSummary)roundList.append(el("li",(details.length===1?"Shared round target":"Round "+(index+1))+": "+roundSummary));
+          });
+          if(roundList.children.length)stationItem.append(roundList);
+        }
+        stationList.append(stationItem);
       }
       item.append(stationList);
     }
