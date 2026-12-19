@@ -174,12 +174,15 @@ try{
  assert.equal(offlineReadback.programs[0].name,"Core offline workout");
  assert.equal(offlineReadback.attempts[0].status,"completed");
  assert.equal(offlineReadback.moduleStatus,200);
- assert.equal(offlineFailures.length,0,"Offline Personal app must not need a network request for the saved workout/history path: "+JSON.stringify(offlineFailures));
+ await goto("app/index.html");
+ await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor();
+ assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"Today","Today dashboard and navigation must work after an offline reload.");
+ assert.equal(offlineFailures.length,0,"Offline Personal app must not need a network request for Today, saved workout or history paths: "+JSON.stringify(offlineFailures));
  assert.equal(pageErrors.length,0,"Personal app must not raise browser errors: "+JSON.stringify(pageErrors));
  disconnected=false;await context.setOffline(false);
  await page.reload({waitUntil:"domcontentloaded"});
  await page.locator("#history-content .history-row").getByText("Completed").waitFor();
- const report={checks:["manual create and save","native runner completion","IndexedDB record readback","service worker activation","offline app reload","offline workout and history readback","offline module load"],onlineRevision:onlineReadback.revision,offlineRevision:offlineReadback.revision,serviceWorker:registration,offlineFailures,pageErrors,servedFiles:served.length,releaseAdmission:false};
+ const report={checks:["manual create and save","native runner completion","IndexedDB record readback","service worker activation","offline app reload","offline workout and history readback","offline Today dashboard","offline module load"],onlineRevision:onlineReadback.revision,offlineRevision:offlineReadback.revision,serviceWorker:registration,offlineFailures,pageErrors,servedFiles:served.length,releaseAdmission:false};
  writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify(report,null,2)+"\n");
  console.log("BFIT_PERSONAL_CORE_OFFLINE_PASS "+JSON.stringify({checks:report.checks.length,onlineRevision:report.onlineRevision,offlineRevision:report.offlineRevision,offlineFailures:0,pageErrors:0}));
 }finally{
