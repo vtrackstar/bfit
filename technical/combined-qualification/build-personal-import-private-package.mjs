@@ -53,7 +53,7 @@ assert.notEqual(indexBefore,indexAfter,"primary navigation must be updated in th
 files.set("app/index.html",Buffer.from(indexAfter));
 const dashboardBefore=files.get("app/training-dashboard.mjs").toString();
 const dashboardAfter=athleteFirstDashboard(dashboardBefore);
-assert.notEqual(dashboardBefore,dashboardAfter,"Today must include the training progress overview");
+assert(dashboardAfter.includes("bfitNextWorkout") && dashboardAfter.includes("authority.projectGuestShellRows(snapshot)"),"Today must retain the current guest workout entry and progress projection");
 files.set("app/training-dashboard.mjs",Buffer.from(dashboardAfter));
 const additions=[];
 const uiReplacements=["app/import.html","app/import.mjs","app/programs.html","app/programs.mjs"];
