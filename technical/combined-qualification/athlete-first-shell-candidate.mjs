@@ -139,8 +139,8 @@ export function athleteFirstDashboard(source){
  'if(visible.length){for(const x of visible)renderItem(result,x,{metrics:true});const count=el("p",visible.length+" programs with saved progress.");count.setAttribute("role","status");progress.append(count);}else{const empty=el("p","No saved workouts yet. Complete a session to start building your history.");empty.setAttribute("role","status");progress.append(empty);}',
  'link(progress,"View workout history","./programs.html#history");',
  '}'
- ].join("\\n");
- return unique(source,anchor,workoutCta+"\\n"+progressOnProgress+"\\n"+anchor);
+ ].join("\n");
+ return unique(source,anchor,workoutCta+"\n"+progressOnProgress+"\n"+anchor);
 }
 export function athleteFirstIndex(source){
  const desired='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
