@@ -187,11 +187,12 @@ try {
     return await assembleBrowserDocxReviewDraft(new File([bytes],"mc-wide-program.docx"));
   },mcWide.toString("base64"));
   assert.equal(mcWideResult.status,"REVIEW_REQUIRED",JSON.stringify(mcWideResult));
-  assert.equal(mcWideResult.draft.unassignedRows.length,10);
-  assert.equal(mcWideResult.draft.sessions.length,0);
-  assert.ok(mcWideResult.draft.sourceNotes.some(note=>note.text==="GPP - Phase I"));
-  assert.ok(mcWideResult.draft.unassignedRows.some(row=>row.item.source.some(cell=>cell.raw.includes("3x6 @ 80%"))));
-  assert.ok(mcWideResult.draft.unassignedRows.every(row=>row.item.reviewIssues.some(issue=>issue.code==="MANUAL_COLUMN_MAPPING_REQUIRED")));
+  assert.equal(mcWideResult.draft.unassignedRows.length,0);
+  assert.equal(mcWideResult.draft.sessions.length,5);
+  assert.equal(mcWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0),10);
+  assert.ok(mcWideResult.draft.sessions.every(session=>session.sourceContext.phase==="GPP - Phase I"&&session.date===null));
+  assert.ok(mcWideResult.draft.sessions.some(session=>session.sourceContext.day==="Wednesday/Saturday"));
+  assert.ok(mcWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("3x6 @ 80%"))));
 
   const lpWide=makeWideDocx("Sample workout for college freshman female former athlete",[
     ["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
@@ -204,13 +205,16 @@ try {
     return await assembleBrowserDocxReviewDraft(new File([bytes],"lp-weekly-grid.docx"));
   },lpWide.toString("base64"));
   assert.equal(lpWideResult.status,"REVIEW_REQUIRED",JSON.stringify(lpWideResult));
-  assert.equal(lpWideResult.draft.unassignedRows.length,14);
-  assert.equal(lpWideResult.draft.sessions.length,0);
+  assert.equal(lpWideResult.draft.unassignedRows.length,0);
+  assert.equal(lpWideResult.draft.sessions.length,11);
+  assert.equal(lpWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0),11);
   assert.ok(lpWideResult.draft.sourceNotes.some(note=>note.text.includes("college freshman")));
-  assert.ok(lpWideResult.draft.unassignedRows.some(row=>row.item.source.some(cell=>cell.raw.includes("Fartlek"))));
-  assert.ok(lpWideResult.draft.unassignedRows.some(row=>row.item.source.some(cell=>cell.raw.includes("5x5"))));
-  assert.ok(lpWideResult.draft.unassignedRows.every(row=>row.item.reviewIssues.some(issue=>issue.code==="MANUAL_COLUMN_MAPPING_REQUIRED")));
-  console.log("PASS real M.C. and L.P. wide DOCX layouts: table text and original cell coordinates stay reviewable; no day/session or executable movements are invented");
+  assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday AM 1"));
+  assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday AM 2"));
+  assert.ok(lpWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("Fartlek"))));
+  assert.ok(lpWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("5x5"))));
+  assert.ok(lpWideResult.draft.sessions.every(session=>session.date===null));
+  console.log("PASS real M.C. and L.P. wide DOCX layouts: GPP table and AM/PM sessions are reviewable with original source text retained");
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
