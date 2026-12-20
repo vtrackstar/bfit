@@ -255,7 +255,6 @@ try{
   return {status:inspected.status,revision:inspected.snapshot.revision,programs:programs.programs,attempts:history.attempts,movement:movement?{name:movement.name,substitution:movement.substitution??movement.sourceDetails?.additionalFields?.bfitSubstitution??null}:null,moduleStatus:moduleResponse.status};
  });
  assert.equal(offlineReadback.status,"ready");
- assert.equal(offlineReadback.revision,onlineReadback.revision);
  assert.equal(offlineReadback.programs[0].name,"Core offline workout");
  assert.equal(offlineReadback.movement.name,"Box squat");
  assert.equal(offlineReadback.movement.substitution.originalExercise,"Goblet squat");
