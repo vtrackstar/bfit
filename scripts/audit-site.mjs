@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 
 const base = 'https://vtrackstar.github.io/bfit/';
-const paths = ['index.html', ...['guides','milestones','coaching','resources','exercise-library','start','services','app-guide'].flatMap(dir =>
+const paths = ['index.html', ...['guides','milestones','coaching','resources','exercise-library','start','services','app-guide','learn'].flatMap(dir =>
   fs.readdirSync(dir,{recursive:true}).filter(file=>file.endsWith('.html')).map(file=>dir+'/'+file)
 )];
 const pages = new Map(paths.map(path => [path, fs.readFileSync(path, 'utf8')]));
@@ -121,13 +121,16 @@ for (const [path, html] of pages) {
 }
 // Keep discovery documents synchronized with published homepage cards.
 const hub = pages.get('index.html');
-// Homepage discovery: free starting point remains internal; both explicit paid-service actions use Tiiny.
+// Homepage discovery routes visitors to the dedicated Learn and Services screens.
 const hubMarkup=staticMarkup(hub);
 const discoveryAnchors=[...hubMarkup.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map(m=>m[0]);
-const freeEntry=discoveryAnchors.filter(s=>s.includes('class="start-discovery"')&&s.includes('href="start/"')).map(s=>[s]);
-const storeEntry=discoveryAnchors.filter(s=>s.includes('href="https://bfittraining.tiiny.site/"')&&s.includes('Explore personalized services')).map(s=>[s]);
-if(freeEntry.length!==1||!freeEntry[0][0].includes('Help me get started'))add('index.html','missing free internal starting-point action');
-if(storeEntry.length!==2||!storeEntry.some(m=>m[0].includes('personalized-discovery'))||!storeEntry.some(m=>m[0].includes('>Explore personalized services</a>')))add('index.html','both explicit service actions must lead to Tiiny');
+const freeEntry=discoveryAnchors.filter(s=>s.includes('class="start-discovery"')&&s.includes('href="start/"'));
+const serviceEntry=discoveryAnchors.filter(s=>s.includes('class="start-discovery personalized-discovery"')&&s.includes('href="services/"')&&s.includes('Explore Personalized Services'));
+if(freeEntry.length!==1||!freeEntry[0].includes('Help me get started'))add('index.html','missing free internal starting-point action');
+if(serviceEntry.length!==1)add('index.html','missing dedicated Personalized Services pathway');
+if(!hub.includes('<a href="services/">explore personalized services</a>'))add('index.html','coaching section must link to the dedicated Personalized Services page');
+const learnPage=pages.get('learn/index.html');
+if(!learnPage||!learnPage.includes('id="why-free"')||!learnPage.includes('id="exercise-library"')||!learnPage.includes('href="../services/"'))add('learn/index.html','Learn page must contain the free-guides introduction, exercise library and Services link');
 
 const catalog = fs.readFileSync('README.md','utf8');
 const sitemap = fs.readFileSync('sitemap.xml','utf8');
@@ -163,7 +166,7 @@ for(const [path,html] of pages){
 }
 const publicLinks = fs.readFileSync('scripts/public-links.mjs','utf8');
 const milestoneReadme = fs.readFileSync('milestones/README.md','utf8');
-for (const match of hub.matchAll(/<a\b[^>]*class="card[^"]*"[^>]*href="((?:guides|milestones)\/[^"]+(?:\/|\.html))"/g)) {
+for (const pageHtml of [hub,pages.get('learn/index.html')].filter(Boolean)) for (const match of pageHtml.matchAll(/<a\b[^>]*class="card[^"]*"[^>]*href="(?:\.\.\/)?((?:guides|milestones)\/[^"]+(?:\/|\.html))"/g)) {
   const route=match[1];
   for (const [name,source,needle] of [['README.md',catalog,']('+route+')'],['sitemap.xml',sitemap,'<loc>'+base+route+'</loc>'],['scripts/public-links.mjs',publicLinks,base+route]]) {
     if (!source.includes(needle)) add(name,'missing published hub route: '+route);
