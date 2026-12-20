@@ -42,7 +42,7 @@ assert(!paths.includes("install-worker.js")&&!paths.includes("install/download-i
 files.set("install-worker.js",Buffer.from("const COHORT="+JSON.stringify({id:cohort.id,entries:cohort.entries})+";"+worker.slice(first.length)));
 files.set("install/download-info.json",Buffer.from(JSON.stringify({files:173,bytes:cohort.bytes,releaseAdmission:false})));
 const final=entries(),changed=final.filter(e=>e.sha256!==old.entries.find(o=>o.path===e.path).sha256);
-assert.deepEqual(changed.map(e=>e.path).sort(),["app/index.html","app/shell.mjs","app/training-dashboard.mjs","install-worker.js","install/download-info.json"].sort());
+assert.deepEqual(changed.map(e=>e.path).sort(),["app/index.html","app/shell.mjs","install-worker.js","install/download-info.json"].sort());
 const stats={files:228,bytes:final.reduce((n,e)=>n+e.bytes,0)},next=Buffer.from(JSON.stringify({...old,stats,entries:final},null,2));
 const review={kind:"private-visual-candidate",parentSeal,candidateSeal:hash(next),parentCohort:parent.id,cohort,stats,changed,origin:"https://bfit-app.trainwithbfit.workers.dev",basePath:"/bfit/app/",releaseAdmission:false,deploy:false,accountSync:false,booksIncluded:false};
 for(const [p,b] of files){const path=join(dest,p);mkdirSync(dirname(path),{recursive:true});write(path,b);}
