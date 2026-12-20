@@ -103,7 +103,7 @@ try {
         }
         const freeRowBox=await page.locator('#guides-content .cards').boundingBox();
         assert.ok(freeRowBox && freeRowBox.x>=-1 && freeRowBox.x+freeRowBox.width<=screen.width+1,'Free guide carousel container must stay within the viewport');
-        for (const fragment of ['guides','your-first','coaching','connect']) {
+        for (const fragment of ['guides','training-app','more-training-plans','coaching']) {
           const nav = page.locator('nav a[href="#'+fragment+'"]');
           assert.equal(await nav.count(), 1, 'Missing header navigation to #'+fragment);
           await nav.click();
@@ -117,14 +117,23 @@ try {
         assert.equal(await heroPrimary.count(),1,'Primary beginner action must be in the hero');
         assert.equal(await browseFree.count(),1,'Direct free-guide browsing must remain available');
         const discovery=page.locator('.discovery-paths > .start-discovery');
-        assert.equal(await discovery.count(),2,'Secondary app and personalized-service paths must remain');
-        assert.equal(await discovery.first().getAttribute('data-app-guide'),live?'available':'coming-soon');
-        assert.equal(await discovery.last().getAttribute('href'),'https://bfittraining.tiiny.site/');
-        const [appBox,paidBox]=await Promise.all([discovery.first().boundingBox(),discovery.last().boundingBox()]);
-        for(const box of [appBox,paidBox])assert.ok(box&&box.height>=44&&box.x>=-1&&box.x+box.width<=screen.width+1,'Discovery card clipped or too small');
-        if(screen.width<=680){assert.ok(paidBox.y>=appBox.y+appBox.height-1,'Mobile app and personalized-service cards must stack');assert.ok(Math.abs(appBox.width-paidBox.width)<=2);}
-        else{assert.ok(paidBox.x>=appBox.x+appBox.width-1,'Wide app and personalized-service cards must sit side by side');assert.ok(Math.abs(appBox.width-paidBox.width)<=2);assert.ok(Math.abs(appBox.height-paidBox.height)<=2);}
-        assert.equal(await page.locator('nav a[href="services/"]').count(),1);
+        assert.equal(await discovery.count(),3,'Learn, app and personalized-support pathways must remain');
+        const learnPath=page.locator('.discovery-paths a[data-pathway="learn"]');
+        const appPath=page.locator('.discovery-paths [data-app-guide]');
+        const paidPath=page.locator('.discovery-paths a.personalized-discovery[data-pathway="support"]');
+        assert.equal(await appPath.getAttribute('data-app-guide'),live?'available':'coming-soon');
+        assert.equal(await paidPath.getAttribute('href'),'https://bfittraining.tiiny.site/');
+        const [learnBox,appBox,paidBox]=await Promise.all([learnPath.boundingBox(),appPath.boundingBox(),paidPath.boundingBox()]);
+        for(const box of [learnBox,appBox,paidBox])assert.ok(box&&box.height>=44&&box.x>=-1&&box.x+box.width<=screen.width+1,'Discovery card clipped or too small');
+        if(screen.width<=680){
+          assert.ok(appBox.y>=learnBox.y+learnBox.height-1&&paidBox.y>=appBox.y+appBox.height-1,'Mobile Learn, Train and support cards must stack in pathway order');
+          assert.ok(Math.abs(learnBox.width-appBox.width)<=2&&Math.abs(appBox.width-paidBox.width)<=2);
+        } else {
+          assert.ok(appBox.x>=learnBox.x+learnBox.width-1&&paidBox.x>=appBox.x+appBox.width-1,'Wide Learn, Train and support cards must sit side by side');
+          assert.ok(Math.abs(learnBox.width-appBox.width)<=2&&Math.abs(appBox.width-paidBox.width)<=2);
+          assert.ok(Math.abs(learnBox.height-appBox.height)<=2&&Math.abs(appBox.height-paidBox.height)<=2);
+        }
+        assert.equal(await page.locator('nav a[href="#more-training-plans"]').count(),1);
         assert.equal(await page.locator('[data-paid-program]').count(),0);
         assert.equal(await page.locator('.combine-guides summary').count(),0);
         assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
@@ -193,7 +202,7 @@ try {
         await page.goto(host+'/');
         const link=page.getByRole('link',{name:'Back to top',exact:true});
         assert.equal(await link.evaluate(el=>el.classList.contains('is-floating')),false);
-        await page.locator('nav a[href="#connect"]').click();
+        await page.locator('nav a[href="#coaching"]').click();
         await page.waitForFunction(()=>document.querySelector('.back-to-top').classList.contains('is-floating'));
         const box=await link.boundingBox();
         assert.ok(box&&box.height>=44&&box.x>=0&&box.x+box.width<=width+1&&box.y>=0&&box.y+box.height<=701);
@@ -305,7 +314,7 @@ try {
       const catalog=JSON.parse(fs.readFileSync('config/bfit-program-catalog.json','utf8'));
       const offers=catalog.groups.flatMap(g=>g.items.map(p=>[p.id,String.fromCharCode(36)+(g.priceCents/100).toFixed(2),g.weeks+' weeks',p.state]));
       await page.goto(host+'/');
-      assert.equal(await page.locator('#more-training-plans h2').first().innerText(),'Want personalized help?');
+      assert.equal(await page.locator('#more-training-plans h2').first().innerText(),'Get personal support');
       assert.equal(await page.locator('#more-training-plans a[data-paid-program]').count(),0);
       assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
       for(const selector of ['.personalized-discovery','.collection-nav.paid-store-link a']){
@@ -318,7 +327,7 @@ try {
       }
       // Preserve the legacy navigation route and its service cards.
       await page.goto(host+'/');
-      await page.locator('nav a[href="services/"]').click();await page.waitForURL(host+'/services/');
+      await page.locator('#coaching a[href="services/"]').click();await page.waitForURL(host+'/services/');
       assert.equal(await page.locator('.card').count(),3);
       assert.equal(await page.locator('#training-programs a[href="'+storefront+'#programs"]').count(),1);
       assert.equal(await page.locator('#video-reviews a[href="'+storefront+'#video-reviews"]').count(),1);

@@ -175,7 +175,7 @@ try{
  });
  await check('Coaching comparison opens without hiding the training example',async p=>{
   await p.goto(host+'/',{waitUntil:'domcontentloaded'});
-  await p.getByRole('link',{name:'Personalized Services',exact:true}).click();
+  await p.getByRole('link',{name:'explore personalized services',exact:true}).click();
   assert.equal(new URL(p.url()).pathname,'/services/');
   await p.locator('#individual-coaching').getByRole('link',{name:'Learn how I coach',exact:true}).click();
   assert.equal(new URL(p.url()).pathname,'/coaching/');
