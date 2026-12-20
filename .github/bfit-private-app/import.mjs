@@ -558,7 +558,7 @@ function syncReviewItems(){
   reviewItems=reviewItems.map(item=>{
     const exerciseInput=exerciseNameInputs.get(String(item.sourceRow));
     const exerciseCorrected=!!exerciseInput?.value.trim();
-    const sourceIssues=(item.sourceIssues??[]).filter(issue=>!(item.requiresExercise&&exerciseCorrected&&["MISSING_EXERCISE","MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE"].includes(issue.code)));
+    const sourceIssues=(item.sourceIssues??[]).filter(issue=>!(item.manualBlockAccepted&&issue.code==="SESSION_DESCRIPTION_REQUIRES_COACH_REVIEW")&&!(item.requiresExercise&&exerciseCorrected&&["MISSING_EXERCISE","MISSING_EXERCISE_OR_EXPLICIT_DAY_TYPE"].includes(issue.code)));
     const blockers=sourceIssues.map(issue=>"Resolve source issue: "+issue.code);
     if(item.requiresExercise&&!exerciseCorrected)blockers.push("Enter an exercise name");
     if(item.requiresMetricMapping&&!metricInputs.get(String(item.sourceRow))?.value)blockers.push("Choose a supported BFit tracking method");
@@ -578,7 +578,7 @@ function invalidateReviewConfirmation(message){
 function renderDraft(draft){
   const previousMappings=new Map([...metricInputs].map(([row,select])=>[row,select.value]));
   const previousExerciseNames=new Map([...exerciseNameInputs].map(([row,input])=>[row,input.value]));
-  const previousStatuses=new Map(reviewItems.map(item=>[item.id,item.status]));
+  const previousStatuses=new Map(reviewItems.map(item=>[item.id,item.status]));\n  const previousManualBlockAccepted=new Set(reviewItems.filter(item=>item.manualBlockAccepted).map(item=>item.sourceRow));
   const previousSessionLabels=new Map([...rowSessionInputs].map(([row,input])=>[row,input.value]));
   const previousSessionGroupLabels=new Map([...sessionLabelInputs].map(([index,input])=>[index,input.value]));
   reviewContent.replaceChildren();sessionLabelInputs=new Map();metricInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();reviewItems=[];selectedReviewRows=new Set();
@@ -588,7 +588,7 @@ function renderDraft(draft){
     reviewContent.append(notes);
   }
   const renderRow=(movement,container,{requiresSession=false,requiresMetric=true,requiresExercise=false,contextText="",sessionIndex=null}={})=>{
-    const sourceRow=movement.sourceRow,rowId="row-"+sourceRow;
+    const sourceRow=movement.sourceRow,rowId="row-"+sourceRow;\n    const requiresBlockAcceptance=(movement.reviewIssues??[]).some(issue=>issue.code==="SESSION_DESCRIPTION_REQUIRES_COACH_REVIEW");\n    const manualBlockAccepted=previousManualBlockAccepted.has(sourceRow);
     const item=element("div","","movement");item.id="import-row-"+sourceRow;item.tabIndex=-1;
     const title=movement.exercise??movement.name??(requiresExercise?"Movement name needed":movement.dayType==="rest"?"Rest day":movement.dayType==="incomplete"?"Incomplete session row":"Unassigned source row");
     const titleNode=element("strong",title);item.append(titleNode);
@@ -605,7 +605,7 @@ function renderDraft(draft){
       for(const cell of sourceLinks){const link=element("a",(cell.header??"Source link")+": "+(cell.raw||cell.hyperlink.display||cell.hyperlink.safeUrl));link.href=cell.hyperlink.safeUrl;link.target="_blank";link.rel="noopener noreferrer";links.append(link);}
       item.append(links);
     }
-    if(movement.reviewIssues?.length)item.append(element("div","Needs correction before approval: "+movement.reviewIssues.map(issue=>issue.code).join(", "),"source"));
+    if(movement.reviewIssues?.length)item.append(element("div",requiresBlockAcceptance?"Review note: this source cell contains a combined workout description.":"Needs correction before approval: "+movement.reviewIssues.map(issue=>issue.code).join(", "),"source"));\n    if(requiresBlockAcceptance)item.append(element("p",manualBlockAccepted?"Accepted as one workout block. The full source text will be kept together.":"This cell may contain several exercise instructions. Approving it will keep the complete text together as one workout block instead of guessing how to split it.","muted"));
     if(requiresSession){
       const label=element("label","Assign this row to a session");
       const input=element("input");input.type="text";input.maxLength=120;input.placeholder="e.g. Monday AM";input.dataset.sessionSourceRow=String(sourceRow);
@@ -638,9 +638,9 @@ function renderDraft(draft){
     }
     item.append(element("div","Review status: "+(previousStatuses.get(rowId)??"pending"),"source"));
     const rowActions=element("div","","actions");
-    const approve=element("button",requiresMetric?"Approve this movement":"Approve this source row");approve.type="button";
+    const approve=element("button",requiresBlockAcceptance?(manualBlockAccepted?"Accepted as one workout block":"Accept this as one workout block"):requiresMetric?"Approve this movement":"Approve this source row");approve.type="button";approve.disabled=requiresBlockAcceptance&&manualBlockAccepted&&previousStatuses.get(rowId)==="approved";
     approve.addEventListener("click",()=>{
-      syncReviewItems();reviewItems=approveReviewItem(reviewItems,rowId);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);document.getElementById("import-row-"+sourceRow)?.focus();
+      if(requiresBlockAcceptance)reviewItems=reviewItems.map(entry=>entry.id===rowId?{...entry,manualBlockAccepted:true}:entry);\n      syncReviewItems();reviewItems=approveReviewItem(reviewItems,rowId);invalidateReviewConfirmation("Review decisions changed. Confirm the reviewed selection again.");renderDraft(currentDraft);document.getElementById("import-row-"+sourceRow)?.focus();
     });
     const reject=element("button",requiresMetric?"Reject this movement":"Reject this source row");reject.type="button";reject.className="secondary";
     reject.addEventListener("click",()=>{
@@ -654,7 +654,7 @@ function renderDraft(draft){
     const blockers=[];
     if(requiresMetric)blockers.push("Choose a supported BFit tracking method");
     if(requiresSession)blockers.push("Assign a session label");
-    reviewItems.push({id:rowId,sourceRow,sessionIndex,requiresExercise,requiresMetricMapping:requiresMetric,sourceIssues:movement.reviewIssues??[],blockers,status:previousStatuses.get(rowId)??"pending"});
+    reviewItems.push({id:rowId,sourceRow,sessionIndex,requiresExercise,requiresMetricMapping:requiresMetric,requiresBlockAcceptance,manualBlockAccepted,sourceIssues:movement.reviewIssues??[],blockers,status:previousStatuses.get(rowId)??"pending"});
   };
   for(const [sessionIndex,session] of draft.sessions.entries()){
     const section=element("section","","panel");section.id="import-session-"+(sessionIndex+1);section.tabIndex=-1;
@@ -780,7 +780,7 @@ async function prepareProgram(){
       return mapping;
     })(),
     executionMetricBySourceRow,
-    approvedSourceRows:currentApprovedRows,
+    approvedSourceRows:currentApprovedRows,\n    manualBlockAcceptedSourceRows:reviewItems.filter(item=>item.manualBlockAccepted&&item.status==="approved").map(item=>item.sourceRow),
     idFactory:()=> "bfit_import_"+crypto.randomUUID()
   };
   try{
