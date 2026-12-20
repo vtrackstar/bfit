@@ -188,6 +188,8 @@ export async function assembleBrowserDocxReviewDraft(file, options = {}) {
     status:"HOLD",reason:document.reason??"DOCX extraction failed",document,normalized:null,draft:null,
     authority:"none",saveAuthorized:false,executionAuthorized:false
   };
+  const weeklyMatrix=assembleDocxWeeklyMatrixReviewFromDocument(document,options);
+  if(weeklyMatrix)return weeklyMatrix;
   const weekdayNames=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
   const hasWideWeekdayTable=document.blocks.some(block=>{
     if(block.kind!=="table")return false;
