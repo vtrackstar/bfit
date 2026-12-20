@@ -317,7 +317,7 @@ try{
  const endingStateButton=page.locator("#runner button").filter({hasText:"Ending session"});
  await endingStateButton.waitFor();
  assert.equal(await endingStateButton.isDisabled(),true);
- await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
+ await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.",{exact:true}).last().waitFor();
  await page.locator("#runner .session-review").getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
  const partialReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
@@ -423,7 +423,7 @@ assert.deepEqual(substitutionReadback.importedAttemptStatuses.sort(),["active","
  const endSessionDisclosure=page.locator("#runner details.end-session-confirmation");
  await endSessionDisclosure.locator("summary").click();
  await endSessionDisclosure.getByRole("button",{name:"End session and save incomplete work"}).click();
- await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
+ await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.",{exact:true}).last().waitFor();
  stage("review saved session history with program context and expandable set details");
  await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
  await page.locator("#library").getByText("3 attempt(s) · 1 completed · 2 partial · 0 in progress").waitFor();
