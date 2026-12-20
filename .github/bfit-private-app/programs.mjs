@@ -374,6 +374,73 @@ function createSessionPreview(program,session){
   preview.append(list);
   return preview;
 }
+function weekTablePrescription(movement){
+  const target=movement.target??movement.prescription??{};
+  const fields=["sets","reps","load","loadRange","loadUnit","distance","duration","pace","intensity","tempo","rest","hold","height","implement","contacts","work","recovery","effort","equipment","surface","sideBasis","protocol"];
+  const parts=fields.filter(key=>target[key]!==undefined&&target[key]!==null&&target[key]!=="")
+    .map(key=>key[0].toUpperCase()+key.slice(1)+" "+formatEngineQuantity(target[key]));
+  const stations=movement.prescription?.stations??[];
+  for(const station of stations){
+    const name=typeof station==="string"?station:String(station?.name??station?.movementName??"Station");
+    const own=station&&typeof station==="object"&&station.prescription&&typeof station.prescription==="object"?station.prescription:{};
+    const stationParts=fields.filter(key=>own[key]!==undefined&&own[key]!==null&&own[key]!=="")
+      .map(key=>key[0].toUpperCase()+key.slice(1)+" "+formatEngineQuantity(own[key]));
+    parts.push(name+(stationParts.length?" ("+stationParts.join("; ")+")":""));
+  }
+  return parts.join(" · ")||"Prescription not specified in source";
+}
+function createSavedWeekTables(program){
+  const sessions=[...program.sessions].sort((a,b)=>a.order-b.order);
+  const groups=new Map();
+  for(const session of sessions){
+    const rawWeek=session.sourceContext?.week;
+    const key=rawWeek===undefined||rawWeek===null||String(rawWeek).trim()===""?"Program schedule":"Week "+String(rawWeek).trim();
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(session);
+  }
+  const section=el("section","","saved-week-tables");
+  section.append(el("h3","Weekly workout view"));
+  section.append(el("p","This view is built from the saved BFIT workout record. Source days and missing prescriptions are kept visible; BFIT does not fill in details that were not provided.","muted"));
+  for(const [week,savedSessions] of groups){
+    const details=document.createElement("details");
+    details.className="saved-week";
+    const summary=el("summary",week+" · "+savedSessions.length+" day(s)");
+    details.append(summary);
+    const scroll=el("div","","saved-week-scroll");
+    const table=document.createElement("table");
+    table.className="saved-week-table";
+    const head=document.createElement("thead"),headRow=document.createElement("tr");
+    for(const label of ["Training day","Exercise / activity","Prescription","Notes"])headRow.append(el("th",label));
+    head.append(headRow);table.append(head);
+    const body=document.createElement("tbody");
+    for(const session of savedSessions){
+      const day=[session.sourceSessionLabel??("Session "+(session.order+1)),
+        session.sourceContext?.day??null,session.sourceContext?.date??null].filter(Boolean).join(" · ");
+      const context=[session.sourceContext?.phase?"Phase "+session.sourceContext.phase:null,
+        session.sourceContext?.week?"Week "+session.sourceContext.week:null,
+        session.dayType==="incomplete"?"Incomplete source day":session.dayType==="rest"?"Rest day":null].filter(Boolean).join(" · ");
+      const engineMovements=program.source?.enginePlan?.sessions?.[session.order]?.movements??[];
+      const movements=session.movements.length?session.movements:engineMovements;
+      if(!movements.length){
+        const row=document.createElement("tr");
+        row.append(el("td",day),el("td",session.dayType==="rest"?"Rest / recovery":session.dayType==="incomplete"?"Source day retained; no mapped movements":"No exercises listed"),
+          el("td","No prescription recorded"),el("td",context||"No additional notes in saved record"));
+        body.append(row);continue;
+      }
+      for(const movement of movements){
+        const row=document.createElement("tr");
+        const name=String(movement.name??movement.movementName??"Movement").trim()||"Movement";
+        const notes=[movement.group?"Group "+movement.group:null,movement.role??null,movement.kind??null,
+          movement.cues??null,movement.purpose??null,movement.notes??null].filter(Boolean);
+        row.append(el("td",day+(context?"\n"+context:"")),el("td",name),el("td",weekTablePrescription(movement)),
+          el("td",notes.join(" · ")||"—"));
+        body.append(row);
+      }
+    }
+    table.append(body);scroll.append(table);details.append(scroll);section.append(details);
+  }
+  return section;
+}
 function renderLibrary(data){
   library.replaceChildren();
   if(!data.programs.length){
@@ -387,6 +454,7 @@ function renderLibrary(data){
     panel.append(el("h2",program.name),el("p",program.sessions.length+" saved session(s) · Added "+formatDate(program.createdAt),"muted"));
     const trainingPlan=program.source?.trainingPlan;
     if(trainingPlan)panel.append(createTrainingPlanSourceDetails(document,trainingPlan));
+    panel.append(createSavedWeekTables(program));
     for(const session of [...program.sessions].sort((a,b)=>a.order-b.order)){
       const section=el("div","","movement");
       const title=session.sourceSessionLabel??("Session "+(session.order+1));
