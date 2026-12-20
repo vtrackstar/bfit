@@ -149,7 +149,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
  return {
   status:"REVIEW_REQUIRED",profile:"weekly-matrix-v1",sheetName:sheet.name,headerRow,
   dayColumns:dayColumns.map(item=>({day:item.day,column:item.column})),weeks,sessions:expandedSessions,sourceNotes,enginePlan,
-  summary:{weeks:weeks.length,sessionCells:sessions.length,engineSessions:engineSessions.length,
+  summary:{weeks:weeks.length,sessionCells:expandedSessions.length,engineSessions:engineSessions.length,
    restDays:expandedSessions.filter(item=>item.rowKind==="rest-day").length,eventDays:expandedSessions.filter(item=>item.rowKind==="event-day").length,
    unclassified:expandedSessions.filter(item=>item.requiresHumanClassification).length},
   authority:"none",saveAuthorized:false,executionAuthorized:false
