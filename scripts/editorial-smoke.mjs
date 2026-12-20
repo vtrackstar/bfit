@@ -16,8 +16,8 @@ for(const [path,html] of Object.entries(pages)){
 }
 const services=fs.readFileSync('services/index.html','utf8');
 assert.ok(services.includes('href="../coaching/"')&&services.includes('For individual coaching, complete the questionnaire first so I can review fit and availability before you pay.')&&services.includes('https://bfittraining.tiiny.site/#coaching'),'Services page must retain coaching access and distinguish one-time checkout from coaching review');
-assert.ok(services.includes('pay through Stripe, then complete your questionnaire.')&&hub.includes('pay through Stripe and complete your questionnaire.'),'Commercial purchase sequence must match Tiiny');
-assert.ok(hub.includes('What’s the difference?')&&hub.includes('Explore personalized services')&&!hub.includes('data-paid-program='),'Hub must remain a concise free-first entry point');
+assert.ok(services.includes('pay through Stripe, then complete your questionnaire.')&&services.includes('For individual coaching, complete the questionnaire first so I can review fit and availability before you pay.'),'Services page must explain the correct purchase sequence for each service');
+assert.ok(hub.includes('Why pay for coaching if the guides are free?')&&hub.includes('explore personalized services')&&!hub.includes('data-paid-program='),'Home must keep the Coach Bryan / Why pay for coaching section concise and together');
 assert.ok(!hub.includes('See the questionnaire for check-in schedules'), 'stale hub questionnaire invitation');
 const inquiryPage=fs.readFileSync('coaching/index.html','utf8');
 assert.ok(inquiryPage.includes('accepting individual coaching inquiries'), 'coaching page does not clarify inquiry availability');
