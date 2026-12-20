@@ -41,10 +41,17 @@ assert start>=0 and end>=0, "Primary navigation missing"
 nav_tag=index[start:index.find(">",start)+1]
 nav=index[start:end+6]
 assert 'data-athlete-primary' in nav_tag, "Primary navigation marker missing"
-assert nav.count("data-tab=")==4
-for tab in ("Today","Train","Progress","More"):
+# The compact guest shell uses two in-place tabs, a direct Train link, and
+# Learn as an external hub link. Progress is a supported shell route surfaced
+# from the Personal dashboard/More area, not a fourth data-tab button.
+assert nav.count("data-tab=")==2
+for tab in ("Today","More"):
     assert nav.count('data-tab="'+tab+'"')==1,tab
-assert not any('data-tab="'+tab+'"' in nav for tab in ("Home","Personal","Learn"))
+assert nav.count('class="bfit-train-link"')==1 and 'href="./programs.html"' in nav
+assert nav.count('class="bfit-learn-link"')==1 and 'https://vtrackstar.github.io/bfit/' in nav
+shell=(candidate/"app/shell.mjs").read_text()
+assert 'const tabs=["Home","Personal","Today","Train","Progress","Learn","More"]' in shell
+assert 'selected==="Progress"' in shell and 'navigate("Progress")' in shell
 assert "Nutrition" in index and "offline" in index.lower()
 assert "full-session-preview.html" in index or "nutrition" in index.lower()
 out=pathlib.Path("local-beta-host")
