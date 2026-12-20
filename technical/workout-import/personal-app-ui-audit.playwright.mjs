@@ -64,7 +64,7 @@ try{
       assert.equal(await page.getByRole("link",{name:"Continue or choose a workout",exact:true}).getAttribute("href"),"./programs.html#library");
       assert.equal(await page.getByRole("link",{name:"Create a workout",exact:true}).getAttribute("href"),"./programs.html#create-workout");
       assert.equal(await page.locator("#import-workout").getByRole("link",{name:"Import a workout",exact:true}).getAttribute("href"),"./import.html");
-      await page.goto(origin+"app/programs.html#library",{waitUntil:"domcontentloaded"});
+      await page.getByRole("link",{name:"Continue or choose a workout",exact:true}).click();
       await page.getByRole("heading",{name:"My workouts",exact:true}).waitFor();
       await page.locator("#import-workout a[href='./import.html']").waitFor();
       await page.locator("#create-workout").getByRole("heading",{name:"Create a workout",exact:true}).waitFor();
