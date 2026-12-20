@@ -161,9 +161,10 @@
     <label for="manual-workout-name">Workout name</label>
     <input id="manual-workout-name" maxlength="100" placeholder="e.g. Full Body Strength">
     <label for="manual-workout-type">What kind of workout?</label>
-    <select id="manual-workout-type">
+    <select id="manual-workout-type" aria-describedby="manual-workout-type-help">
       <option value="strength">Strength</option><option value="running" disabled>Running (import a plan instead)</option><option value="speed-power">Speed &amp; Power</option><option value="conditioning">Conditioning</option><option value="mobility">Mobility</option><option value="mixed">Mixed</option>
     </select>
+    <p id="manual-workout-type-help" class="muted">This builder tracks simple sets, reps and optional weight. It does not track running pace, distance, jump contacts, throws, timed intervals or isometric holds. Upload a source workout for those prescriptions instead of converting them into reps.</p>
     <div id="manual-movements"></div>
     <button id="add-manual-movement" type="button" class="secondary">Add exercise or activity</button>
     <button id="save-manual-workout" type="button">Save one workout</button>
