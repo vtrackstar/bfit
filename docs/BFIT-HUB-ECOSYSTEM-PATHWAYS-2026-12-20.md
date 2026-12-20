@@ -9,7 +9,7 @@ Make the public Hub the clear front door to the BFIT ecosystem. The homepage sho
 1. **Help me get started** remains the prominent guided entry point and links to the existing `/start/` flow.
 2. **Learn** links to the existing free guide collection. The collection and the separate Your First milestone collection remain intact.
 3. **Train with BFIT** links to `/app-guide/`, the explanatory app guide, rather than directly to a downloadable file or an unverified route.
-4. **Get personal support** links to the existing personalized-services section, which explains programs, video reviews and individual coaching and links to the existing storefront.
+4. **Get personal support** links to the existing storefront. The Services navigation item also takes visitors to the Hub's existing explanation of programs, video reviews and individual coaching.
 5. The existing exercise library, Coach Bryan/about section, social links and footer remain available.
 
 ## Navigation
