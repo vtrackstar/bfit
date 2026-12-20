@@ -6,6 +6,7 @@ import { INQUIRY_URL } from './coaching-inquiry-contract.mjs';
 // Run: node scripts/public-links.mjs
 const urls = [
   ['Hub', 'https://vtrackstar.github.io/bfit/'],
+  ['Learn', 'https://vtrackstar.github.io/bfit/learn/'],
   ['foundation example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/foundation/example-week.html'],
   ['athleticism example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/athleticism/example-week.html'],
   ['gamer-fit example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/gamer-fit/walkthrough.html'],
@@ -71,7 +72,11 @@ async function probeCatalogParity(){
           if(start<0||!html.slice(start,at).includes('https://bfittraining.tiiny.site/#'+p.key+'"'))misses.push(p.key+':destination');
         }
       }
-      if(kind==='hub'&&(html.includes('bfithub.tiiny.site')||html.indexOf('id="your-first"')<0||html.indexOf('id="your-first"')>html.indexOf('id="more-training-plans"')))misses.push('hub-order-or-old-domain');
+      if(kind==='hub'){
+        let learnHtml='';
+        try{const learnResponse=await fetch('https://vtrackstar.github.io/bfit/learn/',{redirect:'follow',cache:'no-store',signal:AbortSignal.timeout(15000)});if(learnResponse.ok)learnHtml=await learnResponse.text();}catch{}
+        if(html.includes('bfithub.tiiny.site')||!learnHtml.includes('id="your-first"')||!learnHtml.includes('id="exercise-library"'))misses.push('hub-learn-screen-or-old-domain');
+      }
       if(kind==='store'&&(!html.includes('Programs are not accepting orders yet')||html.includes('buy.stripe.com/')||html.includes('checkout.stripe.com/')))misses.push('closed-order-status');
       console.log((misses.length?'REVIEW':'MATCH')+' '+name+' hosted catalog markers against '+catalog.version+': '+(misses.length?misses.join(', '):offers.length+' offers and prices match expected markers')+'; response '+response.url);
     }catch(e){console.log('REVIEW '+name+' hosted parity unavailable: '+e.message);}
