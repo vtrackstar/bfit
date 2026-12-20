@@ -403,6 +403,12 @@ try{
   throw error;
  }
  stage("reopen app offline and verify saved records");
+ const beforeOffline=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB);
+  return {status:inspected.status,revision:inspected.snapshot.revision};
+ });
+ assert.equal(beforeOffline.status,"ready");
  await context.setOffline(true);
  const response=await page.reload({waitUntil:"domcontentloaded"});
  assert.equal(response?.status(),200);
@@ -413,7 +419,7 @@ try{
   return {status:inspected.status,revision:inspected.snapshot.revision,keys:inspected.snapshot.rows.map(row=>row[0])};
  });
  assert.equal(offlineReadback.status,"ready");
- assert.equal(offlineReadback.revision,7);
+ assert.equal(offlineReadback.revision,beforeOffline.revision,"Offline reload must preserve the exact latest guest authority revision.");
  assert.ok(offlineReadback.keys.includes("bfit-personal-programs-v1"));
  assert.ok(offlineReadback.keys.includes("bfit-personal-session-history-v1"));
  const offlineTrainingPlanAdapter=await page.evaluate(async()=>{
