@@ -431,6 +431,19 @@ async function loadLibrary(){
   renderHistory(data.attempts,data.programs);
   status(data.programs.length+" saved workout(s) available on this device.");
 }
+function focusRunnerHeading(){
+  const heading=runner.querySelector("h2");
+  if(!heading)return false;
+  heading.tabIndex=-1;
+  try{heading.focus({preventScroll:true});}catch{heading.focus();}
+  return document.activeElement===heading;
+}
+function focusRunnerNextControl(){
+  const control=runner.querySelector("#actual-reps, #actual-load, #actual-distance, #actual-time, input:not([type=hidden]), textarea, select, button:not([disabled])");
+  if(!control)return false;
+  try{control.focus({preventScroll:true});}catch{control.focus();}
+  return document.activeElement===control;
+}
 async function persistState(nextState){
   if(!current)return false;
   const previousEntryCount=current.state.entries.length;
@@ -463,13 +476,7 @@ async function persistState(nextState){
     current.state=nextState;
     renderHistory(readback.attempts,readback.programs);
     renderRunner();
-    if(nextState.entries.length>previousEntryCount){
-      const nextRepsInput=runner.querySelector("#actual-reps");
-      if(nextRepsInput){
-        try{nextRepsInput.focus({preventScroll:true});}
-        catch{nextRepsInput.focus();}
-      }
-    }
+    if(nextState.entries.length>previousEntryCount)focusRunnerNextControl();
     status("Set saved to this device. Your session history is up to date.");
     return true;
   }catch(error){
@@ -486,6 +493,7 @@ async function startEngineSession(program,session,data){
     run.priorAttempts=priorAttemptsFor(data,program,session);
     current={program,session,engineRun:run};
     renderRunner();
+    focusRunnerHeading();
     status(active?"Resumed your typed workout.":"Typed workout started. Results save to your Personal history.");
   }catch(error){status(String(error?.message??error));}
 }
@@ -501,7 +509,7 @@ async function startSession(program,session,data){
   if(active.length===1){
     try{
       current={program,session,plan:prepared.plan,state:restoreActivePersonalSession(session,prepared.plan,active[0]),attemptId:active[0].id,revision:currentRevision,priorAttempts:priorAttemptsFor(data,program,session)};
-      renderRunner();status("Resumed your saved session.");
+      renderRunner();focusRunnerHeading();status("Resumed your saved session.");
     }catch(error){current=null;status("This saved session needs review before it can resume: "+String(error?.message??error));}
     return;
   }
@@ -510,8 +518,7 @@ async function startSession(program,session,data){
   current={program,session,plan:prepared.plan,state,attemptId,revision:currentRevision,priorAttempts:priorAttemptsFor(data,program,session)};
   if(await persistState(state)){
     status("Session started. Your progress is saved as you record each set.");
-    const heading=runner.querySelector("h2");
-    try{heading?.focus({preventScroll:true});}catch{heading?.focus();}
+    focusRunnerHeading();
   }else current=null;
 }
 function renderExerciseChangeForm(panel,heading,movement){
@@ -564,9 +571,7 @@ function renderExerciseChangeForm(panel,heading,movement){
       const prepared=prepareSavedPersonalSession(confirmed,confirmedSession.id);
       if(prepared.status!=="READY_FOR_RUNNER_REVIEW")throw new Error(prepared.reason??"The updated exercise needs review before continuing.");
       current.program=confirmed;current.session=confirmedSession;current.plan=prepared.plan;current.revision=readback.revision;
-      renderRunner();
-      const nextWorkoutControl=runner.querySelector("#actual-reps");
-      try{nextWorkoutControl?.focus({preventScroll:true});}catch{nextWorkoutControl?.focus();}
+      renderRunner();focusRunnerNextControl();
       status(replacement+" saved to this workout on this device. The original exercise and reason are retained in the workout record.");
     }catch(error){status(String(error?.message??error));}
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
@@ -610,7 +615,7 @@ function renderEngineExerciseChangeForm(panel,heading,item){
       });
       const refreshed=await store.read(indexedDB);
       if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
-      renderRunner();
+      renderRunner();focusRunnerNextControl();
       status("Exercise change saved to this device. The original exercise and prescription remain intact, and the replacement will still be there if you leave and resume the workout.");
     }catch(error){status(String(error?.message??error));}
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
@@ -853,6 +858,7 @@ function renderEngineRunner(){
       const result=await recordPersonalEngineResult(run,actual,{recordedAt:now()});
       pendingEngineRecoverySeconds=!result.completed&&current?.engineRun?.state?.status==="active"?prescribedRestSeconds:null;
       renderRunner();
+      focusRunnerNextControl();
       const recoveryToStart=pendingEngineRecoverySeconds;pendingEngineRecoverySeconds=null;
       if(recoveryToStart!==null)startRestTimer(recoveryToStart);
       const refreshed=await store.read(indexedDB);
@@ -874,6 +880,7 @@ function renderEngineRunner(){
       const reason=skipReason.value.trim()||"Skipped by user";
       const result=await skipPersonalEngineWorkItem(run,reason,{recordedAt:now()});
       renderRunner();
+      focusRunnerNextControl();
       const refreshed=await store.read(indexedDB);
       if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
       status(result.completed?"Workout finished with skipped work. Skip saved to Personal history.":"Work item skipped and saved to Personal history.");
