@@ -51,4 +51,4 @@ for(let i=0;i<inventory.entries.length;i+=12){
 const first=readFileSync(candidate+"/install-worker.js","utf8").split("\n",1)[0];
 const cohort=JSON.parse(first.slice("const COHORT=".length,-1));
 assert.equal(cohort.entries.length,review.cohort.entries.length,"offline cohort must match sealed review manifest");
-console.log("BFIT_UNIFIED_GUEST_HOST_RUNTIME_PASS "+JSON.stringify({files:verified,offlineAssets:cohort.entries.length,primaryTabs:["Today","Train","Progress","More"],nutrition:true,nutritionFrameRestrictedToSelf:true,apiDenied:true,encodedApiDenied:true,unknownPath404:true,releaseAdmission:false,deploy:false}));
+console.log("BFIT_UNIFIED_GUEST_HOST_RUNTIME_PASS "+JSON.stringify({files:verified,offlineAssets:cohort.entries.length,primaryTabs:["Today","More"],secondaryLinks:["Train","Learn"],nutrition:true,nutritionFrameRestrictedToSelf:true,apiDenied:true,encodedApiDenied:true,unknownPath404:true,releaseAdmission:false,deploy:false}));
