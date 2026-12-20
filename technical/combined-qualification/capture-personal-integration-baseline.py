@@ -18,8 +18,8 @@ _fetch = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_fetch)
 get, sha = _fetch.get, _fetch.sha
 
-SEAL = "599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3"
-COHORT = "06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc"
+SEAL = "5ad8223014d82b2edd14245066154d1c8e808b4c8ed9cf727ccf7d0dba16c2e1"
+COHORT = "df533d84abea509a6a0e6903193144772f16c67cc4e384daf86801b916303380"
 INVENTORY = "app/package-inventory.json"
 SEAMS = (
     "app/index.html", "app/shell.mjs", "app/training-dashboard.mjs",
@@ -64,7 +64,7 @@ def inventory(raw):
             "have been independently reviewed."
         )
     rows = json.loads(raw)["entries"]
-    assert len(rows) == 218 and len({e["path"] for e in rows}) == 218
+    assert len(rows) == 228 and len({e["path"] for e in rows}) == 228
     assert INVENTORY not in {e["path"] for e in rows}
     assert set(SEAMS) <= {e["path"] for e in rows}
     for e in rows:
@@ -124,11 +124,11 @@ def run():
         first = worker.splitlines()[0]
         assert first.startswith("const COHORT=") and first.endswith(";")
         cohort = json.loads(first[len("const COHORT="):-1])
-        assert cohort["id"] == COHORT and len(cohort["entries"]) == 163
+        assert cohort["id"] == COHORT and len(cohort["entries"]) == 173
         paths = [e["path"] for e in cohort["entries"]]
-        assert len(set(paths)) == 163 and set(paths) <= {e["path"] for e in rows}
+        assert len(set(paths)) == 173 and set(paths) <= {e["path"] for e in rows}
         assert "app/account.html" not in paths
-        assert json.loads((root/"install/download-info.json").read_text())["files"] == 163
+        assert json.loads((root/"install/download-info.json").read_text())["files"] == 173
         print("BFIT_PERSONAL_INTEGRATION_BASELINE_PASS", SEAL, COHORT, len(rows)+1)
         print(json.dumps(discover(root), indent=2, ensure_ascii=True))
         print("BFIT_PERSONAL_INTEGRATION_DISCOVERY_PASS read-only; no runtime changes")
