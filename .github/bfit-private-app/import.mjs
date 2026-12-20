@@ -794,11 +794,16 @@ async function prepareProgram(){
     if(currentPrepared.status!=="READY_FOR_EXPLICIT_SAVE"){
       savePanel.classList.add("hidden");status(currentPrepared.reason??"This program still needs review. Unsupported movements have not been converted.");return;
     }
-    const standardSessions=currentPrepared.program.sessions.filter(session=>session.dayType==="training").length;
     const enginePlan=currentPrepared.program.source.enginePlan;
     const engineMovements=enginePlan.sessions.reduce((n,session)=>n+session.movements.length,0);
-    const typedSessions=currentPrepared.program.sessions.filter((session,index)=>session.dayType==="incomplete"&&(enginePlan.sessions[index]?.movements?.length??0)>0).length;
-    preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" session(s) · "+engineMovements+" typed workout movements retained · "+standardSessions+" standard-tracker session(s) · "+typedSessions+" shared-engine session(s) ready to run. Unsupported prescriptions stay in their original measurement type instead of being converted.";
+    const sessionModes=currentPrepared.program.sessions.map(session=>{
+      const modes=(session.movements??[]).map(movement=>movement.sourceDetails?.additionalFields?.manualBlockAcceptedAsWorkoutBlock===true||movementCanUse(movement).length===0?"typed":"standard");
+      return {standard:modes.includes("standard"),typed:modes.includes("typed")};
+    });
+    const standardSessions=sessionModes.filter(mode=>mode.standard&&!mode.typed).length;
+    const typedSessions=sessionModes.filter(mode=>mode.typed&&!mode.standard).length;
+    const mixedSessions=sessionModes.filter(mode=>mode.standard&&mode.typed).length;
+    preparedSummary.textContent=currentPrepared.program.name+" · "+currentPrepared.program.sessions.length+" session(s) · "+engineMovements+" workout item(s) retained · "+standardSessions+" standard-tracker session(s) · "+typedSessions+" typed-instruction session(s) · "+mixedSessions+" mixed session(s) preserved as reviewed. Nothing has been saved yet.";
     savePanel.classList.remove("hidden");
     status("Personal program record validated. Nothing has been saved yet.");
   }catch(error){status("Program preparation stopped safely: "+String(error?.message??error));}
