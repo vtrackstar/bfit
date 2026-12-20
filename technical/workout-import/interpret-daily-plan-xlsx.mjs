@@ -10,13 +10,74 @@ const dateOnly=value=>{
 const addDays=(iso,n)=>new Date(Date.parse(iso+"T00:00:00Z")+n*86400000).toISOString().slice(0,10);
 const dayName=iso=>new Intl.DateTimeFormat("en-US",{weekday:"long",timeZone:"UTC"}).format(new Date(iso+"T00:00:00Z"));
 const get=(sheet,row,col)=>sheet.rows.find(item=>item.row===row)?.cells.find(cell=>cell.column===col)??null;
+function interpretBfitDailyProgramSheet(sheet){
+ const hold=reason=>({status:"HOLD",reason,authority:"none",saveAuthorized:false,executionAuthorized:false});
+ const dataRows=sheet.rows.filter(row=>row.row>4&&row.cells.some(cell=>text(cell.value)));
+ if(!dataRows.length||dataRows.length>365)return hold("daily program must contain between 1 and 365 dated rows");
+ if(dataRows[0].row!==5||dataRows.some((row,index)=>row.row!==index+5))return hold("daily program rows are missing or out of order");
+ const days=[];
+ let previousDate=null,previousWeek=-1;
+ for(let index=0;index<dataRows.length;index++){
+  const row=dataRows[index];
+  const cells=Array.from({length:8},(_,i)=>get(sheet,row.row,i+1));
+  if(cells.some(cell=>cell?.formula!=null||cell?.rawType==="e"))return hold("formula or error inside daily program at row "+row.row);
+  const values=cells.map(cell=>cell?.value??null);
+  const date=dateOnly(values[0]);
+  if(!date)return hold("literal program date is missing or invalid at A"+row.row);
+  if(index===0)previousDate=date;
+  else if(date!==addDays(previousDate,1))return hold("daily program dates are not consecutive at row "+row.row);
+  const expectedDay=dayName(date);
+  const day=text(values[1]);
+  if(!day||day.toLowerCase()!==expectedDay.toLowerCase())return hold("weekday label conflicts with date at row "+row.row);
+  const week=Number(values[2]);
+  if(!Number.isSafeInteger(week)||week<0||week<previousWeek)return hold("training week is missing, invalid, or moves backward at row "+row.row);
+  const phase=text(values[3]);
+  const mainSession=text(values[4]);
+  const hipPm=text(values[5]);
+  const skillTask=text(values[6]);
+  const guardrail=text(values[7]);
+  if(!phase)return hold("training phase is missing at row "+row.row);
+  if(!mainSession&&!hipPm)return hold("daily row contains no workout instructions at row "+row.row);
+  const dayType=/\b(recovery|rest|off)\b/i.test(mainSession)?"recovery":"training";
+  days.push({
+   dayNumber:index+1,date,week,phase,day:expectedDay,dayType,
+   mainSession:mainSession||null,mobilityFocus:hipPm||null,skillTask:skillTask||null,
+   coachingCue:guardrail||null,guardrail:guardrail||null,
+   contentKind:dayType==="training"?"composite-session-instruction":"recovery-instruction",
+   requiresHumanClassification:true,
+   source:cells.map(cell=>({address:cell?.address??null,raw:cell?.value??null,formula:cell?.formula??null,rawType:cell?.rawType??null}))
+  });
+  previousDate=date;previousWeek=week;
+ }
+ const engineSessions=days.map(day=>({
+  label:"Week "+day.week+" · "+day.phase+" · Day "+day.dayNumber+" · "+day.day,
+  date:day.date,week:day.week,sessionType:day.dayType,
+  movements:[
+   ...(day.mainSession?[{name:day.mainSession,kind:"other",role:day.dayType==="training"?"main":"recovery",
+    prescription:{notes:day.guardrail??null,purpose:day.contentKind},
+    cues:day.guardrail??null,sourceDetails:{source:day.source,phase:day.phase,trainingWeek:day.week,skillTask:day.skillTask,guardrail:day.guardrail,requiresHumanClassification:true}}]:[]),
+   ...(day.mobilityFocus?[{name:day.mobilityFocus,kind:"other",role:"mobility",
+    prescription:{notes:day.mobilityFocus},sourceDetails:{source:day.source,phase:day.phase,trainingWeek:day.week,contentKind:"hip-pm-instruction"}}]:[])
+  ]
+ }));
+ const enginePlan=createWorkoutEnginePlan({name:"BFIT daily training plan",sessions:engineSessions,
+  source:{kind:"xlsx",sheet:sheet.name,profile:"bfit-daily-program-56-day-v1",programStart:days[0].date,requiresHumanReview:true}});
+ if(enginePlan.schema!=="bfit-workout-engine-plan-v1")return hold("daily program could not be represented in the shared workout engine review contract");
+ return {status:"REVIEW_REQUIRED",profile:"bfit-daily-program-56-day-v1",sheetName:sheet.name,programStart:days[0].date,programDays:days.length,days,enginePlan,
+  summary:{trainingDays:days.filter(day=>day.dayType==="training").length,recoveryDays:days.filter(day=>day.dayType==="recovery").length,engineSessions:engineSessions.length},
+  authority:"none",saveAuthorized:false,executionAuthorized:false};
+}
+
 export function interpretDailyPlanWorkbookSheet(sheet,workbook){
  const hold=reason=>({status:"HOLD",reason,authority:"none",saveAuthorized:false,executionAuthorized:false});
- if(!sheet||sheet.hidden||!Array.isArray(sheet.rows)||!workbook?.sheets)return hold("daily plan and workbook context required");
+ if(!sheet||sheet.hidden||!Array.isArray(sheet.rows))return hold("daily plan sheet required");
  if(sheet.rows.some(row=>row.hidden))return hold("hidden source rows require explicit review");
  const headers=Array.from({length:8},(_,i)=>text(get(sheet,4,i+1)?.value));
+ const bfitExpected=["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"];
+ if(JSON.stringify(headers)===JSON.stringify(bfitExpected))return interpretBfitDailyProgramSheet(sheet);
+ if(!workbook?.sheets)return hold("daily plan and workbook context required");
  const expected=["Day #","Date","Week","Day","Type","Main Session","Mobility Focus","Coaching Cue"];
- if(JSON.stringify(headers)!==JSON.stringify(expected))return hold("not the recognized 56-day daily-plan layout");
+ if(JSON.stringify(headers)!==JSON.stringify(expected))return hold("not a recognized daily-plan layout");
  const settings=workbook.sheets.find(item=>item.name==="Settings");
  const startDate=dateOnly(get(settings,5,2)?.value);
  const programDays=Number(get(settings,6,2)?.value);
