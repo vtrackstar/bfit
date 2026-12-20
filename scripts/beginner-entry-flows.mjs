@@ -57,7 +57,7 @@ try{
   await wizard.getByRole('button',{name:'Back',exact:true}).click();
   assert.equal(await wizard.locator('#guided-progress').innerText(),'Question 1 of 2');
   await wizard.getByRole('button',{name:'I have a specific goal'}).click();
-  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),4);
+  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),5,'Goal question should include the four goal paths plus paid personalized help');
   await wizard.getByRole('button',{name:'My first 5K'}).click();
   assert.match(await wizard.locator('#guided-result').innerText(),/Build toward your first 5K/);
   assert.equal(await wizard.locator('#guided-result a').first().getAttribute('href'),'../milestones/first-5k/');
