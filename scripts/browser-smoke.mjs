@@ -67,7 +67,7 @@ try {
         });
         if(ui.text < 130) throw Error('Page has too little readable content: '+ui.text);
         if(guide.name!=='Hub'){
-          const hubLink=page.locator('a[href="https://vtrackstar.github.io/bfit/"]').first();
+          const hubLink=page.locator(guide.name==='Learn'?'a[href="../"]':'a[href="https://vtrackstar.github.io/bfit/"]').first();
           let reached=false;
           for(let i=0;i<18;i++){
             await page.keyboard.press('Tab');
