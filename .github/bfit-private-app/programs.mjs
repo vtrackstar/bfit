@@ -654,6 +654,8 @@ function renderEngineRunner(){
   const panel=el("section","","panel");
   const runnerHeading=el("h2",current.program.name);runnerHeading.tabIndex=-1;
   panel.append(runnerHeading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const announcement=el("p",state.status==="active"?"Workout ready.":"Session completed and saved.","sr-only");
+  announcement.id="runner-announcement";announcement.setAttribute("aria-live","polite");announcement.setAttribute("aria-atomic","true");panel.append(announcement);
   const total=queue.items.length,done=state.entries.length;
   const progress=el("div","","session-progress");
   progress.append(el("strong","Workout progress"),el("span",done+" of "+total+" work items logged","muted"));
@@ -677,7 +679,8 @@ function renderEngineRunner(){
     runner.append(panel);return;
   }
   const item=queue.items[state.activeIndex];
-  if(!item){panel.append(el("p","No work items remain."));runner.append(panel);return;}
+  if(!item){announceRunnerStep(null,"No work items remain.");panel.append(el("p","No work items remain."));runner.append(panel);return;}
+  announceRunnerStep(item.movementName,formatEngineTarget(item));
   const movementHeading=el("div","","runner-movement-heading");
   movementHeading.append(el("h3",item.movementName));
   const exerciseOptions=document.createElement("details");
@@ -890,6 +893,11 @@ function renderEngineRunner(){
   panel.append(skip,el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",leaveWorkout,true));
   runner.append(panel);
 }
+function announceRunnerStep(movementName,target){
+  const announcement=runner.querySelector("#runner-announcement");
+  if(!announcement)return;
+  announcement.textContent=movementName?movementName+(target?". "+target:""):String(target??"Workout session updated.");
+}
 function renderRunner(){
   if(restTimerInterval!==null&&!(current?.engineRun&&current.engineRun.state.status==="active")){clearInterval(restTimerInterval);restTimerInterval=null;activeRestEndsAt=null;}
   runner.replaceChildren();
@@ -900,6 +908,8 @@ function renderRunner(){
   const runnerHeading=el("h2",current.program.name);
   runnerHeading.tabIndex=-1;
   panel.append(runnerHeading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const announcement=el("p","Workout ready.","sr-only");
+  announcement.id="runner-announcement";announcement.setAttribute("aria-live","polite");announcement.setAttribute("aria-atomic","true");panel.append(announcement);
   const context=[current.session.sourceContext?.phase? "Phase "+current.session.sourceContext.phase:null,current.session.sourceContext?.week? "Week "+current.session.sourceContext.week:null,current.session.sourceContext?.day??current.session.sourceContext?.date??null].filter(Boolean).join(" · ");
   if(context)panel.append(el("p",context,"muted"));
   const totalSets=current.plan.movements.reduce((sum,item)=>sum+item.target.sets.max,0);
@@ -917,7 +927,9 @@ function renderRunner(){
     panel.append(el("p",current.state.entries.length+" sets completed · "+current.state.skipped.length+" sets skipped.","muted"));
     const hasUnfinishedWork=current.state.skipped.length>0||(Array.isArray(current.state.remainingMovements)&&current.state.remainingMovements.length>0);
     const completedCleanly=current.state.status==="completed"&&!hasUnfinishedWork;
-    panel.append(el("p",completedCleanly?"Session completed and saved.":"Session saved with skipped or unfinished work. Review what you completed and what remains."));
+    const completionMessage=completedCleanly?"Session completed and saved.":"Session saved with skipped or unfinished work. Review what you completed and what remains.";
+    announceRunnerStep(null,completionMessage);
+    panel.append(el("p",completionMessage));
     const review=el("section","","session-review");
     review.append(el("h3","Session review"));
     const recorded=el("div","","session-review-group");
@@ -959,6 +971,7 @@ function renderRunner(){
     runner.append(panel);return;
   }
   const target=movement.target;
+  announceRunnerStep(movement.name,"Set "+(current.state.activeSetIndex+1)+" of "+target.sets.max+". Target: "+target.reps.min+(target.reps.max!==target.reps.min?" to "+target.reps.max:"")+" reps.");
   const movementHeading=el("div","","runner-movement-heading");
   movementHeading.append(el("h3",movement.name));
   const exerciseOptions=document.createElement("details");
