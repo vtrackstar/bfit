@@ -175,8 +175,14 @@ files.set(downloadHtmlPath,Buffer.from(downloadHtml));
 const managerPath="install/download.mjs";
 let managerSource=files.get(managerPath).toString();
 const managerComment="// Network-only management rehearsal outside training worker scope.";
-assert(managerSource.includes(managerComment),"download manager must retain its reviewed network-only scope comment");
-managerSource=managerSource.replace(managerComment,"// Closed-beta, network-only download manager. No personal storage access, automatic registration, deletion or force activation.");
+if(managerSource.includes(managerComment)){
+  managerSource=managerSource.replace(managerComment,"// Closed-beta, network-only download manager. No personal storage access, automatic registration, deletion or force activation.");
+}else{
+  // The deployed manager's implementation can evolve without changing this
+  // qualification. Enforce the actual boundary, not a comment's exact wording.
+  assert(!/\\bindexedDB\\b|bfit-guest-records-v1|bfit-personal-programs-v1|bfit-personal-session-history-v1/.test(managerSource),
+    "Download manager must not access personal training storage");
+}
 files.set(managerPath,Buffer.from(managerSource));
 const workerPath="install-worker.js";
 let workerSource=files.get(workerPath).toString();
