@@ -23,6 +23,8 @@ export function athleteFirstShell(source){
   remove('external(resources,"Back up BFit data","./data-transfer.html");');
   const resources='const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);';
   const backupResources='const resources=card("Backup and records","Download a private copy of your training records.");external(resources,"Back up BFit data","./data-transfer.html");';
+  const currentBackupCard='const resources=card("Backup and records","Download a private copy of your training records.");';
+  if(next.includes(currentBackupCard)&&!next.includes('external(resources,"Back up BFit data"'))next=unique(next,currentBackupCard,currentBackupCard+'external(resources,"Back up BFit data","./data-transfer.html");');
   const learnResourcesCard='const learning=card("Learn & resources","Visit the BFIT Hub for free guides, milestones and training education.");action(learning,"Open learning resources",()=>navigate("Learn"));';
   if(next.includes(resources))next=unique(next,resources,backupResources);
   // Newer guest shell revisions may have moved the learning entry out of the
