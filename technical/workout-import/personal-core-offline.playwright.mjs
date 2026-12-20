@@ -162,7 +162,7 @@ try{
  await page.locator("#runner button").filter({hasText:"Save set"}).click();
  await page.locator("#runner .session-review").getByText("Box squat · Set 1: 5 reps").waitFor();
  await page.locator("#runner .session-review").getByText("Box squat · Set 2: 5 reps").waitFor();
- await page.locator("#runner").getByText("Session completed and saved.").waitFor();
+ await page.locator("#runner").getByText("Session completed and saved.",{exact:true}).last().waitFor();
  await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
  const onlineReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
