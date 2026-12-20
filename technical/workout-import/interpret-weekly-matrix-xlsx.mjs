@@ -32,7 +32,10 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
  const hold=reason=>({status:"HOLD",reason,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!sheet||sheet.hidden||!Array.isArray(sheet.rows))return hold("visible worksheet required");
  if(sheet.rows.some(row=>row.hidden))return hold("hidden source rows require an explicit include or exclude decision");
- const defaultPeriodLabel=text(options.defaultPeriodLabel);\n const hasDefaultPeriod=defaultPeriodLabel.length>0;\n const sourceKind=options.sourceKind==="docx"?"docx":"xlsx";\n const map=cellMap(sheet);
+ const defaultPeriodLabel=text(options.defaultPeriodLabel);
+ const hasDefaultPeriod=defaultPeriodLabel.length>0;
+ const sourceKind=options.sourceKind==="docx"?"docx":"xlsx";
+ const map=cellMap(sheet);
  const mergedDayCells=new Map();
  const toColumn=letters=>[...letters].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
  for(const range of sheet.mergedRanges??[]){
@@ -59,7 +62,8 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
    const day=DAYS.get(text(cell.value).toLowerCase());
    if(day)found.push({column:cell.column,day});
   }
-  const weekEvidence=sheet.rows.some(candidate=>candidate.row>row&&isWeek(cellAt(map,candidate.row,1)?.value)) ||\n   (hasDefaultPeriod&&sheet.rows.some(candidate=>candidate.row>row&&candidate.cells.some(cell=>text(cell.value))));
+  const weekEvidence=sheet.rows.some(candidate=>candidate.row>row&&isWeek(cellAt(map,candidate.row,1)?.value)) ||
+   (hasDefaultPeriod&&sheet.rows.some(candidate=>candidate.row>row&&candidate.cells.some(cell=>text(cell.value))));
   const effectiveFound=weekEvidence&&found.some(item=>item.column===1)
    ?found.filter(item=>item.column!==1):found;
   if(effectiveFound.length>=4&&effectiveFound.length<=7&&weekEvidence&&effectiveFound.every((item,index)=>index===0||item.column>effectiveFound[index-1].column)){
@@ -131,7 +135,9 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
 export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
  const hold = reason => ({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!review||review.status!=="REVIEW_REQUIRED"||review.authority!=="none"||!Array.isArray(review.sessions))return hold("weekly matrix is not cleared for review assembly");
- const sourceKind=options.sourceKind==="docx"?"docx":"xlsx";\n const sourceLayout=options.sourceLayout??"weekly-matrix";\n const records=review.sessions.map((item,index)=>{
+ const sourceKind=options.sourceKind==="docx"?"docx":"xlsx";
+ const sourceLayout=options.sourceLayout??"weekly-matrix";
+ const records=review.sessions.map((item,index)=>{
   const sourceRow=index+2;
   const isRest=item.rowKind==="rest-day";
   const kind=item.classification==="running-or-conditioning-session"?"endurance":
