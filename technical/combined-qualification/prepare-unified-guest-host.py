@@ -8,20 +8,21 @@ sha=lambda b:hashlib.sha256(b).hexdigest()
 inventory_raw=(candidate/"app/package-inventory.json").read_bytes()
 assert review["kind"]=="private-visual-candidate"
 assert review["candidateSeal"]==sha(inventory_raw)
-assert review["parentSeal"]=="ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42"
+assert review["parentSeal"]=="599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3"
 assert review["origin"]=="https://bfit-app.trainwithbfit.workers.dev"
 assert review["basePath"]=="/bfit/app/"
 assert review["releaseAdmission"] is False and review["deploy"] is False and review["accountSync"] is False
 expected_changed={
-    "app/shell.mjs","install-worker.js","install/download-info.json"
+    "app/index.html","app/shell.mjs","app/training-dashboard.mjs",
+    "install-worker.js","install/download-info.json"
 }
 assert {e["path"] for e in review["changed"]}==expected_changed
 assert len(review["changed"])==len(expected_changed)
-assert review["stats"]["files"]==176
-assert review["parentCohort"]=="ac4daf2fc2ff70ed8d0462bd5b4e6ff026167cd1aea3a97bb4bd8b2a6bba5614"
+assert review["stats"]["files"]==218
+assert review["parentCohort"]=="06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc"
 inventory=json.loads(inventory_raw)
 entries=inventory["entries"]
-assert len(entries)==176 and len({e["path"] for e in entries})==176
+assert len(entries)==218 and len({e["path"] for e in entries})==218
 for e in entries:
     p=PurePosixPath(e["path"])
     assert not p.is_absolute() and ".." not in p.parts and "\\\\" not in e["path"]
@@ -31,7 +32,7 @@ worker=(candidate/"install-worker.js").read_text()
 first=worker.splitlines()[0]
 assert first.startswith("const COHORT=") and first.endswith(";")
 cohort=json.loads(first[len("const COHORT="):-1])
-assert cohort["id"]==review["cohort"]["id"] and len(cohort["entries"])==121
+assert cohort["id"]==review["cohort"]["id"] and len(cohort["entries"])==163
 assert {e["path"] for e in cohort["entries"]} <= {e["path"] for e in entries}
 index=(candidate/"app/index.html").read_text()
 start=index.find('<nav class="navigation"')
@@ -79,6 +80,6 @@ export default {async fetch(request,env){
 (out/"worker.mjs").write_text(worker_source)
 config={"name":"bfit-host-rehearsal","main":"worker.mjs","compatibility_date":"2026-12-08","workers_dev":True,"preview_urls":False,"assets":{"directory":"./assets","binding":"ASSETS","html_handling":"none","not_found_handling":"none","run_worker_first":["/bfit/api/*","/bfit/app/nutrition/*"]}}
 (out/"wrangler.jsonc").write_text(json.dumps(config,indent=2)+"\n")
-receipt={"status":"host-layout-staged-only","candidateSeal":review["candidateSeal"],"parentSeal":review["parentSeal"],"files":len(entries),"offlineAssets":121,"protectedSourceParity":True,"primaryTabs":["Today","Train","Progress","More"],"nutritionWorkspace":True,"accountSync":False,"apiDenied":True,"releaseAdmission":False,"deploy":False,"productionChanged":False}
+receipt={"status":"host-layout-staged-only","candidateSeal":review["candidateSeal"],"parentSeal":review["parentSeal"],"files":len(entries),"offlineAssets":163,"protectedSourceParity":True,"primaryTabs":["Today","Train","Progress","More"],"nutritionWorkspace":True,"accountSync":False,"apiDenied":True,"releaseAdmission":False,"deploy":False,"productionChanged":False}
 (out/"host-layout-review.json").write_text(json.dumps(receipt,indent=2)+"\n")
 print("BFIT_UNIFIED_GUEST_HOST_LAYOUT_READY",json.dumps(receipt))
