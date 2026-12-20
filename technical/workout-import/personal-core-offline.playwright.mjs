@@ -243,7 +243,7 @@ try{
  assert.equal(offlineProgramsResponse?.status(),200);
  assert.match(await page.title(),/My workouts/i);
  await page.locator("#library").getByText("Core offline workout").waitFor();
- await page.locator("#history-content .history-row").getByText("Completed").waitFor();
+ await page.locator("#history-content .history-row").getByText("Completed",{exact:true}).waitFor();
  const offlineReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
   const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
