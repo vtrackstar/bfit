@@ -1,3 +1,10 @@
+## 2026-12-20 — Fix missing workout runner live announcement region
+
+- Diagnosed the recurring `#runner-announcement` audit timeout as a real DOM omission in `.github/bfit-private-app/programs.html`, not a stale Playwright locator.
+- Added a polite, atomic screen-reader announcement region to native and typed workout runner rendering; wired current-step and completion messages; retained the node across redraws; added visually-hidden styling without removing it from the accessibility tree.
+- Exact code head: `a4a1d26817d6dc3e3eb432b40c378988d6fcd6ef`. Source syntax checks passed in importer foundation run [50570604901](https://github.com/vtrackstar/bfit/actions/runs/50570604901). Parser checks passed; package/browser jobs continue. Site audit [50570608225](https://github.com/vtrackstar/bfit/actions/runs/50570608225) is running.
+- UI and importer qualification are not yet complete. Keep PR #230 unmerged until responsive UI audit, WebKit, backup and all release checks pass.
+
 ## 2026-12-20 follow-up — Offline browser journey passed; shared UI audit blocker isolated
 
 - The importer browser run [50570197945](https://github.com/vtrackstar/bfit/actions/runs/50570197945) completed import review/approval, local save, runner resume, history, service-worker activation, controlled reload and offline reopening successfully.
