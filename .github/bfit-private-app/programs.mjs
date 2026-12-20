@@ -387,6 +387,11 @@ function weekTablePrescription(movement){
       .map(key=>key[0].toUpperCase()+key.slice(1)+" "+formatEngineQuantity(own[key]));
     parts.push(name+(stationParts.length?" ("+stationParts.join("; ")+")":""));
   }
+  const sourceDetails=movement.sourceDetails??{};
+  for(const label of ["plannedPrescription","plyometricPrescription","contactCounts"]){
+    const value=sourceDetails[label];
+    if(value!==undefined&&value!==null&&String(value).trim()!=="")parts.push(String(value));
+  }
   return parts.join(" · ")||"Prescription not specified in source";
 }
 function createSavedWeekTables(program){
@@ -430,8 +435,10 @@ function createSavedWeekTables(program){
       for(const movement of movements){
         const row=document.createElement("tr");
         const name=String(movement.name??movement.movementName??"Movement").trim()||"Movement";
+        const sourceDetails=movement.sourceDetails??{};
         const notes=[movement.group?"Group "+movement.group:null,movement.role??null,movement.kind??null,
-          movement.cues??null,movement.purpose??null,movement.notes??null].filter(Boolean);
+          movement.cues??sourceDetails.keyCue??null,movement.purpose??sourceDetails.purpose??null,
+          sourceDetails.section??null,sourceDetails.sourceLabel??null,movement.notes??null].filter(Boolean);
         row.append(el("td",day+(context?"\n"+context:"")),el("td",name),el("td",weekTablePrescription(movement)),
           el("td",notes.join(" · ")||"—"));
         body.append(row);
