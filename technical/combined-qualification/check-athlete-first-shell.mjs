@@ -8,7 +8,7 @@ import {athleteFirstShell,athleteFirstIndex,athleteFirstDashboard,athleteFirstNa
 const root=process.argv[2];assert(root?.includes("bfit-private-integration-"));
 const inv=JSON.parse(readFileSync(join(root,"app/package-inventory.json")));
 const files=new Map(inv.entries.map(e=>[e.path,readFileSync(join(root,e.path))]));
-assert.equal(files.size,218);
+assert.equal(files.size,228);
 const originalShell=files.get("app/shell.mjs").toString(),originalIndex=files.get("app/index.html").toString();
 files.set("runtime/common-transaction.fixture.mjs",Buffer.from(athleteFirstCleanGuestAuthority(files.get("runtime/common-transaction.fixture.mjs").toString())));
 const evidenceDir="artifacts/athlete-first-shell/source";mkdirSync(evidenceDir,{recursive:true});
