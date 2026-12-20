@@ -191,11 +191,36 @@ export function dailyPlanInterpreterTests(){
  ]});}
  const sheet={name:"Training Plan",hidden:false,rows};
  const workbook={sheets:[settings]};
+ const bfitHeaders=["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"];
+ const bfitRows=[{row:4,hidden:false,cells:bfitHeaders.map((value,i)=>({address:String.fromCharCode(65+i)+"4",row:4,column:i+1,value,rawType:"inlineStr",formula:null}))}];
+ for(let day=1;day<=56;day++){
+  const row=day+4,date=addDays("2026-10-01",day-1),week=day<=4?0:Math.ceil((day-4)/7);
+  const phase=week===0?"Re-entry":"Training phase "+week;
+  const type=day===1?"Recovery only. No catch-up workout.":"Main session: strength circuit 3x5 and controlled conditioning.";
+  bfitRows.push({row,hidden:false,cells:[
+   {address:"A"+row,row,column:1,value:date,rawType:"inlineStr",formula:null},
+   {address:"B"+row,row,column:2,value:dayName(date),rawType:"inlineStr",formula:null},
+   {address:"C"+row,row,column:3,value:week,rawType:"n",formula:null},
+   {address:"D"+row,row,column:4,value:phase,rawType:"inlineStr",formula:null},
+   {address:"E"+row,row,column:5,value:type,rawType:"inlineStr",formula:null},
+   {address:"F"+row,row,column:6,value:"Hip / PM: mobility circuit 2x6",rawType:"inlineStr",formula:null},
+   {address:"G"+row,row,column:7,value:day%2?"Optional skill review 5-10 min":"",rawType:"inlineStr",formula:null},
+   {address:"H"+row,row,column:8,value:"Keep the session controlled and repeatable.",rawType:"inlineStr",formula:null}
+  ]});
+ }
+ const bfitSheet={name:"Training Plan",hidden:false,rows:bfitRows};
+ const bfitReview=interpretDailyPlanWorkbookSheet(bfitSheet,{sheets:[]});
+ const bfitAssembly=assembleDailyPlanReviewDraft(bfitReview);
  check("recognizes 56-day daily plan and resolves only exact date formulas",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.status==="REVIEW_REQUIRED"&&r.days.length===56&&r.days[0].date==="2026-07-06"&&r.days[1].day==="Tuesday"&&r.enginePlan.schema==="bfit-workout-engine-plan-v1"&&r.enginePlan.sessions.length===56;});
  check("assembles simple 56-day plan into standard day sessions with mobility rows",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);const assembled=assembleDailyPlanReviewDraft(r);return assembled.status==="REVIEW_REQUIRED"&&assembled.draft.sessions.length===56&&assembled.draft.sessions.some(s=>s.movements.some(m=>m.kind==="mobility"));});
  check("keeps composite training instruction separate from recovery instruction",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.days[0].contentKind==="composite-session-instruction"&&r.days[1].contentKind==="recovery-instruction";});
  check("rejects changed date formula instead of evaluating it",()=>{const bad=structuredClone(sheet);bad.rows[1].cells[1].formula="TODAY()";return interpretDailyPlanWorkbookSheet(bad,workbook).status==="HOLD";});
  check("does not grant persistence or execution authority",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
+ check("recognizes All-In-One daily schedule with consecutive source dates and explicit week zero",()=>bfitReview.status==="REVIEW_REQUIRED"&&bfitReview.profile==="bfit-daily-program-56-day-v1"&&bfitReview.programDays===56&&bfitReview.programStart==="2026-10-01"&&bfitReview.days[0].week===0&&bfitReview.days[4].week===1&&bfitReview.enginePlan.sessions.length===56);
+ check("assembles All-In-One daily schedule into separate main and Hip/PM review blocks",()=>bfitAssembly.status==="REVIEW_REQUIRED"&&bfitAssembly.draft.sessions.length===56&&bfitAssembly.draft.sessions.every(s=>s.movements.length===2)&&bfitAssembly.draft.sessions.every(s=>s.movements.every(m=>m.kind==="other"&&m.metric===null))&&bfitAssembly.draft.sourceLayout==="bfit-daily-program-56-day");
+ check("preserves phase, skill task and guardrail without treating football IQ as exercise",()=>bfitReview.days[0].phase==="Re-entry"&&bfitReview.days[0].skillTask==="Optional skill review 5-10 min"&&bfitReview.days[0].guardrail==="Keep the session controlled and repeatable."&&bfitAssembly.draft.sourceNotes.some(n=>n.style==="Madden / Football IQ")&&bfitAssembly.draft.sourceNotes.some(n=>n.style==="Guardrail"));
+ check("rejects a nonconsecutive source date in the All-In-One schedule",()=>{const bad=structuredClone(bfitSheet);bad.rows[5].cells[0].value="2026-10-03";return interpretDailyPlanWorkbookSheet(bad,{sheets:[]}).status==="HOLD";});
+ check("All-In-One schedule remains review-only with no save or execution authority",()=>bfitReview.authority==="none"&&!bfitReview.saveAuthorized&&!bfitReview.executionAuthorized&&bfitAssembly.draft.requiresReview===true);
  return tests;
 }
 if(typeof process!=="undefined"&&process.argv[1]&&new URL(import.meta.url).pathname.endsWith("/"+process.argv[1].split("/").pop())){const results=dailyPlanInterpreterTests();console.log(JSON.stringify(results,null,2));if(results.some(x=>!x.pass))process.exitCode=1;}
