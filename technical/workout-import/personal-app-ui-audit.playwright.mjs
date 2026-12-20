@@ -44,6 +44,13 @@ try{
      await page.waitForFunction(()=>document.readyState==="complete"&&!!document.querySelector("nav.navigation")&&!!document.querySelector("#screen"),null,{timeout:12000});
      const startToday=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
      if(await startToday.count()&&await startToday.isVisible())await startToday.click();
+     const appState=await page.evaluate(async()=>{
+      const result={safeLedger:!!globalThis.BFitSafetyLedger,origin:location.origin,path:location.pathname};
+      try{const a=await import("../runtime/guest-record-authority.mjs");const v=await a.inspectShellFixture(indexedDB);result.authority={status:v.status,revision:v.snapshot?.revision,reason:v.reason};}catch(e){result.authorityError=String(e);result.authorityStack=e.stack;}
+      try{const m=await import("./training-dashboard.mjs");const d=await m.readDashboard(indexedDB);result.dashboard={status:d.view?.status,priority:d.view?.priority,reason:d.view?.reason};}catch(e){result.dashboardError=String(e);result.dashboardStack=e.stack;}
+      return result;
+     });
+     if((await page.locator("#screen").innerText()).includes("Your saved workouts are unavailable"))throw new Error("Guest training authority became unavailable during first-use setup: "+JSON.stringify(appState));
      await page.locator("#screen h1").filter({hasText:"Today"}).waitFor({timeout:12000});
      const currentTab=page.locator("nav.navigation [aria-current='page']");
      assert.equal((await currentTab.innerText()).trim(),"Today","The guest app must open on the Today dashboard with its current navigation state exposed.");
