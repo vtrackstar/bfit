@@ -536,7 +536,7 @@ assert.deepEqual(substitutionReadback.importedAttemptStatuses.sort(),["active","
  const offlineProgramPage=await page.goto(origin+basePath+"app/programs.html",{waitUntil:"domcontentloaded"});
  assert.equal(offlineProgramPage?.status(),200);
  assert.match(await page.title(),/My workouts/);
- assert.equal(await page.locator("header .back-link").getAttribute("href"),"./index.html#today");
+ assert.equal(await page.locator("header .back-link").getAttribute("href"),"./index.html#train");
  assert.match(await page.locator("#history-content").textContent(),/Completed/);
  await context.setOffline(false);
  console.log("PASS sealed Personal candidate: import review and approval, local save, Personal library, runner resume, set history, reload and offline reopening");
