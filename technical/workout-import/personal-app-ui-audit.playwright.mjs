@@ -63,7 +63,7 @@ try{
       await page.locator("#screen h1").filter({hasText:"Train"}).waitFor();
       assert.equal(await page.getByRole("link",{name:"Continue or choose a workout",exact:true}).getAttribute("href"),"./programs.html#library");
       assert.equal(await page.getByRole("link",{name:"Create a workout",exact:true}).getAttribute("href"),"./programs.html#create-workout");
-      assert.equal(await page.getByRole("link",{name:"Import a workout",exact:true}).getAttribute("href"),"./import.html");
+      assert.equal(await page.locator("#import-workout").getByRole("link",{name:"Import a workout",exact:true}).getAttribute("href"),"./import.html");
       await page.goto(origin+"app/programs.html#library",{waitUntil:"domcontentloaded"});
       await page.getByRole("heading",{name:"My workouts",exact:true}).waitFor();
       await page.locator("#import-workout a[href='./import.html']").waitFor();
