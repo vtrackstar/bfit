@@ -8,21 +8,21 @@ sha=lambda b:hashlib.sha256(b).hexdigest()
 inventory_raw=(candidate/"app/package-inventory.json").read_bytes()
 assert review["kind"]=="private-visual-candidate"
 assert review["candidateSeal"]==sha(inventory_raw)
-assert review["parentSeal"]=="599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3"
+assert review["parentSeal"]=="5ad8223014d82b2edd14245066154d1c8e808b4c8ed9cf727ccf7d0dba16c2e1"
 assert review["origin"]=="https://bfit-app.trainwithbfit.workers.dev"
 assert review["basePath"]=="/bfit/app/"
 assert review["releaseAdmission"] is False and review["deploy"] is False and review["accountSync"] is False
 expected_changed={
-    "app/index.html","app/shell.mjs","app/training-dashboard.mjs",
+    "app/index.html","app/shell.mjs",
     "install-worker.js","install/download-info.json"
 }
 assert {e["path"] for e in review["changed"]}==expected_changed
 assert len(review["changed"])==len(expected_changed)
-assert review["stats"]["files"]==218
-assert review["parentCohort"]=="06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc"
+assert review["stats"]["files"]==228
+assert review["parentCohort"]=="df533d84abea509a6a0e6903193144772f16c67cc4e384daf86801b916303380"
 inventory=json.loads(inventory_raw)
 entries=inventory["entries"]
-assert len(entries)==218 and len({e["path"] for e in entries})==218
+assert len(entries)==228 and len({e["path"] for e in entries})==228
 for e in entries:
     p=PurePosixPath(e["path"])
     assert not p.is_absolute() and ".." not in p.parts and "\\\\" not in e["path"]
@@ -32,7 +32,7 @@ worker=(candidate/"install-worker.js").read_text()
 first=worker.splitlines()[0]
 assert first.startswith("const COHORT=") and first.endswith(";")
 cohort=json.loads(first[len("const COHORT="):-1])
-assert cohort["id"]==review["cohort"]["id"] and len(cohort["entries"])==163
+assert cohort["id"]==review["cohort"]["id"] and len(cohort["entries"])==173
 assert {e["path"] for e in cohort["entries"]} <= {e["path"] for e in entries}
 index=(candidate/"app/index.html").read_text()
 start=index.find('<nav class="navigation"')
