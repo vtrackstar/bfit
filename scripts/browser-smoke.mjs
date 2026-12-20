@@ -79,7 +79,7 @@ try {
             const r=el.getBoundingClientRect();
             return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
           }))throw Error('Focused Hub link is obscured');
-          if(!await page.getByRole('link',{name:/hub/i}).count())throw Error('Hub link lacks an accessible name');
+          if(!await page.getByRole('link',{name:/home|hub/i}).count())throw Error('Home link lacks an accessible name');
         }
         if(guide.name==='Athleticism' && screen.name==='desktop') {
           const btn=page.locator('button[data-action="nav"][data-to="learn"]').first();
