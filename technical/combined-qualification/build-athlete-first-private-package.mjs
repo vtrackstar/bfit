@@ -29,8 +29,10 @@ const edits={
 for(const [p,fn] of Object.entries(edits)){
  assert(paths.includes(p),"Approved UI source must remain in the offline cohort: "+p);
  const before=files.get(p).toString(),after=fn(before);
- assert.notEqual(before,after,"Expected workout-first UI transform to change "+p);
- files.set(p,Buffer.from(after));
+ if(before!==after){files.set(p,Buffer.from(after));}
+ else if(p==="app/training-dashboard.mjs")assert(after.includes("bfitNextWorkout")&&after.includes("projectGuestShellRows"),"Current Today dashboard must already contain the guest workout entry and supported progress projection");
+ else if(p==="app/index.html")assert(after.includes("data-athlete-primary"),"Current app navigation must already use the athlete-first navigation");
+ else assert(after.includes("data-athlete-primary")||after.includes("bfit-athlete-first"),"Current shell must already contain the athlete-first treatment");
 }
 const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}));
 const pre=Buffer.from(JSON.stringify({releaseAdmission:false,entries:entries()})),preSeal=hash(pre);
