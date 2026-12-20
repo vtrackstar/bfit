@@ -14,6 +14,7 @@ const source=[
   'action(resources,"Home",()=>navigate("Home"),true);',
   'action(helpWrap,"Switch mode",()=>navigate("Home"),true);',
   'if(lean&&selected==="More"){',
+  'if(selected==="Learn"){return;}',
   originalResources,
   originalCopy
 ].join("\n");
