@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { prepareBrowserPersonalImport, prepareReviewedPersonalProgramCandidate, savePreparedBrowserPersonalImport } from "./browser-personal-import.mjs";
+import { prepareBrowserPersonalImport, prepareReviewedPersonalProgramCandidate, prepareApprovedPersonalReviewDraft, savePreparedBrowserPersonalImport } from "./browser-personal-import.mjs";
 
 const bytes = new TextEncoder().encode(
   "id,day,session,exercise,sets,reps\n" +
@@ -175,4 +175,26 @@ assert.equal(trainingPlanSaved.readback.programs.length,3);
 assert.equal(trainingPlanSaved.readback.programs[2].source.trainingPlan.schedule.length,56);
 assert.equal(trainingPlanSaved.readback.programs[2].source.trainingPlan.nonExecutableRows[0].sourceRow,101);
 
-console.log("PASS browser Personal import preparation, explicit save, readback, stale revision, session correction and incomplete-row recovery");
+const compositeRow={
+  sourceRow:2,exercise:"Monday combined workout block",kind:"other",metric:null,
+  prescription:{protocol:"AM: strength block / PM: conditioning block"},
+  reviewIssues:[{code:"SESSION_DESCRIPTION_REQUIRES_COACH_REVIEW",severity:"hold"}],
+  sourceDetails:{additionalFields:{sourceKind:"docx-weekly-matrix"}}
+};
+const compositeDraft={sessions:[{sourceSessionLabel:"Week 1 / Monday",sourceRows:[compositeRow],movements:[compositeRow]}],unassignedRows:[]};
+const compositeBlocked=prepareApprovedPersonalReviewDraft(compositeDraft,{approvedSourceRows:[2]});
+assert.equal(compositeBlocked.status,"HOLD");
+const compositeAccepted=prepareApprovedPersonalReviewDraft(compositeDraft,{approvedSourceRows:[2],manualBlockAcceptedSourceRows:[2]});
+assert.equal(compositeAccepted.status,"REVIEW_REQUIRED");
+assert.equal(compositeAccepted.reviewDraft.sessions[0].sourceRows[0].reviewIssues.length,0);
+assert.equal(compositeAccepted.reviewDraft.sessions[0].movements[0].reviewIssues.length,0);
+assert.equal(compositeAccepted.reviewDraft.sessions[0].movements[0].sourceDetails.additionalFields.manualBlockAcceptedAsWorkoutBlock,true);
+const compositeOtherIssue=prepareApprovedPersonalReviewDraft({
+  sessions:[{sourceRows:[{...compositeRow,reviewIssues:[...compositeRow.reviewIssues,{code:"MISSING_EXERCISE",severity:"hold"}]}],movements:[{...compositeRow,reviewIssues:[...compositeRow.reviewIssues,{code:"MISSING_EXERCISE",severity:"hold"}]}]}],
+  unassignedRows:[]
+},{approvedSourceRows:[2],manualBlockAcceptedSourceRows:[2]});
+assert.equal(compositeOtherIssue.status,"HOLD");
+const compositeWrongRow=prepareApprovedPersonalReviewDraft(compositeDraft,{approvedSourceRows:[2],manualBlockAcceptedSourceRows:[3]});
+assert.equal(compositeWrongRow.status,"HOLD");
+
+console.log("PASS browser Personal import preparation, explicit save, readback, stale revision, session correction, incomplete-row recovery and explicit composite-block acceptance");
