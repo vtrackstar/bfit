@@ -1,3 +1,46 @@
+## December 20 follow-up — runner keyboard focus restoration
+
+The latest responsive Personal UI audit exposed inconsistent keyboard focus handling when opening/resuming workouts and returning from saved runner actions. Added shared `focusRunnerHeading()` and `focusRunnerNextControl()` helpers in `.github/bfit-private-app/programs.mjs`, covering native and typed starts/resumes, set/result saves, skips, unmeasured completion and exercise substitutions. Eight targeted source-contract checks pass. Latest commit: `346ac8489a353ddd534672d13c0ee3d88b1c9568`. The preceding revision passed Personal package and bounded parser jobs; the new exact-head package/parser and UI/importer browser jobs are still running/queued in [50572092924](https://github.com/vtrackstar/bfit/actions/runs/50572092924). Do not claim UI qualification until the responsive audit and importer Chromium/WebKit/backup steps complete. PR #230 remains draft/unmerged; no deployment.
+
+---
+
+## December 20 UI blocker fix — `#runner-announcement`
+
+The prior repeated UI audit failure was traced to a real product defect: the private Personal runner markup lacked the `#runner-announcement` live region required by the audit. The Playwright locator was correct. Fixed on exact code head `a4a1d26817d6dc3e3eb432b40c378988d6fcd6ef`: added a persistent `aria-live="polite"`, `aria-atomic="true"` announcement node in both native and typed runner render paths, populated current step/completion announcements, retained its node reference while the runner redraws, and styled it as `.sr-only` so screen readers can access it without visual clutter. Syntax checks passed. Fresh importer foundation run [50570604901](https://github.com/vtrackstar/bfit/actions/runs/50570604901) parser checks passed and package/browser qualification is progressing; fresh PR run [50570608257](https://github.com/vtrackstar/bfit/actions/runs/50570608257) is progressing; broad site audit [50570608225](https://github.com/vtrackstar/bfit/actions/runs/50570608225) is in progress. This is a code fix, not yet a verified UI qualification pass. Wait for the responsive audit plus WebKit and backup steps before updating the release gate.
+
+---
+
+## December 20 follow-up — offline leg passed, shared UI audit failed
+
+The importer browser qualification [50570197945](https://github.com/vtrackstar/bfit/actions/runs/50570197945) completed the sealed candidate journey successfully through import review/approval, explicit local save, Personal library, runner resume, typed set history, service-worker installation/activation, controlled reload and offline reopening with saved records retained. It then invoked the responsive Personal UI audit, which failed waiting for `#runner-announcement` at `technical/workout-import/personal-app-ui-audit.playwright.mjs:209`. The standalone Personal core UI audit fails at the same locator. Thus the offline importer lifecycle is now qualified in Chromium, while the overall importer browser job remains failed because the follow-on visual/accessibility audit failed. WebKit extraction/review/offline/authority and browser backup steps did not run after the failure. Prioritize the shared runner-announcement DOM/contract issue; do not weaken the assertion. The broad site audit `50570197928` had progressed beyond hub keyboard/accessibility and video preview, with education/guide safety checks in progress. No merge or deployment.
+
+---
+
+## Current integration checkpoint — December 20, 2026
+
+The importer work is being brought together with Personal UI on clean consolidation PR [#230](https://github.com/vtrackstar/bfit/pull/230), branch `ui/personal-core-release-consolidation-2026-12-20`, based on main `6e051b33ac8b3100e465e1d2332329bae3a54b61`. PR #230 is draft/open/unmerged. Exact code head: `59bcaeb6ad9e2d121cb439d115a90d9e32b70aec`. Older PR #225 status below is historical importer implementation context, not the active integration status.
+
+### Exact-head checks
+
+- Passed: sealed guest/offline [50570197879](https://github.com/vtrackstar/bfit/actions/runs/50570197879); technical foundation [50570197907](https://github.com/vtrackstar/bfit/actions/runs/50570197907); synthetic PostgreSQL backend [50570197969](https://github.com/vtrackstar/bfit/actions/runs/50570197969); importer regression [50570197921](https://github.com/vtrackstar/bfit/actions/runs/50570197921); coaching regression [50570197952](https://github.com/vtrackstar/bfit/actions/runs/50570197952); Personal package and bounded parser jobs in [50570197945](https://github.com/vtrackstar/bfit/actions/runs/50570197945).
+- Failed: Personal core UI audit in `50570197945`. Playwright timed out waiting for `#runner-announcement` at `technical/workout-import/personal-app-ui-audit.playwright.mjs:209`. The failure occurred during workout start after the mobile Today-page snapshot. Determine whether the runner failed to render/announce or the audit locator is stale; inspect implementation and test. Do not remove the assertion or claim UI qualification.
+- In progress: importer browser qualification in `50570197945`. Chromium IndexedDB/Safety, actual XLSX/DOCX layouts, review controls and specialized Training Plan fallbacks passed. Sealed save/reload/offline import was running; UI visual/accessibility, WebKit extraction/review/offline/authority and browser backup export remained pending. Push importer foundation [50570194528](https://github.com/vtrackstar/bfit/actions/runs/50570194528) was also running.
+- Site smoke [50570197928](https://github.com/vtrackstar/bfit/actions/runs/50570197928): first-5K browser and purpose journeys passed; broad audit remained in progress at hub keyboard/accessibility, with later resource checks pending.
+
+### Immediate work order
+
+1. Diagnose and fix the demonstrated `#runner-announcement` failure in the runner/audit contract; preserve the assertion and add a focused regression if needed.
+2. Rerun exact-head Personal UI audit, including responsive viewports and manual-save/service-worker/offline reload subchecks.
+3. Finish importer Chromium, WebKit, offline, backup and visual/accessibility checks on the exact consolidated head.
+4. Finish the full site audit and refresh this handoff, `docs/BFIT-CURRENT-STATE.md`, and `CHANGELOG.md` from exact-head evidence.
+5. Review PR #230 and request explicit owner approval before merging. After merge, validate current `main`; production deployment remains separate and owner-controlled.
+
+### Release boundary and approval
+
+Guest-only Personal beta remains the target. Accounts/cloud sync, Client/Athlete/Coach/Team activation and paid entitlements remain disabled. No production Worker mutation or deployment is authorized by this handoff. Do not merge PR #230 without explicit owner approval. Do not trigger production deployment unless the owner supplies exact confirmation `DEPLOY-BFIT-GUEST-BETA` after final main validation.
+
+---
+
 # BFIT importer deployment handoff
 
 Last reconciled: 2026-12-19  

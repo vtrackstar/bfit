@@ -20,6 +20,7 @@ const manualType=document.querySelector("#manual-workout-type");
 const addManualMovementButton=document.querySelector("#add-manual-movement");
 const saveManualWorkout=document.querySelector("#save-manual-workout");
 let current=null;
+let runnerAnnouncement=null;
 let restTimerInterval=null;
 let activeRestEndsAt=null;
 let pendingEngineRecoverySeconds=null;
@@ -127,7 +128,7 @@ function addManualMovement(){
     field.input.setAttribute("aria-describedby",id);
     return note;
   };
-  const nameHelp=help(name,"Type the movement you plan to do. An activity can also be a run, bike, or mobility drill.","name");
+  const nameHelp=help(name,"Name an exercise you can track with sets and reps. For running or distance-based work, use Import instead of converting the prescription into reps. Upload your workout to preserve the original details.","name");
   const setsHelp=help(sets,"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.","sets");
   const repsHelp=help(reps,"Reps are how many times you repeat the movement in one set. Example: 8 reps means do it eight times, then rest.","reps");
   const metricLabel=el("label","How will you track it?"), metric=document.createElement("select");
@@ -430,6 +431,22 @@ async function loadLibrary(){
   renderHistory(data.attempts,data.programs);
   status(data.programs.length+" saved workout(s) available on this device.");
 }
+function focusRunnerHeading(){
+  const heading=runner.querySelector("h2");
+  if(!heading)return false;
+  heading.tabIndex=-1;
+  try{heading.focus({preventScroll:true});}catch{heading.focus();}
+  return document.activeElement===heading;
+}
+function focusRunnerNextControl(){
+  const preferred=["#actual-reps","#engine-actual-value","#engine-actual-distance","#engine-actual-time","#actual-load","#actual-distance","#actual-time"];
+  const visible=element=>!!element&&!element.disabled&&element.getClientRects().length>0;
+  let control=preferred.map(selector=>runner.querySelector(selector)).find(visible);
+  if(!control)control=[...runner.querySelectorAll("input:not([type=hidden]), textarea, select, button:not([disabled])")].find(visible);
+  if(!control)return false;
+  try{control.focus({preventScroll:true});}catch{control.focus();}
+  return document.activeElement===control;
+}
 async function persistState(nextState){
   if(!current)return false;
   const previousEntryCount=current.state.entries.length;
@@ -462,13 +479,7 @@ async function persistState(nextState){
     current.state=nextState;
     renderHistory(readback.attempts,readback.programs);
     renderRunner();
-    if(nextState.entries.length>previousEntryCount){
-      const nextRepsInput=runner.querySelector("#actual-reps");
-      if(nextRepsInput){
-        try{nextRepsInput.focus({preventScroll:true});}
-        catch{nextRepsInput.focus();}
-      }
-    }
+    if(nextState.entries.length>previousEntryCount)focusRunnerNextControl();
     status("Set saved to this device. Your session history is up to date.");
     return true;
   }catch(error){
@@ -485,6 +496,7 @@ async function startEngineSession(program,session,data){
     run.priorAttempts=priorAttemptsFor(data,program,session);
     current={program,session,engineRun:run};
     renderRunner();
+    focusRunnerHeading();
     status(active?"Resumed your typed workout.":"Typed workout started. Results save to your Personal history.");
   }catch(error){status(String(error?.message??error));}
 }
@@ -500,15 +512,17 @@ async function startSession(program,session,data){
   if(active.length===1){
     try{
       current={program,session,plan:prepared.plan,state:restoreActivePersonalSession(session,prepared.plan,active[0]),attemptId:active[0].id,revision:currentRevision,priorAttempts:priorAttemptsFor(data,program,session)};
-      renderRunner();status("Resumed your saved session.");
+      renderRunner();focusRunnerHeading();status("Resumed your saved session.");
     }catch(error){current=null;status("This saved session needs review before it can resume: "+String(error?.message??error));}
     return;
   }
   const attemptId=makeId("bfit_attempt");
   const state=startSessionRun(prepared.plan,{startedAt:now()});
   current={program,session,plan:prepared.plan,state,attemptId,revision:currentRevision,priorAttempts:priorAttemptsFor(data,program,session)};
-  if(await persistState(state))status("Session started. Your progress is saved as you record each set.");
-  else current=null;
+  if(await persistState(state)){
+    status("Session started. Your progress is saved as you record each set.");
+    focusRunnerHeading();
+  }else current=null;
 }
 function renderExerciseChangeForm(panel,heading,movement){
   panel.querySelector(".exercise-change-form")?.remove();
@@ -560,7 +574,7 @@ function renderExerciseChangeForm(panel,heading,movement){
       const prepared=prepareSavedPersonalSession(confirmed,confirmedSession.id);
       if(prepared.status!=="READY_FOR_RUNNER_REVIEW")throw new Error(prepared.reason??"The updated exercise needs review before continuing.");
       current.program=confirmed;current.session=confirmedSession;current.plan=prepared.plan;current.revision=readback.revision;
-      renderRunner();
+      renderRunner();focusRunnerNextControl();
       status(replacement+" saved to this workout on this device. The original exercise and reason are retained in the workout record.");
     }catch(error){status(String(error?.message??error));}
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
@@ -604,7 +618,7 @@ function renderEngineExerciseChangeForm(panel,heading,item){
       });
       const refreshed=await store.read(indexedDB);
       if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
-      renderRunner();
+      renderRunner();focusRunnerNextControl();
       status("Exercise change saved to this device. The original exercise and prescription remain intact, and the replacement will still be there if you leave and resume the workout.");
     }catch(error){status(String(error?.message??error));}
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
@@ -647,7 +661,10 @@ function formatPreviousEngineActual(actual){
 function renderEngineRunner(){
   const run=current.engineRun, state=run.state, queue=run.queue;
   const panel=el("section","","panel");
-  panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const runnerHeading=el("h2",current.program.name);runnerHeading.tabIndex=-1;
+  panel.append(runnerHeading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const announcement=el("p",state.status==="active"?"Workout ready.":"Session completed and saved.","sr-only");
+  announcement.id="runner-announcement";runnerAnnouncement=announcement;announcement.setAttribute("aria-live","polite");announcement.setAttribute("aria-atomic","true");panel.append(announcement);
   const total=queue.items.length,done=state.entries.length;
   const progress=el("div","","session-progress");
   progress.append(el("strong","Workout progress"),el("span",done+" of "+total+" work items logged","muted"));
@@ -671,7 +688,8 @@ function renderEngineRunner(){
     runner.append(panel);return;
   }
   const item=queue.items[state.activeIndex];
-  if(!item){panel.append(el("p","No work items remain."));runner.append(panel);return;}
+  if(!item){announceRunnerStep(null,"No work items remain.");panel.append(el("p","No work items remain."));runner.append(panel);return;}
+  announceRunnerStep(item.movementName,formatEngineTarget(item));
   const movementHeading=el("div","","runner-movement-heading");
   movementHeading.append(el("h3",item.movementName));
   const exerciseOptions=document.createElement("details");
@@ -843,6 +861,7 @@ function renderEngineRunner(){
       const result=await recordPersonalEngineResult(run,actual,{recordedAt:now()});
       pendingEngineRecoverySeconds=!result.completed&&current?.engineRun?.state?.status==="active"?prescribedRestSeconds:null;
       renderRunner();
+      focusRunnerNextControl();
       const recoveryToStart=pendingEngineRecoverySeconds;pendingEngineRecoverySeconds=null;
       if(recoveryToStart!==null)startRestTimer(recoveryToStart);
       const refreshed=await store.read(indexedDB);
@@ -864,6 +883,7 @@ function renderEngineRunner(){
       const reason=skipReason.value.trim()||"Skipped by user";
       const result=await skipPersonalEngineWorkItem(run,reason,{recordedAt:now()});
       renderRunner();
+      focusRunnerNextControl();
       const refreshed=await store.read(indexedDB);
       if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
       status(result.completed?"Workout finished with skipped work. Skip saved to Personal history.":"Work item skipped and saved to Personal history.");
@@ -875,6 +895,7 @@ function renderEngineRunner(){
       try{
         const result=await completePersonalEngineWorkItem(run,"Completed as written",{recordedAt:now()});
         renderRunner();
+        focusRunnerNextControl();
         const refreshed=await store.read(indexedDB);
         if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
         status(result.completed?"Workout completed and saved to Personal history.":"Work item completed and saved to Personal history.");
@@ -884,14 +905,23 @@ function renderEngineRunner(){
   panel.append(skip,el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",leaveWorkout,true));
   runner.append(panel);
 }
+function announceRunnerStep(movementName,target){
+  if(!runnerAnnouncement)return;
+  runnerAnnouncement.textContent=movementName?movementName+(target?". "+target:""):String(target??"Workout session updated.");
+}
 function renderRunner(){
   if(restTimerInterval!==null&&!(current?.engineRun&&current.engineRun.state.status==="active")){clearInterval(restTimerInterval);restTimerInterval=null;activeRestEndsAt=null;}
   runner.replaceChildren();
+  runnerAnnouncement=null;
   if(!current){runner.classList.add("hidden");return;}
   runner.classList.remove("hidden");
   if(current.engineRun){renderEngineRunner();return;}
   const panel=el("section","","panel");
-  panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const runnerHeading=el("h2",current.program.name);
+  runnerHeading.tabIndex=-1;
+  panel.append(runnerHeading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const announcement=el("p","Workout ready.","sr-only");
+  announcement.id="runner-announcement";runnerAnnouncement=announcement;announcement.setAttribute("aria-live","polite");announcement.setAttribute("aria-atomic","true");panel.append(announcement);
   const context=[current.session.sourceContext?.phase? "Phase "+current.session.sourceContext.phase:null,current.session.sourceContext?.week? "Week "+current.session.sourceContext.week:null,current.session.sourceContext?.day??current.session.sourceContext?.date??null].filter(Boolean).join(" · ");
   if(context)panel.append(el("p",context,"muted"));
   const totalSets=current.plan.movements.reduce((sum,item)=>sum+item.target.sets.max,0);
@@ -909,7 +939,9 @@ function renderRunner(){
     panel.append(el("p",current.state.entries.length+" sets completed · "+current.state.skipped.length+" sets skipped.","muted"));
     const hasUnfinishedWork=current.state.skipped.length>0||(Array.isArray(current.state.remainingMovements)&&current.state.remainingMovements.length>0);
     const completedCleanly=current.state.status==="completed"&&!hasUnfinishedWork;
-    panel.append(el("p",completedCleanly?"Session completed and saved.":"Session saved with skipped or unfinished work. Review what you completed and what remains."));
+    const completionMessage=completedCleanly?"Session completed and saved.":"Session saved with skipped or unfinished work. Review what you completed and what remains.";
+    announceRunnerStep(null,completionMessage);
+    panel.append(el("p",completionMessage));
     const review=el("section","","session-review");
     review.append(el("h3","Session review"));
     const recorded=el("div","","session-review-group");
@@ -951,6 +983,7 @@ function renderRunner(){
     runner.append(panel);return;
   }
   const target=movement.target;
+  announceRunnerStep(movement.name,"Set "+(current.state.activeSetIndex+1)+" of "+target.sets.max+". Target: "+target.reps.min+(target.reps.max!==target.reps.min?" to "+target.reps.max:"")+" reps.");
   const movementHeading=el("div","","runner-movement-heading");
   movementHeading.append(el("h3",movement.name));
   const exerciseOptions=document.createElement("details");
@@ -1072,6 +1105,7 @@ function renderRunner(){
       const next=recordSet(current.state,current.plan,actual,{recordedAt:now()});
       status("Saving set to this device…");
       const saved=await persistState(next);
+      if(saved)focusRunnerNextControl();
       if(saved&&prescribedRestSeconds!==null&&current?.state.status==="active")startRestTimer(prescribedRestSeconds);
     }catch(error){status(String(error?.message??error));}
     finally{

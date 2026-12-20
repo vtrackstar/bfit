@@ -1,3 +1,33 @@
+## 2026-12-20 — Restore workout runner keyboard focus
+
+- Added shared heading and next-control focus helpers for native and typed runners.
+- Restores focus on start/resume and after saved set/results, skips, unmeasured completion and exercise substitutions.
+- Targeted source-contract checks pass (8/8). Latest commit: `346ac8489a353ddd534672d13c0ee3d88b1c9568`.
+- The preceding head passed Personal package and bounded parser jobs; exact latest-head package/parser and browser qualification are still running/queued in [50572092924](https://github.com/vtrackstar/bfit/actions/runs/50572092924). Do not treat this as a UI audit pass. PR #230 remains draft/unmerged; no production deployment.
+
+## 2026-12-20 — Fix missing workout runner live announcement region
+
+- Diagnosed the recurring `#runner-announcement` audit timeout as a real DOM omission in `.github/bfit-private-app/programs.html`, not a stale Playwright locator.
+- Added a polite, atomic screen-reader announcement region to native and typed workout runner rendering; wired current-step and completion messages; retained the node across redraws; added visually-hidden styling without removing it from the accessibility tree.
+- Exact code head: `a4a1d26817d6dc3e3eb432b40c378988d6fcd6ef`. Source syntax checks passed in importer foundation run [50570604901](https://github.com/vtrackstar/bfit/actions/runs/50570604901). Parser checks passed; package/browser jobs continue. Site audit [50570608225](https://github.com/vtrackstar/bfit/actions/runs/50570608225) is running.
+- UI and importer qualification are not yet complete. Keep PR #230 unmerged until responsive UI audit, WebKit, backup and all release checks pass.
+
+## 2026-12-20 follow-up — Offline browser journey passed; shared UI audit blocker isolated
+
+- The importer browser run [50570197945](https://github.com/vtrackstar/bfit/actions/runs/50570197945) completed import review/approval, local save, runner resume, history, service-worker activation, controlled reload and offline reopening successfully.
+- The same job then failed its responsive UI audit at `#runner-announcement` (`personal-app-ui-audit.playwright.mjs:209`). The standalone Personal core UI audit fails at the same point. Offline lifecycle passed; the overall browser job remains failed due to the UI audit. WebKit and backup checks did not run after the failure.
+- This isolates the current shared blocker to the runner-announcement UI/test contract rather than importer save/reload/offline behavior. Preserve the assertion and investigate both runner DOM and audit locator.
+- Site audit [50570197928](https://github.com/vtrackstar/bfit/actions/runs/50570197928) had advanced past hub keyboard/accessibility and video preview; education/guide safety checks remained in progress. No merge or deployment.
+
+## 2026-12-20 — Personal core UI and importer integration checkpoint
+
+- Consolidation PR [#230](https://github.com/vtrackstar/bfit/pull/230) is open, draft, mergeable and unmerged on `ui/personal-core-release-consolidation-2026-12-20`; exact code head: `59bcaeb6ad9e2d121cb439d115a90d9e32b70aec`.
+- Exact-head sealed guest/offline [50570197879](https://github.com/vtrackstar/bfit/actions/runs/50570197879), technical foundation [50570197907](https://github.com/vtrackstar/bfit/actions/runs/50570197907), synthetic PostgreSQL backend [50570197969](https://github.com/vtrackstar/bfit/actions/runs/50570197969), importer regression [50570197921](https://github.com/vtrackstar/bfit/actions/runs/50570197921), coaching regression [50570197952](https://github.com/vtrackstar/bfit/actions/runs/50570197952), and Personal package/parser jobs in [50570197945](https://github.com/vtrackstar/bfit/actions/runs/50570197945) passed.
+- Personal core UI audit in `50570197945` failed: Playwright timed out waiting for `#runner-announcement` at `personal-app-ui-audit.playwright.mjs:209`. The UI audit did not complete; no UI/accessibility/offline UI pass is claimed. Diagnose the runner/announcement contract without weakening the assertion.
+- Importer Chromium browser qualification in `50570197945` had passed IndexedDB/Safety, real XLSX/DOCX, review controls and specialized adapter fallbacks; sealed save/reload/offline import was still running, and visual/accessibility, WebKit and backup steps were pending. Push importer foundation run `50570194528` remained in progress.
+- Site smoke `50570197928`: first-5K browser and purpose journeys passed; broad audit was still running, so the complete site audit is not green yet.
+- Guest-only boundary unchanged. PR remains unmerged; no production deployment or Worker mutation. Merge requires explicit owner approval; production deployment separately requires `DEPLOY-BFIT-GUEST-BETA` after final main validation.
+
 ## 2026-12-19 — Offline authority snapshot assertion and source-seal reconciliation
 
 - The PR #225 browser run passed the IndexedDB/Safety, real XLSX/DOCX, review/fallback, saved-history, service-worker install/activation, reload/control and offline reopen stages.
