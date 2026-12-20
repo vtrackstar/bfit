@@ -73,7 +73,9 @@ const sourceRowOK = r => keys(r,["sourceRow","sourceId","cells","dayType"]) &&
   Array.isArray(r.cells) && r.cells.length <= 64 && r.cells.every(sourceCellOK) &&
   ["training","rest","blank","incomplete"].includes(r.dayType);
 const movementRequiredKeys=["id","sourceRow","order","name","sourceMetric","executionMetric","target"];
-const movementOptionalKeys=["group","role","kind","sourceDetails"];
+const movementOptionalKeys=["group","role","kind","sourceDetails","substitution"];
+const substitutionOK = value => obj(value) && keys(value,["originalExercise","reason","changedAt"]) &&
+  text(value.originalExercise,120) && text(value.reason,240) && timeOK(value.changedAt);
 const sourceDetailsOK = value => {
   if (!obj(value) || !keys(value,["section","sourceLabel","plannedPrescription","keyCue","purpose","lookupKey","plyometricPrescription","contactCounts","additionalFields"])) return false;
   if (!["section","sourceLabel","plannedPrescription","keyCue","purpose","lookupKey","plyometricPrescription"].every(key=>nullableText(value[key],500))) return false;
@@ -85,8 +87,9 @@ const movementOK = m => obj(m) &&
   Object.keys(m).every(key=>movementRequiredKeys.includes(key)||movementOptionalKeys.includes(key)) &&
   idOK(m.id) && (m.sourceRow === null || integer(m.sourceRow,2)) && integer(m.order,0,99) &&
   text(m.name,120) && (m.sourceMetric === null || text(m.sourceMetric,80)) &&
-  movementOptionalKeys.filter(key=>key!=="sourceDetails").every(key=>m[key]===undefined||m[key]===null||text(m[key],80)) &&
+  movementOptionalKeys.filter(key=>!["sourceDetails","substitution"].includes(key)).every(key=>m[key]===undefined||m[key]===null||text(m[key],80)) &&
   (m.sourceDetails===undefined||sourceDetailsOK(m.sourceDetails)) &&
+  (m.substitution===undefined||substitutionOK(m.substitution)) &&
   ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
 const sourceNoteOK = note => obj(note) &&
   ["sourceBlock","style","text"].every(k=>Object.hasOwn(note,k)) &&
