@@ -11,7 +11,7 @@ try {
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto(base + "app/import.html");
   await page.locator("#status").waitFor();
-  assert.match(await page.locator("#status").textContent(), /Choose a file to begin/);
+  assert.match(await page.locator("#status").textContent(), /Choose your workout file/);
   await page.locator("#program-name").fill("Host qualification sample");
   const csv = [
     "phase,week,day,date,session,exercise,sets,reps,load,load unit,load basis,side basis,rest,rest unit",
