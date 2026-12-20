@@ -32,7 +32,7 @@ try{
   await p.goto(host+'/start/',{waitUntil:'domcontentloaded'});
   const before=await p.evaluate(()=>JSON.stringify(localStorage));
   const wizard=p.locator('#guided-start');
-  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),5,'First question should show five broad paths, including paid personalized help');
+  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),4,'First question should show the four broad paths; paid personalized help appears within workout and goal choices');
   assert.equal(await wizard.locator('#guided-progress').innerText(),'Question 1 of 2');
   await wizard.getByRole('button',{name:'I want to learn about fitness'}).click();
   assert.equal(await wizard.locator('#guided-options .guided-choice').count(),6,'Learning question should show learning topics only');
