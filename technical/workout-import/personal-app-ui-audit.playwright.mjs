@@ -10,7 +10,11 @@ const types={html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8
 const browser=await chromium.launch({headless:true,timeout:20000});
 const findings=[];
 
-const pages=["app/index.html","app/programs.html","app/import.html"];
+const auditScope=process.env.BFIT_UI_AUDIT_SCOPE??"full";
+if(!["full","personal-core"].includes(auditScope))throw new Error("Unsupported BFIT_UI_AUDIT_SCOPE: "+auditScope);
+const pages=auditScope==="personal-core"
+  ? ["app/index.html","app/programs.html","nutrition/full-session-preview.html","install/download.html"]
+  : ["app/index.html","app/programs.html","app/import.html","nutrition/full-session-preview.html","install/download.html"];
 const viewports=[{name:"mobile",width:390,height:844},{name:"tablet",width:768,height:1024},{name:"desktop",width:1440,height:900}];
 const add=(page,viewport,category,detail)=>findings.push({page,viewport,category,detail});
 const contexts=new Map();
@@ -37,14 +41,98 @@ try{
    await page.goto(origin+name,{waitUntil:"domcontentloaded"});
    if(name==="app/index.html"){
     try{
-     // The first-use welcome gate intentionally waits for the user to start.
      await page.waitForFunction(()=>document.readyState==="complete"&&!!document.querySelector("nav.navigation")&&!!document.querySelector("#screen"),null,{timeout:12000});
+     const startToday=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
+     if(await startToday.count()&&await startToday.isVisible())await startToday.click();
+     await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor({timeout:12000});
+     const currentTab=page.locator("nav.navigation [aria-current='page']");
+     assert.equal((await currentTab.innerText()).trim(),"Today","The guest app must open on the Today dashboard with its current navigation state exposed.");
+     if(viewport.name==="mobile"){
+      await page.locator("#screen").getByText("Build or import a workout",{exact:true}).waitFor();
+      await page.locator("#screen").getByText("Manage my training",{exact:true}).waitFor();
+      await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor();
+      await page.locator('nav.navigation a.bfit-train-link').click();
+      await page.getByRole("heading",{name:"My workouts",exact:true}).waitFor();
+      await page.locator("#import-workout a[href='./import.html']").waitFor();
+      await page.locator("#create-workout").getByRole("heading",{name:"Build one workout",exact:true}).waitFor();
+      await page.locator("#library").waitFor();
+      await page.locator("#history").waitFor();
+      await page.locator(".back-link[href='./index.html#today']").click();
+      await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor();
+      assert.equal(await page.locator('nav.navigation a.bfit-learn-link').getAttribute("href"),"https://vtrackstar.github.io/bfit/");
+      assert.equal(await page.locator('nav.navigation a.bfit-learn-link').getAttribute("target"),"_blank");
+      await page.locator('nav.navigation button[data-tab="More"]').click();
+      await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
+      assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"More");
+      assert.equal(await page.locator("#screen a").filter({hasText:"Manage nutrition records"}).getAttribute("href"),"../nutrition/full-session-preview.html");
+      assert.equal(await page.locator("#screen a").filter({hasText:"Manage training downloads"}).getAttribute("href"),"../install/download.html");
+      assert.equal(await page.locator("#screen a").filter({hasText:"Manage educational downloads"}).count(),0,"More must not expose the development-only educational download pilot.");
+      await page.locator("#screen").getByText("Separate educational downloads are not part of this beta.",{exact:false}).waitFor();
+      await page.locator("#screen a").filter({hasText:"Manage training downloads"}).click();
+      await page.getByRole("heading",{name:"Offline training downloads",exact:true}).waitFor();
+      await page.goto(origin+"app/index.html#more",{waitUntil:"domcontentloaded"});
+      await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
+      await page.locator("#screen a").filter({hasText:"Manage nutrition records"}).click();
+      await page.getByRole("heading",{name:"Nutrition",exact:true}).waitFor();
+      await page.locator("#workspace").waitFor({state:"visible"});
+      await page.goto(origin+"app/index.html#today",{waitUntil:"domcontentloaded"});
+      await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor();
+     }
     }catch(error){
      console.error("BFIT_APP_UI_LOAD_TIMEOUT",JSON.stringify({page:name,viewport:viewport.name,bodyText:(await page.locator("body").innerText()).slice(0,5000),runtimeErrors}));
      throw error;
     }
+   }else if(name==="install/download.html"){
+    await page.waitForFunction(()=>document.readyState==="complete"&&!!document.querySelector("h1"),null,{timeout:12000});
    }else{
     await page.waitForFunction(()=>document.readyState==="complete"&&!/(loading|checking|initializing)/i.test(document.body?.innerText||""),null,{timeout:12000});
+   }
+   if(name==="nutrition/full-session-preview.html"){
+    await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,null,{timeout:15000});
+    assert.equal(await page.locator("#unavailable").isVisible(),false,"Nutrition must open against the admitted guest-local authority.");
+    const diary=page.frameLocator("#diary-frame");
+    await diary.getByRole("heading",{name:"My food diary",exact:true}).waitFor();
+    await diary.locator("#start-log").waitFor();
+    const diaryControls=await diary.locator("body").evaluate(body=>{
+     const visible=el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none";};
+     const fields=[...body.querySelectorAll("input,select,textarea")].filter(visible).filter(el=>el.type!=="checkbox"&&el.type!=="hidden");
+     const unlabeled=fields.filter(el=>!el.labels?.length&&!el.getAttribute("aria-label")&&!el.getAttribute("aria-labelledby"));
+     const small=[...body.querySelectorAll("button,select,input:not([type=checkbox]),textarea,summary")].filter(visible).map(el=>({tag:el.tagName,id:el.id,height:el.getBoundingClientRect().height})).filter(el=>el.height<44);
+     return {unlabeled:unlabeled.map(el=>({tag:el.tagName,id:el.id,type:el.type})),small};
+    });
+    if(diaryControls.unlabeled.length)add(name,viewport.name,"nutrition-form-labels",JSON.stringify(diaryControls.unlabeled));
+    if(diaryControls.small.length)add(name,viewport.name,"nutrition-target-size",JSON.stringify(diaryControls.small));
+    const habits=page.frameLocator("#habit-frame");
+    await page.locator("#habit-tab").click();
+    await habits.locator("h1").filter({hasText:"My habits"}).waitFor();
+    if(viewport.name==="mobile"){
+     await page.locator("#diary-tab").click();
+     await diary.locator("#start-log").click();
+     await diary.locator("#mode").selectOption("custom");
+     await diary.locator("#custom-name").fill("BFIT UI audit food");
+     await diary.locator("#basis").fill("1");
+     await diary.locator("#basis-unit").selectOption("serving");
+     await diary.locator("#kcal").fill("150");
+     await diary.locator("#protein").fill("5");
+     await diary.locator("#carbs").fill("25");
+     await diary.locator("#fat").fill("3");
+     await diary.locator("#custom-amount").fill("1");
+     await diary.locator("#save-entry").click();
+     await diary.getByText("BFIT UI audit food",{exact:false}).waitFor();
+     await page.locator("#summary-tab").click();
+     await page.getByText("Food entries today: 1").waitFor();
+     await page.getByText("Habit check-ins marked done: 0").waitFor();
+     await page.reload();
+     await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,null,{timeout:15000});
+     await page.frameLocator("#diary-frame").getByText("BFIT UI audit food",{exact:false}).waitFor();
+    }
+   }
+   if(name==="install/download.html"){
+    await page.locator("#status").getByText("Training is not downloaded on this device.").waitFor();
+    assert(await page.locator("#download").isEnabled(),"The production training download action must be enabled when no download exists.");
+    assert(await page.locator("#check").count(),"Offline training downloads must expose a local download check.");
+    assert.equal(await page.locator('a[href="/bfit/app/offline/pilot.html"]').count(),0,"The production download manager must not link to the development-only educational download pilot.");
+    await page.getByText("Beta feature: Download and verify BFit training and reading resources",{exact:false}).waitFor();
    }
    if(name==="app/import.html"){
     assert((await page.locator("body").innerText()).includes("Select the file on your phone."),"Import must explain the phone file picker in plain language.");
@@ -61,7 +149,7 @@ try{
     assert(importSource.includes('element("nav","","review-navigation")')&&importSource.includes('import-session-'),"Large import reviews must provide session jump navigation.");
     assert(importSource.includes('counts.pending')&&importSource.includes('counts.approved')&&importSource.includes('counts.rejected'),"Review progress must distinguish pending, approved and rejected source rows.");
     assert(importSource.includes("function sizeLimitLabel(file)")&&importSource.includes("larger than the \"+sizeLimitLabel(selectedFile)+\" limit"),"Oversized files must receive a clear file-type-specific size-limit message.");
-    assert(importSource.includes("syncReviewItems();\n  const counts=reviewItems.reduce"),"Review progress must refresh blockers from the current edited review inputs before counting.");
+    assert(/syncReviewItems\(\);\s*const counts=reviewItems\.reduce/.test(importSource),"Review progress must refresh blockers from the current edited review inputs before counting.");
     assert(importSource.includes('section.id="import-session-"+(sessionIndex+1);section.tabIndex=-1;'),"Session jump destinations must be programmatically focusable.");
     assert(importSource.includes('import-row-')&&importSource.includes('?.focus()'),"Review decisions must preserve keyboard focus after the review list re-renders.");
     assert.equal(await page.locator("#import-success").count(),1,"A successful import must have a dedicated next-step panel.");
@@ -69,17 +157,78 @@ try{
     assert((await page.locator("#import-success").innerText()).includes("device you will train with"),"The post-save guidance must remind users to verify the workout on their training device.");
    }
    if(name==="app/programs.html"){
+    if(viewport.name==="mobile"){
+     const admission=await page.evaluate(async()=>{
+      const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+      return await runtime.inspectAuthority(indexedDB);
+     });
+     assert.equal(admission.status,"ready","Manual fallback journey must reuse the guest-local authority admitted by the first-use setup test.");
+     await page.reload();
+     await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("0 saved workout(s) available on this device."));
+     await page.locator("#manual-workout-name").fill("UI audit manual workout");
+     const manualInputs=page.locator("#manual-movements .manual-movement input");
+     await manualInputs.nth(0).fill("Goblet squat");
+     await manualInputs.nth(1).fill("2");
+     await manualInputs.nth(2).fill("5");
+     await manualInputs.nth(4).fill("5");
+     await page.locator("#save-manual-workout").click();
+     try{await page.getByText("One workout saved to your Personal library on this device.").waitFor({timeout:8000});}
+     catch(error){
+      const diagnostic={status:await page.locator("#status").innerText(),fields:await page.locator("#manual-movements .manual-movement input").evaluateAll(nodes=>nodes.map(node=>({value:node.value,type:node.type,min:node.min,valid:node.validity.valid,message:node.validationMessage}))),pageErrors:runtimeErrors};
+      throw new Error("Manual workout save did not complete: "+JSON.stringify(diagnostic)+". "+error.message);
+     }
+     await page.locator("#library").getByText("UI audit manual workout").waitFor();
+     const startManual=page.locator("#library button").filter({hasText:"Start session"}).first();
+     await startManual.click();
+     await page.locator("#runner #actual-reps").waitFor();
+     assert.equal(await page.evaluate(()=>document.activeElement?.tagName==="H2"&&document.activeElement?.textContent==="UI audit manual workout"),true,"Starting a manual session must move keyboard focus to its heading.");
+     await page.locator("#runner details.exercise-options summary").click();
+     await page.locator("#runner button").filter({hasText:"Change exercise"}).click();
+     await page.locator("#replacement-exercise-name").fill("Box squat");
+     await page.locator("#replacement-exercise-reason").fill("No goblet available");
+     await page.locator("#runner button").filter({hasText:"Save exercise change"}).click();
+     try{await page.locator("#runner").getByText("Substituted from Goblet squat").waitFor({timeout:8000});}
+     catch(error){
+      const diagnostic={runnerText:await page.locator("#runner").innerText(),status:await page.locator("#status").innerText(),programs:await page.evaluate(async()=>{
+       const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+       const authority=await runtime.inspectAuthority(indexedDB);
+       return {status:authority.status,revision:authority.snapshot?.revision,rows:authority.snapshot?.rows?.map(([key,value])=>({key,value:String(value).slice(0,5000)})).filter(row=>row.key.includes("programs"))};
+      }),pageErrors:runtimeErrors};
+      throw new Error("Exercise substitution was not visible after save: "+JSON.stringify(diagnostic)+". "+error.message);
+     }
+     await page.waitForFunction(()=>document.activeElement?.id==="actual-reps",null,{timeout:3000}).catch(async()=>{const focus=await page.evaluate(()=>({tag:document.activeElement?.tagName,id:document.activeElement?.id,text:document.activeElement?.textContent?.trim()?.slice(0,120),runnerContains:document.querySelector("#runner")?.contains(document.activeElement),repsExists:!!document.querySelector("#runner #actual-reps")}));throw new Error("Saving an exercise substitution must return focus to the next workout control. Focus diagnostic: "+JSON.stringify(focus));});
+     await page.locator("#actual-reps").fill("5");
+     await page.locator("#runner button").filter({hasText:"Save set"}).click();
+     await page.locator("#rest-countdown").waitFor();
+     await page.locator("#skip-rest-timer").click();
+     await page.locator("#actual-reps").fill("5");
+     await page.locator("#runner button").filter({hasText:"Save set"}).click();
+     await page.locator("#runner .session-review").getByText("Box squat · Set 1: 5 reps").waitFor();
+     await page.locator("#runner .session-review").getByText("Box squat · Set 2: 5 reps").waitFor();
+     await page.locator("#runner").getByText("Session completed and saved.").waitFor();
+     assert((await page.locator("#runner-announcement").innerText()).includes("Session completed"),"Workout completion must be announced to assistive technology.");
+     await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
+     await page.reload();
+     await page.locator("#history-content .history-row").getByText("UI audit manual workout").waitFor();
+     await page.locator("#history-content .history-row").getByText("Completed",{exact:true}).waitFor();
+    }
     const bodyText=await page.locator("body").innerText();
     assert(!bodyText.includes("Paid BFIT training programs")&&!bodyText.includes("Free guide workouts"),"My Workouts must stay focused on personal workouts.");
     const headings=await page.locator("h2").allTextContents();
     assert(headings.indexOf("Upload your workout")>=0&&headings.indexOf("Build one workout")>headings.indexOf("Upload your workout"),"Workout upload must be the first action in My Workouts.");
     assert.equal(await page.locator("header .back-link").getAttribute("href"),"./index.html#today","My Workouts must return to Today.");
     assert.equal(await page.getByRole("link",{name:"Upload my workout",exact:true}).getAttribute("href"),"./import.html");
+    assert.equal(await page.locator("#manual-workout-type").getAttribute("aria-describedby"),"manual-workout-type-help","The manual workout category must be associated with its tracking-limit explanation.");
+    const manualLimits=await page.locator("#manual-workout-type-help").innerText();
+    for(const term of ["running pace","distance","jump contacts","throws","timed intervals","isometric holds"])assert(manualLimits.includes(term),"Manual builder must disclose unsupported prescription type: "+term);
+    assert((await page.locator("#create-workout>p").first().innerText()).includes("simple set-and-rep workout"),"Manual builder must identify its supported use before users enter a workout.");
     const manualBuilder=page.locator(".manual-movement").first();
     await manualBuilder.waitFor({state:"visible",timeout:3000});
     assert((await manualBuilder.innerText()).includes("Sets are how many rounds you repeat"),"Beginner help must explain what a set means.");
     assert((await manualBuilder.innerText()).includes("Reps are how many times you repeat"),"Beginner help must explain repetitions in plain language.");
     assert((await manualBuilder.innerText()).includes("How long to recover before the next set"),"Beginner help must explain rest between sets.");
+    const movementNameHelp=await manualBuilder.locator(".field-help").first().innerText();
+    assert(movementNameHelp.includes("track with sets and reps")&&movementNameHelp.includes("running")&&movementNameHelp.includes("Upload your workout"),"Manual movement help must not imply unsupported running or distance-based tracking.");
     assert.equal(await manualBuilder.locator("input").nth(1).inputValue(),"","Sets must not silently assume a three-set prescription.");
     assert.equal(await manualBuilder.locator("input").nth(2).inputValue(),"","Reps must not silently assume an eight-rep prescription.");
     assert.equal(await manualBuilder.locator("input").nth(1).getAttribute("placeholder"),"e.g. 3");
@@ -113,9 +262,23 @@ try{
     assert.match(typedEngineSource,/async function persistEngineAttempt\(run,attempt\)/,"Typed workout writes must pass through a readback-verifying persistence helper.");
     assert.match(typedEngineSource,/JSON\.stringify\(persisted\)!==JSON\.stringify\(attempt\)/,"Typed workout persistence must compare the complete saved attempt, not just counts.");
     assert.match(typedEngineSource,/readback\.revision!==saved\.revision/,"Typed workout persistence must confirm the write revision against local readback.");
-    assert.equal((typedEngineSource.match(/await persistEngineAttempt\(run,attempt\)/g)??[]).length,5,"Every typed workout mutation must use exact readback verification.");
+    assert.equal((typedEngineSource.match(/await persistEngineAttempt\(run,/g)??[]).length,6,"Every typed workout mutation must use exact readback verification.");
     const engineRunnerSource=await page.evaluate(async()=>await(await fetch("./programs.mjs")).text());
     const programMarkup=await page.evaluate(async()=>await(await fetch("./programs.html")).text());
+    assert.equal(await page.locator("#runner-announcement").getAttribute("aria-live"),"polite","Workout step changes must have a dedicated polite live announcement.");
+    assert.equal(await page.locator("#runner-announcement").getAttribute("aria-atomic"),"true","Workout step announcements must be read as complete updates.");
+    assert.match(programMarkup,/\.sr-only\{/,"The runner announcement must be visually hidden without being removed from the accessibility tree.");
+    assert.match(engineRunnerSource,/announceRunnerStep\(item\.movementName/,"Typed workout transitions must announce the next exercise and target.");
+    assert.match(engineRunnerSource,/announceRunnerStep\(movement\.name/,"Native workout transitions must announce the next exercise and set target.");
+    assert.match(engineRunnerSource,/runnerHeading\.tabIndex=-1/,"Workout heading must be programmatically focusable when the runner opens.");
+    assert.match(engineRunnerSource,/focusRunnerHeading\(\)/,"Starting or resuming a workout must move keyboard focus into the runner.");
+    assert.match(engineRunnerSource,/function focusRunnerNextControl\(\)/,"Workout runner must provide a consistent next-control focus target after an action.");
+    assert.match(engineRunnerSource,/if\(saved\)focusRunnerNextControl\(\)/,"Native skip and early-finish actions must restore focus after saving.");
+    assert.match(engineRunnerSource,/focusRunnerNextControl\(\);\s*const recoveryToStart/,"Typed result saves must move focus to the next work item.");
+    assert.match(engineRunnerSource,/focusRunnerNextControl\(\);\s*const refreshed=await store\.read\(indexedDB\)/,"Typed skips must move focus to the next work item.");
+    assert.match(engineRunnerSource,/renderRunner\(\);\s*focusRunnerNextControl\(\);\s*status\(replacement\+/,"Native exercise substitutions must restore focus after the runner redraws.");
+    assert.match(engineRunnerSource,/renderRunner\(\);\s*focusRunnerNextControl\(\);\s*status\("Exercise change saved/,"Typed exercise substitutions must restore focus after the runner redraws.");
+    assert.match(engineRunnerSource,/completePersonalEngineWorkItem\(run,"Completed as written"[\s\S]*?renderRunner\(\);\s*focusRunnerNextControl\(\)/,"Marking an unmeasured item complete must restore focus.");
     assert.match(programMarkup,/\.session-preview summary,\.history-details summary\{display:flex;align-items:center;min-height:44px/,"Workout previews and history disclosure controls must meet the 44px mobile touch-target standard.");
     assert.match(programMarkup,/\.session-preview summary:focus-visible,\.history-details summary:focus-visible/,"Workout preview and history disclosures must have a visible keyboard-focus treatment.");
     assert.match(engineRunnerSource,/const discrete=\["reps","contacts"\]\.includes\(item\.measure\)&&key==="value"/,"Shared-engine reps and contacts must use discrete numeric inputs.");
@@ -265,7 +428,7 @@ try{
     const importGuide=await page.locator('main').innerText();
     const acceptedTypes=await page.locator('#workout-file').getAttribute('accept');
     if(!/How this works/i.test(importGuide))add(name,viewport.name,"import-guidance","Missing plain-language import overview");
-    if(!/Select the file on your phone/i.test(importGuide)||!/then Browse/i.test(importGuide)||!/Review what BFIT found/i.test(importGuide)||!/Save it to My Workouts/i.test(importGuide))add(name,viewport.name,"import-guidance","Import instructions must explain phone file selection, review and save");
+    if(!/Select the file on your phone/i.test(importGuide)||!/then Browse/i.test(importGuide)||!/Review the workout/i.test(importGuide)||!/Save plan to My Workouts/i.test(importGuide))add(name,viewport.name,"import-guidance","Import instructions must explain phone file selection, review and save");
     if(!/iPhone/i.test(importGuide)||!/.xlsx/i.test(importGuide)||!/Google Sheets/i.test(importGuide))add(name,viewport.name,"import-guidance","Missing iPhone file-picker or spreadsheet export guidance");
     if(!/Step 1 of 3/i.test(await page.locator('#status').innerText()))add(name,viewport.name,"import-progress","Initial import status must explain the first step");
     if(acceptedTypes!==".csv,.tsv,.xlsx,.docx")add(name,viewport.name,"import-file-types","Visible accepted file types do not match the supported importer formats: "+acceptedTypes);
