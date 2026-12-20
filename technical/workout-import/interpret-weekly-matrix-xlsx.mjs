@@ -4,7 +4,7 @@ import { assembleReviewDraft } from "./assemble-review-draft.mjs";
 // It preserves each cell verbatim and never invents sets, reps, distances or timing.
 const DAYS = new Map([
  ["monday","Monday"],["mon","Monday"],["tuesday","Tuesday"],["tue","Tuesday"],["tues","Tuesday"],
- ["wednesday","Wednesday"],["wed","Wednesday"],["thursday","Thursday"],["thu","Thursday"],["thur","Thursday"],
+ ["wednesday","Wednesday"],["wed","Wednesday"],["wednesday/saturday","Wednesday/Saturday"],["wednesday / saturday","Wednesday/Saturday"],["thursday","Thursday"],["thu","Thursday"],["thur","Thursday"],
  ["friday","Friday"],["fri","Friday"],["saturday","Saturday"],["sat","Saturday"],["sunday","Sunday"],["sun","Sunday"]
 ]);
 const text = value => value == null ? "" : String(value).trim();
@@ -28,11 +28,11 @@ const classify=value=>{
  if(/\b(?:warm.?up|cool.?down|wu\/cd)\b/i.test(value))return "warmup-or-cooldown";
  return "unclassified-session-content";
 };
-export function interpretWeeklyMatrixWorkbookSheet(sheet){
+export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
  const hold=reason=>({status:"HOLD",reason,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!sheet||sheet.hidden||!Array.isArray(sheet.rows))return hold("visible worksheet required");
  if(sheet.rows.some(row=>row.hidden))return hold("hidden source rows require an explicit include or exclude decision");
- const map=cellMap(sheet);
+ const defaultPeriodLabel=text(options.defaultPeriodLabel);\n const hasDefaultPeriod=defaultPeriodLabel.length>0;\n const sourceKind=options.sourceKind==="docx"?"docx":"xlsx";\n const map=cellMap(sheet);
  const mergedDayCells=new Map();
  const toColumn=letters=>[...letters].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
  for(const range of sheet.mergedRanges??[]){
@@ -59,7 +59,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
    const day=DAYS.get(text(cell.value).toLowerCase());
    if(day)found.push({column:cell.column,day});
   }
-  const weekEvidence=sheet.rows.some(candidate=>candidate.row>row&&isWeek(cellAt(map,candidate.row,1)?.value));
+  const weekEvidence=sheet.rows.some(candidate=>candidate.row>row&&isWeek(cellAt(map,candidate.row,1)?.value)) ||\n   (hasDefaultPeriod&&sheet.rows.some(candidate=>candidate.row>row&&candidate.cells.some(cell=>text(cell.value))));
   const effectiveFound=weekEvidence&&found.some(item=>item.column===1)
    ?found.filter(item=>item.column!==1):found;
   if(effectiveFound.length>=4&&effectiveFound.length<=7&&weekEvidence&&effectiveFound.every((item,index)=>index===0||item.column>effectiveFound[index-1].column)){
@@ -76,15 +76,21 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
  for(const row of sheet.rows){
   if(row.row<=headerRow)continue;
   const weekCell=cellAt(map,row.row,1);
-  const week=text(weekCell?.value);
+  let week=text(weekCell?.value);
   const dayValues=dayColumns.map(item=>{const actual=cellAt(map,row.row,item.column);const merged=mergedDayCells.get(row.row+":"+item.column);return {day:item.day,column:item.column,cell:actual&&text(actual.value)!==""?merged??actual:merged??actual??null};});
   const hasContent=!!week||dayValues.some(item=>text(item.cell?.value));
   if(!hasContent)continue;
+  if(hasDefaultPeriod&&/^(?:w|week)$/i.test(week)){
+   const context=row.cells.map(cell=>(cell.column===1?"Period":dayColumns.find(item=>item.column===cell.column)?.day??("Column "+cell.column))+": "+text(cell.value)).filter(x=>!x.endsWith(": ")).join(" | ");
+   if(context)sourceNotes.push({sourceRow:row.row,rowKind:"period-context-row",text:context});
+   continue;
+  }
+  if(!week&&hasDefaultPeriod)week=defaultPeriodLabel;
   if(!week){
    sourceNotes.push({sourceRow:row.row,rowKind:"unassigned-row-context",text:row.cells.map(cell=>cell.address+": "+text(cell.value)).filter(x=>!x.endsWith(": ")).join(" | ")});
    continue;
   }
-  if(!isWeek(week))return hold("first column contains a non-week label at row "+row.row+"; layout needs explicit review");
+  if(!isWeek(week)&&week!==defaultPeriodLabel)return hold("first column contains a non-week label at row "+row.row+"; layout needs explicit review");
   for(const item of dayValues){
    const description=text(item.cell?.value);
    if(!description)continue;
@@ -94,7 +100,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
     order:sessions.length,description,rowKind,classification:classify(description),
     requiresHumanClassification:!["rest-day","event-day"].includes(rowKind)||classify(description)==="unclassified-session-content",
     prescriptionText:description,structuredPrescription:null,
-    source:{sheet:sheet.name,row:row.row,column:item.column,cell:item.cell?.address??null,merged:item.cell?.merged===true,mergedFrom:item.cell?.mergedFrom??null,raw:item.cell?.value??null,rawType:item.cell?.rawType??null,formula:item.cell?.formula??null}
+    source:{sheet:sheet.name,row:row.row,column:item.column,cell:item.cell?.address??null,merged:item.cell?.merged===true,mergedFrom:item.cell?.mergedFrom??null,raw:item.cell?.value??null,rawType:item.cell?.rawType??null,formula:item.cell?.formula??null,sourceBlock:options.sourceBlock??null}
    });
   }
  }
@@ -111,7 +117,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
    }))});
  }
  const enginePlan=createWorkoutEnginePlan({name:sheet.name+" training calendar",sessions:engineSessions,
-  source:{kind:"xlsx",sheet:sheet.name,profile:"weekly-matrix-v1",requiresHumanReview:true}});
+  source:{kind:sourceKind,sheet:sheet.name,profile:"weekly-matrix-v1",requiresHumanReview:true}});
  if(enginePlan.schema!=="bfit-workout-engine-plan-v1")return hold("weekly calendar could not be represented in the shared workout engine review contract");
  return {
   status:"REVIEW_REQUIRED",profile:"weekly-matrix-v1",sheetName:sheet.name,headerRow,
@@ -125,7 +131,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet){
 export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
  const hold = reason => ({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!review||review.status!=="REVIEW_REQUIRED"||review.authority!=="none"||!Array.isArray(review.sessions))return hold("weekly matrix is not cleared for review assembly");
- const records=review.sessions.map((item,index)=>{
+ const sourceKind=options.sourceKind==="docx"?"docx":"xlsx";\n const sourceLayout=options.sourceLayout??"weekly-matrix";\n const records=review.sessions.map((item,index)=>{
   const sourceRow=index+2;
   const isRest=item.rowKind==="rest-day";
   const kind=item.classification==="running-or-conditioning-session"?"endurance":
@@ -150,7 +156,7 @@ export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
     section:item.weekLabel+" · "+item.day,sourceLabel:item.description,
     plannedPrescription:item.prescriptionText,keyCue:null,purpose:item.classification,
     lookupKey:null,plyometricPrescription:null,contactCounts:null,
-    additionalFields:{sourceKind:"xlsx-weekly-matrix",worksheet:review.sheetName,
+    additionalFields:{sourceKind:sourceKind+"-weekly-matrix",worksheet:review.sheetName,
      weekLabel:item.weekLabel,day:item.day,rowKind:item.rowKind,
      classification:item.classification,requiresHumanClassification:item.requiresHumanClassification,source:item.source}
    },
