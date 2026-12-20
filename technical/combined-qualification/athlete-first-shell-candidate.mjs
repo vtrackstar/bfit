@@ -122,7 +122,7 @@ export const athleteShellCSS=`
 // route, refresh and preferences handlers are called in the same render.
 export function athleteFirstDashboard(source){
  const projectionCall="authority.projectShellRows(snapshot)",supportedProjectionCall="authority.projectGuestShellRows(snapshot)";
- if(source.includes("bfitNextWorkout")&&source.includes(supportedProjectionCall)&&source.includes("bfitProgressPage")&&!source.includes("bfitProgressOnToday"))return source;
+ if(source.includes("bfitNextWorkout")&&source.includes(supportedProjectionCall)&&!source.includes("bfitProgressOnToday"))return source;
  if(source.includes(projectionCall))source=unique(source,projectionCall,supportedProjectionCall);else if(!source.includes(supportedProjectionCall))throw new Error("Missing supported guest shell projection API seam");
  const emptyCta='else{const s=section(host,"Choose what to work on",o.chooseMain?copy.choose:"Explore a guide that fits your goal. You can read its instructions first.");button(s,"Explore training",()=>controls.navigate("Train"));}';
  const workoutCta='else{const s=section(host,"Ready for your next workout","Build a session or import your training plan. Your saved workouts stay on this device.");s.dataset.bfitNextWorkout="true";link(s,"Build or import a workout","./programs.html");}';
@@ -133,17 +133,6 @@ export function athleteFirstDashboard(source){
  const oldProgress=['const progress=section(host,"Your progress","Your completed workouts and logged training will appear here.");progress.dataset.bfitProgressOnToday="true";','const result=el("div");result.className="training-progress-results";progress.append(result);','const visible=organizeTraining(view,p,"all").progress.filter(x=>warning.has(x.status)||(x.metrics&&x.metrics.length>0)||x.history?.totalEntries>0||x.history?.entries?.length>0);','if(visible.length){for(const x of visible.slice(0,3))renderItem(result,x,{metrics:true});const count=el("p",visible.length+" programs with saved progress.");count.setAttribute("role","status");progress.append(count);}else{const empty=el("p","No saved workouts yet. Finish your first session and your training history will show here.");empty.setAttribute("role","status");progress.append(empty);}','link(progress,"View workout history","./programs.html#history");'].join("\n");
  source=source.replace(oldProgress,"");
  const anchor='manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;';
- const progressAnchor='if(tab==="Progress"){';
- const progressPage=[
- 'if(tab==="Progress"){',
- 'const progress=section(host,"Your progress","Review your saved workouts and completed training.");progress.dataset.bfitProgressPage="true";',
- 'const result=el("div");result.className="training-progress-results";progress.append(result);',
- 'const visible=organizeTraining(view,p,"all").progress.filter(x=>warning.has(x.status)||(x.metrics&&x.metrics.length>0)||x.history?.totalEntries>0||x.history?.entries?.length>0);',
- 'if(visible.length){for(const x of visible)renderItem(result,x,{metrics:true});const count=el("p",visible.length+" programs with saved progress.");count.setAttribute("role","status");progress.append(count);}else{const empty=el("p","No saved workouts yet. Complete a session to start building your history.");empty.setAttribute("role","status");progress.append(empty);}',
- 'link(progress,"View workout history","./programs.html#history");',
- 'return;'
- ].join("\n");
- if(source.includes(progressAnchor))source=unique(source,progressAnchor,progressPage);else throw new Error("Missing dedicated Progress route seam");
  if(!source.includes(workoutCta))throw new Error("Missing supported Today workout CTA");
  return source;
 }
