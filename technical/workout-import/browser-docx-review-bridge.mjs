@@ -145,11 +145,11 @@ export function assembleDocxWeeklyMatrixReviewFromDocument(document,options={}){
     const dataRows=rows.slice(headerIndex+1);
     const hasExplicitWeek=dataRows.some(row=>isDocxWeekLabel(row.cells?.[0]?.text));
     const paragraphsBefore=document.blocks.filter(item=>item.kind==="paragraph"&&item.order<block.order&&item.paragraph?.text?.trim());
-    const gppPreamble=paragraphsBefore.some(item=>/^GPP\\s*[-–]/i.test(item.paragraph.text.trim()));
+    const gppPreamble=paragraphsBefore.some(item=>/^GPP\s*[-–]/i.test(item.paragraph.text.trim()));
     const firstHeader=String(rows[headerIndex].cells?.[0]?.text??"").trim();
     const contextLabel=String(rows[headerIndex+1]?.cells?.[0]?.text??"").trim();
     if(gppPreamble&&/^d$/i.test(firstHeader)&&/^w$/i.test(contextLabel))continue;
-    const paragraphLabel=paragraphsBefore.find(item=>/^GPP\\s*[-–]/i.test(item.paragraph.text.trim()))?.paragraph?.text?.trim()
+    const paragraphLabel=paragraphsBefore.find(item=>/^GPP\s*[-–]/i.test(item.paragraph.text.trim()))?.paragraph?.text?.trim()
       ??paragraphsBefore[0]?.paragraph?.text?.trim()??"";
     const defaultPeriodLabel=hasExplicitWeek?"":String(options.defaultPeriodLabel??paragraphLabel).trim();
     if(!hasExplicitWeek&&!defaultPeriodLabel)continue;
@@ -207,7 +207,7 @@ export async function assembleBrowserDocxReviewDraft(file, options = {}) {
     const rows=block.table?.rows??[];
     const header=String(rows[0]?.cells?.[0]?.text??"").trim();
     const context=String(rows[1]?.cells?.[0]?.text??"").trim();
-    const hasGppPreamble=document.blocks.some(item=>item.kind==="paragraph"&&item.order<block.order&&/^GPP\\s*[-–]/i.test(item.paragraph?.text?.trim()??""));
+    const hasGppPreamble=document.blocks.some(item=>item.kind==="paragraph"&&item.order<block.order&&/^GPP\s*[-–]/i.test(item.paragraph?.text?.trim()??""));
     return hasGppPreamble&&/^d$/i.test(header)&&/^w$/i.test(context);
   });
   const paragraphDraft=(!hasWideWeekdayTable||hasGppWeekdayTable)?assembleParagraphWorkoutDocxReviewDraft(document):{status:"HOLD"};
