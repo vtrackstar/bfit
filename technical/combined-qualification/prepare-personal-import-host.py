@@ -16,7 +16,7 @@ digest = lambda raw: hashlib.sha256(raw).hexdigest()
 inventory_raw = (candidate / "app/package-inventory.json").read_bytes()
 assert review["kind"] == "private-personal-import-candidate"
 assert review["candidateSeal"] == digest(inventory_raw)
-assert review["parentSeal"] == "ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42"
+assert review["parentSeal"] == "599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3"
 assert review["origin"] == "https://bfit-app.trainwithbfit.workers.dev"
 assert review["stagingOrigin"] == "https://bfit-host-rehearsal.trainwithbfit.workers.dev"
 assert review["allowedOrigins"] == ["https://bfit-app.trainwithbfit.workers.dev", "https://bfit-host-rehearsal.trainwithbfit.workers.dev"]
