@@ -256,10 +256,10 @@ try{
  await page.locator("#runner button").filter({hasText:"Save and leave workout"}).click();
  await page.locator("#library button").filter({hasText:"Resume session"}).first().waitFor();
  await page.locator("#library button").filter({hasText:"Resume session"}).first().click();
- await page.locator("#runner").getByText("Set 2 of 3").waitFor();
+ await page.locator("#runner").getByText("Set 2 of 3",{exact:true}).last().waitFor();
  await page.reload();
  await page.locator("#library button").filter({hasText:"Resume session"}).first().click();
- await page.locator("#runner").getByText("Set 2 of 3").waitFor();
+ await page.locator("#runner").getByText("Set 2 of 3",{exact:true}).last().waitFor();
 
  stage("complete remaining sets through the saved Personal runner");
  const expectedRunnerStates=["Set 3 of 3","Push-up","Set 2 of 2","Session completed and saved."];
