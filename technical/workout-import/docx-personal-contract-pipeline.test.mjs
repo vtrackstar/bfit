@@ -36,8 +36,14 @@ const mcDocument={status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[
   ["","Explosive Plyo Circuit - 2x Ascending Plyo Ladder (10x Jump Squat, alternating lunge jump, tuck jump)","Barbell Deadlift from Elevated Platform 3x6 @ 80% / Barbell Split Squat 3x6 per leg","Multi-directional Single Leg Pogos 10 meters / Elastic Plyo Circuit","Single arm Dumbbell power snatch 6x2 per arm @ 60lb / Barbell Quarter Squat 6x2","Hip Mobility - Fire Hydrant Lifts 3x10 per leg / Glute Bridge March 3x20"]
  ])
 ]};
-const lpMatrix=assembleDocxWeeklyMatrixReviewFromDocument(lpDocument);
-const mcMatrix=assembleDocxWeeklyMatrixReviewFromDocument(mcDocument);
+mcDocument.blocks.push(
+ {order:2,kind:"paragraph",paragraph:{index:1,text:"3. (Weekend Warrior) Adult Functional Fitness",style:"Normal",numbering:null,breaks:[]}},
+ {order:3,kind:"paragraph",paragraph:{index:2,text:"Monday",style:"Normal",numbering:null,breaks:[]}},
+ {order:4,kind:"paragraph",paragraph:{index:3,text:"Hill sprints",style:"Normal",numbering:null,breaks:[]}},
+ {order:5,kind:"paragraph",paragraph:{index:4,text:"1. Short hill sprints (5x10m, 4x20m)",style:"Normal",numbering:null,breaks:[]}}
+);
+const lpMatrix=assembleDocxReviewFromDocument(lpDocument);
+const mcMatrix=assembleDocxReviewFromDocument(mcDocument);
 const lpCandidate=lpMatrix?.status==="REVIEW_REQUIRED"?createProgramContractCandidate(lpMatrix.draft,{name:"L.P. Weekly Workout"}):lpMatrix;
 const mcCandidate=mcMatrix?.status==="REVIEW_REQUIRED"?createProgramContractCandidate(mcMatrix.draft,{name:"M.C. Phase I"}):mcMatrix;
 const draftResult=assembleDocxReviewDraft(normalized);
