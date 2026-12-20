@@ -16,7 +16,7 @@ _spec.loader.exec_module(_fetch)
 get, sha256 = _fetch.get, _fetch.sha256
 
 SEAL = "5ad8223014d82b2edd14245066154d1c8e808b4c8ed9cf727ccf7d0dba16c2e1"
-COHORT = "06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc"
+COHORT = "df533d84abea509a6a0e6903193144772f16c67cc4e384daf86801b916303380"
 INVENTORY = "app/package-inventory.json"
 SELECTED = (
     "app/index.html",
@@ -103,12 +103,21 @@ def run():
     cohort_paths = [entry["path"] for entry in cohort["entries"]]
     print("Observed live offline cohort paths:", json.dumps(cohort_paths), flush=True)
     print("Observed download metadata:", json.dumps(json.loads((output / "install/download-info.json").read_text(encoding="utf-8"))), flush=True)
-    assert cohort["id"] == COHORT
-    assert len(set(cohort_paths)) == len(cohort_paths)
+    assert cohort["id"] == COHORT and len(cohort_paths) == 173
+    assert len(set(cohort_paths)) == 173
+    # These two screens are local-only backup/verification tools. They do not
+    # activate accounts, cloud sync, or cross-device restore.
+    assert "app/data-transfer.html" in cohort_paths
+    assert "app/data-transfer.mjs" in cohort_paths
+    assert "app/combined-local-archive.html" in cohort_paths
     assert "app/account.html" not in cohort_paths
-    assert not any(path.startswith("account/") or path.startswith("app/data-transfer") for path in cohort_paths)
+    assert not any(
+        path.startswith(("account/", "auth/", "provider/"))
+        or path.startswith("app/account")
+        for path in cohort_paths
+    )
     download_info = json.loads((output / "install/download-info.json").read_text(encoding="utf-8"))
-    assert download_info["files"] == 163
+    assert download_info["files"] == 173 and download_info["releaseAdmission"] is False
 
     archive = pathlib.Path("bfit-current-guest-source.zip")
     with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as z:
