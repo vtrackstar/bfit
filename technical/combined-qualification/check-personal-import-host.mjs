@@ -98,12 +98,25 @@ let verified = 0;
 for (let i = 0; i < inventory.entries.length; i += 12) {
   const batch = inventory.entries.slice(i, i + 12);
   const paths = await Promise.all(batch.map(async entry => {
-    const response = await get(entry.path);
-    assert.equal(response.status, 200, "missing hosted asset " + entry.path);
-    const bytes = Buffer.from(await response.arrayBuffer());
-    assert.equal(bytes.length, entry.bytes, "hosted byte count " + entry.path);
-    assert.equal(hash(bytes), entry.sha256, "hosted SHA-256 " + entry.path);
-    return entry.path;
+    // Cloudflare's global static-asset layer can briefly serve the previous object's
+    // bytes immediately after a Worker deployment. Retry propagation, but only pass
+    // when the response exactly matches the qualified package's byte count and hash.
+    const remoteProduction = target === "production" && process.env.HOST_ORIGIN;
+    const attempts = remoteProduction ? 40 : 1;
+    let last = "no response";
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const response = await get(entry.path);
+      if (response.status === 200) {
+        const bytes = Buffer.from(await response.arrayBuffer());
+        const actualHash = hash(bytes);
+        if (bytes.length === entry.bytes && actualHash === entry.sha256) return entry.path;
+        last = `HTTP 200, bytes ${bytes.length}/${entry.bytes}, sha256 ${actualHash}/${entry.sha256}`;
+      } else {
+        last = `HTTP ${response.status}`;
+      }
+      if (attempt + 1 < attempts) await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    assert.fail(`hosted asset did not converge to the qualified package: ${entry.path} (${last})`);
   }));
   verified += paths.length;
 }
