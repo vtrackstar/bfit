@@ -291,7 +291,7 @@ try{
  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
  await page.locator("#runner h3").filter({hasText:"Squat"}).waitFor();
  assert.match(await page.locator("#actual-reps").getAttribute("placeholder"),/Target: 5 reps/);
- assert.match(await page.locator("#actual-load").getAttribute("placeholder"),/Target: 100/);
+ assert.equal(await page.locator("#actual-load").count(),0,"The bodyweight CSV fixture must not render a weighted-load field.");
  const originalTarget=await page.locator("#runner .target").textContent();
  await page.locator("#runner details.exercise-options summary").click();
  await page.locator("#runner .exercise-options-menu button").filter({hasText:"Change exercise"}).click();
@@ -318,8 +318,7 @@ try{
  assert.equal(substitutionReadback.substitution.reason,"No barbell available");
  assert.equal(substitutionReadback.attempts,3);
  await page.locator("#actual-reps").fill("5");
- await page.locator("#actual-load").fill("100");
- await page.locator("#actual-load").press("Enter");
+ await page.locator("#actual-reps").press("Enter");
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
  assert.equal(await page.evaluate(()=>document.activeElement?.id),"actual-reps","After Enter saves a set, focus should move to the next reps field.");
  await page.locator("#runner button").filter({hasText:"End session and save remaining work as incomplete"}).click();
