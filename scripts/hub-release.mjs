@@ -62,7 +62,7 @@ try{
         assert.equal(await app.locator('strong').innerText(),'The BFit App');
         const prompt=page.locator('.hero-actions .start-discovery');
         const promptBox=await prompt.boundingBox();
-        assert.ok(promptBox&&promptBox.width<=Math.min(440,screen.width)&&promptBox.height<140,'Start prompt should be compact');
+        assert.ok(promptBox&&promptBox.width<=Math.min(380,screen.width)&&promptBox.height<130,'Start prompt should be compact ('+(promptBox?.width??'no-box')+'x'+(promptBox?.height??'no-box')+')');
         assert.equal(await prompt.evaluate(el=>getComputedStyle(el).textAlign),'center');
         assert.equal(await prompt.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(32, 51, 47)');
         const metrics=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,nav:[...document.querySelectorAll('.site-nav-links a')].map(a=>a.getBoundingClientRect().toJSON())}));
