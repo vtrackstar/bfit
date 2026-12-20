@@ -131,16 +131,18 @@ export function athleteFirstDashboard(source){
  const oldProgress=['const progress=section(host,"Your progress","Your completed workouts and logged training will appear here.");progress.dataset.bfitProgressOnToday="true";','const result=el("div");result.className="training-progress-results";progress.append(result);','const visible=organizeTraining(view,p,"all").progress.filter(x=>warning.has(x.status)||(x.metrics&&x.metrics.length>0)||x.history?.totalEntries>0||x.history?.entries?.length>0);','if(visible.length){for(const x of visible.slice(0,3))renderItem(result,x,{metrics:true});const count=el("p",visible.length+" programs with saved progress.");count.setAttribute("role","status");progress.append(count);}else{const empty=el("p","No saved workouts yet. Finish your first session and your training history will show here.");empty.setAttribute("role","status");progress.append(empty);}','link(progress,"View workout history","./programs.html#history");'].join("\n");
  source=source.replace(oldProgress,"");
  const anchor='manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;';
- const progressOnProgress=[
+ const progressAnchor='if(tab==="Progress"){';
+ const progressPage=[
  'if(tab==="Progress"){',
  'const progress=section(host,"Your progress","Review your saved workouts and completed training.");progress.dataset.bfitProgressPage="true";',
  'const result=el("div");result.className="training-progress-results";progress.append(result);',
  'const visible=organizeTraining(view,p,"all").progress.filter(x=>warning.has(x.status)||(x.metrics&&x.metrics.length>0)||x.history?.totalEntries>0||x.history?.entries?.length>0);',
  'if(visible.length){for(const x of visible)renderItem(result,x,{metrics:true});const count=el("p",visible.length+" programs with saved progress.");count.setAttribute("role","status");progress.append(count);}else{const empty=el("p","No saved workouts yet. Complete a session to start building your history.");empty.setAttribute("role","status");progress.append(empty);}',
  'link(progress,"View workout history","./programs.html#history");',
- '}'
- ].join("\n");
- return unique(source,anchor,workoutCta+"\n"+progressOnProgress+"\n"+anchor);
+ 'return;'
+ ].join("\\n");
+ if(source.includes(progressAnchor))source=unique(source,progressAnchor,progressPage);else throw new Error("Missing dedicated Progress route seam");
+ return unique(source,anchor,workoutCta+"\n"+anchor);
 }
 export function athleteFirstIndex(source){
  const desired='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
