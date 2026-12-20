@@ -37,6 +37,21 @@ No private source file is copied into this repository or its public CI fixtures.
 | XLSM | Not supported by the current file picker | Not qualified as XLSX; macro-enabled input must not be silently relabeled | Not attempted | Unsupported |
 | PDF | Not supported by the current browser flow | A bounded, explicitly mapped PDF contract pipeline exists in automated tests; that does not enable browser upload | Not attempted | Unsupported in browser UI |
 
+## Inspected private originals and risk-based test order
+
+The following four originals were reopened locally for structural inspection. This is source inspection only, not a successful BFIT browser import or round trip.
+
+| Original file | Observed source structure | Import risks that the round trip must verify | Qualification |
+|---|---|---|---|
+| `College_Jumper_56_Day_Foundation_Workbook_CONTACTS_CORRECTED.xlsx` | Seven worksheets, including Mobile, Today, Training Plan, Summary, and Nutrition Tracker; the Training Plan contains a dated multi-week schedule and detailed daily prescriptions. | Select the correct training-plan content without accidentally importing the nutrition tracker, summary, or explanatory/code worksheets; retain date/week/day, multiple prescription categories, recovery and guardrail text, and source order. | Inspected only; browser round trip pending. |
+| `L.P. (womens XC).docx` | A seven-day weekly grid with AM/PM session labels and long multi-line workout cells; Week 1 has distinct AM and PM content on multiple days. | Split AM and PM into distinct sessions without losing day association; retain long running prescriptions, recovery instructions, circuit details, and empty/placeholder cells without inventing work. | Inspected only; browser round trip pending. |
+| `M.C. Workout (Mens T&F, TJ).docx` | A five-column schedule including a combined Wednesday/Saturday column; each day includes warmup, mobility, isometrics, core, jump rope, jump drills, and a main category with long multi-line prescriptions. | Preserve the combined-day label rather than silently duplicating or dropping it; retain section boundaries, exercise ordering, set/load details, circuits, and coaching instructions. | Inspected only; browser round trip pending. |
+| `2017-2018 Rickards-1.xlsx` | Four worksheets (Wrestling, Jumpers, Mid Distance, Sheet for Mattie), each with multi-week day-by-day plans; some sheets include event, rest, break, and testing labels. | Make sheet selection explicit; retain week labels and weekday columns; distinguish rest/break/event/testing entries from executable exercise prescriptions; avoid treating an entire workbook as one program by default. | Inspected only; browser round trip pending. |
+
+Recommended exact-original order is: (1) L.P. DOCX for AM/PM session splitting, (2) Rickards workbook for multi-sheet selection and week/day grids, (3) College Jumper workbook for multi-sheet filtering and detailed 56-day Training Plan preservation, and (4) M.C. DOCX for combined-day labels and dense sectioned content. This order targets distinct structural risks early; it does not imply any file has passed.
+
+For each workbook, the browser test must make the intended worksheet or source region explicit. A successful parse of one sheet is not evidence that the other sheets were correctly imported. For each DOCX, inspect the complete review content and retained non-executable source rows, not only the first visible movement.
+
 ## Required exact-original evidence
 
 For each supported original file selected for qualification, retain evidence for all of the following:
