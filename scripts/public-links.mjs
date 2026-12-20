@@ -54,31 +54,26 @@ async function probeCatalogParity(){
   let catalog;
   try{catalog=JSON.parse(fs.readFileSync('config/bfit-program-catalog.json','utf8'));}catch(e){console.log('REVIEW Hosted catalog parity: canonical catalog unavailable');return;}
   const offers=catalog.groups.flatMap(g=>g.items.map(p=>({key:p.id,price:(g.priceCents/100).toFixed(2),weeks:g.weeks,state:p.state})));
-  const sites=[['Hub','https://vtrackstar.github.io/bfit/','hub'],['Current Tiiny','https://bfittraining.tiiny.site/','store']];
+  const sites=[['Personalized Services','https://vtrackstar.github.io/bfit/services/','services'],['Current Tiiny','https://bfittraining.tiiny.site/','store']];
   for(const [name,url,kind] of sites){
     try{
       const response=await fetch(url,{redirect:'follow',cache:'no-store',signal:AbortSignal.timeout(15000)});
       if(!response.ok){console.log('REVIEW '+name+' hosted parity: HTTP '+response.status);continue;}
       const html=await response.text();
       const misses=[];
-      for(const p of offers){
-        const marker=kind==='hub'?'data-paid-program="'+p.key+'"':'id="'+p.key+'"';
-        const at=html.indexOf(marker);
-        const end=at<0?-1:html.indexOf(kind==='hub'?'</a>':'</section>',at);
-        const block=end<0?'':html.slice(at,end);
-        if(!block.includes(String.fromCharCode(36)+p.price)||!block.includes(kind==='hub'?p.weeks+' weeks':p.weeks+'-week plan'))misses.push(p.key);
-        if(kind==='hub'&&at>=0){
-          const start=html.lastIndexOf('<a ',at);
-          if(start<0||!html.slice(start,at).includes('https://bfittraining.tiiny.site/#'+p.key+'"'))misses.push(p.key+':destination');
+      if(kind==='services'){
+        for(const marker of ['From $39.99','From $30','From $199 every 30 days','https://bfittraining.tiiny.site/#programs','https://bfittraining.tiiny.site/#video-reviews','https://bfittraining.tiiny.site/#coaching'])if(!html.includes(marker))misses.push(marker);
+      }else{
+        for(const p of offers){
+          const marker='id="'+p.key+'"';
+          const at=html.indexOf(marker);
+          const end=at<0?-1:html.indexOf('</section>',at);
+          const block=end<0?'':html.slice(at,end);
+          if(!block.includes(String.fromCharCode(36)+p.price)||!block.includes(p.weeks+'-week plan'))misses.push(p.key);
         }
+        if(!html.includes('Programs are not accepting orders yet')||html.includes('buy.stripe.com/')||html.includes('checkout.stripe.com/'))misses.push('closed-order-status');
       }
-      if(kind==='hub'){
-        let learnHtml='';
-        try{const learnResponse=await fetch('https://vtrackstar.github.io/bfit/learn/',{redirect:'follow',cache:'no-store',signal:AbortSignal.timeout(15000)});if(learnResponse.ok)learnHtml=await learnResponse.text();}catch{}
-        if(html.includes('bfithub.tiiny.site')||!learnHtml.includes('id="your-first"')||!learnHtml.includes('id="exercise-library"'))misses.push('hub-learn-screen-or-old-domain');
-      }
-      if(kind==='store'&&(!html.includes('Programs are not accepting orders yet')||html.includes('buy.stripe.com/')||html.includes('checkout.stripe.com/')))misses.push('closed-order-status');
-      console.log((misses.length?'REVIEW':'MATCH')+' '+name+' hosted catalog markers against '+catalog.version+': '+(misses.length?misses.join(', '):offers.length+' offers and prices match expected markers')+'; response '+response.url);
+      console.log((misses.length?'REVIEW':'MATCH')+' '+name+' hosted catalog markers: '+(misses.length?misses.join(', '):kind==='services'?'three service categories, starting prices and matching storefront links':'all '+offers.length+' catalog offers and closed-order status')+'; response '+response.url);
     }catch(e){console.log('REVIEW '+name+' hosted parity unavailable: '+e.message);}
   }
 }
