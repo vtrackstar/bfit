@@ -311,7 +311,7 @@ try{
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
   const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
   const movement=programs.programs[0].sessions[0].movements[0];
-  return {name:movement.name,substitution:movement.sourceDetails.additionalFields.bfitSubstitution,attempts:history.attempts.length};
+  return {name:movement.name,substitution:movement.substitution,attempts:history.attempts.length};
  });
  assert.equal(substitutionReadback.name,"Goblet squat");
  assert.equal(substitutionReadback.substitution.originalExercise,"Squat");
