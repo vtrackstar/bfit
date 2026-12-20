@@ -1,3 +1,10 @@
+## 2026-12-20 follow-up — Offline browser journey passed; shared UI audit blocker isolated
+
+- The importer browser run [50570197945](https://github.com/vtrackstar/bfit/actions/runs/50570197945) completed import review/approval, local save, runner resume, history, service-worker activation, controlled reload and offline reopening successfully.
+- The same job then failed its responsive UI audit at `#runner-announcement` (`personal-app-ui-audit.playwright.mjs:209`). The standalone Personal core UI audit fails at the same point. Offline lifecycle passed; the overall browser job remains failed due to the UI audit. WebKit and backup checks did not run after the failure.
+- This isolates the current shared blocker to the runner-announcement UI/test contract rather than importer save/reload/offline behavior. Preserve the assertion and investigate both runner DOM and audit locator.
+- Site audit [50570197928](https://github.com/vtrackstar/bfit/actions/runs/50570197928) had advanced past hub keyboard/accessibility and video preview; education/guide safety checks remained in progress. No merge or deployment.
+
 ## 2026-12-20 — Personal core UI and importer integration checkpoint
 
 - Consolidation PR [#230](https://github.com/vtrackstar/bfit/pull/230) is open, draft, mergeable and unmerged on `ui/personal-core-release-consolidation-2026-12-20`; exact code head: `59bcaeb6ad9e2d121cb439d115a90d9e32b70aec`.
