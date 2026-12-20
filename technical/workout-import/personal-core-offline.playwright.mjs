@@ -271,8 +271,14 @@ try{
  assert.equal(offlineReadback.attempts[0].entries.length,2);
  assert.equal(offlineReadback.moduleStatus,200);
  await goto("app/index.html");
- await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor();
+ await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
+ assert.equal(await page.locator("#screen").getByText("Your progress",{exact:true}).count(),0,"The full Progress view must remain separate from Today after an offline reload.");
  assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"Today","Today dashboard and navigation must work after an offline reload.");
+ await page.locator('nav.navigation button[data-tab="Progress"]').click();
+ await page.locator("#screen").getByText("Your saved training",{exact:true}).waitFor();
+ await page.locator("#progress-date-filter").waitFor();
+ await page.locator('nav.navigation button[data-tab="Today"]').click();
+ await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
  assert.equal(offlineFailures.length,0,"Offline Personal app must not need a network request for Today, saved workout or history paths: "+JSON.stringify(offlineFailures));
  assert.equal(pageErrors.length,0,"Personal app must not raise browser errors: "+JSON.stringify(pageErrors));
  disconnected=false;await context.setOffline(false);
