@@ -56,7 +56,7 @@ const dashboardAfter=athleteFirstDashboard(dashboardBefore);
 assert.notEqual(dashboardBefore,dashboardAfter,"Today must include the training progress overview");
 files.set("app/training-dashboard.mjs",Buffer.from(dashboardAfter));
 const additions=[];
-const uiReplacements=["app/import.html","app/programs.html","app/programs.mjs"];
+const uiReplacements=["app/import.html","app/import.mjs","app/programs.html","app/programs.mjs"];
 const syncWorkoutModule=name=>{
   const path="shared/workout-import/"+name;
   files.set(path,read(join(process.cwd(),"technical/workout-import",name)));
