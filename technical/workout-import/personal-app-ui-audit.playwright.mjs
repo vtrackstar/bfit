@@ -210,7 +210,7 @@ try{
      await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
      await page.reload();
      await page.locator("#history-content .history-row").getByText("UI audit manual workout").waitFor();
-     await page.locator("#history-content .history-row").getByText("Completed").waitFor();
+     await page.locator("#history-content .history-row").getByText("Completed",{exact:true}).waitFor();
     }
     const bodyText=await page.locator("body").innerText();
     assert(!bodyText.includes("Paid BFIT training programs")&&!bodyText.includes("Free guide workouts"),"My Workouts must stay focused on personal workouts.");
