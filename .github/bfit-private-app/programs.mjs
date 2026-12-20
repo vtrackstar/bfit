@@ -548,7 +548,7 @@ function renderExerciseChangeForm(panel,heading,movement){
     if(replacement.toLowerCase()===movement.name.toLowerCase()){status("Enter a different exercise name.");name.focus();return;}
     save.disabled=true;save.textContent="Saving exercise…";
     try{
-      const sourceDetails=movement.sourceMovement?.sourceDetails??movement.sourceDetails??{
+      const sourceDetails=movement.sourceDetails??movement.sourceMovement?.sourceDetails??{
         section:null,sourceLabel:movement.name,plannedPrescription:null,keyCue:null,purpose:null,
         lookupKey:null,plyometricPrescription:null,contactCounts:null,additionalFields:{}
       };
@@ -990,7 +990,7 @@ function renderRunner(){
   movementHeading.append(exerciseOptions);
   panel.append(movementHeading);
   const sourceMovement=movement.sourceMovement??{};
-  const sourceDetails=sourceMovement.sourceDetails??movement.sourceDetails??null;
+  const sourceDetails=movement.sourceDetails??sourceMovement.sourceDetails??null;
   const substitution=sourceDetails?.additionalFields?.bfitSubstitution;
   if(substitution?.originalExercise){
     panel.append(el("p","Substituted from "+substitution.originalExercise,"muted"));
