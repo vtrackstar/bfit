@@ -1,3 +1,10 @@
+## 2026-12-20 — Restore workout runner keyboard focus
+
+- Added shared heading and next-control focus helpers for native and typed runners.
+- Restores focus on start/resume and after saved set/results, skips, unmeasured completion and exercise substitutions.
+- Targeted source-contract checks pass (8/8). Latest commit: `346ac8489a353ddd534672d13c0ee3d88b1c9568`.
+- The preceding head passed Personal package and bounded parser jobs; exact latest-head package/parser and browser qualification are still running/queued in [50572092924](https://github.com/vtrackstar/bfit/actions/runs/50572092924). Do not treat this as a UI audit pass. PR #230 remains draft/unmerged; no production deployment.
+
 ## 2026-12-20 — Fix missing workout runner live announcement region
 
 - Diagnosed the recurring `#runner-announcement` audit timeout as a real DOM omission in `.github/bfit-private-app/programs.html`, not a stale Playwright locator.
