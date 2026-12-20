@@ -363,7 +363,7 @@ try{
  await skippedHistory.locator("details summary").click();
  await skippedHistory.getByText("Goblet squat (substituted from Squat) · Set 1: Stopped before the remaining work").waitFor();
  const completedHistory=page.locator("#history-content .history-row").nth(2);
- await completedHistory.getByText("Completed").waitFor();
+ await completedHistory.getByText("Completed",{exact:true}).waitFor();
  await completedHistory.locator("details summary").click();
  await completedHistory.getByText("Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps").waitFor();
  await completedHistory.getByText("Push-up · Set 2: 8 reps").waitFor();
