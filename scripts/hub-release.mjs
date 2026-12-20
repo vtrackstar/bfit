@@ -192,7 +192,10 @@ try {
         assert.equal(await page.locator('#why-free').isVisible(),true);
         assert.ok(await page.locator('.free-mission a[href="../services/"]').isVisible());
         assert.ok(await page.evaluate(()=>Boolean(document.getElementById('why-free').compareDocumentPosition(document.getElementById('guides')) & Node.DOCUMENT_POSITION_FOLLOWING)));
-        await page.goto(host+'/',{waitUntil:'load'});
+        await page.locator('.free-mission a[href="../services/"]').click();
+        await page.waitForURL(host+'/services/');
+        await page.locator('nav a[href="../"]').click();
+        await page.waitForURL(host+'/');
         for (const [name, dest] of Object.entries(social)) {
           const link = page.locator('#connect a[href="'+dest+'"]');
           assert.equal(await link.count(), 1, name+' link missing');
