@@ -193,6 +193,13 @@ try{
       throw new Error("Manual workout save did not complete: "+JSON.stringify(diagnostic)+". "+error.message);
      }
      await page.locator("#library").getByText("UI audit manual workout").waitFor();
+     const savedWeek=page.locator("#library .saved-week").first();
+     await savedWeek.waitFor();
+     await savedWeek.locator("summary").click();
+     const savedWeekRows=savedWeek.locator("tbody tr");
+     assert.equal(await savedWeekRows.count(),1,"The saved weekly table must include one row for the saved workout movement.");
+     assert((await savedWeekRows.first().innerText()).includes("Goblet squat"),"The weekly table must render the exercise name from the saved BFIT record.");
+     assert((await savedWeekRows.first().innerText()).includes("2 sets")&&(await savedWeekRows.first().innerText()).includes("5 reps"),"The weekly table must retain the saved set and rep prescriptions.");
      const startManual=page.locator("#library button").filter({hasText:"Start session"}).first();
      await startManual.click();
      await page.locator("#runner #actual-reps").waitFor();
