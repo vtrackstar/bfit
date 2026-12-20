@@ -191,7 +191,7 @@ try {
   assert.equal(mcWideResult.draft.sessions.length,5);
   assert.equal(mcWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0),10);
   console.log("MC_WIDE_SESSION_CONTEXT "+JSON.stringify(mcWideResult.draft.sessions.map(session=>({label:session.sourceSessionLabel,context:session.sourceContext,movements:session.movements.length}))));
-  assert.ok(mcWideResult.draft.sessions.every(session=>session.sourceContext.phase==="GPP - Phase I"&&session.date===null));
+  assert.ok(mcWideResult.draft.sessions.every(session=>session.sourceContext.phase==="GPP - Phase I"&&session.sourceContext.date===null));
   assert.ok(mcWideResult.draft.sessions.some(session=>session.sourceContext.day==="Wednesday/Saturday"));
   assert.ok(mcWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("3x6 @ 80%"))));
 
@@ -214,7 +214,7 @@ try {
   assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday AM 2"));
   assert.ok(lpWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("Fartlek"))));
   assert.ok(lpWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("5x5"))));
-  assert.ok(lpWideResult.draft.sessions.every(session=>session.date===null));
+  assert.ok(lpWideResult.draft.sessions.every(session=>session.sourceContext.date===null));
   console.log("PASS real M.C. and L.P. wide DOCX layouts: GPP table and AM/PM sessions are reviewable with original source text retained");
 } finally {
   await browser.close();
