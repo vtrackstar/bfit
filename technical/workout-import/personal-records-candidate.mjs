@@ -294,8 +294,14 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
       for(const entry of a.engineEntries){
         const expected=expectedByIndex.get(entry.workIndex);
         if(!expected||expected.movementIndex!==entry.movementIndex||expected.setIndex!==entry.setIndex||
-           expected.measure!==entry.measure||JSON.stringify(expected.target)!==JSON.stringify(entry.target))
-          throw new Error("Typed workout result does not match its planned work item");
+           expected.measure!==entry.measure||JSON.stringify(expected.target)!==JSON.stringify(entry.target)){
+          const mismatch={
+            workIndex:entry.workIndex,
+            expected:expected?{movementIndex:expected.movementIndex,setIndex:expected.setIndex,measure:expected.measure,target:expected.target}:null,
+            actual:{movementIndex:entry.movementIndex,setIndex:entry.setIndex,measure:entry.measure,target:entry.target}
+          };
+          throw new Error("Typed workout result does not match its planned work item: "+JSON.stringify(mismatch));
+        }
       }
       if(a.status!=="active"){
         if(a.engineEntries.length!==sessionItems.length||sessionItems.some(item=>!workIndexes.includes(item.workIndex)))
