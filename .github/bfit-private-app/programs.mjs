@@ -259,7 +259,7 @@ function renderHistory(attempts,programs=[]){
       const list=el("ul");
       for(const item of attempt.skipped){
         const movement=movementById.get(item.movementId);
-        const substitution=movement?.sourceDetails?.additionalFields?.bfitSubstitution;
+        const substitution=movement?.substitution;
         const substitutionLabel=substitution?" (substituted from "+substitution.originalExercise+")":"";
         list.append(el("li",(movement?.name??"Exercise")+substitutionLabel+" · Set "+(item.setIndex+1)+": "+item.reason));
       }
@@ -548,13 +548,8 @@ function renderExerciseChangeForm(panel,heading,movement){
     if(replacement.toLowerCase()===movement.name.toLowerCase()){status("Enter a different exercise name.");name.focus();return;}
     save.disabled=true;save.textContent="Saving exercise…";
     try{
-      const sourceDetails=movement.sourceDetails??movement.sourceMovement?.sourceDetails??{
-        section:null,sourceLabel:movement.name,plannedPrescription:null,keyCue:null,purpose:null,
-        lookupKey:null,plyometricPrescription:null,contactCounts:null,additionalFields:{}
-      };
       const updatedMovement={...current.session.movements[current.state.activeMovementIndex],name:replacement,
-        sourceDetails:{...sourceDetails,additionalFields:{...(sourceDetails.additionalFields??{}),
-          bfitSubstitution:{originalExercise:movement.name,reason:why,changedAt:now()}}}};
+        substitution:{originalExercise:movement.name,reason:why,changedAt:now()}};
       const updatedSession={...current.session,movements:current.session.movements.map((item,index)=>index===current.state.activeMovementIndex?updatedMovement:item)};
       const updatedProgram={...current.program,updatedAt:now(),sessions:current.program.sessions.map(item=>item.id===current.session.id?updatedSession:item)};
       status("Saving exercise change to this device…");
