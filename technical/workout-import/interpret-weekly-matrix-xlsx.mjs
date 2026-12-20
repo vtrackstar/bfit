@@ -147,6 +147,7 @@ export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
   const source=[{
    column:item.source?.column??null,header:item.day,raw:item.description,
    address:item.source?.cell??null,rawType:item.source?.rawType??null,
+   sourceBlock:item.source?.sourceBlock??null,sourceTableRow:item.source?.row??null,
    merged:item.source?.merged===true,mergedFrom:item.source?.mergedFrom??null
   }];
   return {
@@ -175,9 +176,10 @@ export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
  };
  const assembled=assembleReviewDraft(preview,options);
  if(assembled.status!=="REVIEW_REQUIRED")return assembled;
- assembled.draft.sourceKind="xlsx";
- assembled.draft.sourceLayout="weekly-matrix";
+ assembled.draft.sourceKind=sourceKind;
+ assembled.draft.sourceLayout=sourceLayout;
  assembled.draft.sourceSheet=review.sheetName;
+ if(Number.isSafeInteger(options.sourceBlock))assembled.draft.sourceDocxBlock=options.sourceBlock;
  assembled.draft.sourceNotes=(review.sourceNotes??[]).map(note=>({
   ...(Number.isSafeInteger(note.sourceRow)?{sourceRow:note.sourceRow}:{sourceBlock:0}),
   style:note.style??note.rowKind??"Schedule context",
