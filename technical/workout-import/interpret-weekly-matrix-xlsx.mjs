@@ -163,10 +163,7 @@ export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
  const records=review.sessions.map((item,index)=>{
   const sourceRow=index+2;
   const isRest=item.rowKind==="rest-day";
-  const kind=item.classification==="running-or-conditioning-session"?"endurance":
-   item.classification==="strength-session"?"strength":
-   item.classification==="jump-or-throw-session"?"plyometric":
-   item.classification==="skill-or-drill-session"?"skill":"other";
+  const kind="other";
   const source=[{
    column:item.source?.column??null,header:item.day,raw:item.description,originalRaw:item.source?.raw??null,segmentLabel:item.source?.sourcePartLabel??null,
    address:item.source?.cell??null,rawType:item.source?.rawType??null,
@@ -176,8 +173,8 @@ export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
   return {
    sourceRow,sourceId:null,source,phase:null,week:item.weekLabel,day:item.day,date:null,
    session:item.weekLabel+" / "+item.day,dayType:isRest?"rest":"training",
-   exercise:isRest?null:(item.description.length>120?item.description.slice(0,117)+"...":item.description),metric:null,
-   prescription:isRest?{}:{
+   exercise:isRest?"Rest / Recovery":item.description.replace(/\s+/g," ").slice(0,120),metric:null,
+   prescription:isRest?{notes:item.description,purpose:"rest-day"}:{
     sets:null,reps:null,role:"main",kind,protocol:item.prescriptionText,
     notes:"Imported from a weekly schedule cell. The source did not provide a separate exercise-by-exercise prescription."
    },
