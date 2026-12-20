@@ -127,7 +127,7 @@ try{
  await page.locator("#save-panel").waitFor({state:"visible"});
  stage("explicitly save reviewed program");
  await page.locator("#save-program").click();
- await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ await page.locator("#import-success").waitFor({state:"visible"});
  stage("validate saved IndexedDB readback");
  const readback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
