@@ -138,7 +138,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
   const sourceItems=expandedSessions.filter(item=>item.weekLabel===weekLabel&&item.day===day);
   if(!sourceItems.length)continue;
   engineSessions.push({label:weekLabel+" · "+day,week:weekLabel,sessionType:sourceItems.some(item=>item.rowKind==="event-day")?"event":sourceItems.every(item=>item.rowKind==="rest-day")?"recovery":"training",
-   movements:sourceItems.filter(item=>item.rowKind==="session-description").map(item=>({
+   movements:sourceItems.map(item=>({
     name:item.description,kind:"other",prescription:{notes:item.description,purpose:item.classification},
     sourceDetails:{source:item.source,classification:item.classification,requiresHumanClassification:true}
    }))});
