@@ -102,8 +102,10 @@ def run():
     print("Observed live offline cohort:", cohort["id"], "entries:", len(cohort["entries"]), flush=True)
     assert cohort["id"] == COHORT and len(cohort["entries"]) == 163
     cohort_paths = [entry["path"] for entry in cohort["entries"]]
-    assert len(set(cohort_paths)) == 163
+    print("Observed live offline cohort paths:", json.dumps(cohort_paths), flush=True)
+    assert len(set(cohort_paths)) == len(cohort_paths)
     assert "app/account.html" not in cohort_paths
+    assert not any(path.startswith("account/") or path.startswith("app/data-transfer") for path in cohort_paths)
     download_info = json.loads((output / "install/download-info.json").read_text(encoding="utf-8"))
     assert download_info["files"] == 163
 
