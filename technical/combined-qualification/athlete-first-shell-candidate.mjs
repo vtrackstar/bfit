@@ -140,7 +140,7 @@ export function athleteFirstDashboard(source){
  'if(visible.length){for(const x of visible)renderItem(result,x,{metrics:true});const count=el("p",visible.length+" programs with saved progress.");count.setAttribute("role","status");progress.append(count);}else{const empty=el("p","No saved workouts yet. Complete a session to start building your history.");empty.setAttribute("role","status");progress.append(empty);}',
  'link(progress,"View workout history","./programs.html#history");',
  'return;'
- ].join("\\n");
+ ].join("\n");
  if(source.includes(progressAnchor))source=unique(source,progressAnchor,progressPage);else throw new Error("Missing dedicated Progress route seam");
  return unique(source,anchor,workoutCta+"\n"+anchor);
 }
