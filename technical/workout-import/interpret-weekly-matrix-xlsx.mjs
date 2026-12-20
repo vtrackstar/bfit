@@ -28,6 +28,20 @@ const classify=value=>{
  if(/\b(?:warm.?up|cool.?down|wu\/cd)\b/i.test(value))return "warmup-or-cooldown";
  return "unclassified-session-content";
 };
+const splitAmPmSegments=value=>{
+ const source=String(value??"");
+ const matches=[...source.matchAll(/\b(AM|PM)(?:\s*\((\d+)\))?\s*:\s*/gi)];
+ if(!matches.length)return null;
+ return matches.map((match,index)=>{
+  const start=match.index+match[0].length;
+  const end=matches[index+1]?.index??source.length;
+  const raw=source.slice(start,end).replace(/^\s*(?:(?:\/\s*-\s*\/)|\/|-)\s*/,"").replace(/\s*(?:(?:\/\s*-\s*\/)|\/|-)\s*$/,"").trim();
+  const period=match[1].toUpperCase();
+  const ordinal=match[2]?" "+match[2]:"";
+  return {label:period+ordinal,text:raw};
+ }).filter(part=>part.text.length>0);
+};
+
 export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
  const hold=reason=>({status:"HOLD",reason,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!sheet||sheet.hidden||!Array.isArray(sheet.rows))return hold("visible worksheet required");
@@ -108,11 +122,20 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
    });
   }
  }
- if(!sessions.length)return hold("weekly matrix contains no populated training-day cells");
- const weeks=[...new Set(sessions.map(item=>item.weekLabel))];
+ const expandedSessions=sessions.flatMap(item=>{
+  const parts=splitAmPmSegments(item.description);
+  if(!parts?.length)return [item];
+  return parts.map(part=>({
+   ...item,day:item.day+" "+part.label,description:part.text,prescriptionText:part.text,
+   classification:classify(part.text),rowKind:isRest(part.text)?"rest-day":isEvent(part.text)?"event-day":"session-description",
+   source:{...item.source,sourcePartLabel:part.label,segmentRaw:part.text}
+  }));
+ });
+ if(!expandedSessions.length)return hold("weekly matrix contains no populated training-day cells");
+ const weeks=[...new Set(expandedSessions.map(item=>item.weekLabel))];
  const engineSessions=[];
- for(const weekLabel of weeks)for(const day of new Set(DAYS.values())){
-  const sourceItems=sessions.filter(item=>item.weekLabel===weekLabel&&item.day===day);
+ for(const weekLabel of weeks)for(const day of new Set(expandedSessions.filter(item=>item.weekLabel===weekLabel).map(item=>item.day))){
+  const sourceItems=expandedSessions.filter(item=>item.weekLabel===weekLabel&&item.day===day);
   if(!sourceItems.length)continue;
   engineSessions.push({label:weekLabel+" · "+day,week:weekLabel,sessionType:sourceItems.some(item=>item.rowKind==="event-day")?"event":sourceItems.every(item=>item.rowKind==="rest-day")?"recovery":"training",
    movements:sourceItems.filter(item=>item.rowKind==="session-description").map(item=>({
@@ -125,10 +148,10 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
  if(enginePlan.schema!=="bfit-workout-engine-plan-v1")return hold("weekly calendar could not be represented in the shared workout engine review contract");
  return {
   status:"REVIEW_REQUIRED",profile:"weekly-matrix-v1",sheetName:sheet.name,headerRow,
-  dayColumns:dayColumns.map(item=>({day:item.day,column:item.column})),weeks,sessions,sourceNotes,enginePlan,
+  dayColumns:dayColumns.map(item=>({day:item.day,column:item.column})),weeks,sessions:expandedSessions,sourceNotes,enginePlan,
   summary:{weeks:weeks.length,sessionCells:sessions.length,engineSessions:engineSessions.length,
-   restDays:sessions.filter(item=>item.rowKind==="rest-day").length,eventDays:sessions.filter(item=>item.rowKind==="event-day").length,
-   unclassified:sessions.filter(item=>item.requiresHumanClassification).length},
+   restDays:expandedSessions.filter(item=>item.rowKind==="rest-day").length,eventDays:expandedSessions.filter(item=>item.rowKind==="event-day").length,
+   unclassified:expandedSessions.filter(item=>item.requiresHumanClassification).length},
   authority:"none",saveAuthorized:false,executionAuthorized:false
  };
 }
@@ -145,7 +168,7 @@ export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
    item.classification==="jump-or-throw-session"?"plyometric":
    item.classification==="skill-or-drill-session"?"skill":"other";
   const source=[{
-   column:item.source?.column??null,header:item.day,raw:item.description,
+   column:item.source?.column??null,header:item.day,raw:item.description,originalRaw:item.source?.raw??null,segmentLabel:item.source?.sourcePartLabel??null,
    address:item.source?.cell??null,rawType:item.source?.rawType??null,
    sourceBlock:item.source?.sourceBlock??null,sourceTableRow:item.source?.row??null,
    merged:item.source?.merged===true,mergedFrom:item.source?.mergedFrom??null
