@@ -187,10 +187,9 @@ export function assembleDocxWeeklyMatrixReviewFromDocument(document,options={}){
   return null;
 }
 
-export async function assembleBrowserDocxReviewDraft(file, options = {}) {
-  const document = await readBrowserDocxFile(file);
-  if (document.status !== "REVIEW_REQUIRED") return {
-    status:"HOLD",reason:document.reason??"DOCX extraction failed",document,normalized:null,draft:null,
+export function assembleDocxReviewFromDocument(document, options = {}) {
+  if (document?.status !== "REVIEW_REQUIRED") return {
+    status:"HOLD",reason:document?.reason??"DOCX extraction failed",document,normalized:null,draft:null,
     authority:"none",saveAuthorized:false,executionAuthorized:false
   };
   const weeklyMatrix=assembleDocxWeeklyMatrixReviewFromDocument(document,options);
@@ -226,4 +225,9 @@ export async function assembleBrowserDocxReviewDraft(file, options = {}) {
     status:assembly.status,reason:assembly.reason??null,document,normalized,assembly,
     draft:assembly.draft??null,authority:"none",saveAuthorized:false,executionAuthorized:false
   };
+}
+
+export async function assembleBrowserDocxReviewDraft(file, options = {}) {
+  const document = await readBrowserDocxFile(file);
+  return assembleDocxReviewFromDocument(document,options);
 }
