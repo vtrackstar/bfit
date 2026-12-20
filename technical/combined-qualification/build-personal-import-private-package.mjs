@@ -72,7 +72,7 @@ for(const name of [
   "training-plan-program-candidate.mjs","training-plan-prescription-review.mjs","training-plan-native-conversion-candidate.mjs",
   "training-plan-personal-program-candidate.mjs","training-plan-source-details.mjs","manual-workout-candidate.mjs",
   "program-contract-candidate.mjs","personal-records.mjs","personal-records-candidate.mjs","personal-store-adapter-candidate.mjs",
-  "native-session-runner-candidate.mjs","personal-engine-runner-candidate.mjs",
+  "native-session-runner-candidate.mjs","personal-engine-runner-candidate.mjs","saved-program-runner.mjs",
   "workout-engine-contract.mjs","workout-engine-execution-candidate.mjs"
 ])syncWorkoutModule(name);
 const engineRunnerPath="shared/workout-import/personal-engine-runner-candidate.mjs";
