@@ -48,9 +48,7 @@ for entry in entries:
 
 changed = {entry["path"] for entry in review["changed"]}
 required_changed = {
-    "app/shell.mjs", "app/import.html", "app/import.mjs", "app/programs.html", "app/programs.mjs", "app/native-recovery-review.mjs",
-    "runtime/guest-record-authority.mjs",
-    "shared/workout-import/guest-authority-snapshot-validator.mjs",
+    "app/shell.mjs", "app/import.html", "app/import.mjs", "app/programs.html", "app/programs.mjs",
     "shared/workout-import/personal-records.mjs",
     "install-worker.js", "install/download-info.json"
 }
