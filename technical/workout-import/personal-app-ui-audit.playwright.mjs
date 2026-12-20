@@ -405,8 +405,9 @@ try{
      assert.equal(await page.getByRole("link",{name:"Create a workout",exact:true}).getAttribute("href"),"./programs.html#create-workout");
      assert.equal(await page.getByRole("link",{name:"Import a workout",exact:true}).getAttribute("href"),"./import.html");
      await page.locator('nav.navigation button[data-tab="Progress"]').click();
-     await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor();
-     assert.equal(await page.locator("#screen a[href='./programs.html#history']").getAttribute("href"),"./programs.html#history","Progress must link to the full saved workout history.");
+     await page.locator("#screen").getByText("Your saved training",{exact:true}).waitFor();
+     await page.locator("#progress-program-filter").waitFor();
+     await page.locator("#progress-date-filter").waitFor();
      await page.locator('nav.navigation button[data-tab="More"]').click();
      await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
      await page.locator("#screen").getByRole("button",{name:"Open learning resources",exact:true}).click();
