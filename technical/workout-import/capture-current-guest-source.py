@@ -57,7 +57,7 @@ def run():
     entries = json.loads(raw)["entries"]
     print("Observed live guest inventory entry count:", len(entries), flush=True)
     print("Observed live guest inventory paths:", json.dumps([entry.get("path") for entry in entries]), flush=True)
-    assert len(entries) == 218 and len({entry["path"] for entry in entries}) == 218
+    assert len(entries) == 228 and len({entry["path"] for entry in entries}) == 228
     by_path = {entry["path"]: entry for entry in entries}
     assert set(SELECTED) <= set(by_path)
     for entry in entries:
