@@ -324,8 +324,9 @@ try{
  await page.locator("#runner details.end-session-confirmation summary").click();
  await page.locator("#runner button").filter({hasText:"End session and save incomplete work"}).click();
  await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
- await page.locator("#history-content .history-row").first().locator("details summary").click();
- await page.locator("#history-content details").last().locator("li").filter({hasText:"Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps"}).first().waitFor();
+ const newestHistoryDetails=page.locator("#history-content .history-row").first().locator("details");
+ await newestHistoryDetails.locator("summary").click();
+ await newestHistoryDetails.locator("li").filter({hasText:"Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps"}).first().waitFor();
 
  stage("review saved session history with program context and expandable set details");
  await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
