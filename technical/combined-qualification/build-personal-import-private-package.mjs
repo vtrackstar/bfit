@@ -157,20 +157,19 @@ let shellSource=files.get(shellPath).toString();
 const learnDownload='const download=el("a","Manage educational downloads");download.className="action";download.href="../offline/pilot.html";intro.append(download);';
 const moreDownload='const readingLink=el("a","Manage educational downloads");readingLink.className="action";readingLink.href="../offline/pilot.html";offline.append(readingLink);';
 const oldOfflineCopy='Prepare training files or selected educational guides before losing your connection. Download management for training needs a connection.';
-assert(shellSource.includes(learnDownload),"Learn tab must contain the reviewed educational pilot link before release presentation cleanup");
-assert(shellSource.includes(moreDownload),"More tab must contain the reviewed educational pilot link before release presentation cleanup");
-assert(shellSource.includes(oldOfflineCopy),"More tab offline guidance must match the reviewed release copy");
-shellSource=shellSource
- .replace(learnDownload,'intro.append(el("p","Reading copies are included with the BFit training download. Verify the download before going offline; workout records are separate."));')
- .replace(moreDownload,'offline.append(el("p","Reading copies are included with the BFit training download. Separate educational downloads are not part of this beta."));')
- .replace(oldOfflineCopy,"Prepare BFit training and reading resources before losing your connection. Downloading and updates require a connection.");
+if(shellSource.includes(learnDownload))shellSource=shellSource.replace(learnDownload,'intro.append(el("p","Reading copies are included with the BFit training download. Verify the download before going offline; workout records are separate."));');
+else assert(shellSource.includes("Reading copies are included with the BFit training download."),"Learn tab must retain the reviewed offline reading guidance");
+if(shellSource.includes(moreDownload))shellSource=shellSource.replace(moreDownload,'offline.append(el("p","Reading copies are included with the BFit training download. Separate educational downloads are not part of this beta."));');
+else assert(shellSource.includes("Separate educational downloads are not part of this beta."),"More tab must retain the reviewed download guidance");
+if(shellSource.includes(oldOfflineCopy))shellSource=shellSource.replace(oldOfflineCopy,"Prepare BFit training and reading resources before losing your connection. Downloading and updates require a connection.");
+else assert(shellSource.includes("Prepare BFit training and reading resources before losing your connection."),"Offline guidance must use the current beta copy");
 assert(!shellSource.includes("../offline/pilot.html"),"Public app navigation must not link to the development-only educational download pilot");
 files.set(shellPath,Buffer.from(shellSource));
 const downloadHtmlPath="install/download.html";
 let downloadHtml=files.get(downloadHtmlPath).toString();
 const oldEducationCopy='<p>Training and educational guides are separate downloads. You can choose which educational guides to save.</p><p><a href="/bfit/app/offline/pilot.html">Manage educational downloads</a></p>';
-assert(downloadHtml.includes(oldEducationCopy),"Training download page must contain the reviewed educational pilot link before release presentation cleanup");
-downloadHtml=downloadHtml.replace(oldEducationCopy,'<p><strong>Beta feature:</strong> Download and verify BFit training and reading resources on this device before relying on offline access. Your saved workout and Nutrition records are stored separately.</p><p><a href="https://vtrackstar.github.io/bfit/">Open the Training Hub</a> while connected.</p>');
+if(downloadHtml.includes(oldEducationCopy))downloadHtml=downloadHtml.replace(oldEducationCopy,'<p><strong>Beta feature:</strong> Download and verify BFit training and reading resources on this device before relying on offline access. Your saved workout and Nutrition records are stored separately.</p><p><a href="https://vtrackstar.github.io/bfit/">Open the Training Hub</a> while connected.</p>');
+else assert(downloadHtml.includes("Download and verify BFit training and reading resources"),"Training download page must retain current offline guidance");
 assert(!downloadHtml.includes("/bfit/app/offline/pilot.html"),"Training download page must not link to the development-only educational download pilot");
 files.set(downloadHtmlPath,Buffer.from(downloadHtml));
 const managerPath="install/download.mjs";
