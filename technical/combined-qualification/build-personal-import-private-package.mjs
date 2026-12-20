@@ -238,8 +238,10 @@ files.set("install/download-info.json",Buffer.from(JSON.stringify({
 })));
 const final=entries();
 const changed=final.filter(entry=>entry.sha256!==old.entries.find(previous=>previous.path===entry.path)?.sha256);
+const dashboardSource=files.get("app/training-dashboard.mjs").toString();
+assert(dashboardSource.includes("bfitNextWorkout")&&dashboardSource.includes("projectGuestShellRows"),"Current Today dashboard must already contain the guest workout entry and supported progress projection");
 const requiredChanged=[
-  "app/shell.mjs","app/index.html","app/training-dashboard.mjs","install/download.html",
+  "app/shell.mjs","app/index.html","install/download.html",
   ...uiReplacements,"install/download.mjs","install-worker.js","install/download-info.json"
 ];
 assert(requiredChanged.every(path=>changed.some(entry=>entry.path===path)),"all approved workout UI and offline manifest files must change");
