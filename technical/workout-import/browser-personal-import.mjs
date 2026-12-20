@@ -198,8 +198,16 @@ export async function savePreparedBrowserPersonalImport(prepared, {
   }
   try {
     validatePersonalProgramRecord(prepared.program);
+    // The UI's revision is only a preflight observation. File parsing and
+    // review can take time, so refresh immediately before the atomic mutation.
+    // The authority transaction still rejects any write that races this read.
+    const current = await inspectAuthority(idb);
+    if (current?.status !== "ready" || !current.snapshot ||
+        !Number.isSafeInteger(current.snapshot.revision) || current.snapshot.revision < 0) {
+      return { ok: false, status: "REVIEW_REQUIRED", error: "Local records need review before this workout can be saved", revision: null };
+    }
     const store = createPersonalLocalStore({ inspectAuthority, mutateAuthority });
-    const result = await store.saveProgram(idb, prepared.program, { expectedRevision });
+    const result = await store.saveProgram(idb, prepared.program, { expectedRevision: current.snapshot.revision });
     if (result?.ok !== true) {
       return { ok: false, status: "REVIEW_REQUIRED", error: result?.error ?? "The local record changed; review again", revision: result?.revision ?? null };
     }
