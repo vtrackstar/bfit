@@ -55,8 +55,8 @@ const sourceCellOK = c => {
       (c.formula === null || typeof c.formula === "string" && c.formula.length <= 8192);
   }
   if (Object.hasOwn(c,"sourceBlock") || Object.hasOwn(c,"sourceTableRow")) {
-    return keys(c,["column","header","raw","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge","nestedTable"]) &&
-      integer(c.sourceBlock,0,5000) && integer(c.sourceTableRow,0,5000) &&
+    return keys(c,["column","header","raw","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge","nestedTable","field"]) &&
+      (c.field===undefined||c.field===null||text(c.field,120)) && integer(c.sourceBlock,0,5000) && integer(c.sourceTableRow,0,5000) &&
       Array.isArray(c.cellParagraphs) && c.cellParagraphs.length <= 100 &&
       c.cellParagraphs.every(docxParagraphOK) &&
       typeof c.span === "string" && c.span.length <= 8 &&
@@ -71,13 +71,15 @@ const sourceRowOK = r => keys(r,["sourceRow","sourceId","cells","dayType"]) &&
   Array.isArray(r.cells) && r.cells.length <= 64 && r.cells.every(sourceCellOK) &&
   ["training","rest","blank","incomplete"].includes(r.dayType);
 const movementRequiredKeys=["id","sourceRow","order","name","sourceMetric","executionMetric","target"];
-const movementOptionalKeys=["group","role","kind"];
+const movementOptionalKeys=["group","role","kind","sourceDetails"];
+const sourceDetailsOK = value => obj(value) && keys(value,["section","sourceLabel","plannedPrescription","keyCue","purpose","lookupKey","plyometricPrescription","contactCounts","additionalFields"]) && ["section","sourceLabel","plannedPrescription","keyCue","purpose","lookupKey","plyometricPrescription"].every(key=>nullableText(value[key],500)) && obj(value.additionalFields) && JSON.stringify(value).length<=8192 && JSON.stringify(value.contactCounts??null).length<=2048;
 const movementOK = m => obj(m) &&
   movementRequiredKeys.every(key=>Object.hasOwn(m,key)) &&
   Object.keys(m).every(key=>movementRequiredKeys.includes(key)||movementOptionalKeys.includes(key)) &&
   idOK(m.id) && (m.sourceRow === null || integer(m.sourceRow,2)) && integer(m.order,0,99) &&
   text(m.name,120) && (m.sourceMetric === null || text(m.sourceMetric,80)) &&
-  movementOptionalKeys.every(key=>m[key]===undefined||m[key]===null||text(m[key],80)) &&
+  movementOptionalKeys.filter(key=>key!=="sourceDetails").every(key=>m[key]===undefined||m[key]===null||text(m[key],80)) &&
+  (m.sourceDetails===undefined||m.sourceDetails===null||sourceDetailsOK(m.sourceDetails)) &&
   ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
 const sourceNoteOK = note => obj(note) &&
   ["sourceBlock","style","text"].every(k=>Object.hasOwn(note,k)) &&
@@ -126,7 +128,7 @@ const trainingPlanContextErrors = value => {
     }
     if (!integer(row.sourceRow,1,100000) || rows.has(row.sourceRow) || !dates.has(row.date) ||
         !integer(row.order,1,10000) ||
-        !["mobility-candidate","session-focus","session-guardrail","coaching-instruction","hip-pm-instruction","session-instruction","unclassified-session-content"].includes(row.kind) ||
+        !["exercise-candidate","mobility-candidate","session-focus","session-guardrail","coaching-instruction","hip-pm-instruction","session-instruction","unclassified-session-content"].includes(row.kind) ||
         !["preserved-mobility-source","preserved-unmapped-source","preserved-unclassified-source","preserved-coaching-source"].includes(row.disposition) ||
         !["section","label","prescriptionText","keyCue","purpose"].every(key=>nullableText(row[key],8192))) errors.push("nonExecutableRows["+index+"] has invalid source metadata");
     rows.add(row.sourceRow);
@@ -134,14 +136,51 @@ const trainingPlanContextErrors = value => {
   return errors.slice(0,12);
 };
 const trainingPlanContextOK = value => trainingPlanContextErrors(value).length === 0;
-const sourceMetadataOK = source => obj(source) &&
-  ["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)) &&
-  Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan"].includes(key)) &&
-  ["manual","delimited-text","xlsx","docx","pdf"].includes(source.kind) &&
-  integer(source.sourceRowCount,0,5000) &&
-  (source.blankRows === undefined || Array.isArray(source.blankRows) && source.blankRows.length <= 5000 && source.blankRows.every(row=>sourceRowOK(row))) &&
-  (source.notes === undefined || Array.isArray(source.notes) && source.notes.length <= 5000 && source.notes.every(sourceNoteOK)) &&
-  (source.trainingPlan === undefined || trainingPlanContextOK(source.trainingPlan));
+const ENGINE_KINDS = new Set(["strength","sprint","endurance","jump","plyometric","isometric","mobility","conditioning","throw","skill","circuit","agility","other"]);
+const enginePlanProblem = value => {
+  if(!obj(value))return "enginePlan is not an object";
+  if(value.schema!=="bfit-workout-engine-plan-v1")return "enginePlan schema";
+  if(!text(value.name,120))return "enginePlan name";
+  if(!obj(value.source))return "enginePlan source";
+  if(value.authority!=="review-only"||value.persistenceAuthorized!==false||value.executionAuthorized!==false)return "enginePlan authority flags";
+  if(!Array.isArray(value.sessions)||value.sessions.length<1||value.sessions.length>500)return "enginePlan sessions";
+  for(let index=0;index<value.sessions.length;index++){
+    const session=value.sessions[index];
+    if(!keys(session,["id","label","phase","week","day","date","sessionType","order","movements"]))return "enginePlan session "+index+" fields";
+    if(!(session.id===null||text(session.id,120)))return "enginePlan session "+index+" id";
+    if(!text(session.label,120))return "enginePlan session "+index+" label";
+    if(!["phase","week","day","date"].every(key=>session[key]===null||text(session[key],120)))return "enginePlan session "+index+" context";
+    if(!(session.date===null||session.date===undefined||/^\\d{4}-\\d{2}-\\d{2}$/.test(session.date)))return "enginePlan session "+index+" date";
+    if(!text(session.sessionType,60)||!integer(session.order,0,499)||session.order!==index)return "enginePlan session "+index+" order/type";
+    if(!Array.isArray(session.movements)||session.movements.length>100)return "enginePlan session "+index+" movements";
+    for(let movementIndex=0;movementIndex<session.movements.length;movementIndex++){
+      const movement=session.movements[movementIndex];
+      if(!keys(movement,["schema","id","order","name","kind","role","group","prescription","prescriptionFields","cues","purpose","sourceDetails"]))return "enginePlan movement "+index+":"+movementIndex+" fields";
+      if(movement.schema!=="bfit-workout-movement-v1"||!(movement.id===null||text(movement.id,120)))return "enginePlan movement "+index+":"+movementIndex+" identity";
+      if(!integer(movement.order,0,99)||movement.order!==movementIndex||!text(movement.name,160)||!ENGINE_KINDS.has(movement.kind))return "enginePlan movement "+index+":"+movementIndex+" identity/kind";
+      if(!(movement.role===null||text(movement.role,60))||!(movement.group===null||text(movement.group,40)))return "enginePlan movement "+index+":"+movementIndex+" role/group";
+      if(!obj(movement.prescription)||JSON.stringify(movement.prescription).length>8192)return "enginePlan movement "+index+":"+movementIndex+" prescription";
+      if(!Array.isArray(movement.prescriptionFields)||movement.prescriptionFields.length>32||!movement.prescriptionFields.every(field=>text(field,40)))return "enginePlan movement "+index+":"+movementIndex+" prescription fields";
+      if(!(movement.cues===null||text(movement.cues,1000))||!(movement.purpose===null||text(movement.purpose,1000)))return "enginePlan movement "+index+":"+movementIndex+" cues/purpose";
+      if(!(movement.sourceDetails===null||obj(movement.sourceDetails)&&JSON.stringify(movement.sourceDetails).length<=8192))return "enginePlan movement "+index+":"+movementIndex+" source details";
+    }
+  }
+  return null;
+};
+const enginePlanOK = value => enginePlanProblem(value)===null;
+const sourceMetadataProblem = source => {
+  if(!obj(source))return "source is not an object";
+  if(!["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)))return "source kind/count missing";
+  if(!Object.keys(source).every(key=>["kind","sourceRowCount","blankRows","notes","trainingPlan","enginePlan"].includes(key)))return "source has unknown fields";
+  if(!["manual","delimited-text","xlsx","docx","pdf"].includes(source.kind))return "source kind";
+  if(!integer(source.sourceRowCount,0,5000))return "source row count";
+  if(!(source.blankRows===undefined||Array.isArray(source.blankRows)&&source.blankRows.length<=5000&&source.blankRows.every(row=>sourceRowOK(row))))return "source blank rows";
+  if(!(source.notes===undefined||Array.isArray(source.notes)&&source.notes.length<=5000&&source.notes.every(sourceNoteOK)))return "source notes";
+  if(!(source.trainingPlan===undefined||trainingPlanContextOK(source.trainingPlan)))return "source Training Plan metadata";
+  if(source.enginePlan!==undefined){const problem=enginePlanProblem(source.enginePlan);if(problem)return problem;}
+  return null;
+};
+const sourceMetadataOK = source => sourceMetadataProblem(source)===null;
 const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) &&
   idOK(s.id) && integer(s.order,0,499) && contextOK(s.sourceContext) &&
   (s.sourceSessionLabel === null || text(s.sourceSessionLabel,120)) &&
@@ -154,7 +193,7 @@ export function validatePersonalProgramRecord(record) {
   if (!keys(record,["schema","id","name","createdAt","updatedAt","source","sessions"])) throw new Error("Invalid Personal program record shape");
   if (record.schema !== 1 || !idOK(record.id) || !text(record.name,100)) throw new Error("Invalid Personal program identity");
   if (!timeOK(record.createdAt) || !timeOK(record.updatedAt) || Date.parse(record.updatedAt) < Date.parse(record.createdAt)) throw new Error("Invalid Personal program timestamps");
-  if (!sourceMetadataOK(record.source)) { const details=record.source?.trainingPlan?trainingPlanContextErrors(record.source.trainingPlan):[]; throw new Error("Invalid Personal program source metadata"+(details.length?": "+details.join("; "):"")); }
+  if (!sourceMetadataOK(record.source)) throw new Error("Invalid Personal program source metadata: "+sourceMetadataProblem(record.source));
   if (!Array.isArray(record.sessions) || record.sessions.length < 1 || record.sessions.length > 500) throw new Error("Invalid Personal program session collection");
   for (let i=0;i<record.sessions.length;i++) if(!sessionOK(record.sessions[i])) {
     const session=record.sessions[i];
@@ -201,53 +240,88 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
       !Array.isArray(record.attempts) || record.attempts.length > 10000) throw new Error("Invalid Personal history record");
   const attempts = new Set();
   for (const a of record.attempts) {
-    if (!keys(a,["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds"]) ||
+    const baseKeys=["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds"];
+    const typedKeys=[...baseKeys,"engineEntries"], substitutionKeys=[...baseKeys,"engineSubstitutions"], bothKeys=[...baseKeys,"engineEntries","engineSubstitutions"];
+    if ((!keys(a,baseKeys)&&!keys(a,typedKeys)&&!keys(a,substitutionKeys)&&!keys(a,bothKeys)) ||
         !idOK(a.id) || attempts.has(a.id) || !idOK(a.programId) || !idOK(a.sessionId) ||
         !timeOK(a.startedAt) || !(a.completedAt === null || timeOK(a.completedAt)) ||
         !["active","completed","completed-with-skips"].includes(a.status) ||
         !Array.isArray(a.entries) || a.entries.length > 10000 ||
         !Array.isArray(a.skipped) || a.skipped.length > 10000 ||
         !Array.isArray(a.remainingMovementIds) || a.remainingMovementIds.length > 100 ||
-        !a.remainingMovementIds.every(idOK)) throw new Error("Invalid Personal session attempt");
+        !a.remainingMovementIds.every(idOK) ||
+        (a.engineEntries!==undefined&&(!Array.isArray(a.engineEntries)||a.engineEntries.length>10000)) ||
+        (a.engineSubstitutions!==undefined&&(!Array.isArray(a.engineSubstitutions)||a.engineSubstitutions.length>1000||
+          a.engineSubstitutions.some(change=>
+            (!keys(change,["movementIndex","circuitStationIndex","originalExercise","selectedExercise","reason","updatedAt"])&&
+             !keys(change,["movementIndex","circuitStationIndex","originalExercise","selectedExercise","reason","fromWorkIndex","updatedAt"]))||
+            !integer(change.movementIndex,0,1000)||(change.circuitStationIndex!==null&&!integer(change.circuitStationIndex,0,1000))||
+            !text(change.originalExercise,120)||!text(change.selectedExercise,120)||!text(change.reason,240)||
+            (change.fromWorkIndex!==undefined&&!integer(change.fromWorkIndex,0,10000))||!timeOK(change.updatedAt)||
+            change.originalExercise.trim().toLowerCase()===change.selectedExercise.trim().toLowerCase())))) {
+      throw new Error("Invalid Personal session attempt");
+    }
     attempts.add(a.id);
-    const program = programsRecord.programs.find(p => p.id === a.programId);
-    const session = program?.sessions.find(s => s.id === a.sessionId);
-    if (!session || session.dayType !== "training") throw new Error("Attempt references an unknown or non-training session");
-    const movementIds = new Set(session.movements.map(m => m.id));
-    const seenSets = new Set();
-    for (const e of a.entries) {
-      if (!keys(e,["movementId","setIndex","reps","recordedAt","belowTarget","aboveTarget","load","loadUnit","loadBasis","sideBasis"]) ||
-          !movementIds.has(e.movementId) || !integer(e.setIndex,0,100) || !integer(e.reps,1,10000) ||
-          !timeOK(e.recordedAt) || typeof e.belowTarget !== "boolean" || typeof e.aboveTarget !== "boolean") throw new Error("Invalid set entry");
-      const movement = session.movements.find(m => m.id === e.movementId);
-      if (movement.executionMetric === "loaded-repetitions") {
-        if (!Number.isFinite(e.load) || e.load < 0 || e.loadUnit !== movement.target.load.unit ||
-            e.loadBasis !== movement.target.loadBasis || e.sideBasis !== movement.target.sideBasis) throw new Error("Invalid loaded set basis");
-      } else if (e.load !== null || e.loadUnit !== null || e.loadBasis !== null || e.sideBasis !== null) throw new Error("Unexpected load on repetition-only set");
-      const key = e.movementId + ":" + e.setIndex;
-      if (seenSets.has(key)) throw new Error("Duplicate set entry");
-      seenSets.add(key);
+    const program=programsRecord.programs.find(p=>p.id===a.programId);
+    const session=program?.sessions.find(s=>s.id===a.sessionId);
+    const engineSession=program?.source?.enginePlan?.sessions?.[session?.order];
+    const hasEngineHistory=Array.isArray(a.engineEntries), hasEngineSubstitutions=Array.isArray(a.engineSubstitutions);
+    if(!session||(session.dayType!=="training"&&!((hasEngineHistory||hasEngineSubstitutions)&&engineSession))) {
+      throw new Error("Attempt references an unknown or non-training session");
     }
-    for (const s of a.skipped) {
-      if (!keys(s,["movementId","setIndex","reason","recordedAt"]) ||
-          !movementIds.has(s.movementId) || !integer(s.setIndex,0,100) ||
-          !text(s.reason,240) || !timeOK(s.recordedAt)) throw new Error("Invalid skipped set");
-      const key = s.movementId + ":" + s.setIndex;
-      if (seenSets.has(key)) throw new Error("Duplicate set completion/skip");
-      seenSets.add(key);
+    if((hasEngineHistory||hasEngineSubstitutions)&&(!engineSession||!Array.isArray(engineSession.movements))) {
+      throw new Error("Typed workout history has no matching reviewed engine session");
     }
-    if (a.remainingMovementIds.some(id => !movementIds.has(id)) ||
-        new Set(a.remainingMovementIds).size !== a.remainingMovementIds.length) throw new Error("Invalid remaining movement references");
-    if (a.status === "active" && a.completedAt !== null) throw new Error("Active attempt cannot have completion time");
-    if (a.status !== "active" && a.completedAt === null) throw new Error("Completed attempt needs completion time");
-    if (a.status === "completed" && (a.skipped.length || a.remainingMovementIds.length)) throw new Error("Clean completion cannot contain skips or remaining movements");
-    if (a.status === "completed") {
-      for (const movement of session.movements) {
-        const completedSets = a.entries.filter(entry => entry.movementId === movement.id).length;
-        if (completedSets < movement.target.sets.min) throw new Error("Clean completion is missing prescribed sets");
+    if(hasEngineHistory){
+      const workIndexes=new Set();
+      for(const entry of a.engineEntries){
+        if(!keys(entry,["workIndex","movementIndex","setIndex","measure","target","actual","status","recordedAt","belowTarget","aboveTarget","effort","notes","context"])||
+          !integer(entry.workIndex,0,10000)||workIndexes.has(entry.workIndex)||
+          !integer(entry.movementIndex,0,1000)||entry.movementIndex>=engineSession.movements.length||
+          !integer(entry.setIndex,0,1000)||!text(entry.measure,40)||
+          !["reps","distance","duration","distance-and-time","contacts","interval","load","height","hold"].includes(entry.measure)||
+          !["completed","skipped"].includes(entry.status)||!timeOK(entry.recordedAt)||
+          !(entry.target===null||typeof entry.target==="number"||obj(entry.target)||Array.isArray(entry.target))||
+          !(entry.actual===null||typeof entry.actual==="number"||obj(entry.actual))||
+          !(entry.belowTarget===null||typeof entry.belowTarget==="boolean")||
+          !(entry.aboveTarget===null||typeof entry.aboveTarget==="boolean")||
+          !(entry.effort===null||text(entry.effort,80))||!(entry.notes===null||text(entry.notes,1000))||
+          (entry.context!==undefined&&entry.context!==null&&!obj(entry.context))) throw new Error("Invalid typed workout engine result");
+        workIndexes.add(entry.workIndex);
       }
     }
-    if (a.status === "completed-with-skips" && !a.skipped.length && !a.remainingMovementIds.length) throw new Error("Partial completion needs an explicit skip or remaining movement");
+    const movementIds=new Set(session.movements.map(m=>m.id)), seenSets=new Set();
+    for(const e of a.entries){
+      if(!keys(e,["movementId","setIndex","reps","recordedAt","belowTarget","aboveTarget","load","loadUnit","loadBasis","sideBasis"])||
+        !movementIds.has(e.movementId)||!integer(e.setIndex,0,100)||!integer(e.reps,1,10000)||
+        !timeOK(e.recordedAt)||typeof e.belowTarget!=="boolean"||typeof e.aboveTarget!=="boolean")throw new Error("Invalid set entry");
+      const movement=session.movements.find(m=>m.id===e.movementId);
+      if(movement.executionMetric==="loaded-repetitions"){
+        if(!Number.isFinite(e.load)||e.load<0||e.loadUnit!==movement.target.load.unit||
+          e.loadBasis!==movement.target.loadBasis||e.sideBasis!==movement.target.sideBasis)throw new Error("Invalid loaded set basis");
+      }else if(e.load!==null||e.loadUnit!==null||e.loadBasis!==null||e.sideBasis!==null)throw new Error("Unexpected load on repetition-only set");
+      const key=e.movementId+":"+e.setIndex;if(seenSets.has(key))throw new Error("Duplicate set entry");seenSets.add(key);
+    }
+    for(const skipped of a.skipped){
+      if(!keys(skipped,["movementId","setIndex","reason","recordedAt"])||
+        !movementIds.has(skipped.movementId)||!integer(skipped.setIndex,0,100)||
+        !text(skipped.reason,240)||!timeOK(skipped.recordedAt))throw new Error("Invalid skipped set");
+      const key=skipped.movementId+":"+skipped.setIndex;if(seenSets.has(key))throw new Error("Duplicate set completion/skip");seenSets.add(key);
+    }
+    if(a.remainingMovementIds.some(id=>!movementIds.has(id))||new Set(a.remainingMovementIds).size!==a.remainingMovementIds.length)throw new Error("Invalid remaining movement references");
+    if(a.status==="active"&&a.completedAt!==null)throw new Error("Active attempt cannot have completion time");
+    if(a.status!=="active"&&a.completedAt===null)throw new Error("Completed attempt needs completion time");
+    if(a.status==="completed"&&(a.skipped.length||a.remainingMovementIds.length))throw new Error("Clean completion cannot contain skips or remaining movements");
+    if(a.status==="completed"&&!hasEngineHistory){
+      for(const movement of session.movements){
+        const completedSets=a.entries.filter(entry=>entry.movementId===movement.id).length;
+        if(completedSets<movement.target.sets.min)throw new Error("Clean completion is missing prescribed sets");
+      }
+    }
+    if(a.status==="completed"&&hasEngineHistory&&a.engineEntries.some(entry=>entry.status==="skipped"))throw new Error("Clean typed workout completion cannot contain skipped work");
+    if(a.status==="completed-with-skips"&&!a.skipped.length&&!a.remainingMovementIds.length&&!(a.engineEntries??[]).some(entry=>entry.status==="skipped")) {
+      throw new Error("Partial completion needs an explicit skip or remaining movement");
+    }
   }
   return record;
 }

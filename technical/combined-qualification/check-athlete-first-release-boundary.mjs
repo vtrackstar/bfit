@@ -13,5 +13,8 @@ assert(!/localStorage|scanLegacy|legacyEpoch|BASELINE/.test(authority),"guest au
 const shell=read("app/shell.mjs");
 for(const token of ["admitFreshFixture","Export my BFit records"])assert(shell.includes(token),"missing guest shell behavior: "+token);
 for(const token of ["existingRecordsDeclaration","starting fresh","Found older BFit training records"])assert(!shell.toLowerCase().includes(token.toLowerCase()),"obsolete QA migration UI remains: "+token);
-for(const path of ["app/training-dashboard.mjs","runtime/routine-transaction-runtime.mjs","nutrition/full-session-preview.mjs"])assert(read(path).includes("common-transaction.fixture.mjs"),"shared authority dependency missing: "+path);
+for(const path of ["app/training-dashboard.mjs","runtime/routine-transaction-runtime.mjs","nutrition/full-session-preview.mjs"])assert(read(path).includes("guest-record-authority.mjs"),"production guest authority dependency missing: "+path);
+const productionAuthority=read("runtime/guest-record-authority.mjs");
+assert(productionAuthority.includes("createGuestAuthoritySnapshotValidator")&&productionAuthority.includes("mutateFixture")&&productionAuthority.includes("inspectFixture"),"production guest authority contract missing");
+assert(!productionAuthority.includes("common-transaction.fixture.mjs"),"production authority must not depend on diagnostic fixture");
 console.log(JSON.stringify({checks:15,localGuestWrites:true,oldQAScan:false,restore:false,releaseAdmission:false}));

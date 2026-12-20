@@ -71,6 +71,16 @@ const noMetric = await prepareBrowserPersonalImport(file, {
 assert.equal(noMetric.status, "HOLD");
 assert.equal(noMetric.program, null);
 
+const partialMetric = await prepareBrowserPersonalImport(file, {
+  name: "Partial Metric Map",
+  now: "2026-12-15T18:00:00.000Z",
+  idFactory: (() => { let n=0; return () => "bfit-partialmetric-" + String(++n).padStart(8,"0"); })(),
+  executionMetricBySourceRow: { "2": "repetitions" },
+  approvedSourceRows: [2, 3]
+});
+assert.equal(partialMetric.status, "HOLD");
+assert.equal(partialMetric.program, null);
+
 const unassignedBytes = new TextEncoder().encode("exercise,sets,reps\nSquat,3,5");
 const unassignedFile = {
   name: "unassigned.csv", size: unassignedBytes.byteLength,

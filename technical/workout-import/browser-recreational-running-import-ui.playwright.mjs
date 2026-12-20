@@ -53,13 +53,15 @@ const runtimeMock=[
 ' snapshot={schema:1,revision:snapshot.revision+1,quarantined:false,rows:[...map]};',
 ' return {...result,revision:snapshot.revision};',
 '}',
+'export const inspectGuestAuthority=inspectAuthority;',
+'export const mutateGuestAuthority=mutateAuthority;',
 'export function mockRevision(){return snapshot.revision;}',
 'export function mockSnapshot(){return clone(snapshot);}'
 ].join("\n");
 const root=process.cwd();
 const server=createServer((req,res)=>{
   const path=new URL(req.url,"http://127.0.0.1").pathname;
-  if(path==="/runtime/common-transaction.fixture.mjs"){res.writeHead(200,{"Content-Type":"text/javascript"});res.end(runtimeMock);return;}
+  if(path==="/runtime/common-transaction.fixture.mjs"||path==="/runtime/guest-record-authority.mjs"){res.writeHead(200,{"Content-Type":"text/javascript"});res.end(runtimeMock);return;}
   let file=null;
   if(path==="/app/import.html"||path==="/app/import.mjs")file=resolve(root,".github/bfit-private-app/"+path.slice("/app/".length));
   else if(path==="/shared/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs")file=resolve(root,"technical/workout-import/interpret-weekly-calendar-training-plan-xlsx.mjs");

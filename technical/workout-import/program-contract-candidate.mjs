@@ -52,6 +52,9 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
         };
       });
       const movementRows = session.movements.map(movement => movement.sourceRow);
+      if (new Set(movementRows).size !== movementRows.length) {
+        return hold("a source row cannot create more than one movement", [{ sessionIndex }]);
+      }
       if (session.dayType === "training" && movementRows.length === 0) {
         return hold("training session has no movements", [{ sessionIndex }]);
       }
@@ -76,7 +79,8 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
           role: movement.role ?? null,
           kind: movement.kind ?? null,
           pairingGroup: movement.group ?? null,
-          prescription: clone(movement.prescription)
+          prescription: clone(movement.prescription),
+          sourceDetails: movement.sourceDetails == null ? null : clone(movement.sourceDetails)
         };
       });
       sessions.push({
@@ -110,9 +114,15 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
       return hold("unsupported import source kind");
     }
     const sourceNotes = reviewDraft.sourceNotes ?? [];
-    const sourceNoteOK = note => note && Number.isSafeInteger(note.sourceBlock) && note.sourceBlock >= 0 &&
-      Object.keys(note).every(k=>["sourceBlock","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
-      (note.style === null || label(note.style)) && typeof note.text === "string" && note.text.trim().length > 0 &&
+    const sourceNoteOK = note => note && (
+      Number.isSafeInteger(note.sourceBlock) && note.sourceBlock >= 0 ||
+      Number.isSafeInteger(note.sourceRow) && note.sourceRow >= 1
+    ) &&
+      Object.keys(note).every(k=>["sourceBlock","sourceRow","worksheet","address","column","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
+      (note.worksheet === undefined || label(note.worksheet)) &&
+      (note.address === undefined || note.address === null || label(note.address,32)) &&
+      (note.column === undefined || note.column === null || Number.isSafeInteger(note.column) && note.column >= 1 && note.column <= 256) &&
+      (note.style === null || note.style === undefined || label(note.style)) && typeof note.text === "string" && note.text.trim().length > 0 &&
       note.text.length <= 8192 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note.text) &&
       (note.paragraphIndex === undefined || note.paragraphIndex === null || Number.isSafeInteger(note.paragraphIndex) && note.paragraphIndex >= 0 && note.paragraphIndex <= 10000) &&
       (note.numbering === undefined || note.numbering === null || note.numbering && typeof note.numbering === "object" &&
@@ -188,6 +198,20 @@ function runTests() {
   };
   const create = (draft = base, options = { name: "Imported training plan" }) =>
     createProgramContractCandidate(draft, options);
+  test("rejects duplicate movement mappings to one source row", () => {
+    const draft = {
+      version:"bfit-import-draft-v1",requiresReview:true,requiresSessionBoundaryReview:false,
+      sourceKind:"delimited-text",blankRows:[],unassignedRows:[],
+      sessions:[{sourceContext:{phase:null,week:"1",day:"Monday",date:null},
+        sourceSessionLabel:"Monday",dayType:"training",
+        sourceRows:[{sourceRow:2,sourceId:null,source:[],dayType:"training"}],
+        movements:[
+          {sourceRow:2,exercise:"Squat",prescription:{sets:3,reps:5}},
+          {sourceRow:2,exercise:"RDL",prescription:{sets:3,reps:8}}
+        ]}]
+    };
+    return createProgramContractCandidate(draft,{name:"Duplicate row"}).status==="HOLD";
+  });
   test("creates review-only candidate with no IDs or authority", () => {
     const result = create();
     return result.status === "REVIEW_REQUIRED" && result.authority === "none" &&
@@ -200,6 +224,18 @@ function runTests() {
     return sessions.length === 2 && sessions[0].sourceSessionLabel === "AM" &&
       sessions[1].sourceSessionLabel === "PM" &&
       sessions[0].sourceContext.date === sessions[1].sourceContext.date;
+  });
+  test("preserves reviewed movement source details through the Personal contract", () => {
+    const draft = clone(base);
+    draft.sessions[0].movements[0].sourceDetails = {
+      section: "B1", keyCue: "Stay tall", purpose: "Strength",
+      plannedPrescription: "3×5 @ 185 lb", additionalFields: { intensity: "Heavy" }
+    };
+    const result = create(draft);
+    const details = result.candidate.sessions[0].movements[0].sourceDetails;
+    return details.section === "B1" && details.keyCue === "Stay tall" &&
+      details.plannedPrescription === "3×5 @ 185 lb" &&
+      details.additionalFields.intensity === "Heavy";
   });
   test("preserves load and side basis, units, ranges, rest and tempo", () => {
     const first = create().candidate.sessions[0].movements;
@@ -214,6 +250,20 @@ function runTests() {
     const sprint = create().candidate.sessions[1].movements[0].prescription;
     return sprint.protocol === "acceleration" && sprint.surface === "grass" &&
       sprint.equipment === "sled" && sprint.distance.value === 20;
+  });
+  test("accepts exact XLSX cell provenance shape emitted by the workbook assembler", () => {
+    const draft=clone(base);draft.sourceKind="xlsx";
+    draft.sessions[0].sourceRows[0].source=[{column:6,header:"Exercise",raw:"Back squat",rawValue:"Back squat",rawType:"inlineStr",cellType:"inlineStr",address:"F2",kind:"literal",formula:null}];
+    draft.sessions[0].movements[0].source=draft.sessions[0].sourceRows[0].source;
+    return create(draft).status==="REVIEW_REQUIRED";
+  });
+  test("accepts XLSX worksheet context notes with source row provenance", () => {
+    const draft=clone(base);
+    draft.sourceKind="xlsx";
+    draft.sourceNotes=[{sourceRow:1,worksheet:"Mirocke",style:"Athlete metadata",text:"Athlete: Test Athlete"}];
+    const result=create(draft);
+    return result.status==="REVIEW_REQUIRED"&&result.candidate.source.notes[0].sourceRow===1&&
+      result.candidate.source.notes[0].worksheet==="Mirocke";
   });
   test("preserves blank source rows", () => create().candidate.blankRows[0].sourceRow === 5);
   test("holds unresolved session boundaries", () => {

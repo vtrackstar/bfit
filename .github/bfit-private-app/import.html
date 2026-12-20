@@ -27,12 +27,76 @@
     .hidden{display:none!important}.actions{display:grid;grid-template-columns:1fr;gap:8px}
     @media(min-width:560px){.actions{grid-template-columns:1fr 1fr}}
   </style>
+<style id="bfit-personal-ui-refresh-2026-12-18">
+/* BFIT PERSONAL UI REFRESH 2026-12-18: presentation-only; existing workflow hooks unchanged. */
+
+  :root{--bfit-bg:#0d151c;--bfit-card:#172630;--bfit-line:#405a64;--bfit-heading:#c7e6f7;--bfit-muted:#bdcbd1;--bfit-action:#a7e3aa;--bfit-focus:#c7e6f7}
+  body{background:radial-gradient(ellipse at 50% -15%,#243d49 0,transparent 48%),var(--bfit-bg);line-height:1.65}
+  main{max-width:860px;padding:clamp(20px,4vw,40px) clamp(16px,3vw,28px) 72px}
+  header{margin-bottom:34px;padding-bottom:14px;border-bottom:1px solid #334750}
+  .back-link{font-weight:700;text-decoration:none!important}
+  h1{font-size:clamp(2rem,5vw,2.8rem);line-height:1.12;letter-spacing:-.035em;margin:0 0 12px}
+  main>p{max-width:72ch;font-size:1.02rem;margin:0 0 24px}
+  .panel{background:linear-gradient(145deg,#1b2c36,#15232c);border:1px solid var(--bfit-line);border-radius:18px;padding:clamp(18px,3vw,28px);margin:16px 0;box-shadow:0 10px 30px #0002}
+  .panel h2{font-size:1.2rem;line-height:1.25;margin:0 0 8px}
+  label{margin:18px 0 7px;font-size:.94rem}
+  input,select{min-height:50px;border-radius:11px;border-color:#526b73;padding:12px 14px}
+  input[type=file]{min-height:64px;padding:14px;background:#101c24;border-style:dashed}
+  input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+  button{min-height:52px;border-radius:12px;margin-top:18px;letter-spacing:.01em}
+  button:hover:not(:disabled){filter:brightness(1.07)}
+  button.secondary{background:#263d49;border-color:#58717a}
+  .muted{line-height:1.55}
+  .status{border:1px solid #405a64;border-radius:12px;padding:14px 16px;background:#14232c}
+  .movement{padding:16px 0;border-top-color:#40515b}
+  .movement strong{font-size:1rem}
+  #review-content{margin-top:16px}
+  .review-progress{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 14px;margin:0 0 12px;border:1px solid #58717a;border-radius:12px;background:#13232c;box-shadow:0 8px 20px #0005}
+  .review-progress strong{color:#c7e6f7}
+  .review-navigation{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:thin}
+  .review-navigation a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid #526b73;border-radius:10px;background:#101c24;white-space:nowrap;font-weight:700}
+  .review-navigation a:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:2px}
+  #review-content details>summary{display:flex;align-items:center;min-height:44px;padding:8px 10px;border:1px solid #405a64;border-radius:10px;background:#101c24;color:#c7e6f7;font-weight:700;cursor:pointer}
+  #review-content details>summary:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+  #review-content label{margin:8px 0}
+  #review-content input,#review-content select{margin-top:6px}
+  #save-panel{border-color:#6b9b7c}
+  #save-panel button{background:#b9efbd}
+  #import-success{border-color:#6b9b7c;background:linear-gradient(145deg,#1d342d,#152b27)}
+  #import-success h2{color:#c4f0c7}
+  #import-success .success-next{display:block;margin-top:10px;padding:13px 16px;border-radius:12px;background:#b9efbd;color:#14251a;text-align:center;font-weight:800;text-decoration:none}
+  #import-success .success-next:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+  .hidden{display:none!important}
+  /* Import flow: make the next action obvious before the detailed review begins. */
+  .import-steps{list-style:none;counter-reset:import-step;padding:0;margin:18px 0 4px;display:grid;gap:10px}
+  .import-steps li{counter-increment:import-step;display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start;padding:12px;border:1px solid #405a64;border-radius:13px;background:#101c24}
+  .import-steps li:before{content:counter(import-step);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#a7e3aa;color:#14251a;font-weight:800}
+  .import-steps strong{display:block;color:#f7f7f4;margin-bottom:2px}
+  .file-help{padding:12px 14px;border-radius:12px;background:#101c24;border:1px solid #405a64}
+  .file-help strong{color:#c7e6f7}
+  #workout-file{cursor:pointer}
+  #workout-file::file-selector-button{margin-right:12px;padding:9px 12px;border:0;border-radius:8px;background:#a7e3aa;color:#14251a;font:inherit;font-weight:750}
+  @media(min-width:680px){.actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:520px){main{padding-top:16px}.panel{border-radius:15px}button{width:100%}}
+ 
+</style>
 </head>
 <body>
 <main>
   <header><a class="back-link" href="./programs.html">← My workouts</a><span class="muted">Coach Bryan</span></header>
-  <h1>Import a workout</h1>
-  <p>Upload a workout or a training plan of up to 500 sessions, review the extracted sessions, correct any ambiguous details, then save the approved plan to your Personal library. Want to create just one workout manually? <a href="./programs.html#create-workout">Build one workout</a>.</p>
+  <h1>Add your workout to BFIT</h1>
+  <p>Already have a workout in a spreadsheet or document? Choose that file below. BFIT will show you what it found so you can check it before saving.</p>
+  <section class="panel" aria-label="How workout import works">
+    <h2>How this works</h2>
+    <ol class="import-steps">
+      <li><div><strong>Choose your workout file</strong>Excel (.xlsx), CSV/TSV, or Word (.docx). For Google Sheets, download as Microsoft Excel (.xlsx).</div></li>
+      <li><div><strong>Review what BFIT found</strong>Check the sessions, exercises, sets, reps, and other details. Correct or reject anything that was read incorrectly.</div></li>
+      <li><div><strong>Save it to My Workouts</strong>Nothing enters your workout library until you confirm the save.</div></li>
+    </ol>
+    <p class="muted"><strong>Important:</strong> The file is read on this device. Choosing it does not upload it to a coach or publish it online. Your import is reviewed first. It is not saved to your workout library until you choose Save.</p>
+    <p class="muted">If your workout is only in Google Sheets, open it there and download it as Microsoft Excel (.xlsx) first. PDF import is not available in this browser flow yet.</p>
+  </section>
+  <p class="muted">Only have one workout to enter? <a href="./programs.html#create-workout">Build one workout manually</a>.</p>
   <section class="panel">
     <label for="program-name">Program name</label>
     <input id="program-name" maxlength="100" placeholder="e.g. Off-season strength plan">
@@ -42,9 +106,10 @@
       <option value="recreational-running">Recreational running plan (review only)</option>
     </select>
     <p class="muted">Choose the running option for recreational running DOCX plans. It keeps pace, distance, duration, effort and intervals separate and does not convert them into lifting workouts.</p>
-    <label for="workout-file">Workout file</label>
-    <input id="workout-file" type="file" accept=".csv,.tsv,.xlsx,.docx">
-    <p class="muted">Accepted in this build: CSV, TSV, XLSX and DOCX. Up to 500 sessions per plan; CSV/TSV up to 500 KB; XLSX/DOCX up to 2 MB. Excel and Google Sheets exports are supported as XLSX. PDF is not enabled in this browser flow yet.</p>
+    <label for="workout-file">1. Choose your workout file</label>
+    <input id="workout-file" type="file" accept=".csv,.tsv,.xlsx,.docx" aria-describedby="file-format-help">
+    <p id="selected-file-name" class="muted" aria-live="polite">No file selected yet.</p>
+    <div class="file-help muted" id="file-format-help"><strong>Works with:</strong> Excel (.xlsx), CSV, TSV, and Word (.docx).<br><strong>On iPhone:</strong> Select the file on your phone. Tap Choose File, then Browse. Find it in Downloads, iCloud Drive, or On My iPhone.<br><strong>File limits:</strong> Up to 500 sessions; CSV/TSV 500 KB; Excel 2.5 MB; Word 2 MB. PDF isn't supported yet.</div>
     <div id="sheet-controls" class="hidden">
       <label for="sheet-name">Worksheet</label>
       <select id="sheet-name"></select>
@@ -52,20 +117,26 @@
     <div id="session-controls" class="hidden"></div>
     <label for="default-session">Default session label (optional; imported session labels can be corrected and unassigned rows grouped during review)</label>
     <input id="default-session" maxlength="120" placeholder="e.g. Monday AM">
-    <button id="review-file" type="button">Review file</button>
+    <button id="review-file" type="button">2. Review my workout</button>
   </section>
   <section id="review-panel" class="panel hidden">
-    <h2>Review the workout</h2>
+    <h2>2. Check the imported workout</h2>
     <p class="muted">Source rows stay attached to the review. You can approve rows individually, by session, or in bulk. Unsupported prescriptions remain held rather than being converted into reps.</p>
     <div id="review-content"></div>
-    <button id="prepare-program" type="button">Prepare Personal program</button>
+    <button id="prepare-program" type="button">Continue to save</button>
   </section>
   <section id="save-panel" class="panel hidden">
-    <h2>Ready to save</h2>
+    <h2>3. Ready to save</h2>
     <p id="prepared-summary"></p>
-    <button id="save-program" type="button">Save to Personal library on this device</button>
+    <button id="save-program" type="button">3. Save to My Workouts</button>
   </section>
-  <div id="status" class="status" role="status" aria-live="polite">Choose a file to begin. Nothing is saved until you press Save.</div>
+  <section id="import-success" class="panel hidden" aria-labelledby="import-success-title">
+    <h2 id="import-success-title">Your workout is saved</h2>
+    <p id="import-success-summary">Your workout is now in My Workouts on this device.</p>
+    <a class="success-next" href="./programs.html">Open My Workouts</a>
+    <p class="muted">Before Monday, open the saved plan once on the device you will train with. Your workout records are stored locally on that device.</p>
+  </section>
+  <div id="status" class="status" role="status" aria-live="polite">Step 1 of 3: Choose your workout file. BFIT will show you a review before anything is saved.</div>
 </main>
 <script type="module" src="./import.mjs"></script>
 </body>

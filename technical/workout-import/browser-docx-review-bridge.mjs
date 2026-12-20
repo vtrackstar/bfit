@@ -1,14 +1,15 @@
+import { assembleParagraphWorkoutDocxReviewDraft } from "./interpret-paragraph-workout-docx.mjs";
 import { readBrowserDocxFile } from "./browser-docx-reader.mjs";
 import { assembleDocxReviewDraft } from "./assemble-docx-review-draft.mjs";
 
 const ALIASES = Object.freeze({
   id:"sourceId", "source id":"sourceId", date:"date", day:"day", week:"week", phase:"phase",
   session:"session", "session name":"session", exercise:"exercise", "exercise name":"exercise",
-  movement:"exercise", "movement name":"exercise", activity:"exercise", sets:"sets", reps:"reps",
-  load:"load", weight:"load", "load unit":"loadUnit", "weight unit":"loadUnit",
-  "load basis":"loadBasis", "side basis":"sideBasis", rest:"rest", "rest unit":"restUnit",
+  movement:"exercise", "movement name":"exercise", activity:"exercise", sets:"sets", "sets min":"setsMin", "sets max":"setsMax", reps:"reps", "reps total":"reps", "reps min":"repsMin", "reps max":"repsMax",
+  load:"load", weight:"load", "load unit":"loadUnit", "weight unit":"loadUnit", "load min":"loadMin", "load max":"loadMax", "weight min":"loadMin", "weight max":"loadMax",
+  "load basis":"loadBasis", "side basis":"sideBasis", distance:"distance", "distance unit":"distanceUnit", time:"time", "time unit":"timeUnit", contacts:"contacts", "jump contacts":"contacts", intervals:"intervals", rounds:"rounds", work:"work", "work unit":"workUnit", recovery:"recovery", "recovery unit":"recoveryUnit", hold:"hold", "hold unit":"holdUnit", effort:"effort", "effort unit":"effortUnit", target:"target", "target unit":"targetUnit", actual:"actual", "actual unit":"actualUnit", metric:"metric", rest:"rest", "rest unit":"restUnit",
   tempo:"tempo", superset:"group", "superset group":"group", group:"group",
-  equipment:"equipment", surface:"surface", protocol:"protocol", notes:"notes",
+  equipment:"equipment", implement:"implement", surface:"surface", protocol:"protocol", "landing notes":"landingNotes", stations:"stations", notes:"notes", purpose:"purpose", cue:"cues", "key cue":"cues",
   "day type":"dayType", role:"role", "training role":"role", kind:"kind", "movement kind":"kind"
 });
 const cleanLabel = value => String(value ?? "").trim().toLowerCase().replace(/[_-]/g," ").split(/\s+/).filter(Boolean).join(" ");
@@ -42,6 +43,12 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
             (["day","date","week","phase","session"].some(k=>keys.has(k)) || hasPrescriptionField ||
              (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) candidates.push({row:ri,mapped});
       }
+      const weekdayNames=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
+      const tableText=String(typeof block.table.text==="string"&&block.table.text.trim()?block.table.text:rows.map(row=>(row.cells??[]).map(cell=>String(cell.text??"")).join("\t")).join("\n")).toLowerCase();
+      const wideWeekdayHeader=rows.some(row=>(row.cells??[]).length>=5)&&weekdayNames.filter(day=>tableText.includes(day)).length>=3;
+      const explicitExerciseHeader=rows.some(row=>(row.cells??[]).some(cell=>["exercise","movement","lift","activity","exercise name","movement name"].includes(cleanLabel(cell.text))));
+      const wideUnlabeledTable=rows.length>=3&&rows.some(row=>(row.cells??[]).length>=5)&&!explicitExerciseHeader;
+      if(wideWeekdayHeader||wideUnlabeledTable)candidates.length=0;
       if (candidates.length!==1) {
         const normalized=[];
         const headerCells=rows[0]?.cells??[];
@@ -71,14 +78,14 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
         issues.push("DOCX_TABLE_HEADER_REQUIRES_REVIEW");
         continue;
       }
-      const {row:headerRow,mapped}=candidates[0],normalized=[];
+      const {row:headerRow,mapped}=candidates[0],normalized=[],headerCells=rows[headerRow]?.cells??[];
       for (let ri=headerRow+1;ri<rows.length;ri++) {
         const row=rows[ri],sourceCells=[],fields={},rowIssues=[];
         for(const field of mapped.values())fields[field]="";
         for (const [ci,cell] of row.cells.entries()) {
           const raw=cell.text??"",field=mapped.get(ci);
           sourceCells.push({
-            sourceBlock:block.order,sourceTableRow:ri,row:ri,column:ci+1,header:field??null,
+            sourceBlock:block.order,sourceTableRow:ri,row:ri,column:ci+1,header:String(headerCells[ci]?.text??"").trim()||null, field:field??null,
             raw,text:raw,paragraphs:cell.paragraphs??[],span:String(cell.gridSpan??1),
             vertical_merge:cell.verticalMerge??null,nested_table:cell.hasNestedTable===true
           });
@@ -118,6 +125,19 @@ export async function assembleBrowserDocxReviewDraft(file, options = {}) {
   const document = await readBrowserDocxFile(file);
   if (document.status !== "REVIEW_REQUIRED") return {
     status:"HOLD",reason:document.reason??"DOCX extraction failed",document,normalized:null,draft:null,
+    authority:"none",saveAuthorized:false,executionAuthorized:false
+  };
+  const weekdayNames=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
+  const hasWideWeekdayTable=document.blocks.some(block=>{
+    if(block.kind!=="table")return false;
+    const rows=block.table?.rows??[];
+    const tableText=String(typeof block.table.text==="string"&&block.table.text.trim()?block.table.text:rows.map(row=>(row.cells??[]).map(cell=>String(cell.text??"")).join("\t")).join("\n")).toLowerCase();
+    return rows.some(row=>(row.cells??[]).length>=5)&&weekdayNames.filter(day=>tableText.includes(day)).length>=3;
+  });
+  const paragraphDraft=hasWideWeekdayTable?{status:"HOLD"}:assembleParagraphWorkoutDocxReviewDraft(document);
+  if(paragraphDraft.status==="REVIEW_REQUIRED")return {
+    status:paragraphDraft.status,reason:null,document,normalized:null,assembly:paragraphDraft,
+    draft:paragraphDraft.draft,workoutProfileReview:{profile:"paragraph-and-weekly-table-workout"},
     authority:"none",saveAuthorized:false,executionAuthorized:false
   };
   const normalized=normalizeBrowserDocxReviewBlocks(document,options);

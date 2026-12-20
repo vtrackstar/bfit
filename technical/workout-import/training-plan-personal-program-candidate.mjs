@@ -1,3 +1,4 @@
+import { interpretTrainingPlanPrescription } from "./training-plan-prescription-review.mjs";
 import { createTrainingPlanNativeConversionCandidate } from "./training-plan-native-conversion-candidate.mjs";
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
 
@@ -21,9 +22,113 @@ function dayRows(day) {
   ];
 }
 
-// Bridges the specialized 56-day Training Plan review into the existing Personal
-// program contract. Mobility and coaching content stay as non-executable source
-// context; only explicitly mapped plain repetition work becomes runner movements.
+const rangeValue = value => !value ? null : value.min === value.max ? value.min : [value.min,value.max];
+const sectionRole = section => {
+  const value=String(section??"").toLowerCase();
+  if(value.includes("warm"))return "warmup";
+  if(value.includes("main"))return "main";
+  if(value.includes("accessory")||value.includes("supplemental"))return "accessory";
+  if(value.includes("cool"))return "cooldown";
+  if(value.includes("hip")||value.includes("recovery"))return "recovery";
+  return null;
+};
+const engineKind = (row, review) => {
+  const name=String(row.label??"").toLowerCase();
+  if(row.kind==="mobility-candidate")return "mobility";
+  if(review?.kind==="work-rest-interval")return "conditioning";
+  if(review?.kind==="timed-hold")return /plank|hold|squeeze|wall sit|bridge|iso/.test(name)?"isometric":"mobility";
+  if(/med.?ball|throw|shot put|slam/.test(name))return "throw";
+  if(/jump|plyo|pogo|bound|hop|hurdle|depth drop/.test(name))return "plyometric";
+  if(/sprint|run|tempo|shuttle|skierg|bike|rower|conditioning|battle rope/.test(name))return "endurance";
+  if(review?.kind==="sets-and-repetitions"||review?.kind==="total-repetitions")return "strength";
+  return "other";
+};
+const buildEnginePrescription = (row, kind) => {
+  const review=row.prescriptionReview??interpretTrainingPlanPrescription(row.prescriptionText);
+  const prescription={protocol:review.raw??row.prescriptionText??null};
+  if(review.kind==="sets-and-repetitions"){
+    prescription.sets=rangeValue(review.sets);
+    prescription.reps=rangeValue(review.target);
+  } else if(review.kind==="timed-hold"){
+    prescription.sets=rangeValue(review.sets);
+    prescription.hold=rangeValue(review.target);
+  } else if(review.kind==="work-rest-interval"){
+    prescription.work={value:review.workSeconds,unit:"s"};
+    prescription.recovery={value:review.restSeconds,unit:"s"};
+  } else if(review.kind==="total-repetitions"){
+    prescription.sets=1;
+    prescription.reps=rangeValue(review.reps);
+    prescription.notes="Total repetitions; the source does not specify a set structure.";
+  } else if(review.kind==="freeform"||review.kind==="missing"){
+    prescription.notes=review.reason??"No structured prescription was supplied; complete this activity as written.";
+  }
+  if(review.sideBasis)prescription.sideBasis=review.sideBasis;
+  if(Number.isFinite(review.atValue)){
+    const unit=review.atUnit==="lbs"?"lb":review.atUnit==="inches"?"in":review.atUnit==="sec"?"s":review.atUnit;
+    if(review.atDimension==="load")prescription.load={value:review.atValue,unit};
+    else if(review.atDimension==="length"&&kind==="plyometric")prescription.height={value:review.atValue,unit};
+    else if(review.atDimension==="length"&&["sprint","endurance","throw","agility"].includes(kind))prescription.distance={value:review.atValue,unit};
+    else if(review.atDimension==="intensity")prescription.effort={value:review.atValue,unit:"%"};
+    else if(review.atDimension==="effort")prescription.effort={value:review.atValue,unit:"RPE"};
+    else if(review.atDimension==="time")prescription.time={value:review.atValue,unit};
+    else prescription.sourceQualifier={value:review.atValue,unit};
+  }
+  if(row.contactCounts!==null&&row.contactCounts!==undefined&&Number.isSafeInteger(row.contactCounts))prescription.contacts=row.contactCounts;
+  if(row.plyometricPrescription)prescription.landingNotes=asText(row.plyometricPrescription);
+    return prescription;
+};
+function createTrainingPlanEngineProgramCandidate(program, {
+  name, sourceReviewByRow = {}, categoryReviewBySourceRow = {}, movementMappingBySourceRow = {}
+} = {}) {
+  const sessions=[];
+  for(const day of program.candidate.days){
+    const schedule=program.candidate.schedule.find(item=>item.date===day.date);
+    const rows=dayRows(day).filter(row=>sourceReviewByRow[String(row.sourceRow)]==="approved");
+    if(!rows.length)continue;
+    const movements=[];
+    for(const row of rows){
+      const isExercise=row.kind==="exercise-candidate";
+      const isMobility=row.kind==="mobility-candidate";
+      if(!isExercise&&!isMobility)continue;
+      if(categoryReviewBySourceRow[String(row.sourceRow)]!=="approved")continue;
+      const mapping=movementMappingBySourceRow[String(row.sourceRow)];
+      if(isExercise&&(!mapping||mapping.status!=="approved"||!safeText(mapping.movementName,160)))continue;
+      const nameForMovement=isExercise?mapping.movementName.trim():asText(row.label);
+      if(!nameForMovement)continue;
+      const review=row.prescriptionReview??{};
+      const kind=engineKind(row,review);
+      const prescription=buildEnginePrescription(row,kind);
+      movements.push({
+        sourceRow:row.sourceRow,exercise:nameForMovement,metric:null,role:sectionRole(row.section),
+        kind,group:null,dayType:"training",prescription,cues:asText(row.keyCue),purpose:asText(row.purpose),
+        sourceDetails:{
+          sourceRow:row.sourceRow,section:asText(row.section),sourceLabel:asText(row.label),
+          plannedPrescription:asText(row.prescriptionText),keyCue:asText(row.keyCue),
+          purpose:asText(row.purpose),lookupKey:asText(row.lookupKey),
+          plyometricPrescription:asText(row.plyometricPrescription),
+          contactCounts:clone(row.contactCounts??null),additionalFields:clone(row.additionalFields??{}),
+          prescriptionReview:clone(review),source:clone(row.source??[])
+        }
+      });
+    }
+    sessions.push({
+      sourceContext:{phase:asText(schedule?.phase),week:asText(schedule?.trainingWeek),day:asText(schedule?.day),date:day.date},
+      sourceSessionLabel:(asText(schedule?.plannedMainSession)||asText(schedule?.day)||"Training session").slice(0,120),
+      dayType:movements.length?"training":"incomplete",
+      sourceRows:rows.map(row=>({sourceRow:row.sourceRow,sourceId:null,source:clone(row.source??[]),dayType:movements.length?"training":"incomplete"})).sort((a,b)=>a.sourceRow-b.sourceRow),
+      movements
+    });
+  }
+  if(!sessions.length)return null;
+  const draft={version:"bfit-import-draft-v1",requiresReview:true,requiresSessionBoundaryReview:false,
+    unassignedRows:[],blankRows:[],sourceKind:"xlsx",sourceNotes:[],sessions};
+  const candidate=createProgramContractCandidate(draft,{name});
+  return candidate.status==="REVIEW_REQUIRED"&&candidate.candidate?candidate:null;
+}
+
+// Builds two views from the reviewed 56-day plan: a backward-compatible Personal
+// record candidate and a full typed engine candidate. Unmapped coaching/source rows
+// remain attached to the program rather than being discarded.
 export function createTrainingPlanPersonalProgramCandidate(program, {
   name,
   sourceReviewByRow = {},
@@ -124,20 +229,31 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
     sourceReviewByRow, movementMappingBySourceRow
   });
   if (conversion.status !== "REVIEW_REQUIRED" || !conversion.candidate ||
-      conversion.candidate.held.length ||
-      conversion.candidate.movements.length !== allExerciseRows.length) {
-    return blocked("Every exercise candidate must have an approved, lossless repetition mapping; unsupported prescriptions remain held.");
+      conversion.candidate.movements.length + conversion.candidate.held.length !== allExerciseRows.length) {
+    return blocked("Exercise candidates could not all be accounted for as executable movements or preserved source rows.");
   }
 
   const convertedByRow = new Map(conversion.candidate.movements.map(item => [item.sourceRow, item]));
+  const exerciseByRow = new Map(allExerciseRows.map(row => [row.sourceRow, row]));
+  for (const held of conversion.candidate.held) {
+    const row = exerciseByRow.get(held.sourceRow);
+    const day = allDetailRows.find(item => item.row.sourceRow === held.sourceRow)?.date;
+    if (!row || !day) return blocked("An unsupported exercise could not be linked back to its original schedule day.");
+    nonExecutableRows.push({
+      sourceRow:row.sourceRow,date:day,order:row.order,kind:"exercise-candidate",
+      disposition:"preserved-unmapped-source",section:asText(row.section),label:asText(row.label),
+      prescriptionText:asText(row.prescriptionText),keyCue:asText(row.keyCue),purpose:asText(row.purpose)
+    });
+  }
   const sessions = [];
   for (const day of program.candidate.days) {
     const schedule = scheduleByDate.get(day.date);
     const rows = dayRows(day).filter(row => sourceReviewByRow[String(row.sourceRow)] === "approved");
     if (!rows.length) continue;
-    const movements = (day.exerciseCandidates ?? []).filter(row => sourceReviewByRow[String(row.sourceRow)] === "approved").map(row => {
+    const movements = (day.exerciseCandidates ?? []).filter(row =>
+      sourceReviewByRow[String(row.sourceRow)] === "approved" && convertedByRow.has(row.sourceRow)
+    ).map(row => {
       const converted = convertedByRow.get(row.sourceRow);
-      if (!converted) return null;
       return {
         sourceRow: row.sourceRow,
         exercise: converted.name,
@@ -152,10 +268,22 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
           rest: null,
           tempo: null
         },
+        // Keep coach-authored context attached to the movement so future runner
+        // capabilities can use it without re-importing or guessing from cell text.
+        sourceDetails: {
+          section: asText(row.section),
+          sourceLabel: asText(row.label),
+          plannedPrescription: asText(row.prescriptionText),
+          keyCue: asText(row.keyCue),
+          purpose: asText(row.purpose),
+          lookupKey: asText(row.lookupKey),
+          plyometricPrescription: asText(row.plyometricPrescription),
+          contactCounts: clone(row.contactCounts ?? null),
+          additionalFields: clone(row.additionalFields ?? {})
+        },
         executionMetric: "repetitions"
       };
     });
-    if (movements.some(item => !item)) return blocked("An approved exercise row could not be linked to its converted movement.");
     const dayType = movements.length ? "training" : "incomplete";
     sessions.push({
       sourceContext: {
@@ -206,13 +334,16 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
     preparatoryDays: clone(program.candidate.preparatoryDays ?? [])
   };
 
+  const engineCandidate=createTrainingPlanEngineProgramCandidate(program,{name,sourceReviewByRow,categoryReviewBySourceRow,movementMappingBySourceRow});
   return {
     status: "REVIEW_REQUIRED",
     candidate: contract.candidate,
+    engineCandidate,
     conversionSummary: {
       scheduleDays: sessions.length,
       sourceDetailRows: allDetailRows.length,
       executableMovements: conversion.candidate.movements.length,
+      unsupportedExerciseRows: nonExecutableRows.filter(row => row.kind === "exercise-candidate" && row.disposition === "preserved-unmapped-source").length,
       nonExecutableSourceRows: nonExecutableRows.length,
       mobilityRows: nonExecutableRows.filter(row => row.kind === "mobility-candidate").length,
       coachingRows: nonExecutableRows.filter(row => row.kind !== "mobility-candidate" && row.kind !== "unclassified-session-content").length,
@@ -269,8 +400,12 @@ export function runTests() {
   });
   const candidate = result.candidate;
   const tests = [
+    ["creates a full typed engine candidate alongside the legacy Personal record candidate", result.engineCandidate?.status==="REVIEW_REQUIRED"&&result.engineCandidate.candidate?.version==="bfit-program-contract-candidate-v1"&&result.engineCandidate.candidate.sessions.length===3],
+    ["engine candidate retains timed mobility holds instead of reducing them to repetitions", result.engineCandidate?.candidate.sessions[0].movements.some(m=>m.kind==="mobility"&&m.prescription.hold?.[0]===20&&m.prescription.hold?.[1]===30&&m.prescription.sideBasis==="per-side")],
+    ["engine candidate retains movement cues and original prescription context", result.engineCandidate?.candidate.sessions[0].movements.some(m=>m.cues==="row-101"||m.sourceDetails?.plannedPrescription==="2×20–30 sec/side")],
     ["creates a 56-day Personal contract candidate without save or execution authority", result.status === "REVIEW_REQUIRED" && candidate?.sessions.length === 3 && result.saveAuthorized === false && result.executionAuthorized === false],
     ["maps only explicitly approved plain repetition work", candidate?.sessions[0].movements.length === 1 && candidate.sessions[0].movements[0].name === "Reviewed squat" && candidate.sessions[0].movements[0].prescription.sets.join(",") === "3,3"],
+    ["attaches coach-authored movement context for future runner capabilities", candidate?.sessions[0].movements[0].sourceDetails?.section === "Main" && candidate.sessions[0].movements[0].sourceDetails?.plannedPrescription === "3×5" && candidate.sessions[0].movements[0].sourceDetails?.additionalFields !== undefined],
     ["preserves 56 master schedule rows and planned schedule semantics", candidate?.source.trainingPlan.schedule.length === 56 && candidate.source.trainingPlan.scheduleSemantics === "planned-prescription-only"],
     ["preserves mobility, coaching and explicitly unclassified rows outside runner movements", candidate?.source.trainingPlan.nonExecutableRows.length === 4 && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "mobility-candidate") && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "coaching-instruction") && candidate.source.trainingPlan.nonExecutableRows.some(row => row.kind === "unclassified-session-content")],
     ["preserves original source cell provenance", candidate?.sessions[0].sourceRows.length === 4 && candidate.sessions[0].sourceRows[0].cells[0].raw === "row-100" && candidate.source.trainingPlan.schedule[0].source[0].raw === "row-5"],
@@ -282,7 +417,8 @@ export function runTests() {
     ["holds unclassified content without explicit source-only disposition", (() => { const map = { ...categoryReview, "103": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: map, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
     ["preserves unclassified content as source-only after an explicit approved or rejected disposition", (() => { const map = { ...categoryReview, "103": "approved" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: map, movementMappingBySourceRow: mappings }).status === "REVIEW_REQUIRED"; })()],
     ["holds mobility rows without an explicit category decision", (() => { const map = { ...categoryReview, "101": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: map, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
-    ["holds unsupported prescriptions instead of dropping them", (() => { const altered = clone(program); altered.candidate.days[0].exerciseCandidates[0].prescriptionText = "1–2×6/leg"; return createTrainingPlanPersonalProgramCandidate(altered, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: categoryReview, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
+    ["maps explicit 30-inch plyometric qualifiers into the typed engine plan", (() => { const altered=clone(program); const row=altered.candidate.days[0].exerciseCandidates.find(item=>item.sourceRow===100); row.label="Box jump"; row.prescriptionText="3×4 @ 30in"; row.prescriptionReview=interpretTrainingPlanPrescription(row.prescriptionText); const result=createTrainingPlanPersonalProgramCandidate(altered,{name:"Plan",sourceReviewByRow:sourceReview,categoryReviewBySourceRow:categoryReview,movementMappingBySourceRow:mappings}); const movement=result.engineCandidate?.candidate.sessions[0].movements.find(item=>item.sourceDetails?.sourceRow===100); return result.status==="REVIEW_REQUIRED"&&movement?.kind==="plyometric"&&movement.prescription.height?.value===30&&movement.prescription.height?.unit==="in"; })()],
+    ["preserves unsupported prescriptions as source-only rows instead of blocking the 56-day import", (() => { const altered=clone(program);const row=altered.candidate.days[0].exerciseCandidates[0];row.prescriptionText="1–2×6/leg";row.prescriptionReview=interpretTrainingPlanPrescription(row.prescriptionText);const result=createTrainingPlanPersonalProgramCandidate(altered,{name:"Plan",sourceReviewByRow:sourceReview,categoryReviewBySourceRow:categoryReview,movementMappingBySourceRow:mappings});const pass=result.status==="REVIEW_REQUIRED"&&result.conversionSummary.unsupportedExerciseRows===1&&result.candidate.source.trainingPlan.nonExecutableRows.some(item=>item.sourceRow===100&&item.kind==="exercise-candidate"&&item.disposition==="preserved-unmapped-source");if(!pass)throw new Error(JSON.stringify({status:result.status,reason:result.reason,summary:result.conversionSummary,nonExecutableRows:result.candidate?.source?.trainingPlan?.nonExecutableRows,held:result.conversion?.candidate?.held}));return true;})()],
     ["does not mutate the source candidate", JSON.stringify(program) === before]
   ];
   return tests.map(([name, pass]) => ({ name, pass }));

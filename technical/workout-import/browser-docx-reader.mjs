@@ -14,6 +14,19 @@ const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const fail = message => { throw new Error("Document held for review: " + message); };
 function descendants(node, name) { return [...node.getElementsByTagNameNS(W_NS, name)]; }
 function direct(node, name) { return [...node.children].filter(child => child.localName === name && child.namespaceURI === W_NS); }
+const WRAPPER_NODES = new Set(["sdt", "sdtContent", "customXml", "ins", "del", "smartTag", "moveTo", "moveFrom"]);
+function wrappedChildren(node, name) {
+  const found = [];
+  const visit = parent => {
+    for (const child of [...parent.children]) {
+      if (child.namespaceURI !== W_NS) continue;
+      if (child.localName === name) found.push(child);
+      else if (WRAPPER_NODES.has(child.localName)) visit(child);
+    }
+  };
+  visit(node);
+  return found;
+}
 function val(node, name) { return node?.getAttributeNS(W_NS, name) ?? null; }
 function parseXml(bytes) {
   if (!(bytes instanceof Uint8Array) || bytes.byteLength > BrowserDocxLimits.maxXmlBytes) fail("document XML size limit exceeded");
@@ -52,24 +65,24 @@ function parseTable(node, state, depth = 0) {
   state.tables++;
   if (state.tables > BrowserDocxLimits.maxTables) fail("table count limit exceeded");
   const rows = [];
-  const rowNodes = direct(node, "tr");
+  const rowNodes = wrappedChildren(node, "tr");
   if (rowNodes.length > BrowserDocxLimits.maxRowsPerTable) fail("table row limit exceeded");
   for (let rowIndex = 0; rowIndex < rowNodes.length; rowIndex++) {
     const rowNode = rowNodes[rowIndex], cells = [];
-    for (const [cellIndex, cellNode] of direct(rowNode, "tc").entries()) {
+    for (const [cellIndex, cellNode] of wrappedChildren(rowNode, "tc").entries()) {
       state.cells++;
       if (state.cells > BrowserDocxLimits.maxCells) fail("table cell limit exceeded");
       const tcPr = direct(cellNode, "tcPr")[0] ?? null;
       const gridSpan = tcPr ? direct(tcPr, "gridSpan")[0] : null;
       const vMerge = tcPr ? direct(tcPr, "vMerge")[0] : null;
-      const paragraphs = direct(cellNode, "p").map((p, i) => {
+      const paragraphs = wrappedChildren(cellNode, "p").map((p, i) => {
         state.paragraphs++;
         if (state.paragraphs > BrowserDocxLimits.maxParagraphs) fail("paragraph count limit exceeded");
         return paragraph(p, i);
       });
       const span = gridSpan ? Number(val(gridSpan, "val") || "1") : 1;
       if (!Number.isSafeInteger(span) || span < 1 || span > 256) fail("table grid span is invalid");
-      const nestedNodes = direct(cellNode, "tbl");
+      const nestedNodes = wrappedChildren(cellNode, "tbl");
       const nestedTables = nestedNodes.map(tbl => parseTable(tbl, state, depth + 1));
       const text = paragraphs.map(p => p.text).concat(nestedTables.map(t => t.text)).filter(Boolean).join("\n");
       if (text.length > BrowserDocxLimits.maxCellCharacters) fail("table cell text limit exceeded");
@@ -102,8 +115,16 @@ export async function readBrowserDocxFile(file) {
     if (!body) fail("document body is missing");
     const state = { tables: 0, cells: 0, paragraphs: 0 };
     const blocks = [];
-    for (const node of [...body.children]) {
-      if (node.namespaceURI !== W_NS) continue;
+    const bodyNodes = [];
+    const collectBody = parent => {
+      for (const node of [...parent.children]) {
+        if (node.namespaceURI !== W_NS || node.localName === "sectPr") continue;
+        if (WRAPPER_NODES.has(node.localName)) collectBody(node);
+        else bodyNodes.push(node);
+      }
+    };
+    collectBody(body);
+    for (const node of bodyNodes) {
       if (node.localName === "p") {
         state.paragraphs++;
         if (state.paragraphs > BrowserDocxLimits.maxParagraphs) fail("paragraph count limit exceeded");
@@ -111,7 +132,7 @@ export async function readBrowserDocxFile(file) {
       } else if (node.localName === "tbl") {
         const table = parseTable(node, state);
         blocks.push({ order: blocks.length, kind: "table", table });
-      } else if (node.localName !== "sectPr") {
+      } else {
         const text = descendants(node, "t").map(t => t.textContent ?? "").join("");
         blocks.push({ order: blocks.length, kind: "unclassified", localName: node.localName, text });
       }

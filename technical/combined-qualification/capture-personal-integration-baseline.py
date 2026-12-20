@@ -18,8 +18,8 @@ _fetch = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_fetch)
 get, sha = _fetch.get, _fetch.sha
 
-SEAL = "ed4ecff54ca67b7679ca717d2855db451b96cb601e636861647ea76d949a3c42"
-COHORT = "ac4daf2fc2ff70ed8d0462bd5b4e6ff026167cd1aea3a97bb4bd8b2a6bba5614"
+SEAL = "599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3"
+COHORT = "06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc"
 INVENTORY = "app/package-inventory.json"
 SEAMS = (
     "app/index.html", "app/shell.mjs", "app/training-dashboard.mjs",
@@ -34,9 +34,37 @@ def safe_path(p):
                 for part in p.split("/")))
 
 def inventory(raw):
-    assert sha(raw) == SEAL, "Released source changed; review new baseline first"
+    observed_seal = sha(raw)
+    if observed_seal != SEAL:
+        # Keep the reviewed release pin strict. Report enough metadata to review
+        # a legitimate upstream package change without silently accepting it.
+        try:
+            observed_rows = json.loads(raw).get("entries", [])
+            observed_count = len(observed_rows)
+            observed_unique = len({e.get("path") for e in observed_rows if isinstance(e, dict)})
+        except (TypeError, ValueError, AttributeError):
+            observed_count = observed_unique = "unreadable"
+        review_path = pathlib.Path("artifacts/athlete-first-package/release-inventory-review.json")
+        review_path.parent.mkdir(parents=True, exist_ok=True)
+        review_path.write_text(json.dumps({
+            "status": "REVIEW_REQUIRED",
+            "expected_sha256": SEAL,
+            "observed_sha256": observed_seal,
+            "entry_count": observed_count,
+            "unique_path_count": observed_unique,
+            "entries": observed_rows if isinstance(observed_rows, list) else [],
+            "instruction": "Diagnostic evidence only. Do not accept this inventory as a release baseline until every live asset hash and release boundary has been independently reviewed."
+        }, indent=2) + "\n", encoding="utf-8")
+        raise AssertionError(
+            "Released source changed; review new baseline first "
+            f"(expected sha256={SEAL}, observed sha256={observed_seal}, "
+            f"entries={observed_count}, unique_paths={observed_unique}). "
+            f"Diagnostic inventory retained at {review_path}. "
+            "Do not update the pin until the live package and every asset hash "
+            "have been independently reviewed."
+        )
     rows = json.loads(raw)["entries"]
-    assert len(rows) == 176 and len({e["path"] for e in rows}) == 176
+    assert len(rows) == 218 and len({e["path"] for e in rows}) == 218
     assert INVENTORY not in {e["path"] for e in rows}
     assert set(SEAMS) <= {e["path"] for e in rows}
     for e in rows:
@@ -96,11 +124,11 @@ def run():
         first = worker.splitlines()[0]
         assert first.startswith("const COHORT=") and first.endswith(";")
         cohort = json.loads(first[len("const COHORT="):-1])
-        assert cohort["id"] == COHORT and len(cohort["entries"]) == 121
+        assert cohort["id"] == COHORT and len(cohort["entries"]) == 163
         paths = [e["path"] for e in cohort["entries"]]
-        assert len(set(paths)) == 121 and set(paths) <= {e["path"] for e in rows}
+        assert len(set(paths)) == 163 and set(paths) <= {e["path"] for e in rows}
         assert "app/account.html" not in paths
-        assert json.loads((root/"install/download-info.json").read_text())["files"] == 121
+        assert json.loads((root/"install/download-info.json").read_text())["files"] == 163
         print("BFIT_PERSONAL_INTEGRATION_BASELINE_PASS", SEAL, COHORT, len(rows)+1)
         print(json.dumps(discover(root), indent=2, ensure_ascii=True))
         print("BFIT_PERSONAL_INTEGRATION_DISCOVERY_PASS read-only; no runtime changes")

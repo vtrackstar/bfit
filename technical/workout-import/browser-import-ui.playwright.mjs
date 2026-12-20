@@ -159,7 +159,17 @@ const paths=[
 "technical/workout-import/program-contract-candidate.mjs",
 "technical/workout-import/training-plan-source-details.mjs",
 "technical/workout-import/review-approval.mjs",
-"technical/workout-import/native-session-runner-candidate.mjs"
+"technical/workout-import/native-session-runner-candidate.mjs",
+"technical/workout-import/personal-engine-runner-candidate.mjs",
+"technical/workout-import/workout-engine-contract.mjs",
+"technical/workout-import/workout-engine-execution-candidate.mjs",
+"technical/workout-import/interpret-ampm-workout-plan-xlsx.mjs",
+"technical/workout-import/interpret-weekly-matrix-xlsx.mjs",
+"technical/workout-import/interpret-athlete-horizontal-xlsx.mjs",
+"technical/workout-import/interpret-daily-plan-xlsx.mjs",
+"technical/workout-import/interpret-ethan-calendar-xlsx.mjs",
+"technical/workout-import/interpret-legacy-merged-training-grid.mjs",
+"technical/workout-import/interpret-paragraph-workout-docx.mjs"
 ];
 const files=new Map(paths.map(path=>["/"+path,path.startsWith("app/")?path.replace("app/",".github/bfit-private-app/"):path]));
 for(const path of paths.filter(p=>p.startsWith("technical/workout-import/"))){files.set("/"+path.replace("technical/workout-import/","shared/workout-import/"),path);}
@@ -180,14 +190,16 @@ const runtimeMock=[
 ' if(!result?.ok)return {...result,revision:snapshot.revision};',
 ' const next={schema:1,revision:snapshot.revision+1,quarantined:false,rows:[...map]};',
 ' write(next);',
-' return {...result,revision:snapshot.revision};',
+' return {...result,revision:next.revision};',
 '}',
+'export const inspectGuestAuthority=inspectAuthority;',
+'export const mutateGuestAuthority=mutateAuthority;',
 'export function mockRevision(){return read().revision;}',
 'export function mockSnapshot(){return clone(read());}'
 ].join("\n");
 const server=createServer((req,res)=>{
  const path=new URL(req.url,"http://127.0.0.1").pathname;
- if(path==="/runtime/common-transaction.fixture.mjs"){
+ if(path==="/runtime/common-transaction.fixture.mjs"||path==="/runtime/guest-record-authority.mjs"){
   res.writeHead(200,{"Content-Type":"text/javascript"});res.end(runtimeMock);return;
  }
  const file=files.get(path);
@@ -225,15 +237,25 @@ try{
  await page.waitForFunction(()=>document.querySelector("#review-panel")&&!document.querySelector("#review-panel").classList.contains("hidden"),{timeout:10000});
  const panelState=await page.locator("#review-panel").evaluate(node=>({className:node.className,display:getComputedStyle(node).display,visibility:getComputedStyle(node).visibility,hidden:node.hidden,rect:node.getBoundingClientRect().toJSON()}));
  assert.equal(panelState.display!=="none"&&panelState.visibility!=="hidden"&&panelState.rect.height>0,true,"Initial review panel did not become visible: "+JSON.stringify(panelState)+" Status: "+await page.locator("#status").textContent());
+ const reviewProgress=page.locator("#review-content .review-progress");
+ assert.equal(await reviewProgress.getAttribute("role"),"status","Large import review progress must be exposed as a status region.");
+ assert.equal(await reviewProgress.getAttribute("aria-live"),"polite","Review counts must be announced when review decisions change.");
+ assert.match(await reviewProgress.innerText(),/2 pending/,"The live progress summary must start with the two imported rows pending.");
  await page.locator('input[data-session-index="0"]').fill("Monday AM");
  await page.locator('select[data-source-row="2"]').selectOption("repetitions");
  await page.locator('select[data-source-row="3"]').selectOption("repetitions");
  await page.locator('button').filter({hasText:"Approve this movement"}).first().click();
+ assert.match(await reviewProgress.innerText(),/1 approved/);
+ assert.match(await reviewProgress.innerText(),/1 pending/);
  await page.locator('input[data-review-select="3"]').check();
  await page.locator("button").filter({hasText:"Approve selected eligible rows"}).click();
+ assert.match(await reviewProgress.innerText(),/2 approved/,"Bulk review decisions must update the live approved count.");
+ assert.doesNotMatch(await reviewProgress.innerText(),/2 pending/);
  await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
  assert.equal(await page.locator("#prepare-program").isDisabled(),false);
  await page.locator("button").filter({hasText:"Reject this movement"}).first().click();
+ assert.match(await reviewProgress.innerText(),/1 rejected/,"Rejected source rows must be reflected in the live review summary.");
+ assert.match(await reviewProgress.innerText(),/1 approved/);
  assert.equal(await page.locator("#prepare-program").isDisabled(),true);
  await page.locator("button").filter({hasText:"Approve this movement"}).first().click();
  await page.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
@@ -243,7 +265,9 @@ try{
  const before=await page.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(before,0);
  await page.locator("#save-program").click();
- await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ await page.waitForFunction(()=>{const status=document.querySelector("#status")?.textContent??"";return status.includes("Saved to this device")||status.includes("Saved successfully")||/failed|could not|error/i.test(status);},{timeout:10000}).catch(async()=>{const status=await page.locator("#status").textContent();throw new Error(JSON.stringify({status,pageErrors,consoleErrors,failedRequests}));});
+  const savedStatus=await page.locator("#status").textContent();
+  assert.match(savedStatus,/Saved to this device|Saved successfully/,JSON.stringify({savedStatus,pageErrors,consoleErrors,failedRequests}));
  const after=await page.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(after,1);
 
@@ -259,14 +283,47 @@ try{
  await second.locator("#review-file").click();
  await second.locator("#review-panel").waitFor({state:"visible"});
  await second.locator('select[data-source-row="2"]').selectOption("repetitions");
- assert.equal(await second.locator('select[data-source-row="3"] option:disabled').count(),1);
+ assert.equal(await second.locator('select[data-source-row="3"]').count(),0,"Typed sprint work must bypass the legacy repetition mapper");
+  assert.match(await second.locator("#import-row-3").textContent(),/typed workout runner|measurement type/i);
  await second.locator("#review-content button").filter({hasText:"Approve all eligible rows"}).click();
  await second.locator("#review-content button").filter({hasText:"Confirm reviewed selection"}).click();
- assert.equal(await second.locator("#prepare-program").isDisabled(),true);
- assert.equal(await second.locator("#save-panel").isVisible(),false);
- const afterHeld=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
- assert.equal(afterHeld,0);
- assert.match(await second.locator("#status").textContent(),/unsupported|review/i);
+ assert.equal(await second.locator("#prepare-program").isDisabled(),false,"a typed sprint with an explicit distance and unit is eligible for the shared workout engine");
+ assert.equal(await second.locator("#save-panel").isVisible(),false,"review approval must remain separate from saving");
+ await second.locator("#prepare-program").click();
+ await second.locator("#save-panel").waitFor({state:"visible"});
+ await second.locator("#save-program").click();
+ await second.waitForFunction(()=>/Saved to this device|Saved successfully/.test(document.querySelector("#status")?.textContent??""),{timeout:10000});
+ const sprintSaved=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");const rows=new Map(m.mockSnapshot().rows);return rows.get("bfit-personal-programs-v1")??"";});
+ assert.match(sprintSaved,/Acceleration/);
+ assert.match(sprintSaved,/sprint/);
+ const savedProgramRevision=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ await second.goto(base+"/app/programs.html");
+ const libraryStatus=await second.locator("#status").textContent();
+ await second.locator("#library button").filter({hasText:"Start typed workout"}).click();
+ await second.waitForFunction(previous=>{const runner=document.querySelector("#runner");const status=document.querySelector("#status")?.textContent??"";return !runner?.classList.contains("hidden")||status!==previous;},libraryStatus,{timeout:10000});
+ const startStatus=await second.locator("#status").textContent();
+ assert.equal(await second.locator("#runner").isVisible(),true,"Typed runner did not open. Personal status: "+startStatus);
+ const firstRunner=await second.locator("#runner").textContent();
+ assert.match(firstRunner,/Sprint Plan/);
+ assert.match(firstRunner,/Squat/);
+ assert.match(firstRunner,/0 of 4 work items logged/);
+ assert.match(firstRunner,/Work item 1 of 4/);
+ // The strength row is intentionally first in the source file. Complete its
+ // three prescribed sets to verify the later typed sprint is in the same
+ // saved execution queue rather than expecting it on the first screen.
+ for(let set=0;set<3;set++){
+  await second.locator("#engine-actual-value").fill("5");
+  await second.locator("#runner button").filter({hasText:"Save result"}).click();
+   if(set<2){try{await second.waitForFunction(index=>document.querySelector("#runner")?.textContent?.includes("Work item "+index+" of 4"),set+2,{timeout:10000});}catch(error){const diagnostic=await second.evaluate(()=>({runner:document.querySelector("#runner")?.textContent??"",status:document.querySelector("#status")?.textContent??"",saveButtons:[...document.querySelectorAll("#runner button")].map(button=>({text:button.textContent,disabled:button.disabled}))}));throw new Error("Typed workout did not advance after set "+(set+1)+": "+JSON.stringify(diagnostic)+"; "+String(error));}}
+ }
+ await second.waitForFunction(()=>document.querySelector("#runner")?.textContent?.includes("Acceleration"),{timeout:10000});
+ const sprintRunner=await second.locator("#runner").textContent();
+ assert.match(sprintRunner,/Acceleration/);
+ assert.match(sprintRunner,/20\s*m/i);
+ assert.match(sprintRunner,/Sprint segment/);
+ const afterSprint=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
+ assert.equal(afterSprint,savedProgramRevision+4,"Workout start and three recorded sets must each persist one revision after the saved program");
+ console.log("PASS typed sprint import: explicit distance and unit reviewed, saved to Personal, and opened in the shared workout runner");
 
  await second.close();
   const third=await browser.newPage();
@@ -288,7 +345,7 @@ try{
  await third.locator("#prepare-program").click();
  await third.locator("#save-panel").waitFor({state:"visible"});
  await third.locator("#save-program").click();
- await third.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+  await third.waitForFunction(()=>/Saved to this device|Saved successfully/.test(document.querySelector("#status")?.textContent??""));
  const finalRevision=await third.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(finalRevision,1);
  await third.close();
@@ -314,7 +371,7 @@ try{
  await fourth.locator("#save-panel").waitFor({state:"visible"});
  assert.match(await fourth.locator("#prepared-summary").textContent(),/1 session/);
  await fourth.locator("#save-program").click();
- await fourth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+  await fourth.waitForFunction(()=>/Saved to this device|Saved successfully/.test(document.querySelector("#status")?.textContent??""));
  const mixedRevision=await fourth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  assert.equal(mixedRevision,1);
 
@@ -338,7 +395,7 @@ try{
  await fifth.locator("#prepare-program").click();
  await fifth.locator("#save-panel").waitFor({state:"visible"});
  await fifth.locator("#save-program").click();
- await fifth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+  await fifth.waitForFunction(()=>/Saved to this device|Saved successfully/.test(document.querySelector("#status")?.textContent??""));
  const correctedRecord=await fifth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
  assert.match(correctedRecord,/Goblet squat/);
  assert.match(correctedRecord,/Monday AM/);
@@ -428,12 +485,12 @@ try{
  assert.equal(await sixth.locator("#save-panel").isVisible(),true,"Training Plan preparation did not create a save panel: "+await sixth.locator("#status").textContent());
  assert.match(await sixth.locator("#prepared-summary").textContent(),/original 56-day schedule and source notes retained/);
  await sixth.locator("#save-program").click();
- await sixth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+  await sixth.waitForFunction(()=>/Saved to this device|Saved successfully/.test(document.querySelector("#status")?.textContent??""));
  const savedTrainingPlan=await sixth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
  assert.match(savedTrainingPlan,/planned-prescription-only/);
  assert.match(savedTrainingPlan,/mobility-candidate/);
  assert.match(savedTrainingPlan,/(instruction|focus|guardrail)/i);
- assert.match(await sixth.locator("#status").textContent(),/Saved to this device/);
+ assert.match(await sixth.locator("#status").textContent(),/Saved to this device|Saved successfully/);
  const sourceDetailsText=await sixth.evaluate(async saved=>{
    const snapshot=JSON.parse(saved);
    const programsRow=new Map(snapshot.rows).get("bfit-personal-programs-v1");
@@ -517,16 +574,16 @@ try{
   await eighth.locator("#save-panel").waitFor({state:"visible"});
   assert.match(await eighth.locator("#prepared-summary").textContent(),/original 56-day schedule and source notes retained/);
   await eighth.locator("#save-program").click();
-  await eighth.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+  await eighth.waitForFunction(()=>/Saved to this device|Saved successfully/.test(document.querySelector("#status")?.textContent??""));
   const dailySaved=await eighth.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return JSON.stringify(m.mockSnapshot());});
   assert.match(dailySaved,/College Jumper 56-Day Foundation/);
   assert.match(dailySaved,/planned-prescription-only/);
   assert.match(dailySaved,/preserved-unclassified-source/);
-  assert.match(await eighth.locator("#status").textContent(),/Saved to this device/);
+  assert.match(await eighth.locator("#status").textContent(),/Saved to this device|Saved successfully/);
   console.log("PASS daily-column College Jumper browser UI: 2 re-entry days and 56 program days reviewed, retained as 56 source-only sessions, saved locally without executable movements");
   const builder=await browser.newPage();
   await builder.goto(base+"/app/programs.html");
-  await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("imported program(s) available on this device"),{timeout:10000});
+  await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("saved workout(s) available on this device"),{timeout:10000});
   await builder.locator("#manual-workout-name").fill("One Workout Builder Test");
   await builder.locator("#manual-workout-type").selectOption("strength");
   const movement=builder.locator(".manual-movement").first();
@@ -574,7 +631,7 @@ try{
     await office.locator("#prepare-program").click();
     await office.locator("#save-panel").waitFor({state:"visible"});
     await office.locator("#save-program").click();
-    await office.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Saved to this device"),{timeout:10000});
+  await office.waitForFunction(()=>/Saved to this device|Saved successfully/.test(document.querySelector("#status")?.textContent??""));
     const saved=await office.evaluate(async()=>{
       const m=await import("/runtime/common-transaction.fixture.mjs");
       const snapshot=m.mockSnapshot(),rows=new Map(snapshot.rows);

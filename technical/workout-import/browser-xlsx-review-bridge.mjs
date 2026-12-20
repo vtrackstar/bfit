@@ -1,7 +1,13 @@
+import { interpretAmPmWorkoutPlanWorkbookSheet } from "./interpret-ampm-workout-plan-xlsx.mjs";
 import { readBrowserXlsxFile } from "./browser-xlsx-reader.mjs";
 import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
 import { interpretTrainingPlanWorkbookSheet } from "./interpret-training-plan-xlsx.mjs";
 import { createTrainingPlanProgramCandidate } from "./training-plan-program-candidate.mjs";
+import { interpretWeeklyMatrixWorkbookSheet, assembleWeeklyMatrixReviewDraft } from "./interpret-weekly-matrix-xlsx.mjs";
+import { interpretAthleteHorizontalWorkbookSheet, assembleAthleteHorizontalReviewDraft } from "./interpret-athlete-horizontal-xlsx.mjs";
+import { interpretDailyPlanWorkbookSheet, assembleDailyPlanReviewDraft } from "./interpret-daily-plan-xlsx.mjs";
+import { interpretEthanCalendarWorkbookSheet, assembleEthanCalendarReviewDraft } from "./interpret-ethan-calendar-xlsx.mjs";
+import { interpretLegacyMergedTrainingGrid } from "./interpret-legacy-merged-training-grid.mjs";
 
 const ALIASES = Object.freeze({
   id:"sourceId", "row id":"sourceId", "source id":"sourceId",
@@ -12,13 +18,17 @@ const ALIASES = Object.freeze({
   sets:"sets", "sets min":"setsMin", "sets max":"setsMax",
   reps:"reps", "reps total":"reps", "reps (total)":"reps", "repetitions total":"reps", "reps min":"repsMin", "reps max":"repsMax",
   load:"load", weight:"load", "load unit":"loadUnit", "weight unit":"loadUnit",
-  "load basis":"loadBasis", "weight basis":"loadBasis",
-  "side basis":"sideBasis", rest:"rest", "rest unit":"restUnit", tempo:"tempo",
-  superset:"group", "superset group":"group", pairing:"group",
+  "load basis":"loadBasis", "weight basis":"loadBasis", "load min":"loadMin", "load max":"loadMax", "weight min":"loadMin", "weight max":"loadMax",
+  "side basis":"sideBasis", distance:"distance", "distance unit":"distanceUnit", height:"height", "jump height":"height", "height unit":"heightUnit", "jump height unit":"heightUnit", time:"time", duration:"time", "time unit":"timeUnit", "duration unit":"timeUnit",
+  rest:"rest", "rest unit":"restUnit", recovery:"rest", "recovery time":"rest", "recovery unit":"restUnit",
+  hold:"hold", "hold time":"hold", "hold duration":"hold", "hold unit":"holdUnit", "hold duration unit":"holdUnit", contacts:"contacts", "jump contacts":"contacts", intervals:"intervals", rounds:"rounds", work:"work", "work unit":"workUnit", recovery:"recovery", "recovery time":"recovery", "recovery unit":"recoveryUnit", stations:"stations", implement:"implement", "landing notes":"landingNotes",
+  effort:"effort", "effort unit":"effortUnit", rpe:"effort", "rpe unit":"effortUnit",
+  target:"target", "target unit":"targetUnit", actual:"actual", "actual unit":"actualUnit", metric:"metric", status:"status",
+  tempo:"tempo", superset:"group", "superset group":"group", pairing:"group",
   "exercise group":"group", group:"group", equipment:"equipment",
-  surface:"surface", protocol:"protocol", prescription:"protocol", "key cue":"notes", purpose:"notes", section:"session", "lookup key":"sourceId", notes:"notes",
+  surface:"surface", protocol:"protocol", prescription:"protocol", "key cue":"cues", cue:"cues", purpose:"purpose", section:"session", "lookup key":"sourceId", notes:"notes",
   "day type":"dayType", role:"role", "training role":"role",
-  kind:"kind", "movement kind":"kind"
+  kind:"kind", "movement kind":"kind", "exercise kind":"kind"
 });
 const hold = (reason, details = {}) => ({
   status:"HOLD", reason, details,
@@ -135,6 +145,8 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
       cells.set(key, { ...cell, kind:cellKind(cell) });
     }
   }
+  const legacyGrid = interpretLegacyMergedTrainingGrid(sheet);
+  if (legacyGrid) return legacyGrid;
   const hiddenRows = sheet.rows.filter(row => row.hidden).map(row => [row.row,row.row]);
   const hiddenColumns = sheet.hiddenColumns ?? [];
   const headerCandidates = [];
@@ -160,6 +172,16 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
   }
   if (headerCandidates.length !== 1) return held("header-row-ambiguous-or-missing");
   const {row:headerRow,mapped,multiBlock} = headerCandidates[0];
+  const sourceNotes = [];
+  for (let rowNumber=1; rowNumber<headerRow; rowNumber++) {
+    const populated = [...cells.entries()].filter(([key,cell]) =>
+      Number(key.split(":")[0])===rowNumber && cell.value!==null && cell.value!=="" && cell.value!==undefined
+    );
+    if (populated.length) sourceNotes.push({
+      sourceRow:rowNumber, style:"Pre-header worksheet context",
+      text:populated.map(([key,cell])=>cell.address+": "+String(cell.value)).join(" | ")
+    });
+  }
   if(multiBlock){
     const mappedColumns=[...mapped.keys()];
     const minColumn=Math.max(1,Math.min(...mappedColumns)-1),maxColumn=Math.max(...mappedColumns);
@@ -183,7 +205,20 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
     if (!match) return held("invalid-merge-range");
     const toCol = letters => [...letters].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
     const c1=toCol(match[1]),r1=Number(match[2]),c2=toCol(match[3]),r2=Number(match[4]);
-    if (r2>=headerRow && mappedColumns.some(col=>col>=c1&&col<=c2)) return held("merged-layout-requires-review");
+    if (r2<headerRow) continue;
+    const field = c1===c2 ? mapped.get(c1) : null;
+    const contextFields = new Set(["phase","week","day","date","session","dayType"]);
+    if (c1===c2 && r1>headerRow && contextFields.has(field)) {
+      const origin = cells.get(r1+":"+c1);
+      if (!origin || origin.value===null || origin.value==="") continue;
+      for (let row=r1+1; row<=r2; row++) {
+        const key=row+":"+c1, existing=cells.get(key);
+        if (existing && existing.value!==null && existing.value!=="") return held("merged-context-cell-conflicts-with-populated-cell");
+        cells.set(key,{...origin,row,address:colLetters(c1)+row,merged:true,mergedFrom:origin.address});
+      }
+      continue;
+    }
+    if (mappedColumns.some(col=>col>=c1&&col<=c2)) return held("merged-layout-requires-review");
   }
   const rows = [], issues = [];
   for (let rowNumber=headerRow+1;rowNumber<=lastRow;rowNumber++) {
@@ -191,7 +226,8 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
       .map(([key,cell])=>({column:Number(key.split(":")[1]),...cell})).sort((a,b)=>a.column-b.column);
     const sourceCells = rowCells.map(cell=>({
       address:cell.address,column:cell.column,header:(String(cells.get(headerRow+":"+cell.column)?.value??"").trim()||null),field:mapped.get(cell.column)??null,
-      raw:cell.value,kind:cell.kind,cellType:cell.rawType,formula:cell.formula
+      raw:cell.value,kind:cell.kind,cellType:cell.rawType,formula:cell.formula,
+      merged:cell.merged===true,mergedFrom:cell.mergedFrom??null
     }));
     if (isHidden(rowNumber,hiddenRows)) {
       rows.push({sourceRow:rowNumber,disposition:"HIDDEN_SOURCE_ROW",fields:{},sourceCells});
@@ -219,7 +255,7 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
   return {
     disposition:issues.length?"HOLD":"REVIEW_REQUIRED",sheetName:sheet.name,headerRow,
     headerMap:mappedColumns.sort((a,b)=>a-b).map(column=>({column,field:mapped.get(column),address:cells.get(headerRow+":"+column)?.address})),
-    rows,issues,hiddenRowsRetained:hiddenRows,authority:"none"
+    rows,issues,hiddenRowsRetained:hiddenRows,sourceNotes,authority:"none"
   };
 }
 
@@ -234,6 +270,62 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
   }
   const sheet = typeof requested === "string" ? workbook.sheets.find(s=>s.name===requested) : workbook.sheets[0];
   if (!sheet) return hold("selected worksheet does not exist", { workbook });
+  const planningSheetNames = new Set(["DOSE LIBRARY","ATHLETICISM BASELINE","4-WEEK PLANNER","DECISION RULES","SOURCES"]);
+  if (planningSheetNames.has(String(sheet.name).toUpperCase())) {
+    return hold("recognized BFit programming reference/planning sheet; it contains dose guidance or tracking fields, not a session-by-session workout prescription", {
+      workbook, specializedReview:{status:"REVIEW_REQUIRED",profile:"bfit-programming-reference-v1",sheetName:sheet.name,
+        contentRole:sheet.name==="DOSE LIBRARY"?"dose-reference":sheet.name==="ATHLETICISM BASELINE"?"prescribed-load-benchmark":sheet.name==="4-WEEK PLANNER"?"weekly-dose-planning-grid":sheet.name==="DECISION RULES"?"coach-decision-guidance":"research-sources",
+        sourceRows:sheet.rows.length,sourceColumns:Math.max(0,...sheet.rows.map(row=>row.cells.reduce((max,cell)=>Math.max(max,cell.column),0))),
+        authority:"none",saveAuthorized:false,executionAuthorized:false}
+    });
+  }
+  const ampmReview=interpretAmPmWorkoutPlanWorkbookSheet(sheet);
+  if(ampmReview?.status==="HOLD")return hold(ampmReview.reason,{workbook,specializedReview:ampmReview});
+  if(ampmReview?.status==="REVIEW_REQUIRED")return {
+    status:"REVIEW_REQUIRED",workbook,workoutProfileReview:ampmReview,normalized:null,assembly:ampmReview,draft:ampmReview.draft,
+    authority:"none",saveAuthorized:false,executionAuthorized:false
+  };
+  const legacyGridReview = interpretLegacyMergedTrainingGrid(sheet);
+  if (legacyGridReview?.disposition === "HOLD") {
+    return hold(legacyGridReview.reason ?? "merged athlete workout sheet needs review", { workbook, specializedReview:legacyGridReview });
+  }
+  if (legacyGridReview?.disposition === "REVIEW_REQUIRED") {
+    const assembly = assembleXlsxReviewDraft(legacyGridReview, options);
+    return {
+      status:assembly.status, reason:assembly.reason ?? null,
+      workbook, workoutProfileReview:legacyGridReview, normalized:legacyGridReview, assembly,
+      draft:assembly.draft ?? null,
+      authority:"none", saveAuthorized:false, executionAuthorized:false
+    };
+  }
+  const ethanCalendarReview = interpretEthanCalendarWorkbookSheet(sheet);
+  if (ethanCalendarReview.status === "REVIEW_REQUIRED") {
+    const assembly=assembleEthanCalendarReviewDraft(ethanCalendarReview,options);
+    return {status:assembly.status,reason:assembly.reason??null,workbook,workoutProfileReview:ethanCalendarReview,
+      normalized:null,assembly,draft:assembly.draft??null,
+      authority:"none",saveAuthorized:false,executionAuthorized:false};
+  }
+  const dailyPlanReview = interpretDailyPlanWorkbookSheet(sheet, workbook);
+  if (dailyPlanReview.status === "REVIEW_REQUIRED") {
+    const assembly=assembleDailyPlanReviewDraft(dailyPlanReview);
+    return {status:assembly.status,reason:assembly.reason??null,workbook,workoutProfileReview:dailyPlanReview,
+      normalized:null,assembly,draft:assembly.draft??null,
+      authority:"none",saveAuthorized:false,executionAuthorized:false};
+  }
+  const athleteHorizontalReview = interpretAthleteHorizontalWorkbookSheet(sheet);
+  if (athleteHorizontalReview.status === "REVIEW_REQUIRED") {
+    const assembly=assembleAthleteHorizontalReviewDraft(athleteHorizontalReview,options);
+    return {status:assembly.status,reason:assembly.reason??null,workbook,workoutProfileReview:athleteHorizontalReview,
+      normalized:null,assembly,draft:assembly.draft??null,
+      authority:"none",saveAuthorized:false,executionAuthorized:false};
+  }
+  const weeklyMatrixReview = interpretWeeklyMatrixWorkbookSheet(sheet);
+  if (weeklyMatrixReview.status === "REVIEW_REQUIRED") {
+    const assembly = assembleWeeklyMatrixReviewDraft(weeklyMatrixReview, options);
+    return {status:assembly.status,reason:assembly.reason??null,workbook,workoutProfileReview:weeklyMatrixReview,
+      normalized:null,assembly,draft:assembly.draft??null,
+      authority:"none",saveAuthorized:false,executionAuthorized:false};
+  }
   const specializedReview = sheet.name === "Training Plan" ? interpretTrainingPlanWorkbookSheet(sheet) : null;
   if (specializedReview) {
     if (specializedReview.status !== "REVIEW_REQUIRED") {

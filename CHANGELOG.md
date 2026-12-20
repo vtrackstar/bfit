@@ -1,4 +1,36 @@
+## 2026-12-19 — Offline authority snapshot assertion and source-seal reconciliation
+
+- The PR #225 browser run passed the IndexedDB/Safety, real XLSX/DOCX, review/fallback, saved-history, service-worker install/activation, reload/control and offline reopen stages.
+- The last assertion failed because the test assumed authority revision `7`; the valid persisted mutation sequence produced revision `14`. This was a stale test expectation, not data loss.
+- Test commit `f4f285dabcd783fab85af68ba50c56747f6ddd08` captures the complete valid authority snapshot before offline mode and deep-compares the full snapshot after offline reload, preserving a stronger integrity assertion without relying on a fixed revision number.
+- PR #191's stale source seal was reconciled against the independently retained production-origin readback artifact `17332043802`: inventory SHA-256 `599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3`, 218 assets and zero hash/size mismatches; offline cohort ID `06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc`, 163 entries, account page excluded. The workflow still re-fetches and verifies the source before package admission.
+- Exact-head reruns are queued. No full browser qualification, merge or production deployment is claimed.
+
+## 2026-12-19 — Offline qualification harness integrity correction
+
+- The packaged browser journey reached service-worker installation after verifying all three saved-history rows and their correct exercise labels.
+- The worker became redundant because the test server deliberately instruments `app/import.mjs` for an assertion, while the worker's embedded integrity manifest still described the unmodified file. The worker correctly rejected the altered bytes.
+- Updated the test worker manifest with the exact instrumented import-module bytes, byte count and SHA-256. Other test-only transformed cohort files remain hash-verified; production worker code and app package are unchanged.
+- Test commit: `829a1a1b30ffeebc5ada278f17458e03718657eb`. Exact-head foundation and regression reruns are queued. No qualification pass, merge or deployment is claimed.
+
+## 2026-12-19 — Importer history integrity correction under qualification
+
+- Expanded the sealed Personal browser journey to preserve all three attempts for the imported program: one completed, one earlier partial, and one later substituted/partial.
+- Corrected the history renderer to compare each saved result timestamp with the exercise-substitution timestamp. Earlier completed work remains labeled with the original exercise; later work shows the replacement and reason. Row-level browser diagnostics verified the three distinct rows and their correct labels.
+- Fixed test-only ordering and locator issues without removing history or safety assertions: history is inspected after navigating back to the library, the final summary expects three attempts (one completed, two partial), and the completed status uses exact text matching.
+- Implementation commit: `fa0d00cf7a331bafa4ed6fdd1c98485d6a3031b3`. Test correction: `137371afe311836b47b5f2ed51e4a6e2f1e47c99`. Importer regression passed on the test correction (`50543884174`); the fresh full parser/browser qualification is pending (`50543884168`). Sealed guest/offline rebuild passed on the preceding corrected head (`50543641513`). Visual/accessibility, WebKit, backup/offline browser checks and physical-device acceptance remain open. PR #225 remains draft/unmerged; no production deployment is authorized.
+
 # BFit Training Hub — Change Log
+
+## 2026-12-19 — Importer deployment handoff and qualification status
+
+- Added [Importer Deployment Handoff](technical/workout-import/IMPORTER-DEPLOYMENT-HANDOFF.md) for the next developer/agent, including scope, current PR/CI evidence, architecture boundaries, next work order, coordination with the main UI workstream, and explicit release gates.
+- Updated [source-workbook coverage](technical/workout-import/SOURCE-WORKBOOK-COVERAGE.md) to reflect the current private candidate: explicit review, save, typed execution and Personal history exist in the candidate, but production release remains blocked.
+- Updated [canonical current state](docs/BFIT-CURRENT-STATE.md) and this handoff with the latest exact-head qualification evidence.
+- Corrected the imported strength-result/queue identity failures, kept the production Personal validator independent of candidate execution modules, and added the production validator to the sealed private package build.
+- Fixed a real early-finish review defect: the app saved remaining movement IDs but did not append the “Not completed” section to the review. The UI now appends it; the browser test checks both the persisted remaining movements and their display. The confirmation disclosure test now checks visibility rather than DOM count.
+- At code commit `9b133e3813423ac3fa247fc46ae9d7dcb591a41a`, the bounded-import-parsers job and importer regression, technical foundation, backend and guest integration checks passed. The sealed Personal browser qualification was still running; subsequent docs reconciliation is commit `8ba5504fe531b5972105ac7c6dfeeab2f180bbc8`. Fetch the current PR head and exact-head workflows before relying on run status.
+- PR #225 remains draft, unmerged and undeployed. The full Chromium/WebKit/offline browser journey, complete mixed strength/sprint lifecycle, resume behavior, final responsive/accessibility audit and physical-device acceptance remain release gates. This entry does not authorize merge/deployment.
 
 ## 2026-12-16 — Hub Free Guides carousel
 

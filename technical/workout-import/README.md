@@ -1,10 +1,24 @@
 # BFit workout import foundation
 
-## December 18 current release candidate
+## December 19 current importer qualification
 
-**Current Personal importer beta:** [PR #216](https://github.com/vtrackstar/bfit/pull/216) remains draft and unmerged. Consult the PR for the live branch head and exact-head check ledger; the application code qualified in the checks below is unchanged by the subsequent release-ledger documentation update.
+**Current workstream:** [PR #225](https://github.com/vtrackstar/bfit/pull/225) on `phase-2/personal-app-ui-refresh-2026-12-18` remains open, draft, unmerged and undeployed. The current test correction is `137371afe311836b47b5f2ed51e4a6e2f1e47c99`; the current branch head may be later because of documentation-only updates. Always fetch the live PR head before making release decisions.
 
-All exact-head checks passed:
+Qualification evidence:
+- Importer regression on the current test correction: [run 50543884174](https://github.com/vtrackstar/bfit/actions/runs/50543884174) — passed.
+- Full importer foundation parser/source-capture and browser qualification: [run 50543884168](https://github.com/vtrackstar/bfit/actions/runs/50543884168) — pending; do not assume browser qualification passed.
+- Sealed guest rebuild/offline qualification: [run 50543641513](https://github.com/vtrackstar/bfit/actions/runs/50543641513) — passed on the preceding corrected test head.
+- Row-level browser diagnostics confirmed the three imported-program attempts are preserved and correctly labeled: original completed Squat, earlier partial Squat, and later substituted Goblet squat with the recorded reason. The remaining strict-mode locator was changed to exact status text; the new full qualification run must verify it.
+
+The candidate includes explicit source review, separate approval/save actions, Personal local persistence, shared workout execution, typed result history, partial-session handling, substitution and resume. This remains a private candidate under qualification, not a deployed importer release. Remaining gates are the exact-head Chromium journey, visual/mobile/accessibility audit, WebKit coverage, backup/export, disconnected offline behavior and physical-device acceptance. The broader source-identity workstream in [PR #191](https://github.com/vtrackstar/bfit/pull/191) is separate: its pinned guest source is stale and its package builder overlaps 21 of 27 proposed additions with the verified current guest inventory. See the [Importer Deployment Handoff](IMPORTER-DEPLOYMENT-HANDOFF.md) for the evidence and reconciliation plan.
+
+Do not merge PR #225, publish a production Worker, activate accounts/cloud sync/Coach/Team, or enable paid entitlements without explicit owner approval. The public guest-only app release boundary remains unchanged.
+
+## December 18 prior Personal importer beta baseline (historical)
+
+**Historical candidate at that time:** [PR #216](https://github.com/vtrackstar/bfit/pull/216) remains draft and unmerged. Consult the PR for the live branch head and exact-head check ledger; the application code qualified in the checks below is unchanged by the subsequent release-ledger documentation update.
+
+At that point, the following exact-head checks passed:
 - Importer foundation (push): [run 50195474264](https://github.com/vtrackstar/bfit/actions/runs/50195474264).
 - Importer foundation (pull request): [run 50195481784](https://github.com/vtrackstar/bfit/actions/runs/50195481784).
 - Private rehearsal deployment and remote runtime verification: [run 50195474267](https://github.com/vtrackstar/bfit/actions/runs/50195474267).
