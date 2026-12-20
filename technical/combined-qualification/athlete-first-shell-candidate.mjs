@@ -7,7 +7,7 @@ export function athleteFirstShell(source){
  const deployedDefaultRoute='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===location.hash)||"Home"):(location.hash==="#learn"?"Learn":"Today");';
  if(source.includes("Your training starts here")&&source.includes("admitFreshFixture")){
   let next=source;
-  const currentDefaultRoute='const initialTab=()=>["Today","Train","Progress","Learn","More"].find(t=>"#"+t.toLowerCase()===location.hash)||"Today";';
+  const currentDefaultRoute=deployedDefaultRoute.replace('||"Home"','||"Today"');
   if(next.includes(deployedDefaultRoute))next=unique(next,deployedDefaultRoute,currentDefaultRoute);
   else if(!next.includes(currentDefaultRoute))throw new Error("Missing supported guest default-route seam");
   const remove=snippet=>{next=next.replaceAll(snippet,"");};
@@ -44,8 +44,7 @@ export function athleteFirstShell(source){
  let s=unique(source,routes,routes);
  // A guest app should open on the actionable daily overview, not require a welcome-screen tap.
  const defaultRoute='const initialTab=()=>lean?(tabs.find(t=>"#"+t.toLowerCase()===location.hash)||"Home"):(location.hash==="#learn"?"Learn":"Today");';
- const guestDefaultRoute='const initialTab=()=>["Today","Train","Progress","Learn","More"].find(t=>"#"+t.toLowerCase()===location.hash)||"Today";';
- if(s.includes(defaultRoute))s=unique(s,defaultRoute,guestDefaultRoute);else if(!s.includes(guestDefaultRoute))throw new Error("Missing supported guest default-route seam");
+ s=unique(s,defaultRoute,defaultRoute.replace('||"Home"','||"Today"'));
  const homeIntro='intro.append(el("h1","Welcome to BFit"),el("p","Choose how you use BFit."));';
  s=unique(s,homeIntro,'intro.append(el("h1","Welcome to BFit"),el("p","Your training starts here."));');
  const deferredRoles=` for(const [title,description] of [["Client","Your coach's personalized program and check-ins."],["Athlete","Assigned training and performance."],["Coach","Programming and athlete reviews."],["Team","Group training and attendance."]]){
