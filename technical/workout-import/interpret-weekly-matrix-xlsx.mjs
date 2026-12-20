@@ -111,7 +111,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
  if(!sessions.length)return hold("weekly matrix contains no populated training-day cells");
  const weeks=[...new Set(sessions.map(item=>item.weekLabel))];
  const engineSessions=[];
- for(const weekLabel of weeks)for(const day of DAYS.values()){
+ for(const weekLabel of weeks)for(const day of new Set(DAYS.values())){
   const sourceItems=sessions.filter(item=>item.weekLabel===weekLabel&&item.day===day);
   if(!sourceItems.length)continue;
   engineSessions.push({label:weekLabel+" · "+day,week:weekLabel,sessionType:sourceItems.some(item=>item.rowKind==="event-day")?"event":sourceItems.every(item=>item.rowKind==="rest-day")?"recovery":"training",
