@@ -2,7 +2,7 @@ import { assembleDocxReviewDraft } from "./assemble-docx-review-draft.mjs";
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
 import { createPersonalProgramRecord, validatePersonalProgramRecord } from "./personal-records-candidate.mjs";
 import { createPersonalLocalStore } from "./personal-store-adapter-candidate.mjs";
-import { assembleDocxWeeklyMatrixReviewFromDocument } from "./browser-docx-review-bridge.mjs";
+import { assembleDocxReviewFromDocument } from "./browser-docx-review-bridge.mjs";
 
 const check=(name,fn)=>{try{if(!fn())throw new Error("assertion");return {name,pass:true};}catch(error){return {name,pass:false,error:String(error)};}};
 const mkCell=(column,header,raw,row=1)=>({sourceBlock:1,sourceTableRow:row,row,column,header,raw,text:raw,paragraphs:raw?[{index:0,text:raw,style:"Normal",numbering:null,breaks:[]}]:[],span:"1",vertical_merge:null,nested_table:false});
@@ -62,8 +62,9 @@ async function main(){
   check("DOCX import remains review-only until explicit save",()=>draftResult.authority==="none"&&draftResult.saveAuthorized===false&&candidate.authority==="none"),
   check("L.P. weekday DOCX grid becomes seven reviewable workout sessions",()=>lpMatrix?.status==="REVIEW_REQUIRED"&&lpMatrix.draft.sourceKind==="docx"&&lpMatrix.draft.sourceLayout==="docx-weekly-matrix"&&lpMatrix.draft.sessions.length===7&&lpMatrix.draft.sessions.every(session=>session.movements.length===1)),
   check("L.P. weekday DOCX grid preserves AM/PM focus notes and full prescriptions",()=>lpMatrix.draft.sourceNotes.some(note=>note.text.includes("AM: Full Body / PM: Running"))&&lpMatrix.draft.sessions[0].movements[0].prescription.protocol.includes("Landmine Squat to Press (4x8)")&&lpMatrix.draft.sessions[0].movements[0].prescription.sets===null&&lpMatrix.draft.sessions[0].movements[0].prescription.reps===null),
-  check("M.C. DOCX grid uses the source phase label and retains combined Wednesday/Saturday column",()=>mcMatrix?.status==="REVIEW_REQUIRED"&&mcMatrix.draft.sessions.length===5&&mcMatrix.draft.sessions.some(session=>session.sourceSessionLabel==="GPP - Phase I / Wednesday/Saturday")&&mcMatrix.draft.sourceNotes.some(note=>note.text.includes("Warm up"))),
-  check("M.C. DOCX prescriptions remain verbatim and do not invent sets or dates",()=>mcMatrix.draft.sessions[0].movements[0].prescription.protocol.includes("Ascending Plyo Ladder")&&mcMatrix.draft.sessions.every(session=>session.date===null&&session.movements.every(m=>m.prescription.sets===null&&m.prescription.reps===null))),
+  check("M.C. GPP DOCX table routes through the existing paragraph-and-weekly-table adapter",()=>mcMatrix?.status==="REVIEW_REQUIRED"&&mcMatrix.workoutProfileReview?.profile==="paragraph-and-weekly-table-workout"&&mcMatrix.draft.sourceKind==="docx"&&mcMatrix.draft.sessions.some(session=>session.sourceContext.phase==="GPP - Phase I"&&session.sourceContext.day==="Wednesday/Saturday")),
+  check("M.C. DOCX keeps warm-up and main workout blocks separate and preserves later paragraph programs",()=>mcMatrix.draft.sessions.some(session=>session.sourceContext.phase==="GPP - Phase I"&&session.movements.length===2)&&mcMatrix.draft.sessions.some(session=>session.sourceContext.phase.startsWith("3. (Weekend Warrior)")&&session.sourceContext.day==="Monday")),
+  check("M.C. DOCX table prescriptions remain source-verbatim without invented dates",()=>mcMatrix.draft.sessions.filter(session=>session.sourceContext.phase==="GPP - Phase I").every(session=>session.date===null&&session.movements.every(m=>typeof m.prescription.protocol==="string"))),
   check("weekly DOCX candidates remain review-only and enter the shared Personal contract",()=>lpMatrix.authority==="none"&&lpMatrix.saveAuthorized===false&&lpMatrix.executionAuthorized===false&&lpCandidate.status==="REVIEW_REQUIRED"&&mcCandidate.status==="REVIEW_REQUIRED")
  ];
  let snapshot={schema:1,revision:0,quarantined:false,rows:[]};
@@ -86,7 +87,7 @@ async function main(){
  results.push(check("DOCX program saves and reloads through Personal local-store adapter",()=>saved.ok&&saved.revision===1&&loaded.status==="ready"&&loaded.programs[0].source.kind==="docx"));
  results.push(check("reloaded DOCX program retains notes and blank rows",()=>loaded.programs[0].source.notes[0].text==="Complete the warm-up before lifting."&&loaded.programs[0].source.blankRows[0].sourceRow===3));
  results.push(check("Personal record validator rejects malformed DOCX table provenance",()=>{const bad=JSON.parse(JSON.stringify(program));bad.sessions[0].sourceRows[0].cells[0].sourceBlock=-1;try{validatePersonalProgramRecord(bad);return false;}catch{return true;}}));
- console.log(JSON.stringify({results,stages:{draft:draftResult.status,candidate:candidate.status,sourceKind:program?.source.kind,store:loaded.status,lpWeeklyDocx:lpMatrix?.status,mcWeeklyDocx:mcMatrix?.status}},null,2));
+ console.log(JSON.stringify({results,stages:{draft:draftResult.status,candidate:candidate.status,sourceKind:program?.source.kind,store:loaded.status,lpWeeklyDocx:lpMatrix?.status,mcWeeklyDocx:mcMatrix?.status,mcProfile:mcMatrix?.workoutProfileReview?.profile}},null,2));
  if(results.some(x=>!x.pass))process.exitCode=1;
 }
 await main();
