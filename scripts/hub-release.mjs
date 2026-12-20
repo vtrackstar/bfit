@@ -48,7 +48,8 @@ try{
         assert.equal(await page.locator('#why-free').count(),0);
         assert.equal(await page.locator('#guides-content').count(),0);
         assert.equal(await page.locator('#your-first-content').count(),0);
-        assert.equal(await page.locator('#exercise-library').count(),0);
+        assert.equal(await page.locator('#exercise-library').count(),1,'Legacy Exercise Library fragment should remain available for redirect');
+        assert.equal(await page.locator('#exercise-library').isVisible(),false,'Legacy Exercise Library fragment must not show the old section on Home');
         assert.equal(await page.locator('#more-training-plans').count(),0);
         const discovery=page.locator('.discovery-paths > .start-discovery');
         assert.equal(await discovery.count(),3);
