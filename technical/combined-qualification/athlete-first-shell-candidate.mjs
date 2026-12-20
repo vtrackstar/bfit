@@ -22,7 +22,7 @@ export function athleteFirstShell(source){
   else if(!next.includes(newCopy))throw new Error("Missing supported first-use copy seam");
   remove('external(resources,"Back up BFit data","./data-transfer.html");');
   const resources='const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);';
-  const backupResources='const resources=card("Backup and records","Download a private copy of your training records.");external(resources,"Back up BFit data","./data-transfer.html");';
+  const backupResources='const resources=card("Backup and records","Download a private copy of your training records.");external(resources,"Back up BFit data","./data-transfer.html");action(resources,"Learn & resources",()=>navigate("Learn"));';
   if(next.includes(resources))next=unique(next,resources,backupResources);
   else if(!next.includes(backupResources))throw new Error("Missing supported More-screen learning/backup seam");
   remove('const historyCard=card("My progress","Review the training you have saved on this device.");action(historyCard,"View my progress",()=>navigate("Progress"));');
@@ -59,7 +59,7 @@ export function athleteFirstShell(source){
  assert.equal(s.split(anchor).length,2,"Learn route seam");
  s=unique(s,anchor,'if(selected==="Learn"){');
  if(!s.includes("data-bfit-train-gateway"))s=unique(s,anchor,"if(selected===\"Train\"){screen.replaceChildren();const heading=el(\"h1\",\"Train\");screen.append(heading);const train=card(\"Get started\",\"Choose how you want to train today. Your saved workouts stay on this device.\");train.dataset.bfitTrainGateway=\"true\";external(train,\"Continue or choose a workout\",\"./programs.html#library\");external(train,\"Create a workout\",\"./programs.html#create-workout\");external(train,\"Import a workout\",\"./import.html\");return;}if(selected===\"Learn\"){");
- const learningResourcesCard='const learningResourcesCard=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(learningResourcesCard,"Open learning resources",()=>navigate("Learn"));action(learningResourcesCard,"Personal overview",()=>navigate("Personal"),true);action(learningResourcesCard,"Home",()=>navigate("Home"),true);';
+ const learningResourcesCard='const learningResourcesCard=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(learningResourcesCard,"Learn & resources",()=>navigate("Learn"));action(learningResourcesCard,"Personal overview",()=>navigate("Personal"),true);action(learningResourcesCard,"Home",()=>navigate("Home"),true);';
  s=unique(s,learningResourcesCard,learningResourcesCard+'external(learningResourcesCard,"Back up BFit data","./data-transfer.html");');
  // Keep old Learn route and offline resources. Add clearly identified canonical website link.
  s=unique(s,'const intro=card("Learn about your training","Read a guide or look up an exercise. Reading does not start a workout or change your saved records.");','const intro=card("Learn & resources","Read about your training. Reading does not start a workout or change your saved records.");external(intro,"Visit BFit Training Hub (website)","https://vtrackstar.github.io/bfit/");');
