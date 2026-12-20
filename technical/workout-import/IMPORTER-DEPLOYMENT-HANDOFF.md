@@ -1,3 +1,9 @@
+## December 20 follow-up — offline leg passed, shared UI audit failed
+
+The importer browser qualification [50570197945](https://github.com/vtrackstar/bfit/actions/runs/50570197945) completed the sealed candidate journey successfully through import review/approval, explicit local save, Personal library, runner resume, typed set history, service-worker installation/activation, controlled reload and offline reopening with saved records retained. It then invoked the responsive Personal UI audit, which failed waiting for `#runner-announcement` at `technical/workout-import/personal-app-ui-audit.playwright.mjs:209`. The standalone Personal core UI audit fails at the same locator. Thus the offline importer lifecycle is now qualified in Chromium, while the overall importer browser job remains failed because the follow-on visual/accessibility audit failed. WebKit extraction/review/offline/authority and browser backup steps did not run after the failure. Prioritize the shared runner-announcement DOM/contract issue; do not weaken the assertion. The broad site audit `50570197928` had progressed beyond hub keyboard/accessibility and video preview, with education/guide safety checks in progress. No merge or deployment.
+
+---
+
 ## Current integration checkpoint — December 20, 2026
 
 The importer work is being brought together with Personal UI on clean consolidation PR [#230](https://github.com/vtrackstar/bfit/pull/230), branch `ui/personal-core-release-consolidation-2026-12-20`, based on main `6e051b33ac8b3100e465e1d2332329bae3a54b61`. PR #230 is draft/open/unmerged. Exact code head: `59bcaeb6ad9e2d121cb439d115a90d9e32b70aec`. Older PR #225 status below is historical importer implementation context, not the active integration status.
