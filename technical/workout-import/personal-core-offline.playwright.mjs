@@ -115,7 +115,7 @@ const pageErrors=[],offlineFailures=[];
 try{
  const page=await context.newPage();
  page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(20000);
- page.on("pageerror",error=>pageErrors.push(error.message));
+ page.on("pageerror",error=>pageErrors.push(error.stack??error.message));
  const origin="http://127.0.0.1:"+server.address().port;
  page.on("requestfailed",request=>{if(disconnected&&new URL(request.url()).origin===origin)offlineFailures.push({url:request.url(),error:request.failure()?.errorText??"unknown"});});
  const goto=path=>page.goto(origin+basePath+path,{waitUntil:"domcontentloaded"});
