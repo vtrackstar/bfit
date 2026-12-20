@@ -52,6 +52,9 @@ Recommended exact-original order is: (1) L.P. DOCX for AM/PM session splitting, 
 
 For each workbook, the browser test must make the intended worksheet or source region explicit. A successful parse of one sheet is not evidence that the other sheets were correctly imported. For each DOCX, inspect the complete review content and retained non-executable source rows, not only the first visible movement.
 
+| `Washed_to_Worldclass_PLYO_AUDITED.xlsx` | Seventeen worksheets spanning Today, Summary, Mobile, Daily, Weekly, Nutrition Log, Training Plan, Workout Plan, diet/meal data, and a plyometric audit. The Daily/Weekly views contain dated session detail; the Training Plan and Workout Plan are separate program-like sources. | Identify and import the intended training source without conflating dashboard views, nutrition, exercise glossary, Madden study, meal data, or audit worksheets; verify duplicate views do not create duplicate sessions; retain section/prescription/cue/purpose details from the selected plan. | Inspected only; browser round trip pending. |
+| `Fall 2012 Phase 5 Peak One Indoor Arkansas Invite(1).xlsx` | Thirty-seven worksheets, including event/group sheets and many athlete-specific plans; several layouts use paired week columns and separate load/repetition cells (for example, load in one column and `x3` in the next). | Require explicit sheet selection; handle many-sheet workbooks without accidental whole-book concatenation; preserve paired load/reps, exercise headers, multi-week progression, and individualized athlete sheets. Blank load cells must remain blank rather than being inferred. | Inspected only; browser round trip pending. |
+
 ## Required exact-original evidence
 
 For each supported original file selected for qualification, retain evidence for all of the following:
