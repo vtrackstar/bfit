@@ -507,8 +507,11 @@ async function startSession(program,session,data){
   const attemptId=makeId("bfit_attempt");
   const state=startSessionRun(prepared.plan,{startedAt:now()});
   current={program,session,plan:prepared.plan,state,attemptId,revision:currentRevision,priorAttempts:priorAttemptsFor(data,program,session)};
-  if(await persistState(state))status("Session started. Your progress is saved as you record each set.");
-  else current=null;
+  if(await persistState(state)){
+    status("Session started. Your progress is saved as you record each set.");
+    const heading=runner.querySelector("h2");
+    try{heading?.focus({preventScroll:true});}catch{heading?.focus();}
+  }else current=null;
 }
 function renderExerciseChangeForm(panel,heading,movement){
   panel.querySelector(".exercise-change-form")?.remove();
@@ -647,7 +650,8 @@ function formatPreviousEngineActual(actual){
 function renderEngineRunner(){
   const run=current.engineRun, state=run.state, queue=run.queue;
   const panel=el("section","","panel");
-  panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const runnerHeading=el("h2",current.program.name);runnerHeading.tabIndex=-1;
+  panel.append(runnerHeading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
   const total=queue.items.length,done=state.entries.length;
   const progress=el("div","","session-progress");
   progress.append(el("strong","Workout progress"),el("span",done+" of "+total+" work items logged","muted"));
