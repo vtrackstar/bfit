@@ -439,7 +439,10 @@ function focusRunnerHeading(){
   return document.activeElement===heading;
 }
 function focusRunnerNextControl(){
-  const control=runner.querySelector("#actual-reps, #actual-load, #actual-distance, #actual-time, input:not([type=hidden]), textarea, select, button:not([disabled])");
+  const preferred=["#actual-reps","#engine-actual-value","#engine-actual-distance","#engine-actual-time","#actual-load","#actual-distance","#actual-time"];
+  const visible=element=>!!element&&!element.disabled&&element.getClientRects().length>0;
+  let control=preferred.map(selector=>runner.querySelector(selector)).find(visible);
+  if(!control)control=[...runner.querySelectorAll("input:not([type=hidden]), textarea, select, button:not([disabled])")].find(visible);
   if(!control)return false;
   try{control.focus({preventScroll:true});}catch{control.focus();}
   return document.activeElement===control;
