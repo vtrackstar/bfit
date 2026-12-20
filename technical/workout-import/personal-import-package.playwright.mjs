@@ -355,12 +355,18 @@ try{
  await newestHistory.getByText("Personal Strength Plan").waitFor();
  await newestHistory.getByText("Partially completed").waitFor();
  await newestHistory.locator("details summary").click();
- await newestHistory.getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
- const priorHistory=page.locator("#history-content .history-row").nth(1);
- await priorHistory.getByText("Completed").waitFor();
- await priorHistory.locator("details summary").click();
- await priorHistory.getByText("Squat · Set 1: 5 reps").waitFor();
- await priorHistory.getByText("Push-up · Set 2: 8 reps").waitFor();
+ await newestHistory.getByText("Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps").waitFor();
+ await newestHistory.getByText("Remaining movements").waitFor();
+ await newestHistory.getByText("Push-up",{exact:true}).waitFor();
+ const skippedHistory=page.locator("#history-content .history-row").nth(1);
+ await skippedHistory.getByText("Partially completed").waitFor();
+ await skippedHistory.locator("details summary").click();
+ await skippedHistory.getByText("Goblet squat (substituted from Squat) · Set 1: Stopped before the remaining work").waitFor();
+ const completedHistory=page.locator("#history-content .history-row").nth(2);
+ await completedHistory.getByText("Completed").waitFor();
+ await completedHistory.locator("details summary").click();
+ await completedHistory.getByText("Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps").waitFor();
+ await completedHistory.getByText("Push-up · Set 2: 8 reps").waitFor();
 
  await page.goto(origin+basePath+"app/import.html");
  stage("register offline worker");
