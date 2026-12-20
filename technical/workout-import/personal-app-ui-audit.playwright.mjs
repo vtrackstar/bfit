@@ -63,7 +63,7 @@ try{
       await page.locator("#screen h1").filter({hasText:"Train"}).waitFor();
       assert.equal(await page.getByRole("link",{name:"Continue or choose a workout",exact:true}).getAttribute("href"),"./programs.html#library");
       assert.equal(await page.getByRole("link",{name:"Create a workout",exact:true}).getAttribute("href"),"./programs.html#create-workout");
-      assert.equal(await page.locator("#import-workout").getByRole("link",{name:"Import a workout",exact:true}).getAttribute("href"),"./import.html");
+      assert.equal(await page.getByRole("link",{name:"Import a workout",exact:true}).getAttribute("href"),"./import.html");
       await page.getByRole("link",{name:"Continue or choose a workout",exact:true}).click();
       await page.getByRole("heading",{name:"My workouts",exact:true}).waitFor();
       await page.locator("#import-workout a[href='./import.html']").waitFor();
@@ -235,7 +235,7 @@ try{
     const headings=await page.locator("h2").allTextContents();
     assert(headings.indexOf("Import a workout")>=0&&headings.indexOf("Create a workout")>headings.indexOf("Import a workout"),"Import must be the first action in My Workouts, followed by Create.");
     assert.equal(await page.locator("header .back-link").getAttribute("href"),"./index.html#train","My Workouts must return to the Train gateway.");
-    assert.equal(await page.getByRole("link",{name:"Import a workout",exact:true}).getAttribute("href"),"./import.html");
+    assert.equal(await page.locator("#import-workout").getByRole("link",{name:"Import a workout",exact:true}).getAttribute("href"),"./import.html");
     assert.equal(await page.locator("#manual-workout-type").getAttribute("aria-describedby"),"manual-workout-type-help","The manual workout category must be associated with its tracking-limit explanation.");
     const manualLimits=await page.locator("#manual-workout-type-help").innerText();
     for(const term of ["running pace","distance","jump contacts","throws","timed intervals","isometric holds"])assert(manualLimits.includes(term),"Manual builder must disclose unsupported prescription type: "+term);
