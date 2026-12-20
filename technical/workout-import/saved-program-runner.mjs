@@ -23,7 +23,7 @@ export function prepareSavedPersonalSession(program, sessionId) {
       group: movement.group,
       role: movement.role,
       kind: movement.kind,
-      sourceDetails: movement.sourceDetails??null,
+      sourceDetails: movement.substitution?{additionalFields:{bfitSubstitution:movement.substitution}}:null,
       prescription: {
         sets: [movement.target.sets.min, movement.target.sets.max],
         reps: [movement.target.reps.min, movement.target.reps.max],
