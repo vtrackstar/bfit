@@ -277,7 +277,7 @@ try{
  assert.equal(pageErrors.length,0,"Personal app must not raise browser errors: "+JSON.stringify(pageErrors));
  disconnected=false;await context.setOffline(false);
  await goto("app/programs.html");
- await page.locator("#history-content .history-row").getByText("Completed").waitFor();
+ await page.locator("#history-content .history-row").getByText("Completed",{exact:true}).waitFor();
  const report={checks:["manual create and save","native runner completion","IndexedDB record readback","service worker activation","offline app reload","offline workout and history readback","offline Today dashboard","offline module load"],onlineRevision:onlineReadback.revision,offlineRevision:offlineReadback.revision,serviceWorker:registration,offlineFailures,pageErrors,servedFiles:served.length,releaseAdmission:false};
  writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify(report,null,2)+"\n");
  console.log("BFIT_PERSONAL_CORE_OFFLINE_PASS "+JSON.stringify({checks:report.checks.length,onlineRevision:report.onlineRevision,offlineRevision:report.offlineRevision,offlineFailures:0,pageErrors:0}));
