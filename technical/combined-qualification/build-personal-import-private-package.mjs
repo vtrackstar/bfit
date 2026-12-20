@@ -20,21 +20,21 @@ assert(!existsSync(dest),"private Personal import candidate already exists");
 const inv="app/package-inventory.json";
 const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
 const raw=read(join(root,inv)),parentSeal=hash(raw),old=JSON.parse(raw);
-assert.equal(parentSeal,"599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3");
+assert.equal(parentSeal,"5ad8223014d82b2edd14245066154d1c8e808b4c8ed9cf727ccf7d0dba16c2e1");
 assert.equal(old.releaseAdmission,false);
-assert.equal(old.entries.length,218);
+assert.equal(old.entries.length,228);
 const files=new Map(old.entries.map(entry=>{
   const bytes=read(join(root,entry.path));
   assert.equal(bytes.length,entry.bytes);
   assert.equal(hash(bytes),entry.sha256);
   return [entry.path,bytes];
 }));
-assert.equal(files.size,218);
+assert.equal(files.size,228);
 const worker=files.get("install-worker.js").toString(),first=worker.split("\n")[0];
 assert(first.startsWith("const COHORT=")&&first.endsWith(";"));
 const parent=JSON.parse(first.slice("const COHORT=".length,-1));
-assert.equal(parent.id,"06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc");
-assert.equal(parent.entries.length,163);
+assert.equal(parent.id,"df533d84abea509a6a0e6903193144772f16c67cc4e384daf86801b916303380");
+assert.equal(parent.entries.length,173);
 assert.equal(hash(JSON.stringify(parent.entries)),parent.id);
 const parentPaths=parent.entries.map(entry=>entry.path);
 for(const entry of parent.entries){
