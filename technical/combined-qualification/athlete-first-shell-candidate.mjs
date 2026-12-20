@@ -122,7 +122,7 @@ export const athleteShellCSS=`
 // route, refresh and preferences handlers are called in the same render.
 export function athleteFirstDashboard(source){
  const projectionCall="authority.projectShellRows(snapshot)",supportedProjectionCall="authority.projectGuestShellRows(snapshot)";
- if(source.includes("bfitNextWorkout")&&source.includes(supportedProjectionCall)&&!source.includes("bfitProgressOnToday"))return source;
+ if(source.includes("bfitNextWorkout")&&source.includes(supportedProjectionCall)&&source.includes("bfitProgressPage")&&!source.includes("bfitProgressOnToday"))return source;
  if(source.includes(projectionCall))source=unique(source,projectionCall,supportedProjectionCall);else if(!source.includes(supportedProjectionCall))throw new Error("Missing supported guest shell projection API seam");
  const emptyCta='else{const s=section(host,"Choose what to work on",o.chooseMain?copy.choose:"Explore a guide that fits your goal. You can read its instructions first.");button(s,"Explore training",()=>controls.navigate("Train"));}';
  const workoutCta='else{const s=section(host,"Ready for your next workout","Build a session or import your training plan. Your saved workouts stay on this device.");s.dataset.bfitNextWorkout="true";link(s,"Build or import a workout","./programs.html");}';
@@ -144,7 +144,8 @@ export function athleteFirstDashboard(source){
  'return;'
  ].join("\n");
  if(source.includes(progressAnchor))source=unique(source,progressAnchor,progressPage);else throw new Error("Missing dedicated Progress route seam");
- return unique(source,anchor,workoutCta+"\n"+anchor);
+ if(!source.includes(workoutCta))throw new Error("Missing supported Today workout CTA");
+ return source;
 }
 export function athleteFirstIndex(source){
  const desired='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
