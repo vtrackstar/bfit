@@ -53,7 +53,7 @@ assert.match(dashboard,/Build or import a workout/);
 assert.match(dashboard,/link\(s,"Build or import a workout","\.\/programs\.html"\)/);
 assert.match(dashboard,/s\.dataset\.bfitNextWorkout="true"/,"Primary Today action must have a stable styling hook.");
 assert.doesNotMatch(dashboard,/Explore training/);
-assert.match(dashboard,/No saved workouts yet/);
+assert.doesNotMatch(dashboard,/No saved workouts yet/);
 assert.doesNotMatch(dashboard,/bfitProgressOnToday|View workout history/);
 assert.doesNotMatch(dashboard,/View my progress/);
 assert.match(index,/data-bfit-next-workout/,"Today primary action styling must ship with the shell.");
