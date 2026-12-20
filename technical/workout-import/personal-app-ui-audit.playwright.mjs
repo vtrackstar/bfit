@@ -206,7 +206,10 @@ try{
      await page.locator("#runner .session-review").getByText("Box squat · Set 1: 5 reps").waitFor();
      await page.locator("#runner .session-review").getByText("Box squat · Set 2: 5 reps").waitFor();
      await page.locator("#runner").getByText("Session completed and saved.",{exact:true}).last().waitFor();
-     assert((await page.locator("#runner-announcement").innerText()).includes("Session completed"),"Workout completion must be announced to assistive technology.");
+     const completionAnnouncement=page.locator("#runner-announcement");
+     assert((await completionAnnouncement.innerText()).includes("Session completed"),"Workout completion must be announced to assistive technology.");
+     assert.equal(await completionAnnouncement.getAttribute("aria-live"),"polite","Workout completion announcement must use a polite live region.");
+     assert.equal(await completionAnnouncement.getAttribute("aria-atomic"),"true","Workout completion must be announced as one complete update.");
      await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
      await page.reload();
      await page.locator("#history-content .history-row").getByText("UI audit manual workout").waitFor();
@@ -265,8 +268,9 @@ try{
     assert.equal((typedEngineSource.match(/await persistEngineAttempt\(run,/g)??[]).length,6,"Every typed workout mutation must use exact readback verification.");
     const engineRunnerSource=await page.evaluate(async()=>await(await fetch("./programs.mjs")).text());
     const programMarkup=await page.evaluate(async()=>await(await fetch("./programs.html")).text());
-    assert.equal(await page.locator("#runner-announcement").getAttribute("aria-live"),"polite","Workout step changes must have a dedicated polite live announcement.");
-    assert.equal(await page.locator("#runner-announcement").getAttribute("aria-atomic"),"true","Workout step announcements must be read as complete updates.");
+    assert.match(engineRunnerSource,/announcement\.id="runner-announcement"/,"Workout runner must create a dedicated announcement node.");
+    assert.match(engineRunnerSource,/announcement\.setAttribute\("aria-live","polite"\)/,"Workout step changes must use a polite live announcement.");
+    assert.match(engineRunnerSource,/announcement\.setAttribute\("aria-atomic","true"\)/,"Workout step announcements must be read as complete updates.");
     assert.match(programMarkup,/\.sr-only\{/,"The runner announcement must be visually hidden without being removed from the accessibility tree.");
     assert.match(engineRunnerSource,/announceRunnerStep\(item\.movementName/,"Typed workout transitions must announce the next exercise and target.");
     assert.match(engineRunnerSource,/announceRunnerStep\(movement\.name/,"Native workout transitions must announce the next exercise and set target.");
