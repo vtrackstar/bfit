@@ -98,16 +98,16 @@ export const athleteShellCSS=`
  nav[data-athlete-primary] :is(a,button){min-width:0;min-height:48px;white-space:normal;font-size:14px}
  nav[data-athlete-primary] button[aria-current="page"]{background:var(--bfit-action,#a7e3aa);color:var(--bfit-action-ink,#14251a);border-color:var(--bfit-action,#a7e3aa);font-weight:800}
  nav[data-athlete-primary] :is(a,button):focus-visible{outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:2px}
- @supports not (backdrop-filter:blur(1px)){nav[data-athlete-primary]{background:#0d151c}}\n nav[data-athlete-primary] :is(.bfit-train-link,.bfit-learn-link){display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px solid var(--bfit-line,#75938b);border-radius:var(--bfit-control-radius,10px);padding:8px 4px;text-decoration:none;font-weight:700;background:var(--bfit-card,#1b2832);color:var(--bfit-text,#f7f7f4)}\n nav[data-athlete-primary] :is(.bfit-train-link,.bfit-learn-link):focus-visible{outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:3px}
+ @supports not (backdrop-filter:blur(1px)){nav[data-athlete-primary]{background:#0d151c}}\n
  .skip{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;box-sizing:border-box}
  #screen :is(button,a.button){min-height:44px}
  html[data-bfit-launch="local-first"] header{padding:10px 16px}\n html[data-bfit-launch="local-first"] header p{margin:2px 0;font-size:14px}\n #screen>h1{margin:8px 0 12px;font-size:clamp(26px,5vw,30px)}\n #screen .home-back{min-height:44px}\n #screen .athlete-dashboard-tools{margin:12px 0;padding:8px 12px;border:1px solid var(--border);border-radius:12px}\n #screen .athlete-dashboard-tools summary{min-height:44px;padding:8px 0;cursor:pointer}
  #screen [data-bfit-next-workout]{border:1px solid var(--bfit-line,#405a64);border-radius:16px;padding:16px;background:linear-gradient(145deg,rgba(167,227,170,.12),var(--bfit-card,#1b2832));box-shadow:0 8px 24px rgba(0,0,0,.12)}
  #screen [data-bfit-next-workout] a{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:12px;padding:10px 16px;border:1px solid var(--bfit-action,#a7e3aa);border-radius:12px;background:var(--bfit-action,#a7e3aa);color:var(--bfit-action-ink,#14251a);font-weight:800;text-align:center;text-decoration:none}
  #screen [data-bfit-next-workout] a:focus-visible{outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:3px}
- #screen [data-bfit-progress-on-today]{border:1px solid var(--bfit-line,#405a64);border-radius:16px;padding:14px;background:var(--bfit-card,#1b2832)}
- #screen [data-bfit-progress-on-today] .training-progress-results{display:grid;gap:10px;min-width:0}
- #screen [data-bfit-progress-on-today] [role=status]{font-size:14px;line-height:1.45}
+ #screen [data-bfit-progress-page]{border:1px solid var(--bfit-line,#405a64);border-radius:16px;padding:16px;background:var(--bfit-card,#1b2832)}
+ #screen [data-bfit-progress-page] .training-progress-results{display:grid;gap:12px;min-width:0}
+ #screen [data-bfit-progress-page] [role=status]{font-size:14px;line-height:1.45}
  #screen{min-width:0;overflow-wrap:break-word;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}\n html[data-bfit-launch="local-first"] body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
  html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"],
  html[data-bfit-launch="local-first"] body>aside[aria-label="Nutrition"]{width:100%;max-width:760px;margin:8px auto;padding:0 16px;display:grid;gap:6px;box-sizing:border-box}
