@@ -276,7 +276,7 @@ try{
  assert.equal(offlineFailures.length,0,"Offline Personal app must not need a network request for Today, saved workout or history paths: "+JSON.stringify(offlineFailures));
  assert.equal(pageErrors.length,0,"Personal app must not raise browser errors: "+JSON.stringify(pageErrors));
  disconnected=false;await context.setOffline(false);
- await page.reload({waitUntil:"domcontentloaded"});
+ await goto("app/programs.html");
  await page.locator("#history-content .history-row").getByText("Completed").waitFor();
  const report={checks:["manual create and save","native runner completion","IndexedDB record readback","service worker activation","offline app reload","offline workout and history readback","offline Today dashboard","offline module load"],onlineRevision:onlineReadback.revision,offlineRevision:offlineReadback.revision,serviceWorker:registration,offlineFailures,pageErrors,servedFiles:served.length,releaseAdmission:false};
  writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify(report,null,2)+"\n");
