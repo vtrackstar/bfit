@@ -10,6 +10,7 @@ import { runTests as nativeRunnerTests } from "./native-session-runner-candidate
 import { runTests as engineContractTests } from "./workout-engine-contract.mjs";
 import { runTests as engineExecutionTests } from "./workout-engine-execution-candidate.mjs";
 import { runPersonalEngineRunnerTests } from "./personal-engine-runner-candidate.mjs";
+import { runTests as productionPersonalValidationTests } from "./personal-records-production-validation.test.mjs";
 import { trainingPlanInterpreterTests } from "./interpret-training-plan-xlsx.mjs";
 import { dailyPlanInterpreterTests } from "./interpret-daily-plan-xlsx.mjs";
 import { athleteHorizontalInterpreterTests } from "./interpret-athlete-horizontal-xlsx.mjs";
@@ -38,6 +39,7 @@ const suites = [
   ["Paragraph and weekly-table DOCX", paragraphWorkoutDocxTests],
   ["56-day AM/PM workout plan", ampmWorkoutPlanTests],
   ["Personal records and history", personalRecordTests],
+  ["Production Personal record validation", productionPersonalValidationTests],
   ["Legacy native runner", nativeRunnerTests],
   ["Shared workout engine contract", engineContractTests],
   ["Shared workout engine execution", engineExecutionTests],
