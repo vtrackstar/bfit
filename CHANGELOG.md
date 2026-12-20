@@ -1,3 +1,12 @@
+## 2026-12-20 — Personal core UI and importer integration checkpoint
+
+- Consolidation PR [#230](https://github.com/vtrackstar/bfit/pull/230) is open, draft, mergeable and unmerged on `ui/personal-core-release-consolidation-2026-12-20`; exact code head: `59bcaeb6ad9e2d121cb439d115a90d9e32b70aec`.
+- Exact-head sealed guest/offline [50570197879](https://github.com/vtrackstar/bfit/actions/runs/50570197879), technical foundation [50570197907](https://github.com/vtrackstar/bfit/actions/runs/50570197907), synthetic PostgreSQL backend [50570197969](https://github.com/vtrackstar/bfit/actions/runs/50570197969), importer regression [50570197921](https://github.com/vtrackstar/bfit/actions/runs/50570197921), coaching regression [50570197952](https://github.com/vtrackstar/bfit/actions/runs/50570197952), and Personal package/parser jobs in [50570197945](https://github.com/vtrackstar/bfit/actions/runs/50570197945) passed.
+- Personal core UI audit in `50570197945` failed: Playwright timed out waiting for `#runner-announcement` at `personal-app-ui-audit.playwright.mjs:209`. The UI audit did not complete; no UI/accessibility/offline UI pass is claimed. Diagnose the runner/announcement contract without weakening the assertion.
+- Importer Chromium browser qualification in `50570197945` had passed IndexedDB/Safety, real XLSX/DOCX, review controls and specialized adapter fallbacks; sealed save/reload/offline import was still running, and visual/accessibility, WebKit and backup steps were pending. Push importer foundation run `50570194528` remained in progress.
+- Site smoke `50570197928`: first-5K browser and purpose journeys passed; broad audit was still running, so the complete site audit is not green yet.
+- Guest-only boundary unchanged. PR remains unmerged; no production deployment or Worker mutation. Merge requires explicit owner approval; production deployment separately requires `DEPLOY-BFIT-GUEST-BETA` after final main validation.
+
 ## 2026-12-19 — Offline authority snapshot assertion and source-seal reconciliation
 
 - The PR #225 browser run passed the IndexedDB/Safety, real XLSX/DOCX, review/fallback, saved-history, service-worker install/activation, reload/control and offline reopen stages.
