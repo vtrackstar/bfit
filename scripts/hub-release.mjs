@@ -59,7 +59,7 @@ try{
         assert.equal(await app.count(),1);
         assert.equal(await app.getAttribute('data-app-guide'),appLive?'available':'coming-soon');
         if(appLive)assert.equal(await app.getAttribute('href'),'app-guide/');
-        assert.equal(await app.locator('strong').innerText(),'The BFit App');
+        assert.equal(await app.locator('#upcoming-title').innerText(),'The BFit App');
         const prompt=page.locator('.hero-actions .start-discovery');
         const promptBox=await prompt.boundingBox();
         assert.ok(promptBox&&promptBox.width<=Math.min(380,screen.width)&&promptBox.height<130,'Start prompt should be compact ('+(promptBox?.width??'no-box')+'x'+(promptBox?.height??'no-box')+')');
