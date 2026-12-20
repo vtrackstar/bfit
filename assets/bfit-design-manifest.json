@@ -153,5 +153,15 @@
     "hub",
     "dark",
     "#B8DDF2"
+  ],
+  "guides/index.html": [
+    "hub",
+    "light",
+    "#B8DDF2"
+  ],
+  "about/index.html": [
+    "hub",
+    "dark",
+    "#B8DDF2"
   ]
 }
