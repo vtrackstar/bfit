@@ -24,6 +24,12 @@ function testProductionAuthorityBytes(bytes){
  const replacement='if (globalThis.isSecureContext !== true || typeof path !== "string" || !path.startsWith("/bfit/app/") || /[%\\\\]/.test(path) || path.split("/").some(part => part === "." || part === "..")) fail("Unsupported guest authority origin");';
  return Buffer.from(source.replace(guard,replacement));
 }
+function testCommonSafetyActionsBytes(bytes){
+ const source=bytes.toString();
+ const guard='function scope(){if(globalThis.isSecureContext!==true||location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!location.pathname.startsWith(base))throw Error("Private safety rehearsal only");}';
+ assert.equal(source.split(guard).length,2,"Expected exact private safety rehearsal origin guard");
+ return Buffer.from(source.replace(guard,'function scope(){if(globalThis.isSecureContext!==true||!location.pathname.startsWith(base))throw Error("Private safety rehearsal only");}'));
+}
 function testNativeReviewBytes(bytes){
  const source=bytes.toString();
  const guard=/if\(!\(globalThis\.isSecureContext===true&&\(location\.origin==="https:\/\/bfit-app\.trainwithbfit\.workers\.dev"\|\|location\.origin==="https:\/\/bfit-host-rehearsal\.trainwithbfit\.workers\.dev"\)&&location\.pathname\.startsWith\("\/bfit\/app\/"\)&&![\s\S]*?throw Error\("Local diagnostic only"\);/;
@@ -74,6 +80,7 @@ const server=createServer((req,res)=>{
   const stat=statSync(file);if(!stat.isFile()){res.writeHead(404);res.end();return;}
   let bytes=readFileSync(file);
   if(rel==="runtime/common-transaction.fixture.mjs")bytes=testAuthorityBytes(bytes);
+  if(rel==="runtime/common-safety-actions.mjs")bytes=testCommonSafetyActionsBytes(bytes);
   if(rel==="runtime/guest-record-authority.mjs")bytes=testProductionAuthorityBytes(bytes);
   if(rel==="app/native-recovery-review.mjs")bytes=testNativeReviewBytes(bytes);
   if(rel==="nutrition/full-session-preview.mjs")bytes=testNutritionShellBytes(bytes);
@@ -89,6 +96,7 @@ const server=createServer((req,res)=>{
    const cohort=JSON.parse(lines[0].slice("const COHORT=".length,-1));
    for(const [path,bytesForPath,patch] of [
     ["runtime/common-transaction.fixture.mjs",readFileSync(resolve(root,"runtime/common-transaction.fixture.mjs")),testAuthorityBytes],
+    ["runtime/common-safety-actions.mjs",readFileSync(resolve(root,"runtime/common-safety-actions.mjs")),testCommonSafetyActionsBytes],
     ["runtime/guest-record-authority.mjs",readFileSync(resolve(root,"runtime/guest-record-authority.mjs")),testProductionAuthorityBytes],
     ["app/native-recovery-review.mjs",readFileSync(resolve(root,"app/native-recovery-review.mjs")),testNativeReviewBytes],
     ["nutrition/full-session-preview.mjs",readFileSync(resolve(root,"nutrition/full-session-preview.mjs")),testNutritionShellBytes],
