@@ -56,7 +56,7 @@ const dashboardAfter=athleteFirstDashboard(dashboardBefore);
 assert.notEqual(dashboardBefore,dashboardAfter,"Today must include the training progress overview");
 files.set("app/training-dashboard.mjs",Buffer.from(dashboardAfter));
 const additions=[];
-const uiReplacements=["app/import.html","app/programs.html","app/programs.mjs"];
+const uiReplacements=["app/import.html","app/import.mjs","app/programs.html","app/programs.mjs"];
 const syncWorkoutModule=name=>{
   const path="shared/workout-import/"+name;
   files.set(path,read(join(process.cwd(),"technical/workout-import",name)));
@@ -80,6 +80,13 @@ for(const path of uiReplacements){
   const sourcePath=path.replace("app/",".github/bfit-private-app/");
   files.set(path,read(join(process.cwd(),sourcePath)));
 }
+const packagedImportSource=files.get("app/import.mjs").toString();
+for(const [token,label] of [
+  ['element("div","","review-progress")',"live import review progress"],
+  ['setAttribute("aria-live","polite")',"announced review progress"],
+  ['element("nav","","review-navigation")',"large-review session navigation"],
+  ["counts.pending","pending review count"],["counts.approved","approved review count"],["counts.rejected","rejected review count"]
+])assert(packagedImportSource.includes(token),"Packaged importer is missing "+label);
 // Release-package guard: the assembled Personal runner must carry the same
 // previous-performance context and prescription detail used by the reviewed UI.
 // Historical values are references only; actual-result inputs remain user-entered.
