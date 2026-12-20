@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { validatePersonalProgramRecord } from "./personal-records.mjs";
+
+export function runTests() {
+  const results = [];
+  const test = (name, fn) => {
+    try { fn(); results.push({ name, pass: true }); }
+    catch (error) { results.push({ name, pass: false, error: String(error) }); }
+  };
+  const program = {
+    schema: 1,
+    id: "bfit-date-program-0001",
+    name: "Dated imported workout",
+    createdAt: "2026-12-20T12:00:00.000Z",
+    updatedAt: "2026-12-20T12:00:00.000Z",
+    source: {
+      kind: "delimited-text",
+      sourceRowCount: 1,
+      enginePlan: {
+        schema: "bfit-workout-engine-plan-v1",
+        name: "Dated imported workout",
+        source: { kind: "delimited-text" },
+        authority: "review-only",
+        persistenceAuthorized: false,
+        executionAuthorized: false,
+        sessions: [{
+          id: null,
+          label: "Monday AM",
+          phase: null,
+          week: "1",
+          day: "Monday",
+          date: "2027-01-04",
+          sessionType: "strength",
+          order: 0,
+          movements: [{
+            schema: "bfit-workout-movement-v1",
+            id: null,
+            order: 0,
+            name: "Back squat",
+            kind: "strength",
+            role: null,
+            group: null,
+            prescription: { sets: 2, reps: 5 },
+            prescriptionFields: ["sets", "reps"],
+            cues: null,
+            purpose: null,
+            sourceDetails: null
+          }]
+        }]
+      }
+    },
+    sessions: [{
+      id: "bfit-date-session-0001",
+      order: 0,
+      sourceContext: { phase: null, week: "1", day: "Monday", date: "2027-01-04" },
+      sourceSessionLabel: "Monday AM",
+      dayType: "training",
+      sourceRows: [{
+        sourceRow: 2,
+        sourceId: null,
+        cells: [{ column: 1, header: "exercise", raw: "Back squat" }],
+        dayType: "training"
+      }],
+      movements: [{
+        id: "bfit-date-movement-0001",
+        sourceRow: 2,
+        order: 0,
+        name: "Back squat",
+        sourceMetric: null,
+        executionMetric: "repetitions",
+        target: {
+          sets: { min: 2, max: 2 },
+          reps: { min: 5, max: 5 },
+          metric: "repetitions",
+          rest: { value: 120, unit: "sec" },
+          tempo: null,
+          load: null,
+          loadBasis: null,
+          sideBasis: null
+        }
+      }]
+    }]
+  };
+
+  test("production Personal validator accepts an ISO date in an imported engine-plan session", () => {
+    assert.equal(validatePersonalProgramRecord(program), program);
+  });
+
+  test("production Personal validator still rejects malformed engine-plan dates", () => {
+    const invalid = structuredClone(program);
+    invalid.source.enginePlan.sessions[0].date = "2027/01/04";
+    assert.throws(() => validatePersonalProgramRecord(invalid), /source metadata/i);
+  });
+
+  return results;
+}
