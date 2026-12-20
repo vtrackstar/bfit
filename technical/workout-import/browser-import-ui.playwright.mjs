@@ -286,6 +286,7 @@ try{
  assert.match(sprintSaved,/sprint/);
  await second.goto(base+"/app/programs.html");
  const libraryStatus=await second.locator("#status").textContent();
+ const revisionBeforeRunner=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
  await second.locator("#library button").filter({hasText:"Start typed workout"}).click();
  await second.waitForFunction(previous=>{const runner=document.querySelector("#runner");const status=document.querySelector("#status")?.textContent??"";return !runner?.classList.contains("hidden")||status!==previous;},libraryStatus,{timeout:10000});
  const startStatus=await second.locator("#status").textContent();
@@ -307,9 +308,10 @@ try{
  const sprintRunner=await second.locator("#runner").textContent();
  assert.match(sprintRunner,/Acceleration/);
  assert.match(sprintRunner,/20\s*m/i);
- assert.match(sprintRunner,/Sprint segment/);
+ assert.match(sprintRunner,/Work item 4 of 4/);
+ assert.match(sprintRunner,/Distance:\s*20\s*m/i);
  const afterSprint=await second.evaluate(async()=>{const m=await import("/runtime/common-transaction.fixture.mjs");return m.mockRevision();});
- assert.equal(afterSprint,4,"Starting and recording three work items must persist each result");
+ assert.equal(afterSprint,revisionBeforeRunner+4,"Starting the session and saving its three set results must each persist one authority revision");
  console.log("PASS typed sprint import: explicit distance and unit reviewed, saved to Personal, and opened in the shared workout runner");
 
  await second.close();
@@ -570,7 +572,7 @@ try{
   console.log("PASS daily-column College Jumper browser UI: 2 re-entry days and 56 program days reviewed, retained as 56 source-only sessions, saved locally without executable movements");
   const builder=await browser.newPage();
   await builder.goto(base+"/app/programs.html");
-  await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("imported program(s) available on this device"),{timeout:10000});
+  await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("saved workout(s) available on this device"),{timeout:10000});
   await builder.locator("#manual-workout-name").fill("One Workout Builder Test");
   await builder.locator("#manual-workout-type").selectOption("strength");
   const movement=builder.locator(".manual-movement").first();

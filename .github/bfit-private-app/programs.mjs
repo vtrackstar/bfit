@@ -42,6 +42,7 @@ function stopRestTimer(){
 }
 function leaveWorkout(){
   stopRestTimer();
+  announceRunnerStep("");
   current=null;
   runner.classList.add("hidden");
   void loadLibrary();
@@ -77,6 +78,25 @@ const now=()=>new Date().toISOString();
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(className)node.className=className;return node;};
 const button=(text,handler,secondary=false)=>{const node=el("button",text,secondary?"secondary":"");node.type="button";node.addEventListener("click",handler);return node;};
 const status=text=>{statusNode.textContent=text;};
+const runnerAnnouncement=document.querySelector("#runner-announcement");
+function announceRunnerStep(message){
+  if(runnerAnnouncement)runnerAnnouncement.textContent=message;
+}
+function focusRunnerHeading(){
+  const heading=runner.querySelector("h2[tabindex='-1']");
+  if(!heading)return;
+  try{heading.focus({preventScroll:true});}
+  catch{heading.focus();}
+}
+function focusRunnerNextControl(){
+  const selectors="#actual-reps, #engine-actual-value, #engine-actual-distance, #engine-actual-time";
+  const next=[...runner.querySelectorAll(selectors)].find(node=>
+    !node.disabled && node.getClientRects().length>0
+  )||runner.querySelector("h2[tabindex='-1']");
+  if(!next)return;
+  try{next.focus({preventScroll:true});}
+  catch{next.focus();}
+}
 const range=value=>value.min===value.max?String(value.min):value.min+"–"+value.max;
 function formatEngineQuantity(value){
   if(value===null||value===undefined)return "not specified";
@@ -127,7 +147,7 @@ function addManualMovement(){
     field.input.setAttribute("aria-describedby",id);
     return note;
   };
-  const nameHelp=help(name,"Type the movement you plan to do. An activity can also be a run, bike, or mobility drill.","name");
+  const nameHelp=help(name,"Name an exercise or drill that you can track with sets and reps. For running, cycling, timed mobility, or distance-based activity, use Upload your workout instead.","name");
   const setsHelp=help(sets,"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.","sets");
   const repsHelp=help(reps,"Reps are how many times you repeat the movement in one set. Example: 8 reps means do it eight times, then rest.","reps");
   const metricLabel=el("label","How will you track it?"), metric=document.createElement("select");
@@ -227,7 +247,7 @@ function renderHistory(attempts,programs=[]){
       const list=el("ul");
       for(const entry of attempt.entries){
         const movement=movementById.get(entry.movementId);
-        const substitution=movement?.sourceDetails?.additionalFields?.bfitSubstitution;
+        const substitution=movement?.substitution;
         const substitutionLabel=substitution?" (substituted from "+substitution.originalExercise+": "+substitution.reason+")":"";
         const load=entry.load!==null&&entry.load!==undefined?" · "+entry.load+" "+entry.loadUnit+(entry.loadBasis==="per-implement"?" each":""):"";
         const flags=entry.belowTarget?" · below target":entry.aboveTarget?" · above target":"";
@@ -242,7 +262,7 @@ function renderHistory(attempts,programs=[]){
       const list=el("ul");
       for(const item of attempt.skipped){
         const movement=movementById.get(item.movementId);
-        const substitution=movement?.sourceDetails?.additionalFields?.bfitSubstitution;
+        const substitution=movement?.substitution;
         const substitutionLabel=substitution?" (substituted from "+substitution.originalExercise+")":"";
         list.append(el("li",(movement?.name??"Exercise")+substitutionLabel+" · Set "+(item.setIndex+1)+": "+item.reason));
       }
@@ -474,6 +494,7 @@ async function startEngineSession(program,session,data){
     run.priorAttempts=priorAttemptsFor(data,program,session);
     current={program,session,engineRun:run};
     renderRunner();
+    focusRunnerHeading();
     status(active?"Resumed your typed workout.":"Typed workout started. Results save to your Personal history.");
   }catch(error){status(String(error?.message??error));}
 }
@@ -489,14 +510,14 @@ async function startSession(program,session,data){
   if(active.length===1){
     try{
       current={program,session,plan:prepared.plan,state:restoreActivePersonalSession(session,prepared.plan,active[0]),attemptId:active[0].id,revision:currentRevision,priorAttempts:priorAttemptsFor(data,program,session)};
-      renderRunner();status("Resumed your saved session.");
+      renderRunner();focusRunnerHeading();status("Resumed your saved session.");
     }catch(error){current=null;status("This saved session needs review before it can resume: "+String(error?.message??error));}
     return;
   }
   const attemptId=makeId("bfit_attempt");
   const state=startSessionRun(prepared.plan,{startedAt:now()});
   current={program,session,plan:prepared.plan,state,attemptId,revision:currentRevision,priorAttempts:priorAttemptsFor(data,program,session)};
-  if(await persistState(state))status("Session started. Your progress is saved as you record each set.");
+  if(await persistState(state)){focusRunnerHeading();status("Session started. Your progress is saved as you record each set.");}
   else current=null;
 }
 function renderExerciseChangeForm(panel,heading,movement){
@@ -530,13 +551,8 @@ function renderExerciseChangeForm(panel,heading,movement){
     if(replacement.toLowerCase()===movement.name.toLowerCase()){status("Enter a different exercise name.");name.focus();return;}
     save.disabled=true;save.textContent="Saving exercise…";
     try{
-      const sourceDetails=movement.sourceMovement?.sourceDetails??{
-        section:null,sourceLabel:movement.name,plannedPrescription:null,keyCue:null,purpose:null,
-        lookupKey:null,plyometricPrescription:null,contactCounts:null,additionalFields:{}
-      };
       const updatedMovement={...current.session.movements[current.state.activeMovementIndex],name:replacement,
-        sourceDetails:{...sourceDetails,additionalFields:{...(sourceDetails.additionalFields??{}),
-          bfitSubstitution:{originalExercise:movement.name,reason:why,changedAt:now()}}}};
+        substitution:{originalExercise:movement.name,reason:why,changedAt:now()}};
       const updatedSession={...current.session,movements:current.session.movements.map((item,index)=>index===current.state.activeMovementIndex?updatedMovement:item)};
       const updatedProgram={...current.program,updatedAt:now(),sessions:current.program.sessions.map(item=>item.id===current.session.id?updatedSession:item)};
       status("Saving exercise change to this device…");
@@ -550,6 +566,7 @@ function renderExerciseChangeForm(panel,heading,movement){
       if(prepared.status!=="READY_FOR_RUNNER_REVIEW")throw new Error(prepared.reason??"The updated exercise needs review before continuing.");
       current.program=confirmed;current.session=confirmedSession;current.plan=prepared.plan;current.revision=readback.revision;
       renderRunner();
+      focusRunnerNextControl();
       status(replacement+" saved to this workout on this device. The original exercise and reason are retained in the workout record.");
     }catch(error){status(String(error?.message??error));}
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
@@ -594,6 +611,7 @@ function renderEngineExerciseChangeForm(panel,heading,item){
       const refreshed=await store.read(indexedDB);
       if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
       renderRunner();
+      focusRunnerNextControl();
       status("Exercise change saved to this device. The original exercise and prescription remain intact, and the replacement will still be there if you leave and resume the workout.");
     }catch(error){status(String(error?.message??error));}
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
@@ -636,13 +654,16 @@ function formatPreviousEngineActual(actual){
 function renderEngineRunner(){
   const run=current.engineRun, state=run.state, queue=run.queue;
   const panel=el("section","","panel");
-  panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const runnerHeading=el("h2",current.program.name);
+  runnerHeading.tabIndex=-1;
+  panel.append(runnerHeading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
   const total=queue.items.length,done=state.entries.length;
   const progress=el("div","","session-progress");
   progress.append(el("strong","Workout progress"),el("span",done+" of "+total+" work items logged","muted"));
   const meter=document.createElement("progress");meter.max=Math.max(1,total);meter.value=done;meter.setAttribute("aria-label","Workout work items logged");
   progress.append(meter);panel.append(progress);
   if(state.status!=="active"){
+    announceRunnerStep("Session "+state.status.replaceAll("-"," ")+". Typed results are saved in Personal history.");
     panel.append(el("p","Session "+state.status.replaceAll("-"," ")+". Typed results are saved in Personal history."));
     const list=el("ul");
     for(const entry of state.entries){
@@ -663,6 +684,7 @@ function renderEngineRunner(){
   if(!item){panel.append(el("p","No work items remain."));runner.append(panel);return;}
   panel.dataset.activeMeasure=item.measure;
   panel.dataset.activeTarget=JSON.stringify(item.target);
+  announceRunnerStep(item.movementName+". Work item "+(state.activeIndex+1)+" of "+total+". "+formatEngineTarget(item)+".");
   const movementHeading=el("div","","runner-movement-heading");
   movementHeading.append(el("h3",item.movementName));
   const exerciseOptions=document.createElement("details");
@@ -832,6 +854,7 @@ function renderEngineRunner(){
       const result=await recordPersonalEngineResult(run,actual,{recordedAt:now()});
       pendingEngineRecoverySeconds=!result.completed&&current?.engineRun?.state?.status==="active"?prescribedRestSeconds:null;
       renderRunner();
+      focusRunnerNextControl();
       const recoveryToStart=pendingEngineRecoverySeconds;pendingEngineRecoverySeconds=null;
       if(recoveryToStart!==null)startRestTimer(recoveryToStart);
       const refreshed=await store.read(indexedDB);
@@ -853,6 +876,7 @@ function renderEngineRunner(){
       const reason=skipReason.value.trim()||"Skipped by user";
       const result=await skipPersonalEngineWorkItem(run,reason,{recordedAt:now()});
       renderRunner();
+      focusRunnerNextControl();
       const refreshed=await store.read(indexedDB);
       if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
       status(result.completed?"Workout finished with skipped work. Skip saved to Personal history.":"Work item skipped and saved to Personal history.");
@@ -864,6 +888,7 @@ function renderEngineRunner(){
       try{
         const result=await completePersonalEngineWorkItem(run,"Completed as written",{recordedAt:now()});
         renderRunner();
+        focusRunnerNextControl();
         const refreshed=await store.read(indexedDB);
         if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
         status(result.completed?"Workout completed and saved to Personal history.":"Work item completed and saved to Personal history.");
@@ -880,7 +905,9 @@ function renderRunner(){
   runner.classList.remove("hidden");
   if(current.engineRun){renderEngineRunner();return;}
   const panel=el("section","","panel");
-  panel.append(el("h2",current.program.name),el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
+  const runnerHeading=el("h2",current.program.name);
+  runnerHeading.tabIndex=-1;
+  panel.append(runnerHeading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
   const context=[current.session.sourceContext?.phase? "Phase "+current.session.sourceContext.phase:null,current.session.sourceContext?.week? "Week "+current.session.sourceContext.week:null,current.session.sourceContext?.day??current.session.sourceContext?.date??null].filter(Boolean).join(" · ");
   if(context)panel.append(el("p",context,"muted"));
   const totalSets=current.plan.movements.reduce((sum,item)=>sum+item.target.sets.max,0);
@@ -895,6 +922,7 @@ function renderRunner(){
   }
   panel.append(progressWrap);
   if(current.state.status!=="active"){
+    announceRunnerStep("Session "+current.state.status.replaceAll("-"," ")+". "+current.state.entries.length+" sets completed and "+current.state.skipped.length+" sets skipped.");
     panel.append(el("p",current.state.entries.length+" sets completed · "+current.state.skipped.length+" sets skipped.","muted"));
     const hasUnfinishedWork=current.state.skipped.length>0||(Array.isArray(current.state.remainingMovements)&&current.state.remainingMovements.length>0);
     const completedCleanly=current.state.status==="completed"&&!hasUnfinishedWork;
@@ -927,6 +955,7 @@ function renderRunner(){
       const list=el("ul");
       for(const name of current.state.remainingMovements)list.append(el("li",name));
       remaining.append(list);
+      review.append(remaining);
     }
     panel.append(review);
     panel.append(button("Back to my programs",leaveWorkout,true));
@@ -939,6 +968,7 @@ function renderRunner(){
     runner.append(panel);return;
   }
   const target=movement.target;
+  announceRunnerStep(movement.name+". Movement "+(current.state.activeMovementIndex+1)+" of "+current.plan.movements.length+". Set "+(current.state.activeSetIndex+1)+" of "+target.sets.max+". Target "+range(target.reps)+" reps.");
   const movementHeading=el("div","","runner-movement-heading");
   movementHeading.append(el("h3",movement.name));
   const exerciseOptions=document.createElement("details");
@@ -959,7 +989,8 @@ function renderRunner(){
   movementHeading.append(exerciseOptions);
   panel.append(movementHeading);
   const sourceMovement=movement.sourceMovement??{};
-  const substitution=sourceMovement.sourceDetails?.additionalFields?.bfitSubstitution;
+  const sourceDetails=movement.sourceDetails??sourceMovement.sourceDetails??null;
+  const substitution=movement.substitution??sourceDetails?.additionalFields?.bfitSubstitution;
   if(substitution?.originalExercise){
     panel.append(el("p","Substituted from "+substitution.originalExercise,"muted"));
     if(substitution.reason)panel.append(el("p","Reason for change: "+substitution.reason,"muted"));
@@ -1105,7 +1136,8 @@ async function runRunnerAction(control,pendingLabel,makeNext){
   try{
     const next=makeNext();
     status("Saving workout update to this device…");
-    await persistState(next);
+    const saved=await persistState(next);
+    if(saved)focusRunnerNextControl();
   }catch(error){status(String(error?.message??error));}
   finally{
     if(control.isConnected){control.disabled=false;control.textContent=originalLabel;}
@@ -1118,7 +1150,8 @@ async function endSession(control=null){
   try{
     const next=finishSessionRun(current.state,current.plan,now());
     status("Saving unfinished work to this device…");
-    await persistState(next);
+    const saved=await persistState(next);
+    if(saved)focusRunnerNextControl();
   }catch(error){status(String(error?.message??error));}
   finally{
     if(control?.isConnected){control.disabled=false;control.textContent=originalLabel;}

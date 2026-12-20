@@ -127,7 +127,7 @@ try{
  await page.locator("#save-panel").waitFor({state:"visible"});
  stage("explicitly save reviewed program");
  await page.locator("#save-program").click();
- await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Saved to this device"));
+ await page.locator("#import-success").waitFor({state:"visible"});
  stage("validate saved IndexedDB readback");
  const readback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
@@ -258,7 +258,7 @@ try{
  assert.equal(await skippingButton.isDisabled(),true);
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
  const endEarly=page.locator("#runner .end-session-confirmation");
- assert.equal(await endEarly.locator("button").count(),0,"Ending early must require an explicit confirmation step.");
+ assert.equal(await endEarly.locator("button").isVisible(),false,"Ending early must require opening the explicit confirmation step.");
  await endEarly.locator("summary").click();
  await endEarly.getByText("Any remaining work will be marked incomplete.",{exact:false}).waitFor();
  const endingButton=endEarly.locator("button").filter({hasText:"End session and save incomplete work"});
@@ -268,6 +268,10 @@ try{
  assert.equal(await endingStateButton.isDisabled(),true);
  await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
  await page.locator("#runner .session-review").getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
+ const partialReviewText=await page.locator("#runner .session-review").innerText();
+ if(!partialReviewText.includes("Not completed")){
+  console.log("PARTIAL_SESSION_REVIEW_DIAGNOSTIC",JSON.stringify({reviewText:partialReviewText,runnerText:await page.locator("#runner").innerText()}));
+ }
  await page.locator("#runner .session-review").getByText("Not completed").waitFor();
  const partialReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
@@ -287,7 +291,7 @@ try{
  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
  await page.locator("#runner h3").filter({hasText:"Squat"}).waitFor();
  assert.match(await page.locator("#actual-reps").getAttribute("placeholder"),/Target: 5 reps/);
- assert.match(await page.locator("#actual-load").getAttribute("placeholder"),/Target: 100/);
+ assert.equal(await page.locator("#actual-load").count(),0,"The bodyweight CSV fixture must not render a weighted-load field.");
  const originalTarget=await page.locator("#runner .target").textContent();
  await page.locator("#runner details.exercise-options summary").click();
  await page.locator("#runner .exercise-options-menu button").filter({hasText:"Change exercise"}).click();
@@ -307,38 +311,62 @@ try{
   const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
   const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
   const movement=programs.programs[0].sessions[0].movements[0];
-  return {name:movement.name,substitution:movement.sourceDetails.additionalFields.bfitSubstitution,attempts:history.attempts.length};
+  return {name:movement.name,substitution:movement.substitution,attempts:history.attempts.length};
  });
  assert.equal(substitutionReadback.name,"Goblet squat");
  assert.equal(substitutionReadback.substitution.originalExercise,"Squat");
  assert.equal(substitutionReadback.substitution.reason,"No barbell available");
  assert.equal(substitutionReadback.attempts,3);
  await page.locator("#actual-reps").fill("5");
- await page.locator("#actual-load").fill("100");
- await page.locator("#actual-load").press("Enter");
+ await page.locator("#actual-reps").press("Enter");
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
  assert.equal(await page.evaluate(()=>document.activeElement?.id),"actual-reps","After Enter saves a set, focus should move to the next reps field.");
- await page.locator("#runner button").filter({hasText:"End session and save remaining work as incomplete"}).click();
+ await page.locator("#runner details.end-session-confirmation summary").click();
+ await page.locator("#runner button").filter({hasText:"End session and save incomplete work"}).click();
  await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
- await page.locator("#history-content details").last().locator("summary").click();
- await page.locator("#history-content").getByText("Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps").waitFor();
+ const newestHistoryDetails=page.locator("#history-content .history-row").first().locator("details");
+ await newestHistoryDetails.locator("summary").click();
+ await newestHistoryDetails.locator("li").filter({hasText:"Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps"}).first().waitFor();
 
  stage("review saved session history with program context and expandable set details");
  await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
- await page.locator("#library").getByText("2 attempt(s) · 1 completed · 1 partial · 0 in progress").waitFor();
+ const historySummary=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  const program=programs.programs.find(item=>item.name==="Personal Strength Plan");
+  if(!program)throw new Error("Saved Personal Strength Plan is missing from local readback.");
+  const partial=history.attempts.find(item=>item.programId===program.id&&item.status==="completed-with-skips");
+  if(!partial)throw new Error("The early-ended workout attempt was not retained as partial.");
+  const attempts=history.attempts.filter(item=>item.programId===program.id&&item.sessionId===partial.sessionId);
+  const completed=attempts.filter(item=>item.status==="completed").length;
+  const partialCount=attempts.filter(item=>item.status==="completed-with-skips").length;
+  const active=attempts.filter(item=>item.status==="active").length;
+  return {summary:[attempts.length+" attempt(s)",completed+" completed",partialCount+" partial",active+" in progress"].join(" · "),totalAttempts:history.attempts.length,completed,partialCount};
+ });
+ assert(historySummary.completed>=1&&historySummary.partialCount>=1,"Readback must retain both completed and partial attempts.");
+ await page.locator("#library").getByText(historySummary.summary,{exact:true}).waitFor();
  await page.locator("#history h2").getByText("Workout history").waitFor();
  await page.locator("#history-content .history-row").first().waitFor();
- assert.equal(await page.locator("#history-content .history-row").count(),2);
+ assert.equal(await page.locator("#history-content .history-row").count(),historySummary.totalAttempts,"History must render every retained attempt.");
  const newestHistory=page.locator("#history-content .history-row").first();
  await newestHistory.getByText("Personal Strength Plan").waitFor();
  await newestHistory.getByText("Partially completed").waitFor();
  await newestHistory.locator("details summary").click();
- await newestHistory.getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
- const priorHistory=page.locator("#history-content .history-row").nth(1);
- await priorHistory.getByText("Completed").waitFor();
- await priorHistory.locator("details summary").click();
- await priorHistory.getByText("Squat · Set 1: 5 reps").waitFor();
- await priorHistory.getByText("Push-up · Set 2: 8 reps").waitFor();
+ await newestHistory.getByText("Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps").waitFor();
+ await newestHistory.getByText("Remaining movements").waitFor();
+ await newestHistory.getByText("Push-up",{exact:true}).waitFor();
+ const skippedHistory=page.locator("#history-content .history-row").nth(1);
+ await skippedHistory.getByText("Partially completed").waitFor();
+ await skippedHistory.locator("details summary").click();
+ await skippedHistory.getByText("Goblet squat (substituted from Squat) · Set 1: Stopped before the remaining work").waitFor();
+ const completedHistory=page.locator("#history-content .history-row").nth(2);
+ await completedHistory.getByText("Completed",{exact:true}).waitFor();
+ await completedHistory.locator("details summary").click();
+ await completedHistory.getByText("Goblet squat (substituted from Squat: No barbell available) · Set 1: 5 reps").waitFor();
+ await completedHistory.getByText("Push-up · Set 2: 8 reps").waitFor();
 
  await page.goto(origin+basePath+"app/import.html");
  stage("register offline worker");
@@ -375,6 +403,12 @@ try{
   throw error;
  }
  stage("reopen app offline and verify saved records");
+ const beforeOffline=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB);
+  return {status:inspected.status,revision:inspected.snapshot.revision};
+ });
+ assert.equal(beforeOffline.status,"ready");
  await context.setOffline(true);
  const response=await page.reload({waitUntil:"domcontentloaded"});
  assert.equal(response?.status(),200);
@@ -385,7 +419,7 @@ try{
   return {status:inspected.status,revision:inspected.snapshot.revision,keys:inspected.snapshot.rows.map(row=>row[0])};
  });
  assert.equal(offlineReadback.status,"ready");
- assert.equal(offlineReadback.revision,7);
+ assert.equal(offlineReadback.revision,beforeOffline.revision,"Offline reload must preserve the exact latest guest authority revision.");
  assert.ok(offlineReadback.keys.includes("bfit-personal-programs-v1"));
  assert.ok(offlineReadback.keys.includes("bfit-personal-session-history-v1"));
  const offlineTrainingPlanAdapter=await page.evaluate(async()=>{

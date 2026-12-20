@@ -1,3 +1,55 @@
+## December 19, 2026 — Expanded Personal navigation and workout UI qualification
+
+Expanded the independent Personal core audit to cover Home, Personal, Today, Train, Progress, Learn, More, all nine free programs/routines, Nutrition, training downloads and educational downloads. Added browser coverage for exercise substitution/reason, multi-set logging, rest-timer skip, completion announcements, CSV/TSV manual-conversion fallback, and exact-package offline persistence of Nutrition and workout records. Exact-head CI is pending; no production deployment was made.
+
+## December 19, 2026 — Verify Today dashboard offline
+
+Extended Personal offline browser qualification to open Today after disconnected reload and verify the progress card and selected navigation without network access, in addition to saved workout/history verification.
+
+## December 19, 2026 — Personal release gate scoped to Personal offline evidence
+
+Removed the unrelated unified-guest offline workflow dependency from the Personal production release gate. The Personal core browser workflow itself must pass manual save/run, service-worker activation and offline reload, and retain its own offline report artifact; exact-main Personal origin migration remains required. This keeps the release tied to the actual guest Personal package rather than broader unified-guest staging.
+
+## December 19, 2026 — Personal UI journey audit and manual builder scope
+
+Corrected manual builder guidance so users are not led to enter running, cycling or distance/time-based activities as set-and-rep prescriptions. The independent responsive audit now completes first-use setup in an isolated browser and checks the Today progress card and selected navigation across mobile, tablet and desktop. Corrected the Personal package workflow's extracted-source directory mismatch. CI proof is pending; no production deployment was made.
+
+## December 19, 2026 — Exact-commit release qualification
+
+The manual guest production workflow now requires successful unified guest sealed/offline qualification and Personal origin-migration contract runs on the same exact current main commit as the Personal core UI package and audit. This prevents deployment from relying on mismatched or stale qualification evidence.
+
+## December 19, 2026 — Focus recovery after runner redraws
+
+Keyboard focus is restored after exercise substitutions and typed “mark completed as written” actions, in addition to result and skip actions. The runner returns focus to the next actionable field or the workout heading when finished; the Personal core audit checks these paths.
+
+## December 19, 2026 — Workout runner focus recovery
+
+Keyboard focus now moves to the next available result field after native skip/early-finish and typed result/skip actions, falling back to the workout heading when the session is complete. The Personal core UI audit checks these paths.
+
+## December 19, 2026 — Independent Personal UI qualification and release-gate refresh
+
+Added a Personal core package build that is independent of importer parser qualification, plus a mobile manual-workout create/run/complete/reload/history browser journey. The core UI audit now covers manual-builder tracking limitations, workout announcements and focus placement. Refreshed the production release workflow to require the exact-main core package and audit, and a fresh expected Worker version readback instead of obsolete PR/version pins. Read-only provider baseline: `bfit-app` Worker v16 at 100% traffic; Netlify QA remains SSO-protected. No production deployment or provider mutation was made. CI proof is pending.
+
+## December 19, 2026 — Manual workout builder limitations clarified
+
+My Workouts now clearly discloses that manual entry supports one set-and-rep session at a time, optionally with weight, and does not support pace, distance, jump contacts, throws, timed intervals or isometric holds. The category control is associated with the explanation for accessibility, and the core UI audit checks the disclosure. This prevents inaccurate manual entry of non-repetition training prescriptions.
+
+## December 19, 2026 — Workout runner keyboard focus
+
+Starting or resuming a native or typed workout now moves keyboard focus to its programmatically focusable heading. The independent Personal core UI audit asserts this focus behavior's implementation alongside screen-reader announcements. Included in draft [PR #229](https://github.com/vtrackstar/bfit/pull/229); browser qualification is pending.
+
+## December 19, 2026 — Correct Personal core UI audit harness
+
+The first independent audit run [50543608003](https://github.com/vtrackstar/bfit/actions/runs/50543608003) reached the packaged audit but failed before page checks because 11 existing regex assertions were over-escaped. The audit harness has been corrected; exact rerun [50543896323](https://github.com/vtrackstar/bfit/actions/runs/50543896323) is queued. No app UI defect or successful audit is inferred from the failed harness.
+
+## December 19, 2026 — Personal workout accessibility and independent UI audit
+
+Draft [PR #229](https://github.com/vtrackstar/bfit/pull/229) adds screen-reader announcements for native and typed workout transitions (exercise, position, target and completion) and an independent Today/My Workouts browser audit across mobile, tablet and desktop. The importer page and its full audit remain unchanged. Validation run [50543815805](https://github.com/vtrackstar/bfit/actions/runs/50543815805) was queued after this code change; browser proof is pending.
+
+## December 19, 2026 — Independent Personal core UI audit
+
+Draft [PR #229](https://github.com/vtrackstar/bfit/pull/229) adds a mobile/tablet/desktop audit for Today and My Workouts that runs independently from importer-specific browser review. The full importer audit remains intact; this change only prevents importer test failures from blocking visibility into the rest of the Personal UI. Validation run [50543608003](https://github.com/vtrackstar/bfit/actions/runs/50543608003) was queued at first poll; screenshots/report are pending. No app behavior or deployment settings changed.
+
 # BFit Training Hub — Change Log
 
 ## 2026-12-19 — Personal UI deployment preparation and contractor handoff

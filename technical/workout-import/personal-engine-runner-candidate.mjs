@@ -291,6 +291,11 @@ export function runPersonalEngineRunnerTests() {
     return queue.items.length === 4 && queue.items.every(item => item.sessionIndex === 0) &&
       queue.items.map(item => item.movementName).join("|") === "Back squat|Row|Back squat|Row";
   });
+  test("assigns unique stable work indexes across paired movements and repeated sets", () => {
+    const queue = buildPersonalEngineSessionQueue(program, session);
+    return queue.items.map(item => item.workIndex).join(",") === "0,1,2,3" &&
+      new Set(queue.items.map(item => item.workIndex)).size === queue.items.length;
+  });
   test("keeps typed work-item targets and pairing order intact", () => {
     const queue = buildPersonalEngineSessionQueue(program, session);
     return queue.items[0].measure === "reps" && queue.items[0].prescribedLoad.unit === "lb" &&
@@ -302,7 +307,7 @@ export function runPersonalEngineRunnerTests() {
   });
   test("applies an exercise substitution to all remaining sets without changing the source plan", () => {
     const queue=buildPersonalEngineSessionQueue(program,session);
-    applyEngineSubstitutionToQueue(queue,{movementIndex:0,circuitStationIndex:null,fromWorkIndex:1,
+    applyEngineSubstitutionToQueue(queue,{movementIndex:0,circuitStationIndex:null,fromWorkIndex:2,
       originalExercise:"Back squat",selectedExercise:"Goblet squat",reason:"No rack",updatedAt:"2026-12-18T12:00:00Z"});
     return queue.items[0].movementName==="Back squat"&&queue.items[1].movementName==="Row"&&
       queue.items[2].movementName==="Goblet squat"&&queue.items[2].originalMovementName==="Back squat"&&

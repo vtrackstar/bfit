@@ -8,6 +8,7 @@ on:
       - phase-2/import-*
       - phase-2/production-*
       - handoff/ui-deployment-and-contractor-2026-12-19-v2
+      - ui/*
     paths:
       - technical/workout-import/**
       - technical/workout-import/**/*.mjs
@@ -312,3 +313,127 @@ jobs:
         env:
           BFIT_IMPORT_BROWSER: webkit
         run: node technical/personal-migration/browser-export-page.playwright.mjs
+
+  personal-core-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install package-build dependencies
+        run: python -m pip install 'pypdf>=5,<7' 'reportlab>=4,<5'
+      - name: Qualify manual builder, native runner, typed runner and local records independently
+        run: |
+          set -euo pipefail
+          node technical/workout-import/manual-workout-candidate.test.mjs
+          node technical/workout-import/native-session-runner-candidate.mjs
+          node technical/workout-import/personal-records-candidate.mjs
+          node technical/workout-import/personal-store-adapter-candidate.mjs
+          node technical/workout-import/preview-delimited.mjs
+          node technical/workout-import/assemble-review-draft.mjs
+          node --input-type=module -e 'import {runPersonalEngineRunnerTests} from "./technical/workout-import/personal-engine-runner-candidate.mjs"; const results=runPersonalEngineRunnerTests(); const failed=results.filter(item=>!item.pass); console.log("BFIT_PERSONAL_ENGINE_TESTS "+JSON.stringify({total:results.length,failed})); if(failed.length)process.exit(1);'
+      - name: Syntax-check Personal UI and qualify production release gate
+        run: |
+          node --check .github/bfit-private-app/programs.mjs
+          node --check .github/bfit-private-app/import.mjs
+          node --check technical/workout-import/preview-delimited.mjs
+          node --check technical/workout-import/personal-core-offline.playwright.mjs
+          node technical/combined-qualification/production-release-gate.test.mjs
+      - name: Capture the current public guest package source
+        run: |
+          set -euo pipefail
+          python3 -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py technical/workout-import/fetch-current-guest-source.test.py
+          python3 technical/workout-import/fetch-current-guest-source.test.py
+          python3 technical/workout-import/capture-current-guest-source.py
+          node --check runtime/guest-record-authority.mjs
+          node --check technical/workout-import/guest-authority-snapshot-validator.mjs
+          node technical/workout-import/guest-record-authority-validation.test.mjs
+      - name: Inspect the captured guest Personal authority
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          target = Path("bfit-core-authority-readback")
+          target.mkdir()
+          with zipfile.ZipFile("bfit-current-guest-source.zip") as archive:
+              archive.extractall(target)
+          PY
+          node .github/bfit-private-tools/inspect-captured-authority.mjs bfit-core-authority-readback
+      - name: Build sealed Personal package without advanced XLSX/DOCX/PDF parser qualification
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          target = Path("bfit-private-integration-core-current-guest")
+          target.mkdir()
+          with zipfile.ZipFile("bfit-current-guest-source.zip") as archive:
+              archive.extractall(target)
+          PY
+          node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-private-integration-core-current-guest
+          node technical/combined-qualification/build-personal-import-private-package.mjs bfit-private-integration-core-current-guest
+          node technical/personal-migration/captured-guest-authority-contract.test.mjs bfit-private-integration-core-current-guest artifacts/personal-import-package
+      - name: Retain independently built Personal core UI package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bfit-personal-core-ui-package
+          path: artifacts/personal-import-package
+          if-no-files-found: error
+          retention-days: 14
+
+  personal-core-ui-audit:
+    needs: personal-core-package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install verified browser qualification dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Download sealed private Personal package
+        uses: actions/download-artifact@v4
+        with:
+          name: bfit-personal-core-ui-package
+          path: artifacts/personal-import-package
+      - name: Audit Today and My Workouts UI on mobile, tablet and desktop
+        env:
+          BFIT_UI_AUDIT_SCOPE: personal-core
+        run: node technical/workout-import/personal-app-ui-audit.playwright.mjs
+      - name: Qualify conservative CSV/TSV manual-conversion fallback
+        run: node technical/workout-import/personal-import-package.playwright.mjs
+      - name: Qualify manual Personal workout save, service worker and offline reload
+        run: node technical/workout-import/personal-core-offline.playwright.mjs
+      - name: Retain Personal core offline evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bfit-personal-core-offline
+          path: artifacts/bfit-personal-core-offline/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Retain independent Personal core UI screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-personal-core-ui-audit
+          path: artifacts/bfit-app-ui-audit/
+          if-no-files-found: warn
+          retention-days: 14

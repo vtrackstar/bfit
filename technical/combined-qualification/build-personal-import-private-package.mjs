@@ -56,7 +56,7 @@ const dashboardAfter=athleteFirstDashboard(dashboardBefore);
 assert.notEqual(dashboardBefore,dashboardAfter,"Today must include the training progress overview");
 files.set("app/training-dashboard.mjs",Buffer.from(dashboardAfter));
 const additions=[];
-const uiReplacements=["app/import.html","app/programs.html","app/programs.mjs"];
+const uiReplacements=["app/import.html","app/import.mjs","app/programs.html","app/programs.mjs"];
 const syncWorkoutModule=name=>{
   const path="shared/workout-import/"+name;
   files.set(path,read(join(process.cwd(),"technical/workout-import",name)));
@@ -71,8 +71,8 @@ for(const name of [
   "interpret-ethan-calendar-xlsx.mjs","interpret-legacy-merged-training-grid.mjs","interpret-paragraph-workout-docx.mjs",
   "training-plan-program-candidate.mjs","training-plan-prescription-review.mjs","training-plan-native-conversion-candidate.mjs",
   "training-plan-personal-program-candidate.mjs","training-plan-source-details.mjs","manual-workout-candidate.mjs",
-  "program-contract-candidate.mjs","personal-records-candidate.mjs","personal-store-adapter-candidate.mjs",
-  "native-session-runner-candidate.mjs","personal-engine-runner-candidate.mjs",
+  "program-contract-candidate.mjs","personal-records.mjs","personal-records-candidate.mjs","personal-store-adapter-candidate.mjs",
+  "native-session-runner-candidate.mjs","personal-engine-runner-candidate.mjs","saved-program-runner.mjs",
   "workout-engine-contract.mjs","workout-engine-execution-candidate.mjs"
 ])syncWorkoutModule(name);
 const engineRunnerPath="shared/workout-import/personal-engine-runner-candidate.mjs";
@@ -152,6 +152,41 @@ const allowedRewiredPaths=[
   "nutrition/full-session-preview.mjs"
 ];
 assert(rewiredPaths.every(path=>allowedRewiredPaths.includes(path)),"only approved guest authority callers may be rewired");
+const shellPath="app/shell.mjs";
+let shellSource=files.get(shellPath).toString();
+const learnDownload='const download=el("a","Manage educational downloads");download.className="action";download.href="../offline/pilot.html";intro.append(download);';
+const moreDownload='const readingLink=el("a","Manage educational downloads");readingLink.className="action";readingLink.href="../offline/pilot.html";offline.append(readingLink);';
+const oldOfflineCopy='Prepare training files or selected educational guides before losing your connection. Download management for training needs a connection.';
+assert(shellSource.includes(learnDownload),"Learn tab must contain the reviewed educational pilot link before release presentation cleanup");
+assert(shellSource.includes(moreDownload),"More tab must contain the reviewed educational pilot link before release presentation cleanup");
+assert(shellSource.includes(oldOfflineCopy),"More tab offline guidance must match the reviewed release copy");
+shellSource=shellSource
+ .replace(learnDownload,'intro.append(el("p","Reading copies are included with the BFit training download. Verify the download before going offline; workout records are separate."));')
+ .replace(moreDownload,'offline.append(el("p","Reading copies are included with the BFit training download. Separate educational downloads are not part of this beta."));')
+ .replace(oldOfflineCopy,"Prepare BFit training and reading resources before losing your connection. Downloading and updates require a connection.");
+assert(!shellSource.includes("../offline/pilot.html"),"Public app navigation must not link to the development-only educational download pilot");
+files.set(shellPath,Buffer.from(shellSource));
+const downloadHtmlPath="install/download.html";
+let downloadHtml=files.get(downloadHtmlPath).toString();
+const oldEducationCopy='<p>Training and educational guides are separate downloads. You can choose which educational guides to save.</p><p><a href="/bfit/app/offline/pilot.html">Manage educational downloads</a></p>';
+assert(downloadHtml.includes(oldEducationCopy),"Training download page must contain the reviewed educational pilot link before release presentation cleanup");
+downloadHtml=downloadHtml.replace(oldEducationCopy,'<p><strong>Beta feature:</strong> Download and verify BFit training and reading resources on this device before relying on offline access. Your saved workout and Nutrition records are stored separately.</p><p><a href="https://vtrackstar.github.io/bfit/">Open the Training Hub</a> while connected.</p>');
+assert(!downloadHtml.includes("/bfit/app/offline/pilot.html"),"Training download page must not link to the development-only educational download pilot");
+files.set(downloadHtmlPath,Buffer.from(downloadHtml));
+const managerPath="install/download.mjs";
+let managerSource=files.get(managerPath).toString();
+const managerComment="// Network-only management rehearsal outside training worker scope.";
+assert(managerSource.includes(managerComment),"download manager must retain its reviewed network-only scope comment");
+managerSource=managerSource.replace(managerComment,"// Closed-beta, network-only download manager. No personal storage access, automatic registration, deletion or force activation.");
+files.set(managerPath,Buffer.from(managerSource));
+const workerPath="install-worker.js";
+let workerSource=files.get(workerPath).toString();
+const workerComment=workerSource.match(/^\/\/ .*offline training cohort worker.*(?:\r?\n)(\/\/ .*no record access.*no runtime response caching.*)$/im);
+assert(workerComment,
+  "offline worker must retain its reviewed no-record-access and no-runtime-cache safety comment");
+workerSource=workerSource.replace(workerComment[0],
+  "// Guest-only offline training cohort worker. Explicit user-triggered registration only.\n"+workerComment[1]);
+files.set(workerPath,Buffer.from(workerSource));
 for(const [path,bytes] of files){
   if(path==="runtime/common-transaction.fixture.mjs"||path==="app/native-recovery-review.mjs")continue;
   const source=bytes.toString();
@@ -199,8 +234,8 @@ files.set("install/download-info.json",Buffer.from(JSON.stringify({
 const final=entries();
 const changed=final.filter(entry=>entry.sha256!==old.entries.find(previous=>previous.path===entry.path)?.sha256);
 const requiredChanged=[
-  "app/shell.mjs","app/index.html","app/training-dashboard.mjs",
-  ...uiReplacements,"install-worker.js","install/download-info.json"
+  "app/shell.mjs","app/index.html","app/training-dashboard.mjs","install/download.html",
+  ...uiReplacements,"install/download.mjs","install-worker.js","install/download-info.json"
 ];
 assert(requiredChanged.every(path=>changed.some(entry=>entry.path===path)),"all approved workout UI and offline manifest files must change");
 const allowedChanged=new Set([
@@ -209,7 +244,8 @@ const allowedChanged=new Set([
   "runtime/guest-record-authority.mjs","shared/workout-import/guest-authority-snapshot-validator.mjs",
   "app/native-recovery-review.mjs"
 ]);
-assert(changed.every(entry=>allowedChanged.has(entry.path)),"private candidate changed a file outside the UI/authority allowlist");
+const disallowedChanged=changed.filter(entry=>!allowedChanged.has(entry.path)).map(entry=>entry.path);
+assert.equal(disallowedChanged.length,0,"private candidate changed files outside the UI/authority allowlist: "+JSON.stringify(disallowedChanged));
 const stats={files:final.length,bytes:final.reduce((sum,entry)=>sum+entry.bytes,0)};
 const next=Buffer.from(JSON.stringify({...old,stats,entries:final},null,2));
 const review={
