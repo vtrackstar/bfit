@@ -196,7 +196,7 @@ try{
       }),pageErrors:runtimeErrors};
       throw new Error("Exercise substitution was not visible after save: "+JSON.stringify(diagnostic)+". "+error.message);
      }
-     await page.waitForFunction(()=>document.activeElement?.id==="actual-reps",{timeout:3000}).catch(()=>{throw new Error("Saving an exercise substitution must return focus to the next workout control.");});
+     await page.waitForFunction(()=>document.activeElement?.id==="actual-reps",null,{timeout:3000}).catch(()=>{throw new Error("Saving an exercise substitution must return focus to the next workout control.");});
      await page.locator("#actual-reps").fill("5");
      await page.locator("#runner button").filter({hasText:"Save set"}).click();
      await page.locator("#rest-countdown").waitFor();
