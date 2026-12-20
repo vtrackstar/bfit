@@ -3,11 +3,11 @@
 // This is a logic regression suite, NOT a browser or screen-reader test.
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const html=fs.readFileSync('guides/understanding-macros/index.html','utf8');
-const hub=fs.readFileSync('index.html','utf8');
+const learn=fs.readFileSync('learn/index.html','utf8');
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'unique static IDs');
 for(const [,id] of html.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(id),'anchor '+id);
-assert.equal((hub.match(/href="guides\/understanding-macros\/"/g)||[]).length,1);
+assert.equal((learn.match(/href="\.\.\/guides\/understanding-macros\/"/g)||[]).length,1);
 const nodes=new Map();
 function element(){return {id:'',textContent:'',disabled:false,value:'0',children:[],events:{},append(...args){for(const a of args){this.children.push(a);if(a.id)nodes.set(a.id,a)}},setAttribute(k,v){this[k]=v},addEventListener(k,v){this.events[k]=v},click(){if(!this.disabled)(this.onclick||this.events.click)?.({target:this})},change(v){this.value=v;this.onchange?.({target:this})}}}
 for(const id of ids){const e=element();e.id=id;nodes.set(id,e)}
