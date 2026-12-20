@@ -44,6 +44,7 @@ try{
      await page.waitForFunction(()=>document.readyState==="complete"&&!!document.querySelector("nav.navigation")&&!!document.querySelector("#screen"),null,{timeout:12000});
      const startToday=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
      if(await startToday.count()&&await startToday.isVisible())await startToday.click();
+     await page.waitForFunction(()=>{const screen=document.querySelector("#screen"),text=screen?.innerText||"";return screen?.querySelector("h1")?.textContent?.trim()==="Today"||text.includes("Your saved workouts are unavailable");},null,{timeout:12000});
      const appState=await page.evaluate(async()=>{
       const result={safeLedger:!!globalThis.BFitSafetyLedger,origin:location.origin,path:location.pathname};
       try{const a=await import("../runtime/guest-record-authority.mjs");const v=await a.inspectShellFixture(indexedDB);result.authority={status:v.status,revision:v.snapshot?.revision,reason:v.reason};}catch(e){result.authorityError=String(e);result.authorityStack=e.stack;}
