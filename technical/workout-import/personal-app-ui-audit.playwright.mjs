@@ -262,7 +262,7 @@ try{
     assert.match(typedEngineSource,/async function persistEngineAttempt\(run,attempt\)/,"Typed workout writes must pass through a readback-verifying persistence helper.");
     assert.match(typedEngineSource,/JSON\.stringify\(persisted\)!==JSON\.stringify\(attempt\)/,"Typed workout persistence must compare the complete saved attempt, not just counts.");
     assert.match(typedEngineSource,/readback\.revision!==saved\.revision/,"Typed workout persistence must confirm the write revision against local readback.");
-    assert.equal((typedEngineSource.match(/await persistEngineAttempt\\(run,attempt\\)/g)??[]).length,5,"Every typed workout mutation must use exact readback verification.");
+    assert.equal((typedEngineSource.match(/await persistEngineAttempt\(run,attempt\)/g)??[]).length,5,"Every typed workout mutation must use exact readback verification.");
     const engineRunnerSource=await page.evaluate(async()=>await(await fetch("./programs.mjs")).text());
     const programMarkup=await page.evaluate(async()=>await(await fetch("./programs.html")).text());
     assert.equal(await page.locator("#runner-announcement").getAttribute("aria-live"),"polite","Workout step changes must have a dedicated polite live announcement.");
