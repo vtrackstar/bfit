@@ -1,6 +1,7 @@
 import { assembleParagraphWorkoutDocxReviewDraft } from "./interpret-paragraph-workout-docx.mjs";
 import { readBrowserDocxFile } from "./browser-docx-reader.mjs";
 import { assembleDocxReviewDraft } from "./assemble-docx-review-draft.mjs";
+import { interpretWeeklyMatrixWorkbookSheet, assembleWeeklyMatrixReviewDraft } from "./interpret-weekly-matrix-xlsx.mjs";
 
 const ALIASES = Object.freeze({
   id:"sourceId", "source id":"sourceId", date:"date", day:"day", week:"week", phase:"phase",
@@ -43,7 +44,7 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
             (["day","date","week","phase","session"].some(k=>keys.has(k)) || hasPrescriptionField ||
              (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) candidates.push({row:ri,mapped});
       }
-      const weekdayNames=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
+      const weeklyMatrix=assembleDocxWeeklyMatrixReviewFromDocument(document,options);\n  if(weeklyMatrix)return weeklyMatrix;\n  const weekdayNames=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
       const tableText=String(typeof block.table.text==="string"&&block.table.text.trim()?block.table.text:rows.map(row=>(row.cells??[]).map(cell=>String(cell.text??"")).join("\t")).join("\n")).toLowerCase();
       const wideWeekdayHeader=rows.some(row=>(row.cells??[]).length>=5)&&weekdayNames.filter(day=>tableText.includes(day)).length>=3;
       const explicitExerciseHeader=rows.some(row=>(row.cells??[]).some(cell=>["exercise","movement","lift","activity","exercise name","movement name"].includes(cleanLabel(cell.text))));
@@ -119,6 +120,66 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
   }
   if (!output.length) return {disposition:"HOLD",reason:"no-reviewable-content",blocks:[],authority:"none"};
   return {disposition:output.some(block=>block.disposition==="HOLD")?"HOLD":"REVIEW_REQUIRED",blocks:output,issues,authority:"none"};
+}
+
+const DOCX_WEEKDAY_HEADERS=new Set(["monday","mon","tuesday","tue","tues","wednesday","wed","wednesday/saturday","wednesday / saturday","thursday","thu","thur","friday","fri","saturday","sat","sunday","sun"]);
+const isDocxWeekLabel=value=>/^(?:week\\s*)?\\d+(?:\\s*\\([^)]*\\))?$/i.test(String(value??"").trim());
+const docxColumnLetters=value=>{let n=value,out="";while(n>0){const r=(n-1)%26;out=String.fromCharCode(65+r)+out;n=Math.floor((n-1)/26);}return out;};
+
+export function assembleDocxWeeklyMatrixReviewFromDocument(document,options={}){
+  if(!document||document.sourceKind!=="docx"||!Array.isArray(document.blocks))return null;
+  for(const block of document.blocks){
+    if(block.kind!=="table")continue;
+    const rows=block.table?.rows??[];
+    const headerCandidates=[];
+    for(let rowIndex=0;rowIndex<Math.min(10,rows.length);rowIndex++){
+      const dayColumns=[];
+      for(const [column,cell] of (rows[rowIndex].cells??[]).entries()){
+        const label=String(cell.text??"").trim().toLowerCase().replace(/\\s+/g," ");
+        if(DOCX_WEEKDAY_HEADERS.has(label))dayColumns.push({column:column+1,label});
+      }
+      if(dayColumns.length>=4&&dayColumns.length<=7)headerCandidates.push({rowIndex,dayColumns});
+    }
+    if(headerCandidates.length!==1)continue;
+    const {rowIndex:headerIndex}=headerCandidates[0];
+    const dataRows=rows.slice(headerIndex+1);
+    const hasExplicitWeek=dataRows.some(row=>isDocxWeekLabel(row.cells?.[0]?.text));
+    const paragraphsBefore=document.blocks.filter(item=>item.kind==="paragraph"&&item.order<block.order&&item.paragraph?.text?.trim());
+    const paragraphLabel=paragraphsBefore.at(-1)?.paragraph?.text?.trim()??"";
+    const defaultPeriodLabel=hasExplicitWeek?"":String(options.defaultPeriodLabel??paragraphLabel).trim();
+    if(!hasExplicitWeek&&!defaultPeriodLabel)continue;
+    const sheet={
+      name:"DOCX table "+(block.order+1),hidden:false,hiddenColumns:[],mergedRanges:[],
+      rows:rows.map((row,rowIndex)=>({
+        row:rowIndex+1,hidden:false,
+        cells:(row.cells??[]).map((cell,columnIndex)=>({
+          address:null,row:rowIndex+1,column:columnIndex+1,
+          value:String(cell.text??""),rawType:"inlineStr",formula:null,
+          sourceBlock:block.order,sourceTableRow:rowIndex+1
+        }))
+      }))
+    };
+    const review=interpretWeeklyMatrixWorkbookSheet(sheet,{
+      sourceKind:"docx",defaultPeriodLabel:defaultPeriodLabel||undefined,sourceBlock:block.order
+    });
+    if(review.status!=="REVIEW_REQUIRED")continue;
+    review.sourceNotes=[
+      ...paragraphsBefore.map(item=>({
+        sourceBlock:item.order,style:item.paragraph.style??"Paragraph",text:item.paragraph.text
+      })),
+      ...(review.sourceNotes??[])
+    ];
+    const assembly=assembleWeeklyMatrixReviewDraft(review,{
+      ...options,sourceKind:"docx",sourceLayout:"docx-weekly-matrix",sourceBlock:block.order
+    });
+    if(assembly.status!=="REVIEW_REQUIRED")continue;
+    return {
+      status:"REVIEW_REQUIRED",reason:null,document,normalized:null,
+      workoutProfileReview:review,assembly,draft:assembly.draft,
+      authority:"none",saveAuthorized:false,executionAuthorized:false
+    };
+  }
+  return null;
 }
 
 export async function assembleBrowserDocxReviewDraft(file, options = {}) {
