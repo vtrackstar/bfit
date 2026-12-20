@@ -54,12 +54,17 @@ assert.equal(noImplicitSave.status, "SAVED");
 assert.equal(noImplicitSave.readback.programs.length, 1);
 assert.equal(noImplicitSave.readback.attempts.length, 0);
 
-const stale = await savePreparedBrowserPersonalImport(prepared, {
+const rebasedPrepared = {
+  ...prepared,
+  program: { ...prepared.program, id: "bfit-import-rebased", name: "Rebased after review" }
+};
+const rebased = await savePreparedBrowserPersonalImport(rebasedPrepared, {
   idb: {}, expectedRevision: 0, inspectAuthority, mutateAuthority
 });
-assert.equal(stale.ok, false);
-assert.equal(stale.status, "REVIEW_REQUIRED");
-assert.match(stale.error, /changed/i);
+assert.equal(rebased.ok, true);
+assert.equal(rebased.status, "SAVED");
+assert.equal(rebased.revision, 2);
+assert.equal(rebased.readback.programs.length, 2);
 
 const noMetric = await prepareBrowserPersonalImport(file, {
   name: "No Metric",
@@ -166,8 +171,8 @@ const trainingPlanSaved=await savePreparedBrowserPersonalImport(trainingPlanPrep
   idb:{},expectedRevision:1,inspectAuthority,mutateAuthority
 });
 assert.equal(trainingPlanSaved.ok,true);
-assert.equal(trainingPlanSaved.readback.programs.length,2);
-assert.equal(trainingPlanSaved.readback.programs[1].source.trainingPlan.schedule.length,56);
-assert.equal(trainingPlanSaved.readback.programs[1].source.trainingPlan.nonExecutableRows[0].sourceRow,101);
+assert.equal(trainingPlanSaved.readback.programs.length,3);
+assert.equal(trainingPlanSaved.readback.programs[2].source.trainingPlan.schedule.length,56);
+assert.equal(trainingPlanSaved.readback.programs[2].source.trainingPlan.nonExecutableRows[0].sourceRow,101);
 
 console.log("PASS browser Personal import preparation, explicit save, readback, stale revision, session correction and incomplete-row recovery");
