@@ -126,8 +126,9 @@ try{
           assert.equal(await viewAll.isVisible(),false,id+' show-all control should stay hidden when all cards fit');
         }
       }
+      await page.locator('#guides').evaluate(el=>{el.open=false;});
       const summary=page.locator('#guides > summary');await summary.focus();await page.keyboard.press('Enter');
-      assert.equal(await page.locator('#guides').getAttribute('open')!==null,true);
+      assert.equal(await page.locator('#guides').getAttribute('open')!==null,true,'Keyboard Enter should open the Learn guide collection');
       await page.locator('.free-mission a[href="../services/"]').click();await page.waitForURL(host+'/services/');
     }finally{await page.close();}
   });
