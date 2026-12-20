@@ -201,7 +201,7 @@ try{
  await page.locator('a[href="./programs.html"]').waitFor({state:"visible"});
  await page.goto(origin+basePath+"app/programs.html");
  await page.locator("#library").getByText("Personal Strength Plan").waitFor();
- await page.locator("#library").getByText("Monday AM").waitFor();
+ await page.locator("#library .movement > h3").filter({hasText:"Monday AM"}).waitFor();
  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
  await page.locator('#runner progress[aria-label="Workout sets recorded or skipped"]').waitFor();
  assert.equal(await page.locator("#runner progress").getAttribute("max"),"5");
