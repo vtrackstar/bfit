@@ -121,6 +121,16 @@ try {
         for(const href of ['../','../app-guide/','../services/','../#coaching'])assert.equal(await page.locator('nav a[href="'+href+'"]').count(),1,'Missing Learn navigation link '+href);
         await page.goto(host+'/');
         assert.equal(await page.locator('a.start-discovery[href="start/"]').count(),1);
+        const prompt=page.locator('.hero-actions .start-discovery');
+        const promptBox=await prompt.boundingBox();
+        assert.ok(promptBox&&promptBox.width<=Math.min(520,screen.width)&&promptBox.height<160,'Start prompt should be compact');
+        assert.equal(await prompt.evaluate(el=>getComputedStyle(el).textAlign),'center');
+        assert.equal(await prompt.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(32, 51, 47)');
+        const homeNavTargets=await page.locator('.site-nav-links a').evaluateAll(els=>els.map(a=>a.getBoundingClientRect().toJSON()));
+        if(screen.width<=390)for(const [index,target] of homeNavTargets.entries()){
+          assert.ok(target.height>=44&&target.width>0&&target.left>=0&&target.right<=screen.width,'Home phone navigation target clipped or too short');
+          for(const other of homeNavTargets.slice(index+1))assert.ok(target.right<=other.left||other.right<=target.left||target.bottom<=other.top||other.bottom<=target.top,'Home navigation targets overlap');
+        }
         const heroPrimary=page.locator('.hero-actions a.start-discovery[href="start/"]');
         const browseFree=page.locator('.hero-actions a.hero-secondary[href="learn/"]');
         assert.equal(await heroPrimary.count(),1,'Primary beginner action must be in the hero');
@@ -179,6 +189,10 @@ try {
           }
         }
         assert.equal(await page.locator('a[href*="twitch.tv/"]').count(),0);
+        assert.equal(await page.locator('#why-free').isVisible(),true);
+        assert.ok(await page.locator('.free-mission a[href="../services/"]').isVisible());
+        assert.ok(await page.evaluate(()=>Boolean(document.getElementById('why-free').compareDocumentPosition(document.getElementById('guides')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+        await page.goto(host+'/',{waitUntil:'load'});
         for (const [name, dest] of Object.entries(social)) {
           const link = page.locator('#connect a[href="'+dest+'"]');
           assert.equal(await link.count(), 1, name+' link missing');
@@ -186,10 +200,6 @@ try {
           assert.equal(await link.getAttribute('target'), '_blank', name+' should open new tab');
           assert.match(await link.getAttribute('rel') || '', /\bnoopener\b/, name+' should use noopener');
         }
-        assert.equal(await page.locator('#why-free').isVisible(),true);
-        assert.ok(await page.locator('.free-mission a[href="../services/"]').isVisible());
-        assert.ok(await page.evaluate(()=>Boolean(document.getElementById('why-free').compareDocumentPosition(document.getElementById('guides')) & Node.DOCUMENT_POSITION_FOLLOWING)));
-        await page.goto(host+'/',{waitUntil:'load'});
         assert.equal(await page.locator('#coaching a[href="services/"]').count(),1);
         assert.equal(await page.locator('#why-free').count(),0);
         assert.equal(await page.locator('#why-coaching').isVisible(),true);
@@ -234,7 +244,7 @@ try {
         widths:[...grid.children].map(el=>el.getBoundingClientRect().width),
         snap:getComputedStyle(grid).scrollSnapType
       }));
-      assert.equal(desktop.first,'guides/foundation/example-week.html');
+      assert.equal(desktop.first,'../guides/foundation/example-week.html');
       assert.equal(desktop.featured,true,'Foundation featured treatment must remain');
       assert.ok(desktop.widths.every(w=>Math.abs(w-desktop.widths[0])<=2),'Desktop carousel cards should have equal widths');
       assert.match(desktop.snap,/x/,'Desktop free-guide row should use horizontal scroll snapping');
@@ -260,9 +270,9 @@ try {
       await firstSummary.focus();
       await page.keyboard.press('Enter');
       assert.equal(await page.locator('#your-first').getAttribute('open')!==null,true,'Keyboard activation opens Your First');
-      const foundation=page.locator('#guides-content a[href="guides/foundation/example-week.html"]');
+      const foundation=page.locator('#guides-content a[href="../guides/foundation/example-week.html"]');
       await foundation.focus();
-      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'guides/foundation/example-week.html');
+      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'../guides/foundation/example-week.html');
             await page.keyboard.press('Enter');
       await page.waitForURL('**/guides/foundation/example-week.html');
       assert.match(await page.title(), /Foundation/i);
@@ -280,13 +290,14 @@ try {
         const disclosure=page.locator(section);
         if(!(await disclosure.evaluate(el=>el.open))) await disclosure.locator(':scope > summary').click();
         const content=section==='#your-first'?'#your-first-content':'#guides-content';
-        const href=guide.href || (section==='#your-first'?'milestones/':'guides/')+guide.slug+'/';
+        const route=guide.href || (section==='#your-first'?'milestones/':'guides/')+guide.slug+'/';
+        const href='../'+route;
         const card=page.locator(content+' .cards > a[href="'+href+'"]');
         assert.equal(await card.count(),1,'Missing or duplicated guide card '+href);
         try {
           const [response]=await Promise.all([
-            page.waitForResponse(res=>res.url()===host+'/'+href&&res.request().isNavigationRequest()),
-            page.waitForURL(url=>url.origin===host&&url.pathname==='/'+href,{waitUntil:'domcontentloaded'}),
+            page.waitForResponse(res=>res.url()===host+'/'+route&&res.request().isNavigationRequest()),
+            page.waitForURL(url=>url.origin===host&&url.pathname==='/'+route,{waitUntil:'domcontentloaded'}),
             card.click()
           ]);
           assert.equal(response.status(),200,'Guide destination HTTP status '+href);
