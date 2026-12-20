@@ -53,10 +53,10 @@ function interpretBfitDailyProgramSheet(sheet){
   label:"Week "+day.week+" · "+day.phase+" · Day "+day.dayNumber+" · "+day.day,
   date:day.date,week:day.week,sessionType:day.dayType,
   movements:[
-   ...(day.mainSession?[{name:day.mainSession,kind:"other",role:day.dayType==="training"?"main":"recovery",
+   ...(day.mainSession?[{name:day.mainSession.replace(/\s+/g," ").slice(0,160),kind:"other",role:day.dayType==="training"?"main":"recovery",
     prescription:{notes:day.guardrail??null,purpose:day.contentKind},
     cues:day.guardrail??null,sourceDetails:{source:day.source,phase:day.phase,trainingWeek:day.week,skillTask:day.skillTask,guardrail:day.guardrail,requiresHumanClassification:true}}]:[]),
-   ...(day.mobilityFocus?[{name:day.mobilityFocus,kind:"other",role:"mobility",
+   ...(day.mobilityFocus?[{name:day.mobilityFocus.replace(/\s+/g," ").slice(0,160),kind:"other",role:"mobility",
     prescription:{notes:day.mobilityFocus},sourceDetails:{source:day.source,phase:day.phase,trainingWeek:day.week,contentKind:"hip-pm-instruction"}}]:[])
   ]
  }));
@@ -154,7 +154,7 @@ export function assembleDailyPlanReviewDraft(review){
     additionalFields:{sourceKind:bfitLayout?"bfit-daily-program-56-day":"daily-plan-56-day",dayNumber:day.dayNumber,date:day.date,week:day.week,trainingWeek:day.week,day:day.day,phase:day.phase??null,
      planType:day.dayType,skillTask:day.skillTask??null,guardrail:day.guardrail??day.coachingCue??null,source:day.source,requiresHumanClassification:day.requiresHumanClassification}};
    records.push({sourceRow:sourceRow++,sourceId:null,source,phase:day.phase??null,week:String(day.week),day:day.day,date:day.date,session,
-    exercise:value.slice(0,120),metric:null,role,kind,group:null,dayType:day.dayType??"training",
+    exercise:value.replace(/\s+/g," ").slice(0,120),metric:null,role,kind,group:null,dayType:day.dayType??"training",
     prescription:{kind,role,protocol:value,notes:day.coachingCue??day.guardrail??null,purpose:day.contentKind},sourceDetails:details,reviewIssues:[]});
   };
   add(day.mainSession,"Main session",bfitLayout?5:6,day.dayType==="recovery"?"recovery":"main",bfitLayout?"other":kindOf(day.mainSession??""));
