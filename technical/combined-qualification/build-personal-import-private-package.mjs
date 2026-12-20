@@ -244,7 +244,8 @@ const requiredChanged=[
   "app/shell.mjs","app/index.html","install/download.html",
   ...uiReplacements,"install/download.mjs","install-worker.js","install/download-info.json"
 ];
-assert(requiredChanged.every(path=>changed.some(entry=>entry.path===path)),"all approved workout UI and offline manifest files must change");
+const missingRequiredChanged=requiredChanged.filter(path=>!changed.some(entry=>entry.path===path));
+assert.deepEqual(missingRequiredChanged,[],"approved workout UI/offline files did not change: "+JSON.stringify(missingRequiredChanged));
 const allowedChanged=new Set([
   ...requiredChanged,...allowedRewiredPaths,
   ...paths.filter(path=>path.startsWith("shared/workout-import/")),
