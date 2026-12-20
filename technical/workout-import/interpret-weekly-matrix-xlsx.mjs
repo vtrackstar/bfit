@@ -139,7 +139,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
   if(!sourceItems.length)continue;
   engineSessions.push({label:weekLabel+" · "+day,week:weekLabel,sessionType:sourceItems.some(item=>item.rowKind==="event-day")?"event":sourceItems.every(item=>item.rowKind==="rest-day")?"recovery":"training",
    movements:sourceItems.map(item=>({
-    name:item.description.slice(0,160),kind:"other",prescription:{notes:item.description,purpose:item.classification},
+    name:item.description.replace(/\s+/g," ").slice(0,160),kind:"other",prescription:{notes:item.description,purpose:item.classification},
     sourceDetails:{source:item.source,classification:item.classification,requiresHumanClassification:true}
    }))});
  }
