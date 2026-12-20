@@ -62,7 +62,7 @@ try{
         assert.equal(await app.locator('strong').innerText(),'The BFit App');
         const prompt=page.locator('.hero-actions .start-discovery');
         const promptBox=await prompt.boundingBox();
-        assert.ok(promptBox&&promptBox.width<=Math.min(520,screen.width)&&promptBox.height<160,'Start prompt should be compact');
+        assert.ok(promptBox&&promptBox.width<=Math.min(440,screen.width)&&promptBox.height<140,'Start prompt should be compact');
         assert.equal(await prompt.evaluate(el=>getComputedStyle(el).textAlign),'center');
         assert.equal(await prompt.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(32, 51, 47)');
         const metrics=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,nav:[...document.querySelectorAll('.site-nav-links a')].map(a=>a.getBoundingClientRect().toJSON())}));
@@ -118,9 +118,13 @@ try{
         const next=page.locator('#'+id+' [data-scroll="1"]');
         if(overflow){assert.ok(await next.isEnabled());await next.click();await page.waitForTimeout(250);assert.ok(await row.evaluate(el=>el.scrollLeft>0));}
         const viewAll=page.locator('#'+id+' .bfit-view-all');
-        assert.equal(await viewAll.isVisible(),true);
-        await viewAll.click();assert.equal(await viewAll.getAttribute('aria-expanded'),'true');
-        await viewAll.click();assert.equal(await viewAll.getAttribute('aria-expanded'),'false');
+        if(overflow){
+          assert.equal(await viewAll.isVisible(),true,id+' show-all control should appear when the row overflows');
+          await viewAll.click();assert.equal(await viewAll.getAttribute('aria-expanded'),'true');
+          await viewAll.click();assert.equal(await viewAll.getAttribute('aria-expanded'),'false');
+        }else{
+          assert.equal(await viewAll.isVisible(),false,id+' show-all control should stay hidden when all cards fit');
+        }
       }
       const summary=page.locator('#guides > summary');await summary.focus();await page.keyboard.press('Enter');
       assert.equal(await page.locator('#guides').getAttribute('open')!==null,true);
@@ -142,13 +146,14 @@ try{
   });
   await check('Accessibility on Home, Learn and Services',async()=>{
     for(const route of ['/','/learn/','/services/']){
-      const page=await browser.newPage({viewport:{width:1366,height:900}});
+      const context=await browser.newContext({viewport:{width:1366,height:900}});
+      const page=await context.newPage();
       try{
         await page.goto(host+route);
         if(route==='/learn/'){await openDetails(page,'guides');await openDetails(page,'your-first');}
         const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
         if(result.violations.length)throw Error(route+': '+result.violations.map(v=>v.id).join(', '));
-      }finally{await page.close();}
+      }finally{await context.close();}
     }
   });
 }finally{if(browser)await browser.close();server.kill();}
