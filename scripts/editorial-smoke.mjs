@@ -15,8 +15,8 @@ for(const [path,html] of Object.entries(pages)){
   assert.ok(!html.includes('https://forms.gle/f11PGA7PCUKaxrgq9'),path+' links directly to a closed inquiry form');
 }
 const services=fs.readFileSync('services/index.html','utf8');
-assert.ok(services.includes('href="../coaching/"')&&services.includes('For individual coaching, complete the questionnaire first so I can review fit and availability before you pay.')&&services.includes('https://bfittraining.tiiny.site/#coaching'),'Services page must retain coaching access and distinguish one-time checkout from coaching review');
-assert.ok(services.includes('pay through Stripe, then complete your questionnaire.')&&services.includes('For individual coaching, complete the questionnaire first so I can review fit and availability before you pay.'),'Services page must explain the correct purchase sequence for each service');
+assert.ok(services.includes('href="../coaching/"')&&services.includes('Start with the inquiry form.')&&services.includes('before you pay.')&&services.includes('https://bfittraining.tiiny.site/#coaching'),'Services page must retain coaching access and direct visitors to an inquiry before payment');
+assert.ok(services.includes('complete your purchase, then fill out the questionnaire')&&services.includes('complete your purchase, then follow the instructions')&&services.includes('paid in advance every 30 days'),'Services page must distinguish one-time program and video checkout from recurring coaching');
 assert.ok(hub.includes('Why pay for coaching if the guides are free?')&&hub.includes('explore personalized services')&&!hub.includes('data-paid-program='),'Home must keep the Coach Bryan / Why pay for coaching section concise and together');
 assert.ok(!hub.includes('See the questionnaire for check-in schedules'), 'stale hub questionnaire invitation');
 const inquiryPage=fs.readFileSync('coaching/index.html','utf8');
