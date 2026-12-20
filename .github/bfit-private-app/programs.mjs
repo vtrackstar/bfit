@@ -89,9 +89,10 @@ function focusRunnerHeading(){
   catch{heading.focus();}
 }
 function focusRunnerNextControl(){
-  const next=runner.querySelector("#actual-reps")||
-    runner.querySelector("#engine-actual-value, #engine-actual-distance, #engine-actual-time")||
-    runner.querySelector("h2[tabindex='-1']");
+  const selectors="#actual-reps, #engine-actual-value, #engine-actual-distance, #engine-actual-time";
+  const next=[...runner.querySelectorAll(selectors)].find(node=>
+    !node.disabled && node.getClientRects().length>0
+  )||runner.querySelector("h2[tabindex='-1']");
   if(!next)return;
   try{next.focus({preventScroll:true});}
   catch{next.focus();}
