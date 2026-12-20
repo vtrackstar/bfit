@@ -32,7 +32,7 @@ try{
   await p.goto(host+'/start/',{waitUntil:'domcontentloaded'});
   const before=await p.evaluate(()=>JSON.stringify(localStorage));
   const wizard=p.locator('#guided-start');
-  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),4,'First question should show the four broad paths; paid personalized help appears within workout and goal choices');
+  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),5,'First question should show five broad paths, including paid personalized help');
   assert.equal(await wizard.locator('#guided-progress').innerText(),'Question 1 of 2');
   await wizard.getByRole('button',{name:'I want to learn about fitness'}).click();
   assert.equal(await wizard.locator('#guided-options .guided-choice').count(),6,'Learning question should show learning topics only');
@@ -68,7 +68,7 @@ try{
   assert.equal(await wizard.locator('#guided-result a').first().getAttribute('href'),'../exercise-library/?term=hypertrophy');
   await wizard.getByRole('button',{name:'Start over'}).click();
   assert.equal(await wizard.locator('#guided-progress').innerText(),'Question 1 of 2');
-  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),4);
+  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),5,'Starting over should restore all five broad paths');
   assert.equal(await p.locator('form,input,select,textarea').count(),0,'The walkthrough should not ask for personal data');
   assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before,'The walkthrough must not write user records');
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Start page should not overflow a phone viewport');
