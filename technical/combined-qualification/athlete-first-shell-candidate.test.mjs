@@ -21,8 +21,8 @@ const source=[
 const transformed=athleteFirstShell(source);
 assert.equal(transformed.split('const resources=card("Backup and records"').length-1,1,"More must retain one backup card");
 assert.equal(transformed.split('external(resources,"Back up BFit data","./data-transfer.html")').length-1,1,"Backup link must attach to the backup card");
-assert.equal(transformed.includes('card("Learn & resources"'),false,"Learning content stays in the More/Learn destination");
-assert.match(transformed,/action\(resources,"Learn & resources",\(\)=>navigate\("Learn"\)\)/,"More must retain a clear route to the BFIT Hub");
+assert.match(transformed,/const learning=card\("Learn & resources"/,"More must keep a separate Learn card");
+assert.match(transformed,/action\(learning,"Open learning resources",\(\)=>navigate\("Learn"\)\)/,"More must retain a clear route to the BFIT Hub");
 assert.match(transformed,/bfitTrainGateway/,"Train must render its own workout gateway");
 assert.match(transformed,/Continue or choose a workout/);
 assert.match(transformed,/Create a workout/);
