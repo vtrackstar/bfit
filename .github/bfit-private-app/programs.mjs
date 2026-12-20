@@ -564,6 +564,8 @@ function renderExerciseChangeForm(panel,heading,movement){
       if(prepared.status!=="READY_FOR_RUNNER_REVIEW")throw new Error(prepared.reason??"The updated exercise needs review before continuing.");
       current.program=confirmed;current.session=confirmedSession;current.plan=prepared.plan;current.revision=readback.revision;
       renderRunner();
+      const nextWorkoutControl=runner.querySelector("#actual-reps");
+      try{nextWorkoutControl?.focus({preventScroll:true});}catch{nextWorkoutControl?.focus();}
       status(replacement+" saved to this workout on this device. The original exercise and reason are retained in the workout record.");
     }catch(error){status(String(error?.message??error));}
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
