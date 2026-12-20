@@ -268,6 +268,10 @@ try{
  assert.equal(await endingStateButton.isDisabled(),true);
  await page.locator("#runner").getByText("Session saved with skipped or unfinished work. Review what you completed and what remains.").waitFor();
  await page.locator("#runner .session-review").getByText("Squat · Set 1: Stopped before the remaining work").waitFor();
+ const partialReviewText=await page.locator("#runner .session-review").innerText();
+ if(!partialReviewText.includes("Not completed")){
+  console.log("PARTIAL_SESSION_REVIEW_DIAGNOSTIC",JSON.stringify({reviewText:partialReviewText,runnerText:await page.locator("#runner").innerText()}));
+ }
  await page.locator("#runner .session-review").getByText("Not completed").waitFor();
  const partialReadback=await page.evaluate(async()=>{
   const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
