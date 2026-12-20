@@ -238,7 +238,7 @@ try{
     assert((await manualBuilder.innerText()).includes("Reps are how many times you repeat"),"Beginner help must explain repetitions in plain language.");
     assert((await manualBuilder.innerText()).includes("How long to recover before the next set"),"Beginner help must explain rest between sets.");
     const movementNameHelp=await manualBuilder.locator(".field-help").first().innerText();
-    assert(movementNameHelp.includes("track with sets and reps")&&movementNameHelp.includes("running")&&movementNameHelp.includes("Upload your workout"),"Manual movement help must not imply unsupported running or distance-based tracking.");
+    assert(movementNameHelp.includes("track with sets and reps")&&movementNameHelp.includes("running")&&movementNameHelp.includes("Import a workout"),"Manual movement help must not imply unsupported running or distance-based tracking.");
     assert.equal(await manualBuilder.locator("input").nth(1).inputValue(),"","Sets must not silently assume a three-set prescription.");
     assert.equal(await manualBuilder.locator("input").nth(2).inputValue(),"","Reps must not silently assume an eight-rep prescription.");
     assert.equal(await manualBuilder.locator("input").nth(1).getAttribute("placeholder"),"e.g. 3");
