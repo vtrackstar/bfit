@@ -244,7 +244,7 @@ function renderHistory(attempts,programs=[]){
       const list=el("ul");
       for(const entry of attempt.entries){
         const movement=movementById.get(entry.movementId);
-        const substitution=movement?.sourceDetails?.additionalFields?.bfitSubstitution;
+        const substitution=movement?.substitution;
         const substitutionLabel=substitution?" (substituted from "+substitution.originalExercise+": "+substitution.reason+")":"";
         const load=entry.load!==null&&entry.load!==undefined?" · "+entry.load+" "+entry.loadUnit+(entry.loadBasis==="per-implement"?" each":""):"";
         const flags=entry.belowTarget?" · below target":entry.aboveTarget?" · above target":"";
@@ -991,7 +991,7 @@ function renderRunner(){
   panel.append(movementHeading);
   const sourceMovement=movement.sourceMovement??{};
   const sourceDetails=movement.sourceDetails??sourceMovement.sourceDetails??null;
-  const substitution=sourceDetails?.additionalFields?.bfitSubstitution;
+  const substitution=movement.substitution??sourceDetails?.additionalFields?.bfitSubstitution;
   if(substitution?.originalExercise){
     panel.append(el("p","Substituted from "+substitution.originalExercise,"muted"));
     if(substitution.reason)panel.append(el("p","Reason for change: "+substitution.reason,"muted"));
