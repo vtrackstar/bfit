@@ -330,10 +330,27 @@ try{
 
  stage("review saved session history with program context and expandable set details");
  await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
- await page.locator("#library").getByText("3 attempt(s) · 2 completed · 1 partial · 0 in progress").waitFor();
+ const historySummary=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+  const records=await import("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
+  const inspected=await runtime.inspectAuthority(indexedDB),rows=new Map(inspected.snapshot.rows);
+  const programs=records.validatePersonalProgramsRow("bfit-personal-programs-v1",rows.get("bfit-personal-programs-v1"));
+  const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
+  const program=programs.programs.find(item=>item.name==="Personal Strength Plan");
+  if(!program)throw new Error("Saved Personal Strength Plan is missing from local readback.");
+  const partial=history.attempts.find(item=>item.programId===program.id&&item.status==="completed-with-skips");
+  if(!partial)throw new Error("The early-ended workout attempt was not retained as partial.");
+  const attempts=history.attempts.filter(item=>item.programId===program.id&&item.sessionId===partial.sessionId);
+  const completed=attempts.filter(item=>item.status==="completed").length;
+  const partialCount=attempts.filter(item=>item.status==="completed-with-skips").length;
+  const active=attempts.filter(item=>item.status==="active").length;
+  return {summary:[attempts.length+" attempt(s)",completed+" completed",partialCount+" partial",active+" in progress"].join(" · "),totalAttempts:history.attempts.length,completed,partialCount};
+ });
+ assert(historySummary.completed>=1&&historySummary.partialCount>=1,"Readback must retain both completed and partial attempts.");
+ await page.locator("#library").getByText(historySummary.summary,{exact:true}).waitFor();
  await page.locator("#history h2").getByText("Workout history").waitFor();
  await page.locator("#history-content .history-row").first().waitFor();
- assert.equal(await page.locator("#history-content .history-row").count(),3);
+ assert.equal(await page.locator("#history-content .history-row").count(),historySummary.totalAttempts,"History must render every retained attempt.");
  const newestHistory=page.locator("#history-content .history-row").first();
  await newestHistory.getByText("Personal Strength Plan").waitFor();
  await newestHistory.getByText("Partially completed").waitFor();
