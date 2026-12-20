@@ -103,7 +103,7 @@ try {
         }
         const freeRowBox=await page.locator('#guides-content .cards').boundingBox();
         assert.ok(freeRowBox && freeRowBox.x>=-1 && freeRowBox.x+freeRowBox.width<=screen.width+1,'Free guide carousel container must stay within the viewport');
-        for (const fragment of ['guides','your-first','coaching','connect']) {
+        for (const fragment of ['guides','training-app','more-training-plans','coaching']) {
           const nav = page.locator('nav a[href="#'+fragment+'"]');
           assert.equal(await nav.count(), 1, 'Missing header navigation to #'+fragment);
           await nav.click();
@@ -124,7 +124,7 @@ try {
         for(const box of [appBox,paidBox])assert.ok(box&&box.height>=44&&box.x>=-1&&box.x+box.width<=screen.width+1,'Discovery card clipped or too small');
         if(screen.width<=680){assert.ok(paidBox.y>=appBox.y+appBox.height-1,'Mobile app and personalized-service cards must stack');assert.ok(Math.abs(appBox.width-paidBox.width)<=2);}
         else{assert.ok(paidBox.x>=appBox.x+appBox.width-1,'Wide app and personalized-service cards must sit side by side');assert.ok(Math.abs(appBox.width-paidBox.width)<=2);assert.ok(Math.abs(appBox.height-paidBox.height)<=2);}
-        assert.equal(await page.locator('nav a[href="services/"]').count(),1);
+        assert.equal(await page.locator('nav a[href="#more-training-plans"]').count(),1);
         assert.equal(await page.locator('[data-paid-program]').count(),0);
         assert.equal(await page.locator('.combine-guides summary').count(),0);
         assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
