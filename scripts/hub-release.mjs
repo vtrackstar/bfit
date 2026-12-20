@@ -193,7 +193,7 @@ try {
         await page.goto(host+'/');
         const link=page.getByRole('link',{name:'Back to top',exact:true});
         assert.equal(await link.evaluate(el=>el.classList.contains('is-floating')),false);
-        await page.locator('nav a[href="#connect"]').click();
+        await page.locator('nav a[href="#coaching"]').click();
         await page.waitForFunction(()=>document.querySelector('.back-to-top').classList.contains('is-floating'));
         const box=await link.boundingBox();
         assert.ok(box&&box.height>=44&&box.x>=0&&box.x+box.width<=width+1&&box.y>=0&&box.y+box.height<=701);
@@ -305,7 +305,7 @@ try {
       const catalog=JSON.parse(fs.readFileSync('config/bfit-program-catalog.json','utf8'));
       const offers=catalog.groups.flatMap(g=>g.items.map(p=>[p.id,String.fromCharCode(36)+(g.priceCents/100).toFixed(2),g.weeks+' weeks',p.state]));
       await page.goto(host+'/');
-      assert.equal(await page.locator('#more-training-plans h2').first().innerText(),'Want personalized help?');
+      assert.equal(await page.locator('#more-training-plans h2').first().innerText(),'Get personal support');
       assert.equal(await page.locator('#more-training-plans a[data-paid-program]').count(),0);
       assert.equal(await page.locator('#paid-program-disclosure').getAttribute('open'),null);
       for(const selector of ['.personalized-discovery','.collection-nav.paid-store-link a']){
