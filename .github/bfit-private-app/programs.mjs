@@ -892,6 +892,7 @@ function renderEngineRunner(){
       try{
         const result=await completePersonalEngineWorkItem(run,"Completed as written",{recordedAt:now()});
         renderRunner();
+        focusRunnerNextControl();
         const refreshed=await store.read(indexedDB);
         if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
         status(result.completed?"Workout completed and saved to Personal history.":"Work item completed and saved to Personal history.");
@@ -1101,6 +1102,7 @@ function renderRunner(){
       const next=recordSet(current.state,current.plan,actual,{recordedAt:now()});
       status("Saving set to this device…");
       const saved=await persistState(next);
+      if(saved)focusRunnerNextControl();
       if(saved&&prescribedRestSeconds!==null&&current?.state.status==="active")startRestTimer(prescribedRestSeconds);
     }catch(error){status(String(error?.message??error));}
     finally{
