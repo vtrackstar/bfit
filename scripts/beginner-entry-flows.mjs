@@ -42,7 +42,7 @@ try{
   await wizard.getByRole('button',{name:'Back',exact:true}).click();
   await wizard.getByRole('button',{name:'I want a workout routine'}).click();
   assert.equal(await wizard.locator('#guided-progress').innerText(),'Question 2 of 2');
-  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),8,'Routine question should show relevant choices only');
+  assert.equal(await wizard.locator('#guided-options .guided-choice').count(),9,'Routine question should show relevant choices only, including paid personalized help');
   assert.equal(await wizard.locator('#guided-result').isVisible(),false);
   await wizard.getByRole('button',{name:'My workweek is busy'}).click();
   assert.equal(await wizard.locator('#guided-result a').count(),2,'Personalized option should remain secondary to a free recommendation');
@@ -174,7 +174,7 @@ try{
   await p.goto(host+'/',{waitUntil:'domcontentloaded'});
   await p.locator('a.personalized-discovery[href="services/"]').click();
   assert.equal(new URL(p.url()).pathname,'/services/');
-  await p.locator('#individual-coaching').getByRole('link',{name:'Learn how I coach',exact:true}).click();
+  await p.locator('#individual-coaching').getByRole('link',{name:'See how coaching works',exact:true}).click();
   assert.equal(new URL(p.url()).pathname,'/coaching/');
   const comparison=p.locator('details.coaching-compare');
   assert.equal(await comparison.getAttribute('open'),null);
