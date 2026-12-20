@@ -34,7 +34,7 @@ assert.ok(html.includes('<link rel="canonical" href="https://vtrackstar.github.i
 assert.ok(html.includes('href="https://vtrackstar.github.io/bfit/"'),'Missing hub return link');
 for(const fn of ['app.js','catalog-feed.js','feed-config.js']){const js=fs.readFileSync(base+fn,'utf8');new vm.Script(js,{filename:fn});assert.ok(html.includes('src="'+fn+'"'),'Script not loaded: '+fn);}
 assert.ok(fs.readFileSync(base+'app.js','utf8').includes("location.hash"),'Missing BFIT hash navigation');
-assert.ok(fs.readFileSync('index.html','utf8').includes('href="exercise-library/"'),'Hub does not link to local library');
+assert.ok(fs.readFileSync('learn/index.html','utf8').includes('href="../exercise-library/"'),'Learn screen does not link to local library');
 const pages=['index.html','guides/foundation/index.html','guides/gamer-fit/index.html','guides/run-strong/index.html','guides/athleticism/index.html','guides/50-plus/progress/index.html'];
 for(const p of pages)assert.ok(!/bfit-exercise-movement-library\.[\w-]+\.chatgpt\.site/.test(fs.readFileSync(p,'utf8')),'Stale library host in '+p);
 console.log('PASS Exercise Library: '+snapshot.entries.length+' unique IDs, snapshot integrity, scripts, hub and guide links');

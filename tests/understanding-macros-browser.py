@@ -147,8 +147,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwri
                 page.wait_for_selector('#ninety')
         assert page.locator('body').evaluate('(e)=>e.scrollWidth <= window.innerWidth')
         assert not errors,errors
-        page.goto(hub)
-        assert page.locator('a[href="guides/understanding-macros/"]').count()==1
+        page.goto(hub+'learn/')
+        assert page.locator('a[href="../guides/understanding-macros/"]').count()==1
         page.close()
         print(f'PASS browser viewport {width}px')
     browser.close()

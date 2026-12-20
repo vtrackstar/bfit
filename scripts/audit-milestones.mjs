@@ -59,7 +59,7 @@ function audit(manifest,id,checkEvidence=true){
     if(!['publication-authorized','public-release-authorized-with-outstanding-verification'].includes(manifest.ownerDecisionStatus))flag('published guide needs recorded publication authorization');
     if(!fs.existsSync(path.join('milestones',id,'index.html')))flag('published guide is missing its page');
     if(!manifest.successfulCompletionCriteria?.trim())flag('published guide needs completion criteria');
-    if(!fs.readFileSync('index.html','utf8').includes('href="milestones/'+id+'/"'))flag('published guide is missing its hub card');
+    if(!fs.readFileSync('learn/index.html','utf8').includes('href="../milestones/'+id+'/"'))flag('published guide is missing its Learn screen card');
   }
   if(manifest.state==='ready'){
     if(typeof manifest.successfulCompletionCriteria!=='string'||manifest.successfulCompletionCriteria.trim().length<20)flag('ready program needs explicit measurable success criteria');

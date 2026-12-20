@@ -7,7 +7,8 @@ import path from 'node:path';
 
 const host = 'http://127.0.0.1:8765';
 const guidePages = [
-  { name: 'Hub', url: '/', selector: '#guides .card', min: 5 },
+  { name: 'Hub', url: '/', selector: 'main h1', min: 1 },
+  { name: 'Learn', url: '/learn/', selector: '#guides-content .card', min: 5 },
   { name: 'Exercise Library', url: '/exercise-library/', selector: '#cards .movement', min: 226 },
   { name: 'Weekend Warrior', url: '/guides/weekend-warrior/', selector: 'main h1', min: 1 },
   { name: 'Build Your Glutes', url: '/guides/build-your-glutes/', selector: 'main h1', min: 1 },
@@ -66,7 +67,7 @@ try {
         });
         if(ui.text < 130) throw Error('Page has too little readable content: '+ui.text);
         if(guide.name!=='Hub'){
-          const hubLink=page.locator('a[href="https://vtrackstar.github.io/bfit/"]').first();
+          const hubLink=page.locator(guide.name==='Learn'?'a[href="../"]':'a[href="https://vtrackstar.github.io/bfit/"]').first();
           let reached=false;
           for(let i=0;i<18;i++){
             await page.keyboard.press('Tab');
@@ -78,7 +79,7 @@ try {
             const r=el.getBoundingClientRect();
             return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
           }))throw Error('Focused Hub link is obscured');
-          if(!await page.getByRole('link',{name:/hub/i}).count())throw Error('Hub link lacks an accessible name');
+          if(!await page.getByRole('link',{name:/home|hub/i}).count())throw Error('Home link lacks an accessible name');
         }
         if(guide.name==='Athleticism' && screen.name==='desktop') {
           const btn=page.locator('button[data-action="nav"][data-to="learn"]').first();

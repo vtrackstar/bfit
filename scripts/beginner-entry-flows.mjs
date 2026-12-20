@@ -22,17 +22,14 @@ const mobilityPaths=['mobility','build-your-mobility'];
 try{
  await ready();browser=await chromium.launch({headless:true});
  await check('Hub shows established guide choices, mobility resources and a separate exercise library',async p=>{
-  await p.goto(host+'/',{waitUntil:'domcontentloaded'});
-  for(const guide of [...paths,...mobilityPaths]){const route='guides/'+guide+'/'+(guide==='build-your-mobility'?'':guide==='gamer-fit'?'walkthrough.html':'example-week.html');assert.equal(await p.locator('a.card[href="'+route+'"]').count(),1);}
-  assert.match(await p.locator('.library-cta').innerText(),/Exercise Library/i);
+  await p.goto(host+'/learn/',{waitUntil:'domcontentloaded'});
+  for(const guide of [...paths,...mobilityPaths]){const route='../guides/'+guide+'/'+(guide==='build-your-mobility'?'':guide==='gamer-fit'?'walkthrough.html':'example-week.html');assert.equal(await p.locator('a.card[href="'+route+'"]').count(),1,guide+' should be available on Learn');}
+  assert.match(await p.locator('#exercise-library').innerText(),/Exercise Library/i);
  });
  await check('Guided start asks one question at a time and recommends existing resources',async p=>{
   await p.goto(host+'/',{waitUntil:'domcontentloaded'});
-  const freeDiscovery=p.locator('a.start-discovery[href="start/"]');
-  assert.equal(await freeDiscovery.count(),1,'Expected one free discovery link');
-  assert.equal(await p.locator('a.personalized-discovery[href="https://bfittraining.tiiny.site/"]').count(),1,'Expected one personalized discovery link');
-  await freeDiscovery.click();
-  assert.ok(p.url().includes('/start/'));
+  assert.equal(await p.locator('a.personalized-discovery[href="services/"]').count(),1,'Home should offer one dedicated Personalized Services pathway');
+  await p.goto(host+'/start/',{waitUntil:'domcontentloaded'});
   const before=await p.evaluate(()=>JSON.stringify(localStorage));
   const wizard=p.locator('#guided-start');
   assert.equal(await wizard.locator('#guided-options .guided-choice').count(),4,'First question should show four broad paths');
@@ -175,7 +172,7 @@ try{
  });
  await check('Coaching comparison opens without hiding the training example',async p=>{
   await p.goto(host+'/',{waitUntil:'domcontentloaded'});
-  await p.getByRole('link',{name:'explore personalized services',exact:true}).click();
+  await p.locator('a.personalized-discovery[href="services/"]').click();
   assert.equal(new URL(p.url()).pathname,'/services/');
   await p.locator('#individual-coaching').getByRole('link',{name:'Learn how I coach',exact:true}).click();
   assert.equal(new URL(p.url()).pathname,'/coaching/');
