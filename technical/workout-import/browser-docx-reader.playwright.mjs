@@ -190,6 +190,7 @@ try {
   assert.equal(mcWideResult.draft.unassignedRows.length,0);
   assert.equal(mcWideResult.draft.sessions.length,5);
   assert.equal(mcWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0),10);
+  console.log("MC_WIDE_SESSION_CONTEXT "+JSON.stringify(mcWideResult.draft.sessions.map(session=>({label:session.sourceSessionLabel,context:session.sourceContext,movements:session.movements.length}))));
   assert.ok(mcWideResult.draft.sessions.every(session=>session.sourceContext.phase==="GPP - Phase I"&&session.date===null));
   assert.ok(mcWideResult.draft.sessions.some(session=>session.sourceContext.day==="Wednesday/Saturday"));
   assert.ok(mcWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("3x6 @ 80%"))));
