@@ -44,7 +44,7 @@ try{
      await page.waitForFunction(()=>document.readyState==="complete"&&!!document.querySelector("nav.navigation")&&!!document.querySelector("#screen"),null,{timeout:12000});
      const startToday=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
      if(await startToday.count()&&await startToday.isVisible())await startToday.click();
-     await page.locator("#screen").getByText("Ready for your next workout",{exact:true}).waitFor({timeout:12000});
+     await page.locator("#screen h1").filter({hasText:"Today"}).waitFor({timeout:12000});
      const currentTab=page.locator("nav.navigation [aria-current='page']");
      assert.equal((await currentTab.innerText()).trim(),"Today","The guest app must open on the Today dashboard with its current navigation state exposed.");
      if(viewport.name==="mobile"){
@@ -83,7 +83,7 @@ try{
       await page.getByRole("heading",{name:"Nutrition",exact:true}).waitFor();
       await page.locator("#workspace").waitFor({state:"visible"});
       await page.goto(origin+"app/index.html#today",{waitUntil:"domcontentloaded"});
-      await page.locator("#screen").getByText("Ready for your next workout",{exact:true}).waitFor();
+      await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
      }
     }catch(error){
      console.error("BFIT_APP_UI_LOAD_TIMEOUT",JSON.stringify({page:name,viewport:viewport.name,bodyText:(await page.locator("body").innerText()).slice(0,5000),runtimeErrors}));
@@ -379,7 +379,7 @@ try{
      try{
       await page.waitForFunction(()=>{
        const screen=document.querySelector("#screen"),text=screen?.innerText||"";
-       return screen?.getAttribute("aria-busy")!=="true"&&text.includes("Ready for your next workout")&&!/(loading|checking|initializing)/i.test(text);
+       return screen?.getAttribute("aria-busy")!=="true"&&screen?.querySelector("h1")?.textContent?.trim()==="Today"&&!/(loading|checking|initializing)/i.test(text);
       },null,{timeout:12000});
      }catch(error){
       console.error("BFIT_APP_UI_START_TIMEOUT",JSON.stringify({viewport:viewport.name,screenText:await page.locator("#screen").innerText().catch(()=>""),statusText:await page.locator("#status").innerText().catch(()=>""),runtimeErrors}));
@@ -389,7 +389,7 @@ try{
     const labels=(await page.locator("nav.navigation > *").allTextContents()).map(x=>x.trim());
      assert.deepEqual(labels,["Today","Train","Progress","More"],"Primary navigation must expose Today, Train, Progress and More.");
      assert.equal((await page.locator("#screen h1").innerText()).trim(),"Today","Today must be the default app screen.");
-     assert((await page.locator("#screen").innerText()).includes("Ready for your next workout"),"Today must show the next-workout action.");
+     assert((await page.locator("#screen").innerText()).includes("Build or import a workout"),"Today must show a clear route into workout setup.");
      assert(!(await page.locator("#screen").innerText()).includes("Your progress"),"Today must not duplicate the full Progress view.");
      await page.locator('nav.navigation button[data-tab="Train"]').click();
      await page.locator("#screen").getByRole("heading",{name:"Train",exact:true}).waitFor();
