@@ -136,34 +136,40 @@ export function interpretDailyPlanWorkbookSheet(sheet,workbook){
 export function assembleDailyPlanReviewDraft(review){
  const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!review||review.status!=="REVIEW_REQUIRED"||!Array.isArray(review.days))return hold("Daily-plan source is not cleared for review assembly");
+ const bfitLayout=review.profile==="bfit-daily-program-56-day-v1";
  const records=[];let sourceRow=2;
  const colName=n=>{let s="";while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;};
  const kindOf=value=>{const s=value.toLowerCase();if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/sprint|run|acceleration/.test(s))return "sprint";if(/strength|squat|deadlift|press|row|lift/.test(s))return "strength";if(/mobility|hip|stretch|yoga/.test(s))return "mobility";return "other";};
  for(const day of review.days){
-  const session="Day "+day.dayNumber+" · "+day.day;
+  const session=bfitLayout?["Week "+day.week,day.phase,"Day "+day.dayNumber+" · "+day.day].filter(Boolean).join(" · "):"Day "+day.dayNumber+" · "+day.day;
   const add=(value,section,column,role,kind)=>{
    if(!value)return;
-   const row=day.sourceRow??day.dayNumber+4;
+   const row=day.sourceRow??day.dayNumber+(bfitLayout?4:4);
    const sourceCell=day.source?.[column-1]??{};
    const address=sourceCell.address??(colName(column)+row);
    const rawType=sourceCell.rawType??"inlineStr";
    const source=[{column,header:section,raw:value,rawValue:value,rawType,cellType:rawType,address,kind:"literal",formula:null}];
    const details={section,sourceLabel:value,plannedPrescription:value,keyCue:day.coachingCue??null,
     purpose:day.contentKind,lookupKey:null,plyometricPrescription:null,contactCounts:null,
-    additionalFields:{sourceKind:"daily-plan-56-day",dayNumber:day.dayNumber,date:day.date,week:day.week,day:day.day,
-     planType:day.dayType,guardrail:day.guardrail??null,source:day.source,requiresHumanClassification:day.requiresHumanClassification}};
-   records.push({sourceRow:sourceRow++,sourceId:null,source,phase:null,week:String(day.week),day:day.day,date:day.date,session,
-    exercise:value.slice(0,120),metric:null,role,kind,group:null,dayType:"training",
-    prescription:{kind,role,protocol:value,notes:day.coachingCue??null,purpose:day.contentKind},sourceDetails:details,reviewIssues:[]});
+    additionalFields:{sourceKind:bfitLayout?"bfit-daily-program-56-day":"daily-plan-56-day",dayNumber:day.dayNumber,date:day.date,week:day.week,trainingWeek:day.week,day:day.day,phase:day.phase??null,
+     planType:day.dayType,skillTask:day.skillTask??null,guardrail:day.guardrail??day.coachingCue??null,source:day.source,requiresHumanClassification:day.requiresHumanClassification}};
+   records.push({sourceRow:sourceRow++,sourceId:null,source,phase:day.phase??null,week:String(day.week),day:day.day,date:day.date,session,
+    exercise:value.slice(0,120),metric:null,role,kind,group:null,dayType:day.dayType??"training",
+    prescription:{kind,role,protocol:value,notes:day.coachingCue??day.guardrail??null,purpose:day.contentKind},sourceDetails:details,reviewIssues:[]});
   };
-  add(day.mainSession,"Main session",6,day.dayType==="recovery"?"recovery":"main",kindOf(day.mainSession??""));
-  add(day.mobilityFocus,"Mobility focus",7,"recovery","mobility");
+  add(day.mainSession,"Main session",bfitLayout?5:6,day.dayType==="recovery"?"recovery":"main",bfitLayout?"other":kindOf(day.mainSession??""));
+  add(day.mobilityFocus,bfitLayout?"Hip / PM":"Mobility focus",bfitLayout?6:7,"recovery",bfitLayout?"other":"mobility");
  }
  if(!records.length)return hold("Daily plan contains no workout instructions");
  const assembled=assembleReviewDraft({version:"bfit-import-preview-v1",mode:"prescription",authority:"none",disposition:"REVIEW_REQUIRED",records,blankRows:[],issues:[]});
  if(assembled.status!=="REVIEW_REQUIRED")return assembled;
- assembled.draft.sourceKind="xlsx";assembled.draft.sourceLayout="daily-plan-56-day";
+ assembled.draft.sourceKind="xlsx";assembled.draft.sourceLayout=bfitLayout?"bfit-daily-program-56-day":"daily-plan-56-day";
  assembled.draft.sourceNotes=[{sourceBlock:0,style:"Daily plan",text:"Program start "+review.programStart+" · "+review.programDays+" planned days"}];
+ if(bfitLayout)for(const day of review.days){
+  const sourceRow=day.dayNumber+4;
+  if(day.skillTask)assembled.draft.sourceNotes.push({sourceRow,style:"Madden / Football IQ",text:day.skillTask});
+  if(day.guardrail)assembled.draft.sourceNotes.push({sourceRow,style:"Guardrail",text:day.guardrail});
+ }
  assembled.draft.sourceRowCount=records.length;assembled.draft.requiresReview=true;
  return assembled;
 }
