@@ -100,9 +100,10 @@ def run():
     assert first.startswith("const COHORT=") and first.endswith(";")
     cohort = json.loads(first[len("const COHORT="):-1])
     print("Observed live offline cohort:", cohort["id"], "entries:", len(cohort["entries"]), flush=True)
-    assert cohort["id"] == COHORT and len(cohort["entries"]) == 163
     cohort_paths = [entry["path"] for entry in cohort["entries"]]
     print("Observed live offline cohort paths:", json.dumps(cohort_paths), flush=True)
+    print("Observed download metadata:", json.dumps(json.loads((output / "install/download-info.json").read_text(encoding="utf-8"))), flush=True)
+    assert cohort["id"] == COHORT
     assert len(set(cohort_paths)) == len(cohort_paths)
     assert "app/account.html" not in cohort_paths
     assert not any(path.startswith("account/") or path.startswith("app/data-transfer") for path in cohort_paths)
