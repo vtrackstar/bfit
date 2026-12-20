@@ -29,10 +29,11 @@ export function athleteFirstShell(source){
   remove('const services=card("Programs and coaching","Want a plan built around your goals? See my programs, prices and coaching options. Orders and program delivery are handled on the BFit services site.");external(services,"Open BFit storefront","https://bfittraining.tiiny.site/");');
   remove('const hub=card("Training Hub and community","Browse public resources or join the BFit community.");external(hub,"Open Training Hub","https://vtrackstar.github.io/bfit/");external(hub,"Join BFit Discord","https://discord.gg/9yfqjvZPg");');
   const todayFallback='if(selected==="Today")card("Choose or review your training",lean?"No account required. Choose a guide and save records on this device. Opening a guide does not count a workout.":"Your native guide decides the next session. Opening a guide does not itself count practice or create a workout.");';
-  const todayWithProgress='if(selected==="Today"){card("Choose or review your training",lean?"No account required. Choose a guide and save records on this device. Opening a guide does not count a workout.":"Your native guide decides the next session. Opening a guide does not itself count practice or create a workout.");card("Your progress","Your saved workouts and completed sets will appear here as you train. Your records stay on this device.");}';
-  if(next.includes(todayFallback))next=unique(next,todayFallback,todayWithProgress);
+  const todayWithProgress='if(selected==="Today")card("Choose or review your training",lean?"No account required. Choose a guide and save records on this device. Opening a guide does not count a workout.":"Your native guide decides the next session. Opening a guide does not itself count practice or create a workout.");';
+  if(next.includes(todayWithProgress))next=unique(next,todayWithProgress,todayFallback);else if(!next.includes(todayFallback))throw new Error("Missing supported Today route seam");
   // Minimal qualification fixtures may omit the Today renderer entirely. The
   // full packaged shell contains this seam; never invent it in a fixture.
+  if(selected==="Train"){screen.replaceChildren();const heading=el("h1","Train");screen.append(heading);const train=card("Get started","Choose how you want to train today. Your saved workouts stay on this device.");train.dataset.bfitTrainGateway="true";external(train,"Continue or choose a workout","./programs.html#library");external(train,"Create a workout","./programs.html#create-workout");external(train,"Import a workout","./import.html");return;}
   return next;
  }
  // Preserve all original routes and old hashes. Only the primary navigation changes.
@@ -55,6 +56,7 @@ export function athleteFirstShell(source){
  const anchor='if(selected==="Learn"){';
  assert.equal(s.split(anchor).length,2,"Learn route seam");
  s=unique(s,anchor,'if(selected==="Learn"){');
+ if(!s.includes("data-bfit-train-gateway"))s=unique(s,anchor,"if(selected===\"Train\"){screen.replaceChildren();const heading=el(\"h1\",\"Train\");screen.append(heading);const train=card(\"Get started\",\"Choose how you want to train today. Your saved workouts stay on this device.\");train.dataset.bfitTrainGateway=\"true\";external(train,\"Continue or choose a workout\",\"./programs.html#library\");external(train,\"Create a workout\",\"./programs.html#create-workout\");external(train,\"Import a workout\",\"./import.html\");return;}if(selected===\"Learn\"){");
  const learningResourcesCard='const learningResourcesCard=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(learningResourcesCard,"Open learning resources",()=>navigate("Learn"));action(learningResourcesCard,"Personal overview",()=>navigate("Personal"),true);action(learningResourcesCard,"Home",()=>navigate("Home"),true);';
  s=unique(s,learningResourcesCard,learningResourcesCard+'external(learningResourcesCard,"Back up BFit data","./data-transfer.html");');
  // Keep old Learn route and offline resources. Add clearly identified canonical website link.
@@ -115,42 +117,33 @@ export const athleteShellCSS=`
 // Refine only the actual dashboard presentation. The same original alert,
 // route, refresh and preferences handlers are called in the same render.
 export function athleteFirstDashboard(source){
- if(source.includes("bfitProgressOnToday")&&source.includes("Build or import a workout")&&source.includes("authority.projectGuestShellRows(snapshot)"))return source;
- const projectionCall="authority.projectShellRows(snapshot)";
- const supportedProjectionCall="authority.projectGuestShellRows(snapshot)";
- if(source.includes(projectionCall))source=unique(source,projectionCall,supportedProjectionCall);
- else if(!source.includes(supportedProjectionCall))throw new Error("Missing supported guest shell projection API seam");
+ const projectionCall="authority.projectShellRows(snapshot)",supportedProjectionCall="authority.projectGuestShellRows(snapshot)";
+ if(source.includes("bfitNextWorkout")&&source.includes(supportedProjectionCall)&&!source.includes("bfitProgressOnToday"))return source;
+ if(source.includes(projectionCall))source=unique(source,projectionCall,supportedProjectionCall);else if(!source.includes(supportedProjectionCall))throw new Error("Missing supported guest shell projection API seam");
  const emptyCta='else{const s=section(host,"Choose what to work on",o.chooseMain?copy.choose:"Explore a guide that fits your goal. You can read its instructions first.");button(s,"Explore training",()=>controls.navigate("Train"));}';
  const workoutCta='else{const s=section(host,"Ready for your next workout","Build a session or import your training plan. Your saved workouts stay on this device.");s.dataset.bfitNextWorkout="true";link(s,"Build or import a workout","./programs.html");}';
- if(source.includes(emptyCta))source=unique(source,emptyCta,workoutCta);
- else if(!source.includes(workoutCta))throw new Error("Missing supported Today empty-state action seam");
+ if(source.includes(emptyCta))source=unique(source,emptyCta,workoutCta);else if(!source.includes(workoutCta))throw new Error("Missing supported Today empty-state action seam");
  const hidden='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}';
- const hiddenOnToday='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is included below.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));}';
+ const hiddenOnToday='if(o.hidden.length){const s=section(host,copy.hidden,"Some training details are not shown on Today. Open Progress to review your history.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"Open Progress",()=>controls.navigate("Progress"));}';
  if(source.includes(hidden))source=unique(source,hidden,hiddenOnToday);
+ const oldProgress=['const progress=section(host,"Your progress","Your completed workouts and logged training will appear here.");progress.dataset.bfitProgressOnToday="true";','const result=el("div");result.className="training-progress-results";progress.append(result);','const visible=organizeTraining(view,p,"all").progress.filter(x=>warning.has(x.status)||(x.metrics&&x.metrics.length>0)||x.history?.totalEntries>0||x.history?.entries?.length>0);','if(visible.length){for(const x of visible.slice(0,3))renderItem(result,x,{metrics:true});const count=el("p",visible.length+" programs with saved progress.");count.setAttribute("role","status");progress.append(count);}else{const empty=el("p","No saved workouts yet. Finish your first session and your training history will show here.");empty.setAttribute("role","status");progress.append(empty);}','link(progress,"View workout history","./programs.html#history");'].join("\n");
+ source=source.replace(oldProgress,"");
  const anchor='manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;';
- const progress=[
- 'const progress=section(host,"Your progress","Your completed workouts and logged training will appear here.");progress.dataset.bfitProgressOnToday="true";',
- 'const result=el("div");result.className="training-progress-results";progress.append(result);',
- 'const visible=organizeTraining(view,p,"all").progress.filter(x=>warning.has(x.status)||(x.metrics&&x.metrics.length>0)||x.history?.totalEntries>0||x.history?.entries?.length>0);',
- 'if(visible.length){for(const x of visible.slice(0,3))renderItem(result,x,{metrics:true});const count=el("p",visible.length+" programs with saved progress.");count.setAttribute("role","status");progress.append(count);}else{const empty=el("p","No saved workouts yet. Finish your first session and your training history will show here.");empty.setAttribute("role","status");progress.append(empty);}',
- 'link(progress,"View workout history","./programs.html#history");'
- ].join("\n");
- return unique(source,anchor,progress+"\n"+anchor);
+ return unique(source,anchor,workoutCta+"\n"+anchor);
 }
 export function athleteFirstIndex(source){
- if(source.includes('class="bfit-learn-link"'))return source;
- const next='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><a class="bfit-train-link" href="./programs.html">Train</a><button data-tab="More">More</button><a class="bfit-learn-link" href="https://vtrackstar.github.io/bfit/" target="_blank" rel="noopener">Learn</a></nav>';
- const old='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
+ const desired='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
+ const current='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><a class="bfit-train-link" href="./programs.html">Train</a><button data-tab="More">More</button><a class="bfit-learn-link" href="https://vtrackstar.github.io/bfit/" target="_blank" rel="noopener">Learn</a></nav>';
  const legacy='<nav class="navigation" aria-label="App navigation"><button data-tab="Home">Home</button><button data-tab="Personal">Personal</button><button data-tab="Train">Train</button><button data-tab="Learn">Learn</button><button data-tab="More">More</button></nav>';
- let s=source.includes(old)?unique(source,old,next):unique(source,legacy,next);
+ let s=source;
+ if(s.includes(current))s=unique(s,current,desired);else if(s.includes(legacy))s=unique(s,legacy,desired);else if(!s.includes(desired))throw new Error("Missing supported four-tab navigation seam");
  s=s.replaceAll('<p><a href="../offline/pilot.html">Download educational guides</a></p>',"");
  s=s.replaceAll('<p>Start saving workouts on this device before opening nutrition.</p>',"");
- s=unique(s,next,"");
- s=unique(s,"</body>",next+"</body>");
+ s=unique(s,desired,"");s=unique(s,"</body>",desired+"</body>");
  return unique(s,"</head>",'<style id="bfit-athlete-first-shell">'+athleteShellCSS+'</style></head>');
 }
 
- // Shared native runner styles, scoped to active existing controller states.
+// Shared native runner styles, scoped to active existing controller states.
  // Do not hide native instructions, statuses, safety or fields.
  export function athleteFirstNativeCSS(source){
   if(source.includes('.bfit-app-session-panel[data-bfit-active-view]{padding:12px'))return source;
