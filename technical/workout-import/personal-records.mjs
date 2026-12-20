@@ -150,7 +150,7 @@ const enginePlanProblem = value => {
     if(!(session.id===null||text(session.id,120)))return "enginePlan session "+index+" id";
     if(!text(session.label,120))return "enginePlan session "+index+" label";
     if(!["phase","week","day","date"].every(key=>session[key]===null||text(session[key],120)))return "enginePlan session "+index+" context";
-    if(!(session.date===null||session.date===undefined||/^\\d{4}-\\d{2}-\\d{2}$/.test(session.date)))return "enginePlan session "+index+" date";
+    if(!(session.date===null||session.date===undefined||/^\d{4}-\d{2}-\d{2}$/.test(session.date)))return "enginePlan session "+index+" date";
     if(!text(session.sessionType,60)||!integer(session.order,0,499)||session.order!==index)return "enginePlan session "+index+" order/type";
     if(!Array.isArray(session.movements)||session.movements.length>100)return "enginePlan session "+index+" movements";
     for(let movementIndex=0;movementIndex<session.movements.length;movementIndex++){
