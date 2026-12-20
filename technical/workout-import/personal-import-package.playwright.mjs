@@ -281,7 +281,7 @@ try{
   assert.match(runnerSaveStatus,/Set saved to this device/);
   assert.ok(runnerText.includes(expectedRunnerStates[index]));
  }
- await page.locator("#runner").getByText("Session completed and saved.").waitFor();
+ await page.locator("#runner").getByText("Session completed and saved.",{exact:true}).last().waitFor();
  await page.locator("#runner .session-review").getByText("Session review").waitFor();
  await page.locator("#runner .session-review").getByText("Squat · Set 1: 5 reps").waitFor();
  await page.locator("#runner .session-review").getByText("Push-up · Set 2: 8 reps").waitFor();
