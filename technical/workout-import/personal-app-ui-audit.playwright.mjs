@@ -104,7 +104,7 @@ try{
     if(diaryControls.small.length)add(name,viewport.name,"nutrition-target-size",JSON.stringify(diaryControls.small));
     const habits=page.frameLocator("#habit-frame");
     await page.locator("#habit-tab").click();
-    await habits.getByRole("heading",{name:"My habits",exact:true}).waitFor();
+    await habits.locator("h1").filter({hasText:"My habits"}).waitFor();
     if(viewport.name==="mobile"){
      await page.locator("#diary-tab").click();
      await diary.locator("#start-log").click();
