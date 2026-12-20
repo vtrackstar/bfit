@@ -34,7 +34,8 @@ export function athleteFirstShell(source){
   // Minimal qualification fixtures may omit the Today renderer entirely. The
   // full packaged shell contains this seam; never invent it in a fixture.
   const trainRoute='if(selected==="Train"){screen.replaceChildren();const heading=el("h1","Train");screen.append(heading);const train=card("Get started","Choose how you want to train today. Your saved workouts stay on this device.");train.dataset.bfitTrainGateway="true";external(train,"Continue or choose a workout","./programs.html#library");external(train,"Create a workout","./programs.html#create-workout");external(train,"Import a workout","./import.html");return;}';
-  if(!next.includes("data-bfit-train-gateway"))next=next.replace("  return next;","  "+trainRoute+"\n  return next;");
+  const trainAnchor='if(selected==="Learn"){';
+  if(!next.includes("data-bfit-train-gateway")){if(next.includes(trainAnchor))next=unique(next,trainAnchor,trainRoute+trainAnchor);else throw new Error("Missing supported Train route seam");}
   return next;
  }
  // Preserve all original routes and old hashes. Only the primary navigation changes.
