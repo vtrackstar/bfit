@@ -136,7 +136,7 @@ try{
     const page=await browser.newPage({viewport:{width:390,height:844}});
     try{
       await page.goto(host+'/services/');
-      assert.equal(await page.locator('.card').count(),3);
+      assert.equal(await page.locator('.service').count(),3);
       assert.equal(await page.locator('#training-programs a[href="'+storefront+'#programs"]').count(),1);
       assert.equal(await page.locator('#video-reviews a[href="'+storefront+'#video-reviews"]').count(),1);
       assert.equal(await page.locator('#individual-coaching a[href="'+storefront+'#coaching"]').count(),1);
