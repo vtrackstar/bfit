@@ -75,7 +75,7 @@ try{
       await page.locator('nav.navigation button[data-tab="More"]').click();
       await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
       await page.locator("#screen").getByRole("button",{name:"Open learning resources",exact:true}).click();
-      assert.equal(await page.locator("#screen a[href='https://vtrackstar.github.io/bfit/']").getAttribute("href"),"https://vtrackstar.github.io/bfit/","Learn must remain reachable from More.");
+      const hubLinks=page.locator("#screen a[href='https://vtrackstar.github.io/bfit/']");assert((await hubLinks.count())>=1,"Learn must remain reachable from More.");assert.equal(await hubLinks.first().getAttribute("href"),"https://vtrackstar.github.io/bfit/");
       await page.locator('nav.navigation button[data-tab="More"]').click();
       await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
       assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"More");
@@ -411,7 +411,7 @@ try{
      await page.locator('nav.navigation button[data-tab="More"]').click();
      await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
      await page.locator("#screen").getByRole("button",{name:"Open learning resources",exact:true}).click();
-     assert.equal(await page.locator("#screen a[href='https://vtrackstar.github.io/bfit/']").getAttribute("href"),"https://vtrackstar.github.io/bfit/","Learn must link to the mobile-responsive Hub from More.");
+     const hubLinks=page.locator("#screen a[href='https://vtrackstar.github.io/bfit/']");assert((await hubLinks.count())>=1,"Learn must link to the mobile-responsive Hub from More.");assert.equal(await hubLinks.first().getAttribute("href"),"https://vtrackstar.github.io/bfit/");
      await page.locator('nav.navigation button[data-tab="Today"]').click();
      assert(!await page.getByText("Download educational guides",{exact:true}).count(),"Educational content belongs on the Hub, not in the workout app.");
      assert(!await page.getByText("Start saving workouts on this device before opening nutrition.",{exact:true}).count(),"Nutrition should not retain a stale first-use warning after setup.");
