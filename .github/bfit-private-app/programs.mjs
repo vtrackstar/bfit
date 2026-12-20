@@ -20,6 +20,7 @@ const manualType=document.querySelector("#manual-workout-type");
 const addManualMovementButton=document.querySelector("#add-manual-movement");
 const saveManualWorkout=document.querySelector("#save-manual-workout");
 let current=null;
+let runnerAnnouncement=null;
 let restTimerInterval=null;
 let activeRestEndsAt=null;
 let pendingEngineRecoverySeconds=null;
@@ -655,7 +656,7 @@ function renderEngineRunner(){
   const runnerHeading=el("h2",current.program.name);runnerHeading.tabIndex=-1;
   panel.append(runnerHeading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
   const announcement=el("p",state.status==="active"?"Workout ready.":"Session completed and saved.","sr-only");
-  announcement.id="runner-announcement";announcement.setAttribute("aria-live","polite");announcement.setAttribute("aria-atomic","true");panel.append(announcement);
+  announcement.id="runner-announcement";runnerAnnouncement=announcement;announcement.setAttribute("aria-live","polite");announcement.setAttribute("aria-atomic","true");panel.append(announcement);
   const total=queue.items.length,done=state.entries.length;
   const progress=el("div","","session-progress");
   progress.append(el("strong","Workout progress"),el("span",done+" of "+total+" work items logged","muted"));
@@ -894,13 +895,13 @@ function renderEngineRunner(){
   runner.append(panel);
 }
 function announceRunnerStep(movementName,target){
-  const announcement=runner.querySelector("#runner-announcement");
-  if(!announcement)return;
-  announcement.textContent=movementName?movementName+(target?". "+target:""):String(target??"Workout session updated.");
+  if(!runnerAnnouncement)return;
+  runnerAnnouncement.textContent=movementName?movementName+(target?". "+target:""):String(target??"Workout session updated.");
 }
 function renderRunner(){
   if(restTimerInterval!==null&&!(current?.engineRun&&current.engineRun.state.status==="active")){clearInterval(restTimerInterval);restTimerInterval=null;activeRestEndsAt=null;}
   runner.replaceChildren();
+  runnerAnnouncement=null;
   if(!current){runner.classList.add("hidden");return;}
   runner.classList.remove("hidden");
   if(current.engineRun){renderEngineRunner();return;}
@@ -909,7 +910,7 @@ function renderRunner(){
   runnerHeading.tabIndex=-1;
   panel.append(runnerHeading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
   const announcement=el("p","Workout ready.","sr-only");
-  announcement.id="runner-announcement";announcement.setAttribute("aria-live","polite");announcement.setAttribute("aria-atomic","true");panel.append(announcement);
+  announcement.id="runner-announcement";runnerAnnouncement=announcement;announcement.setAttribute("aria-live","polite");announcement.setAttribute("aria-atomic","true");panel.append(announcement);
   const context=[current.session.sourceContext?.phase? "Phase "+current.session.sourceContext.phase:null,current.session.sourceContext?.week? "Week "+current.session.sourceContext.week:null,current.session.sourceContext?.day??current.session.sourceContext?.date??null].filter(Boolean).join(" · ");
   if(context)panel.append(el("p",context,"muted"));
   const totalSets=current.plan.movements.reduce((sum,item)=>sum+item.target.sets.max,0);
