@@ -61,9 +61,9 @@ function interpretBfitDailyProgramSheet(sheet){
   ]
  }));
  const enginePlan=createWorkoutEnginePlan({name:"BFIT daily training plan",sessions:engineSessions,
-  source:{kind:"xlsx",sheet:sheet.name,profile:"bfit-daily-program-56-day-v1",programStart:days[0].date,requiresHumanReview:true}});
+  source:{kind:"xlsx",sheet:sheet.name,profile:"bfit-daily-program-v1",programStart:days[0].date,requiresHumanReview:true}});
  if(enginePlan.schema!=="bfit-workout-engine-plan-v1")return hold("daily program could not be represented in the shared workout engine review contract");
- return {status:"REVIEW_REQUIRED",profile:"bfit-daily-program-56-day-v1",sheetName:sheet.name,programStart:days[0].date,programDays:days.length,days,enginePlan,
+ return {status:"REVIEW_REQUIRED",profile:"bfit-daily-program-v1",sheetName:sheet.name,programStart:days[0].date,programDays:days.length,days,enginePlan,
   summary:{trainingDays:days.filter(day=>day.dayType==="training").length,recoveryDays:days.filter(day=>day.dayType==="recovery").length,engineSessions:engineSessions.length},
   authority:"none",saveAuthorized:false,executionAuthorized:false};
 }
@@ -136,7 +136,7 @@ export function interpretDailyPlanWorkbookSheet(sheet,workbook){
 export function assembleDailyPlanReviewDraft(review){
  const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!review||review.status!=="REVIEW_REQUIRED"||!Array.isArray(review.days))return hold("Daily-plan source is not cleared for review assembly");
- const bfitLayout=review.profile==="bfit-daily-program-56-day-v1";
+ const bfitLayout=review.profile==="bfit-daily-program-v1";
  const records=[];let sourceRow=2;
  const colName=n=>{let s="";while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;};
  const kindOf=value=>{const s=value.toLowerCase();if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/sprint|run|acceleration/.test(s))return "sprint";if(/strength|squat|deadlift|press|row|lift/.test(s))return "strength";if(/mobility|hip|stretch|yoga/.test(s))return "mobility";return "other";};
@@ -151,7 +151,7 @@ export function assembleDailyPlanReviewDraft(review){
    const source=[{column,header:section,raw:value,rawValue:value,rawType,cellType:rawType,address,kind:"literal",formula:null}];
    const details={section,sourceLabel:value,plannedPrescription:value,keyCue:day.coachingCue??null,
     purpose:day.contentKind,lookupKey:null,plyometricPrescription:null,contactCounts:null,
-    additionalFields:{sourceKind:bfitLayout?"bfit-daily-program-56-day":"daily-plan-56-day",dayNumber:day.dayNumber,date:day.date,week:day.week,trainingWeek:day.week,day:day.day,phase:day.phase??null,
+    additionalFields:{sourceKind:bfitLayout?"bfit-daily-program":"daily-plan-56-day",dayNumber:day.dayNumber,date:day.date,week:day.week,trainingWeek:day.week,day:day.day,phase:day.phase??null,
      planType:day.dayType,skillTask:day.skillTask??null,guardrail:day.guardrail??day.coachingCue??null,source:day.source,requiresHumanClassification:day.requiresHumanClassification}};
    records.push({sourceRow:sourceRow++,sourceId:null,source,phase:day.phase??null,week:String(day.week),day:day.day,date:day.date,session,
     exercise:value.replace(/\s+/g," ").slice(0,120),metric:null,role,kind,group:null,dayType:day.dayType??"training",
@@ -163,7 +163,7 @@ export function assembleDailyPlanReviewDraft(review){
  if(!records.length)return hold("Daily plan contains no workout instructions");
  const assembled=assembleReviewDraft({version:"bfit-import-preview-v1",mode:"prescription",authority:"none",disposition:"REVIEW_REQUIRED",records,blankRows:[],issues:[]});
  if(assembled.status!=="REVIEW_REQUIRED")return assembled;
- assembled.draft.sourceKind="xlsx";assembled.draft.sourceLayout=bfitLayout?"bfit-daily-program-56-day":"daily-plan-56-day";
+ assembled.draft.sourceKind="xlsx";assembled.draft.sourceLayout=bfitLayout?"bfit-daily-program":"daily-plan-56-day";
  assembled.draft.sourceNotes=[{sourceBlock:0,style:"Daily plan",text:"Program start "+review.programStart+" · "+review.programDays+" planned days"}];
  if(bfitLayout)for(const day of review.days){
   const sourceRow=day.dayNumber+4;
@@ -216,8 +216,8 @@ export function dailyPlanInterpreterTests(){
  check("keeps composite training instruction separate from recovery instruction",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.days[0].contentKind==="composite-session-instruction"&&r.days[1].contentKind==="recovery-instruction";});
  check("rejects changed date formula instead of evaluating it",()=>{const bad=structuredClone(sheet);bad.rows[1].cells[1].formula="TODAY()";return interpretDailyPlanWorkbookSheet(bad,workbook).status==="HOLD";});
  check("does not grant persistence or execution authority",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
- check("recognizes All-In-One daily schedule with consecutive source dates and explicit week zero",()=>bfitReview.status==="REVIEW_REQUIRED"&&bfitReview.profile==="bfit-daily-program-56-day-v1"&&bfitReview.programDays===56&&bfitReview.programStart==="2026-10-01"&&bfitReview.days[0].week===0&&bfitReview.days[4].week===1&&bfitReview.enginePlan.sessions.length===56);
- check("assembles All-In-One daily schedule into separate main and Hip/PM review blocks",()=>bfitAssembly.status==="REVIEW_REQUIRED"&&bfitAssembly.draft.sessions.length===56&&bfitAssembly.draft.sessions.every(s=>s.movements.length===2)&&bfitAssembly.draft.sessions.every(s=>s.movements.every(m=>m.kind==="other"&&m.metric===null))&&bfitAssembly.draft.sourceLayout==="bfit-daily-program-56-day");
+ check("recognizes All-In-One daily schedule with consecutive source dates and explicit week zero",()=>bfitReview.status==="REVIEW_REQUIRED"&&bfitReview.profile==="bfit-daily-program-v1"&&bfitReview.programDays===56&&bfitReview.programStart==="2026-10-01"&&bfitReview.days[0].week===0&&bfitReview.days[4].week===1&&bfitReview.enginePlan.sessions.length===56);
+ check("assembles All-In-One daily schedule into separate main and Hip/PM review blocks",()=>bfitAssembly.status==="REVIEW_REQUIRED"&&bfitAssembly.draft.sessions.length===56&&bfitAssembly.draft.sessions.every(s=>s.movements.length===2)&&bfitAssembly.draft.sessions.every(s=>s.movements.every(m=>m.kind==="other"&&m.metric===null))&&bfitAssembly.draft.sourceLayout==="bfit-daily-program");
  check("preserves phase, skill task and guardrail without treating football IQ as exercise",()=>bfitReview.days[0].phase==="Re-entry"&&bfitReview.days[0].skillTask==="Optional skill review 5-10 min"&&bfitReview.days[0].guardrail==="Keep the session controlled and repeatable."&&bfitAssembly.draft.sourceNotes.some(n=>n.style==="Madden / Football IQ")&&bfitAssembly.draft.sourceNotes.some(n=>n.style==="Guardrail"));
  check("rejects a nonconsecutive source date in the All-In-One schedule",()=>{const bad=structuredClone(bfitSheet);bad.rows[5].cells[0].value="2026-10-03";return interpretDailyPlanWorkbookSheet(bad,{sheets:[]}).status==="HOLD";});
  check("All-In-One schedule remains review-only with no save or execution authority",()=>bfitReview.authority==="none"&&!bfitReview.saveAuthorized&&!bfitReview.executionAuthorized&&bfitAssembly.draft.requiresReview===true);
