@@ -1,3 +1,13 @@
+## 2026-12-20 — Complete Personal guest navigation and UI qualification
+
+- Primary app navigation is now **Today | Train | Progress | More**.
+- Train is the workout gateway: continue or choose a saved workout, create one, or import one. My Workouts returns to Train, and all workout paths use the shared runner.
+- Progress keeps the existing full saved-training view and its filters; Today no longer duplicates the full progress view.
+- More keeps records/backup and adds a separate Learn & resources route to the BFIT Hub.
+- Import wording is consistent across My Workouts and the manual builder.
+- Exact code head qualified: `cf791917d885d226e1dbdedc31fbff61154ee9cc`. Personal responsive UI, importer Chromium/WebKit (including offline and browser backup), sealed guest/offline, parser/package/regression, backend, coaching, first-5K, purpose journeys and full public-site audit all passed.
+- PR [#231](https://github.com/vtrackstar/bfit/pull/231) is open and unmerged. Production Worker remains on version `52d1651e-7763-4bc8-94bd-70ac0fd1b786` at 100% traffic; no production deployment occurred. Accounts/cloud sync/Coach/Team/paid activation remain disabled. Production release still requires exact owner confirmation `DEPLOY-BFIT-GUEST-BETA`.
+
 ## 2026-12-20 — Restore workout runner keyboard focus
 
 - Added shared heading and next-control focus helpers for native and typed runners.

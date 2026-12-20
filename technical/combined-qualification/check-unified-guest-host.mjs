@@ -4,7 +4,8 @@ import {readFileSync} from "node:fs";
 const origin="http://127.0.0.1:8787",base=origin+"/bfit/app/";
 const candidate="athlete-first-package/candidate";
 const inventory=JSON.parse(readFileSync(candidate+"/app/package-inventory.json","utf8"));
-assert.equal(inventory.entries.length,176);
+const review=JSON.parse(readFileSync("athlete-first-package/review.json","utf8"));
+assert.equal(inventory.entries.length,review.stats.files,"inventory must match the sealed review manifest");
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const get=async(path)=>fetch(base+path,{redirect:"manual",cache:"no-store"});
 const indexResponse=await get("app/index.html");
@@ -16,6 +17,7 @@ const nav=index.slice(start,end+6);
 assert.equal((nav.match(/data-tab=/g)||[]).length,4);
 for(const tab of ["Today","Train","Progress","More"])assert(nav.includes('data-tab="'+tab+'"'),"missing "+tab);
 assert(!["Home","Personal","Learn"].some(tab=>nav.includes('data-tab="'+tab+'"')),"secondary route leaked into primary tabs");
+assert(!nav.includes("bfit-train-link")&&!nav.includes("bfit-learn-link"),"Train and Learn must not be detached navigation links");
 assert(index.toLowerCase().includes("nutrition")&&index.toLowerCase().includes("offline"),"nutrition/offline utilities missing");
 const worker=await get("install-worker.js");
 assert.equal(worker.status,200);
@@ -47,5 +49,5 @@ for(let i=0;i<inventory.entries.length;i+=12){
 }
 const first=readFileSync(candidate+"/install-worker.js","utf8").split("\n",1)[0];
 const cohort=JSON.parse(first.slice("const COHORT=".length,-1));
-assert.equal(cohort.entries.length,121);
+assert.equal(cohort.entries.length,review.cohort.entries.length,"offline cohort must match sealed review manifest");
 console.log("BFIT_UNIFIED_GUEST_HOST_RUNTIME_PASS "+JSON.stringify({files:verified,offlineAssets:cohort.entries.length,primaryTabs:["Today","Train","Progress","More"],nutrition:true,nutritionFrameRestrictedToSelf:true,apiDenied:true,encodedApiDenied:true,unknownPath404:true,releaseAdmission:false,deploy:false}));

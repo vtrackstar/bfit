@@ -14,45 +14,49 @@ const source=[
   'action(resources,"Home",()=>navigate("Home"),true);',
   'action(helpWrap,"Switch mode",()=>navigate("Home"),true);',
   'if(lean&&selected==="More"){',
+  'if(selected==="Learn"){return;}',
   originalResources,
   originalCopy
 ].join("\n");
 const transformed=athleteFirstShell(source);
 assert.equal(transformed.split('const resources=card("Backup and records"').length-1,1,"More must retain one backup card");
 assert.equal(transformed.split('external(resources,"Back up BFit data","./data-transfer.html")').length-1,1,"Backup link must attach to the backup card");
-assert.equal(transformed.includes('card("Learn & resources"'),false,"Learning content belongs on the external Learn link, not in the workout app");
+assert.match(transformed,/const learning=card\("Learn & resources"/,"More must keep a separate Learn card");
+assert.match(transformed,/action\(learning,"Open learning resources",\(\)=>navigate\("Learn"\)\)/,"More must retain a clear route to the BFIT Hub");
+assert.match(transformed,/bfitTrainGateway/,"Train must render its own workout gateway");
+assert.match(transformed,/Continue or choose a workout/);
+assert.match(transformed,/Create a workout/);
+assert.match(transformed,/Import a workout/);
 console.log("PASS guest shell transform: backup navigation does not collide with the existing resources binding.");
 
 const navSource='<nav class="navigation" aria-label="App navigation" data-athlete-primary><button data-tab="Today">Today</button><button data-tab="Train">Train</button><button data-tab="Progress">Progress</button><button data-tab="More">More</button></nav>';
 const index=athleteFirstIndex(navSource+"</head><main></main><aside><p><a href=\"../offline/pilot.html\">Download educational guides</a></p></aside><aside><p>Start saving workouts on this device before opening nutrition.</p></aside></body>");
-assert.match(index,/data-tab="Today"/);
-assert.match(index,/<a class="bfit-train-link" href="\.\/programs\.html">Train<\/a>/);
-assert.match(index,/data-tab="More"/);
-assert.match(index,/<a class="bfit-learn-link" href="https:\/\/vtrackstar\.github\.io\/bfit\/" target="_blank" rel="noopener">Learn<\/a>/);
-assert.doesNotMatch(index,/data-tab="Progress"/);
+assert.equal((index.match(/data-tab=/g)||[]).length,4);
+for(const tab of ["Today","Train","Progress","More"])assert.match(index,new RegExp('data-tab="'+tab+'"'));
+assert.doesNotMatch(index,/bfit-learn-link|data-tab="Learn"/);
 assert.doesNotMatch(index,/Download educational guides/);
 assert.doesNotMatch(index,/Start saving workouts on this device before opening nutrition/);
 assert.match(index,/position:fixed!important/,"Primary navigation must remain fixed at the bottom while scrolling.");
 assert(index.includes("env(safe-area-inset-bottom"),"Bottom navigation must respect the iPhone safe area.");
 assert(index.includes('button[aria-current="page"]'),"Current app destination must be visually distinguishable.");
-console.log("PASS primary navigation: fixed thumb-accessible Today, Train, More and Learn with safe-area spacing.");
+console.log("PASS primary navigation: fixed thumb-accessible Today, Train, Progress and More with safe-area spacing.");
 
 const hidden='if(o.hidden.length){const s=section(host,copy.hidden,"Your progress is still available in My progress.");s.append(el("p",o.hidden.map(x=>x.title).join(", ")));button(s,"View my progress",()=>controls.navigate("Progress"));}';
 const refresh='manage(host,data,controls);const refreshRow=el("details");refreshRow.className="athlete-dashboard-tools";refreshRow.append(el("summary","Refresh training records"));button(refreshRow,"Refresh saved training",()=>controls.refresh());host.append(refreshRow);return;';
 const emptyCta='else{const s=section(host,"Choose what to work on",o.chooseMain?copy.choose:"Explore a guide that fits your goal. You can read its instructions first.");button(s,"Explore training",()=>controls.navigate("Train"));}';
-const dashboardSource='const projection=authority.projectShellRows(snapshot); if(tab==="Today"){'+emptyCta+hidden+refresh+'} if(tab==="Progress"){section(host,"Your saved training",copy.progressIntro);}';
+const dashboardSource='const projection=authority.projectShellRows(snapshot); if(tab==="Today"){'+emptyCta+hidden+refresh+'} if(tab==="Progress"){section(host,"Your saved training",copy.progressIntro);const p=el("select");p.id="progress-program-filter";const r=el("select");r.id="progress-date-filter";host.append(p,r);}';
 const dashboard=athleteFirstDashboard(dashboardSource);
 assert.match(dashboard,/authority\.projectGuestShellRows\(snapshot\)/);
 assert.doesNotMatch(dashboard,/authority\.projectShellRows\(snapshot\)/);
-assert.match(dashboard,/bfitProgressOnToday/);
-assert.doesNotMatch(dashboard,/progress-program-filter/);
-assert.doesNotMatch(dashboard,/progress-date-filter/);
+assert.doesNotMatch(dashboard,/bfitProgressOnToday/);
+assert.match(dashboard,/progress-program-filter/);
+assert.match(dashboard,/progress-date-filter/);
 assert.match(dashboard,/Build or import a workout/);
 assert.match(dashboard,/link\(s,"Build or import a workout","\.\/programs\.html"\)/);
 assert.match(dashboard,/s\.dataset\.bfitNextWorkout="true"/,"Primary Today action must have a stable styling hook.");
 assert.doesNotMatch(dashboard,/Explore training/);
-assert.match(dashboard,/No saved workouts yet/);
-assert.match(dashboard,/link\(progress,"View workout history","\.\/programs\.html#history"\)/);
+assert.match(dashboard,/Your saved training/);
+assert.doesNotMatch(dashboard,/bfitProgressOnToday/);
 assert.doesNotMatch(dashboard,/View my progress/);
 assert.match(index,/data-bfit-next-workout/,"Today primary action styling must ship with the shell.");
-console.log("PASS Today dashboard: saved training progress, a prominent workout CTA and filters are included in Today.");
+console.log("PASS Today dashboard: concise daily view and prominent workout CTA; full progress is a separate destination.");

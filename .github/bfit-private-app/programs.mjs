@@ -128,7 +128,7 @@ function addManualMovement(){
     field.input.setAttribute("aria-describedby",id);
     return note;
   };
-  const nameHelp=help(name,"Name an exercise you can track with sets and reps. For running or distance-based work, use Import instead of converting the prescription into reps. Upload your workout to preserve the original details.","name");
+  const nameHelp=help(name,"Name an exercise you can track with sets and reps. For running or distance-based work, use Import a workout instead of converting the prescription into reps. Import the source to preserve its original details.","name");
   const setsHelp=help(sets,"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.","sets");
   const repsHelp=help(reps,"Reps are how many times you repeat the movement in one set. Example: 8 reps means do it eight times, then rest.","reps");
   const metricLabel=el("label","How will you track it?"), metric=document.createElement("select");

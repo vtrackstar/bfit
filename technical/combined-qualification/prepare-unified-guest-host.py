@@ -41,10 +41,11 @@ assert start>=0 and end>=0, "Primary navigation missing"
 nav_tag=index[start:index.find(">",start)+1]
 nav=index[start:end+6]
 assert 'data-athlete-primary' in nav_tag, "Primary navigation marker missing"
-assert nav.count("data-tab=")==4
+assert nav.count('data-tab="')==4
 for tab in ("Today","Train","Progress","More"):
     assert nav.count('data-tab="'+tab+'"')==1,tab
 assert not any('data-tab="'+tab+'"' in nav for tab in ("Home","Personal","Learn"))
+assert "bfit-train-link" not in nav and "bfit-learn-link" not in nav
 assert "Nutrition" in index and "offline" in index.lower()
 assert "full-session-preview.html" in index or "nutrition" in index.lower()
 out=pathlib.Path("local-beta-host")

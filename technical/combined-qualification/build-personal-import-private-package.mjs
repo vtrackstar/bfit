@@ -95,8 +95,8 @@ assert.match(packagedPersonalRunner,/input\.placeholder="Target: "\+formatEngine
   "Previous results must not prefill today's typed actual-result input");
 assert.match(files.get("app/programs.html").toString(),/\.previous-performance/,
   "Packaged Personal runner must include the mobile previous-performance treatment");
-assert(files.get("app/programs.html").toString().includes('href="./index.html#today"'),
-  "Candidate My Workouts page must return to the Today dashboard");
+assert(files.get("app/programs.html").toString().includes('href="./index.html#train"'),
+  "Candidate My Workouts page must return to the Train gateway");
 const packagedSnapshotValidatorPath="shared/workout-import/guest-authority-snapshot-validator.mjs";
 files.set(packagedSnapshotValidatorPath,read(join(process.cwd(),"technical/workout-import/guest-authority-snapshot-validator.mjs")));
 const nativeReviewPath="app/native-recovery-review.mjs";

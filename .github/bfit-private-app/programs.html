@@ -146,17 +146,17 @@
 </head>
 <body>
 <main>
-  <header><a class="back-link" href="./index.html#today">← BFIT Personal</a><span class="muted">Coach Bryan</span></header>
+  <header><a class="back-link" href="./index.html#train">← Back to Train</a><span class="muted">Coach Bryan</span></header>
   <h1>My workouts</h1>
-  <p>Your workouts live here. Upload a plan, build a session, or continue training you already saved on this device.</p>
+  <p>Open a saved workout, import a plan, or create a new session. Your workouts stay on this device.</p>
   <section class="panel" id="import-workout">
-    <h2>Upload your workout</h2>
+    <h2>Import a workout</h2>
     <p>Choose your workout file, review the sessions and exercises BFIT finds, then save it to My Workouts. Your file stays on this device.</p>
-    <a class="action" href="./import.html">Upload my workout</a>
+    <a class="action" href="./import.html">Import a workout</a>
     <p class="muted">Supported file types in this beta: CSV, TSV, XLSX and DOCX. The importer preserves the source duration up to its 500-session and file-size limits; manual creation remains one workout per save.</p>
   </section>
   <section class="panel" id="create-workout">
-    <h2>Build one workout</h2>
+    <h2>Create a workout</h2>
     <p class="muted">This is a simple set-and-rep workout builder. Create one workout at a time, starting with the exercise name, number of sets, and reps. BFIT explains each field as you go. You can leave optional details at their starting values.</p>
     <label for="manual-workout-name">Workout name</label>
     <input id="manual-workout-name" maxlength="100" placeholder="e.g. Full Body Strength">
@@ -164,11 +164,11 @@
     <select id="manual-workout-type" aria-describedby="manual-workout-type-help">
       <option value="strength">Strength</option><option value="running" disabled>Running (import a plan instead)</option><option value="speed-power">Speed &amp; Power</option><option value="conditioning">Conditioning</option><option value="mobility">Mobility</option><option value="mixed">Mixed</option>
     </select>
-    <p id="manual-workout-type-help" class="muted">This builder tracks simple sets, reps and optional weight. It does not track running pace, distance, jump contacts, throws, timed intervals or isometric holds. Upload a source workout for those prescriptions instead of converting them into reps.</p>
+    <p id="manual-workout-type-help" class="muted">This builder tracks simple sets, reps and optional weight. It does not track running pace, distance, jump contacts, throws, timed intervals or isometric holds. Import a source workout for those prescriptions instead of converting them into reps.</p>
     <div id="manual-movements"></div>
     <button id="add-manual-movement" type="button" class="secondary">Add exercise or activity</button>
     <button id="save-manual-workout" type="button">Save one workout</button>
-    <p class="muted">This builder saves one session, not a multi-week schedule. Its current tracker supports sets, reps and optional weight. For longer plans, use Import; for running prescriptions with pace, distance or intervals, import the source rather than converting them into reps.</p>
+    <p class="muted">This builder saves one session, not a multi-week schedule. Its current tracker supports sets, reps and optional weight. For longer plans, use Import a workout; for running prescriptions with pace, distance or intervals, import the source rather than converting them into reps.</p>
   </section>
   <p class="muted">Want coaching, training guides or premade programs? Open Learn in the bottom navigation to visit the BFIT Hub.</p>
   <section id="library" aria-label="Saved Personal workouts"></section>
@@ -177,7 +177,7 @@
     <h2>Workout history</h2>
     <div id="history-content"><p class="muted">Loading saved sessions…</p></div>
   </section>
-  <div id="status" class="status" role="status" aria-live="polite">Loading your saved programs…</div>
+  <div id="status" class="status" role="status" aria-live="polite">Loading your saved workouts…</div>
 </main>
 <script type="module" src="./programs.mjs"></script>
 </body>

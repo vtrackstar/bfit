@@ -44,23 +44,38 @@ try{
      await page.waitForFunction(()=>document.readyState==="complete"&&!!document.querySelector("nav.navigation")&&!!document.querySelector("#screen"),null,{timeout:12000});
      const startToday=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
      if(await startToday.count()&&await startToday.isVisible())await startToday.click();
-     await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor({timeout:12000});
+     await page.waitForFunction(()=>{const screen=document.querySelector("#screen"),text=screen?.innerText||"";return screen?.querySelector("h1")?.textContent?.trim()==="Today"||text.includes("Your saved workouts are unavailable");},null,{timeout:12000});
+     const appState=await page.evaluate(async()=>{
+      const result={safeLedger:!!globalThis.BFitSafetyLedger,origin:location.origin,path:location.pathname};
+      try{const a=await import("../runtime/guest-record-authority.mjs");const v=await a.inspectShellFixture(indexedDB);result.authority={status:v.status,revision:v.snapshot?.revision,reason:v.reason};}catch(e){result.authorityError=String(e);result.authorityStack=e.stack;}
+      try{const m=await import("./training-dashboard.mjs");const d=await m.readDashboard(indexedDB);result.dashboard={status:d.view?.status,priority:d.view?.priority,reason:d.view?.reason};}catch(e){result.dashboardError=String(e);result.dashboardStack=e.stack;}
+      return result;
+     });
+     if((await page.locator("#screen").innerText()).includes("Your saved workouts are unavailable"))throw new Error("Guest training authority became unavailable during first-use setup: "+JSON.stringify(appState));
+     await page.locator("#screen h1").filter({hasText:"Today"}).waitFor({timeout:12000});
      const currentTab=page.locator("nav.navigation [aria-current='page']");
      assert.equal((await currentTab.innerText()).trim(),"Today","The guest app must open on the Today dashboard with its current navigation state exposed.");
      if(viewport.name==="mobile"){
       await page.locator("#screen").getByText("Build or import a workout",{exact:true}).waitFor();
       await page.locator("#screen").getByText("Manage my training",{exact:true}).waitFor();
-      await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor();
-      await page.locator('nav.navigation a.bfit-train-link').click();
+      assert.equal(await page.locator("#screen").getByText("Your progress",{exact:true}).count(),0,"Full progress belongs on its own tab, not Today.");
+      await page.locator('nav.navigation button[data-tab="Train"]').click();
+      await page.locator("#screen h1").filter({hasText:"Train"}).waitFor();
+      assert.equal(await page.getByRole("link",{name:"Continue or choose a workout",exact:true}).getAttribute("href"),"./programs.html#library");
+      assert.equal(await page.getByRole("link",{name:"Create a workout",exact:true}).getAttribute("href"),"./programs.html#create-workout");
+      assert.equal(await page.getByRole("link",{name:"Import a workout",exact:true}).getAttribute("href"),"./import.html");
+      await page.getByRole("link",{name:"Continue or choose a workout",exact:true}).click();
       await page.getByRole("heading",{name:"My workouts",exact:true}).waitFor();
       await page.locator("#import-workout a[href='./import.html']").waitFor();
-      await page.locator("#create-workout").getByRole("heading",{name:"Build one workout",exact:true}).waitFor();
+      await page.locator("#create-workout").getByRole("heading",{name:"Create a workout",exact:true}).waitFor();
       await page.locator("#library").waitFor();
       await page.locator("#history").waitFor();
-      await page.locator(".back-link[href='./index.html#today']").click();
-      await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor();
-      assert.equal(await page.locator('nav.navigation a.bfit-learn-link').getAttribute("href"),"https://vtrackstar.github.io/bfit/");
-      assert.equal(await page.locator('nav.navigation a.bfit-learn-link').getAttribute("target"),"_blank");
+      await page.locator(".back-link[href='./index.html#train']").click();
+      await page.locator("#screen").getByRole("heading",{name:"Train",exact:true}).waitFor();
+      await page.locator('nav.navigation button[data-tab="More"]').click();
+      await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
+      await page.locator("#screen").getByRole("button",{name:"Open learning resources",exact:true}).click();
+      const hubLinks=page.locator("#screen a[href='https://vtrackstar.github.io/bfit/']");assert((await hubLinks.count())>=1,"Learn must remain reachable from More.");assert.equal(await hubLinks.first().getAttribute("href"),"https://vtrackstar.github.io/bfit/");
       await page.locator('nav.navigation button[data-tab="More"]').click();
       await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
       assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"More");
@@ -76,7 +91,7 @@ try{
       await page.getByRole("heading",{name:"Nutrition",exact:true}).waitFor();
       await page.locator("#workspace").waitFor({state:"visible"});
       await page.goto(origin+"app/index.html#today",{waitUntil:"domcontentloaded"});
-      await page.locator("#screen").getByText("Your progress",{exact:true}).waitFor();
+      await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
      }
     }catch(error){
      console.error("BFIT_APP_UI_LOAD_TIMEOUT",JSON.stringify({page:name,viewport:viewport.name,bodyText:(await page.locator("body").innerText()).slice(0,5000),runtimeErrors}));
@@ -218,9 +233,9 @@ try{
     const bodyText=await page.locator("body").innerText();
     assert(!bodyText.includes("Paid BFIT training programs")&&!bodyText.includes("Free guide workouts"),"My Workouts must stay focused on personal workouts.");
     const headings=await page.locator("h2").allTextContents();
-    assert(headings.indexOf("Upload your workout")>=0&&headings.indexOf("Build one workout")>headings.indexOf("Upload your workout"),"Workout upload must be the first action in My Workouts.");
-    assert.equal(await page.locator("header .back-link").getAttribute("href"),"./index.html#today","My Workouts must return to Today.");
-    assert.equal(await page.getByRole("link",{name:"Upload my workout",exact:true}).getAttribute("href"),"./import.html");
+    assert(headings.indexOf("Import a workout")>=0&&headings.indexOf("Create a workout")>headings.indexOf("Import a workout"),"Import must be the first action in My Workouts, followed by Create.");
+    assert.equal(await page.locator("header .back-link").getAttribute("href"),"./index.html#train","My Workouts must return to the Train gateway.");
+    assert.equal(await page.locator("#import-workout").getByRole("link",{name:"Import a workout",exact:true}).getAttribute("href"),"./import.html");
     assert.equal(await page.locator("#manual-workout-type").getAttribute("aria-describedby"),"manual-workout-type-help","The manual workout category must be associated with its tracking-limit explanation.");
     const manualLimits=await page.locator("#manual-workout-type-help").innerText();
     for(const term of ["running pace","distance","jump contacts","throws","timed intervals","isometric holds"])assert(manualLimits.includes(term),"Manual builder must disclose unsupported prescription type: "+term);
@@ -231,7 +246,7 @@ try{
     assert((await manualBuilder.innerText()).includes("Reps are how many times you repeat"),"Beginner help must explain repetitions in plain language.");
     assert((await manualBuilder.innerText()).includes("How long to recover before the next set"),"Beginner help must explain rest between sets.");
     const movementNameHelp=await manualBuilder.locator(".field-help").first().innerText();
-    assert(movementNameHelp.includes("track with sets and reps")&&movementNameHelp.includes("running")&&movementNameHelp.includes("Upload your workout"),"Manual movement help must not imply unsupported running or distance-based tracking.");
+    assert(movementNameHelp.includes("track with sets and reps")&&movementNameHelp.includes("running")&&movementNameHelp.includes("Import a workout"),"Manual movement help must not imply unsupported running or distance-based tracking.");
     assert.equal(await manualBuilder.locator("input").nth(1).inputValue(),"","Sets must not silently assume a three-set prescription.");
     assert.equal(await manualBuilder.locator("input").nth(2).inputValue(),"","Reps must not silently assume an eight-rep prescription.");
     assert.equal(await manualBuilder.locator("input").nth(1).getAttribute("placeholder"),"e.g. 3");
@@ -372,7 +387,7 @@ try{
      try{
       await page.waitForFunction(()=>{
        const screen=document.querySelector("#screen"),text=screen?.innerText||"";
-       return screen?.getAttribute("aria-busy")!=="true"&&text.includes("Your progress")&&!/(loading|checking|initializing)/i.test(text);
+       return screen?.getAttribute("aria-busy")!=="true"&&screen?.querySelector("h1")?.textContent?.trim()==="Today"&&!/(loading|checking|initializing)/i.test(text);
       },null,{timeout:12000});
      }catch(error){
       console.error("BFIT_APP_UI_START_TIMEOUT",JSON.stringify({viewport:viewport.name,screenText:await page.locator("#screen").innerText().catch(()=>""),statusText:await page.locator("#status").innerText().catch(()=>""),runtimeErrors}));
@@ -380,20 +395,32 @@ try{
      }
     }
     const labels=(await page.locator("nav.navigation > *").allTextContents()).map(x=>x.trim());
-    assert.deepEqual(labels,["Today","Train","More","Learn"],"Primary navigation must be workout-first with Learn as the external Hub link.");
-    assert.equal((await page.locator("#screen h1").innerText()).trim(),"Today","Today must be the default app screen.");
-    assert((await page.locator("#screen").innerText()).includes("Your progress"),"Today must contain the saved-training progress overview.");
-    assert.equal(await page.locator("nav.navigation .bfit-train-link").getAttribute("href"),"./programs.html","Train must open the My Workouts library and importer.");
-    assert.equal(await page.locator("#screen a[href='./programs.html#history']").getAttribute("href"),"./programs.html#history","Today must link to saved workout history.");
-    assert(!await page.getByText("Download educational guides",{exact:true}).count(),"Educational content belongs on the Hub, not in the workout app.");
-    assert(!await page.getByText("Start saving workouts on this device before opening nutrition.",{exact:true}).count(),"Nutrition should not retain a stale first-use warning after setup.");
-    assert.equal(await page.locator("nav.navigation .bfit-learn-link").getAttribute("href"),"https://vtrackstar.github.io/bfit/","Learn must link to the mobile-responsive Hub website.");
-    const navGeometry=await page.locator("nav.navigation").evaluate(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {position:s.position,bottom:Math.round(r.bottom),bottomCss:s.bottom,width:Math.round(r.width),viewportHeight:innerHeight,viewportWidth:innerWidth,itemCount:el.children.length,paddingBottom:s.paddingBottom};});
-    assert.equal(navGeometry.position,"fixed","Primary navigation must stay available while scrolling.");
-    assert.equal(navGeometry.itemCount,4,"Primary navigation must contain Today, Train, More and Learn.");
-    assert.equal(navGeometry.bottomCss,"0px","Bottom navigation must remain anchored to the viewport bottom.");
-    assert(navGeometry.bottom<=navGeometry.viewportHeight+1&&navGeometry.viewportHeight-navGeometry.bottom<=48,"Bottom navigation must stay within the bottom safe-area region: "+JSON.stringify(navGeometry));
-    assert(navGeometry.width<=navGeometry.viewportWidth,"Bottom navigation must not overflow the mobile viewport ("+navGeometry.width+"px > "+navGeometry.viewportWidth+"px).");
+     assert.deepEqual(labels,["Today","Train","Progress","More"],"Primary navigation must expose Today, Train, Progress and More.");
+     assert.equal((await page.locator("#screen h1").innerText()).trim(),"Today","Today must be the default app screen.");
+     assert((await page.locator("#screen").innerText()).includes("Build or import a workout"),"Today must show a clear route into workout setup.");
+     assert(!(await page.locator("#screen").innerText()).includes("Your progress"),"Today must not duplicate the full Progress view.");
+     await page.locator('nav.navigation button[data-tab="Train"]').click();
+     await page.locator("#screen").getByRole("heading",{name:"Train",exact:true}).waitFor();
+     assert.equal(await page.getByRole("link",{name:"Continue or choose a workout",exact:true}).getAttribute("href"),"./programs.html#library");
+     assert.equal(await page.getByRole("link",{name:"Create a workout",exact:true}).getAttribute("href"),"./programs.html#create-workout");
+     assert.equal(await page.getByRole("link",{name:"Import a workout",exact:true}).getAttribute("href"),"./import.html");
+     await page.locator('nav.navigation button[data-tab="Progress"]').click();
+     await page.locator("#screen").getByText("Your saved training",{exact:true}).waitFor();
+     await page.locator("#progress-program-filter").waitFor();
+     await page.locator("#progress-date-filter").waitFor();
+     await page.locator('nav.navigation button[data-tab="More"]').click();
+     await page.locator("#screen").getByText("Backup and records",{exact:true}).waitFor();
+     await page.locator("#screen").getByRole("button",{name:"Open learning resources",exact:true}).click();
+     const hubLinks=page.locator("#screen a[href='https://vtrackstar.github.io/bfit/']");assert((await hubLinks.count())>=1,"Learn must link to the mobile-responsive Hub from More.");assert.equal(await hubLinks.first().getAttribute("href"),"https://vtrackstar.github.io/bfit/");
+     await page.locator('nav.navigation button[data-tab="Today"]').click();
+     assert(!await page.getByText("Download educational guides",{exact:true}).count(),"Educational content belongs on the Hub, not in the workout app.");
+     assert(!await page.getByText("Start saving workouts on this device before opening nutrition.",{exact:true}).count(),"Nutrition should not retain a stale first-use warning after setup.");
+     const navGeometry=await page.locator("nav.navigation").evaluate(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {position:s.position,bottom:Math.round(r.bottom),bottomCss:s.bottom,width:Math.round(r.width),viewportHeight:innerHeight,viewportWidth:innerWidth,itemCount:el.children.length,paddingBottom:s.paddingBottom};});
+     assert.equal(navGeometry.position,"fixed","Primary navigation must stay available while scrolling.");
+     assert.equal(navGeometry.itemCount,4,"Primary navigation must contain Today, Train, Progress and More.");
+     assert.equal(navGeometry.bottomCss,"0px","Bottom navigation must remain anchored to the viewport bottom.");
+     assert(navGeometry.bottom<=navGeometry.viewportHeight+1&&navGeometry.viewportHeight-navGeometry.bottom<=48,"Bottom navigation must stay within the bottom safe-area region: "+JSON.stringify(navGeometry));
+     assert(navGeometry.width<=navGeometry.viewportWidth,"Bottom navigation must not overflow the mobile viewport ("+navGeometry.width+"px > "+navGeometry.viewportWidth+"px).");
    }
    assert.deepEqual(runtimeErrors,[],"Packaged app must not produce browser runtime errors.");
    const result=await page.evaluate(()=>{
