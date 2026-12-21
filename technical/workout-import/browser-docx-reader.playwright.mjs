@@ -175,12 +175,12 @@ try {
   assert.equal(personalResult.saveAuthorized, false);
   assert.equal(personalResult.executionAuthorized, false);
   const xmlEscape=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  const wideCell=value=>{const paragraphs=Array.isArray(value)?value:[value];return '<w:tc>'+paragraphs.map(text=>'<w:p><w:r><w:t xml:space="preserve">'+xmlEscape(text)+'</w:t></w:r></w:p>').join("")+'</w:tc>';};
+  const wideCell=value=>{const paragraphs=Array.isArray(value)?value:[value];return '<w:tc>'+paragraphs.map(paragraph=>{const lines=Array.isArray(paragraph)?paragraph:[paragraph];return '<w:p>'+lines.map((text,index)=>'<w:r><w:t xml:space="preserve">'+xmlEscape(text)+'</w:t></w:r>'+(index<lines.length-1?'<w:r><w:br/></w:r>':'')).join("")+'</w:p>';}).join("")+'</w:tc>';};
   const wideRow=cells=>'<w:tr>'+cells.map(wideCell).join("")+'</w:tr>';
   const wideTable=[
     wideRow(["D","Monday","Tuesday","Thursday","Friday","Wednesday/Saturday"]),
     wideRow(["W",["Warm up","Isometrics","Core"],["Warm up","Mobility"],["Warm up"],["Warm up"],["Hip Mobility"]]),
-    wideRow(["",["Explosive Plyo Circuit -","Squat 3x5","RDL 3x8"],["Weight Room Circuit - 3 rounds of every station","Deadlift 3x6","Split Squat 3x6","Assisted Pistol Squat x8 per leg / Dumbbell Pushup+Row x8 per arm","Nordic Curls x6 / Pullups x6"],["Pogos 3x10","Jump Rope - 3x1 minute freestyle"],["Power Snatch 6x2 @ 60lb","Jump Rope - 5 minute freestyle"],["Hip Mobility -","Lateral Lunge 3x10 per leg"]])
+    wideRow(["",["Explosive Plyo Circuit -","Squat 3x5","RDL 3x8"],["Weight Room Circuit - 3 rounds of every station","Deadlift 3x6","Split Squat 3x6",["Assisted Pistol Squat x8 per leg","Dumbbell Pushup+Row x8 per arm"],"Nordic Curls x6 / Pullups x6"],["Pogos 3x10","Jump Rope - 3x1 minute freestyle"],["Power Snatch 6x2 @ 60lb","Jump Rope - 5 minute freestyle"],["Hip Mobility -","Lateral Lunge 3x10 per leg"]])
   ].map(row=>Array.isArray(row)?row:row).join("");
   const wideZip=zipStored({
     "word/document.xml":'<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>GPP - Phase I</w:t></w:r></w:p><w:p><w:r><w:t>WARMUP</w:t></w:r></w:p><w:tbl>'+wideTable+'</w:tbl><w:sectPr/></w:body></w:document>'
@@ -207,6 +207,11 @@ try {
   assert.equal(assisted.group,"Weight Room Circuit");
   assert.ok(wideResult.draft.sourceNotes.some(note=>note.style==="Circuit prescription"&&note.text==="3 rounds of every station"));
   assert.equal(pushupRow.group,assisted.group);
+  assert.equal(assisted.sourceDetails.additionalFields.paragraphIndex,3);
+  assert.equal(assisted.sourceDetails.additionalFields.sourceLineIndex,0);
+  assert.equal(pushupRow.sourceDetails.additionalFields.paragraphIndex,3);
+  assert.equal(pushupRow.sourceDetails.additionalFields.sourceLineIndex,1);
+  assert.ok(assisted.source[0].cellParagraphs[3].breaks.some(item=>item.type==="line"));
   assert.equal(assisted.sourceDetails.additionalFields.sourceSegmentIndex,0);
   assert.equal(pushupRow.sourceDetails.additionalFields.sourceSegmentIndex,1);
   assert.equal(assisted.prescription.reps,8);
