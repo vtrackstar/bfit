@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "published_at": "2026-12-21T17:27:00.000Z",
+  "published_at": "2026-12-21T17:57:00.000Z",
   "entries": [
     {
       "id": "BFIT-00001",
@@ -291,7 +291,7 @@
       "easier": "Switch to an A-march, moving slowly with deliberate opposite-arm timing.",
       "harder": "Use a slightly quicker but still coordinated skip over a short distance.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a level, dry surface with enough room to move forward. Start with small, low skips and keep the landing quiet. Reduce the distance or use a marching drill if coordination or landing control fades.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -311,7 +311,7 @@
       "easier": "March in place with alternating knee lifts and relaxed arm swings.",
       "harder": "Increase cadence for a short, controlled burst without sacrificing posture.",
       "units": "seconds or repetitions, as specified in your workout",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a clear, nonslip area. Begin with a brisk march before increasing speed or knee height. Keep steps light and controlled; switch to marching if you cannot land quietly or maintain balance.",
       "last_reviewed": "2026-11-01"
     },
     {
@@ -331,7 +331,7 @@
       "easier": "Reduce the size of the circle or rock.",
       "harder": "Increase the range gradually.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a stable chair and fixed support for standing ankle rocks. Keep circles and forward knee travel within a comfortable range; do not force the ankle or let the heel lift during the rock.",
       "last_reviewed": "2026-11-27"
     },
     {
@@ -454,7 +454,7 @@
       "easier": "Use a lighter bar and a shallower hip hinge; practice the supported dumbbell row if needed.",
       "harder": "Add a small amount of load while keeping the same trunk angle and control.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Secure plates with collars and check the bar and floor before lifting. Use a load that lets you hold a steady hip hinge without jerking. Set the bar down under control if your trunk position or grip changes.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -474,7 +474,7 @@
       "easier": "Reduce the weight and place one hand on a sturdy support if balance is difficult.",
       "harder": "Increase weight gradually only if the torso stays still and the elbow path is controlled.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Choose dumbbells you can row without twisting or swinging. Keep feet on a stable surface and use a supported version if you cannot maintain a steady hinge. Set the weights down rather than dropping them.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -492,7 +492,7 @@
       "easier": "Crawl in place without traveling.",
       "harder": "Increase the distance or pace.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a clear, nonslip floor and move only as far as your wrists, shoulders and knees comfortably allow. Keep steps small; stop if you lose trunk control or feel joint pain or numbness.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -532,7 +532,7 @@
       "easier": "Choose lighter dumbbells or a dumbbell floor press for a more limited shoulder range.",
       "harder": "Increase the load modestly while keeping wrists stacked and repetitions steady.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a stable bench and a clear area. Choose dumbbells you can safely lift into and out of the starting position; use a spotter or lighter load when needed. Do not drop weights beside you.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -553,7 +553,7 @@
       "easier": "Use very light dumbbells and a smaller controlled arc.",
       "harder": "Add small amounts of load or repetitions without losing shoulder control.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Start with light dumbbells and a stable stance. Raise only as high as you can without swinging or shrugging. Reduce the load or range if you need momentum to complete the movement.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -614,7 +614,7 @@
       "easier": "Reduce jump height, or step up onto a low box instead.",
       "harder": "Add a slight pause in the squat before jumping.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a dry, nonslip landing area with clear space around you. Start with a small jump and land quietly with knees tracking comfortably over the feet. Use a regular squat instead if you cannot control the landing.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -634,7 +634,7 @@
       "easier": "Make a shorter jump or use a small two-foot jump-and-stick (BFIT-00165) to rehearse landing control.",
       "harder": "Chain jumps together with minimal reset time.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Check that the takeoff and landing areas are level, dry and clear of people or obstacles. Use submaximal jumps first, hold each landing before resetting, and walk back only after the landing area is clear.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -652,7 +652,7 @@
       "easier": "Remove the push-up and the jump, stepping instead.",
       "harder": "Add the push-up and a higher jump.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a clear, nonslip floor. Step your feet back and forward instead of jumping if needed, and omit the push-up or final jump if control is lost. Do not rush the transition into or out of the plank.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -673,7 +673,7 @@
       "easier": "Reduce cable resistance and rotate through a smaller comfortable arc with feet planted.",
       "harder": "Use a modest load increase or a slightly larger controlled rotation.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Check that the cable, handle and selected height are secure before starting. Use light resistance and a clear pull path; rotate only through a comfortable range and return the handle slowly without letting the stack slam.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -694,7 +694,7 @@
       "easier": "Lower the stack weight and keep elbows comfortably near your sides.",
       "harder": "Increase the load slightly after controlling both the pressdown and return.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Confirm the handle or rope is clipped securely and the cable path is clear. Use manageable resistance, keep the return controlled and do not allow the weight stack to drop or the attachment to swing.",
       "last_reviewed": "2026-11-27"
     },
     {
@@ -714,7 +714,7 @@
       "easier": "Use a lighter setting and a smaller controlled ankle range.",
       "harder": "Add a modest load or a pause at the top while controlling the lowering phase.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Have staff demonstrate the exact machine's adjustments, locking points and safe release before loading it. Confirm pads and foot placement are secure, begin with a light load and follow the model's instructions to exit.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -750,7 +750,7 @@
       "easier": "Reduce the resistance.",
       "harder": "Increase resistance once all reps feel controlled.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Ask staff to show the seat, range and weight-stack adjustments on the exact machine. Check the pin is secure, start light and keep shoulders comfortable; do not force the handles behind your available range.",
       "last_reviewed": "2026-11-27"
     },
     {
@@ -788,7 +788,7 @@
       "easier": "Use an assisted pull-up machine, a resistance band, or controlled eccentric chin-ups.",
       "harder": "Add a pause at the top or add external weight after you can complete every repetition through a controlled full range.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a securely installed pull-up bar rated for your use and check that it cannot rotate or shift. Avoid swinging or jumping down; use a stable step to mount and dismount, and stop before your grip fails.",
       "last_reviewed": "2026-11-27"
     },
     {
@@ -844,7 +844,7 @@
       "easier": "Split the curl and press into two separate movements.",
       "harder": "Slow the tempo throughout.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use manageable dumbbells and check that the space overhead is clear. Keep ribs and trunk controlled as you press; reduce the load or use a separate curl and press if you need to lean back or swing.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -884,7 +884,7 @@
       "easier": "Begin with bodyweight, hold a stable support or reduce the depth and step length.",
       "harder": "Add a pause at the bottom.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a level, nonslip floor with clear space behind you. Begin with bodyweight and a short, controlled step; hold fixed support if needed. Keep the front foot planted and stop if balance or knee control is lost.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -905,7 +905,7 @@
       "easier": "Easier: lighter load. Alternatives: cable row or chest-supported row.",
       "harder": "Add a pause at the top of each row.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a bench or support that cannot slide, roll or tip. Place your support hand and feet securely before lifting; use a lighter load and avoid twisting. Do not brace on an unstable chair or movable object.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -947,7 +947,7 @@
       "easier": "Practice an unloaded hinge or start with the bar elevated on secure blocks and a light load.",
       "harder": "Progress the load or range only when the bar stays close and trunk position remains controlled.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Secure plates with collars and clear the floor around the bar. Start with a manageable load and a repeatable setup; brace before lifting and keep the bar close. End the set if you lose control, then return the bar to the floor under control.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -967,7 +967,7 @@
       "easier": "Use high handles or an elevated start, reduce the load, or first practice a bodyweight hip hinge.",
       "harder": "Progress the load gradually; maintain a controlled start and finish every repetition.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a level, clear floor and secure plates with collars. Check the trap-bar handles and frame for damage, choose a manageable load and stand centered before lifting. Lower the bar under control and keep feet clear when setting it down.",
       "last_reviewed": "2026-10-24"
     },
     {
