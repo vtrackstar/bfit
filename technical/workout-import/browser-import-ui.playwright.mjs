@@ -513,6 +513,7 @@ try{
  assert.match(sourceDetailsText,/mobility/i);
  assert.match(sourceDetailsText,/Source row/);
  assert.ok(sourceDetailsText.includes("Original formula provenance (1238)"));
+ assert.ok(sourceDetailsText.includes("These formulas are retained as source provenance."));
  assert.ok(sourceDetailsText.includes("A5: ='Training Plan'!$S$2+0 · no cached result"));
  assert.ok(sourceDetailsText.includes("J5: ='Training Plan'!$S$2+0 · no cached result"));
  assert.ok(sourceDetailsText.includes("Q5: =J5*100+K5 · no cached result"));
