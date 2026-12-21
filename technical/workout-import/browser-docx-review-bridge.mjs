@@ -129,7 +129,9 @@ const hasDocxAmPmDayOverview=(rows,headerIndex,dayColumns)=>{
   const weekLabel=String(week?.cells?.[0]?.text??"").trim();
   if(!overview||!/^week\s*\d+/i.test(weekLabel))return false;
   const values=dayColumns.map(item=>String(overview.cells?.[item.column-1]?.text??"").trim()).filter(Boolean);
-  return values.length>=4&&values.filter(value=>/^\s*(?:AM|PM)(?:\s*\(\d+\))?\s*:/i.test(value)).length>=4;
+  const explicit=values.filter(value=>/^\s*(?:AM|PM)(?:\s*\(\d+\))?\s*:/i.test(value));
+  if(weekLabel)console.log("DOCX_DAY_OVERVIEW_CHECK "+JSON.stringify({headerIndex,dayColumns,weekLabel,overviewFirst:overview.cells?.[0]?.text,values,explicit:explicit.length}));
+  return values.length>=4&&explicit.length>=4;
 };
 
 
