@@ -251,7 +251,7 @@ jobs:
           cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm audit --audit-level=high --registry=https://registry.npmjs.org
-          npx --no-install playwright install --with-deps chromium webkit
+          npx --no-install playwright install chromium webkit
       - name: Download sealed private Personal import package
         uses: actions/download-artifact@v4
         with:
@@ -405,7 +405,7 @@ jobs:
           cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm audit --audit-level=high --registry=https://registry.npmjs.org
-          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright install chromium
       - name: Download sealed private Personal package
         uses: actions/download-artifact@v4
         with:
