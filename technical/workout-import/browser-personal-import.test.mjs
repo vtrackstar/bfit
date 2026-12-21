@@ -196,6 +196,36 @@ assert.equal(mismatchedReadback.ok,false);
 assert.equal(mismatchedReadback.status,"REVIEW_REQUIRED");
 assert.match(mismatchedReadback.error,/complete reviewed program/);
 
+// JSON object key order is not meaningful. A valid authority readback with the
+// same full record in a different key order must still confirm the save.
+const reverseKeys=value=>{
+  if(Array.isArray(value))return value.map(reverseKeys);
+  if(value&&typeof value==="object"){
+    return Object.fromEntries(Object.keys(value).reverse().map(key=>[key,reverseKeys(value[key])]));
+  }
+  return value;
+};
+let reorderedInspection=0;
+const reorderedReadback=await savePreparedBrowserPersonalImport(prepared,{
+  idb:{},expectedRevision:0,
+  inspectAuthority:async()=>{
+    reorderedInspection++;
+    const rows=reorderedInspection===1?[]:[
+      ["bfit-personal-programs-v1",JSON.stringify({schema:1,programs:[reverseKeys(prepared.program)]})],
+      ["bfit-personal-session-history-v1",JSON.stringify({schema:1,attempts:[]})]
+    ];
+    return {status:"ready",snapshot:{schema:1,revision:reorderedInspection===1?0:1,quarantined:false,rows}};
+  },
+  mutateAuthority:async(_idb,{decide})=>{
+    const map=new Map();
+    const storage={getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,String(value)),removeItem:key=>map.delete(key)};
+    const result=decide(storage);
+    return {...result,revision:1};
+  }
+});
+assert.equal(reorderedReadback.ok,true);
+assert.equal(reorderedReadback.status,"SAVED");
+
 const compositeRow={
   sourceRow:2,exercise:"Monday combined workout block",kind:"other",metric:null,
   prescription:{protocol:"AM: strength block / PM: conditioning block"},
