@@ -123,6 +123,17 @@ try {
     "xl/sharedStrings.xml": '<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>ID</t></si><si><t>Day</t></si><si><t>Session</t></si><si><t>Exercise</t></si><si><t>Sets</t></si><si><t>Reps</t></si><si><t>a</t></si><si><t>Monday</t></si><si><t>AM</t></si><si><t>Squat</t></si><si><t>b</t></si><si><t>Push-up</t></si></sst>',
     "xl/worksheets/sheet1.xml": '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>3</v></c><c r="E1" t="s"><v>4</v></c><c r="F1" t="s"><v>5</v></c></row><row r="2"><c r="A2" t="s"><v>6</v></c><c r="B2" t="s"><v>7</v></c><c r="C2" t="s"><v>8</v></c><c r="D2" t="s"><v>9</v></c><c r="E2"><v>3</v></c><c r="F2"><v>5</v></c></row><row r="3"><c r="A3" t="s"><v>10</v></c><c r="B3" t="s"><v>7</v></c><c r="C3" t="s"><v>8</v></c><c r="D3" t="s"><v>11</v></c><c r="E3"><v>2</v></c><c r="F3"><v>8</v></c></row><row r="4"/></sheetData></worksheet>'
   });
+  const macroEnabledResult = await page.evaluate(async base64 => {
+    const { readBrowserXlsxFile } = await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes], "strength-plan.xlsm"));
+  }, simpleBase64);
+  assert.equal(macroEnabledResult.status, "REVIEW_REQUIRED", JSON.stringify(macroEnabledResult));
+  assert.equal(macroEnabledResult.sourceKind, "xlsm");
+  assert.equal(macroEnabledResult.sheets[0].name, "Personal");
+  assert.equal(macroEnabledResult.saveAuthorized, false);
+  assert.equal(macroEnabledResult.executionAuthorized, false);
+  console.log("PASS browser XLSM reader: macro-enabled OOXML uses the same bounded worksheet parser; VBA is never executed");
   const simpleBase64 = simpleZip.toString("base64");
   const reviewResult = await page.evaluate(async base64 => {
     const { assembleBrowserXlsxReviewDraft } = await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
