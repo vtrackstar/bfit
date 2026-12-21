@@ -591,6 +591,51 @@ try {
   assert.equal(ethanResult.executionAuthorized,false);
   console.log("PASS browser XLSX reader → 11-sheet Ethan calendar: selected-sheet-only parsing, 78 week rows, 85 populated sessions, 154 exact sequential formulas retained as review-only provenance");
 
+  const rickNames=["Guice (800)","Brownlee (1600)","Jumpers Approaches - Comp","Jumps Progression","Throws Red","Throws Blue","Sprints","Distance","Relays","JV","Varsity","Strength","Mobility","Testing","Notes","Archive","Summary"];
+  const rickHeaders=["* means 1mi WU/CD","Week Of","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday","MPW"];
+  const rickRows=['<row r="1">'+rickHeaders.map((value,index)=>inlineCell(String.fromCharCode(65+index),1,value)).join("")+'</row>'];
+  for(let row=2;row<=3;row++){
+    const week=row===2?"2020-08-31":"2020-09-07";
+    const values=["",week,"Easy Run","Strength","Intervals","Recovery","Tempo","Long Run","Off",row===2?24:28];
+    rickRows.push('<row r="'+row+'">'+values.map((value,index)=>value===""?"":(typeof value==="number"?'<c r="'+String.fromCharCode(65+index)+row+'"><v>'+value+'</v></c>':inlineCell(String.fromCharCode(65+index),row,value))).join("")+'</row>');
+  }
+  const rickSheetNodes=rickNames.map((name,index)=>'<sheet name="'+name+'" sheetId="'+(index+1)+'"'+(index>0?' state="hidden"':'')+' r:id="rId'+(index+1)+'"/>').join("");
+  const rickRels=rickNames.map((name,index)=>'<Relationship Id="rId'+(index+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(index+1)+'.xml"/>').join("");
+  const rickFiles={
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+rickSheetNodes+'</sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rickRels+'</Relationships>',
+    "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rickRows.join("")+'</sheetData></worksheet>'
+  };
+  for(let index=1;index<rickNames.length;index++)rickFiles["xl/worksheets/sheet"+(index+1)+".xml"]='<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData></sheetData></worksheet>';
+  const rickZip=zipStored(rickFiles);
+  const rickNoSelection=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"2020-2021-rick.xlsx"));
+  },rickZip.toString("base64"));
+  assert.equal(rickNoSelection.status,"HOLD");
+  assert.equal(rickNoSelection.workbook.sheets.length,17);
+  const rickResult=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"2020-2021-rick.xlsx"),{sheetName:"Guice (800)"});
+  },rickZip.toString("base64"));
+  const rickReview=rickResult.workoutProfileReview;
+  assert.equal(rickResult.status,"REVIEW_REQUIRED",JSON.stringify(rickResult).slice(0,2500));
+  assert.equal(rickResult.workbook.sheets.length,17);
+  assert.equal(rickResult.workbook.sheets[1].unparsed,true);
+  assert.equal(rickReview.profile,"weekly-matrix-v1");
+  assert.equal(rickReview.weekColumn,2);
+  assert.equal(rickReview.summaryColumns[0].label,"MPW");
+  assert.equal(rickReview.sessions.length,14);
+  assert.ok(rickReview.sourceNotes.some(note=>note.address==="A1"&&note.text.includes("WU/CD")));
+  assert.ok(rickReview.sourceNotes.some(note=>note.address==="J2"&&note.text==="MPW: 24"));
+  assert.equal(rickResult.draft.sessions.length,14);
+  assert.ok(rickResult.draft.sourceNotes.some(note=>note.worksheet==="Guice (800)"&&note.address==="J3"&&note.text==="MPW: 28"));
+  assert.equal(rickResult.saveAuthorized,false);
+  assert.equal(rickResult.executionAuthorized,false);
+  console.log("PASS browser XLSX reader → 17-sheet Rick weekly matrix: Week Of in column B, Monday–Sunday in C:I, MPW preserved as weekly context, unselected tabs left unread");
+
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
