@@ -534,6 +534,63 @@ try {
   assert.equal(capstoneResult.executionAuthorized,false);
   console.log("PASS browser XLSX reader → 7-sheet Capstone demo: explicit Training Plan selection, exact Settings-anchored date and weekday formulas, 56 composite sessions, no formula execution");
 
+  const ethanNames=["Workout Calendar","Today","Nutrition","Food Database","Daily Food Log","Progress","Strength Log","Measurements","Exercise Library","Settings","Read Me"];
+  const ethanSheetRows=[];
+  ethanSheetRows.push('<row r="1">'+["Phase","Microcycle","Cycle Week","Week Number","Week of","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map((value,index)=>inlineCell(String.fromCharCode(65+index),1,value)).join("")+'</row>');
+  const ethanDays=["Max Velocity Sprints\n* 5x10sec Isometric Circuit\n3x (2xFly 10m) w/ 20m Acceleration","Weight Room","Low Intensity Plyos","Acceleration","Vertical Plyo Circuit","Pool Jumps","Yoga / Active Recovery"];
+  ethanSheetRows.push('<row r="2">'+[inlineCell("A",2,"I / Summer"),inlineCell("B",2,"Microcycle 1"),'<c r="C2"><v>1</v></c>','<c r="D2"><v>1</v></c>',inlineCell("E",2,"2025-05-05"),inlineCell("F",2,ethanDays[0]),inlineCell("L",2,ethanDays[6])].join("")+'</row>');
+  for(let row=3;row<=79;row++){
+    const week=row-1,iso=new Date(Date.UTC(2025,4,5+(week-1)*7)).toISOString().slice(0,10);
+    const cells=[inlineCell("A",row,"I / Summer"),inlineCell("B",row,"Microcycle "+Math.ceil(week/4)),
+      '<c r="C'+row+'"><v>'+((week-1)%4+1)+'</v></c>',
+      '<c r="D'+row+'"><f>D'+(row-1)+'+1</f><v></v></c>',
+      '<c r="E'+row+'"><f>E'+(row-1)+'+7</f><v></v></c>'];
+    if(row===3){
+      for(let day=0;day<7;day++)cells.push(inlineCell(String.fromCharCode(70+day),row,ethanDays[day]));
+    }else if(row<=74){
+      cells.push(inlineCell("F",row,"Week "+week+" · Monday session "+week));
+    }
+    ethanSheetRows.push('<row r="'+row+'">'+cells.join("")+'</row>');
+  }
+  const ethanSheetNodes=ethanNames.map((name,index)=>'<sheet name="'+name+'" sheetId="'+(index+1)+'"'+([3,4,8].includes(index)?' state="hidden"':'')+' r:id="rId'+(index+1)+'"/>').join("");
+  const ethanRels=ethanNames.map((name,index)=>'<Relationship Id="rId'+(index+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(index+1)+'.xml"/>').join("");
+  const ethanFiles={
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+ethanSheetNodes+'</sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+ethanRels+'</Relationships>',
+    "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="13" max="13" hidden="1"/></cols><sheetData>'+ethanSheetRows.join("")+'</sheetData><mergeCells count="1"><mergeCell ref="F2:K2"/></mergeCells></worksheet>'
+  };
+  for(let index=1;index<ethanNames.length;index++)ethanFiles["xl/worksheets/sheet"+(index+1)+".xml"]='<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData></sheetData></worksheet>';
+  const ethanZip=zipStored(ethanFiles);
+  const ethanNoSelection=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"ethan-road-to-50-feet.xlsx"));
+  },ethanZip.toString("base64"));
+  assert.equal(ethanNoSelection.status,"HOLD");
+  assert.equal(ethanNoSelection.workbook.sheets.length,11);
+  const ethanResult=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"ethan-road-to-50-feet.xlsx"),{sheetName:"Workout Calendar"});
+  },ethanZip.toString("base64"));
+  const ethanReview=ethanResult.workoutProfileReview;
+  assert.equal(ethanResult.status,"REVIEW_REQUIRED",JSON.stringify(ethanResult).slice(0,2500));
+  assert.equal(ethanResult.workbook.sheets.length,11);
+  assert.equal(ethanResult.workbook.sheets[4].unparsed,true);
+  assert.equal(ethanResult.workbook.sheets[0].unparsed,false);
+  assert.equal(ethanReview.profile,"ethan-phase-microcycle-weekly-calendar-v1");
+  assert.equal(ethanReview.weeks.length,78);
+  assert.equal(ethanReview.sessions.length,85);
+  assert.equal(ethanReview.sourceNotes.length,154);
+  assert.ok(ethanReview.sourceNotes.some(note=>note.address==="D3"&&note.text.includes("D2+1")&&note.text.includes("no cached result")));
+  assert.ok(ethanReview.sourceNotes.some(note=>note.address==="E3"&&note.text.includes("E2+7")&&note.text.includes("no cached result")));
+  assert.equal(ethanResult.draft.sessions.length,85);
+  assert.equal(ethanResult.draft.sourceNotes.length,154);
+  assert.ok(ethanResult.draft.sourceNotes.some(note=>note.address==="E3"&&note.text.includes("E2+7")));
+  assert.equal(ethanResult.saveAuthorized,false);
+  assert.equal(ethanResult.executionAuthorized,false);
+  console.log("PASS browser XLSX reader → 11-sheet Ethan calendar: selected-sheet-only parsing, 78 week rows, 85 populated sessions, 154 exact sequential formulas retained as review-only provenance");
+
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
