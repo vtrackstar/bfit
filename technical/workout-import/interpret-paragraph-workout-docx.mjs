@@ -21,15 +21,15 @@ function prescription(raw,kind){const p={protocol:raw};let m;
   p.protocolSegments=sprint.map(match=>({reps:Number(match[1]),distance:{value:Number(match[2]),unit:/^y/i.test(match[3])?"yd":/^f/i.test(match[3])?"ft":"m"},...(recovery?{rest:recovery}: {})}));
   p.notes="Multiple sprint distances were parsed into separate segments; review the sequence and recovery before execution.";
  }else{
-  m=/(\\d+)\\s*[x×]\\s*(\\d+(?:\\.\\d+)?)\\s*(sec(?:ond)?s?|s|min(?:ute)?s?)\\b/i.exec(raw);
+  m=/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(sec(?:ond)?s?|s|min(?:ute)?s?)\b/i.exec(raw);
   if(m&&/iso|hold|plank|wall sit|bridge/i.test(raw)){p.sets=+m[1];p.hold={value:+m[2],unit:/^m/i.test(m[3])?"min":"sec"};}
   else {
-   m=/(\\d+)\\s*[x×]\\s*(\\d+(?:\\.\\d+)?)\\s*(seconds?|secs?|s|minutes?|mins?|min)\\b/i.exec(raw);
+   m=/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|min)\b/i.exec(raw);
    if(m){p.sets=+m[1];p.time={value:+m[2],unit:/^m/i.test(m[3])?"min":"sec"};}
    else {
-    m=/(\\d+)\\s*(seconds?|secs?|s|minutes?|mins?|min)\\s*(?:freestyle|continuous|total)?\\b/i.exec(raw);
+    m=/(\d+)\s*(seconds?|secs?|s|minutes?|mins?|min)\s*(?:freestyle|continuous|total)?\b/i.exec(raw);
     if(m&&/jump rope/i.test(raw)){p.time={value:+m[1],unit:/^m/i.test(m[2])?"min":"sec"};}
-    else {m=/(\\d+)\\s*[x×]\\s*(\\d+)(?:\\s*(?:per|\\/|each)\\s*(leg|side|arm))?/i.exec(raw);if(m){p.sets=+m[1];p.reps=+m[2];if(m[3])p.sideBasis="per-"+m[3].toLowerCase();}}
+    else {m=/(\d+)\s*[x×]\s*(\d+)(?:\s*(?:per|\/|each)\s*(leg|side|arm))?/i.exec(raw);if(m){p.sets=+m[1];p.reps=+m[2];if(m[3])p.sideBasis="per-"+m[3].toLowerCase();}}
    }
   }
  }
