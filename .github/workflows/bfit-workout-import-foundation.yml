@@ -260,7 +260,13 @@ jobs:
             sudo mv "$source" "$source.disabled"
           done
           npx --no-install playwright install-deps chromium webkit
-          npx --no-install playwright install chromium webkit
+          for source in /etc/apt/sources.list.d/*; do
+            [[ -f "$source" ]] || continue
+            if grep -q 'packages.microsoft.com/ubuntu/24.04/prod' "$source"; then
+              sudo mv "$source" "$source.bfit-disabled"
+            fi
+          done
+          npx --no-install playwright install --with-deps chromium webkit
       - name: Download sealed private Personal import package
         uses: actions/download-artifact@v4
         with:
