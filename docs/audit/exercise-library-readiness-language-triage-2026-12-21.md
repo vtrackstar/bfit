@@ -120,3 +120,5 @@ These differences may affect filtering, grouping, or future analytics if values 
 - Do not infer reviewer identity, qualification, approval, or publication authorization.
 - Query/source links remain optional and are not a release gate.
 - This document changes no catalog data, guide, feed, cache, or runtime behavior.
+
+The audit script also exercises the browser feed validator against the baseline and malformed-feed cases; optional query/source links are explicitly tested as non-blocking.
