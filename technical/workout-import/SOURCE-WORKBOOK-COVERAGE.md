@@ -91,6 +91,12 @@ Some repetition cells use E-suffixed shorthand such as `x10E`, `x8E`, `x6E`, and
 
 The exact workbook is 14,194 bytes with four populated, visible worksheets: Wrestling (15 week rows), Jumpers (11), Mid Distance (11), and Sheet for Mattie (14). The last sheet begins with three literal date-range week labels (`Nov6-12`, `Nov13-19`, `Nov20-26`) before Week 1; those rows are schedule content, not cover notes. The weekly-matrix interpreter recognizes month-range labels as week identities, and a regression fixture now verifies those three pre-Week-1 rows become sessions. Five merged ranges occur across the workbook; the interpreter expands merged event cells across the covered weekdays. Structural inspection found no hidden rows or columns, formulas, or external links. Each of the four tabs still requires explicit browser sheet selection and review; this is not an exact browser import/save qualification.
 
+### College Jumper and Washed Training Plan sheet audit
+
+The exact College Jumper workbook is 28,729 bytes with seven visible sheets. Its selected `Training Plan` sheet is 62 rows by 12 columns, has 710 populated cells and two merged ranges, and contains no formulas or hidden rows/columns. Its 58 dated entries are the two Week 0 re-entry days (R1/R2) plus Day 1–56; the parser must retain all 12 source fields. Other workbook tabs do contain formulas, so the browser must explicitly select `Training Plan`; formulas are never executed by the reader.
+
+The exact Washed workbook is 202,371 bytes with 17 visible sheets. Its selected `Training Plan` sheet is 596 rows by 17 columns, has 4,672 populated cells and four merged ranges, and contains no formulas or hidden rows/columns. It contains the 56-day master schedule plus the parallel daily-detail table (592 populated detail rows). Other tabs contain formulas, including nutrition and summary sheets, so explicit `Training Plan` selection is required. Both selected sheets are within the browser reader's row/column/file limits. These are structural checks from the exact originals; the full browser upload/save/reload/offline roundtrip remains outstanding.
+
 ## Shared execution model
 
 All recognized workout profiles can produce a review-only `bfit-workout-engine-plan-v1` candidate where their structure supports it. The engine retains typed prescriptions, source details, and session context. The athlete-horizontal profile additionally carries individual set rows into execution queue candidates through `setDetails`, so ramping loads are not collapsed into one average or one guessed load.
