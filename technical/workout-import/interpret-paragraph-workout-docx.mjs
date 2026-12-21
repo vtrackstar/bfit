@@ -36,6 +36,7 @@ function detail(program,section,block,p,raw){return {section:section||null,sourc
 export function assembleParagraphWorkoutDocxReviewDraft(document){
  const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!document||document.status!=="REVIEW_REQUIRED"||document.sourceKind!=="docx"||!Array.isArray(document.blocks))return hold("Reviewed DOCX inventory required");
+ if(document.blocks.some(block=>block.kind!=="paragraph"&&block.kind!=="table"))return hold("DOCX contains unclassified source blocks that require explicit review");
  const records=[],notes=[];let program="General training",day=null,section=null,row=2;
  const add=(block,p,raw,kind,role="main",source=null,name=null)=>{
   if(!day||!raw)return;
@@ -59,6 +60,8 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
    const rows=block.table?.rows??[],header=rows[0]?.cells??[];
    const cols=header.map((cell,i)=>({i,day:clean(cell.text)})).filter(x=>daySet.has(x.day.toLowerCase())||/wednesday\s*\/\s*saturday/i.test(x.day));
    if(cols.length>=4&&rows.length>=3){
+    const unprocessedRows=rows.slice(3).filter(row=>(row.cells??[]).some(cell=>clean(cell.text)));
+    if(unprocessedRows.length)return hold("weekly workout table contains populated rows beyond the supported warm-up/main-session rows at source row "+unprocessedRows[0].row);
     for(const col of cols){for(const [r,role] of [[rows[1],"warmup"],[rows[2],"main"]]){
      const cell=r?.cells?.[col.i],raw=clean(cell?.text);if(!raw)continue;
      const p=cell?.paragraphs?.[0]??{index:0,text:raw};
@@ -103,6 +106,8 @@ export function paragraphWorkoutDocxTests(){
  check("parses multiple sprint distances into reviewable ordered segments",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="sprint"&&m.prescription.protocolSegments?.length===2&&m.prescription.protocolSegments[0].reps===5&&m.prescription.protocolSegments[1].distance.value===20)));
  const recoveryDraft=assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"Combo Linebacker"),p(1,1,"Monday"),p(2,2,"Hill sprints"),p(3,3,"5x10m, 4x20m with 90 sec rest") ]});
  check("attaches explicit shared recovery to every sprint segment",()=>{const segments=recoveryDraft.draft.sessions[0].movements[0].prescription.protocolSegments;return segments.length===2&&segments.every(segment=>segment.rest?.value===90&&segment.rest?.unit==="sec");});
+ check("holds weekly tables with populated content after the supported warm-up and main rows",()=>{const extra=structuredClone(document);extra.blocks[1].table.rows.push({row:4,cells:[{row:4,column:1,text:""},{row:4,column:2,text:"Additional accessory work 3x8"},{row:4,column:3,text:""}]});return assembleParagraphWorkoutDocxReviewDraft(extra).status==="HOLD";});
+ check("holds unclassified DOCX source blocks instead of ignoring them",()=>assembleParagraphWorkoutDocxReviewDraft({...document,blocks:[...document.blocks,{order:99,kind:"unclassified",localName:"drawing",text:"Embedded workout diagram"}]}).status==="HOLD");
  check("builds a review-only shared-engine preview",()=>result.draft.enginePlanPreview?.schema==="bfit-workout-engine-plan-v1"&&result.draft.enginePlanPreview.executionAuthorized===false);
  return tests;
 }
