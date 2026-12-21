@@ -6,6 +6,16 @@ import { createPersonalProgramRecord, validatePersonalProgramRecord } from "./pe
 import { createPersonalLocalStore } from "./personal-store-adapter-candidate.mjs";
 import { createExecutionQueueFromProgramContract } from "./workout-engine-execution-candidate.mjs";
 
+function stableRecordValue(value) {
+  if (Array.isArray(value)) return value.map(stableRecordValue);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, stableRecordValue(value[key])]));
+  }
+  return value;
+}
+const sameRecord = (left, right) =>
+  JSON.stringify(stableRecordValue(left)) === JSON.stringify(stableRecordValue(right));
+
 // Preparation is read-only. Saving is a separate explicit call with a reviewed
 // record and the current local-authority revision.
 
@@ -256,7 +266,7 @@ export async function savePreparedBrowserPersonalImport(prepared, {
     // A matching ID alone is not proof that the complete imported plan survived
     // the local-authority write. Verify the full record, including source details,
     // all sessions, engine instructions and movement prescriptions.
-    if (!savedProgram || JSON.stringify(savedProgram) !== JSON.stringify(prepared.program)) {
+    if (!savedProgram || !sameRecord(savedProgram, prepared.program)) {
       return {
         ok: false, status: "REVIEW_REQUIRED",
         error: "Save readback did not match the complete reviewed program. Keep the source file and review the local records before continuing.",
