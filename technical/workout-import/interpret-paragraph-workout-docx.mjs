@@ -282,6 +282,20 @@ export function paragraphWorkoutDocxTests(){
   p(4,4,"3. (Weekend Warrior) Adult Functional Fitness"),p(5,5,"Monday"),p(6,6,"Hill sprints"),p(7,7,"1. Short hill sprints (5x10m, 4x20m)")
  ]};
  const result=assembleParagraphWorkoutDocxReviewDraft(document);
+ const warmupDocument={status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[
+  p(0,0,"GPP - Phase I"),p(1,1,"WARMUP"),
+  p(2,4,"Static Mobility- big yes, big no, neck rotations, chest pumps,wrist circles, torso rotations, hip rotations, ankle rotations"),
+  p(3,5,"Dynamic Mobility- walking RDLs, knee pulls, quad pulls, glute pulls, walking lunge w/ twist, monkey lunges, grass picks w/ skip, toe swings"),
+  p(4,6,"Isometrics- 5 sets of 45 second holds @ 70% intensity (single leg wall sits, achilles single leg wall press)"),
+  p(5,7,"Core- 3 sets of (45 second prone plank, 30 second per side side plank)"),
+  p(6,8,"Jump Rope- 100 double foot contacts, 50 per leg single leg contacts"),
+  p(7,10,"Jump Drills (20 meters one direction): double arm skips, double arm skips for height, gallops (LR then RL), Skips for distance, jogging TJ takeoff entry, Hopping (L then R), alternating bounding, continuous TJ"),
+  p(8,11,"Monday"),p(9,12,"Hill sprints"),p(10,13,"1. Short hill sprints (5x10m,4x20m,3x30m)")
+ ]};
+ const warmupResult=assembleParagraphWorkoutDocxReviewDraft(warmupDocument);
+ const warmupSession=warmupResult.draft?.sessions.find(session=>session.sourceContext.day==="General warm-up");
+ const jumpDrill=warmupSession?.movements.find(movement=>movement.exercise==="double arm skips");
+ check("splits the original M.C. long static/dynamic mobility and jump-drill paragraphs into individual movements",()=>warmupResult.status==="REVIEW_REQUIRED"&&warmupSession?.movements.filter(m=>m.group==="Static Mobility").length===8&&warmupSession?.movements.filter(m=>m.group==="Dynamic Mobility").length===8&&warmupSession?.movements.filter(m=>m.group==="Jump Drills").length===8&&jumpDrill?.prescription.categoryCue==="20 meters one direction"&&jumpDrill?.sourceDetails.additionalFields.sourceListIndex===0&&jumpDrill?.source[0].raw.includes("double arm skips for height")&&warmupResult.draft.sourceNotes.some(note=>note.style==="Warm-up category cue"&&note.text==="20 meters one direction"));
  check("converts paragraph and weekly-table layouts into a standard draft",()=>result.status==="REVIEW_REQUIRED"&&result.draft.sessions.length>=4);
  check("groups DOCX rows by program phase and workout day",()=>result.draft.sessions.some(s=>s.sourceContext.phase==="GPP - Phase I"&&s.sourceContext.day==="Monday")&&result.draft.sessions.some(s=>s.sourceContext.phase.startsWith("3. (Weekend Warrior)")&&s.sourceContext.day==="Monday"));
  check("retains typed timed holds and intensity",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="isometric"&&m.prescription.hold?.value===45&&m.prescription.effort?.value===70)));
