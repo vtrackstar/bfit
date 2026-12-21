@@ -358,12 +358,12 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
       authority:"none",saveAuthorized:false,executionAuthorized:false};
   }
   const normalized = normalizeBrowserXlsxSheet(sheet, options);
-  if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized, specializedReview: specializedReview ?? null });
+  if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized, specializedReview: null });
   const assembly = assembleXlsxReviewDraft(normalized, options);
   return {
     status:assembly.status, reason:assembly.reason ?? null,
     workbook, normalized, assembly,
-    specializedReview: specializedReview ?? null,
+    specializedReview: null,
     draft:assembly.draft ?? null,
     authority:"none",saveAuthorized:false,executionAuthorized:false
   };
