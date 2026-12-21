@@ -14,18 +14,11 @@ PR [#238](https://github.com/vtrackstar/bfit/pull/238) remains draft/open/unmerg
 
 ### Exact-source acceptance
 
-**Do not confuse CI fixture coverage with exact private-original acceptance.** The six originals below were recovered from the user's Library and their original bytes were structurally inspected on December 21. None has completed the full BFIT browser sequence: exact file selection → correct sheet/profile → review every source day and row → explicit save → persisted-record readback → reload/offline reopen → Week 1 comparison.
+**Do not confuse CI fixture coverage with exact private-original acceptance.** Fifteen exact private originals are catalogued with byte fingerprints and structural facts in [SOURCE-WORKBOOK-COVERAGE.md](./SOURCE-WORKBOOK-COVERAGE.md). They include both DOCX schedules, the four-tab Rickards workbook, College Jumper, both Washed variants, the 37-tab Fall 2012 workbook, Capstone, two All-in-One revisions, Rick, Ethan's Road to 50 Feet, Washed Update, MedStar and Sean. All require the full BFIT browser sequence where supported: exact file selection → correct sheet/profile → review every source day and row → explicit save → persisted-record readback → reload/offline reopen → Week 1 comparison. The undated Sean AM/PM template is intentionally held pending an explicit scheduling/start-date workflow; do not invent dates.
 
-- `L.P. (womens XC).docx`
-- `M.C. Workout (Mens T&F, TJ).docx`
-- `2017-2018 Rickards-1.xlsx`
-- `College_Jumper_56_Day_Foundation_Workbook_CONTACTS_CORRECTED.xlsx`
-- `Washed_to_Worldclass_PLYO_AUDITED.xlsx`
-- `Fall 2012 Phase 5 Peak One Indoor Arkansas Invite(1).xlsx`
+The newer `Washed_to_Worldclass_WARMUP_CONTACTS_UPDATED.xlsx` contains 1,240 Training Plan formulas matching the interpreter's narrow, non-executing grammar: 56 master dates and 592 detail dates resolve from the literal S2 date anchor, while 592 lookup formulas are retained as inert provenance. Do not generalize this support to arbitrary formulas or execute workbook macros.
 
-A separate Library workbook, `Washed_to_Worldclass_WARMUP_CONTACTS_UPDATED.xlsx`, was also structurally checked. Its 1,240 Training Plan formulas match the interpreter's narrow, non-executing grammar: 56 master dates and 592 detail dates resolve from the literal S2 date anchor, while 592 lookup formulas are retained as inert provenance. Static checks confirm 56 consecutive dates and 592 detail rows. It is a strong exact-browser qualification candidate, but its upload/review/save/readback/reload/offline/Week 1 journey is still outstanding. Do not generalize this support to arbitrary formulas or execute workbook macros.
-
-The FAU S&C Planner's exact raw bytes were not found in the accessible Library/current conversation files. Its previously inspected description (30 sheets, macro-enabled, approximately 69.6 MB expanded) is not source-byte qualification. Do not reconstruct it, execute macros, or claim compatibility. A bounded non-executing extraction path would be required before it can be accepted.
+The FAU S&C Planner's exact raw bytes were not found in the accessible Library/current conversation files. Its previously inspected description is not source-byte qualification. Do not reconstruct it, execute macros, or claim compatibility. A bounded non-executing extraction path would be required before it can be accepted.
 
 The six primary originals are all below the 2 MB browser file-size ceiling. Fall 2012 has 37 sheets (below the 50-sheet ceiling); Rickards has 4 and the audited Washed workbook has 17. This confirms intake limits only, not successful parsing or semantic fidelity. XLSM and PDF remain unsupported in the current browser picker.
 
