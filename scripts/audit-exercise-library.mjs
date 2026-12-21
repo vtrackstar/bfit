@@ -74,3 +74,18 @@ for(const id of ['muscle-filter','pattern-filter'])assert.ok(html.includes('id="
 for(const fragment of ["getElementById('muscle-filter')","getElementById('pattern-filter')","matchesMuscle(e,muscle.value)","matchesPattern(e,pattern.value)"])assert.ok(libraryApp.includes(fragment),'Missing filter behavior '+fragment);
 for(const label of ['What it helps with','What you need','How to do it','What to look for','Make it easier'])assert.ok(libraryApp.includes(label),'Missing essential exercise-card label '+label);
 console.log('PASS beginner exercise discovery controls and core card labels');
+
+// Expanded metadata batch BFIT-00031 through BFIT-00066.
+// Region-dependent recovery/mobility flows deliberately have no fixed muscle group.
+for(let n=31;n<=66;n++){
+ const id='BFIT-'+String(n).padStart(5,'0');
+ const e=snapshot.entries.find(x=>x.id===id);
+ assert.ok(e,'Missing metadata batch exercise '+id);
+ for(const field of ['movement_pattern','laterality','category','subtype','starting_position','setup','breathing','execution_feel']) assert.ok(e[field]?.trim(),'Missing '+field+' on '+id);
+ for(const field of ['muscles_primary','muscles_secondary','equipment_required','equipment_optional','equipment_alternatives','prerequisites']) assert.ok(Array.isArray(e[field]),'Invalid '+field+' on '+id);
+ if(!['BFIT-00056','BFIT-00057'].includes(id)) assert.ok(e.muscles_primary.length,'Missing primary muscles '+id);
+ assert.ok(!e.safety.startsWith('Use the setup and amount of exercise specified in your guide.'),'Generic safety remains '+id);
+}
+assert.ok(!snapshot.entries.find(e=>e.id==='BFIT-00032').muscles_primary.concat(snapshot.entries.find(e=>e.id==='BFIT-00032').muscles_secondary).some(m=>/pector|chest/i.test(m)),'Optional push-up must not assign chest to canonical burpees');
+assert.ok(!snapshot.entries.find(e=>e.id==='BFIT-00063').muscles_primary.concat(snapshot.entries.find(e=>e.id==='BFIT-00063').muscles_secondary).some(m=>/biceps/i.test(m)),'Hanging knee raise must not be assigned biceps');
+console.log('PASS expanded editorial metadata BFIT-00031–00066');
