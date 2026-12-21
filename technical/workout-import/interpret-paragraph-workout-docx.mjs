@@ -8,7 +8,7 @@ function isTableSectionHeading(raw){
  const normalized=clean(raw).replace(/[-–:]\s*$/,"").toLowerCase();
  return tableSectionHeadings.has(normalized)||/\bcircuit\s*[-–:]/i.test(raw)||/\bcircuit$/i.test(normalized)||/^circuit\s*\(/i.test(raw);
 }
-function kindOf(v,section=""){const s=(v+" "+section).toLowerCase();if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/sprint|run|acceleration|backpedal|stadium/.test(s))return "sprint";if(/iso|hold|wall sit/.test(s))return "isometric";if(/mobility|pilates|stretch|tibialis|yoga/.test(s))return "mobility";if(/circuit|hiit|interval|off work|seconds? rest|rounds/.test(s))return "conditioning";if(/throw|med ball/.test(s))return "throw";if(/deadlift|squat|press|snatch|clean|row|pull.?up|curl|lunge|push.?up/.test(s))return "strength";return "skill";}
+function kindOf(v,section=""){const s=(v+" "+section).toLowerCase();if(/jump rope/.test(s))return "conditioning";if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/sprint|run|acceleration|backpedal|stadium/.test(s))return "sprint";if(/iso|hold|wall sit/.test(s))return "isometric";if(/mobility|pilates|stretch|tibialis|yoga/.test(s))return "mobility";if(/circuit|hiit|interval|off work|seconds? rest|rounds/.test(s))return "conditioning";if(/throw|med ball/.test(s))return "throw";if(/deadlift|squat|press|snatch|clean|row|pull.?up|curl|lunge|push.?up/.test(s))return "strength";return "skill";}
 function prescription(raw,kind){const p={protocol:raw};let m;
  const sprint=[...raw.matchAll(/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(m|meters?|yd|yards?)\b/gi)];
  if(kind==="sprint"&&sprint.length===1){
@@ -21,9 +21,17 @@ function prescription(raw,kind){const p={protocol:raw};let m;
   p.protocolSegments=sprint.map(match=>({reps:Number(match[1]),distance:{value:Number(match[2]),unit:/^y/i.test(match[3])?"yd":/^f/i.test(match[3])?"ft":"m"},...(recovery?{rest:recovery}: {})}));
   p.notes="Multiple sprint distances were parsed into separate segments; review the sequence and recovery before execution.";
  }else{
-  m=/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(sec(?:ond)?s?|s|min(?:ute)?s?)\b/i.exec(raw);
-  if(m&&/iso|hold|plank|wall sit|bridge/i.test(raw)){p.sets=+m[1];p.hold={value:+m[2],unit:/^m/i.test(m[3])?"min":"sec"};}
-  else {m=/(\d+)\s*[x×]\s*(\d+)(?:\s*(?:per|\/|each)\s*(leg|side|arm))?/i.exec(raw);if(m){p.sets=+m[1];p.reps=+m[2];if(m[3])p.sideBasis="per-"+m[3].toLowerCase();}}
+  m=/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|min)\b/i.exec(raw);
+  if(m){p.sets=+m[1];p.time={value:+m[2],unit:/^m/i.test(m[3])?"min":"sec"};}
+  else {
+   m=/(\d+)\s*(seconds?|secs?|s|minutes?|mins?|min)\s*(?:freestyle|continuous|total)?\b/i.exec(raw);
+   if(m&&/jump rope/i.test(raw)){p.time={value:+m[1],unit:/^m/i.test(m[2])?"min":"sec"};}
+   else {
+    m=/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(sec(?:ond)?s?|s|min(?:ute)?s?)\b/i.exec(raw);
+    if(m&&/iso|hold|plank|wall sit|bridge/i.test(raw)){p.sets=+m[1];p.hold={value:+m[2],unit:/^m/i.test(m[3])?"min":"sec"};}
+    else {m=/(\d+)\s*[x×]\s*(\d+)(?:\s*(?:per|\/|each)\s*(leg|side|arm))?/i.exec(raw);if(m){p.sets=+m[1];p.reps=+m[2];if(m[3])p.sideBasis="per-"+m[3].toLowerCase();}}
+   }
+  }
  }
  m=/\b(\d+)\s+sets?\s+of\s+(\d+)\s+contacts?\b/i.exec(raw);if(m){p.sets=+m[1];p.contacts=+m[2];}
  m=/@\s*(\d+(?:\.\d+)?)\s*%/.exec(raw);if(m)p.effort={value:+m[1],unit:"%"};
@@ -130,6 +138,7 @@ export function paragraphWorkoutDocxTests(){
  check("retains typed timed holds and intensity",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="isometric"&&m.prescription.hold?.value===45&&m.prescription.effort?.value===70)));
  check("parses multiple sprint distances into reviewable ordered segments",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="sprint"&&m.prescription.protocolSegments?.length===2&&m.prescription.protocolSegments[0].reps===5&&m.prescription.protocolSegments[1].distance.value===20)));
  const recoveryDraft=assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"Combo Linebacker"),p(1,1,"Monday"),p(2,2,"Hill sprints"),p(3,3,"5x10m, 4x20m with 90 sec rest") ]});
+ check("preserves jump-rope duration as time instead of misreading it as repetitions",()=>{const timed=assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"Combo Linebacker"),p(1,1,"Monday"),p(2,2,"Jump Rope - 3x1 minute freestyle"),p(3,3,"Jump Rope - 5 minute freestyle")]});const movements=timed.draft.sessions.flatMap(s=>s.movements);return movements.length===2&&movements[0].kind==="conditioning"&&movements[0].prescription.sets===3&&movements[0].prescription.time?.value===1&&movements[0].prescription.time?.unit==="min"&&movements[1].prescription.time?.value===5&&movements[1].prescription.time?.unit==="min";});
  check("attaches explicit shared recovery to every sprint segment",()=>{const segments=recoveryDraft.draft.sessions[0].movements[0].prescription.protocolSegments;return segments.length===2&&segments.every(segment=>segment.rest?.value===90&&segment.rest?.unit==="sec");});
  check("holds weekly tables with populated content after the supported warm-up and main rows",()=>{const extra=structuredClone(document);extra.blocks.find(block=>block.kind==="table").table.rows.push({row:4,cells:[{row:4,column:1,text:""},{row:4,column:2,text:"Additional accessory work 3x8"},{row:4,column:3,text:""}]});return assembleParagraphWorkoutDocxReviewDraft(extra).status==="HOLD";});
  check("splits distinct workout-cell paragraphs into separate movements with exact paragraph provenance",()=>{const multi=structuredClone(document);const cell=multi.blocks.find(block=>block.kind==="table").table.rows[2].cells[1];cell.text="Squat 3x5\\nRDL 3x8";cell.paragraphs=[{index:0,text:"Squat 3x5"},{index:1,text:"RDL 3x8"}];const result=assembleParagraphWorkoutDocxReviewDraft(multi);const movements=result.draft?.sessions.flatMap(s=>s.movements)??[];const selected=movements.filter(m=>["Squat 3x5","RDL 3x8"].includes(m.exercise));return result.status==="REVIEW_REQUIRED"&&selected.length===2&&selected[0].sourceDetails.additionalFields.paragraphIndex===0&&selected[1].sourceDetails.additionalFields.paragraphIndex===1&&selected.every(m=>m.source?.[0]?.cellParagraphs?.length===2);});
