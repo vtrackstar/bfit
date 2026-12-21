@@ -513,9 +513,9 @@ try{
        masterFormulaCount:program.source.trainingPlan.schedule.reduce((n,day)=>n+(day.source??[]).filter(cell=>cell.formula!=null).length,0),
        sessionCount:program.sessions.length,
        sessionSourceRowCount:program.sessions.reduce((n,session)=>n+(session.sourceRows??[]).length,0),
-       sessionFormulaCount:program.sessions.reduce((n,session)=>n+(session.sourceRows??[]).reduce((m,row)=>m+(row.source??[]).filter(cell=>cell.formula!=null).length,0),0),
+       sessionFormulaCount:program.sessions.reduce((n,session)=>n+(session.sourceRows??[]).reduce((m,row)=>(m+(row.cells??row.source??[]).filter(cell=>cell.formula!=null).length),0),0),
        firstMasterSource:program.source.trainingPlan.schedule[0].source?.slice(0,1),
-       firstSessionSource:program.sessions[0]?.sourceRows?.[0]?.source?.slice(0,2)
+       firstSessionSource:(program.sessions[0]?.sourceRows?.[0]?.cells??program.sessions[0]?.sourceRows?.[0]?.source)?.slice(0,2)
      }
    };
  },savedTrainingPlan);
