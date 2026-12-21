@@ -208,6 +208,14 @@ try {
   assert.equal(pushupRow.group,assisted.group);
   assert.equal(assisted.sourceDetails.additionalFields.sourceSegmentIndex,0);
   assert.equal(pushupRow.sourceDetails.additionalFields.sourceSegmentIndex,1);
+  assert.equal(assisted.prescription.reps,8);
+  assert.equal(assisted.prescription.sideBasis,"per-leg");
+  assert.equal(pushupRow.prescription.reps,8);
+  assert.equal(pushupRow.prescription.sideBasis,"per-arm");
+  const nordic=wideMovements.find(movement=>movement.exercise==="Nordic Curls x6");
+  const pullups=wideMovements.find(movement=>movement.exercise==="Pullups x6");
+  assert.equal(nordic?.prescription.reps,6);
+  assert.equal(pullups?.prescription.reps,6);
   const jumpRope=wideMovements.find(movement=>movement.exercise==="Jump Rope");
   assert.ok(jumpRope);
   assert.ok(wideMovements.filter(movement=>movement.exercise==="Jump Rope").some(movement=>movement.prescription.time?.value===1&&movement.prescription.time?.unit==="min"));
@@ -249,6 +257,9 @@ try {
   assert.equal(mcWideResult.draft.sessions.length,5);
   console.log("MC_WIDE_SESSION_CONTEXT "+JSON.stringify(mcWideResult.draft.sessions.map(session=>({label:session.sourceSessionLabel,context:session.sourceContext,movements:session.movements.map(movement=>movement.exercise)}))));
   assert.equal(mcWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0),6,JSON.stringify(mcWideResult.draft.sessions.map(session=>({day:session.sourceContext.day,movements:session.movements.map(movement=>({exercise:movement.exercise,role:movement.role,section:movement.prescription?.section,protocol:movement.prescription?.protocol}))}))));
+  const mcAscending=mcWideResult.draft.sessions.flatMap(session=>session.movements).find(movement=>movement.exercise==="Ascending Plyo Ladder");
+  assert.equal(mcAscending?.prescription.sets,2);
+  assert.equal(mcAscending?.prescription.reps,undefined);
   assert.ok(mcWideResult.draft.sessions.every(session=>session.sourceContext.phase==="GPP - Phase I"&&session.sourceContext.date===null));
   assert.ok(mcWideResult.draft.sessions.some(session=>session.sourceContext.day==="Wednesday/Saturday"));
   assert.ok(mcWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("3x6 @ 80%"))));
