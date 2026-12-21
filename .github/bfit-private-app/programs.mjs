@@ -390,7 +390,11 @@ function weekTablePrescription(movement){
   const sourceDetails=movement.sourceDetails??{};
   for(const label of ["plannedPrescription","plyometricPrescription","contactCounts"]){
     const value=sourceDetails[label];
-    if(value!==undefined&&value!==null&&String(value).trim()!=="")parts.push(String(value));
+    if(value===undefined||value===null)continue;
+    const rendered=typeof value==="object"
+      ?Object.entries(value).map(([key,item])=>key+": "+formatEngineQuantity(item)).join(" · ")
+      :String(value).trim();
+    if(rendered)parts.push(label==="contactCounts"?"Contacts: "+rendered:rendered);
   }
   return parts.join(" · ")||"Prescription not specified in source";
 }
