@@ -152,7 +152,7 @@ try{
    if(name==="app/import.html"){
     assert((await page.locator("body").innerText()).includes("Select the file on your phone."),"Import must explain the phone file picker in plain language.");
     assert((await page.locator("body").innerText()).includes("The file is read on this device."),"Import must clarify local file handling.");
-    assert.equal(await page.locator("#workout-file").getAttribute("accept"),".csv,.tsv,.xlsx,.docx");
+    assert.equal(await page.locator("#workout-file").getAttribute("accept"),".csv,.tsv,.xlsx,.xlsm,.docx");
     assert((await page.locator("#file-format-help").innerText()).includes("Excel 2 MB; Word 2 MB"),"Displayed file-size limits must match the browser intake limits.");
     assert.equal(await page.locator("#selected-file-name").getAttribute("aria-live"),"polite","The selected filename must be announced to assistive technology.");
     assert((await page.locator("#selected-file-name").innerText()).includes("No file selected yet."),"Import must clearly show the empty file-selection state.");
@@ -470,7 +470,7 @@ try{
     if(!/Select the file on your phone/i.test(importGuide)||!/then Browse/i.test(importGuide)||!/(Review (the|my) workout|Review what BFIT found)/i.test(importGuide)||!/Save (plan|it) to My Workouts/i.test(importGuide))add(name,viewport.name,"import-guidance","Import instructions must explain phone file selection, review and save");
     if(!/iPhone/i.test(importGuide)||!/.xlsx/i.test(importGuide)||!/Google Sheets/i.test(importGuide))add(name,viewport.name,"import-guidance","Missing iPhone file-picker or spreadsheet export guidance");
     if(!/Step 1 of 3/i.test(await page.locator('#status').innerText()))add(name,viewport.name,"import-progress","Initial import status must explain the first step");
-    if(acceptedTypes!==".csv,.tsv,.xlsx,.docx")add(name,viewport.name,"import-file-types","Visible accepted file types do not match the supported importer formats: "+acceptedTypes);
+    if(acceptedTypes!==".csv,.tsv,.xlsx,.xlsm,.docx")add(name,viewport.name,"import-file-types","Visible accepted file types do not match the supported importer formats: "+acceptedTypes);
     if(!await page.locator('label[for="workout-file"]').count())add(name,viewport.name,"import-guidance","File chooser must have a visible associated label");
    }
    if(result.unlabelled.length)add(name,viewport.name,"form-labels",JSON.stringify(result.unlabelled));
