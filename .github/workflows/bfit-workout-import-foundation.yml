@@ -1,4 +1,5 @@
 name: BFit workout import foundation
+# Keep the private Personal package qualification in this workflow when the sealed package allowlist changes.
 on:
   push:
     branches:
