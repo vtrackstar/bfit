@@ -32,7 +32,20 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
   for(let i=0;i<starts.length;i++){
    const start=starts[i],end=i+1<starts.length?starts[i+1]-1:start+defaultWidth-1;
    const nextSectionHeader=weekRows.find(candidate=>candidate.row>header.row)?.row??Infinity;
-   const lastDataRow=Math.min(nextSectionHeader-3,sheet.rows.at(-1)?.row??dataStart+12,dataStart+12);
+   const availableLastRow=Math.min(nextSectionHeader-3,sheet.rows.at(-1)?.row??dataStart+12);
+   const lastDataRow=Math.min(availableLastRow,dataStart+12);
+   // Never silently truncate an athlete block at the legacy 13-row scan window.
+   // If additional paired prescription content exists, hold for a deliberate
+   // layout review until the block boundary can be identified safely.
+   if(availableLastRow>lastDataRow){
+    for(let exerciseColumn=start;exerciseColumn<=end;exerciseColumn+=2){
+     for(let row=lastDataRow+1;row<=availableLastRow;row++){
+      const loadCell=at(row,exerciseColumn),repCell=at(row,exerciseColumn+1);
+      if(txt(loadCell?.value)||txt(repCell?.value)||loadCell?.formula||repCell?.formula)
+       return hold("athlete workout block contains prescription rows beyond the supported scan window at "+(loadCell?.address??repCell?.address??(letters(exerciseColumn)+row))+"; no rows were silently omitted");
+     }
+    }
+   }
    const weekLabel=txt(at(header.row,start)?.value);
    if(!week(weekLabel))return hold("week label is invalid at "+letters(start)+header.row);
    for(let exerciseColumn=start;exerciseColumn<=end;exerciseColumn+=2){
@@ -155,6 +168,7 @@ export function athleteHorizontalInterpreterTests(){
  const sheet={name:"Athlete A",hidden:false,rows};
  check("recognizes horizontal week blocks and paired set prescriptions",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.status==="REVIEW_REQUIRED"&&r.profile==="athlete-horizontal-four-week-v1"&&r.sections[0].movements.length===8&&r.sections[0].movements[0].prescription.setDetails.length===3&&r.sections[0].movements[0].prescription.setDetails[0].loadValue===185&&r.sections[0].movements[0].prescription.setDetails[0].repsValue===3&&r.enginePlan.schema==="bfit-workout-engine-plan-v1"&&r.enginePlan.sessions.length===4;});
  check("assembles horizontal athlete sets into a standard BFIT workout draft",()=>{const review=interpretAthleteHorizontalWorkbookSheet(sheet);const assembled=assembleAthleteHorizontalReviewDraft(review);return assembled.status==="REVIEW_REQUIRED"&&assembled.draft.sessions.length>0&&assembled.draft.sessions[0].movements[0].prescription.setDetails.length>0&&assembled.draft.sessions[0].movements[0].sourceDetails.additionalFields.loadBasisUnspecified===true;});
+ check("holds instead of silently truncating paired prescriptions beyond the scan window",()=>{const extended=structuredClone(sheet);const row=28;extended.rows.push({row,hidden:false,cells:[{address:"A"+row,row,column:1,value:245,rawType:"n",formula:null},{address:"B"+row,row,column:2,value:"x2",rawType:"inlineStr",formula:null}]});const r=interpretAthleteHorizontalWorkbookSheet(extended);return r.status==="HOLD"&&/beyond the supported scan window/.test(r.reason);});
  check("preserves athlete and group context",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.athlete==="Athlete A"&&r.group==="Throws Red";});
  check("does not grant persistence or execution authority",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
  return tests;
