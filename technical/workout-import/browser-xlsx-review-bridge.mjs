@@ -262,7 +262,7 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
 
 export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
   const requested = typeof options.sheetName === "string" && options.sheetName.trim() ? options.sheetName.trim() : null;
-  const workbook = await readBrowserXlsxFile(file,{sheetName:requested??undefined});
+  const workbook = await readBrowserXlsxFile(file,{sheetName:requested??undefined,companionSheetNames:requested==="Training Plan"?["Settings"]:[]});
   if (workbook.status !== "REVIEW_REQUIRED") return hold(workbook.reason ?? "workbook extraction failed", { workbook });
   if (workbook.sheets.length > 1 && !requested) {
     return hold("choose a worksheet explicitly; sheets are never selected silently", {
