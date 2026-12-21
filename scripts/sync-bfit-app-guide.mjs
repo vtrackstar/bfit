@@ -1,5 +1,4 @@
 // Public copy and the Hub teaser share a reviewed release record. No network/provider actions.
-// The Exercise Library has its own catalog revision, audit and browser-release checks; its editorial catalog changes do not invalidate the separate app-guide source fingerprint.
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -92,7 +91,7 @@ export const startAppPath=(html,cfg)=>{
  return html.slice(0,i)+begin+block+end+html.slice(j+end.length);
 };
 const read=p=>fs.readFileSync(p,'utf8');
-const fingerprint=()=>{const files=execFileSync('git',['ls-files','-z','--','app/','guides/','milestones/','shared/','assets/','technical/native-reliability/','technical/app-integration/','technical/offline/','technical/production/','technical/backend/']).toString().split('\0').filter(Boolean).sort();const h=createHash('sha256');for(const p of files){h.update(p+'\0');h.update(createHash('sha256').update(fs.readFileSync(p)).digest('hex')+'\0');}return h.digest('hex');};
+const fingerprint=()=>{const files=execFileSync('git',['ls-files','-z','--','app/','guides/','milestones/','exercise-library/','shared/','assets/','technical/native-reliability/','technical/app-integration/','technical/offline/','technical/production/','technical/backend/']).toString().split('\0').filter(Boolean).sort();const h=createHash('sha256');for(const p of files){h.update(p+'\0');h.update(createHash('sha256').update(fs.readFileSync(p)).digest('hex')+'\0');}return h.digest('hex');};
 export function main(){
 const cfg=JSON.parse(read(configPath));
 if(process.argv.includes('--fingerprint')){console.log(fingerprint());process.exit(0);}
