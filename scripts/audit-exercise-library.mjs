@@ -36,6 +36,8 @@ const withheldUiSource=fs.readFileSync(base+'app.js','utf8');
 assert.ok(withheldUiSource.includes("'WITHHELD · NOT FOR SELF-GUIDED USE'"),'Withheld entry needs a visible status label');
 assert.ok(withheldUiSource.includes("'data-publication-status':withheld?'withheld':'listed'"),'Withheld state must be exposed to browser tests and assistive technology');
 assert.ok(withheldUiSource.includes('This entry is displayed for review only. Do not use it as a self-guided workout.'),'Withheld entry needs an explicit usage warning');
+const tailoredSafetyIds=['BFIT-00014','BFIT-00015','BFIT-00016','BFIT-00022','BFIT-00023','BFIT-00024','BFIT-00026','BFIT-00027','BFIT-00030','BFIT-00031','BFIT-00032','BFIT-00033','BFIT-00034','BFIT-00035','BFIT-00037','BFIT-00039','BFIT-00042','BFIT-00044','BFIT-00045','BFIT-00047','BFIT-00048'];
+for(const id of tailoredSafetyIds){const entry=snapshot.entries.find(item=>item.id===id);assert.ok(entry,'Missing targeted safety revision '+id);assert.notEqual(entry.safety,'Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.','Generic safety copy remains on '+id);}
 const knownIds=new Set(snapshot.entries.map(e=>e.id));
 for(const file of ['guides/build-your-glutes/index.html','guides/conditioning/preview.mjs','guides/50-plus/keep-moving.js','guides/weekend-warrior/index.html']){
  for(const match of fs.readFileSync(file,'utf8').matchAll(/BFIT-\d{5}/g))assert.ok(knownIds.has(match[0]),'Unknown exercise reference '+match[0]+' in '+file);
