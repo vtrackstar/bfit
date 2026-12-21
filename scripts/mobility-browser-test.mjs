@@ -120,7 +120,7 @@ await integrated.evaluate(()=>location.hash='BFIT-00229');
 assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount);
 const withheldCard=integrated.locator('#BFIT-00265');
 assert.equal(await withheldCard.getAttribute('data-publication-status'),'withheld');
-assert.equal(await withheldCard.getByRole('status',{name:'WITHHELD · NOT FOR SELF-GUIDED USE'}).count(),1);
+assert.equal(await withheldCard.locator('span.badge').filter({hasText:'WITHHELD · NOT FOR SELF-GUIDED USE'}).count(),1);
 assert.match(await withheldCard.innerText(),/displayed for review only\. Do not use it as a self-guided workout/i);
 await integrated.locator('#level').selectOption('Beginner');
 assert.equal(await integrated.locator('#BFIT-00265').count(),0,'Withheld swimming must not appear in beginner exercise results');
