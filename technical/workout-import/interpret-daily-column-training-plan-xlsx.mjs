@@ -94,6 +94,8 @@ export function runDailyColumnTrainingPlanTests(){
   const r=interpretDailyColumnTrainingPlanSheet(testSheet());
   const tests=[
     ["recognizes 12-column daily format",r.status==="REVIEW_REQUIRED"&&r.profile==="daily-column-training-plan-v1"],
+    ["detects the exact daily-column schema for browser routing",isDailyColumnTrainingPlanSheet(testSheet())],
+    ["does not claim unrelated worksheets match the daily-column schema",!isDailyColumnTrainingPlanSheet({name:"Jumpers",rows:[{row:1,cells:[{column:1,value:"Monday"}]}]})],
     ["resolves Excel date serials",dateOnly(46300)==="2026-10-05"],
     ["preserves 56 numbered days and two re-entry days",r.masterSchedule?.length===56&&r.preparatoryDays?.length===2&&r.summary.reentryDays===2],
     ["keeps compound prescriptions unclassified",r.dailyDetails?.length===56&&r.dailyDetails.every(x=>x.rowKind==="unclassified-session-content"&&x.requiresHumanClassification)],
