@@ -250,8 +250,22 @@ export async function savePreparedBrowserPersonalImport(prepared, {
       return { ok: false, status: "REVIEW_REQUIRED", error: result?.error ?? "The local record changed; review again", revision: result?.revision ?? null };
     }
     const readback = await store.read(idb);
-    const saved = readback.status === "ready" && readback.programs.some(p => p.id === prepared.program.id);
-    if (!saved) return { ok: false, status: "REVIEW_REQUIRED", error: "Save readback did not confirm the program", revision: readback.revision };
+    const savedProgram = readback.status === "ready"
+      ? readback.programs.find(program => program.id === prepared.program.id)
+      : null;
+    // A matching ID alone is not proof that the complete imported plan survived
+    // the local-authority write. Verify the full record, including source details,
+    // all sessions, engine instructions and movement prescriptions.
+    if (!savedProgram || JSON.stringify(savedProgram) !== JSON.stringify(prepared.program)) {
+      return {
+        ok: false, status: "REVIEW_REQUIRED",
+        error: "Save readback did not match the complete reviewed program. Keep the source file and review the local records before continuing.",
+        revision: readback.revision
+      };
+    }
+    if (!Number.isSafeInteger(readback.revision) || readback.revision < result.revision) {
+      return { ok: false, status: "REVIEW_REQUIRED", error: "Save readback returned an invalid local revision", revision: readback.revision };
+    }
     return { ok: true, status: "SAVED", programId: prepared.program.id, revision: readback.revision, readback };
   } catch (error) {
     return { ok: false, status: "HOLD", error: String(error?.message ?? error).slice(0, 240) };
