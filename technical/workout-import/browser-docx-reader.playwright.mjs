@@ -67,7 +67,7 @@ const files = new Map([
 const server = createServer((req, res) => {
   const path = new URL(req.url, "http://127.0.0.1").pathname;
   const file = files.get(path);
-  if (!file) { res.writeHead(404); res.end(); return; }
+  if (!file) { console.error("DOCX browser test server missing module:", path); res.writeHead(404, { "Content-Type": "text/plain" }); res.end("Missing test module: " + path); return; }
   res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
   res.end(readFileSync(resolve(root, file)));
 });
@@ -75,6 +75,8 @@ await new Promise(resolveListen => server.listen(0, "127.0.0.1", resolveListen))
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage();
+  page.on("console", message => { if (message.type() === "error") console.error("DOCX browser console:", message.text()); });
+  page.on("requestfailed", request => console.error("DOCX browser request failed:", request.url(), request.failure()?.errorText));
   await page.goto("http://127.0.0.1:" + server.address().port + "/");
   const base64 = "UEsDBBQAAAAIACyNj10zqokpVAEAAEADAAARAAAAd29yZC9kb2N1bWVudC54bWyNU8tOwzAQvPcrrHxAnVaIQ9QEgYQEh0KlHDi7zpJGjR+st0n79zhOUpU+gIu99u7M7GzixcNe1awBdJXRaTSbxtFDtmiTwsidAk3Mp7VL2jTaENmEcyc3oISbGgva5z4NKkH+iCVvDRYWjQTnKl2qms/j+J4rUemoo1yb4pBNfGC7k11h2HI61MDapBF1Gr2AKDx0FvFswY81YaFshaZEodi777apoO0qKNRhX31BrneqD6q6qUeNuCMPuddivLsbBAfAhfQHwJbNfggOyxo9Bx0spJEVJQw8p9jHJcu7iRh9vWFa16GwL5fZ6GGAP+8BZeXgEhxu5HVUDuRuI3iQm5ypkuw9l1gVuRV6HM68H1izBCyPXwrBkUAa/I7Q0xaehNwy97UTdKWRP22/eX4omDb0i/PeR9g6tn+5622ctc1vUbaJA0kr5J6PD79wF4zPI/sGUEsBAhQDFAAAAAgALI2PXTOqiSlUAQAAQAMAABEAAAAAAAAAAAAAAIABAAAAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAABAAEAPwAAAIMBAAAAAA==";
   const result = await page.evaluate(async base64 => {
@@ -146,7 +148,10 @@ try {
   assert.deepEqual(sourceNote.breaks, [{ type: "page" }]);
   console.log("PASS browser DOCX review bridge: explicit session mapping, paragraph provenance, Personal record validation and shared session assembly");
   const personalResult = await page.evaluate(async base64 => {
-    const { prepareBrowserPersonalImport } = await import("/technical/workout-import/browser-personal-import.mjs");
+    let personalImportModule;
+    try { personalImportModule = await import("/technical/workout-import/browser-personal-import.mjs"); }
+    catch (error) { return { status:"MODULE_IMPORT_FAILED", moduleImportError:String(error), moduleImportStack:error?.stack ?? null }; }
+    const { prepareBrowserPersonalImport } = personalImportModule;
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
     const file = new File([bytes], "personal-plan.docx");
     let id=0;
