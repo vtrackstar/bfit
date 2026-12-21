@@ -51,6 +51,11 @@ function prescription(raw,kind){const p={protocol:raw};let m;
  m=/\b(\d+)\s+sets?\s+of\s+(\d+)\s+contacts?\b/i.exec(raw);if(m){p.sets=+m[1];p.contacts=+m[2];}
  m=/@\s*(\d+(?:\.\d+)?)\s*%/.exec(raw);if(m)p.effort={value:+m[1],unit:"%"};
  m=/@\s*(\d+(?:\.\d+)?)\s*(lb|lbs|kg)\b/i.exec(raw);if(m)p.load={value:+m[1],unit:/^k/i.test(m[2])?"kg":"lb"};
+ m=/^(\d+)\s*[x×]\s*(?=[A-Za-z])/i.exec(raw);if(m&&p.sets===undefined)p.sets=+m[1];
+ if(p.reps===undefined){
+  m=/\bx\s*(\d+)(?:\s*(?:per|\/|each)\s*(leg|side|arm))?(?!\s*(?:m|meters?|yd|yards?)\b)/i.exec(raw);
+  if(m){p.reps=+m[1];if(m[2])p.sideBasis="per-"+m[2].toLowerCase();}
+ }
  m=/\b(\d+)\s+sets?\b/i.exec(raw);if(m&&p.sets===undefined)p.sets=+m[1];
  m=/\b(\d+)\s+rounds?\b/i.exec(raw);if(m)p.rounds=+m[1];
  m=/\b(?:with|w\/)\s*(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|min)\s*(?:of\s*)?rest\b/i.exec(raw);
