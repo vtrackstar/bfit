@@ -36,7 +36,7 @@ const splitAmPmSegments=value=>{
  const parts=matches.map((match,index)=>{
   const start=match.index+match[0].length;
   const end=matches[index+1]?.index??source.length;
-  const raw=source.slice(start,end).replace(/^\s*(?:(?:\/\s*-\s*\/)|\/|- )\s*/,"").replace(/\s*(?:(?:\/\s*-\s*\/)|\/|-)\s*$/,"").trim();
+  const raw=source.slice(start,end).replace(/^\s*(?:(?:\/\s*-\s*\/)|\/|-)\s*/,"").replace(/\s*(?:(?:\/\s*-\s*\/)|\/|-)\s*$/,"").trim();
   const period=match[1].toUpperCase();
   const ordinal=match[2]?" "+match[2]:"";
   return {label:period+ordinal,text:raw};
