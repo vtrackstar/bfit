@@ -30,7 +30,6 @@ for(const record of variationStaging.records){
 const withheldSwimming=snapshot.entries.find(entry=>entry.id==='BFIT-00265');
 assert.match(withheldSwimming.readiness,/WITHHELD from self-guided beta/);
 assert.match(withheldSwimming.steps,/withheld from self-guided use/i);
-}
 const knownIds=new Set(snapshot.entries.map(e=>e.id));
 for(const file of ['guides/build-your-glutes/index.html','guides/conditioning/preview.mjs','guides/50-plus/keep-moving.js','guides/weekend-warrior/index.html']){
  for(const match of fs.readFileSync(file,'utf8').matchAll(/BFIT-\d{5}/g))assert.ok(knownIds.has(match[0]),'Unknown exercise reference '+match[0]+' in '+file);
