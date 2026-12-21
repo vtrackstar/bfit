@@ -1,7 +1,7 @@
 import { interpretAmPmWorkoutPlanWorkbookSheet } from "./interpret-ampm-workout-plan-xlsx.mjs";
 import { readBrowserXlsxFile } from "./browser-xlsx-reader.mjs";
 import { assembleXlsxReviewDraft } from "./assemble-xlsx-review-draft.mjs";
-import { interpretTrainingPlanWorkbookSheet } from "./interpret-training-plan-xlsx.mjs";
+import { isTwoTableTrainingPlanSheet, interpretTrainingPlanWorkbookSheet } from "./interpret-training-plan-xlsx.mjs";
 import { createTrainingPlanProgramCandidate } from "./training-plan-program-candidate.mjs";
 import { interpretWeeklyMatrixWorkbookSheet, assembleWeeklyMatrixReviewDraft } from "./interpret-weekly-matrix-xlsx.mjs";
 import { interpretAthleteHorizontalWorkbookSheet, assembleAthleteHorizontalReviewDraft } from "./interpret-athlete-horizontal-xlsx.mjs";
@@ -321,6 +321,21 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
       authority:"none",saveAuthorized:false,executionAuthorized:false
     };
   }
+  if (sheet.name === "Training Plan" && isTwoTableTrainingPlanSheet(sheet)) {
+    const specializedReview=interpretTrainingPlanWorkbookSheet(sheet);
+    if (specializedReview.status !== "REVIEW_REQUIRED") {
+      return hold(specializedReview.reason ?? "Training Plan source requires review", { workbook, specializedReview });
+    }
+    const programCandidate=createTrainingPlanProgramCandidate(specializedReview);
+    if (programCandidate.status !== "REVIEW_REQUIRED") {
+      return hold(programCandidate.reason ?? "Training Plan mapping candidate requires review", { workbook, specializedReview, programCandidate });
+    }
+    return {
+      status:"REVIEW_REQUIRED",workbook,specializedReview,programCandidate,
+      normalized:null,assembly:null,draft:null,
+      authority:"none",saveAuthorized:false,executionAuthorized:false
+    };
+  }
   const dailyPlanReview = interpretDailyPlanWorkbookSheet(sheet, workbook);
   if (dailyPlanReview.status === "REVIEW_REQUIRED") {
     const assembly=assembleDailyPlanReviewDraft(dailyPlanReview);
@@ -341,30 +356,6 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
     return {status:assembly.status,reason:assembly.reason??null,workbook,workoutProfileReview:weeklyMatrixReview,
       normalized:null,assembly,draft:assembly.draft??null,
       authority:"none",saveAuthorized:false,executionAuthorized:false};
-  }
-  const specializedReview = sheet.name === "Training Plan" ? interpretTrainingPlanWorkbookSheet(sheet) : null;
-  if (specializedReview) {
-    if (specializedReview.status !== "REVIEW_REQUIRED") {
-      return hold(specializedReview.reason ?? "Training Plan source requires review", { workbook, specializedReview });
-    }
-    const programCandidate = createTrainingPlanProgramCandidate(specializedReview);
-    if (programCandidate.status !== "REVIEW_REQUIRED") {
-      return hold(programCandidate.reason ?? "Training Plan mapping candidate requires review", { workbook, specializedReview, programCandidate });
-    }
-    // The dedicated two-table interpreter owns this layout. Do not pass it through
-    // the generic flat-table mapper, which could misclassify Focus/Guardrail rows.
-    return {
-      status: "REVIEW_REQUIRED",
-      workbook,
-      specializedReview,
-      programCandidate,
-      normalized: null,
-      assembly: null,
-      draft: null,
-      authority: "none",
-      saveAuthorized: false,
-      executionAuthorized: false
-    };
   }
   const normalized = normalizeBrowserXlsxSheet(sheet, options);
   if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized, specializedReview: specializedReview ?? null });
