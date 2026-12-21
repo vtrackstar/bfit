@@ -25,7 +25,7 @@ function isTableSectionHeading(raw){
  if(/^hip mobility\s*[-–:]?$/i.test(clean(raw)))return true;
  const normalized=clean(raw).replace(/[()[\]{}]/g,"").replace(/[-–:]\s*$/,"").toLowerCase();
  const circuitPrefix=/\bcircuit\s*[-–:]\s*(.*)$/i.exec(raw);
- if(circuitPrefix){const tail=circuitPrefix[1].trim();return tail===""||/^\d+\s+rounds?\s+(?:at|of)\s+every station$/i.test(tail);}
+ if(circuitPrefix){const tail=circuitPrefix[1].trim();return tail==="";}
  return tableSectionHeadings.has(normalized)||/\bcircuit$/i.test(normalized)||/^circuit\s*\(/i.test(raw);
 }
 function kindOf(v,section=""){const s=(v+" "+section).toLowerCase();if(/jump rope/.test(s))return "conditioning";if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/sprint|run|acceleration|backpedal|stadium/.test(s))return "sprint";if(/iso|hold|wall sit/.test(s))return "isometric";if(/mobility|pilates|stretch|tibialis|yoga/.test(s))return "mobility";if(/circuit|hiit|interval|off work|seconds? rest|rounds/.test(s))return "conditioning";if(/throw|med ball/.test(s))return "throw";if(/deadlift|squat|press|snatch|clean|row|pull.?up|curl|lunge|push.?up/.test(s))return "strength";return "skill";}
