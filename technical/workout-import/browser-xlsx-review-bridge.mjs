@@ -261,15 +261,15 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
 }
 
 export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
-  const workbook = await readBrowserXlsxFile(file);
+  const requested = typeof options.sheetName === "string" && options.sheetName.trim() ? options.sheetName.trim() : null;
+  const workbook = await readBrowserXlsxFile(file,{sheetName:requested??undefined});
   if (workbook.status !== "REVIEW_REQUIRED") return hold(workbook.reason ?? "workbook extraction failed", { workbook });
-  const requested = options.sheetName;
-  if (workbook.sheets.length > 1 && typeof requested !== "string") {
+  if (workbook.sheets.length > 1 && !requested) {
     return hold("choose a worksheet explicitly; sheets are never selected silently", {
       workbook, availableSheets:workbook.sheets.map(s=>({name:s.name,state:s.state,order:s.order}))
     });
   }
-  const sheet = typeof requested === "string" ? workbook.sheets.find(s=>s.name===requested) : workbook.sheets[0];
+  const sheet = requested ? workbook.sheets.find(s=>s.name===requested) : workbook.sheets[0];
   if (!sheet) return hold("selected worksheet does not exist", { workbook });
   const planningSheetNames = new Set(["DOSE LIBRARY","ATHLETICISM BASELINE","4-WEEK PLANNER","DECISION RULES","SOURCES"]);
   if (planningSheetNames.has(String(sheet.name).toUpperCase())) {
