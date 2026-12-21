@@ -53,11 +53,15 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
     const exercise=txt(exerciseCell?.value);
     if(!exercise)continue;
     const prescriptionColumn=exerciseColumn+1;
-    const setDetails=[];
+    const setDetails=[],summaryDetails=[];
     for(let row=dataStart;row<=lastDataRow;row++){
      const loadCell=at(row,exerciseColumn),repCell=at(row,prescriptionColumn);
      const load=txt(loadCell?.value),reps=txt(repCell?.value);
      if(!load&&!reps)continue;
+     if(/^total$/i.test(load)||/^total$/i.test(reps)){
+      summaryDetails.push({sourceRow:row,loadRaw:load||null,repsRaw:reps||null,loadCell:loadCell?.address??null,repsCell:repCell?.address??null,loadFormula:loadCell?.formula??null,repsFormula:repCell?.formula??null});
+      continue;
+     }
      setDetails.push({sourceRow:row,loadRaw:load||null,loadValue:num(loadCell?.value),
       repsValue:/^x?\d+(?:\.\d+)?$/i.test(reps)?Number(reps.replace(/^x/i,"")):null,repsRaw:reps||null,
       loadCell:loadCell?.address??null,repsCell:repCell?.address??null,
@@ -69,7 +73,7 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
     const movement={
      name:exercise,kind:"strength",week:weekLabel,sectionTitle:title,order:movements.length,
      prescription:{sets:setDetails.length,reps:Number.isSafeInteger(repsValue)?repsValue:null,
-      setDetails,loadBasis:null,notes:"Original set-by-set cells retained; confirm load basis and shorthand during review."},
+      setDetails,summaryDetails,loadBasis:null,notes:"Original set-by-set cells retained; summary rows such as Total are kept separately. Confirm load basis and shorthand during review."},
      source:{sheet:sheet.name,exerciseCell:exerciseCell.address,weekCell:at(header.row,start)?.address??null,
       weekColumn:start,prescriptionColumn,exerciseRow,dataStartRow:dataStart},
      requiresHumanReview:true
@@ -119,6 +123,10 @@ export function assembleAthleteHorizontalReviewDraft(review, options = {}) {
     sourceCells.push({address:set.loadCell??null,column:movement.source?.weekColumn??1,header:"Set "+(index+1)+" load",raw:set.loadRaw,kind:set.loadFormula?"formula":"literal",cellType:"n",formula:set.loadFormula??null,field:null});
     sourceCells.push({address:set.repsCell??null,column:(movement.source?.weekColumn??1)+1,header:"Set "+(index+1)+" reps",raw:set.repsRaw,kind:set.repsFormula?"formula":"literal",cellType:"inlineStr",formula:set.repsFormula??null,field:null});
    }
+   for(const summary of movement.prescription?.summaryDetails??[]){
+    if(summary.loadRaw||summary.loadFormula)sourceCells.push({address:summary.loadCell??null,column:movement.source?.weekColumn??1,header:"Summary load",raw:summary.loadRaw,kind:summary.loadFormula?"formula":"literal",cellType:"n",formula:summary.loadFormula??null,field:null});
+    if(summary.repsRaw||summary.repsFormula)sourceCells.push({address:summary.repsCell??null,column:(movement.source?.weekColumn??1)+1,header:"Summary reps",raw:summary.repsRaw,kind:summary.repsFormula?"formula":"literal",cellType:"inlineStr",formula:summary.repsFormula??null,field:null});
+   }
    rows.push({
     sourceRow,disposition:"REVIEW_REQUIRED",
     fields:{week:movement.week,session:section.title+" · "+movement.week,exercise:movement.name,kind:movement.kind??"other",
@@ -132,7 +140,7 @@ export function assembleAthleteHorizontalReviewDraft(review, options = {}) {
      plyometricPrescription:null,contactCounts:null,
      additionalFields:{profile:review.profile,worksheet:review.sheetName,athlete:review.athlete,group:review.group,
       week:movement.week,source:JSON.parse(JSON.stringify(movement.source??{})),
-      requiresHumanReview:true,loadBasisUnspecified:true}}
+      requiresHumanReview:true,loadBasisUnspecified:true,summaryDetails:JSON.parse(JSON.stringify(movement.prescription?.summaryDetails??[]))}}
    });
    sourceRow++;
   }
