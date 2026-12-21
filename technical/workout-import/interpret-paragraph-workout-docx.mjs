@@ -67,7 +67,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
     for(const col of cols){for(const [r,role] of [[rows[1],"warmup"],[rows[2],"main"]]){
      const cell=r?.cells?.[col.i],raw=clean(cell?.text);if(!raw)continue;
      const populatedParagraphs=(cell?.paragraphs??[]).filter(paragraph=>clean(paragraph?.text));
-     if(populatedParagraphs.length>1||/\\r?\\n/.test(String(cell?.text??""))||cell?.hasNestedTable===true){
+     if(populatedParagraphs.length>1||/\r?\n/.test(String(cell?.text??""))||cell?.hasNestedTable===true){
       return hold("weekly workout table cell contains multiple paragraphs, line-separated content, or a nested table that is not yet split into individual movements at source row "+r.row+", column "+(col.i+1));
      }
      const p=cell?.paragraphs?.[0]??{index:0,text:raw};
