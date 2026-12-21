@@ -69,5 +69,7 @@ assert.ok(fs.readFileSync(base+'feed-config.js','utf8').includes('new URL("catal
 console.log('PASS all 18 Mobility Workout reference mappings and repository feed configuration');
 
 for(const id of ['equipment-filter','area-filter'])assert.ok(html.includes('id="'+id+'"'),'Missing beginner discovery filter '+id);
+for(const id of ['muscle-filter','pattern-filter'])assert.ok(html.includes('id="'+id+'"'),'Missing exercise discovery filter '+id);
+for(const fragment of ["getElementById('muscle-filter')","getElementById('pattern-filter')","matchesMuscle(e,muscle.value)","matchesPattern(e,pattern.value)"])assert.ok(libraryApp.includes(fragment),'Missing filter behavior '+fragment);
 const libraryApp=fs.readFileSync(base+'app.js','utf8');for(const label of ['What it helps with','What you need','How to do it','What to look for','Make it easier'])assert.ok(libraryApp.includes(label),'Missing essential exercise-card label '+label);
 console.log('PASS beginner exercise discovery controls and core card labels');
