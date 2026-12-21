@@ -19,6 +19,7 @@ export function createTrainingPlanSourceDetails(document, trainingPlan, sessions
   if(masterFormulaCells.length+detailFormulaCells.length){
     const formulaDetails=element("details",undefined,"training-plan-formula-provenance");
     formulaDetails.append(element("summary","Original formula provenance ("+(masterFormulaCells.length+detailFormulaCells.length)+")"));
+    formulaDetails.append(element("p","These formulas are retained as source provenance. BFIT did not execute spreadsheet formulas; only supported schedule-date formulas were resolved from the literal start-date cell. Lookup formulas remain inert.","muted"));
     if(masterFormulaCells.length){
       const group=element("details");group.append(element("summary","Master schedule formulas ("+masterFormulaCells.length+")"));
       for(const cell of masterFormulaCells)group.append(element("p",cell.label+" · "+(cell.address??"source cell")+": ="+String(cell.formula).replace(/^=/,"")+(cell.raw==null?" · no cached result":" · cached result: "+cell.raw),"source"));
