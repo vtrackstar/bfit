@@ -107,6 +107,10 @@ const sourceNoteOK = note => obj(note) &&
   (note.breaks === undefined || Array.isArray(note.breaks) && note.breaks.length<=100 &&
     note.breaks.every(b=>b&&Object.keys(b).sort().join(",")==="type"&&["page","column","line"].includes(b.type)));
 const nullableText = (value, max=500) => value === null || value === undefined || text(value,max);
+// Master schedule cells preserve coach-authored multiline notes verbatim. Permit
+// normal whitespace while rejecting other controls and enforcing the XLSX cell bound.
+const nullableSourceText = (value, max=8192) => value === null || value === undefined ||
+  typeof value === "string" && value.length <= max && !/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/.test(value);
 const dateOnlyOK = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
 const trainingPlanContextErrors = value => {
@@ -133,7 +137,7 @@ const trainingPlanContextErrors = value => {
     }
     if (!integer(day.sourceRow,1,100000) || !dateOnlyOK(day.date) || dates.has(day.date)) errors.push("schedule["+index+"] has invalid source row or date");
     dates.add(day.date);
-    if (!["day","trainingWeek","phase","plannedMainSession","plannedMobility","footballStudy","guardrail"].every(key=>nullableText(day[key],500))) errors.push("schedule["+index+"] has invalid text metadata");
+    if (!["day","trainingWeek","phase","plannedMainSession","plannedMobility","footballStudy","guardrail"].every(key=>nullableSourceText(day[key]))) errors.push("schedule["+index+"] has invalid text metadata");
     if (!Array.isArray(day.source) || day.source.length > 64 || !day.source.every(sourceCellOK)) errors.push("schedule["+index+"] has invalid source-cell provenance");
   });
   const rows = new Set();
@@ -145,7 +149,7 @@ const trainingPlanContextErrors = value => {
         !integer(row.order,1,10000) ||
         !["exercise-candidate","mobility-candidate","session-focus","session-guardrail","coaching-instruction","hip-pm-instruction","session-instruction","unclassified-session-content"].includes(row.kind) ||
         !["preserved-mobility-source","preserved-unmapped-source","preserved-unclassified-source","preserved-coaching-source"].includes(row.disposition) ||
-        !["section","label","prescriptionText","keyCue","purpose"].every(key=>nullableText(row[key],8192))) errors.push("nonExecutableRows["+index+"] has invalid source metadata");
+        !["section","label","prescriptionText","keyCue","purpose"].every(key=>nullableSourceText(row[key],8192))) errors.push("nonExecutableRows["+index+"] has invalid source metadata");
     rows.add(row.sourceRow);
   });
   return errors.slice(0,12);
@@ -513,6 +517,9 @@ function runTests(){
  test("persists the canonical typed workout engine plan with the Personal record",()=>program.source.enginePlan?.schema==="bfit-workout-engine-plan-v1"&&program.source.enginePlan.authority==="review-only"&&program.source.enginePlan.persistenceAuthorized===false&&program.source.enginePlan.executionAuthorized===false&&program.source.enginePlan.sessions[0].movements.length===2&&program.source.enginePlan.sessions[0].movements[0].sourceDetails?.keyCue==="Brace before descent");
  test("preserves source rows, AM label, movement order and source metric",()=>program.sessions[0].sourceSessionLabel==="AM"&&program.sessions[0].sourceRows.length===3&&program.sessions[0].movements[0].order===0&&program.sessions[0].movements[0].sourceMetric===null&&program.sessions[0].movements[0].group==="A1"&&program.sessions[0].movements[0].role==="main"&&program.sessions[0].movements[0].kind==="strength"&&program.sessions[0].movements[1].role==="supplemental"&&program.sessions[0].movements[1].group==="A2");
  test("retains the 56-day Training Plan schedule and source-only coaching note",()=>{const actual={schedule:program.source.trainingPlan.schedule.length,semantics:program.source.trainingPlan.scheduleSemantics,sourceNote:program.source.trainingPlan.nonExecutableRows[0]?.sourceRow,sessionRows:program.sessions[0].sourceRows.length,sourceRowCount:program.source.sourceRowCount};if(actual.schedule!==56||actual.semantics!=="planned-prescription-only"||actual.sourceNote!==4||actual.sessionRows!==3||actual.sourceRowCount!==3)throw new Error(JSON.stringify(actual));return true;});
+ test("preserves multiline Training Plan schedule cells up to the XLSX reader source-cell limit",()=>{const changed=JSON.parse(JSON.stringify(program));const lineBreak=String.fromCharCode(10);const main="Main session"+lineBreak+"Exercise 3×5"+lineBreak+"Coach note: keep every rep controlled. ".repeat(12);const mobility="Mobility"+lineBreak+"Supported 90/90 switches 2×4/side";changed.source.trainingPlan.schedule[0].plannedMainSession=main;changed.source.trainingPlan.schedule[0].plannedMobility=mobility;return validatePersonalProgramRecord(changed)===changed&&changed.source.trainingPlan.schedule[0].plannedMainSession===main&&changed.source.trainingPlan.schedule[0].plannedMobility===mobility;});
+ test("rejects non-whitespace control characters in Training Plan source schedule cells",()=>{const changed=JSON.parse(JSON.stringify(program));changed.source.trainingPlan.schedule[0].plannedMainSession="Unsafe"+String.fromCharCode(0)+"source";try{validatePersonalProgramRecord(changed);return false;}catch{return true;}});
+ test("rejects Training Plan source schedule cells beyond the 8,192-character XLSX reader limit",()=>{const changed=JSON.parse(JSON.stringify(program));changed.source.trainingPlan.schedule[0].plannedMainSession="x".repeat(8193);try{validatePersonalProgramRecord(changed);return false;}catch{return true;}});
  test("rejects invalid Training Plan schedule dates",()=>{const bad=JSON.parse(JSON.stringify(program));bad.source.trainingPlan.schedule[0].date="2027-02-30";try{validatePersonalProgramRecord(bad);return false;}catch{return true;}});
  test("rejects Training Plan notes without retained detail-row provenance",()=>{const bad=JSON.parse(JSON.stringify(program));bad.sessions[0].sourceRows=bad.sessions[0].sourceRows.filter(row=>row.sourceRow!==4);try{validatePersonalProgramRecord(bad);return false;}catch{return true;}});
  test("carries imported coach context through the runner plan into the saved workout",()=>program.sessions[0].movements[0].sourceDetails?.keyCue==="Brace before descent"&&program.sessions[0].movements[0].sourceDetails?.additionalFields.intensity==="heavy"&&plan.movements[0].sourceMovement.sourceDetails?.plannedPrescription==="3×5 @ 100 lb");
