@@ -20,12 +20,14 @@ The staged IDs are referenced by four guide resources:
 
 | Resource | Staged IDs | Publication observation |
 | --- | --- | --- |
-| `guides/50-plus/keep-moving.js` | BFIT-00245–BFIT-00250 | No `noindex` directive was found in this resource. |
+| Resource | Staged IDs | Parent route publication observation |
+| --- | --- | --- |
+| `guides/50-plus/keep-moving.js` (loaded by `guides/50-plus/index.html`) | BFIT-00245–BFIT-00250 | Parent HTML currently has `meta name="robots" content="noindex"`. |
 | `guides/build-your-glutes/index.html` | BFIT-00251–BFIT-00256 | HTML currently has `meta name="robots" content="noindex"`. |
 | `guides/weekend-warrior/index.html` | BFIT-00257–BFIT-00262, BFIT-00265–BFIT-00266 | HTML currently has `meta name="robots" content="noindex"`. |
-| `guides/conditioning/preview.mjs` | BFIT-00263–BFIT-00265 | No `noindex` directive was found in this resource. |
+| `guides/conditioning/preview.mjs` (used by `guides/conditioning/index.html`) | BFIT-00263–BFIT-00265 | Parent HTML currently has `meta name="robots" content="noindex"`. |
 
-These are dependencies, not proof that the guide content itself has passed the required qualified review. The two existing `noindex` directives must not be treated as a substitute for route-level release controls, and the absence of `noindex` in the other resources must not be treated as proof that their routes are publicly promoted.
+The audit checked the parent HTML routes as well as the JavaScript modules. All four affected guide routes currently carry `noindex`. That reduces search-engine promotion, but it does not make the pages inaccessible by direct URL, remove their exercise references, or establish qualified approval for the referenced content.
 
 ## Important limits of the evidence
 
