@@ -18,7 +18,7 @@ function splitTopLevelSlashSegments(raw){
  return segments;
 }
 function isTableSectionHeading(raw){
- if(/^hip mobility\\s*[-–:]?$/i.test(clean(raw)))return true;
+ if(/^hip mobility\s*[-–:]?$/i.test(clean(raw)))return true;
  const normalized=clean(raw).replace(/[()[\]{}]/g,"").replace(/[-–:]\s*$/,"").toLowerCase();
  const circuitPrefix=/\bcircuit\s*[-–:]\s*(.*)$/i.exec(raw);
  if(circuitPrefix){const tail=circuitPrefix[1].trim();return tail===""||/^\d+\s+rounds?\s+(?:at|of)\s+every station$/i.test(tail);}
