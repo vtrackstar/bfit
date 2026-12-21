@@ -70,7 +70,7 @@ function paraCell(block,p){return {column:1,header:"Paragraph",raw:p.text,source
 function detail(program,section,block,p,raw,sourcePosition=null){return {section:section||null,sourceLabel:raw.slice(0,500),plannedPrescription:raw.slice(0,500),keyCue:null,
  purpose:section||program,lookupKey:null,plyometricPrescription:null,contactCounts:null,
  additionalFields:{sourceKind:"paragraph-workout-docx",program,section,sourceBlock:block.order,paragraphIndex:p.index,
-  sourceTableRow:sourcePosition?.row??null,sourceColumn:sourcePosition?.column??null,sourceSegmentIndex:sourcePosition?.segmentIndex??null,timeBlock:sourcePosition?.timeBlock??null,
+  sourceTableRow:sourcePosition?.row??null,sourceColumn:sourcePosition?.column??null,sourceLineIndex:sourcePosition?.lineIndex??null,sourceSegmentIndex:sourcePosition?.segmentIndex??null,timeBlock:sourcePosition?.timeBlock??null,
   style:p.style??null,numbering:p.numbering??null}};}
 export function assembleParagraphWorkoutDocxReviewDraft(document){
  const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
@@ -119,8 +119,8 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
      const cell=r?.cells?.[col.i],raw=clean(cell?.text);if(!raw)continue;
      const populatedParagraphs=(cell?.paragraphs??[]).filter(paragraph=>clean(paragraph?.text));
      if(cell?.hasNestedTable===true||populatedParagraphs.some(paragraph=>
-       /\r?\n/.test(String(paragraph?.text??""))||(paragraph?.breaks??[]).length>0)){
-      return hold("weekly workout table cell contains a nested table or explicit line break that is not yet split into individual movements at source row "+r.row+", column "+(col.i+1));
+       (paragraph?.breaks??[]).some(item=>item?.type&&item.type!=="line"))){
+      return hold("weekly workout table cell contains a nested table or page/column break that cannot be safely split at source row "+r.row+", column "+(col.i+1));
      }
      const paragraphs=populatedParagraphs.length?populatedParagraphs:[{index:0,text:raw,style:null,numbering:null,breaks:[]}];
      const cellParagraphs=paragraphs.map(x=>({index:x.index,text:x.text,style:x.style??null,numbering:x.numbering??null,breaks:x.breaks??[]}));
@@ -130,46 +130,50 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
      day=col.day;program="GPP - Phase I";section=role==="warmup"?"Warm up":"Main session";
      let timeBlock=null;
      for(const p of paragraphs){
-      const paragraphRaw=clean(p.text);if(!paragraphRaw)continue;
-      const segments=splitTopLevelSlashSegments(paragraphRaw);
-      if(paragraphRaw==="-"){
-       notes.push({sourceBlock:block.order,style:"Workout table section",text:paragraphRaw,
-        paragraphIndex:p.index,column:col.i+1,sourceRow:r.row});
-       continue;
-      }
-      const movementSegments=[];
-      for(const [segmentIndex,originalSegment] of segments.entries()){
-       let segmentRaw=originalSegment;
-       const timeMatch=/^(AM(?:\s*\(\d+\))?|PM)\s*:\s*/i.exec(segmentRaw);
-       if(timeMatch)timeBlock=timeMatch[1].replace(/\s+/g,"").toUpperCase();
-       if(timeMatch)segmentRaw=segmentRaw.slice(timeMatch[0].length).trim();
-       if(isTableSectionHeading(segmentRaw)){
-        section=segmentRaw.replace(/[-–:]\s*$/,"").trim();
-        notes.push({sourceBlock:block.order,style:"Workout table section",text:segmentRaw,
-         paragraphIndex:p.index,column:col.i+1,sourceRow:r.row});
+      const paragraphText=String(p.text??"");
+      const lines=paragraphText.split(/\r?\n/);
+      for(const [lineIndex,lineText] of lines.entries()){
+       const paragraphRaw=clean(lineText);if(!paragraphRaw)continue;
+       const segments=splitTopLevelSlashSegments(paragraphRaw);
+       if(paragraphRaw==="-"){
+        notes.push({sourceBlock:block.order,style:"Workout table section",text:paragraphRaw,
+         paragraphIndex:p.index,lineIndex,column:col.i+1,sourceRow:r.row});
         continue;
        }
-       const inlineCircuit=/^(.+?\bcircuit)\s*[-–:]\s*(.+)$/i.exec(segmentRaw);
-       if(inlineCircuit){
-        section=inlineCircuit[1].trim();
-        notes.push({sourceBlock:block.order,style:"Workout table section",text:inlineCircuit[1].trim(),
-         paragraphIndex:p.index,column:col.i+1,sourceRow:r.row});
-        segmentRaw=inlineCircuit[2].trim();
+       const movementSegments=[];
+       for(const [segmentIndex,originalSegment] of segments.entries()){
+        let segmentRaw=originalSegment;
+        const timeMatch=/^(AM(?:\s*\(\d+\))?|PM)\s*:\s*/i.exec(segmentRaw);
+        if(timeMatch)timeBlock=timeMatch[1].replace(/\s+/g,"").toUpperCase();
+        if(timeMatch)segmentRaw=segmentRaw.slice(timeMatch[0].length).trim();
+        if(isTableSectionHeading(segmentRaw)){
+         section=segmentRaw.replace(/[-–:]\s*$/,"").trim();
+         notes.push({sourceBlock:block.order,style:"Workout table section",text:segmentRaw,
+          paragraphIndex:p.index,lineIndex,column:col.i+1,sourceRow:r.row});
+         continue;
+        }
+        const inlineCircuit=/^(.+?\bcircuit)\s*[-–:]\s*(.+)$/i.exec(segmentRaw);
+        if(inlineCircuit){
+         section=inlineCircuit[1].trim();
+         notes.push({sourceBlock:block.order,style:"Workout table section",text:inlineCircuit[1].trim(),
+          paragraphIndex:p.index,lineIndex,column:col.i+1,sourceRow:r.row});
+         segmentRaw=inlineCircuit[2].trim();
+        }
+        movementSegments.push({segmentIndex,segmentRaw,sourceText:originalSegment,sourceParagraphText:paragraphText,lineIndex,timeBlock});
        }
-       movementSegments.push({segmentIndex,segmentRaw,sourceText:originalSegment,timeBlock});
-      }
       const groupLabel=movementSegments.length>1?(section==="Main session"||section==="Warm up"?"Workout cell group":section):null;
-      for(const {segmentIndex,segmentRaw,sourceText,timeBlock:segmentTimeBlock} of movementSegments){
+      for(const {segmentIndex,segmentRaw,sourceText,sourceParagraphText,lineIndex:sourceLineIndex,timeBlock:segmentTimeBlock} of movementSegments){
        let movementName=segmentRaw.replace(/^\s*[-•]\s*/,"").replace(/^\d+\s*[.)]\s*/,"").trim();
        if(/^jump rope\s*[-–:]/i.test(movementName))movementName="Jump Rope";
        else if(movementName.length>120){
         const concise=movementName.split(/\s*[([]/,1)[0].trim().replace(/^\d+\s*[x×]\s*/,"");
         if(concise)movementName=concise;
        }else movementName=movementName.replace(/^\d+\s*[x×]\s*/,"");
-       const segmentSource=source.map(cell=>({...cell,sourceParagraphIndex:p.index,sourceSegmentIndex:segmentIndex,paragraphText:sourceText}));
+       const segmentSource=source.map(cell=>({...cell,sourceParagraphIndex:p.index,sourceLineIndex,sourceSegmentIndex:segmentIndex,paragraphText:sourceParagraphText,paragraphLine:sourceText}));
        const resolvedGroup=segmentTimeBlock?(groupLabel&&groupLabel!=="Workout cell group"?segmentTimeBlock+" · "+groupLabel:segmentTimeBlock):groupLabel;
        add(block,p,segmentRaw,kindOf(segmentRaw,section),role,segmentSource,movementName,
-        {row:r.row,column:col.i+1,segmentIndex,timeBlock:segmentTimeBlock},resolvedGroup);
+        {row:r.row,column:col.i+1,lineIndex:sourceLineIndex,segmentIndex,timeBlock:segmentTimeBlock},resolvedGroup);
+      }
       }
      }
      day=savedDay;program=savedProgram;section=savedSection;
@@ -220,8 +224,8 @@ export function paragraphWorkoutDocxTests(){
  check("keeps L.P. AM/PM day-type overview as source context rather than fake warm-up exercises",()=>{const lp=structuredClone(document);const table=lp.blocks.find(block=>block.kind==="table").table;table.rows[1].cells[0].text="";for(let i=1;i<table.rows[1].cells.length;i++)table.rows[1].cells[i].text="AM: Strength / PM: Running";const cell=table.rows[2].cells[1];const lines=["AM: Landmine Squat to Press (4x8)","Dumbbell Bent Over Row (3x8 per arm)","-","AM(2): Tempo Run (10 minutes)","-","PM: Easy Run"];cell.text=lines.join(" / ");cell.paragraphs=lines.map((text,index)=>({index,text}));const result=assembleParagraphWorkoutDocxReviewDraft(lp);const movements=result.draft?.sessions.filter(session=>session.sourceContext.day==="Monday").flatMap(session=>session.movements)??[];return result.status==="REVIEW_REQUIRED"&&result.draft.sourceNotes.some(note=>note.style==="Daily schedule overview"&&note.column===2&&note.text==="AM: Strength / PM: Running")&&movements.length===4&&movements.every(m=>m.exercise!=="Full Body"&&m.exercise!=="Running")&&movements[0].group==="AM"&&movements[2].group==="AM(2)"&&movements[3].group==="PM";});
  check("preserves L.P.-style AM, AM(1), AM(2), and PM time blocks across cell paragraphs",()=>{const timed=structuredClone(document);const cell=timed.blocks.find(block=>block.kind==="table").table.rows[2].cells[1];const lines=["AM: Landmine Squat to Press (4x8)","Dumbbell Bent Over Row (3x8 per arm)","-","AM(2): Tempo Run (10 minutes)","-","PM: Easy Run"];cell.text=lines.join(" / ");cell.paragraphs=lines.map((text,index)=>({index,text}));const result=assembleParagraphWorkoutDocxReviewDraft(timed);const movements=result.draft?.sessions.filter(session=>session.sourceContext.day==="Monday").flatMap(s=>s.movements)??[];const ok=result.status==="REVIEW_REQUIRED"&&movements.length===4&&movements[0].sourceDetails.additionalFields.timeBlock==="AM"&&movements[1].sourceDetails.additionalFields.timeBlock==="AM"&&movements[2].sourceDetails.additionalFields.timeBlock==="AM(2)"&&movements[3].sourceDetails.additionalFields.timeBlock==="PM";if(!ok)throw new Error(JSON.stringify({status:result.status,reason:result.reason,movements:movements.map(m=>({exercise:m.exercise,timeBlock:m.sourceDetails?.additionalFields?.timeBlock,group:m.group}))}));return true;});
  check("recognizes the original slash-delimited M.C. warm-up row without importing section labels as exercises",()=>{const headed=structuredClone(document);const cell=headed.blocks.find(block=>block.kind==="table").table.rows[1].cells[1];cell.text="Warm up / (static / dynamic mobility) / Isometrics / Core / Jump Rope / Jump drills / Jumps (Explosive)";cell.paragraphs=[{index:0,text:cell.text}];const result=assembleParagraphWorkoutDocxReviewDraft(headed);const movements=result.draft?.sessions.flatMap(s=>s.movements)??[];const labels=["Warm up","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)"];const ok=result.status==="REVIEW_REQUIRED"&&labels.every(label=>result.draft.sourceNotes.some(note=>note.text===label))&&!movements.some(m=>/Warm up|Isometrics|Jump drills|Jumps \\(Explosive\\)/i.test(m.exercise));if(!ok)throw new Error(JSON.stringify({status:result.status,notes:result.draft?.sourceNotes?.map(n=>n.text),movements:movements.map(m=>m.exercise)}));return true;});
- check("retains workout-cell section headings as source notes instead of treating them as movements",()=>{const headed=structuredClone(document);const cell=headed.blocks.find(block=>block.kind==="table").table.rows[1].cells[1];cell.text="Warm up\\nIsometrics\\nCore";cell.paragraphs=[{index:0,text:"Warm up"},{index:1,text:"Isometrics"},{index:2,text:"Core"}];const result=assembleParagraphWorkoutDocxReviewDraft(headed);return result.status==="REVIEW_REQUIRED"&&result.draft.sourceNotes.some(n=>n.text==="Isometrics"&&n.paragraphIndex===1)&&!result.draft.sessions.flatMap(s=>s.movements).some(m=>m.exercise==="Isometrics");});
- check("holds explicit line breaks within a DOCX table paragraph until their boundaries are reviewed",()=>{const broken=structuredClone(document);const cell=broken.blocks.find(block=>block.kind==="table").table.rows[2].cells[1];cell.text="Squat 3x5\\nRDL 3x8";cell.paragraphs=[{index:0,text:"Squat 3x5\\nRDL 3x8",breaks:[{type:"line"}]}];return assembleParagraphWorkoutDocxReviewDraft(broken).status==="HOLD";});
+ check("retains workout-cell section headings as source notes instead of treating them as movements",()=>{const headed=structuredClone(document);const cell=headed.blocks.find(block=>block.kind==="table").table.rows[1].cells[1];cell.text="Warm up\\nIsometrics\\nCore";cell.paragraphs=[{index:0,text:"Warm up\\nIsometrics\\nCore",breaks:[{type:"line"},{type:"line"}]}];const result=assembleParagraphWorkoutDocxReviewDraft(headed);return result.status==="REVIEW_REQUIRED"&&result.draft.sourceNotes.some(n=>n.text==="Isometrics"&&n.paragraphIndex===1)&&!result.draft.sessions.flatMap(s=>s.movements).some(m=>m.exercise==="Isometrics");});
+ check("splits explicit DOCX line breaks into separate movements while retaining full cell and line provenance",()=>{const broken=structuredClone(document);const cell=broken.blocks.find(block=>block.kind==="table").table.rows[2].cells[1];cell.text="Squat 3x5\\nRDL 3x8";cell.paragraphs=[{index:0,text:"Squat 3x5\\nRDL 3x8",breaks:[{type:"line"}]}];const result=assembleParagraphWorkoutDocxReviewDraft(broken);const movements=result.draft?.sessions.filter(session=>session.sourceContext.day==="Monday").flatMap(session=>session.movements)??[];return result.status==="REVIEW_REQUIRED"&&movements.length===2&&movements[0].exercise==="Squat"&&movements[1].exercise==="RDL"&&movements[0].sourceDetails.additionalFields.sourceLineIndex===0&&movements[1].sourceDetails.additionalFields.sourceLineIndex===1&&movements.every(m=>m.source[0].raw===cell.text&&m.source[0].paragraphText===cell.paragraphs[0].text);});
  check("holds nested workout table cells until nested exercises can be classified",()=>{const nested=structuredClone(document);nested.blocks.find(block=>block.kind==="table").table.rows[2].cells[1].hasNestedTable=true;return assembleParagraphWorkoutDocxReviewDraft(nested).status==="HOLD";});
  check("holds unclassified DOCX source blocks instead of ignoring them",()=>assembleParagraphWorkoutDocxReviewDraft({...document,blocks:[...document.blocks,{order:99,kind:"unclassified",localName:"drawing",text:"Embedded workout diagram"}]}).status==="HOLD");
  check("holds overlong program labels rather than shortening phase identity",()=>assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"GPP - "+"A".repeat(121)),p(1,1,"Monday"),p(2,2,"Squat 3x5")]}).status==="HOLD");
