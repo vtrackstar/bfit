@@ -19,15 +19,17 @@ A case-insensitive comparison of all 264 `family` values found three labels that
 
 The comparison found no case-only collisions in `domain`, `equipment`, `readiness`, or `units`. It also found no duplicate aliases within an entry and no replacement/control characters in the catalog's reviewed text fields.
 
-## Why this merits a check
+## Current UI behavior checked
 
-If a filter builds its options from exact strings or compares the selected family with strict equality, capitalization variants can appear as separate choices and divide exercises that belong to the same apparent family. The current evidence confirms the inconsistent values; it does not by itself prove a user-visible filter defect. Verify the filter's option construction and matching behavior before changing any labels.
+The current `exercise-library/app.js` does **not** expose a family dropdown. Its visible category selector is populated from `domain` values and compares those values exactly. The family value is included in free-text search after converting the complete search text to lowercase, and the body-area filters use case-insensitive regular expressions. Therefore, the three family capitalization pairs do not currently create separate family-filter options, and this audit found no evidence that capitalization alone breaks the current search behavior.
+
+The inconsistent labels remain a taxonomy-maintenance issue for future family-level filters, exports, analytics, or downstream consumers. Do not describe them as a confirmed current UI defect.
 
 ## Recommended handling
 
 1. Treat each case-only pair as one taxonomy family for editorial review.
-2. Confirm whether the live filter normalizes values or uses exact string equality.
-3. If labels are standardized, preserve every exercise ID and verify search, family filters, deep links, and guide references.
+2. Preserve the current finding that the live UI filters by domain and searches family text case-insensitively.
+3. If a family-level filter or normalized taxonomy is introduced later, standardize the labels in a separate reviewed change, preserve every exercise ID, and verify search, filters, deep links, and guide references.
 4. Do not bulk-normalize other family labels based on similarity alone. Some distinct labels describe different movement patterns or levels of specificity.
 5. Keep the canonical label list in one place if the taxonomy is later formalized.
 
