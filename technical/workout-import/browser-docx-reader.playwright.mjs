@@ -180,7 +180,7 @@ try {
   const wideTable=[
     wideRow(["D","Monday","Tuesday","Thursday","Friday","Wednesday/Saturday"]),
     wideRow(["W",["Warm up","Isometrics","Core"],["Warm up","Mobility"],["Warm up"],["Warm up"],["Hip Mobility"]]),
-    wideRow(["",["Explosive Plyo Circuit -","Squat 3x5","RDL 3x8"],["Weight Room Circuit - 3 rounds of every station","Deadlift 3x6","Split Squat 3x6"],["Pogos 3x10"],["Power Snatch 6x2 @ 60lb"],["Hip Mobility -","Lateral Lunge 3x10 per leg"]])
+    wideRow(["",["Explosive Plyo Circuit -","Squat 3x5","RDL 3x8"],["Weight Room Circuit - 3 rounds of every station","Deadlift 3x6","Split Squat 3x6","Assisted Pistol Squat x8 per leg / Dumbbell Pushup+Row x8 per arm","Nordic Curls x6 / Pullups x6"],["Pogos 3x10","Jump Rope - 3x1 minute freestyle"],["Power Snatch 6x2 @ 60lb","Jump Rope - 5 minute freestyle"],["Hip Mobility -","Lateral Lunge 3x10 per leg"]])
   ].map(row=>Array.isArray(row)?row:row).join("");
   const wideZip=zipStored({
     "word/document.xml":'<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>GPP - Phase I</w:t></w:r></w:p><w:p><w:r><w:t>WARMUP</w:t></w:r></w:p><w:tbl>'+wideTable+'</w:tbl><w:sectPr/></w:body></w:document>'
@@ -201,6 +201,17 @@ try {
   assert.equal(mondaySquat.sourceDetails.additionalFields.sourceColumn,2);
   assert.equal(mondaySquat.source[0].cellParagraphs.length,3);
   assert.ok(wideResult.draft.sourceNotes.some(note=>note.text==="Isometrics"&&note.paragraphIndex===1&&note.column===2));
+  const assisted=wideMovements.find(movement=>movement.exercise==="Assisted Pistol Squat x8 per leg");
+  const pushupRow=wideMovements.find(movement=>movement.exercise==="Dumbbell Pushup+Row x8 per arm");
+  assert.ok(assisted&&pushupRow);
+  assert.equal(assisted.group,"Weight Room Circuit - 3 rounds of every station");
+  assert.equal(pushupRow.group,assisted.group);
+  assert.equal(assisted.sourceDetails.additionalFields.sourceSegmentIndex,0);
+  assert.equal(pushupRow.sourceDetails.additionalFields.sourceSegmentIndex,1);
+  const jumpRope=wideMovements.find(movement=>movement.exercise==="Jump Rope");
+  assert.ok(jumpRope);
+  assert.ok(wideMovements.filter(movement=>movement.exercise==="Jump Rope").some(movement=>movement.prescription.time?.value===1&&movement.prescription.time?.unit==="min"));
+  assert.ok(wideMovements.filter(movement=>movement.exercise==="Jump Rope").some(movement=>movement.prescription.time?.value===5&&movement.prescription.time?.unit==="min"));
   assert.equal(wideResult.saveAuthorized,false);
   assert.equal(wideResult.executionAuthorized,false);
   console.log("PASS browser DOCX wide weekday table: multiple paragraphs split into separate movements with cell/paragraph provenance and section headings retained");
