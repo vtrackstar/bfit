@@ -127,9 +127,9 @@ const isDocxWeekLabel=value=>/^(?:week\s*)?\d+(?:\s*\([^)]*\))?$/i.test(String(v
 const hasDocxAmPmDayOverview=(rows,headerIndex,dayColumns)=>{
   const overview=rows[headerIndex+1],week=rows[headerIndex+2];
   const weekLabel=String(week?.cells?.[0]?.text??"").trim();
-  if(!overview||!/^week\\s*\\d+/i.test(weekLabel))return false;
+  if(!overview||!/^week\s*\d+/i.test(weekLabel))return false;
   const values=dayColumns.map(item=>String(overview.cells?.[item.column-1]?.text??"").trim()).filter(Boolean);
-  return values.length>=4&&values.filter(value=>/^\\s*(?:AM|PM)(?:\\s*\\(\\d+\\))?\\s*:/i.test(value)).length>=4;
+  return values.length>=4&&values.filter(value=>/^\s*(?:AM|PM)(?:\s*\(\d+\))?\s*:/i.test(value)).length>=4;
 };
 
 
