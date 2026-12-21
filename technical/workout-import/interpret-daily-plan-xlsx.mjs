@@ -187,9 +187,9 @@ export function assembleDailyPlanReviewDraft(review){
 
 export function dailyPlanInterpreterTests(){
  const tests=[],check=(name,fn)=>{try{tests.push({name,pass:!!fn()});}catch(error){tests.push({name,pass:false,error:String(error)});}};
- const settings={name:"Settings",hidden:false,rows:[{row:5,hidden:false,cells:[{address:"B5",row:5,column:2,value:"2026-07-06",rawType:"inlineStr",formula:null}]},{row:6,hidden:false,cells:[{address:"B6",row:6,column:2,value:56,rawType:"n",formula:null}]}]};
+ const settings={name:"Settings",hidden:false,rows:[{row:5,hidden:false,cells:[{address:"B5",row:5,column:2,value:"2026-07-06",rawType:"inlineStr",formula:null}]},{row:6,hidden:false,cells:[{address:"B6",row:6,column:2,value:56,rawType:"n",formula:null}]},{row:11,hidden:false,cells:[{address:"B11",row:11,column:2,value:"Sample / fictional only",rawType:"inlineStr",formula:null}]},{row:12,hidden:false,cells:[{address:"B12",row:12,column:2,value:"Illustrative example. Not actual client results.",rawType:"inlineStr",formula:null}]}]};
  const headers=["Day #","Date","Week","Day","Type","Main Session","Mobility Focus","Coaching Cue"];
- const rows=[{row:4,hidden:false,cells:headers.map((value,i)=>({address:String.fromCharCode(65+i)+"4",row:4,column:i+1,value,rawType:"inlineStr",formula:null}))}];
+ const rows=[{row:1,hidden:false,cells:[{address:"A1",row:1,column:1,value:"56-DAY TRAINING PLAN | FICTIONAL EXAMPLE",rawType:"inlineStr",formula:null}]},{row:2,hidden:false,cells:[{address:"A2",row:2,column:1,value:"Illustrative example. Not actual client results.",rawType:"inlineStr",formula:null}]},{row:4,hidden:false,cells:headers.map((value,i)=>({address:String.fromCharCode(65+i)+"4",row:4,column:i+1,value,rawType:"inlineStr",formula:null}))}];
  for(let day=1;day<=56;day++){const row=day+4,date=addDays("2026-07-06",day-1),type=day%2?"TRAIN":"RECOVERY";rows.push({row,hidden:false,cells:[
   {address:"A"+row,row,column:1,value:day,rawType:"n",formula:null},
   {address:"B"+row,row,column:2,value:null,rawType:"n",formula:"Settings!$B$5+A"+row+"-1"},
@@ -203,7 +203,7 @@ export function dailyPlanInterpreterTests(){
  const sheet={name:"Training Plan",hidden:false,rows};
  const workbook={sheets:[settings]};
  const bfitHeaders=["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"];
- const bfitRows=[{row:4,hidden:false,cells:bfitHeaders.map((value,i)=>({address:String.fromCharCode(65+i)+"4",row:4,column:i+1,value,rawType:"inlineStr",formula:null}))}];
+ const bfitRows=[{row:1,hidden:false,cells:[{address:"A1",row:1,column:1,value:"Current Training Plan",rawType:"inlineStr",formula:null}]},{row:2,hidden:false,cells:[{address:"A2",row:2,column:1,value:"Current source of truth. Four re-entry days precede the numbered plan.",rawType:"inlineStr",formula:null}]},{row:4,hidden:false,cells:bfitHeaders.map((value,i)=>({address:String.fromCharCode(65+i)+"4",row:4,column:i+1,value,rawType:"inlineStr",formula:null}))}];
  for(let day=1;day<=56;day++){
   const row=day+4,date=addDays("2026-10-01",day-1),week=day<=4?0:Math.ceil((day-4)/7);
   const phase=week===0?"Re-entry":"Training phase "+week;
@@ -223,6 +223,8 @@ export function dailyPlanInterpreterTests(){
  const bfitReview=interpretDailyPlanWorkbookSheet(bfitSheet,{sheets:[]});
  const bfitAssembly=assembleDailyPlanReviewDraft(bfitReview);
  check("recognizes 56-day daily plan and resolves only exact date formulas",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.status==="REVIEW_REQUIRED"&&r.days.length===56&&r.days[0].date==="2026-07-06"&&r.days[1].day==="Tuesday"&&r.enginePlan.schema==="bfit-workout-engine-plan-v1"&&r.enginePlan.sessions.length===56;});
+ check("preserves worksheet title and Settings policy/disclosure as source notes",()=>{const r=assembleDailyPlanReviewDraft(interpretDailyPlanWorkbookSheet(sheet,workbook));return r.draft.sourceNotes.some(n=>n.worksheet==="Training Plan"&&n.address==="A1"&&n.text.includes("FICTIONAL EXAMPLE"))&&r.draft.sourceNotes.some(n=>n.worksheet==="Settings"&&n.address==="B11"&&n.text.includes("fictional"))&&r.draft.sourceNotes.some(n=>n.worksheet==="Settings"&&n.address==="B12"&&n.text.includes("Not actual client results"));});
+ check("preserves All-In-One worksheet title and row-2 context",()=>bfitAssembly.draft.sourceNotes.some(n=>n.worksheet==="Training Plan"&&n.address==="A1"&&n.text==="Current Training Plan")&&bfitAssembly.draft.sourceNotes.some(n=>n.worksheet==="Training Plan"&&n.address==="A2"&&n.text.includes("Current source of truth")));
  check("assembles simple 56-day plan into standard day sessions with mobility rows",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);const assembled=assembleDailyPlanReviewDraft(r);return assembled.status==="REVIEW_REQUIRED"&&assembled.draft.sessions.length===56&&assembled.draft.sessions.some(s=>s.movements.some(m=>m.kind==="mobility"));});
  check("keeps composite training instruction separate from recovery instruction",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.days[0].contentKind==="composite-session-instruction"&&r.days[1].contentKind==="recovery-instruction";});
  check("rejects changed date formula instead of evaluating it",()=>{const bad=structuredClone(sheet);bad.rows[1].cells[1].formula="TODAY()";return interpretDailyPlanWorkbookSheet(bad,workbook).status==="HOLD";});
