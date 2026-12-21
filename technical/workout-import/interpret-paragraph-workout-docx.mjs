@@ -18,8 +18,10 @@ function splitTopLevelSlashSegments(raw){
  return segments;
 }
 function isTableSectionHeading(raw){
- const normalized=clean(raw).replace(/^[([{]+|[)\]}]+$/g,"").replace(/[-–:]\s*$/,"").toLowerCase();
- return tableSectionHeadings.has(normalized)||/\bcircuit\s*[-–:]/i.test(raw)||/\bcircuit$/i.test(normalized)||/^circuit\s*\(/i.test(raw);
+ const normalized=clean(raw).replace(/[()[\]{}]/g,"").replace(/[-–:]\s*$/,"").toLowerCase();
+ const circuitPrefix=/\bcircuit\s*[-–:]\s*(.*)$/i.exec(raw);
+ if(circuitPrefix){const tail=circuitPrefix[1].trim();return tail===""||/^\d+\s+rounds?\s+(?:at|of)\s+every station$/i.test(tail);}
+ return tableSectionHeadings.has(normalized)||/\bcircuit$/i.test(normalized)||/^circuit\s*\(/i.test(raw);
 }
 function kindOf(v,section=""){const s=(v+" "+section).toLowerCase();if(/jump rope/.test(s))return "conditioning";if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/sprint|run|acceleration|backpedal|stadium/.test(s))return "sprint";if(/iso|hold|wall sit/.test(s))return "isometric";if(/mobility|pilates|stretch|tibialis|yoga/.test(s))return "mobility";if(/circuit|hiit|interval|off work|seconds? rest|rounds/.test(s))return "conditioning";if(/throw|med ball/.test(s))return "throw";if(/deadlift|squat|press|snatch|clean|row|pull.?up|curl|lunge|push.?up/.test(s))return "strength";return "skill";}
 function prescription(raw,kind){const p={protocol:raw};let m;
@@ -112,27 +114,41 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
      let timeBlock=null;
      for(const p of paragraphs){
       const paragraphRaw=clean(p.text);if(!paragraphRaw)continue;
-      if(paragraphRaw==="-"||isTableSectionHeading(paragraphRaw)){
-       if(paragraphRaw!=="-")section=paragraphRaw.replace(/[-–:]\s*$/,"").trim();
+      const segments=splitTopLevelSlashSegments(paragraphRaw);
+      if(paragraphRaw==="-"){
        notes.push({sourceBlock:block.order,style:"Workout table section",text:paragraphRaw,
-        paragraphIndex:p.index,column:col.i+1});
+        paragraphIndex:p.index,column:col.i+1,sourceRow:r.row});
        continue;
       }
-      const segments=splitTopLevelSlashSegments(paragraphRaw);
-      const groupLabel=segments.length>1?(section==="Main session"||section==="Warm up"?"Workout cell group":section):null;
-      for(const [segmentIndex,segmentRaw] of segments.entries()){
-       const timeMatch=/^(AM(?:\s*\(\d+\))?|PM)\s*:\s*/i.exec(segmentRaw);
-       if(timeMatch)timeBlock=timeMatch[1].replace(/\s+/g,"").toUpperCase();
-       const movementText=timeMatch?segmentRaw.slice(timeMatch[0].length).trim():segmentRaw;
-       let movementName=movementText.replace(/^\s*[-•]\s*/,"").replace(/^\d+\s*[.)]\s*/,"").trim();
-       if(/^jump rope\s*[-–:]/i.test(movementName))movementName="Jump Rope";
+      const movementSegments=[];
+      for(const [segmentIndex,originalSegment] of segments.entries()){
+       let segmentRaw=originalSegment;
+       if(isTableSectionHeading(segmentRaw)){
+        section=segmentRaw.replace(/[-–:]\\s*$/,"").trim();
+        notes.push({sourceBlock:block.order,style:"Workout table section",text:segmentRaw,
+         paragraphIndex:p.index,column:col.i+1,sourceRow:r.row});
+        continue;
+       }
+       const inlineCircuit=/^(.+?\\bcircuit)\\s*[-–:]\\s*(.+)$/i.exec(segmentRaw);
+       if(inlineCircuit){
+        section=inlineCircuit[1].trim();
+        notes.push({sourceBlock:block.order,style:"Workout table section",text:inlineCircuit[1].trim(),
+         paragraphIndex:p.index,column:col.i+1,sourceRow:r.row});
+        segmentRaw=inlineCircuit[2].trim();
+       }
+       movementSegments.push({segmentIndex,segmentRaw});
+      }
+      const groupLabel=movementSegments.length>1?(section==="Main session"||section==="Warm up"?"Workout cell group":section):null;
+      for(const {segmentIndex,segmentRaw} of movementSegments){
+       let movementName=segmentRaw.replace(/^\\s*[-•]\\s*/,"").replace(/^\\d+\\s*[.)]\\s*/,"").trim();
+       if(/^jump rope\\s*[-–:]/i.test(movementName))movementName="Jump Rope";
        else if(movementName.length>120){
-        const concise=movementName.split(/\s*[([]/,1)[0].trim().replace(/^\d+\s*[x×]\s*/,"");
+        const concise=movementName.split(/\\s*[([]/,1)[0].trim().replace(/^\\d+\\s*[x×]\\s*/,"");
         if(concise)movementName=concise;
-       }else movementName=movementName.replace(/^\d+\s*[x×]\s*/,"");
+       }else movementName=movementName.replace(/^\\d+\\s*[x×]\\s*/,"");
        const segmentSource=source.map(cell=>({...cell,sourceParagraphIndex:p.index,sourceSegmentIndex:segmentIndex,paragraphText:segmentRaw}));
-       add(block,p,segmentRaw,kindOf(movementText,section),role,segmentSource,movementName,
-        {row:r.row,column:col.i+1,segmentIndex,timeBlock},groupLabel);
+       add(block,p,segmentRaw,kindOf(segmentRaw,section),role,segmentSource,movementName,
+        {row:r.row,column:col.i+1,segmentIndex},groupLabel);
       }
      }
      day=savedDay;program=savedProgram;section=savedSection;
