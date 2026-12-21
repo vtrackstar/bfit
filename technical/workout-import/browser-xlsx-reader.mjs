@@ -128,8 +128,9 @@ function readSheet(zip, path, sharedStrings, name, state, globalCount, dateSyste
       const valueNode = direct(cellNode, "v")[0] ?? null;
       const formulaNode = direct(cellNode, "f")[0] ?? null;
       const inlineNode = direct(cellNode, "is")[0] ?? null;
-      const raw = valueNode?.textContent ?? null;
       const formula = formulaNode?.textContent ?? null;
+      const rawText = valueNode?.textContent ?? null;
+      const raw = formula !== null && rawText === "" ? null : rawText;
       let value = raw;
       if (type === "s") {
         const index = Number(raw);
