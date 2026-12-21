@@ -241,16 +241,23 @@ try {
     addFormula(masterRow,1,day);addText(masterRow,2,new Intl.DateTimeFormat("en-US",{weekday:"long",timeZone:"UTC"}).format(new Date(Date.UTC(2026,10,23+day))));addNumber(masterRow,3,Math.floor(day/7)+1);
     addText(masterRow,4,"Phase "+(Math.floor(day/14)+1));addText(masterRow,5,"Strength");
     addText(masterRow,6,"Mobility");addText(masterRow,7,"Study");addText(masterRow,8,"Guardrail");
-    const count=day<32?11:10;
-    for(let order=1;order<=count;order++,detailRow++){
+    const mainCount=day<4?8:7,hipCount=day<28?2:3;
+    const sections=["Focus",...Array(mainCount).fill("Main"),...Array(hipCount).fill("Hip / PM")];
+    for(const [index,section] of sections.entries()){
+      const order=index+1;
       addFormula(detailRow,10,day);addNumber(detailRow,11,order);
-      if(order===1){
-        addText(detailRow,12,"Focus");addText(detailRow,13,"Session focus");
-        addText(detailRow,16,"Main session focus");addXmlCell(detailRow,17,'<c r="'+colName(17)+detailRow+'"><f>J'+detailRow+'*100+K'+detailRow+'</f><v></v></c>');
+      if(section==="Focus"){
+        addText(detailRow,12,section);addText(detailRow,13,"Session focus");
+        addText(detailRow,16,"Main session focus");
+      }else if(section==="Main"){
+        addText(detailRow,12,section);addText(detailRow,13,"Squat");addText(detailRow,14,"3×5");
+        addText(detailRow,15,"Brace");addText(detailRow,16,"Strength");
       }else{
-        addText(detailRow,12,"Main");addText(detailRow,13,"Squat");addText(detailRow,14,"3×5");
-        addText(detailRow,15,"Brace");addText(detailRow,16,"Strength");addXmlCell(detailRow,17,'<c r="'+colName(17)+detailRow+'"><f>J'+detailRow+'*100+K'+detailRow+'</f><v></v></c>');
+        addText(detailRow,12,section);addText(detailRow,13,"Hip mobility");addText(detailRow,14,"2×6");
+        addText(detailRow,15,"Controlled range");addText(detailRow,16,"Mobility");
       }
+      addXmlCell(detailRow,17,'<c r="'+colName(17)+detailRow+'"><f>J'+detailRow+'*100+K'+detailRow+'</f><v></v></c>');
+      detailRow++;
     }
   }
   const sheetRows=[...rowCellsByNumber.entries()].sort((a,b)=>a[0]-b[0]).map(([number,cells])=>'<row r="'+number+'">'+cells.sort((a,b)=>a.column-b.column).map(x=>x.xml).join("")+'</row>').join("");
@@ -269,6 +276,9 @@ try {
   assert.equal(specialized?.status,"REVIEW_REQUIRED",JSON.stringify(trainingPlanResult).slice(0,2000));
   assert.equal(specialized.masterSchedule.length,56);
   assert.equal(specialized.dailyDetails.length,592);
+  assert.equal(specialized.dailyDetails.filter(row=>row.section==="Focus").length,56);
+  assert.equal(specialized.dailyDetails.filter(row=>row.section==="Main").length,396);
+  assert.equal(specialized.dailyDetails.filter(row=>row.section==="Hip / PM").length,140);
   assert.equal(specialized.dailyDetails[1].date,"2026-11-23");
   assert.equal(specialized.masterSchedule[0].source[0].value,null);
   assert.equal(specialized.masterSchedule[0].source[0].formula,"\'Training Plan\'!$S$2+0");
