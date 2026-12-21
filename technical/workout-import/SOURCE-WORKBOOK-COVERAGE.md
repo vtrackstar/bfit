@@ -1,6 +1,6 @@
 ## December 21, 2026 — exact private-original qualification inventory
 
-Active importer PR: [#238](https://github.com/vtrackstar/bfit/pull/238), branch `fix/import-save-engine-plan-date`. Latest application-code commit: `8fc4299b4b2cfcaabbd478dcf226d57ce9a12d84`; current branch head `31845ba3c682aa6e95a30e78478b805a6c28577b` changes documentation only. On the code commit, importer regression, guest integration, sealed guest/offline qualification, coaching regression, technical foundation, synthetic PostgreSQL backend and all four importer foundation jobs passed, including Chromium/WebKit browser review, IndexedDB save/readback, reload and offline reopening. Site smoke's first-5K browser and purpose journeys passed; its broad audit remained in progress at this update. Seven of eight workflows are green; do not call the entire code head fully green until the site audit finishes.
+Active importer PR: [#238](https://github.com/vtrackstar/bfit/pull/238), branch `fix/import-save-engine-plan-date`. Latest application-code commit: `8fc4299b4b2cfcaabbd478dcf226d57ce9a12d84`; current branch head `fe5dc93b88edec8b646d10027d8be80a21b4cc10` includes the subsequent documentation-only update. All eight pull-request workflows passed on the current branch head, including importer regression, importer foundation (all four jobs), site smoke audit, guest integration, sealed guest/offline qualification, coaching regression, technical foundation and synthetic PostgreSQL backend. The exact private original workbook has separately passed local conversion, record validation and memory-backed save-helper readback; this is not a browser IndexedDB journey. Exact-original browser acceptance and physical-device acceptance remain open.
 
 **Exact-source interpreter, conversion and save/readback qualification (not a browser IndexedDB roundtrip):** the original Library workbook `Washed_to_Worldclass_WARMUP_CONTACTS_UPDATED.xlsx` was run from its original bytes through the shipped private Personal package's XLSX reader, two-table Training Plan review bridge, Personal conversion candidate, Personal record validator, preparation helper and save helper. It produced a review-only 56-day schedule and 592 unique detail rows, with 242 exercise candidates, 84 mobility candidates, 56 focus rows, 195 coaching-instruction rows and 15 unclassified rows (7 meaningful Main-section instructions plus 8 empty template slots). This exposed two downstream validators that rejected valid multiline master schedule text. Both now accept normal tab/newline/carriage-return whitespace and source-cell text up to the browser reader's 8,192-character limit, while still rejecting other control characters and oversized cells. The display label is whitespace-normalized only; full source text remains intact.
 
@@ -199,3 +199,19 @@ The additional workbook is below the 2 MB file-size ceiling. Its presence expand
 PR #238 head `4f42d38043c81675ebfe9609900b4766f8f00a05` completed all eight pull-request CI workflows successfully: importer foundation `50859395841`, importer regression `50859395987`, site smoke `50859395768`, technical foundation `50859403170`, synthetic PostgreSQL backend `50859395832`, coaching regression `50859396006`, unified guest source checks `50859395957`, and sealed guest/offline qualification `50859395953`.
 
 This improves confidence in the implementation and representative fixtures only. It does **not** change any exact-private-original browser qualification status recorded above. For every source, keep the distinction between structural/parser evidence and the complete browser journey (original bytes, explicit worksheet/document selection, review, human approval, explicit save, persisted readback, reload/offline reopen, and source-to-preview comparison). Physical iPhone/PWA acceptance is also still outstanding. Do not mark the importer universally compatible or release-ready solely from CI.
+
+
+### December 21, 2026 — current branch-head CI completion
+
+PR #238 current head `fe5dc93b88edec8b646d10027d8be80a21b4cc10` completed all eight pull-request workflows successfully:
+
+- Unified guest integration source checks: `50895699136`
+- Workout import regression: `50895699098`
+- Coaching regression: `50895699030`
+- Sealed guest/offline qualification: `50895699060`
+- Technical foundation: `50895699047`
+- Synthetic PostgreSQL backend: `50895699033`
+- Workout import foundation (all four jobs): `50895699052`
+- Site smoke tests, including the broad public-site audit: `50895699042`
+
+This closes the automated CI audit on the current PR head. It does not close exact-original browser upload/review/explicit-save/persisted-readback/reload/offline acceptance or physical iPhone/PWA acceptance. The exact newer Washed workbook remains qualified only through local original-byte conversion, Personal-record validation and a memory-backed save-helper roundtrip; do not describe that as a real browser IndexedDB roundtrip. The PR remains draft and unmerged; no production deployment is authorized by these CI results.
