@@ -204,7 +204,8 @@ try {
   const assisted=wideMovements.find(movement=>movement.exercise==="Assisted Pistol Squat x8 per leg");
   const pushupRow=wideMovements.find(movement=>movement.exercise==="Dumbbell Pushup+Row x8 per arm");
   assert.ok(assisted&&pushupRow);
-  assert.equal(assisted.group,"Weight Room Circuit - 3 rounds of every station");
+  assert.equal(assisted.group,"Weight Room Circuit");
+  assert.ok(wideResult.draft.sourceNotes.some(note=>note.style==="Circuit prescription"&&note.text==="3 rounds of every station"));
   assert.equal(pushupRow.group,assisted.group);
   assert.equal(assisted.sourceDetails.additionalFields.sourceSegmentIndex,0);
   assert.equal(pushupRow.sourceDetails.additionalFields.sourceSegmentIndex,1);
