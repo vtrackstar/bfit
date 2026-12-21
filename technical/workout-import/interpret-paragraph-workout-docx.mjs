@@ -56,7 +56,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
    if(/^warm\s*up$/i.test(raw)){day=day??"General warm-up";section="Warm up";continue;}
    if(!day){if(program.startsWith("GPP")&&p.index>=3&&p.index<=10){day="General warm-up";section="Warm up";add(block,p,raw,kindOf(raw),"warmup");}else notes.push({sourceBlock:block.order,style:"Document context",text:raw,paragraphIndex:p.index});continue;}
    if(headings.has(raw.toLowerCase())||/^hiit weight room circuit/i.test(raw)){section=raw;continue;}
-   const kind=kindOf(raw,section),name=raw.replace(/^\d+\s*[.)]\s*/,"").replace(/^\d+\s*[x×]\s*\d+\s*[-–:]\s*/,"").slice(0,120);
+   const kind=kindOf(raw,section),name=raw.replace(/^\d+\s*[.)]\s*/,"").replace(/^\d+\s*[x×]\s*\d+\s*[-–:]\s*/,"");
    add(block,p,raw,kind,/warm.?up/i.test(section??"")?"warmup":"main",null,name);
   }else if(block.kind==="table"){
    const rows=block.table?.rows??[],header=rows[0]?.cells??[];
@@ -71,7 +71,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
       cellParagraphs:(cell.paragraphs??[{index:0,text:raw}]).map(x=>({index:x.index,text:x.text,style:x.style??null,numbering:x.numbering??null,breaks:x.breaks??[]})),
       span:String(cell.gridSpan??1),verticalMerge:cell.verticalMerge??null,nestedTable:cell.hasNestedTable===true}];
      const savedDay=day;day=col.day;const savedProgram=program;program="GPP - Phase I";section=role==="warmup"?"Warm up":"Main session";
-     add(block,p,raw,"other",role,source,role==="warmup"?"Warm-up":raw.split(/\r?\n/)[0].slice(0,120));
+     add(block,p,raw,"other",role,source,role==="warmup"?"Warm-up":raw.split(/\r?\n/)[0]);
      day=savedDay;program=savedProgram;
     }}
    }else if(block.table?.text)notes.push({sourceBlock:block.order,style:"Unmapped source table",text:block.table.text.slice(0,8192)});
@@ -111,7 +111,8 @@ export function paragraphWorkoutDocxTests(){
  check("attaches explicit shared recovery to every sprint segment",()=>{const segments=recoveryDraft.draft.sessions[0].movements[0].prescription.protocolSegments;return segments.length===2&&segments.every(segment=>segment.rest?.value===90&&segment.rest?.unit==="sec");});
  check("holds weekly tables with populated content after the supported warm-up and main rows",()=>{const extra=structuredClone(document);extra.blocks[1].table.rows.push({row:4,cells:[{row:4,column:1,text:""},{row:4,column:2,text:"Additional accessory work 3x8"},{row:4,column:3,text:""}]});return assembleParagraphWorkoutDocxReviewDraft(extra).status==="HOLD";});
  check("holds unclassified DOCX source blocks instead of ignoring them",()=>assembleParagraphWorkoutDocxReviewDraft({...document,blocks:[...document.blocks,{order:99,kind:"unclassified",localName:"drawing",text:"Embedded workout diagram"}]}).status==="HOLD");
- check("holds movement labels beyond the saved-name limit instead of truncating them",()=>{const long="A".repeat(121);const result=assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"Monday"),p(1,1,long)]});return result.status==="HOLD"&&result.draft===null;});
+ check("holds paragraph movement labels beyond the saved-name limit before any truncation",()=>{const long="A".repeat(121);const result=assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"Monday"),p(1,1,long)]});return result.status==="HOLD"&&result.draft===null;});
+ check("holds weekly-table movement labels beyond the saved-name limit before any truncation",()=>{const long="A".repeat(121);const table={order:1,kind:"table",table:{rows:[{row:1,cells:[{text:"Monday"},{text:"Tuesday"},{text:"Thursday"},{text:"Friday"}]},{row:2,cells:[{text:""},{text:""},{text:""},{text:""}]},{row:3,cells:[{text:long},{text:""},{text:""},{text:""}]}]}};const result=assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[table]});return result.status==="HOLD"&&result.draft===null;});
  check("builds a review-only shared-engine preview",()=>result.draft.enginePlanPreview?.schema==="bfit-workout-engine-plan-v1"&&result.draft.enginePlanPreview.executionAuthorized===false);
  return tests;
 }
