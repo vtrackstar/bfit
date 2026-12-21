@@ -43,7 +43,7 @@ function extension(file){return file.name.toLowerCase().match(/(\.[a-z0-9]+)$/)?
 function optionsFor(file){
   const ext=extension(file);
   if(ext===".csv"||ext===".tsv")return 500_000;
-  return (ext===".xlsx"||ext===".xlsm")?2_000_000:2_000_000;
+  return 2_000_000;
 }
 function sizeLimitLabel(file){
   const ext=extension(file);
