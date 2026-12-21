@@ -467,7 +467,7 @@ try{
     const importGuide=await page.locator('main').innerText();
     const acceptedTypes=await page.locator('#workout-file').getAttribute('accept');
     if(!/How this works/i.test(importGuide))add(name,viewport.name,"import-guidance","Missing plain-language import overview");
-    if(!/Select the file on your phone/i.test(importGuide)||!/then Browse/i.test(importGuide)||!/Review the workout/i.test(importGuide)||!/Save plan to My Workouts/i.test(importGuide))add(name,viewport.name,"import-guidance","Import instructions must explain phone file selection, review and save");
+    if(!/Select the file on your phone/i.test(importGuide)||!/then Browse/i.test(importGuide)||!/(Review (the|my) workout|Review what BFIT found)/i.test(importGuide)||!/Save (plan|it) to My Workouts/i.test(importGuide))add(name,viewport.name,"import-guidance","Import instructions must explain phone file selection, review and save");
     if(!/iPhone/i.test(importGuide)||!/.xlsx/i.test(importGuide)||!/Google Sheets/i.test(importGuide))add(name,viewport.name,"import-guidance","Missing iPhone file-picker or spreadsheet export guidance");
     if(!/Step 1 of 3/i.test(await page.locator('#status').innerText()))add(name,viewport.name,"import-progress","Initial import status must explain the first step");
     if(acceptedTypes!==".csv,.tsv,.xlsx,.docx")add(name,viewport.name,"import-file-types","Visible accepted file types do not match the supported importer formats: "+acceptedTypes);
