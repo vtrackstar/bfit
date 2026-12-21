@@ -10,7 +10,7 @@ function splitTopLevelSlashSegments(raw){
   const char=text[i];
   if(char==="("||char==="["||char==="{"){depth++;continue;}
   if(char===")"||char==="]"||char==="}"){depth=Math.max(0,depth-1);continue;}
-  if(char==="/"&&depth===0&&i>0&&i<text.length-1&&/\\s/.test(text[i-1])&&/\\s/.test(text[i+1])){
+  if(char==="/"&&depth===0&&i>0&&i<text.length-1&&/\s/.test(text[i-1])&&/\s/.test(text[i+1])){
    const value=text.slice(start,i).trim();if(value)segments.push(value);start=i+1;
   }
  }
@@ -18,7 +18,7 @@ function splitTopLevelSlashSegments(raw){
  return segments;
 }
 function isTableSectionHeading(raw){
- const normalized=clean(raw).replace(/[()[\]{}]/g,"").replace(/[-–:]\s*$/,"").toLowerCase();
+ const normalized=clean(raw).replace(/^[([{]+|[)\]}]+$/g,"").replace(/[-–:]\s*$/,"").toLowerCase();
  return tableSectionHeadings.has(normalized)||/\bcircuit\s*[-–:]/i.test(raw)||/\bcircuit$/i.test(normalized)||/^circuit\s*\(/i.test(raw);
 }
 function kindOf(v,section=""){const s=(v+" "+section).toLowerCase();if(/jump rope/.test(s))return "conditioning";if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/sprint|run|acceleration|backpedal|stadium/.test(s))return "sprint";if(/iso|hold|wall sit/.test(s))return "isometric";if(/mobility|pilates|stretch|tibialis|yoga/.test(s))return "mobility";if(/circuit|hiit|interval|off work|seconds? rest|rounds/.test(s))return "conditioning";if(/throw|med ball/.test(s))return "throw";if(/deadlift|squat|press|snatch|clean|row|pull.?up|curl|lunge|push.?up/.test(s))return "strength";return "skill";}
