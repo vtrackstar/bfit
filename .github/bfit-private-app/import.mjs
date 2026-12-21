@@ -600,8 +600,8 @@ function renderDraft(draft){
     if(!requiresMetric&&movement.exercise&&movement.dayType!=="rest"&&movementCanUse(movement).length===0){
       item.append(element("p","This movement will be preserved in the shared workout plan and opened in BFIT's typed workout runner, which tracks its own measurement type. It will not be converted into ordinary reps.","muted"));
     }
-    const sourceCells=movement.source??[];const sourceSummary=sourceCells.map(cell=>{const locator=cell.address??(Number.isInteger(cell.sourceTableRow)?"Table "+(Number.isInteger(cell.sourceBlock)?cell.sourceBlock+1:"")+" row "+cell.sourceTableRow+" col "+cell.column:"Column "+cell.column);return locator+" · "+(cell.header||"Source")+": "+String(cell.raw??"");}).filter(x=>!x.endsWith(": ")).join(" · ");
-    if(sourceSummary)item.append(element("div","Original cells: "+sourceSummary.slice(0,700),"source"));
+    const sourceCells=movement.source??[];const sourceEntries=sourceCells.map(cell=>{const locator=cell.address??(Number.isInteger(cell.sourceTableRow)?"Table "+(Number.isInteger(cell.sourceBlock)?cell.sourceBlock+1:"")+" row "+cell.sourceTableRow+" col "+cell.column:"Column "+cell.column);return {label:locator+" · "+(cell.header||"Source"),value:String(cell.raw??"")};}).filter(entry=>entry.value.trim()!=="");
+    if(sourceEntries.length){const sourceDetails=element("details");sourceDetails.append(element("summary","Original cells ("+sourceEntries.length+")"));for(const entry of sourceEntries){const sourceCell=element("p",entry.label+": "+entry.value,"source");sourceDetails.append(sourceCell);}item.append(sourceDetails);}
     const sourceLinks=sourceCells.filter(cell=>cell.hyperlink?.safeUrl);
     if(sourceLinks.length){
       const links=element("details");links.append(element("summary","Source demo links"));
