@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "published_at": "2026-12-21T17:57:00.000Z",
+  "published_at": "2026-12-21T21:00:00.000Z",
   "entries": [
     {
       "id": "BFIT-00001",
@@ -106,7 +106,7 @@
       "easier": "Reduce resistance or press through a shorter range.",
       "harder": "Add a brief hold or small resistance increase.",
       "units": "reps per side, hold seconds, sets",
-      "safety": "Use manufacturer-approved anchors; check clear pull path and stable footing.",
+      "safety": "Use a purpose-built cable attachment or a band anchor approved by its manufacturer. Check the anchor and band for damage before each set; stand clear of the band’s recoil path and use stable footing.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -129,7 +129,7 @@
       "easier": "Lighter load, shorter distance or carry in smaller intervals.",
       "harder": "Longer controlled time/distance or modestly heavier load.",
       "units": "seconds per side, meters per side, sets",
-      "safety": "The suitcase march is a similar exercise performed in place instead of walking.",
+      "safety": "Choose a load you can carry without leaning or losing grip. Clear the walking path, turn slowly, and set the weight down before grip or posture fails. Use a march in place when space is limited.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -235,7 +235,7 @@
       "easier": "Use lighter weights or curl one arm at a time.",
       "harder": "Add a brief top pause or slightly more weight with control.",
       "units": "reps, sets",
-      "safety": "Dumbbell and other implement variations can share the family but should note setup differences.",
+      "safety": "Use weights you can raise and lower without swinging or leaning. Keep feet clear of the weights, and set them down before changing position or grip.",
       "last_reviewed": "2026-10-24"
     },
     {
@@ -329,7 +329,7 @@
       "cues": "Use a small comfortable circle or rock. Keep your balance with support.",
       "mistakes": "Rushing through without controlling the smaller ranges.",
       "easier": "Reduce the size of the circle or rock.",
-      "harder": "Increase the range gradually.",
+      "harder": "Gradually increase the circle or forward knee travel only while the heel stays down and the motion remains comfortable.",
       "units": "repetitions, sets; per side where applicable",
       "safety": "Use a stable chair and fixed support for standing ankle rocks. Keep circles and forward knee travel within a comfortable range; do not force the ankle or let the heel lift during the rock.",
       "last_reviewed": "2026-11-27"
@@ -490,7 +490,7 @@
       "cues": "Keep your back flat and hips level. Imagine balancing a cup of water on your lower back.",
       "mistakes": "Letting the hips rise up higher than the shoulders.",
       "easier": "Crawl in place without traveling.",
-      "harder": "Increase the distance or pace.",
+      "harder": "Add a few controlled steps at a time. Keep your hips steady and stop increasing distance when your trunk begins to sway.",
       "units": "repetitions, sets; per side where applicable",
       "safety": "Use a clear, nonslip floor and move only as far as your wrists, shoulders and knees comfortably allow. Keep steps small; stop if you lose trunk control or feel joint pain or numbness.",
       "last_reviewed": "2026-10-24"
@@ -650,7 +650,7 @@
       "cues": "Move at a pace where your form holds up for the whole set, not just the first few reps.",
       "mistakes": "Letting the lower back sag in the plank portion as fatigue builds.",
       "easier": "Remove the push-up and the jump, stepping instead.",
-      "harder": "Add the push-up and a higher jump.",
+      "harder": "Add one component at a time: first the push-up, then a small jump, only while each transition stays controlled.",
       "units": "repetitions, sets; per side where applicable",
       "safety": "Use a clear, nonslip floor. Step your feet back and forward instead of jumping if needed, and omit the push-up or final jump if control is lost. Do not rush the transition into or out of the plank.",
       "last_reviewed": "2026-10-24"
@@ -1060,7 +1060,7 @@
       "cues": "Keep the steps quick and small rather than large and heavy.",
       "mistakes": "Taking steps too big to stay quick.",
       "easier": "Slow the tempo.",
-      "harder": "Increase the tempo.",
+      "harder": "Increase cadence in short bursts while keeping steps light and quiet. Return to a slower rhythm as soon as contacts become heavy.",
       "units": "seconds, sets",
       "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
       "last_reviewed": "2026-10-24"
@@ -1389,7 +1389,7 @@
       "cues": "Use small unloaded motion; do not twist a planted foot or force rotation.",
       "mistakes": "Moving from the hip instead of isolating the knee.",
       "easier": "Reduce the size of the circle.",
-      "harder": "Slow the tempo further.",
+      "harder": "Make the circle slightly larger only while the thigh stays still and the motion remains comfortable.",
       "units": "repetitions, sets; per side where applicable",
       "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
       "last_reviewed": "2026-10-24"
@@ -1561,7 +1561,7 @@
       "cues": "Keep your hips low and steady. Don't let them pike up as you speed up.",
       "mistakes": "Letting the hips rise as fatigue sets in.",
       "easier": "Slow the pace significantly.",
-      "harder": "Increase the speed once form holds.",
+      "harder": "Increase cadence in short intervals while keeping shoulders supported over hands and hips steady; slow down when form changes.",
       "units": "repetitions, sets; per side where applicable",
       "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
       "last_reviewed": "2026-10-24"
@@ -1776,7 +1776,7 @@
       "cues": "Keep your core braced through the punches so your torso doesn't twist wildly.",
       "mistakes": "Rushing the punches and losing squat form.",
       "easier": "Remove the dumbbell and punch with open hands.",
-      "harder": "Add a small hop out of the squat.",
+      "harder": "Add a small, quiet hop only after the squat and punches stay controlled; return to the no-hop version if landings become loud.",
       "units": "repetitions, sets; per side where applicable",
       "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
       "last_reviewed": "2026-10-24"
@@ -2446,7 +2446,7 @@
       "cues": "Keep your torso tall. Resist the urge to lean forward to catch your balance.",
       "mistakes": "Taking too short a step, which pushes weight onto the front knee.",
       "easier": "Do stationary lunges instead of walking ones.",
-      "harder": "Add dumbbells.",
+      "harder": "Add light dumbbells only when each step, turn and return remain balanced; keep the same step length and repetitions at first.",
       "units": "repetitions, sets; per side where applicable",
       "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
       "last_reviewed": "2026-10-24"
@@ -3981,7 +3981,7 @@
       "cues": "Stay tall with smooth rhythm; don't lean back to lift the knee.",
       "mistakes": "Overstriding; exaggerated knee lift; stiff arms; stomping.",
       "easier": "Standing Controlled March (BFIT-00174).",
-      "harder": "Progress to A-Skip (BFIT-00014).",
+      "harder": "Progress to the A-Skip (BFIT-00014) only after alternating knee lift, opposite-arm timing and upright posture stay consistent while marching.",
       "units": "meters, steps, sets",
       "safety": "A traveling sprint drill, not an interchangeable alias of standing controlled march.",
       "last_reviewed": "2026-10-27"
