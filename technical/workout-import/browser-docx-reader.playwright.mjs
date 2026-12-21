@@ -179,7 +179,7 @@ try {
   const wideRow=cells=>'<w:tr>'+cells.map(wideCell).join("")+'</w:tr>';
   const wideTable=[
     wideRow(["D","Monday","Tuesday","Thursday","Friday","Wednesday/Saturday"]),
-    wideRow(["W",["Warm up","Isometrics","Core"],["Warm up","Mobility"],["Warm up"],["Warm up"],["Hip Mobility"]]),
+    wideRow(["W",["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)"],["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Strength"],["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Reactive)"],["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Strength"],["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Hip Mobility"]]),
     wideRow(["",["Explosive Plyo Circuit -","Squat 3x5","RDL 3x8"],["Weight Room Circuit - 3 rounds of every station","Deadlift 3x6","Split Squat 3x6",["Assisted Pistol Squat x8 per leg","Dumbbell Pushup+Row x8 per arm"],"Nordic Curls x6 / Pullups x6"],["Pogos 3x10","Jump Rope - 3x1 minute freestyle"],["Power Snatch 6x2 @ 60lb","Jump Rope - 5 minute freestyle"],["Hip Mobility -","Lateral Lunge 3x10 per leg"]])
   ].map(row=>Array.isArray(row)?row:row).join("");
   const wideZip=zipStored({
@@ -201,6 +201,10 @@ try {
   assert.equal(mondaySquat.sourceDetails.additionalFields.sourceColumn,2);
   assert.equal(mondaySquat.source[0].cellParagraphs.length,3);
   assert.ok(wideResult.draft.sourceNotes.some(note=>note.text==="Isometrics"&&note.paragraphIndex===1&&note.column===2));
+  for(const label of ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)","Strength","Jumps (Reactive)","Hip Mobility"]){
+    assert.ok(wideResult.draft.sourceNotes.some(note=>note.text===label), "M.C. warm-up/section label retained: "+label);
+  }
+  assert.ok(!wideMovements.some(movement=>["(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)","Jumps (Reactive)","Hip Mobility"].includes(movement.exercise)));
   const assisted=wideMovements.find(movement=>movement.exercise==="Assisted Pistol Squat x8 per leg");
   const pushupRow=wideMovements.find(movement=>movement.exercise==="Dumbbell Pushup+Row x8 per arm");
   assert.ok(assisted&&pushupRow);
