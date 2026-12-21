@@ -38,7 +38,7 @@ function matchesMuscle(e,key){
  if(names&&muscleRules[key].test(names))return true;
  return muscleRules[key].test(textFor(e));
 }
-function matchesPattern(e,key){return patternRules[key].test([e.movement_pattern,e.family,textFor(e)].filter(Boolean).join(' '));}
+function matchesPattern(e,key){return patternRules[key].test([e.movement_pattern,e.family,e.name,e.category,e.subtype,e.domain].filter(Boolean).join(' '));}
 
 const equipmentPatterns={home:/bodyweight|body weight|no equipment|wall|floor|chair|counter|no external|open space|clear space/i,chair:/chair|bench|seat|counter/i,dumbbell:/dumbbell|kettlebell/i,machine:/machine|cable|treadmill|ergometer|elliptical|stationary bike/i,band:/band/i};
 const areaPatterns={legs:/leg|hip|thigh|knee|calf|ankle|glute|squat|hamstring|foot/i,upper:/shoulder|chest|arm|elbow|wrist|hand|push.up|press/i,back:/back|row|pull.up|pull.down|shoulder.blade/i,core:/trunk|core|abdomen|abdominal|anti.rotation|anti.extension/i,mobility:/mobility|flexibility|range of motion|joint control/i,cardio:/conditioning|running|walking|endurance|cycling|cardio/i,sport:/jump|sprint|agility|acceleration|deceleration|landing|sport/i};
