@@ -1,8 +1,8 @@
 ## December 21, 2026 — exact private-original qualification inventory
 
-Active importer PR: [#238](https://github.com/vtrackstar/bfit/pull/238), branch `fix/import-save-engine-plan-date`, code head `3a8f3b72cd0705f09e547fb1aa9263f014b9ad93`. PR remains draft/open/unmerged; no production deployment. Automated evidence is recorded in the PR description: 346/346 importer regressions; Personal UI audits 0 findings; sealed Chromium/WebKit Personal import/save/reload/offline/backup qualification passed; guest integration/offline, backend/foundation, coaching 3/3, first-5K and site smoke passed.
+Active importer PR: [#238](https://github.com/vtrackstar/bfit/pull/238), branch `fix/import-save-engine-plan-date`, current branch head `8bcd14e21e09c8a93d435c96902051afd5d4ca17` (application/parser code head `3a8f3b72cd0705f09e547fb1aa9263f014b9ad93`; subsequent commits are documentation-only). PR remains draft/open/unmerged; no production deployment. Automated evidence is recorded in the PR description: 346/346 importer regressions; Personal UI audits 0 findings; sealed Chromium/WebKit Personal import/save/reload/offline/backup qualification passed; guest integration/offline, backend/foundation, coaching 3/3, first-5K and site smoke passed.
 
-The following exact originals were recovered from the user's Library and materialized locally on December 21, 2026. The structural facts below come from inspecting those original bytes, not generated CI fixtures. **Status for every file: structural inspection only; exact browser import, explicit save, persisted-record reopen, and saved Week 1 verification are still pending.**
+The following exact originals were recovered from the user's Library and materialized locally on December 21, 2026. On this pass, all six original byte streams were materialized into a private working directory and re-inspected with native XLSX/DOCX readers; SHA-256 fingerprints were calculated locally to distinguish the exact source bytes. The structural facts below come from those original bytes, not generated CI fixtures. **Status for every file: structural inspection only; exact browser import, explicit save, persisted-record reopen, and saved Week 1 verification are still pending.**
 
 | Exact original | Confirmed source structure | Required browser qualification / fidelity risks |
 |---|---|---|
@@ -14,6 +14,22 @@ The following exact originals were recovered from the user's Library and materia
 | `Fall 2012 Phase 5 Peak One Indoor Arkansas Invite(1).xlsx` | 37 sheets: team/group sheets plus athlete sheets; repeated four-week horizontal blocks, merged titles, exercise names and adjacent set/load/repetition cells. Individual athlete sheets vary in width (about 40–61 columns) and row count. | Require explicit athlete/group sheet selection. Preserve week identity and each paired load/repetition cell separately; do not collapse ramping sets to one average. Verify merged headings, group/event context, athlete identity and all populated cells outside recognized blocks. |
 
 All six files are below the current 2 MB browser file-size ceiling. The Fall 2012 workbook has 37 sheets (under the 50-sheet ceiling); the Rickards and Washed workbooks have 4 and 17 sheets respectively. This only establishes compatibility with top-level size/count limits. It does not establish successful browser parsing, profile recognition, save eligibility, or source fidelity.
+
+
+### December 21 byte-level reinspection
+
+The six originals were materialized successfully with no file-byte or MIME conversion. Exact sizes and structural checks from this pass:
+
+| Original | Bytes | Reconfirmed structure |
+|---|---:|---|
+| `2017-2018 Rickards-1.xlsx` | 14,194 | 4 sheets; all four sport/group tabs contain populated schedule grids. |
+| `M.C. Workout (Mens T&F, TJ).docx` | 12,825 | 143 top-level paragraphs plus one 3 × 6 table. Paragraph content must be checked alongside the table, not treated as ignorable document decoration. |
+| `College_Jumper_56_Day_Foundation_Workbook_CONTACTS_CORRECTED.xlsx` | 28,729 | 7 sheets; Training Plan has 58 dated rows: two Week 0 re-entry days (R1/R2) followed by Day 1 through Day 56. Its schedule uses 12 columns: Date, Day, Week, Phase, Primary Session, Ankle/Lower Leg, Sprint Work, Jump/Plyo, Optional Dunk, Recovery, Contacts, Guardrail. Do not truncate this to 56 calendar rows or drop R1/R2. |
+| `L.P. (womens XC).docx` | 8,684 | 2 top-level paragraphs plus one 3 × 8 table. The table carries the seven-day schedule, AM/PM content, and dense Week 1 prescriptions. |
+| `Washed_to_Worldclass_PLYO_AUDITED.xlsx` | 202,371 | 17 sheets; Training Plan has a 56-day master schedule and a parallel daily-detail table. The detail table contains 592 populated data rows (Focus, Main, and Hip / PM categories, plus its header); both halves must be reconciled by date and order. |
+| `Fall 2012 Phase 5 Peak One Indoor Arkansas Invite(1).xlsx` | 391,719 | 37 sheets; 411 populated cells on Throws Red and populated athlete/group sheets with different horizontal block widths. Requires explicit sheet selection and cell-level set/load/repetition review. |
+
+These measurements strengthen the structural inventory only. They do not demonstrate that the browser importer can parse, classify, save, reopen, or render these files correctly. In particular, the College Jumper workbook is not simply 56 rows: its two dated re-entry days precede the 56 numbered training days. The Washed workbook's master schedule and 592-row detail table are separate source structures and must not be flattened into a single guessed exercise list.
 
 ### Exact-original pass criteria
 
