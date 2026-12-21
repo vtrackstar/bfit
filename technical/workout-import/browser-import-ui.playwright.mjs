@@ -498,7 +498,7 @@ try{
  assert.match(savedTrainingPlan,/mobility-candidate/);
  assert.match(savedTrainingPlan,/(instruction|focus|guardrail)/i);
  assert.match(await sixth.locator("#status").textContent(),/Saved to this device|Saved successfully/);
- const sourceDetailsText=await sixth.evaluate(async saved=>{
+ const sourceDetailsResult=await sixth.evaluate(async saved=>{
    const snapshot=JSON.parse(saved);
    const programsRow=new Map(snapshot.rows).get("bfit-personal-programs-v1");
    const programCollection=JSON.parse(programsRow);
@@ -507,12 +507,24 @@ try{
    const renderer=await import("/shared/workout-import/training-plan-source-details.mjs");
    const details=renderer.createTrainingPlanSourceDetails(document,program.source.trainingPlan,program.sessions);
    document.body.append(details);
-   return details.textContent;
+   return {
+     text:details.textContent,
+     debug:{
+       masterFormulaCount:program.source.trainingPlan.schedule.reduce((n,day)=>n+(day.source??[]).filter(cell=>cell.formula!=null).length,0),
+       sessionCount:program.sessions.length,
+       sessionSourceRowCount:program.sessions.reduce((n,session)=>n+(session.sourceRows??[]).length,0),
+       sessionFormulaCount:program.sessions.reduce((n,session)=>n+(session.sourceRows??[]).reduce((m,row)=>m+(row.source??[]).filter(cell=>cell.formula!=null).length,0),0),
+       firstMasterSource:program.source.trainingPlan.schedule[0].source?.slice(0,1),
+       firstSessionSource:program.sessions[0]?.sourceRows?.[0]?.source?.slice(0,2)
+     }
+   };
  },savedTrainingPlan);
+ const sourceDetailsText=sourceDetailsResult.text;
+ console.log("SAVED_TRAINING_PLAN_FORMULA_DEBUG "+JSON.stringify(sourceDetailsResult.debug));
  assert.match(sourceDetailsText,/Original 56-day schedule, mobility and coaching notes/);
  assert.match(sourceDetailsText,/mobility/i);
  assert.match(sourceDetailsText,/Source row/);
- assert.ok(sourceDetailsText.includes("Original formula provenance (1238)"));
+ assert.ok(sourceDetailsText.includes("Original formula provenance (1238)"),JSON.stringify(sourceDetailsResult.debug));
  assert.ok(sourceDetailsText.includes("These formulas are retained as source provenance."));
  assert.ok(sourceDetailsText.includes("A5: ='Training Plan'!$S$2+0 · no cached result"));
  assert.ok(sourceDetailsText.includes("J5: ='Training Plan'!$S$2+0 · no cached result"));
