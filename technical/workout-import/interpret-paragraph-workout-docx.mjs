@@ -51,14 +51,14 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
  if(!document||document.status!=="REVIEW_REQUIRED"||document.sourceKind!=="docx"||!Array.isArray(document.blocks))return hold("Reviewed DOCX inventory required");
  if(document.blocks.some(block=>block.kind!=="paragraph"&&block.kind!=="table"))return hold("DOCX contains unclassified source blocks that require explicit review");
  const records=[],notes=[];let program="General training",day=null,section=null,row=2,movementLabelOverflow=false,sourceNoteOverflow=false;
- const add=(block,p,raw,kind,role="main",source=null,name=null,sourcePosition=null)=>{
+ const add=(block,p,raw,kind,role="main",source=null,name=null,sourcePosition=null,group=null)=>{
   if(!day||!raw)return;
   const movementName=(name??raw.replace(/^\d+\s*[.)]\s*/,"")).trim();
   if(!movementName||movementName.length>120){movementLabelOverflow=true;return;}
   const target=prescription(raw,kind);target.kind=kind;target.role=role;
   records.push({sourceRow:row++,sourceId:null,source:source??[paraCell(block,p)],phase:program,week:null,day,date:null,session:day,
    exercise:movementName,
-   metric:null,role,kind,group:null,dayType:"training",prescription:target,
+   metric:null,role,kind,group:group??null,dayType:"training",prescription:target,
    sourceDetails:detail(program,section,block,p,raw,sourcePosition),reviewIssues:[]});
  };
  for(const block of document.blocks){
@@ -98,8 +98,19 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
         paragraphIndex:p.index,column:col.i+1});
        continue;
       }
-      const movementName=paragraphRaw.replace(/^\s*[-•]\s*/,"").replace(/^\d+\s*[.)]\s*/,"").trim();
-      add(block,p,paragraphRaw,kindOf(paragraphRaw,section),role,source,movementName,{row:r.row,column:col.i+1});
+      const segments=paragraphRaw.split(/\s+\/\s+/).map(value=>value.trim()).filter(Boolean);
+      const groupLabel=segments.length>1?(section==="Main session"||section==="Warm up"?"Workout cell group":section):null;
+      for(const [segmentIndex,segmentRaw] of segments.entries()){
+       let movementName=segmentRaw.replace(/^\s*[-•]\s*/,"").replace(/^\d+\s*[.)]\s*/,"").trim();
+       if(/^jump rope\s*[-–:]/i.test(movementName))movementName="Jump Rope";
+       else if(movementName.length>120){
+        const concise=movementName.split(/\s*[([]/,1)[0].trim().replace(/^\d+\s*[x×]\s*/,"");
+        if(concise)movementName=concise;
+       }else movementName=movementName.replace(/^\d+\s*[x×]\s*/,"");
+       const segmentSource=source.map(cell=>({...cell,sourceParagraphIndex:p.index,sourceSegmentIndex:segmentIndex,paragraphText:segmentRaw}));
+       add(block,p,segmentRaw,kindOf(segmentRaw,section),role,segmentSource,movementName,
+        {row:r.row,column:col.i+1,segmentIndex},groupLabel);
+      }
      }
      day=savedDay;program=savedProgram;section=savedSection;
     }}
@@ -142,7 +153,7 @@ export function paragraphWorkoutDocxTests(){
  check("attaches explicit shared recovery to every sprint segment",()=>{const segments=recoveryDraft.draft.sessions[0].movements[0].prescription.protocolSegments;return segments.length===2&&segments.every(segment=>segment.rest?.value===90&&segment.rest?.unit==="sec");});
  check("holds weekly tables with populated content after the supported warm-up and main rows",()=>{const extra=structuredClone(document);extra.blocks.find(block=>block.kind==="table").table.rows.push({row:4,cells:[{row:4,column:1,text:""},{row:4,column:2,text:"Additional accessory work 3x8"},{row:4,column:3,text:""}]});return assembleParagraphWorkoutDocxReviewDraft(extra).status==="HOLD";});
  check("splits distinct workout-cell paragraphs into separate movements with exact paragraph provenance",()=>{const multi=structuredClone(document);const cell=multi.blocks.find(block=>block.kind==="table").table.rows[2].cells[1];cell.text="Squat 3x5\\nRDL 3x8";cell.paragraphs=[{index:0,text:"Squat 3x5"},{index:1,text:"RDL 3x8"}];const result=assembleParagraphWorkoutDocxReviewDraft(multi);const movements=result.draft?.sessions.flatMap(s=>s.movements)??[];const selected=movements.filter(m=>["Squat 3x5","RDL 3x8"].includes(m.exercise));return result.status==="REVIEW_REQUIRED"&&selected.length===2&&selected[0].sourceDetails.additionalFields.paragraphIndex===0&&selected[1].sourceDetails.additionalFields.paragraphIndex===1&&selected.every(m=>m.source?.[0]?.cellParagraphs?.length===2);});
- check("retains workout-cell section headings as source notes instead of treating them as movements",()=>{const headed=structuredClone(document);const cell=headed.blocks.find(block=>block.kind==="table").table.rows[1].cells[1];cell.text="Warm up\\nIsometrics\\nCore";cell.paragraphs=[{index:0,text:"Warm up"},{index:1,text:"Isometrics"},{index:2,text:"Core"}];const result=assembleParagraphWorkoutDocxReviewDraft(headed);return result.status==="REVIEW_REQUIRED"&&result.draft.sourceNotes.some(n=>n.text==="Isometrics"&&n.paragraphIndex===1)&&!result.draft.sessions.flatMap(s=>s.movements).some(m=>m.exercise==="Isometrics");});
+ check("splits slash-separated circuit stations into grouped movements with shared source provenance",()=>{const grouped=structuredClone(document);const cell=grouped.blocks.find(block=>block.kind==="table").table.rows[2].cells[1];cell.text="Weight Room Circuit - 3 rounds of every station\\nAssisted Pistol Squat x8 per leg / Dumbbell Pushup+Row x8 per arm";cell.paragraphs=[{index:0,text:"Weight Room Circuit - 3 rounds of every station"},{index:1,text:"Assisted Pistol Squat x8 per leg / Dumbbell Pushup+Row x8 per arm"}];const result=assembleParagraphWorkoutDocxReviewDraft(grouped);const movements=result.draft?.sessions.flatMap(s=>s.movements)??[];const selected=movements.filter(m=>["Assisted Pistol Squat x8 per leg","Dumbbell Pushup+Row x8 per arm"].includes(m.exercise));return result.status==="REVIEW_REQUIRED"&&selected.length===2&&selected[0].group===selected[1].group&&selected[0].group==="Weight Room Circuit - 3 rounds of every station"&&selected[0].sourceDetails.additionalFields.sourceSegmentIndex===0&&selected[1].sourceDetails.additionalFields.sourceSegmentIndex===1;});\n check("retains workout-cell section headings as source notes instead of treating them as movements",()=>{const headed=structuredClone(document);const cell=headed.blocks.find(block=>block.kind==="table").table.rows[1].cells[1];cell.text="Warm up\\nIsometrics\\nCore";cell.paragraphs=[{index:0,text:"Warm up"},{index:1,text:"Isometrics"},{index:2,text:"Core"}];const result=assembleParagraphWorkoutDocxReviewDraft(headed);return result.status==="REVIEW_REQUIRED"&&result.draft.sourceNotes.some(n=>n.text==="Isometrics"&&n.paragraphIndex===1)&&!result.draft.sessions.flatMap(s=>s.movements).some(m=>m.exercise==="Isometrics");});
  check("holds explicit line breaks within a DOCX table paragraph until their boundaries are reviewed",()=>{const broken=structuredClone(document);const cell=broken.blocks.find(block=>block.kind==="table").table.rows[2].cells[1];cell.text="Squat 3x5\\nRDL 3x8";cell.paragraphs=[{index:0,text:"Squat 3x5\\nRDL 3x8",breaks:[{type:"line"}]}];return assembleParagraphWorkoutDocxReviewDraft(broken).status==="HOLD";});
  check("holds nested workout table cells until nested exercises can be classified",()=>{const nested=structuredClone(document);nested.blocks.find(block=>block.kind==="table").table.rows[2].cells[1].hasNestedTable=true;return assembleParagraphWorkoutDocxReviewDraft(nested).status==="HOLD";});
  check("holds unclassified DOCX source blocks instead of ignoring them",()=>assembleParagraphWorkoutDocxReviewDraft({...document,blocks:[...document.blocks,{order:99,kind:"unclassified",localName:"drawing",text:"Embedded workout diagram"}]}).status==="HOLD");
