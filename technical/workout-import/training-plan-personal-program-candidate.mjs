@@ -13,6 +13,7 @@ const safeSourceText = (value, max = 8_192) => value === null || value === undef
   typeof value === "string" && value.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/i.test(value) ||
   typeof value === "number" && Number.isFinite(value);
 const asText = value => value === null || value === undefined ? null : typeof value === "string" ? value.trim() ? value : null : typeof value === "number" && Number.isFinite(value) ? String(value) : null;
+const displaySessionLabel = value => { const text=asText(value); return text ? text.replace(/\\s+/g," ").slice(0,120) : null; };
 const clone = value => JSON.parse(JSON.stringify(value));
 const blocked = reason => ({
   status: "HOLD", reason, candidate: null,
@@ -119,7 +120,7 @@ function createTrainingPlanEngineProgramCandidate(program, {
     }
     sessions.push({
       sourceContext:{phase:asText(schedule?.phase),week:asText(schedule?.trainingWeek),day:asText(schedule?.day),date:day.date},
-      sourceSessionLabel:(asText(schedule?.plannedMainSession)||asText(schedule?.day)||"Training session").slice(0,120),
+      sourceSessionLabel:displaySessionLabel(schedule?.plannedMainSession)||displaySessionLabel(schedule?.day)||"Training session",
       dayType:movements.length?"training":"incomplete",
       sourceRows:rows.map(row=>({sourceRow:row.sourceRow,sourceId:null,source:clone(row.source??[]),dayType:movements.length?"training":"incomplete"})).sort((a,b)=>a.sourceRow-b.sourceRow),
       movements
@@ -298,7 +299,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
         day: asText(schedule.day),
         date: schedule.date
       },
-      sourceSessionLabel: asText(schedule.plannedMainSession) || asText(schedule.day) || "Day " + (sessions.length + 1),
+      sourceSessionLabel: displaySessionLabel(schedule.plannedMainSession) || displaySessionLabel(schedule.day) || "Day " + (sessions.length + 1),
       dayType,
       sourceRows: rows.map(row => ({
         sourceRow: row.sourceRow, sourceId: null, source: clone(row.source), dayType
