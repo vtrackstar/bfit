@@ -232,7 +232,7 @@ try {
   const addText=(r,c,v)=>addXmlCell(r,c,'<c r="'+colName(c)+r+'" t="s"><v>'+shared(v)+'</v></c>');
   const addNumber=(r,c,v)=>addXmlCell(r,c,'<c r="'+colName(c)+r+'"><v>'+v+'</v></c>');
   const addFormula=(r,c,offset)=>addXmlCell(r,c,'<c r="'+colName(c)+r+'"><f>\'Training Plan\'!$S$2+'+offset+'</f><v></v></c>');
-  addText(2,19,"2026-11-23");
+  addNumber(2,19,Math.round(Date.parse("2026-11-23T00:00:00.000Z")/86400000+25569));
   ["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"].forEach((v,i)=>addText(4,i+1,v));
   ["Date","Order","Section","Exercise / Drill","Prescription","Key cue","Purpose","Lookup key"].forEach((v,i)=>addText(4,i+10,v));
   let detailRow=5;
