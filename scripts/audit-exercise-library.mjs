@@ -14,6 +14,17 @@ assert.equal(snapshot.schema_version,'1.1');
 // Preserve the existing catalog baseline and explicitly track the staged variation additions.
 const variationStaging=JSON.parse(fs.readFileSync('docs/audit/exercise-variation-canonical-staging-2026-12-02.json','utf8'));
 assert.equal(snapshot.entries.length,242+variationStaging.records.length,'Unexpected catalog snapshot size');
+const stagedIds=new Set(variationStaging.records.map(record=>record.id));
+assert.equal(stagedIds.size,variationStaging.records.length,'Duplicate staged variation IDs');
+assert.equal(variationStaging.records.length,22,'Unexpected staged variation count; reconcile the release register before changing this gate');
+const missingReviewDate=snapshot.entries.filter(entry=>!entry.last_reviewed).map(entry=>entry.id);
+assert.deepEqual(new Set(missingReviewDate),stagedIds,'Only explicitly staged variations may have a blank legacy review date');
+const requiredTextFields=['domain','family','equipment','readiness','purpose','steps','cues','mistakes','easier','harder','units','safety'];
+for(const entry of snapshot.entries){
+ for(const field of requiredTextFields)assert.ok(typeof entry[field]==='string'&&entry[field].trim(), 'Missing required exercise content '+field+' on '+entry.id);
+ if(!stagedIds.has(entry.id))assert.match(entry.last_reviewed,/^\\d{4}-\\d{2}-\\d{2}$/,'Invalid legacy review date on '+entry.id);
+}
+assert.equal(new Set(snapshot.entries.map(entry=>entry.name.trim().toLocaleLowerCase())).size,snapshot.entries.length,'Duplicate exercise names require editorial reconciliation');
 for(const record of variationStaging.records){
  const entry=snapshot.entries.find(e=>e.id===record.id);
  assert.ok(entry,'Missing staged variation '+record.id);
