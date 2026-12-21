@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-const fields='id name aliases domain family equipment readiness purpose steps cues mistakes easier harder units safety last_reviewed'.split(' ');
+const fields='id name aliases domain family equipment readiness purpose steps cues mistakes easier harder units safety last_reviewed muscles_primary muscles_secondary movement_pattern laterality category subtype equipment_required equipment_optional equipment_alternatives starting_position setup breathing execution_feel prerequisites'.split(' ');
 const metadataFields=['search_url','source_urls','demo_status','demo_url'];
 function httpsURL(value){return typeof value==='string'&&value.length<=2000&&/^https:\/\/[A-Za-z0-9.-]+(?:\/[^\s\\<>"]*)?$/.test(value);}
 function searchURL(value){if(!httpsURL(value))return false;const prefix='https://www.youtube.com/results?search_query=';if(!value.startsWith(prefix)||/[&#]/.test(value.slice(prefix.length)))return false;try{return !!decodeURIComponent(value.slice(prefix.length)).trim();}catch{return false;}}
@@ -11,7 +11,7 @@ function validate(data){
   if(!e||!/^(BFIT-\d{5,})$/.test(e.id)||ids.has(e.id))throw Error('Invalid or duplicate ID');
   ids.add(e.id);const clean={};
   for(const k of fields){
-   if(k==='aliases'){if(!Array.isArray(e[k])||e[k].some(v=>typeof v!=='string'||v.length>2000))throw Error('Invalid aliases');clean[k]=e[k].slice();}
+   if(['aliases','muscles_primary','muscles_secondary','equipment_required','equipment_optional','equipment_alternatives','prerequisites'].includes(k)){if(!Array.isArray(e[k])||e[k].some(v=>typeof v!=='string'||v.length>2000))throw Error('Invalid '+k);clean[k]=e[k].slice();}
    else {if(typeof e[k]!=='string'||e[k].length>20000)throw Error('Invalid field');clean[k]=e[k];}
   }
   for(const k of ['name','domain','readiness','steps'])if(!clean[k].trim())throw Error('Missing required field');
