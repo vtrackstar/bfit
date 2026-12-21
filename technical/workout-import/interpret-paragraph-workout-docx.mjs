@@ -124,12 +124,12 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
       for(const [segmentIndex,originalSegment] of segments.entries()){
        let segmentRaw=originalSegment;
        if(isTableSectionHeading(segmentRaw)){
-        section=segmentRaw.replace(/[-–:]\\s*$/,"").trim();
+        section=segmentRaw.replace(/[-–:]\s*$/,"").trim();
         notes.push({sourceBlock:block.order,style:"Workout table section",text:segmentRaw,
          paragraphIndex:p.index,column:col.i+1,sourceRow:r.row});
         continue;
        }
-       const inlineCircuit=/^(.+?\\bcircuit)\\s*[-–:]\\s*(.+)$/i.exec(segmentRaw);
+       const inlineCircuit=/^(.+?\bcircuit)\s*[-–:]\s*(.+)$/i.exec(segmentRaw);
        if(inlineCircuit){
         section=inlineCircuit[1].trim();
         notes.push({sourceBlock:block.order,style:"Workout table section",text:inlineCircuit[1].trim(),
@@ -140,12 +140,12 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
       }
       const groupLabel=movementSegments.length>1?(section==="Main session"||section==="Warm up"?"Workout cell group":section):null;
       for(const {segmentIndex,segmentRaw} of movementSegments){
-       let movementName=segmentRaw.replace(/^\\s*[-•]\\s*/,"").replace(/^\\d+\\s*[.)]\\s*/,"").trim();
-       if(/^jump rope\\s*[-–:]/i.test(movementName))movementName="Jump Rope";
+       let movementName=segmentRaw.replace(/^\s*[-•]\s*/,"").replace(/^\d+\s*[.)]\s*/,"").trim();
+       if(/^jump rope\s*[-–:]/i.test(movementName))movementName="Jump Rope";
        else if(movementName.length>120){
-        const concise=movementName.split(/\\s*[([]/,1)[0].trim().replace(/^\\d+\\s*[x×]\\s*/,"");
+        const concise=movementName.split(/\s*[([]/,1)[0].trim().replace(/^\d+\s*[x×]\s*/,"");
         if(concise)movementName=concise;
-       }else movementName=movementName.replace(/^\\d+\\s*[x×]\\s*/,"");
+       }else movementName=movementName.replace(/^\d+\s*[x×]\s*/,"");
        const segmentSource=source.map(cell=>({...cell,sourceParagraphIndex:p.index,sourceSegmentIndex:segmentIndex,paragraphText:segmentRaw}));
        add(block,p,segmentRaw,kindOf(segmentRaw,section),role,segmentSource,movementName,
         {row:r.row,column:col.i+1,segmentIndex},groupLabel);
