@@ -103,10 +103,9 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
    if(cols.length>=4&&rows.length>=3){
     const warmupRowLabel=clean(rows[1]?.cells?.[0]?.text);
     const firstScheduleRow=cols.map(col=>clean(rows[1]?.cells?.[col.i]?.text)).filter(Boolean);
-    const rowHasWarmupSections=firstScheduleRow.some(value=>splitTopLevelSlashSegments(value).some(segment=>{
-     const withoutTime=segment.replace(/^(?:AM(?:\s*\(\d+\))?|PM)\s*:\s*/i,"").trim();
-     return isTableSectionHeading(withoutTime)||/^warm\s*up\b/i.test(withoutTime);
-    }));
+    const rowHasWarmupSections=firstScheduleRow.some(value=>splitTopLevelSlashSegments(value).some(segment=>
+     /^warm\s*up\b/i.test(segment.replace(/^(?:AM(?:\s*\(\d+\))?|PM)\s*:\s*/i,"").trim())
+    ));
     const hasWarmupRow=/^(?:w|warm\s*up|warmup)$/i.test(warmupRowLabel)||rowHasWarmupSections;
     const unprocessedRows=rows.slice(3).filter(row=>(row.cells??[]).some(cell=>clean(cell.text)));
     if(unprocessedRows.length)return hold("weekly workout table contains populated rows beyond the supported warm-up/main-session rows at source row "+unprocessedRows[0].row);
