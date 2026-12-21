@@ -1,0 +1,1545 @@
+{
+  "schema": 1,
+  "scope": "Read-only historical literal command and trigger inventory; not a YAML execution graph, equivalence proof, or retirement authorization.",
+  "source": "f5705735de390687b93829cd11ffc97baf6f50a5",
+  "sourceRun": 48095233766,
+  "sourceJob": 147579421622,
+  "main": "d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca",
+  "mainWorkflows": [
+    {
+      "path": ".github/workflows/coaching-regression.yml",
+      "sha": "792f29b6b9e59ebf1f5a401cf7b9e734e2f2c932",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/conditioning-production.yml",
+      "sha": "3b45991199e60f85abbe28dafe42c6d1def0a99e",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/education-release-boundary.yml",
+      "sha": "0d47646777a6c30733c1656e3a02ce7f1689bf18",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/guide-navigation.yml",
+      "sha": "ac9638e0c2a2b8386466890e17af7f588c1318ed",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/mobility-development.yml",
+      "sha": "c960b4bd4738d932e59990fb8dbb8837770f7212",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/paid-program-dry-run.yml",
+      "sha": "3ed89a484bfd238baaa0fbdfa32d372552464e3c",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/pistol-preview.yml",
+      "sha": "c69fefa13c4ce75c16372c40d7300313c86a639e",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/repository-maintenance-candidate.yml",
+      "sha": "9f3a3635247cf698c40c66efa3cca2293374af32",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/seo-release.yml",
+      "sha": "078e65be57b5ef520c93da2f77918f58999db362",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/site-smoke-tests.yml",
+      "sha": "5f2f1650b5f5d2ff9830329b7cf3226366f39604",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/technical-backend.yml",
+      "sha": "4ac8b50538356e264cae281ba23b2c3a02ff647e",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/technical-foundation.yml",
+      "sha": "7d75f0df7d535d6296cc4b3dcab402d5ca09c22d",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/understanding-macros-check.yml",
+      "sha": "b86eba7d48f91e2b40a011f713a43543c6a046aa",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/visual-teaching-probes.yml",
+      "sha": "69b5faa858ec186de24b88f72b979a6522be30ca",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    },
+    {
+      "path": ".github/workflows/web-5k-safeguards.yml",
+      "sha": "2a1e80e6a29154bd44f42e128378b5bb00b40902",
+      "disposition": "Preserve exact production/PR workflow definition and existing trigger/approval; not replaced by isolated app qualification."
+    }
+  ],
+  "historicalWorkflows": [
+    {
+      "file": "app-5k-restore.yml",
+      "commands": [
+        "technical/native-reliability/pinned-5k-restore-probe.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit 5K native restore diagnostic\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/pinned-5k-restore-probe.mjs'\n      - '.github/workflows/app-5k-restore.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-advanced-journal.yml",
+      "commands": [
+        "technical/native-reliability/advanced-native-journal-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit advanced journal diagnostics (isolated)\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/advanced-native-journal-browser.mjs'\n      - '.github/workflows/app-advanced-journal.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-advanced-journal-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-assembled-local.yml",
+      "commands": [
+        "technical/app-integration/check-personalized-multimodal.mjs",
+        "technical/app-integration/check-personalized-structure.mjs",
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/assembled-app-assessment-browser.mjs",
+        "technical/native-reliability/assembled-app-browser.mjs",
+        "technical/native-reliability/assembled-app-coaching-browser.mjs",
+        "technical/native-reliability/assembled-app-milestone-browser.mjs",
+        "technical/native-reliability/assembled-app-offline-browser.mjs",
+        "technical/native-reliability/assembled-app-personalized-transaction-browser.mjs",
+        "technical/native-reliability/assembled-app-personalized-ui-browser.mjs",
+        "technical/native-reliability/assembled-app-pistol-advanced-direct.mjs",
+        "technical/native-reliability/assembled-app-pistol-browser.mjs",
+        "technical/native-reliability/assembled-app-pistol-safety-edges-browser.mjs",
+        "technical/native-reliability/assembled-app-reading-browser.mjs",
+        "technical/native-reliability/assembled-app-strength-return-browser.mjs",
+        "technical/native-reliability/assembled-app-video-browser.mjs",
+        "technical/native-reliability/check-personalized-journal.mjs",
+        "technical/native-reliability/check-public-reading-package.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit assembled local app diagnostic\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/assemble-local-app.mjs'\n      - 'technical/native-reliability/assembled-app-*'\n      - 'technical/app-integration/plan-reference-lifecycle.fixture.mjs'\n      - 'technical/app-integration/personalized-plan-execution.fixture.mjs'\n      - 'technical/app-integration/personalized-multimodal.fixture.mjs'\n      - 'technical/app-integration/check-personalized-multimodal.mjs'\n      - 'technical/app-integration/personalized-structure.fixture.mjs'\n      - 'technical/app-integration/check-personalized-structure.mjs'\n      - 'technical/native-reliability/assembled-reading-*'\n      - 'technical/native-reliability/public-reading-package.mjs'\n      - 'technical/native-reliability/check-public-reading-package.mjs'\n      - 'technical/native-reliability/native-strength-reassessment-transform.mjs'\n      - 'technical/native-reliability/native-initial-assessment-transform.mjs'\n      - 'technical/native-reliability/native-snapshot-*'\n      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'\n      - 'technical/native-reliability/personalized-journal.fixture.mjs'\n      - 'technical/native-reliability/check-personalized-journal.mjs'\n      - 'technical/native-reliability/common-personalized-adapter.fixture.mjs'\n      - 'technical/native-reliability/common-video-adapter.fixture.mjs'\n      - 'technical/native-reliability/common-coaching-adapter.fixture.mjs'\n      - 'technical/app-integration/coaching-service.fixture.mjs'\n      ",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-coalesced-draft-queue.yml",
+      "commands": [
+        "technical/native-reliability/coalesced-draft-queue.test.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit coalesced draft queue diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/coalesced-draft-queue*'\n      - '.github/workflows/app-coalesced-draft-queue.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-combined-strength-lifecycle.yml",
+      "commands": [
+        "technical/native-reliability/combined-strength-lifecycle-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit combined strength lifecycle diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/combined-strength-lifecycle-*.mjs'\n      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'\n      - '.github/workflows/app-combined-strength-lifecycle.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-combined-strength-lifecycle-ui-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-commercial-diagnostic.yml",
+      "commands": [
+        "technical/app-integration/check-coaching-service.mjs",
+        "technical/app-integration/check-included-review.mjs",
+        "technical/app-integration/check-lab-translation.mjs",
+        "technical/app-integration/check-owner-service-queue.mjs",
+        "technical/app-integration/check-private-delivery-admission.mjs",
+        "technical/app-integration/check-private-transport.mjs",
+        "technical/app-integration/check-release-boundary.mjs",
+        "technical/app-integration/check-video-review-lifecycle.mjs",
+        "technical/native-reliability/check-coaching-journal.mjs",
+        "technical/native-reliability/check-video-journal.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit fictional commercial admission diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/app-integration/private-delivery-admission.fixture.mjs'\n      - 'technical/app-integration/check-private-delivery-admission.mjs'\n      - 'technical/app-integration/private-transport.fixture.mjs'\n      - 'technical/app-integration/check-private-transport.mjs'\n      - 'technical/app-integration/release-boundary.fixture.mjs'\n      - 'technical/app-integration/check-release-boundary.mjs'\n      - 'technical/app-integration/coach-workflow.fixture.mjs'\n      - 'technical/app-integration/coaching-service.fixture.mjs'\n      - 'technical/app-integration/check-coaching-service.mjs'\n      - 'technical/app-integration/included-review.fixture.mjs'\n      - 'technical/app-integration/check-included-review.mjs'\n      - 'technical/app-integration/owner-service-queue.fixture.mjs'\n      - 'technical/app-integration/check-owner-service-queue.mjs'\n      - 'technical/app-integration/video-review-lifecycle.fixture.mjs'\n      - 'technical/app-integration/check-video-review-lifecycle.mjs'\n      - 'technical/native-reliability/common-video-adapter.fixture.mjs'\n      - 'technical/native-reliability/check-video-journal.mjs'\n      - 'technical/native-reliability/check-coaching-journal.mjs'\n      - 'technical/native-reliability/common-coaching-adapter.fixture.mjs'\n      - 'technical/native-reliability/common-transaction.fixture.mjs'\n      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'\n      - 'technical/app-integration/lab-translat",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-common-5k-lifecycle.yml",
+      "commands": [
+        "technical/native-reliability/common-5k-lifecycle-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit common native 5K transaction diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/common-5k-lifecycle-*.mjs'\n      - '.github/workflows/app-common-5k-lifecycle.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-common-5k-lifecycle-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-common-native-transaction.yml",
+      "commands": [
+        "technical/native-reliability/common-cross-engine-browser.mjs",
+        "technical/native-reliability/common-paid-browser.mjs",
+        "technical/native-reliability/common-pistol-browser.mjs",
+        "technical/native-reliability/common-snapshot-migration-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit common native transaction diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/common-*.mjs'\n      - '.github/workflows/app-common-native-transaction.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-common-native-transaction-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-integration-diagnostic.yml",
+      "commands": [
+        "technical/app-integration/check-account-preview.mjs",
+        "technical/app-integration/check-account-sync-transport.mjs",
+        "technical/app-integration/check-coach-workspace.mjs",
+        "technical/app-integration/check-connected-account-preview.mjs",
+        "technical/app-integration/check-coordinated-writer.mjs",
+        "technical/app-integration/check-guest-account-link.mjs",
+        "technical/app-integration/check-training-sync-contract.mjs",
+        "technical/app-integration/check-training-sync-receipt-contract.mjs",
+        "technical/app-integration/coach-workflow.fixture.mjs",
+        "technical/app-integration/pinned-paid-adapter-probe.mjs",
+        "technical/app-integration/pinned-snapshot-safety-probe.mjs",
+        "technical/app-integration/plan-reference-lifecycle.fixture.mjs",
+        "technical/app-integration/private-boundary.fixture.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit app integration diagnostics (isolated)\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/app-integration/**'\n      - '.github/workflows/app-integration-diagnostic.yml'\n  workflow_dispatch:\nconcurrency:\n  group: app-integration-diagnostic-${{ github.ref }}\n  cancel-in-progress: true\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-ledger-compatibility.yml",
+      "commands": [
+        "technical/native-reliability/canonical-ledger-compatibility.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: Canonical safety ledger compatibility (isolated)\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/canonical-ledger-compatibility.mjs'\n      - '.github/workflows/app-ledger-compatibility.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-legacy-writer-inventory.yml",
+      "commands": [
+        "technical/native-reliability/audit-legacy-writer-inventory.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit exact legacy writer inventory\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/audit-legacy-writer-inventory.mjs'\n      - '.github/workflows/app-legacy-writer-inventory.yml'\n  workflow_dispatch:\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-local-first.yml",
+      "commands": [
+        "controller-rehearsal-tests/assembled-app-browser.mjs",
+        "controller-rehearsal-tests/assembled-app-pistol-browser.mjs",
+        "technical/app-integration/check-account-membership-policy.mjs",
+        "technical/app-integration/check-local-production-isolation.mjs",
+        "technical/app-integration/check-local-release-boundary.mjs",
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/assembled-app-assessment-browser.mjs",
+        "technical/native-reliability/assembled-app-browser.mjs",
+        "technical/native-reliability/assembled-app-cutover-browser.mjs",
+        "technical/native-reliability/assembled-app-durable-baseline-browser.mjs",
+        "technical/native-reliability/assembled-app-lean-browser.mjs",
+        "technical/native-reliability/assembled-app-local-record-browser.mjs",
+        "technical/native-reliability/assembled-app-milestone-browser.mjs",
+        "technical/native-reliability/assembled-app-offline-browser.mjs",
+        "technical/native-reliability/assembled-app-pistol-advanced-direct.mjs",
+        "technical/native-reliability/assembled-app-pistol-browser.mjs",
+        "technical/native-reliability/assembled-app-pistol-safety-edges-browser.mjs",
+        "technical/native-reliability/assembled-app-presentation-browser.mjs",
+        "technical/native-reliability/assembled-app-reading-browser.mjs",
+        "technical/native-reliability/assembled-app-shared-entry-browser.mjs",
+        "technical/native-reliability/assembled-app-strength-return-browser.mjs",
+        "technical/native-reliability/assembled-app-website-carryover-browser.mjs",
+        "technical/native-reliability/build-common-safety-center.mjs",
+        "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "technical/native-reliability/build-controller-integration.mjs",
+        "technical/native-reliability/build-exact-route-transition.mjs",
+        "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "technical/native-reliability/build-migration-screen.mjs",
+        "technical/native-reliability/build-production-authority.mjs",
+        "technical/native-reliability/build-production-release-candidate.mjs",
+        "technical/native-reliability/build-production-writer.mjs",
+        "technical/native-reliability/build-transactional-conditioning.mjs",
+        "technical/native-reliability/build-transactional-glutes.mjs",
+        "technical/native-reliability/build-transactional-guide-education.mjs",
+        "technical/native-reliability/build-transactional-mobility.mjs",
+        "technical/native-reliability/build-transactional-remaining-routines.mjs",
+        "technical/native-reliability/capture-completed-sync-fixture.mjs",
+        "technical/native-reliability/check-app-beginner-journeys-browser.mjs",
+        "technical/native-reliability/check-captured-native-sync.mjs",
+        "technical/native-reliability/check-common-safety-center-browser.mjs",
+        "technical/native-reliability/check-consolidated-app-browser.mjs",
+        "technical/native-reliability/check-controller-integration.mjs",
+        "technical/native-reliability/check-exact-route-transition-browser.mjs",
+        "technical/native-reliability/check-handoff-guarded-writer-browser.mjs",
+        "technical/native-reliability/check-local-package-paths.mjs",
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "technical/native-reliability/check-migration-screen-browser.mjs",
+        "technical/native-reliability/check-production-authority-browser.mjs",
+        "technical/native-reliability/check-production-release-candidate-browser.mjs",
+        "technical/native-reliability/check-production-writer-browser.mjs",
+        "technical/native-reliability/check-public-reading-package.mjs",
+        "technical/native-reliability/check-pullup-sync-state.mjs",
+        "technical/native-reliability/check-routine-interruption-browser.mjs",
+        "technical/native-reliability/check-routine-migration-browser.mjs",
+        "technical/native-reliability/check-routine-timer-ownership-browser.mjs",
+        "technical/native-reliability/check-server-native-sync-review.mjs",
+        "technical/native-reliability/check-transactional-conditioning-browser.mjs",
+        "technical/native-reliability/check-transactional-glutes-browser.mjs",
+        "technical/native-reliability/check-transactional-guide-education-browser.mjs",
+        "technical/native-reliability/check-transactional-mobility-browser.mjs",
+        "technical/native-reliability/check-transactional-remaining-routines-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/setup-python@v5"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit local-first launch diagnostic\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/backend/test_native_sync_http.py'\n      - 'technical/backend/native_sync_review.py'\n      - 'technical/backend/training_sync_*.py'\n      - 'technical/native-reliability/capture-completed-sync-fixture.mjs'\n      - 'technical/native-reliability/check-captured-native-sync.mjs'\n      - 'technical/native-reliability/server-native-sync-review.mjs'\n      - 'technical/native-reliability/check-server-native-sync-review.mjs'\n      - 'technical/native-reliability/assemble-local-app.mjs'\n      - 'technical/native-reliability/assembled-app-*'\n      - 'technical/native-reliability/local-record-backup.fixture.mjs'\n      - 'technical/native-reliability/website-carryover.fixture.mjs'\n      - 'technical/native-reliability/website-entry-bridge.mjs'\n      - 'technical/native-reliability/website-cutover-monitor.fixture.mjs'\n      - 'technical/native-reliability/legacy-baseline.fixture.mjs'\n      - 'technical/native-reliability/build-production-authority.mjs'\n      - 'technical/native-reliability/build-production-writer.mjs'\n      - 'technical/native-reliability/build-handoff-guarded-writer.mjs'\n      - 'technical/native-reliability/check-handoff-guarded-writer-browser.mjs'\n      - 'technical/native-reliability/build-controller-integration.mjs'\n      - 'technical/native-reliability/build-migration-screen.mjs'\n      - 'technical/native-reliability/build-exact-route-transition.mjs'\n      - 'technical/native-reliability/build-common-safety-center.mjs'\n      -",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-5k-checkpoint.yml",
+      "commands": [
+        "technical/native-reliability/native-5k-checkpoint-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native 5K checkpoint diagnostic\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/native-5k-checkpoint-*.mjs'\n      - '.github/workflows/app-native-5k-checkpoint.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-native-5k-checkpoint-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-5k-measured-ui.yml",
+      "commands": [
+        "technical/native-reliability/native-5k-measured-ui-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native 5K measured interface and owner review diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/native-5k-measured-ui-*.mjs'\n      - '.github/workflows/app-native-5k-measured-ui.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-native-5k-measured-ui-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-5k-measurement.yml",
+      "commands": [
+        "technical/native-reliability/native-5k-measurement-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native 5K measured record diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/native-5k-measurement-*.mjs'\n      - '.github/workflows/app-native-5k-measurement.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-native-5k-measurement-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-5k-owner.yml",
+      "commands": [
+        "technical/native-reliability/native-5k-owner-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native 5K active owner recovery diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/native-5k-owner-*.mjs'\n      - '.github/workflows/app-native-5k-owner.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-native-5k-owner-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-5k-return-ui.yml",
+      "commands": [
+        "technical/native-reliability/native-5k-return-ui-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native 5K return interface diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/native-5k-return-ui-*.mjs'\n      - '.github/workflows/app-native-5k-return-ui.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-native-5k-return-ui-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-5k-return.yml",
+      "commands": [
+        "technical/native-reliability/native-5k-return-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native 5K return and reentry diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/native-5k-return-*.mjs'\n      - '.github/workflows/app-native-5k-return.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-native-5k-return-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-5k-transaction-ui.yml",
+      "commands": [
+        "technical/native-reliability/native-5k-transaction-ui-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native 5K transaction interface diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/native-5k-transaction-ui-*.mjs'\n      - '.github/workflows/app-native-5k-transaction-ui.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-native-5k-transaction-ui-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-initial-assessment.yml",
+      "commands": [
+        "technical/native-reliability/native-initial-assessment-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native initial assessment diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/native-initial-assessment-*.mjs'\n      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'\n      - '.github/workflows/app-native-initial-assessment.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-native-initial-assessment-ui-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-pistol-ui.yml",
+      "commands": [
+        "technical/native-reliability/native-pistol-ui-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native Pistol UI commit diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/native-pistol-ui-*.mjs'\n      - '.github/workflows/app-native-pistol-ui.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-native-pistol-ui-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-restore-candidate.yml",
+      "commands": [
+        "technical/native-reliability/check-paid-restore-candidate.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit native restore candidate (isolated)\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/*.mjs'\n      - '.github/workflows/app-native-restore-candidate.yml'\n  workflow_dispatch:\npermissions:\n  contents: read\nconcurrency:\n  group: bfit-native-restore-candidate-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-snapshot-autosave-ui.yml",
+      "commands": [
+        "technical/native-reliability/native-snapshot-autosave-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native automatic snapshot draft diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/native-snapshot-autosave-*.mjs'\n      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'\n      - '.github/workflows/app-native-snapshot-autosave-ui.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-native-snapshot-autosave-ui-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-snapshot-draft-ui.yml",
+      "commands": [
+        "technical/native-reliability/native-snapshot-draft-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native unfinished snapshot draft diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/native-snapshot-draft-*.mjs'\n      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'\n      - '.github/workflows/app-native-snapshot-draft-ui.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-native-snapshot-draft-ui-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-snapshot-safety-ui.yml",
+      "commands": [
+        "technical/native-reliability/native-snapshot-safety-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native snapshot safety preservation diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/native-snapshot-safety-*.mjs'\n      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'\n      - '.github/workflows/app-native-snapshot-safety-ui.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-native-snapshot-safety-ui-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-snapshot-workout-ui.yml",
+      "commands": [
+        "technical/native-reliability/native-snapshot-workout-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native snapshot workout UI diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/native-snapshot-workout-*.mjs'\n      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'\n      - '.github/workflows/app-native-snapshot-workout-ui.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-native-snapshot-workout-ui-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-native-sync-focused.yml",
+      "commands": [
+        "technical/app-integration/check-connected-release-gates.mjs",
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/assembled-app-browser.mjs",
+        "technical/native-reliability/assembled-app-pistol-browser.mjs",
+        "technical/native-reliability/check-captured-native-sync.mjs",
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "technical/native-reliability/check-pullup-sync-state.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/setup-python@v5"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit focused native synchronization\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/**'\n      - 'technical/backend/**'\n      - 'technical/app-integration/training-sync-contract.mjs'\n      - '.github/workflows/app-native-sync-focused.yml'\n  workflow_dispatch:\npermissions:\n  contents: read\nconcurrency:\n  group: focused-native-sync-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-observed-snapshot.yml",
+      "commands": [
+        "technical/native-reliability/observed-snapshot-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit observed native snapshot transactions\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/observed-snapshot*.mjs'\n      - '.github/workflows/app-observed-snapshot.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-observed-snapshot-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-offline-fetch-matrix.yml",
+      "commands": [
+        "technical/native-reliability/pinned-offline-fetch-matrix.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit offline fetch matrix (isolated)\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/pinned-offline-fetch-matrix.mjs'\n      - '.github/workflows/app-offline-fetch-matrix.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-offline-fetch-matrix-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass4-accessibility-private.yml",
+      "commands": [
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/audit-offline-training-dependencies.mjs",
+        "technical/native-reliability/audit-resource-efficiency.mjs",
+        "technical/native-reliability/build-common-safety-center.mjs",
+        "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "technical/native-reliability/build-controller-integration.mjs",
+        "technical/native-reliability/build-exact-route-transition.mjs",
+        "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "technical/native-reliability/build-migration-screen.mjs",
+        "technical/native-reliability/build-production-writer.mjs",
+        "technical/native-reliability/build-transactional-conditioning.mjs",
+        "technical/native-reliability/build-transactional-glutes.mjs",
+        "technical/native-reliability/build-transactional-guide-education.mjs",
+        "technical/native-reliability/build-transactional-mobility.mjs",
+        "technical/native-reliability/build-transactional-remaining-routines.mjs",
+        "technical/native-reliability/check-app-pass4-accessibility-browser.mjs",
+        "technical/native-reliability/check-consolidated-app-browser.mjs",
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "technical/native-reliability/check-offline-training-install-browser.mjs",
+        "technical/native-reliability/check-pass4-resource-regression.mjs",
+        "technical/native-reliability/check-scoped-routine-storage.mjs",
+        "technical/native-reliability/review-offline-runtime-closure.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit Pass 4 mobility clarity and resource regression (private)\non:\n  push:\n    branches: [test/app-pass4-resource-and-mobility-2026-12-08]\n    paths:\n      - 'technical/native-reliability/*transactional-*'\n      - 'technical/native-reliability/routine-transaction-runtime.mjs'\n      - 'technical/native-reliability/check-routine-timer-ownership-browser.mjs'\n      - 'technical/native-reliability/check-routine-migration-browser.mjs'\n      - 'technical/native-reliability/routine-record-review.mjs'\n      - 'technical/native-reliability/*consolidated-app*'\n      - 'technical/native-reliability/check-app-beginner-journeys-browser.mjs'\n      - 'technical/native-reliability/check-routine-interruption-browser.mjs'\n      - 'technical/native-reliability/*migration-screen*'\n      - 'technical/native-reliability/*exact-route-transition*'\n      - 'technical/native-reliability/*common-safety*'\n      - 'technical/native-reliability/safety-center.mjs'\n      - 'technical/native-reliability/*offline-training*'\n      - 'technical/native-reliability/training-offline-*'\n      - 'technical/native-reliability/review-offline-runtime-closure.mjs'\n      - 'technical/native-reliability/audit-resource-efficiency.mjs'\n      - 'technical/native-reliability/check-independent-app-origin-browser.mjs'\n      - 'technical/native-reliability/check-app-pass4-accessibility-browser.mjs'\n      - '.github/workflows/app-pass4-accessibility-private.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: bfit-pass4-accessibility-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass4-final-private.yml",
+      "commands": [
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/audit-offline-training-dependencies.mjs",
+        "technical/native-reliability/audit-resource-efficiency.mjs",
+        "technical/native-reliability/build-common-safety-center.mjs",
+        "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "technical/native-reliability/build-controller-integration.mjs",
+        "technical/native-reliability/build-exact-route-transition.mjs",
+        "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "technical/native-reliability/build-migration-screen.mjs",
+        "technical/native-reliability/build-production-writer.mjs",
+        "technical/native-reliability/build-transactional-conditioning.mjs",
+        "technical/native-reliability/build-transactional-glutes.mjs",
+        "technical/native-reliability/build-transactional-guide-education.mjs",
+        "technical/native-reliability/build-transactional-mobility.mjs",
+        "technical/native-reliability/build-transactional-remaining-routines.mjs",
+        "technical/native-reliability/check-app-beginner-journeys-browser.mjs",
+        "technical/native-reliability/check-app-pass4-accessibility-browser.mjs",
+        "technical/native-reliability/check-common-safety-center-browser.mjs",
+        "technical/native-reliability/check-consolidated-app-browser.mjs",
+        "technical/native-reliability/check-exact-route-transition-browser.mjs",
+        "technical/native-reliability/check-independent-app-origin-browser.mjs",
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "technical/native-reliability/check-migration-screen-browser.mjs",
+        "technical/native-reliability/check-offline-cancellation-browser.mjs",
+        "technical/native-reliability/check-offline-training-install-browser.mjs",
+        "technical/native-reliability/check-offline-training-retention-policy.mjs",
+        "technical/native-reliability/check-offline-worker-coexistence-browser.mjs",
+        "technical/native-reliability/check-pass4-final-state-evidence.mjs",
+        "technical/native-reliability/check-pass4-resource-regression.mjs",
+        "technical/native-reliability/check-routine-interruption-browser.mjs",
+        "technical/native-reliability/check-routine-migration-browser.mjs",
+        "technical/native-reliability/check-routine-timer-ownership-browser.mjs",
+        "technical/native-reliability/check-scoped-routine-storage.mjs",
+        "technical/native-reliability/check-transactional-conditioning-browser.mjs",
+        "technical/native-reliability/check-transactional-glutes-browser.mjs",
+        "technical/native-reliability/check-transactional-guide-education-browser.mjs",
+        "technical/native-reliability/check-transactional-mobility-browser.mjs",
+        "technical/native-reliability/check-transactional-remaining-routines-browser.mjs",
+        "technical/native-reliability/review-offline-runtime-closure.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit Pass 4 combined qualification (private)\non:\n  push:\n    branches: [test/app-pass4-reflow-corrections-2026-12-08]\n    paths:\n      - 'technical/native-reliability/*transactional-*'\n      - 'technical/native-reliability/routine-transaction-runtime.mjs'\n      - 'technical/native-reliability/check-routine-timer-ownership-browser.mjs'\n      - 'technical/native-reliability/check-routine-migration-browser.mjs'\n      - 'technical/native-reliability/routine-record-review.mjs'\n      - 'technical/native-reliability/*consolidated-app*'\n      - 'technical/native-reliability/check-app-beginner-journeys-browser.mjs'\n      - 'technical/native-reliability/check-routine-interruption-browser.mjs'\n      - 'technical/native-reliability/*migration-screen*'\n      - 'technical/native-reliability/*exact-route-transition*'\n      - 'technical/native-reliability/*common-safety*'\n      - 'technical/native-reliability/safety-center.mjs'\n      - 'technical/native-reliability/*offline-training*'\n      - 'technical/native-reliability/training-offline-*'\n      - 'technical/native-reliability/review-offline-runtime-closure.mjs'\n      - 'technical/native-reliability/audit-resource-efficiency.mjs'\n      - 'technical/native-reliability/check-independent-app-origin-browser.mjs'\n      - 'technical/native-reliability/check-app-pass4-accessibility-browser.mjs'\n      - 'technical/native-reliability/check-pass4-final-state-evidence.mjs'\n      - '.github/workflows/app-pass4-final-private.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: bfit-pass4-final-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass4-reflow-private.yml",
+      "commands": [
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/audit-offline-training-dependencies.mjs",
+        "technical/native-reliability/audit-resource-efficiency.mjs",
+        "technical/native-reliability/build-common-safety-center.mjs",
+        "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "technical/native-reliability/build-controller-integration.mjs",
+        "technical/native-reliability/build-exact-route-transition.mjs",
+        "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "technical/native-reliability/build-migration-screen.mjs",
+        "technical/native-reliability/build-production-writer.mjs",
+        "technical/native-reliability/build-transactional-conditioning.mjs",
+        "technical/native-reliability/build-transactional-glutes.mjs",
+        "technical/native-reliability/build-transactional-guide-education.mjs",
+        "technical/native-reliability/build-transactional-mobility.mjs",
+        "technical/native-reliability/build-transactional-remaining-routines.mjs",
+        "technical/native-reliability/check-app-pass4-accessibility-browser.mjs",
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "technical/native-reliability/check-pass4-resource-regression.mjs",
+        "technical/native-reliability/check-scoped-routine-storage.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit Pass 4 focused reflow correction (private)\non:\n  push:\n    branches: [test/app-pass4-reflow-corrections-2026-12-08]\n    paths:\n      - 'technical/native-reliability/build-consolidated-app-audit.mjs'\n      - 'technical/native-reliability/check-app-pass4-accessibility-browser.mjs'\n      - '.github/workflows/app-pass4-reflow-private.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: bfit-pass4-reflow-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass5-final-private.yml",
+      "commands": [
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/audit-offline-training-dependencies.mjs",
+        "technical/native-reliability/audit-resource-efficiency.mjs",
+        "technical/native-reliability/build-common-safety-center.mjs",
+        "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "technical/native-reliability/build-controller-integration.mjs",
+        "technical/native-reliability/build-exact-route-transition.mjs",
+        "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "technical/native-reliability/build-migration-screen.mjs",
+        "technical/native-reliability/build-production-writer.mjs",
+        "technical/native-reliability/build-transactional-conditioning.mjs",
+        "technical/native-reliability/build-transactional-glutes.mjs",
+        "technical/native-reliability/build-transactional-guide-education.mjs",
+        "technical/native-reliability/build-transactional-mobility.mjs",
+        "technical/native-reliability/build-transactional-remaining-routines.mjs",
+        "technical/native-reliability/check-app-beginner-journeys-browser.mjs",
+        "technical/native-reliability/check-app-pass4-accessibility-browser.mjs",
+        "technical/native-reliability/check-common-safety-center-browser.mjs",
+        "technical/native-reliability/check-consolidated-app-browser.mjs",
+        "technical/native-reliability/check-exact-route-transition-browser.mjs",
+        "technical/native-reliability/check-independent-app-origin-browser.mjs",
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "technical/native-reliability/check-migration-screen-browser.mjs",
+        "technical/native-reliability/check-offline-cancellation-browser.mjs",
+        "technical/native-reliability/check-offline-training-install-browser.mjs",
+        "technical/native-reliability/check-offline-training-retention-policy.mjs",
+        "technical/native-reliability/check-offline-worker-coexistence-browser.mjs",
+        "technical/native-reliability/check-pass4-final-state-evidence.mjs",
+        "technical/native-reliability/check-pass4-resource-regression.mjs",
+        "technical/native-reliability/check-routine-interruption-browser.mjs",
+        "technical/native-reliability/check-routine-migration-browser.mjs",
+        "technical/native-reliability/check-routine-timer-ownership-browser.mjs",
+        "technical/native-reliability/check-scoped-routine-storage.mjs",
+        "technical/native-reliability/check-transactional-conditioning-browser.mjs",
+        "technical/native-reliability/check-transactional-glutes-browser.mjs",
+        "technical/native-reliability/check-transactional-guide-education-browser.mjs",
+        "technical/native-reliability/check-transactional-mobility-browser.mjs",
+        "technical/native-reliability/check-transactional-remaining-routines-browser.mjs",
+        "technical/native-reliability/review-offline-runtime-closure.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit Pass 5 full sealed-app regression (private)\non:\n  push:\n    branches: [test/app-pass5-plan-integrity-2026-12-08]\n    paths:\n      - '.github/workflows/app-pass5-final-private.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: bfit-pass5-final-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass5-personalized-beginner.yml",
+      "commands": [
+        "technical/app-integration/check-personalized-multimodal.mjs",
+        "technical/app-integration/check-personalized-structure.mjs",
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/assembled-app-personalized-transaction-browser.mjs",
+        "technical/native-reliability/assembled-app-personalized-ui-browser.mjs",
+        "technical/native-reliability/assembled-app-pistol-advanced-direct.mjs",
+        "technical/native-reliability/check-personalized-journal.mjs",
+        "technical/native-reliability/check-public-reading-package.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit Pass 5 personalized beginner qualification (private)\non:\n  push:\n    branches: [test/app-pass5-plan-integrity-2026-12-08]\n    paths:\n      - 'technical/native-reliability/assembled-app-personalized*'\n      - 'technical/native-reliability/common-personalized-adapter.fixture.mjs'\n      - 'technical/native-reliability/personalized-journal.fixture.mjs'\n      - 'technical/app-integration/check-pass5-personalized-continuity.mjs'\n      - 'technical/app-integration/personalized-*.fixture.mjs'\n      - '.github/workflows/app-pass5-personalized-beginner.yml'\nconcurrency:\n  group: bfit-pass5-beginner-${{ github.ref }}\n  cancel-in-progress: true\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass5-plan-integrity-private.yml",
+      "commands": [
+        "technical/app-integration/apply-pass5-premade-schedule-candidate.mjs",
+        "technical/app-integration/check-account-sync-transport.mjs",
+        "technical/app-integration/check-guest-account-link.mjs",
+        "technical/app-integration/check-pass5-native-plan-integrity.mjs",
+        "technical/app-integration/check-pass5-personalized-continuity.mjs",
+        "technical/app-integration/check-pass5-sync-continuity.mjs",
+        "technical/app-integration/check-personalized-multimodal.mjs",
+        "technical/app-integration/check-personalized-structure.mjs",
+        "technical/app-integration/check-training-sync-contract.mjs",
+        "technical/app-integration/check-training-sync-receipt-contract.mjs",
+        "technical/app-integration/personalized-plan-execution.fixture.mjs",
+        "technical/app-integration/plan-reference-lifecycle.fixture.mjs",
+        "technical/app-integration/private-delivery-admission.fixture.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit Pass 5 plan integrity (private)\non:\n  push:\n    branches: [test/app-pass5-plan-integrity-2026-12-08]\n    paths:\n      - 'technical/app-integration/**'\n      - '.github/workflows/app-pass5-plan-integrity-private.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: bfit-pass5-integrity-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass5-private-artifact.yml",
+      "commands": [],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/setup-python@v5"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit Pass 5 private artifact authorization (isolated)\non:\n  push:\n    branches: [test/app-pass5-plan-integrity-2026-12-08]\n    paths:\n      - '.github/workflows/app-pass5-private-artifact.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass5-resource-profile.yml",
+      "commands": [
+        "technical/app-integration/check-pass5-resource-profile.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit Pass 5 resource profile (private)\non:\n  push:\n    branches: [test/app-pass5-plan-integrity-2026-12-08]\n    paths:\n      - 'technical/app-integration/check-pass5-resource-profile.mjs'\n      - 'technical/native-reliability/personalized-journal.fixture.mjs'\n      - '.github/workflows/app-pass5-resource-profile.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass6-coaching-browser.yml",
+      "commands": [
+        "technical/app-integration/check-coach-source-reconciliation.mjs",
+        "technical/app-integration/check-coaching-service.mjs",
+        "technical/app-integration/check-included-review.mjs",
+        "technical/app-integration/check-pass6-workload-profile.mjs",
+        "technical/app-integration/check-personalized-multimodal.mjs",
+        "technical/app-integration/check-personalized-structure.mjs",
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/assembled-app-coaching-accessibility.mjs",
+        "technical/native-reliability/assembled-app-coaching-browser.mjs",
+        "technical/native-reliability/assembled-app-personalized-transaction-browser.mjs",
+        "technical/native-reliability/assembled-app-personalized-ui-browser.mjs",
+        "technical/native-reliability/assembled-app-pistol-advanced-direct.mjs",
+        "technical/native-reliability/check-personalized-journal.mjs",
+        "technical/native-reliability/check-public-reading-package.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit Pass 6 coaching browser qualification (private)\non:\n  push:\n    branches: [test/app-pass6-coaching-workflow-2026-12-08]\n    paths:\n      - 'technical/native-reliability/assembled-app-coaching*'\n      - 'technical/native-reliability/common-coaching-adapter.fixture.mjs'\n      - 'technical/app-integration/coaching-service.fixture.mjs'\n      - 'technical/app-integration/included-review.fixture.mjs'\n      - 'technical/app-integration/coach-workflow.fixture.mjs'\n      - 'technical/app-integration/video-review-lifecycle.fixture.mjs'\n      - 'technical/app-integration/coach-source-reconciliation.fixture.mjs'\n      - 'technical/app-integration/check-pass6-workload-profile.mjs'\n      - '.github/workflows/app-pass6-coaching-browser.yml'\nconcurrency:\n  group: bfit-pass6-coaching-browser-${{ github.ref }}\n  cancel-in-progress: true\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass6-coaching-private.yml",
+      "commands": [
+        "technical/app-integration/check-coach-source-reconciliation.mjs",
+        "technical/app-integration/check-coaching-service.mjs",
+        "technical/app-integration/check-included-review.mjs",
+        "technical/app-integration/coach-workflow.fixture.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit Pass 6 coaching workflow (private)\non:\n  push:\n    branches: [test/app-pass6-coaching-workflow-2026-12-08]\n    paths:\n      - 'technical/app-integration/coaching-service.fixture.mjs'\n      - 'technical/app-integration/coach-workflow.fixture.mjs'\n      - 'technical/app-integration/included-review.fixture.mjs'\n      - 'technical/app-integration/video-review-lifecycle.fixture.mjs'\n      - 'technical/app-integration/check-coaching-service.mjs'\n      - 'technical/app-integration/check-included-review.mjs'\n      - 'technical/app-integration/coach-source-reconciliation.fixture.mjs'\n      - 'technical/app-integration/check-coach-source-reconciliation.mjs'\n      - '.github/workflows/app-pass6-coaching-private.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass6-period-extension.yml",
+      "commands": [
+        "technical/app-integration/check-coach-period-reconciliation.mjs",
+        "technical/app-integration/check-coach-source-reconciliation.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit Pass 6 historical period extension (private)\non:\n  push:\n    branches: [test/app-pass6-coaching-workflow-2026-12-08]\n    paths:\n      - 'technical/app-integration/coach-period-reconciliation.fixture.mjs'\n      - 'technical/app-integration/check-coach-period-reconciliation.mjs'\n      - 'technical/app-integration/coach-source-reconciliation.fixture.mjs'\n      - 'technical/app-integration/coach-workflow.fixture.mjs'\n      - '.github/workflows/app-pass6-period-extension.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass7-8-browser-isolated.yml",
+      "commands": [
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/audit-offline-training-dependencies.mjs",
+        "technical/native-reliability/audit-resource-efficiency.mjs",
+        "technical/native-reliability/build-common-safety-center.mjs",
+        "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "technical/native-reliability/build-controller-integration.mjs",
+        "technical/native-reliability/build-exact-route-transition.mjs",
+        "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "technical/native-reliability/build-migration-screen.mjs",
+        "technical/native-reliability/build-production-writer.mjs",
+        "technical/native-reliability/build-transactional-conditioning.mjs",
+        "technical/native-reliability/build-transactional-glutes.mjs",
+        "technical/native-reliability/build-transactional-guide-education.mjs",
+        "technical/native-reliability/build-transactional-mobility.mjs",
+        "technical/native-reliability/build-transactional-remaining-routines.mjs",
+        "technical/native-reliability/check-app-beginner-journeys-browser.mjs",
+        "technical/native-reliability/check-common-safety-center-browser.mjs",
+        "technical/native-reliability/check-consolidated-app-browser.mjs",
+        "technical/native-reliability/check-handoff-guarded-writer-browser.mjs",
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "technical/native-reliability/check-migration-screen-browser.mjs",
+        "technical/native-reliability/check-offline-training-install-browser.mjs",
+        "technical/native-reliability/check-pass7-backup-bytes-browser.mjs",
+        "technical/native-reliability/check-pass7-local-privacy-browser.mjs",
+        "technical/native-reliability/check-pass8-learning-safety-browser.mjs",
+        "technical/native-reliability/check-routine-migration-browser.mjs",
+        "technical/native-reliability/check-scoped-routine-storage.mjs",
+        "technical/native-reliability/check-transactional-guide-education-browser.mjs",
+        "technical/native-reliability/review-offline-runtime-closure.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit Pass 7–8 isolated browser qualification\non:\n  push:\n    branches: [test/app-pass7-reliability-2026-12-08]\n    paths:\n      - 'technical/native-reliability/check-pass8-learning-safety-browser.mjs'\n      - 'technical/native-reliability/check-pass7-backup-bytes-browser.mjs'\n      - 'technical/native-reliability/local-record-backup.fixture.mjs'\n      - '.github/workflows/app-pass7-8-browser-isolated.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: bfit-pass7-8-split-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass7-backup-parser.yml",
+      "commands": [
+        "technical/native-reliability/check-pass7-backup-parser-node.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit Pass 7 independent backup parser qualification\non:\n  push:\n    branches: [test/app-pass7-reliability-2026-12-08]\n    paths:\n      - 'technical/native-reliability/check-pass7-backup-parser-node.mjs'\n      - 'technical/native-reliability/local-record-backup.fixture.mjs'\n      - 'technical/native-reliability/common-transaction.fixture.mjs'\n      - '.github/workflows/app-pass7-backup-parser.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass7-backup-private.yml",
+      "commands": [
+        "technical/native-reliability/check-pass7-backup-bytes-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit Pass 7 backup integrity (private)\non:\n  push:\n    branches: [test/app-pass7-reliability-2026-12-08]\n    paths:\n      - 'technical/native-reliability/local-record-backup.fixture.mjs'\n      - 'technical/native-reliability/check-pass7-backup-bytes-browser.mjs'\n      - '.github/workflows/app-pass7-backup-private.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass7-final-private.yml",
+      "commands": [
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/audit-offline-training-dependencies.mjs",
+        "technical/native-reliability/audit-resource-efficiency.mjs",
+        "technical/native-reliability/build-common-safety-center.mjs",
+        "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "technical/native-reliability/build-controller-integration.mjs",
+        "technical/native-reliability/build-exact-route-transition.mjs",
+        "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "technical/native-reliability/build-migration-screen.mjs",
+        "technical/native-reliability/build-production-writer.mjs",
+        "technical/native-reliability/build-transactional-conditioning.mjs",
+        "technical/native-reliability/build-transactional-glutes.mjs",
+        "technical/native-reliability/build-transactional-guide-education.mjs",
+        "technical/native-reliability/build-transactional-mobility.mjs",
+        "technical/native-reliability/build-transactional-remaining-routines.mjs",
+        "technical/native-reliability/check-app-beginner-journeys-browser.mjs",
+        "technical/native-reliability/check-consolidated-app-browser.mjs",
+        "technical/native-reliability/check-handoff-guarded-writer-browser.mjs",
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "technical/native-reliability/check-migration-screen-browser.mjs",
+        "technical/native-reliability/check-offline-training-install-browser.mjs",
+        "technical/native-reliability/check-pass7-backup-bytes-browser.mjs",
+        "technical/native-reliability/check-pass7-local-privacy-browser.mjs",
+        "technical/native-reliability/check-routine-migration-browser.mjs",
+        "technical/native-reliability/check-scoped-routine-storage.mjs",
+        "technical/native-reliability/review-offline-runtime-closure.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit Pass 7 final scoped recovery qualification (private)\non:\n  push:\n    branches: [test/app-pass7-reliability-2026-12-08]\n    paths:\n      - 'technical/native-reliability/check-pass7-local-privacy-browser.mjs'\n      - 'technical/native-reliability/assembled-app-shell.mjs'\n      - 'technical/native-reliability/local-record-backup.fixture.mjs'\n      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'\n      - 'technical/native-reliability/check-pass7-backup-bytes-browser.mjs'\n      - '.github/workflows/app-pass7-final-private.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: bfit-pass7-final-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass7-privacy-private.yml",
+      "commands": [
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/audit-offline-training-dependencies.mjs",
+        "technical/native-reliability/audit-resource-efficiency.mjs",
+        "technical/native-reliability/build-common-safety-center.mjs",
+        "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "technical/native-reliability/build-controller-integration.mjs",
+        "technical/native-reliability/build-exact-route-transition.mjs",
+        "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "technical/native-reliability/build-migration-screen.mjs",
+        "technical/native-reliability/build-production-writer.mjs",
+        "technical/native-reliability/build-transactional-conditioning.mjs",
+        "technical/native-reliability/build-transactional-glutes.mjs",
+        "technical/native-reliability/build-transactional-guide-education.mjs",
+        "technical/native-reliability/build-transactional-mobility.mjs",
+        "technical/native-reliability/build-transactional-remaining-routines.mjs",
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "technical/native-reliability/check-pass7-local-privacy-browser.mjs",
+        "technical/native-reliability/check-routine-migration-browser.mjs",
+        "technical/native-reliability/check-scoped-routine-storage.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit Pass 7 sealed privacy and recovery (private)\non:\n  push:\n    branches: [test/app-pass7-reliability-2026-12-08]\n    paths:\n      - 'technical/native-reliability/check-pass7-local-privacy-browser.mjs'\n      - 'technical/native-reliability/assembled-app-shell.mjs'\n      - 'technical/native-reliability/local-record-backup.fixture.mjs'\n      - '.github/workflows/app-pass7-privacy-private.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: bfit-pass7-privacy-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass7-receipt-private.yml",
+      "commands": [
+        "technical/native-reliability/receipt-edge-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit Pass 7 receipt recovery integrity (private)\non:\n  push:\n    branches: [test/app-pass7-reliability-2026-12-08]\n    paths:\n      - 'technical/native-reliability/receipt-edge-browser.mjs'\n      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'\n      - '.github/workflows/app-pass7-receipt-private.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-pass7-receipt-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass7-recovery-private.yml",
+      "commands": [
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/audit-offline-training-dependencies.mjs",
+        "technical/native-reliability/audit-resource-efficiency.mjs",
+        "technical/native-reliability/build-common-safety-center.mjs",
+        "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "technical/native-reliability/build-controller-integration.mjs",
+        "technical/native-reliability/build-exact-route-transition.mjs",
+        "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "technical/native-reliability/build-migration-screen.mjs",
+        "technical/native-reliability/build-production-writer.mjs",
+        "technical/native-reliability/build-transactional-conditioning.mjs",
+        "technical/native-reliability/build-transactional-glutes.mjs",
+        "technical/native-reliability/build-transactional-guide-education.mjs",
+        "technical/native-reliability/build-transactional-mobility.mjs",
+        "technical/native-reliability/build-transactional-remaining-routines.mjs",
+        "technical/native-reliability/check-app-beginner-journeys-browser.mjs",
+        "technical/native-reliability/check-common-safety-center-browser.mjs",
+        "technical/native-reliability/check-consolidated-app-browser.mjs",
+        "technical/native-reliability/check-exact-route-transition-browser.mjs",
+        "technical/native-reliability/check-handoff-guarded-writer-browser.mjs",
+        "technical/native-reliability/check-independent-app-origin-browser.mjs",
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "technical/native-reliability/check-migration-screen-browser.mjs",
+        "technical/native-reliability/check-offline-cancellation-browser.mjs",
+        "technical/native-reliability/check-offline-training-install-browser.mjs",
+        "technical/native-reliability/check-offline-training-retention-policy.mjs",
+        "technical/native-reliability/check-offline-worker-coexistence-browser.mjs",
+        "technical/native-reliability/check-routine-interruption-browser.mjs",
+        "technical/native-reliability/check-routine-migration-browser.mjs",
+        "technical/native-reliability/check-routine-timer-ownership-browser.mjs",
+        "technical/native-reliability/check-scoped-routine-storage.mjs",
+        "technical/native-reliability/check-transactional-conditioning-browser.mjs",
+        "technical/native-reliability/check-transactional-glutes-browser.mjs",
+        "technical/native-reliability/check-transactional-guide-education-browser.mjs",
+        "technical/native-reliability/check-transactional-mobility-browser.mjs",
+        "technical/native-reliability/check-transactional-remaining-routines-browser.mjs",
+        "technical/native-reliability/review-offline-runtime-closure.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit Pass 7 coordinated recovery qualification\non:\n  push:\n    branches: [test/app-pass7-reliability-2026-12-08]\n    paths:\n      - 'technical/native-reliability/build-handoff-guarded-writer.mjs'\n      - 'technical/native-reliability/build-consolidated-app-audit.mjs'\n      - 'technical/native-reliability/check-handoff-guarded-writer-browser.mjs'\n      - 'technical/native-reliability/common-transaction.fixture.mjs'\n      - 'technical/native-reliability/*migration*'\n      - 'technical/native-reliability/*recovery*'\n      - '.github/workflows/app-pass7-recovery-private.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: bfit-pass7-recovery-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass8-final-stress.yml",
+      "commands": [
+        "technical/app-integration/audit-pass8-training-references.mjs",
+        "technical/app-integration/check-account-sync-transport.mjs",
+        "technical/app-integration/check-coach-period-reconciliation.mjs",
+        "technical/app-integration/check-coach-source-reconciliation.mjs",
+        "technical/app-integration/check-coaching-service.mjs",
+        "technical/app-integration/check-included-review.mjs",
+        "technical/app-integration/check-pass5-personalized-continuity.mjs",
+        "technical/app-integration/check-pass5-resource-profile.mjs",
+        "technical/app-integration/check-pass5-sync-continuity.mjs",
+        "technical/app-integration/check-pass6-workload-profile.mjs",
+        "technical/app-integration/check-personalized-multimodal.mjs",
+        "technical/app-integration/check-personalized-structure.mjs",
+        "technical/app-integration/check-private-delivery-admission.mjs",
+        "technical/app-integration/check-video-review-lifecycle.mjs",
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/assembled-app-coaching-accessibility.mjs",
+        "technical/native-reliability/assembled-app-coaching-browser.mjs",
+        "technical/native-reliability/assembled-app-personalized-transaction-browser.mjs",
+        "technical/native-reliability/assembled-app-personalized-ui-browser.mjs",
+        "technical/native-reliability/assembled-app-pistol-advanced-direct.mjs",
+        "technical/native-reliability/audit-offline-training-dependencies.mjs",
+        "technical/native-reliability/audit-resource-efficiency.mjs",
+        "technical/native-reliability/build-common-safety-center.mjs",
+        "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "technical/native-reliability/build-controller-integration.mjs",
+        "technical/native-reliability/build-exact-route-transition.mjs",
+        "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "technical/native-reliability/build-migration-screen.mjs",
+        "technical/native-reliability/build-production-writer.mjs",
+        "technical/native-reliability/build-transactional-conditioning.mjs",
+        "technical/native-reliability/build-transactional-glutes.mjs",
+        "technical/native-reliability/build-transactional-guide-education.mjs",
+        "technical/native-reliability/build-transactional-mobility.mjs",
+        "technical/native-reliability/build-transactional-remaining-routines.mjs",
+        "technical/native-reliability/check-app-beginner-journeys-browser.mjs",
+        "technical/native-reliability/check-app-pass4-accessibility-browser.mjs",
+        "technical/native-reliability/check-common-safety-center-browser.mjs",
+        "technical/native-reliability/check-consolidated-app-browser.mjs",
+        "technical/native-reliability/check-exact-route-transition-browser.mjs",
+        "technical/native-reliability/check-handoff-guarded-writer-browser.mjs",
+        "technical/native-reliability/check-independent-app-origin-browser.mjs",
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "technical/native-reliability/check-migration-screen-browser.mjs",
+        "technical/native-reliability/check-offline-cancellation-browser.mjs",
+        "technical/native-reliability/check-offline-training-install-browser.mjs",
+        "technical/native-reliability/check-offline-training-retention-policy.mjs",
+        "technical/native-reliability/check-offline-worker-coexistence-browser.mjs",
+        "technical/native-reliability/check-pass4-final-state-evidence.mjs",
+        "technical/native-reliability/check-pass4-resource-regression.mjs",
+        "technical/native-reliability/check-pass7-backup-bytes-browser.mjs",
+        "technical/native-reliability/check-pass7-backup-parser-node.mjs",
+        "technical/native-reliability/check-pass7-local-privacy-browser.mjs",
+        "technical/native-reliability/check-pass8-learning-safety-browser.mjs",
+        "technical/native-reliability/check-personalized-journal.mjs",
+        "technical/native-reliability/check-public-reading-package.mjs",
+        "technical/native-reliability/check-routine-interruption-browser.mjs",
+        "technical/native-reliability/check-routine-migration-browser.mjs",
+        "technical/native-reliability/check-routine-timer-ownership-browser.mjs",
+        "technical/native-reliability/check-scoped-routine-storage.mjs",
+        "technical/native-reliability/check-transactional-conditioning-browser.mjs",
+        "technical/native-reliability/check-transactional-glutes-browser.mjs",
+        "technical/native-reliability/check-transactional-guide-education-browser.mjs",
+        "technical/native-reliability/check-transactional-mobility-browser.mjs",
+        "technical/native-reliability/check-transactional-remaining-routines-browser.mjs",
+        "technical/native-reliability/review-offline-runtime-closure.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit Pass 8 final integrated stress baseline (private)\non:\n  push:\n    branches: [test/app-pass7-reliability-2026-12-08]\n    paths:\n      - '.github/workflows/app-pass8-final-stress.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: bfit-pass8-final-stress-${{ github.ref }}\n  cancel-in-progress: false\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass8-source-preparation.yml",
+      "commands": [
+        "technical/app-integration/audit-pass8-public-source.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit Pass 8 public source inventory preparation\non:\n  push:\n    branches: [test/app-pass7-reliability-2026-12-08]\n    paths:\n      - 'technical/app-integration/audit-pass8-public-source.mjs'\n      - '.github/workflows/app-pass8-source-preparation.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pass8-training-reference.yml",
+      "commands": [
+        "technical/app-integration/audit-pass8-training-references.mjs",
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/audit-offline-training-dependencies.mjs",
+        "technical/native-reliability/audit-resource-efficiency.mjs",
+        "technical/native-reliability/build-common-safety-center.mjs",
+        "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "technical/native-reliability/build-controller-integration.mjs",
+        "technical/native-reliability/build-exact-route-transition.mjs",
+        "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "technical/native-reliability/build-migration-screen.mjs",
+        "technical/native-reliability/build-production-writer.mjs",
+        "technical/native-reliability/build-transactional-conditioning.mjs",
+        "technical/native-reliability/build-transactional-glutes.mjs",
+        "technical/native-reliability/build-transactional-guide-education.mjs",
+        "technical/native-reliability/build-transactional-mobility.mjs",
+        "technical/native-reliability/build-transactional-remaining-routines.mjs",
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "technical/native-reliability/check-scoped-routine-storage.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit Pass 8 training reference reconciliation\non:\n  push:\n    branches: [test/app-pass7-reliability-2026-12-08]\n    paths:\n      - 'technical/app-integration/audit-pass8-training-references.mjs'\n      - '.github/workflows/app-pass8-training-reference.yml'\npermissions:\n\n  contents: read\nconcurrency:\n  group: bfit-pass8-reference-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-pistol-recovery-ui.yml",
+      "commands": [
+        "technical/native-reliability/pistol-recovery-ui-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native Pistol durable recovery diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/pistol-*recovery*.mjs'\n      - '.github/workflows/app-pistol-recovery-ui.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-pistol-recovery-ui-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-presentation-runtime.yml",
+      "commands": [
+        "technical/native-reliability/presentation-runtime-reconciliation.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit presentation source runtime reconciliation\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/presentation-runtime-reconciliation.mjs'\n      - '.github/workflows/app-presentation-runtime.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-private-ui.yml",
+      "commands": [
+        "technical/backend/check-account-live-fixture.mjs",
+        "technical/backend/check-private-ui.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/setup-python@v5"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit private UI diagnostic\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths: ['technical/backend/account_ui.py','technical/backend/check-account-live-fixture.mjs','technical/backend/training_sync_*.py','technical/app-integration/connected-account-preview.html.txt','technical/app-integration/account-sync-transport.fixture.mjs','technical/app-integration/training-sync-contract.mjs','technical/backend/private_ui/**','technical/backend/private_http.py','technical/backend/private_plan_artifact.py','technical/backend/private_plan_access.py','technical/backend/private_sessions.py','technical/backend/durable_private_sessions.py','technical/backend/app_intent.py','technical/backend/app_progress.py','technical/backend/migrations/**','technical/backend/store.py','technical/backend/private_ui_server.py','technical/backend/check-private-ui.mjs','.github/workflows/app-private-ui.yml']\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-receipt-edge.yml",
+      "commands": [
+        "technical/native-reliability/receipt-edge-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit native receipt edge diagnostics\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/receipt-edge-browser.mjs'\n      - '.github/workflows/app-receipt-edge.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: app-receipt-edge-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-single-authority-launcher.yml",
+      "commands": [
+        "technical/native-reliability/build-single-authority-launcher.mjs",
+        "technical/native-reliability/check-single-authority-launcher-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit optional single-authority launcher\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/*single-authority-launcher*'\n      - '.github/workflows/app-single-authority-launcher.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-source-reconciliation.yml",
+      "commands": [
+        "technical/native-reliability/source-reconciliation-preflight.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit native source reconciliation preflight\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/source-reconciliation-preflight.mjs'\n      - 'technical/native-reliability/native-pistol-ui-transform.mjs'\n      - '.github/workflows/app-source-reconciliation.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-source-recovery-archive.yml",
+      "commands": [
+        "technical/native-reliability/verify-source-archive.py"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-python@v5",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit exact public source recovery archive\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07]\n    paths:\n      - 'technical/native-reliability/verify-source-archive.py'\n      - '.github/workflows/app-source-recovery-archive.yml'\n  workflow_dispatch:\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-transition-focused.yml",
+      "commands": [
+        "technical/native-reliability/assemble-local-app.mjs",
+        "technical/native-reliability/audit-offline-training-dependencies.mjs",
+        "technical/native-reliability/audit-resource-efficiency.mjs",
+        "technical/native-reliability/build-common-safety-center.mjs",
+        "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "technical/native-reliability/build-controller-integration.mjs",
+        "technical/native-reliability/build-exact-route-transition.mjs",
+        "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "technical/native-reliability/build-migration-screen.mjs",
+        "technical/native-reliability/build-production-writer.mjs",
+        "technical/native-reliability/build-transactional-conditioning.mjs",
+        "technical/native-reliability/build-transactional-glutes.mjs",
+        "technical/native-reliability/build-transactional-guide-education.mjs",
+        "technical/native-reliability/build-transactional-mobility.mjs",
+        "technical/native-reliability/build-transactional-remaining-routines.mjs",
+        "technical/native-reliability/check-app-beginner-journeys-browser.mjs",
+        "technical/native-reliability/check-common-safety-center-browser.mjs",
+        "technical/native-reliability/check-consolidated-app-browser.mjs",
+        "technical/native-reliability/check-exact-route-transition-browser.mjs",
+        "technical/native-reliability/check-independent-app-origin-browser.mjs",
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "technical/native-reliability/check-migration-screen-browser.mjs",
+        "technical/native-reliability/check-offline-cancellation-browser.mjs",
+        "technical/native-reliability/check-offline-training-install-browser.mjs",
+        "technical/native-reliability/check-offline-training-retention-policy.mjs",
+        "technical/native-reliability/check-offline-worker-coexistence-browser.mjs",
+        "technical/native-reliability/check-routine-interruption-browser.mjs",
+        "technical/native-reliability/check-routine-migration-browser.mjs",
+        "technical/native-reliability/check-routine-timer-ownership-browser.mjs",
+        "technical/native-reliability/check-scoped-routine-storage.mjs",
+        "technical/native-reliability/check-transactional-conditioning-browser.mjs",
+        "technical/native-reliability/check-transactional-glutes-browser.mjs",
+        "technical/native-reliability/check-transactional-guide-education-browser.mjs",
+        "technical/native-reliability/check-transactional-mobility-browser.mjs",
+        "technical/native-reliability/check-transactional-remaining-routines-browser.mjs",
+        "technical/native-reliability/review-offline-runtime-closure.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit focused coordinated transition\non:\n  push:\n    branches: [design/app-coaching-integration-2026-12-07, test/app-pass3-route-resource-2026-12-07, test/app-pass3-consolidated-2026-12-08]\n    paths:\n      - 'technical/native-reliability/*transactional-*'\n      - 'technical/native-reliability/routine-transaction-runtime.mjs'\n      - 'technical/native-reliability/check-routine-timer-ownership-browser.mjs'\n      - 'technical/native-reliability/check-routine-migration-browser.mjs'\n      - 'technical/native-reliability/routine-record-review.mjs'\n      - 'technical/native-reliability/*consolidated-app*'\n      - 'technical/native-reliability/check-app-beginner-journeys-browser.mjs'\n      - 'technical/native-reliability/check-routine-interruption-browser.mjs'\n      - 'technical/native-reliability/*migration-screen*'\n      - 'technical/native-reliability/*exact-route-transition*'\n      - 'technical/native-reliability/*common-safety*'\n      - 'technical/native-reliability/safety-center.mjs'\n      - 'technical/native-reliability/*offline-training*'\n      - 'technical/native-reliability/training-offline-*'\n      - 'technical/native-reliability/review-offline-runtime-closure.mjs'\n      - 'technical/native-reliability/audit-resource-efficiency.mjs'\n      - 'technical/native-reliability/check-independent-app-origin-browser.mjs'\n      - '.github/workflows/app-transition-focused.yml'\npermissions:\n  contents: read\nconcurrency:\n  group: bfit-focused-transition-${{ github.ref }}\n  cancel-in-progress: true\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "app-writer-handoff-review.yml",
+      "commands": [
+        "technical/native-reliability/check-writer-handoff-review.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: BFit writer handoff evidence\non:\n  pull_request:\n    paths: ['technical/native-reliability/**','technical/app-integration/**','.github/workflows/app-writer-handoff-review.yml']\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "coaching-regression.yml",
+      "commands": [],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit coaching regression\non:\n  pull_request:\n  push:\n    branches: [main]\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "conditioning-production.yml",
+      "commands": [
+        "scripts/conditioning-release-flow.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: Conditioning production checks\non:\n  pull_request:\n    branches: [main]\n    paths:\n      - 'guides/conditioning/**'\n      - 'guides/build-your-conditioning/**'\n      - 'scripts/conditioning-release-flow.mjs'\n      - '.github/workflows/conditioning-production.yml'\n  push:\n    branches: [main]\n    paths:\n      - 'guides/conditioning/**'\n      - 'guides/build-your-conditioning/**'\n      - 'scripts/conditioning-release-flow.mjs'\n      - '.github/workflows/conditioning-production.yml'\n  workflow_dispatch:\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "mobility-development.yml",
+      "commands": [
+        "scripts/audit-exercise-library.mjs",
+        "scripts/gamer-fit-audit.mjs",
+        "scripts/mobility-browser-test.mjs",
+        "scripts/mobility-engine-test.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: Mobility development checks\non:\n  push:\n    branches: ['main', 'feature/mobility-guide-workout']\n    paths:\n      - 'guides/mobility/**'\n      - 'guides/build-your-mobility/**'\n      - 'guides/gamer-fit/**'\n      - 'exercise-library/**'\n      - 'scripts/mobility-engine-test.mjs'\n      - 'scripts/mobility-browser-test.mjs'\n      - '.github/workflows/mobility-development.yml'\n  workflow_dispatch:\n  pull_request:\n    paths:\n      - 'config/bfit-journeys.json'\n      - 'scripts/purpose-journey-flows.mjs'\n      - 'exercise-library/**'\n      - 'guides/mobility/**'\n      - 'guides/build-your-mobility/**'\n      - 'scripts/mobility-engine-test.mjs'\n      - 'scripts/mobility-browser-test.mjs'\n      - 'guides/gamer-fit/**'\n      - '.github/workflows/mobility-development.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "paid-program-dry-run.yml",
+      "commands": [
+        "scripts/bfit-purchase-preview-browser.mjs",
+        "scripts/build-paid-catalog.mjs",
+        "scripts/paid-intake-review-fixtures.mjs",
+        "scripts/paid-order-readiness-fixtures.mjs",
+        "scripts/program-browsing-browser.mjs",
+        "scripts/sync-program-catalog.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: Paid program dry-run checks\non:\n  pull_request:\n    paths:\n      - 'scripts/paid-order-readiness-fixtures.mjs'\n      - 'scripts/build-paid-catalog.mjs'\n      - 'scripts/sync-program-catalog.mjs'\n      - 'config/bfit-program-catalog.json'\n      - 'scripts/split-paid-storefront.mjs'\n      - 'scripts/package-commercial-storefront.mjs'\n      - 'scripts/single-file-storefront.mjs'\n      - 'scripts/build-live-storefront.mjs'\n      - 'scripts/build-live-storefront.test.mjs'\n      - 'scripts/program-browsing-preview.mjs'\n      - 'scripts/program-browsing-browser.mjs'\n      - 'coaching/**'\n      - 'index.html'\n      - 'start/index.html'\n      - 'scripts/paid-intake-review-fixtures.mjs'\n      - 'docs/paid-catalog-preview/**'\n      - 'build/**'\n      - 'docs/BFIT-PAID-PROGRAM-OPERATIONS.md'\n      - 'docs/BFIT-CROSS-GUIDE-INFORMATION.md'\n      - 'config/bfit-journeys.json'\n      - 'docs/BFIT-FREE-TO-PAID-PROGRAMMING-STANDARD.md'\n      - '.github/workflows/paid-program-dry-run.yml'\n  workflow_dispatch:\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "pistol-preview.yml",
+      "commands": [
+        "milestones/first-pistol-squat/test-adaptive-state.cjs",
+        "milestones/first-pistol-squat/test-engine.cjs",
+        "milestones/first-pistol-squat/test-journal.cjs",
+        "milestones/first-pistol-squat/test-preview-dom.cjs",
+        "scripts/first-pistol-squat-preview-flows.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit pistol squat preview checks\non:\n  pull_request:\n    branches: [main]\n    paths:\n      - 'milestones/first-pistol-squat/**'\n      - 'scripts/first-pistol-squat-preview-flows.mjs'\n      - '.github/workflows/pistol-preview.yml'\n  workflow_dispatch:\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "site-smoke-tests.yml",
+      "commands": [
+        "milestones/first-5k/test-interface-flow.cjs",
+        "milestones/first-pull-up/test-engine.cjs",
+        "scripts/50plus-flows.mjs",
+        "scripts/audit-exercise-library.mjs",
+        "scripts/audit-free-programming-scenarios.mjs",
+        "scripts/audit-journey-contracts.mjs",
+        "scripts/audit-milestones.mjs",
+        "scripts/audit-program-data.mjs",
+        "scripts/audit-site.mjs",
+        "scripts/beginner-entry-flows.mjs",
+        "scripts/bfit-design-browser.mjs",
+        "scripts/browser-smoke.mjs",
+        "scripts/check-purpose-journey-inventory.mjs",
+        "scripts/coaching-form-readonly.mjs",
+        "scripts/core-flows.mjs",
+        "scripts/editorial-smoke.mjs",
+        "scripts/first-5k-flows.mjs",
+        "scripts/free-guide-example-flows.mjs",
+        "scripts/gamer-fit-audit.mjs",
+        "scripts/guide-layout-flows.mjs",
+        "scripts/hub-release.mjs",
+        "scripts/public-links.mjs",
+        "scripts/purpose-closeout-flows.mjs",
+        "scripts/purpose-journey-flows.mjs",
+        "scripts/purpose-visual-flows.mjs",
+        "scripts/sync-bfit-design.mjs",
+        "scripts/video-review-preview-browser.mjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": true,
+      "trigger": "name: BFit site smoke tests\n\non:\n  push:\n    branches: [main, first-5k-programming-review, feature/mobility-guide-workout]\n  pull_request:\n    branches: [main]\n  workflow_dispatch:\n\npermissions:\n  contents: read\n\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "technical-backend.yml",
+      "commands": [],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/setup-python@v5",
+        "actions/upload-artifact@v4"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: Technical backend (synthetic PostgreSQL)\non:\n  pull_request:\n    paths: ['technical/**','config/bfit-program-catalog.json','config/bfit-video-review-catalog.json','exercise-library/catalog.json','.github/workflows/technical-backend.yml']\n  push:\n    branches: [main]\n    paths: ['technical/**','.github/workflows/technical-backend.yml']\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "technical-foundation.yml",
+      "commands": [],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-python@v5"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: Technical foundation (synthetic)\non:\n  pull_request:\n    paths:\n      - 'technical/**'\n      - 'exercise-library/catalog.json'\n      - 'docs/BFIT-PROGRAMMING-EVIDENCE.md'\n      - 'config/bfit-program-catalog.json'\n      - 'config/bfit-video-review-catalog.json'\n      - '.github/workflows/technical-foundation.yml'\n  push:\n    branches: [main]\n    paths:\n      - 'technical/**'\n      - 'exercise-library/catalog.json'\n      - 'docs/BFIT-PROGRAMMING-EVIDENCE.md'\n      - 'config/bfit-program-catalog.json'\n      - 'config/bfit-video-review-catalog.json'\n      - '.github/workflows/technical-foundation.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    },
+    {
+      "file": "understanding-macros-check.yml",
+      "commands": [
+        "tests/understanding-macros-browser.py",
+        "tests/understanding-macros-regression.cjs"
+      ],
+      "actions": [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/setup-python@v5"
+      ],
+      "npm_unlocked": false,
+      "trigger": "name: Understanding Macros release checks\non:\n  pull_request:\n    paths:\n      - 'guides/understanding-macros/**'\n      - 'tests/understanding-macros-*'\n      - 'index.html'\n      - 'config/bfit-journeys.json'\n      - 'scripts/purpose-journey-flows.mjs'\n      - '.github/workflows/understanding-macros-check.yml'\npermissions:\n  contents: read\n",
+      "disposition": "Preserve on immutable source; literal overlap alone never authorizes skipping or retirement."
+    }
+  ],
+  "candidate": "c85bb4badd1f94983cd8fac736e86a17f1071f14",
+  "newBuildContract": "technical/native-reliability/local-app-build-contract.json",
+  "newQALock": ".github/qa-locks/app/package-lock.json",
+  "qualifiedEvidence": [
+    {
+      "run": 48096829026,
+      "scope": "build contract, unchanged seal"
+    },
+    {
+      "run": 48097928256,
+      "scope": "visual baseline"
+    },
+    {
+      "run": 48098101151,
+      "scope": "maintenance parity and dependency lock"
+    },
+    {
+      "run": 48098921347,
+      "scope": "integrated visual and QA, offline and navigation"
+    },
+    {
+      "run": 48099489931,
+      "scope": "all app/overlay bytes unchanged"
+    },
+    {
+      "run": 48100037468,
+      "scope": "matched runtime measurements and duplicate inventory"
+    }
+  ],
+  "finalRegression": {
+    "commit": "2815b082de1ecdf50c8d65b25ed4d3410d23e73d",
+    "workflow": ".github/workflows/ecosystem-final-qualification.yml",
+    "run": 48100513677,
+    "scope": "All 66 original literal node command occurrences: 13 moved into validated 14-stage build runner, 53 retained in workflow (including private assembly); full existing local and synthetic private suites. Additional checks and lock, no deployment or provider writes."
+  },
+  "limits": [
+    "Historic command/trigger extraction may omit Python module calls, inline code, matrices, composite actions, environment, inputs and side effects. Zero literal commands does not mean zero tests.",
+    "Do not activate all historical branch-only triggers or claim equivalence. Preserve original workflow definitions and exact replay refs; current main workflows remain untouched.",
+    "Node major/container tag are not immutable locks; actual CI cost, device energy and production network performance remain unmeasured."
+  ]
+}

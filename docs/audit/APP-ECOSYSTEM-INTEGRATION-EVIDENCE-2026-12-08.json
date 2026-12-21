@@ -1,0 +1,4142 @@
+{
+  "schema": 1,
+  "scope": "dated comparison evidence only; not canonical route registry, permission, removal list or production manifest",
+  "observed": "2026-12-08",
+  "refs": {
+    "main": "d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca",
+    "app": "fa1f16327f09442633daaa645ceefe1af47c0f62",
+    "paid": "d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63",
+    "run": "04660120a742fec25543dc5a8e0d53f3d0926110",
+    "offline": "471427676f27ce609ffb131e1e19a5cbd5b61de3"
+  },
+  "columns": {
+    "mainOnly": [
+      "path",
+      "blob",
+      "mode",
+      "bytes"
+    ],
+    "appOnly": [
+      "path",
+      "blob",
+      "mode",
+      "bytes"
+    ],
+    "different": [
+      "path",
+      "main [blob,mode,bytes]",
+      "app [blob,mode,bytes]"
+    ]
+  },
+  "counts": {
+    "identical": 414,
+    "mainOnly": 44,
+    "different": 45,
+    "appOnly": 399
+  },
+  "delta": {
+    "mainOnly": [
+      [
+        ".github/qa-locks/coaching/package-lock.json",
+        "dc59ecaf89e1fa7e033a7035542b240a6952be32",
+        "100644",
+        1696
+      ],
+      [
+        ".github/qa-locks/coaching/package.json",
+        "21544bcc367991cd04262745a74beed1ab5b7d64",
+        "100644",
+        135
+      ],
+      [
+        ".github/qa-locks/site/package-lock.json",
+        "88ac18de7a786205b38b380ec2f88c308d8cb3be",
+        "100644",
+        2117
+      ],
+      [
+        ".github/qa-locks/site/package.json",
+        "ae50c6a5d507b1e4b4ed47e7df62a2eb3a5cf82a",
+        "100644",
+        163
+      ],
+      [
+        ".github/workflows/education-release-boundary.yml",
+        "0d47646777a6c30733c1656e3a02ce7f1689bf18",
+        "100644",
+        10491
+      ],
+      [
+        ".github/workflows/guide-navigation.yml",
+        "ac9638e0c2a2b8386466890e17af7f588c1318ed",
+        "100644",
+        1189
+      ],
+      [
+        ".github/workflows/repository-maintenance-candidate.yml",
+        "9f3a3635247cf698c40c66efa3cca2293374af32",
+        "100644",
+        8996
+      ],
+      [
+        ".github/workflows/seo-release.yml",
+        "078e65be57b5ef520c93da2f77918f58999db362",
+        "100644",
+        1346
+      ],
+      [
+        ".github/workflows/visual-teaching-probes.yml",
+        "69b5faa858ec186de24b88f72b979a6522be30ca",
+        "100644",
+        1142
+      ],
+      [
+        ".github/workflows/web-5k-safeguards.yml",
+        "2a1e80e6a29154bd44f42e128378b5bb00b40902",
+        "100644",
+        1635
+      ],
+      [
+        "docs/BFIT-CI-HARDENING-2026-12-07.md",
+        "bf8b20f86417e8f146566970ab5aedf92cbeba9d",
+        "100644",
+        13646
+      ],
+      [
+        "docs/BFIT-DEPLOYMENT-ADOPTION-DRAFT.md",
+        "9caf2eabc4dd56d3f301d89e9f37bbaf4a9eee1a",
+        "100644",
+        4130
+      ],
+      [
+        "docs/BFIT-MAINTENANCE-RECOVERY-DRAFT.md",
+        "131a5c638c49b4c7bceccc019a6c8db7e54a19c4",
+        "100644",
+        3482
+      ],
+      [
+        "docs/BFIT-MAINTENANCE-SKEPTICAL-CHECKPOINT.md",
+        "7ec8ea111eb357c5472a06981c920b6fd983a642",
+        "100644",
+        8945
+      ],
+      [
+        "docs/BFIT-ONGOING-MAINTENANCE-DRAFT.md",
+        "a3f3538909f11c8e9cd047da7841bd414bbd406d",
+        "100644",
+        3239
+      ],
+      [
+        "docs/BFIT-PASS1-CONSOLIDATION-2026-12-07.md",
+        "7ef40ca8439f175446061b478bbd42e783f26903",
+        "100644",
+        7809
+      ],
+      [
+        "docs/BFIT-REPOSITORY-MAINTENANCE-DRAFT.md",
+        "19d9731b7e87d49d64334bc791f4e1c5682d6b98",
+        "100644",
+        6243
+      ],
+      [
+        "docs/audit/FREE-CONTENT-UPGRADE-CLOSEOUT-2026-12-07.md",
+        "d7015ae144180611a90af4909fb87fcdde99702a",
+        "100644",
+        4607
+      ],
+      [
+        "docs/audit/FREE-GUIDE-CONTENT-LANGUAGE-2026-12-07.json",
+        "fb3655ecab7b828e928227a7863ac63c74654496",
+        "100644",
+        66847
+      ],
+      [
+        "docs/audit/GUIDE-RETURN-NAVIGATION-2026-12-07.md",
+        "83600dbaf1306749b8c99bc4ffe215efddde18e5",
+        "100644",
+        1343
+      ],
+      [
+        "docs/audit/HUB-APP-TEASER-2026-12-07.md",
+        "8d7384be957d56340be742e4db98af6f8aa90386",
+        "100644",
+        966
+      ],
+      [
+        "docs/audit/WEB-5K-SAVE-RESTORE-2026-12-07.md",
+        "b74a83e2a1acc554a96d937649c4592c11cfaf8b",
+        "100644",
+        1971
+      ],
+      [
+        "docs/audit/experience-pass1/EDUCATION-ONLY-RELEASE-BOUNDARY.md",
+        "666eb4d0409db55cdf32c6da91ff6825176d1555",
+        "100644",
+        4261
+      ],
+      [
+        "scripts/experience-red-team.mjs",
+        "1da9cc394be4fba0493df3562cf75ea06c74c281",
+        "100644",
+        11738
+      ],
+      [
+        "scripts/guide-navigation-probes.mjs",
+        "5561f467b65cf39a2d1f8aacef6e014a2d44c5c0",
+        "100644",
+        5055
+      ],
+      [
+        "scripts/inclusive-reading-probes.mjs",
+        "d17da83ac6eafdc8e2f9c3ffe1ab55ada71ecf21",
+        "100644",
+        11275
+      ],
+      [
+        "scripts/maintenance/README.md",
+        "315ac9ca938046de9818eb83910ae0960c44e939",
+        "100644",
+        5183
+      ],
+      [
+        "scripts/maintenance/archive_review.py",
+        "7613227e0dc728a7d24c927d41a6b5d5c5f89260",
+        "100644",
+        4790
+      ],
+      [
+        "scripts/maintenance/branch_review.py",
+        "659195e95cde24d963c678e672e032c5ad92c644",
+        "100644",
+        2519
+      ],
+      [
+        "scripts/maintenance/browser_baseline.mjs",
+        "899c7a95a3403d2ccc07be0449c8af0c007ace62",
+        "100644",
+        6829
+      ],
+      [
+        "scripts/maintenance/maintenance_review.py",
+        "dbc7ff45348bf81527a83e22b83e7e0f14e1d42e",
+        "100644",
+        7638
+      ],
+      [
+        "scripts/maintenance/quality_review.py",
+        "99bc4efacc16cda68e48e6531728d039d5b8e2c0",
+        "100644",
+        7948
+      ],
+      [
+        "scripts/maintenance/repository_inventory.py",
+        "8586b85bf52978bfd3fed8a56185f88777b12543",
+        "100644",
+        9828
+      ],
+      [
+        "scripts/maintenance/shadow_package.py",
+        "2332ae1b4332aeb8d77d5166a6c34e602989f495",
+        "100644",
+        4468
+      ],
+      [
+        "scripts/maintenance/test_archive_review.py",
+        "75358ac34a2fc18554ac021f9e337affd3668feb",
+        "100644",
+        2602
+      ],
+      [
+        "scripts/maintenance/test_branch_review.py",
+        "824611c50ea21855a5e08ac9f7b05efdb6eca69a",
+        "100644",
+        487
+      ],
+      [
+        "scripts/maintenance/test_maintenance.py",
+        "ea0868317f320393ebdb0ebbb7f1985e2871f1e5",
+        "100644",
+        8267
+      ],
+      [
+        "scripts/maintenance/test_quality_review.py",
+        "9a7a6af21c0527c01bd24cef6f9dc9cf52ec168e",
+        "100644",
+        3444
+      ],
+      [
+        "scripts/maintenance/test_shadow_package.py",
+        "9cd91c7d087c72fc47c77fe5e4eed044804d0429",
+        "100644",
+        2285
+      ],
+      [
+        "scripts/seo-release-probes.mjs",
+        "2b44bc5427ff8ddb478e4e63134d8c69db7003d1",
+        "100644",
+        5956
+      ],
+      [
+        "scripts/visual-teaching-probes.mjs",
+        "b235c66830f7263fc4201370e0535a9ec171d851",
+        "100644",
+        15023
+      ],
+      [
+        "scripts/web-5k-checkpoint-browser.mjs",
+        "2b60d998f98d87595f9680dbbf0f9513e525b147",
+        "100644",
+        7014
+      ],
+      [
+        "scripts/web-5k-restore-browser.mjs",
+        "e7f19096797c8e7b1f200b05b4313eeed35a2c2f",
+        "100644",
+        3634
+      ],
+      [
+        "shared/guide-navigation.js",
+        "87ac0a58c091b62f49e558962757194b93d5001e",
+        "100644",
+        8455
+      ]
+    ],
+    "different": [
+      [
+        ".github/workflows/coaching-regression.yml",
+        [
+          "792f29b6b9e59ebf1f5a401cf7b9e734e2f2c932",
+          "100644",
+          1085
+        ],
+        [
+          "db74ca2063fa51099fca1453ccb212ec60c8ef36",
+          "100644",
+          493
+        ]
+      ],
+      [
+        ".github/workflows/conditioning-production.yml",
+        [
+          "3b45991199e60f85abbe28dafe42c6d1def0a99e",
+          "100644",
+          1766
+        ],
+        [
+          "fae00c9a1cee69dcd2985f76ed8b8547aaf02521",
+          "100644",
+          1267
+        ]
+      ],
+      [
+        ".github/workflows/mobility-development.yml",
+        [
+          "c960b4bd4738d932e59990fb8dbb8837770f7212",
+          "100644",
+          2014
+        ],
+        [
+          "37eaf9dd25fae3f139ab2b5680c0f5e48a357b38",
+          "100644",
+          1646
+        ]
+      ],
+      [
+        ".github/workflows/pistol-preview.yml",
+        [
+          "c69fefa13c4ce75c16372c40d7300313c86a639e",
+          "100644",
+          1865
+        ],
+        [
+          "b8c3b2e51ae05e541334989b1cfd96461cf37d15",
+          "100644",
+          1375
+        ]
+      ],
+      [
+        ".github/workflows/site-smoke-tests.yml",
+        [
+          "5f2f1650b5f5d2ff9830329b7cf3226366f39604",
+          "100644",
+          6841
+        ],
+        [
+          "5a7789b7484ac78d12c1459dfd3088f1a3f61abc",
+          "100644",
+          5399
+        ]
+      ],
+      [
+        ".github/workflows/technical-backend.yml",
+        [
+          "4ac8b50538356e264cae281ba23b2c3a02ff647e",
+          "100644",
+          2229
+        ],
+        [
+          "998d804dfdfda528a99717ff2cc5550668db0e4a",
+          "100644",
+          4380
+        ]
+      ],
+      [
+        ".github/workflows/technical-foundation.yml",
+        [
+          "7d75f0df7d535d6296cc4b3dcab402d5ca09c22d",
+          "100644",
+          2076
+        ],
+        [
+          "b44a6621bbd09d847a1e0b84440cf5df39996032",
+          "100644",
+          1931
+        ]
+      ],
+      [
+        ".github/workflows/understanding-macros-check.yml",
+        [
+          "b86eba7d48f91e2b40a011f713a43543c6a046aa",
+          "100644",
+          1067
+        ],
+        [
+          "aadbc6c4c04c9599386ea5d7207109702dbf18c8",
+          "100644",
+          836
+        ]
+      ],
+      [
+        "config/bfit-journeys.json",
+        [
+          "c5089db4b98807514b4207b7293a5ba142743916",
+          "100644",
+          292038
+        ],
+        [
+          "cef1250a35dd1517f9feea22292975d141b1c169",
+          "100644",
+          292055
+        ]
+      ],
+      [
+        "exercise-library/README.md",
+        [
+          "a7d2097fe142b79754d4c0ca9a4170b425527e59",
+          "100644",
+          2890
+        ],
+        [
+          "679452f6dd2a5ad78acb82e3124504bba6af02f5",
+          "100644",
+          2929
+        ]
+      ],
+      [
+        "exercise-library/catalog.json",
+        [
+          "2b6df7c3914a1f2ff52535f9c311a8a92d554915",
+          "100644",
+          352881
+        ],
+        [
+          "4d67d0b188065084f04699cfa2d311e8946f0eae",
+          "100644",
+          352843
+        ]
+      ],
+      [
+        "exercise-library/index.html",
+        [
+          "927a62754d1ded8090f4efcbef04fbd89934017a",
+          "100644",
+          337192
+        ],
+        [
+          "21766817b4eb273f9813d03c13ebd927bd1a8905",
+          "100644",
+          333404
+        ]
+      ],
+      [
+        "guides/50-plus/example-week.html",
+        [
+          "e5ed672531f45b0f263d78c1dafc92c52fe4ab8c",
+          "100644",
+          43601
+        ],
+        [
+          "38b12c5254a5dd82c5f204b3c9fae5a2e21a75cd",
+          "100644",
+          40113
+        ]
+      ],
+      [
+        "guides/athleticism/example-week.html",
+        [
+          "166ee45bb720de617cbd1089678fbe8b263c308f",
+          "100644",
+          61482
+        ],
+        [
+          "3625428b2f9bd77485838ee39d3d2cd4067a0025",
+          "100644",
+          57127
+        ]
+      ],
+      [
+        "guides/build-your-conditioning/index.html",
+        [
+          "4826e02315ca9d334ca3520a2d1fbc3ccfa0a567",
+          "100644",
+          29806
+        ],
+        [
+          "344dd5824687636ac23072325a54740f3d64358d",
+          "100644",
+          29062
+        ]
+      ],
+      [
+        "guides/build-your-glutes/index.html",
+        [
+          "daa82e6a697f3241732d87b9a5b9efa8bc7bdc9f",
+          "100644",
+          50317
+        ],
+        [
+          "300ae440bd8d1e0e435662be7e07147f6642d3b0",
+          "100644",
+          50255
+        ]
+      ],
+      [
+        "guides/build-your-mobility/index.html",
+        [
+          "7f8795b9787dd9feb3be28039b31009d22fccfb5",
+          "100644",
+          40612
+        ],
+        [
+          "0406a21e34feac7ddee094d28d3c309e31360113",
+          "100644",
+          39335
+        ]
+      ],
+      [
+        "guides/conditioning/example-week.html",
+        [
+          "c68e0ce0c35ba9acc7f5ad224b1e291bfc086300",
+          "100644",
+          50010
+        ],
+        [
+          "7c47954e4f5d8d7ee358e92ca3413c610023a21d",
+          "100644",
+          45312
+        ]
+      ],
+      [
+        "guides/conditioning/preview.mjs",
+        [
+          "06d848c3690da0aba2d63c2554872ef5643bcba1",
+          "100644",
+          48111
+        ],
+        [
+          "242d6c0b2ae94c69abc365872ed2de6f93b7aff1",
+          "100644",
+          47955
+        ]
+      ],
+      [
+        "guides/foundation/example-week.html",
+        [
+          "eed8dce2cc64843df729cff643782884edee59c5",
+          "100644",
+          56823
+        ],
+        [
+          "7cf281eb5037704f1a449acd240aa2eedd0e571a",
+          "100644",
+          53057
+        ]
+      ],
+      [
+        "guides/gamer-fit/walkthrough.html",
+        [
+          "849fb280af714a35b6b932ed3f7f5002558eff17",
+          "100644",
+          34750
+        ],
+        [
+          "9bec17808d29bd99697656d802b3a0db0489252c",
+          "100644",
+          32260
+        ]
+      ],
+      [
+        "guides/guide-pages.js",
+        [
+          "714b59d79fe188123eed4ad3a5b939fdddca4bb6",
+          "100644",
+          3303
+        ],
+        [
+          "6cc088749297111167a707e90a8fd906a8102fcf",
+          "100644",
+          3048
+        ]
+      ],
+      [
+        "guides/mobility/example-week.html",
+        [
+          "737968b67db47b0b067d5c2bdce1975881dbcabd",
+          "100644",
+          39330
+        ],
+        [
+          "92a9b3c309b5dd77c300cd1030405dcd858f28a6",
+          "100644",
+          36512
+        ]
+      ],
+      [
+        "guides/run-strong/example-week.html",
+        [
+          "f38aa47f51ddf32844773d66c78c44b270e6d711",
+          "100644",
+          43831
+        ],
+        [
+          "f383449960c9421aeaeecf05931c376d2edf613a",
+          "100644",
+          39758
+        ]
+      ],
+      [
+        "guides/understanding-macros/index.html",
+        [
+          "57250aa9d34bf91f1e1f52c95f22cfcb14ba0424",
+          "100644",
+          65026
+        ],
+        [
+          "9675e37412594df9813d757cccf152e6ce53b944",
+          "100644",
+          59859
+        ]
+      ],
+      [
+        "guides/weekend-warrior/index.html",
+        [
+          "ef4ef2c1f3e82dcfb6ac5cea215bebd222ac1824",
+          "100644",
+          50007
+        ],
+        [
+          "fae24cb1d583aba1909314fbd51eecdaca081a4e",
+          "100644",
+          49945
+        ]
+      ],
+      [
+        "index.html",
+        [
+          "155f41dc10a475f6633244cfe407f09bf8576c9c",
+          "100644",
+          39718
+        ],
+        [
+          "0777178e70a7174458f716191fc71081991e55d7",
+          "100644",
+          37976
+        ]
+      ],
+      [
+        "milestones/first-5k/index.html",
+        [
+          "defe9bddc936f0b6a59f3ccdefa6566462f8a47d",
+          "100644",
+          46903
+        ],
+        [
+          "c9969b2146f65e0a459feffd592701cfe1ec9108",
+          "100644",
+          46740
+        ]
+      ],
+      [
+        "milestones/first-5k/workout.js",
+        [
+          "85de9f5035ce7b5990439f45c0ce6d9a5242cb07",
+          "100644",
+          37671
+        ],
+        [
+          "05ac360fda5b02578879c5090623eb2eb16d3658",
+          "100644",
+          36298
+        ]
+      ],
+      [
+        "milestones/first-pistol-squat/guide-preview.js",
+        [
+          "2b8e305251c4e87698cc955b1baa0b2d66a10074",
+          "100644",
+          59612
+        ],
+        [
+          "1d78a76fc378ca101540ded2451465001b6e87e7",
+          "100644",
+          59370
+        ]
+      ],
+      [
+        "milestones/first-pistol-squat/index.html",
+        [
+          "05c7b4a70b7bff9f1c68c36d3fd22f046f5767ed",
+          "100644",
+          17921
+        ],
+        [
+          "8c1000e9406f88803b0d1f176173dfc57268d7e8",
+          "100644",
+          16774
+        ]
+      ],
+      [
+        "milestones/first-pull-up/index.html",
+        [
+          "782eed8f2415d09ad2e2a54d98227e1733bc9561",
+          "100644",
+          78631
+        ],
+        [
+          "2edc178efa43403246baf2a1d99beefaeef2f553",
+          "100644",
+          77945
+        ]
+      ],
+      [
+        "milestones/first-push-up/index.html",
+        [
+          "dc8ed026b9191034f28d6eaa20ffa62e96c96071",
+          "100644",
+          99155
+        ],
+        [
+          "9b11bb55b8e308c8d5f7d8e8eac98fe0d4404c6a",
+          "100644",
+          98521
+        ]
+      ],
+      [
+        "scripts/first-pistol-squat-preview-flows.mjs",
+        [
+          "9bab8a63da885007687730681ecb72e6c9961632",
+          "100644",
+          15288
+        ],
+        [
+          "89cb4b58365dd199655b5ac8e565ebcccea67f39",
+          "100644",
+          15276
+        ]
+      ],
+      [
+        "scripts/free-guide-example-flows.mjs",
+        [
+          "4851167954422425376ba87aab6b227149a029a5",
+          "100644",
+          31603
+        ],
+        [
+          "93312a58ce85f5706ae89a4010a981c302fed233",
+          "100644",
+          30592
+        ]
+      ],
+      [
+        "scripts/hub-release.mjs",
+        [
+          "40ac83d761ecdd7622bab2b22722943fa26768eb",
+          "100644",
+          31059
+        ],
+        [
+          "ccea5337c61d194968fc282abc6c2f31b80b66ef",
+          "100644",
+          30464
+        ]
+      ],
+      [
+        "scripts/mobility-browser-test.mjs",
+        [
+          "f7f2a3f896c19b914645925435fcfd407f3b32db",
+          "100644",
+          16604
+        ],
+        [
+          "40281e0609cf88311ccf8ee8ae685c4ba275841c",
+          "100644",
+          16306
+        ]
+      ],
+      [
+        "scripts/sync-program-catalog.mjs",
+        [
+          "e9e6a39160f199af859d51ef74c2bea52c442faf",
+          "100644",
+          12208
+        ],
+        [
+          "4c9d96ada04c461b0c2fdfd71c94f05270065cfc",
+          "100644",
+          11199
+        ]
+      ],
+      [
+        "services/index.html",
+        [
+          "176d7f61117ff5fc96ff785992ff007f53fdee29",
+          "100644",
+          5691
+        ],
+        [
+          "0a278e3a6aa48c78c6b6ebe643aff657b7a97c02",
+          "100644",
+          4691
+        ]
+      ],
+      [
+        "shared/free-guide-book.css",
+        [
+          "dafad13d899546a4ad800a15db8958f6e9181186",
+          "100644",
+          18105
+        ],
+        [
+          "f41b26bb63b7f90868ac80c91e5376eb9d8e7f28",
+          "100644",
+          8930
+        ]
+      ],
+      [
+        "sitemap.xml",
+        [
+          "6931093d662893f1b2db4baef47371936fa78b50",
+          "100644",
+          2066
+        ],
+        [
+          "799f2bf7a470c55957da30693936608c9a377589",
+          "100644",
+          1631
+        ]
+      ],
+      [
+        "start/index.html",
+        [
+          "1e42252f14c6cc55cf89d9f97e99c50c42ebeb5e",
+          "100644",
+          30599
+        ],
+        [
+          "ead43d04ba2fe3ec8b307cc2b62c0f773e0dc8ea",
+          "100644",
+          29604
+        ]
+      ],
+      [
+        "technical/acquisition/README.md",
+        [
+          "2fc4a79232e1ed749229f930ceebf44ce28e0b04",
+          "100644",
+          15977
+        ],
+        [
+          "550171bdf2252496ba82c037526a5b9ed3612359",
+          "100644",
+          8364
+        ]
+      ],
+      [
+        "technical/backend/recovery.py",
+        [
+          "a6817727d2051af0448aaaf5771940f19fd641d0",
+          "100644",
+          1479
+        ],
+        [
+          "c6afd03ce493cfe357ff9e85374f4cb6e7da8dba",
+          "100644",
+          2094
+        ]
+      ],
+      [
+        "technical/backend/requirements.txt",
+        [
+          "51175e07deba39a97703f72e14b09c0d5432b774",
+          "100644",
+          154
+        ],
+        [
+          "fb2ff12a282773650eb8688cf8fdd2c08399b1af",
+          "100644",
+          175
+        ]
+      ]
+    ],
+    "appOnly": [
+      [
+        ".github/workflows/app-5k-restore.yml",
+        "d3884e61476b51f76281b739b0cf489ee6a51d7a",
+        "100644",
+        1461
+      ],
+      [
+        ".github/workflows/app-advanced-journal.yml",
+        "0ac0c9ad128b31cd198938c45ab60cab3facf725",
+        "100644",
+        2454
+      ],
+      [
+        ".github/workflows/app-assembled-local.yml",
+        "bceb60f2f3cb2e6c43933e9b9aa82f0f918a0a09",
+        "100644",
+        5603
+      ],
+      [
+        ".github/workflows/app-coalesced-draft-queue.yml",
+        "9a3eaeea74719abf176ca0b22c9a0abfc5666586",
+        "100644",
+        594
+      ],
+      [
+        ".github/workflows/app-combined-strength-lifecycle.yml",
+        "fdef77a7d755ab919275a11c486041269f890231",
+        "100644",
+        2555
+      ],
+      [
+        ".github/workflows/app-commercial-diagnostic.yml",
+        "ff0f0dc361b82287b4a1f6d6f3bb42a3268bad8c",
+        "100644",
+        3107
+      ],
+      [
+        ".github/workflows/app-common-5k-lifecycle.yml",
+        "3f6803968749295c1eaf30dd60c178c2f1d20ee8",
+        "100644",
+        1742
+      ],
+      [
+        ".github/workflows/app-common-native-transaction.yml",
+        "040cc0ac84e96ce017579b3608627f0d2e722c50",
+        "100644",
+        2663
+      ],
+      [
+        ".github/workflows/app-integration-diagnostic.yml",
+        "e93173ff07a593bf7b024281ee875d860539cdf5",
+        "100644",
+        4037
+      ],
+      [
+        ".github/workflows/app-ledger-compatibility.yml",
+        "b1ea8ca7140c86855776c43fe1a9c4f3889ff24c",
+        "100644",
+        1058
+      ],
+      [
+        ".github/workflows/app-legacy-writer-inventory.yml",
+        "a7096f8869d204c176b070913a85162a0e0f71bc",
+        "100644",
+        965
+      ],
+      [
+        ".github/workflows/app-local-first.yml",
+        "e27a8cb1d7d161cc821ecce56301b3b8ae2acb82",
+        "100644",
+        17368
+      ],
+      [
+        ".github/workflows/app-native-5k-checkpoint.yml",
+        "be86c71cc3357f8ab59549ac850f15bdc5711ae9",
+        "100644",
+        1568
+      ],
+      [
+        ".github/workflows/app-native-5k-measured-ui.yml",
+        "585a4803f16175150c6f8e41febe9e4cca21992f",
+        "100644",
+        1767
+      ],
+      [
+        ".github/workflows/app-native-5k-measurement.yml",
+        "07c9d6a641784fea6e04b6df3bf90f75460fb6d9",
+        "100644",
+        1747
+      ],
+      [
+        ".github/workflows/app-native-5k-owner.yml",
+        "4cbee37b79be7271e286663b1e8d8abdfdea68d8",
+        "100644",
+        1729
+      ],
+      [
+        ".github/workflows/app-native-5k-return-ui.yml",
+        "97425d6b9414b897c933ff0edc3797ac9587c7ec",
+        "100644",
+        1740
+      ],
+      [
+        ".github/workflows/app-native-5k-return.yml",
+        "65df1b3ac20ed0fb57a188c6de92935cd382e19b",
+        "100644",
+        1730
+      ],
+      [
+        ".github/workflows/app-native-5k-transaction-ui.yml",
+        "c96480a4bc0ad8d2a2d8b6f4374545c8dbe6d5f4",
+        "100644",
+        1780
+      ],
+      [
+        ".github/workflows/app-native-initial-assessment.yml",
+        "5ff3e79cd1e4f74390136fa5e6e1a0bfdc2a61c9",
+        "100644",
+        2545
+      ],
+      [
+        ".github/workflows/app-native-pistol-ui.yml",
+        "17e7769c748ff96bedd2d7bfa046c25903fb5453",
+        "100644",
+        2430
+      ],
+      [
+        ".github/workflows/app-native-restore-candidate.yml",
+        "c0cd19c6de04d9849efbf991884b9731dfd550bb",
+        "100644",
+        1047
+      ],
+      [
+        ".github/workflows/app-native-snapshot-autosave-ui.yml",
+        "8e484a345a8b704ae26ac8d2be07eb15441c69c5",
+        "100644",
+        2550
+      ],
+      [
+        ".github/workflows/app-native-snapshot-draft-ui.yml",
+        "5bc67b11fb6de3d3b7e8fc9d23c3120d78f8483c",
+        "100644",
+        2539
+      ],
+      [
+        ".github/workflows/app-native-snapshot-safety-ui.yml",
+        "6c574794a6e8998bee9a00de188cf176626e61dc",
+        "100644",
+        2546
+      ],
+      [
+        ".github/workflows/app-native-snapshot-workout-ui.yml",
+        "970dc385ba2245af77753bf922c50a5afe9d19cb",
+        "100644",
+        2541
+      ],
+      [
+        ".github/workflows/app-native-sync-focused.yml",
+        "f82395c72c13f62cc4d3d004612f83c68d26f412",
+        "100644",
+        3725
+      ],
+      [
+        ".github/workflows/app-observed-snapshot.yml",
+        "5f770e256984aa312f4a1ff8a1223c93d89e8a49",
+        "100644",
+        2435
+      ],
+      [
+        ".github/workflows/app-offline-fetch-matrix.yml",
+        "78df788c4f46bd2c3ac737924d8497fe524e1830",
+        "100644",
+        1442
+      ],
+      [
+        ".github/workflows/app-pistol-recovery-ui.yml",
+        "04eb4db0501ae40800623fc3a0ae0cbf7c649129",
+        "100644",
+        2442
+      ],
+      [
+        ".github/workflows/app-presentation-runtime.yml",
+        "b04a88c8a8cdd9b3147f5d05e9fd67a005c43c12",
+        "100644",
+        2137
+      ],
+      [
+        ".github/workflows/app-private-ui.yml",
+        "86976c5ba5a90912d9d4e569e27c6f325bc0af5e",
+        "100644",
+        3124
+      ],
+      [
+        ".github/workflows/app-receipt-edge.yml",
+        "56403cdc0b538f797ccbf8ff6a27b80a06da9ca8",
+        "100644",
+        2416
+      ],
+      [
+        ".github/workflows/app-single-authority-launcher.yml",
+        "c538d864155792148bee725046e71e22794b62a7",
+        "100644",
+        1155
+      ],
+      [
+        ".github/workflows/app-source-reconciliation.yml",
+        "5f65fdaa2609380198dbb221b7e9f1e2405fa6b5",
+        "100644",
+        1194
+      ],
+      [
+        ".github/workflows/app-source-recovery-archive.yml",
+        "4f584bfb6df82c265281380fc2ea2932513d823a",
+        "100644",
+        1656
+      ],
+      [
+        ".github/workflows/app-transition-focused.yml",
+        "ba48ebf16b3d4ce74becb5ee2329294abbcc7706",
+        "100644",
+        9063
+      ],
+      [
+        ".github/workflows/app-writer-handoff-review.yml",
+        "070a48bd09ab682e5da782864655feba703d5f91",
+        "100644",
+        459
+      ],
+      [
+        "technical/app-integration/ACCOUNT-AND-PRIVACY-CHECKPOINT.md",
+        "d9dde214ff0e584b6fd4d010d06b7a1e883d9aff",
+        "100644",
+        3791
+      ],
+      [
+        "technical/app-integration/ACCOUNT-MEMBERSHIP-AND-DATA-ARCHITECTURE-STANDARD.md",
+        "97ec77b79fbb308c7998331a7327f8f620dbc940",
+        "100644",
+        11770
+      ],
+      [
+        "technical/app-integration/APP-BEGINNER-AUDIT-2026-12-07.md",
+        "9ac771e411818db7242daa73b2e71aadfbcd4fb3",
+        "100644",
+        3190
+      ],
+      [
+        "technical/app-integration/CLIENT-ACCOUNT-AND-MEMBERSHIP-PRINCIPLES.md",
+        "b39ce90df371eff0dc9005780e5bef2de2ea647e",
+        "100644",
+        3358
+      ],
+      [
+        "technical/app-integration/COACHING-SERVICE-AND-OWNER-QUEUE-CHECKPOINT.md",
+        "3cca7bac41263bdf577637616c0bde1b571710a0",
+        "100644",
+        3786
+      ],
+      [
+        "technical/app-integration/COACHING-UI-TRANSACTION-CHECKPOINT.md",
+        "f011e689aa05853523ef67aea12a85954a6813fc",
+        "100644",
+        3437
+      ],
+      [
+        "technical/app-integration/CONNECTED-ACCOUNT-DEPLOYMENT-CHECKLIST.md",
+        "873b2609a9fd5e187f763ee87aac52ea064cfc51",
+        "100644",
+        2758
+      ],
+      [
+        "technical/app-integration/DEPENDENCY-BACKUP-RECOVERY-STANDARD.md",
+        "26003fc3734b31a87eb87c80034f6a820819b1b6",
+        "100644",
+        4458
+      ],
+      [
+        "technical/app-integration/INCLUDED-REVIEW-BRIDGE-CHECKPOINT.md",
+        "753912f65c3ab29c2a356294fcf71038afb7c5a3",
+        "100644",
+        3532
+      ],
+      [
+        "technical/app-integration/INTEGRATION-CLOSEOUT-2026-12-07.md",
+        "0ce74f08d2e484e2c7f6bdf8a73c4728444cbb02",
+        "100644",
+        2306
+      ],
+      [
+        "technical/app-integration/LOCAL-FIRST-LAUNCH-AND-EFFICIENCY-AUDIT.md",
+        "5d7ab6d45dea3d1fbbfad61ca1e093018cc21e33",
+        "100644",
+        48338
+      ],
+      [
+        "technical/app-integration/MAIN-SOURCE-RECONCILIATION-CHECKPOINT.md",
+        "be2159f20e25c338437cbbf905d96fc97e262ac8",
+        "100644",
+        2358
+      ],
+      [
+        "technical/app-integration/OPTIONAL-ACCOUNT-PROVIDER-AND-LAUNCH-DESIGN.md",
+        "a94e9c720301a52654bc38f6b981252a19877382",
+        "100644",
+        3682
+      ],
+      [
+        "technical/app-integration/OWNER-RELEASE-DECISION-2026-12-07.md",
+        "d1ecee1a5c9c4af97e86fc94fe7b75adf282c387",
+        "100644",
+        2464
+      ],
+      [
+        "technical/app-integration/PACKAGING-AND-POSTGRES-RECOVERY-CHECKPOINT.md",
+        "bfd62cbd2deb67d3a0a5f7e79f15c2962ac7b940",
+        "100644",
+        4605
+      ],
+      [
+        "technical/app-integration/PASS-3-COMBINED-QUALIFICATION.md",
+        "39eedc88c628e5ba3ecfc5c3963c3e9eb823e571",
+        "100644",
+        1797
+      ],
+      [
+        "technical/app-integration/PASS-3-IMMUTABLE-SEED-TRANSPORT.md",
+        "d8702dd191be6eb612ed3bb7664a0492de5335bb",
+        "100644",
+        811
+      ],
+      [
+        "technical/app-integration/PASS-3-OFFLINE-FRAGMENT-QUALIFICATION.md",
+        "670d0ec02da016d9e271a20ec03ba66b91ee2ca7",
+        "100644",
+        1116
+      ],
+      [
+        "technical/app-integration/PASS-3-UPDATE-CLEANUP-AND-STORAGE-CHECKPOINT.md",
+        "1d1cd7f949f0bc8da1717b1b05cc31278f2b8132",
+        "100644",
+        1251
+      ],
+      [
+        "technical/app-integration/PASS-4-WORKOUT-EXECUTION-AUDIT.md",
+        "e17d3d6bb00322f38925f352dc20e6d10d549c3f",
+        "100644",
+        4577
+      ],
+      [
+        "technical/app-integration/PASS-5-PLAN-DELIVERY-AUDIT.md",
+        "354c2ae3f1a8ce32f5e6b957d7940ea426e32c98",
+        "100644",
+        5914
+      ],
+      [
+        "technical/app-integration/PASS-6-COACH-WORKFLOW-AUDIT.md",
+        "07241001a7bbda363c4ea9d1d2dc085fc53f5274",
+        "100644",
+        7152
+      ],
+      [
+        "technical/app-integration/PASS-7-RELIABILITY-AND-SECURITY-AUDIT.md",
+        "9b93816ff74a115cec7d017671dda9336d236092",
+        "100644",
+        7764
+      ],
+      [
+        "technical/app-integration/PERSONALIZED-EXECUTION-CHECKPOINT.md",
+        "420bea2ccf3e8936af51f4e460d871f3c6a43ac4",
+        "100644",
+        2508
+      ],
+      [
+        "technical/app-integration/PERSONALIZED-MULTIMODAL-CHECKPOINT.md",
+        "9473ec3ca99018b8a895f3eacf58b67595567477",
+        "100644",
+        3263
+      ],
+      [
+        "technical/app-integration/PERSONALIZED-REVISION-AND-DELIVERY-RECONCILIATION.md",
+        "97d2dadb0adafe66f831bf6a80637cb26aebbc29",
+        "100644",
+        4888
+      ],
+      [
+        "technical/app-integration/PERSONALIZED-STRUCTURE-CHECKPOINT.md",
+        "1b40c8e4078e3dee85fe59cbcb369ec64fd2b0af",
+        "100644",
+        2680
+      ],
+      [
+        "technical/app-integration/PERSONALIZED-TRANSACTION-CHECKPOINT.md",
+        "a90127408175e58e881832eed2edc7f19142ae5b",
+        "100644",
+        3626
+      ],
+      [
+        "technical/app-integration/PERSONALIZED-UI-CHECKPOINT.md",
+        "6066360c507533b6caef10e65568e9a99ca9fb22",
+        "100644",
+        3459
+      ],
+      [
+        "technical/app-integration/PRIVATE-CUSTOMER-UI-CHECKPOINT.md",
+        "13f190c965a73e91dd8bbd4a54adae5f1c31d47a",
+        "100644",
+        11878
+      ],
+      [
+        "technical/app-integration/PRIVATE-DELIVERY-AND-VIDEO-CHECKPOINT.md",
+        "d8c0b0d4c058fea5cb11cac5939d213d1caf192f",
+        "100644",
+        7892
+      ],
+      [
+        "technical/app-integration/PRIVATE-HTTP-AND-HOSTING-CHECKPOINT.md",
+        "3e382dfb8ad0de5813d292a42259449e1b83b199",
+        "100644",
+        5550
+      ],
+      [
+        "technical/app-integration/PRIVATE-POLICY-AND-PROGRESS-SYNC-CHECKPOINT.md",
+        "2a2993a6fc1951671e7a1509da573215b81a5f41",
+        "100644",
+        3366
+      ],
+      [
+        "technical/app-integration/PRODUCTION-ARCHITECTURE-AND-RELEASE-GATES.md",
+        "ab86c019f3fafd4d5d07d8d34519c629e0704ab3",
+        "100644",
+        10624
+      ],
+      [
+        "technical/app-integration/PRODUCTION-WRITER-HANDOFF-CHECKLIST.md",
+        "7698e29b9b2bc6e32eaee58516c34a26d0a1178a",
+        "100644",
+        1367
+      ],
+      [
+        "technical/app-integration/PROGRESS-HTTP-AND-PLAN-ACCESS-CHECKPOINT.md",
+        "bb8558a4a61b301f31d041b22cc014167560f373",
+        "100644",
+        3977
+      ],
+      [
+        "technical/app-integration/RELEASE-SCOPE-OPTIONS.md",
+        "ca07fe579c6924ba0b9e94a46227670df51990d4",
+        "100644",
+        1287
+      ],
+      [
+        "technical/app-integration/SOURCE-RECONCILIATION-AND-PRIVATE-INTENT-CHECKPOINT.md",
+        "7c7609f5c9f27dbfa5a62ec84b4c9edc559e5f80",
+        "100644",
+        4100
+      ],
+      [
+        "technical/app-integration/SYNC-EFFICIENCY-GATES.md",
+        "99fed36f9b8e857a8faaa25566805496ef67fd6f",
+        "100644",
+        3763
+      ],
+      [
+        "technical/app-integration/VIDEO-LIFECYCLE-AND-LAB-TRANSLATION-CHECKPOINT.md",
+        "ef243e2baf10e760039b1fd91ded248c0bbc931e",
+        "100644",
+        3840
+      ],
+      [
+        "technical/app-integration/VIDEO-UI-TRANSACTION-CHECKPOINT.md",
+        "e1e78b324ed8d67c11b960a656d1328a923f06a3",
+        "100644",
+        3448
+      ],
+      [
+        "technical/app-integration/account-membership-policy.json",
+        "d24411024bb8da3be805e4ca24b97d32a05f31e9",
+        "100644",
+        2953
+      ],
+      [
+        "technical/app-integration/account-preview.html.txt",
+        "4467ca652185994cd0fdb577231d2c14adb5e461",
+        "100644",
+        7107
+      ],
+      [
+        "technical/app-integration/account-sync-transport.fixture.mjs",
+        "b35c23360c42cdafb5d2f934bb4d6fdfdd2a8232",
+        "100644",
+        6723
+      ],
+      [
+        "technical/app-integration/app-workout-execution-preview.html.txt",
+        "75609505f52084660d9d76fb7ad2379392e87e17",
+        "100644",
+        14159
+      ],
+      [
+        "technical/app-integration/check-account-membership-policy.mjs",
+        "bcbf8ccf1a5bfec6b886b827a37c461f88d078d5",
+        "100644",
+        3016
+      ],
+      [
+        "technical/app-integration/check-account-preview.mjs",
+        "78cc833fcf0d1bd0adfb4355fb35eb90968550e4",
+        "100644",
+        3249
+      ],
+      [
+        "technical/app-integration/check-account-sync-transport.mjs",
+        "dde63139232a25e5ac94ad6e566984f5fc3bebef",
+        "100644",
+        3877
+      ],
+      [
+        "technical/app-integration/check-coach-workspace.mjs",
+        "0760f76793561853168afa344d34bf521584fe5d",
+        "100644",
+        4519
+      ],
+      [
+        "technical/app-integration/check-coaching-service.mjs",
+        "4b557737001d9daab548fab773c387c1a793a93b",
+        "100644",
+        6398
+      ],
+      [
+        "technical/app-integration/check-connected-account-preview.mjs",
+        "dac5015a848c17cf06f17f316c191e19120dda03",
+        "100644",
+        4946
+      ],
+      [
+        "technical/app-integration/check-connected-release-gates.mjs",
+        "f229c8eb3cab412ba3699a6046cef4681c021647",
+        "100644",
+        1919
+      ],
+      [
+        "technical/app-integration/check-coordinated-writer.mjs",
+        "a434bd47097b227e621e1096dfee83d89ae631aa",
+        "100644",
+        5571
+      ],
+      [
+        "technical/app-integration/check-guest-account-link.mjs",
+        "2014d01a6e55e306833d96e70a33fe4db9d1f9a8",
+        "100644",
+        2397
+      ],
+      [
+        "technical/app-integration/check-included-review.mjs",
+        "2fc7e0ad2e20e94262733c1df0c4b335afabb495",
+        "100644",
+        6535
+      ],
+      [
+        "technical/app-integration/check-lab-translation.mjs",
+        "385b895040da728dcbdfe40fb12ab3f4a3934252",
+        "100644",
+        4963
+      ],
+      [
+        "technical/app-integration/check-local-production-isolation.mjs",
+        "aaae86c738c4fecb5a9c20db86244d6be677025e",
+        "100644",
+        3554
+      ],
+      [
+        "technical/app-integration/check-local-release-boundary.mjs",
+        "5953c0ed0e7e4e7a6888a050cdce0b5f761b8657",
+        "100644",
+        1666
+      ],
+      [
+        "technical/app-integration/check-owner-service-queue.mjs",
+        "e35499d40b9bf5e32ec9c94f9bfd7435de1eb09c",
+        "100644",
+        3447
+      ],
+      [
+        "technical/app-integration/check-personalized-multimodal.mjs",
+        "285fdd87ddc07a096bc2525b10ea5caaabb03d5a",
+        "100644",
+        4733
+      ],
+      [
+        "technical/app-integration/check-personalized-structure.mjs",
+        "d67583db15cd10db152d9cfb9653eadf6747b34c",
+        "100644",
+        6782
+      ],
+      [
+        "technical/app-integration/check-private-delivery-admission.mjs",
+        "fe7ed3173fbc586d4a72726ec307f57b6b6f6b18",
+        "100644",
+        6782
+      ],
+      [
+        "technical/app-integration/check-private-transport.mjs",
+        "fb9e9099050630965832405a9a7de6204dd7a9e2",
+        "100644",
+        4970
+      ],
+      [
+        "technical/app-integration/check-release-boundary.mjs",
+        "d04fb8ead6b7a5c08d384725243ba6e2201e650b",
+        "100644",
+        2443
+      ],
+      [
+        "technical/app-integration/check-training-sync-contract.mjs",
+        "5cea730a3450af6cfb51416373db182fcab2db79",
+        "100644",
+        2858
+      ],
+      [
+        "technical/app-integration/check-training-sync-receipt-contract.mjs",
+        "c50959090364e1f81e4cacab71eaedbef0696a13",
+        "100644",
+        1428
+      ],
+      [
+        "technical/app-integration/check-video-review-lifecycle.mjs",
+        "5a0c819c7cdeec2f9a14300c05682fcf52007281",
+        "100644",
+        6709
+      ],
+      [
+        "technical/app-integration/check-workout-preview.py",
+        "cde44fdb71d1642c0ae37e1512d493fe16c56961",
+        "100644",
+        6812
+      ],
+      [
+        "technical/app-integration/coach-workflow.fixture.mjs",
+        "1b363d660d4c8581ebac537a850fba3da7e32b45",
+        "100644",
+        14425
+      ],
+      [
+        "technical/app-integration/coach-workspace-preview.html.txt",
+        "37b7b289f120910e9fa4ad7569b290c15134d0a6",
+        "100644",
+        18332
+      ],
+      [
+        "technical/app-integration/coaching-service.fixture.mjs",
+        "ea680c1e3dac0676f8c76d92deb0bed7b5d0e393",
+        "100644",
+        9271
+      ],
+      [
+        "technical/app-integration/connected-account-preview.html.txt",
+        "af33b550334d30e82b3dc4f6bb3ec4ba24dcd37e",
+        "100644",
+        10588
+      ],
+      [
+        "technical/app-integration/connected-release-gates.mjs",
+        "3db1166e05e5e981551689b35cac17197cfbb526",
+        "100644",
+        3332
+      ],
+      [
+        "technical/app-integration/coordinated-writer.fixture.mjs",
+        "8ba3e5258d3e5272c707412290191705950887a9",
+        "100644",
+        2152
+      ],
+      [
+        "technical/app-integration/guest-account-link.fixture.mjs",
+        "8f79ee87a9a1df4c539fa0e883580496fbb28c9b",
+        "100644",
+        3283
+      ],
+      [
+        "technical/app-integration/included-review.fixture.mjs",
+        "fbf85a6fa491357f0a2e3d3a84ef8fb3ffe9a698",
+        "100644",
+        2876
+      ],
+      [
+        "technical/app-integration/lab-translation.fixture.mjs",
+        "8f3e4ae4cbda8a8889f904e3c12366593045b2fd",
+        "100644",
+        6516
+      ],
+      [
+        "technical/app-integration/local-production-isolation.mjs",
+        "349493badaaab76439820e498cb94bd2454c62f8",
+        "100644",
+        5079
+      ],
+      [
+        "technical/app-integration/local-release-boundary.mjs",
+        "a8827c64c7147d55b0d32dc91012b1880dd5c73e",
+        "100644",
+        2056
+      ],
+      [
+        "technical/app-integration/owner-service-queue.fixture.mjs",
+        "0975dfda438612e584a28e97f5c32317ae2b9ea2",
+        "100644",
+        3637
+      ],
+      [
+        "technical/app-integration/personalized-multimodal.fixture.mjs",
+        "07f27d7fcd750ba4ec5f53be9f05753db0b063cd",
+        "100644",
+        4393
+      ],
+      [
+        "technical/app-integration/personalized-plan-execution.fixture.mjs",
+        "5c84d93d3273afd2abc0a50d1f6a1700897ff3f2",
+        "100644",
+        11236
+      ],
+      [
+        "technical/app-integration/personalized-structure.fixture.mjs",
+        "ae348318dfb00ad0d04f708b92fb0e830f0903cc",
+        "100644",
+        2835
+      ],
+      [
+        "technical/app-integration/pinned-paid-adapter-probe.mjs",
+        "0ea3072bccc511a47cd0c9541a9f60c52552b92c",
+        "100644",
+        5872
+      ],
+      [
+        "technical/app-integration/pinned-snapshot-safety-probe.mjs",
+        "b90476e6a0df272363b15ddfe2d9a813c1e653d2",
+        "100644",
+        2366
+      ],
+      [
+        "technical/app-integration/plan-reference-lifecycle.fixture.mjs",
+        "c819aebc373eca0b07d106df5f1825495589f679",
+        "100644",
+        10167
+      ],
+      [
+        "technical/app-integration/private-boundary.fixture.mjs",
+        "11ae9fd12213f5693324fed5d0c7acbb93e6b19e",
+        "100644",
+        5349
+      ],
+      [
+        "technical/app-integration/private-delivery-admission.fixture.mjs",
+        "8cb93f2f842323dda29ad89e9094100ebef790fe",
+        "100644",
+        8089
+      ],
+      [
+        "technical/app-integration/private-transport.fixture.mjs",
+        "84bbe5fb121e25e1f2e8e4b66a455a6b5f591af5",
+        "100644",
+        4792
+      ],
+      [
+        "technical/app-integration/release-boundary.fixture.mjs",
+        "599bb707964c3214b81ef30011e53b75698a8f93",
+        "100644",
+        3114
+      ],
+      [
+        "technical/app-integration/training-sync-contract.mjs",
+        "6b47b4f8134ad8e36bfd34ca6851ae39a21d7f7e",
+        "100644",
+        5116
+      ],
+      [
+        "technical/app-integration/training-sync-receipt-contract.mjs",
+        "d049500172f4e915d9502fe5e5709fed76dd619d",
+        "100644",
+        1978
+      ],
+      [
+        "technical/app-integration/video-review-lifecycle.fixture.mjs",
+        "1d72f118674288b725c03d034565f084d664a30e",
+        "100644",
+        6920
+      ],
+      [
+        "technical/backend/account_deletion_review.py",
+        "85e8fa2b093cf981a6d369678aec09247742a9c5",
+        "100644",
+        5860
+      ],
+      [
+        "technical/backend/account_ui.py",
+        "42e7f9fd1f976f64c823d869a133c14d249359af",
+        "100644",
+        977
+      ],
+      [
+        "technical/backend/app_delivery.py",
+        "444ec476db44c0517d59346fd82870fbcc68e946",
+        "100644",
+        2565
+      ],
+      [
+        "technical/backend/app_intent.py",
+        "8ed6a237e972f048177762d02ccf762993df262a",
+        "100644",
+        1739
+      ],
+      [
+        "technical/backend/app_progress.py",
+        "f2583be5eb92f29f6c2c442c1f616ac0a95b1ba9",
+        "100644",
+        9467
+      ],
+      [
+        "technical/backend/check-account-live-fixture.mjs",
+        "eb406de98da20fd41eecfcee1329ad3baf05e084",
+        "100644",
+        3809
+      ],
+      [
+        "technical/backend/check-private-ui.mjs",
+        "790053b6cc351d3de212225d3300e3de8a6186da",
+        "100644",
+        11197
+      ],
+      [
+        "technical/backend/durable_private_sessions.py",
+        "35798384fa30252c9006cef04a2b5f49062bf8a9",
+        "100644",
+        7595
+      ],
+      [
+        "technical/backend/migrations/003_app_delivery_evidence.sql",
+        "de9022b8e2ea8a20bfbc6af5b19e68647c8e9dc3",
+        "100644",
+        1258
+      ],
+      [
+        "technical/backend/migrations/004_app_intent_admission.sql",
+        "fbddc5af628f21e732572b3968eb2030349da656",
+        "100644",
+        937
+      ],
+      [
+        "technical/backend/migrations/005_app_progress_summary.sql",
+        "8bbd31c4e5fe793b0f218c03adbe7647d6315f2b",
+        "100644",
+        1001
+      ],
+      [
+        "technical/backend/migrations/006_app_progress_recovery.sql",
+        "e47e1cda2bf3ffbaa38395d4bde1230654e8a6ca",
+        "100644",
+        644
+      ],
+      [
+        "technical/backend/migrations/007_app_session_authority.sql",
+        "0b044fbaf7886ba9506c6d7afb2d73778fe78f1f",
+        "100644",
+        1251
+      ],
+      [
+        "technical/backend/migrations/008_app_session_generation.sql",
+        "a9402c8baee90802e93579a044cbddcd195ddada",
+        "100644",
+        353
+      ],
+      [
+        "technical/backend/migrations/009_app_training_sync_receipt.sql",
+        "624e155d1490a632762e984ea99577d34f82941d",
+        "100644",
+        869
+      ],
+      [
+        "technical/backend/migrations/010_app_training_sync_snapshot.sql",
+        "121713fc4e678565b6755b2d033b937c3eb055e3",
+        "100644",
+        1105
+      ],
+      [
+        "technical/backend/migrations/011_app_training_sync_control.sql",
+        "3b6e5d1e5abc0dc4d95d113646c07870f830ccff",
+        "100644",
+        519
+      ],
+      [
+        "technical/backend/migrations/012_app_training_sync_resume.sql",
+        "328a289e752e774d5f3221c1d3e3ea685c531d11",
+        "100644",
+        299
+      ],
+      [
+        "technical/backend/migrations/013_app_training_sync_content_storage.sql",
+        "a37c6cb5419d59eafeb96bccb5b469ee2cbc93d4",
+        "100644",
+        2032
+      ],
+      [
+        "technical/backend/migrations/014_app_account_deletion_review.sql",
+        "fa20bb4eea8124a81fdfa464bb0fe02e163e3a7d",
+        "100644",
+        893
+      ],
+      [
+        "technical/backend/migrations/015_app_account_access_fence.sql",
+        "ca89a231b855d3a0bb2cd3d9fac56315326e036b",
+        "100644",
+        638
+      ],
+      [
+        "technical/backend/migrations/016_app_training_erasure_rehearsal.sql",
+        "8bfe5336f0d5a4bd9fc6e526a8c1a1d3ea885f43",
+        "100644",
+        3518
+      ],
+      [
+        "technical/backend/migrations/017_app_training_fence_writes.sql",
+        "8767e04cfcda59661b59c34b1036dd6ca5972d3a",
+        "100644",
+        1545
+      ],
+      [
+        "technical/backend/native_sync_review.py",
+        "22fb0e313405df4bd72da0b5701a9b22cf266b8b",
+        "100644",
+        745
+      ],
+      [
+        "technical/backend/privacy_review.py",
+        "0a4d1fdf874019d6a5272a866d6dc14da49a35bf",
+        "100644",
+        5336
+      ],
+      [
+        "technical/backend/private_http.py",
+        "a264c0bae04c4f6e3269b784252a87d648137750",
+        "100644",
+        30734
+      ],
+      [
+        "technical/backend/private_plan_access.py",
+        "71d8de5b430bd9edfc2792fdfdbfdf1994cd1ad8",
+        "100644",
+        4469
+      ],
+      [
+        "technical/backend/private_plan_artifact.py",
+        "47b0e82977a9399f5fdcc34b40861b4095863c65",
+        "100644",
+        3856
+      ],
+      [
+        "technical/backend/private_plan_vectors.mjs",
+        "d2301cb5cef88505c7e4b19974ea43880ec5e9e7",
+        "100644",
+        2953
+      ],
+      [
+        "technical/backend/private_policy_vectors.mjs",
+        "d485fb0fc91954eed5415da675c92790fea4a97e",
+        "100644",
+        2031
+      ],
+      [
+        "technical/backend/private_sessions.py",
+        "90d3cd326e1cbbea100b162a0f05e6811769cf74",
+        "100644",
+        5223
+      ],
+      [
+        "technical/backend/private_ui/client.css",
+        "0a3513859b604ad26158e25586dcb7a1aad2da46",
+        "100644",
+        978
+      ],
+      [
+        "technical/backend/private_ui/client.mjs",
+        "59acad3150f4c7493559da1640eb2f94bfec2e4f",
+        "100644",
+        12673
+      ],
+      [
+        "technical/backend/private_ui/index.html",
+        "760254757f70891c21ec3114a052631c1bd97fc8",
+        "100644",
+        602
+      ],
+      [
+        "technical/backend/private_ui_server.py",
+        "78d3e5e34e66a1c5669b862f21c685691308e38f",
+        "100644",
+        4908
+      ],
+      [
+        "technical/backend/provider_gateway_candidate.py",
+        "b74a105870454f0f38d536301bee05d0a9b85f71",
+        "100644",
+        3760
+      ],
+      [
+        "technical/backend/provider_identity_candidate.py",
+        "92b796570a7d598f920eb3b4db779ff916f02e51",
+        "100644",
+        2708
+      ],
+      [
+        "technical/backend/provider_signature_candidate.py",
+        "2543b5bc21e5c0b2dd61326c3e332ad538f9c1f6",
+        "100644",
+        3341
+      ],
+      [
+        "technical/backend/restore_admission.py",
+        "26452113f46c6eadb4a9bb5201b159390594332c",
+        "100644",
+        1973
+      ],
+      [
+        "technical/backend/sync_storage_benchmark.py",
+        "18557fbb73b462521277208a3e0fbec77bbf8af0",
+        "100644",
+        3835
+      ],
+      [
+        "technical/backend/test_account_deletion_review.py",
+        "9dc1686b52159b6a990c12f8f52809a74f9ced5b",
+        "100644",
+        9457
+      ],
+      [
+        "technical/backend/test_app_delivery.py",
+        "50a49fb869fc4082a4db12bc9c91fade362e7e3a",
+        "100644",
+        2273
+      ],
+      [
+        "technical/backend/test_app_progress.py",
+        "0b62abed3480398d10e14bea6a2ce0a5415529a4",
+        "100644",
+        7619
+      ],
+      [
+        "technical/backend/test_durable_private_sessions.py",
+        "539827bdf4948e0066dc649dec310924f4627076",
+        "100644",
+        9571
+      ],
+      [
+        "technical/backend/test_native_sync_http.py",
+        "e3bd70bd6058e64d554dfa3d57a6cb611f17622e",
+        "100644",
+        9045
+      ],
+      [
+        "technical/backend/test_privacy_review.py",
+        "57d8494d7e6711fd7369bddbc9fdd19cad1af7fd",
+        "100644",
+        4218
+      ],
+      [
+        "technical/backend/test_private_http.py",
+        "21ce7815556d271230be9a77977b9db11ef6e4e6",
+        "100644",
+        5697
+      ],
+      [
+        "technical/backend/test_private_intent.py",
+        "52bec91c4254720658df1cf86a6aad1c0dbfe6ad",
+        "100644",
+        3396
+      ],
+      [
+        "technical/backend/test_private_plan_access.py",
+        "84d58765bd1e59d3fae39f3bcb28bc5093d25124",
+        "100644",
+        2048
+      ],
+      [
+        "technical/backend/test_private_plan_artifact.py",
+        "d70785e8629afb8cc7df440a6e1345acc3d62d07",
+        "100644",
+        6261
+      ],
+      [
+        "technical/backend/test_private_policy_parity.py",
+        "81c7203989a9f77e462d4a631e579bb1cbb59248",
+        "100644",
+        2295
+      ],
+      [
+        "technical/backend/test_private_sessions.py",
+        "b990f91d7c0dc5016d03593bb2be0fdbacb420f4",
+        "100644",
+        4862
+      ],
+      [
+        "technical/backend/test_progress_http.py",
+        "caebed1e1a54641028bdbbbbd040314b9ae09dfe",
+        "100644",
+        6493
+      ],
+      [
+        "technical/backend/test_provider_account_policy.py",
+        "e39f99d362fbfbe62c02d89552819c79505a34ca",
+        "100644",
+        3004
+      ],
+      [
+        "technical/backend/test_provider_gateway_candidate.py",
+        "7443cf9c9956cd38743c89d02d68cb4ca1cf715e",
+        "100644",
+        3146
+      ],
+      [
+        "technical/backend/test_provider_identity_candidate.py",
+        "68f60d9d641c7d97e61eb7132401bdb91ea437bb",
+        "100644",
+        1711
+      ],
+      [
+        "technical/backend/test_provider_signature_candidate.py",
+        "4a461d0c22ef1d6af8ed14b7242fece7db4d1f3b",
+        "100644",
+        2920
+      ],
+      [
+        "technical/backend/test_training_sync_control.py",
+        "d63a85cddc14fa4c82a868822743a066c9377de7",
+        "100644",
+        3288
+      ],
+      [
+        "technical/backend/test_training_sync_http.py",
+        "f400d468e8c20c2edd215ad29a3ac00625a35104",
+        "100644",
+        2791
+      ],
+      [
+        "technical/backend/test_training_sync_receipt.py",
+        "c6dc737b8770ab4ea3efa28a3be362b28c8bab8e",
+        "100644",
+        3057
+      ],
+      [
+        "technical/backend/test_training_sync_snapshot.py",
+        "a1ceeab1c9bba306a6f32aafe7750ffc5d15ab95",
+        "100644",
+        6764
+      ],
+      [
+        "technical/backend/test_training_sync_two_device.py",
+        "396f8a093cb074bfd79f71a8e694d38664f7a1e3",
+        "100644",
+        4243
+      ],
+      [
+        "technical/backend/training_erasure.py",
+        "1aaf6cdc04a12928abda9dd20b7bbdc79e801327",
+        "100644",
+        2957
+      ],
+      [
+        "technical/backend/training_sync_control.py",
+        "3499cabacb927964489cdb1f5734f07b43a24b66",
+        "100644",
+        5586
+      ],
+      [
+        "technical/backend/training_sync_receipt.py",
+        "523e7136f58df7bb0216eafa5e04622630b62858",
+        "100644",
+        3376
+      ],
+      [
+        "technical/backend/training_sync_snapshot.py",
+        "35c5004bb7afbed3cec39726e1e6aa687c680182",
+        "100644",
+        8452
+      ],
+      [
+        "technical/native-reliability/5k-page-lock.fixture.mjs",
+        "f09c6339d846ce24fd60e030083bd0a679be915b",
+        "100644",
+        564
+      ],
+      [
+        "technical/native-reliability/ASSEMBLED-LEARN-OFFLINE-RETURN-CHECKPOINT.md",
+        "8d5b1fd94c0814e5936e749107188f8cbe3164b1",
+        "100644",
+        7157
+      ],
+      [
+        "technical/native-reliability/CERTIFICATES-AND-PISTOL-REASSESSMENT-CHECKPOINT.md",
+        "0a0047943bc40b852fad549473e4dcff6da1b7f2",
+        "100644",
+        2333
+      ],
+      [
+        "technical/native-reliability/COMBINED-LIFECYCLE-AND-OWNERSHIP-CHECKPOINT.md",
+        "18b113dc57fdc2dca8511908cc3c9c529393320c",
+        "100644",
+        8393
+      ],
+      [
+        "technical/native-reliability/COMMON-NATIVE-AUTHORITY-CHECKPOINT.md",
+        "328fa41cd72b1c7f5b668b0e38ca7fda73cec8cc",
+        "100644",
+        6788
+      ],
+      [
+        "technical/native-reliability/INTEGRATED-LOCAL-APP-CHECKPOINT.md",
+        "1729e2176be1b1961eb168014211b60e07a24220",
+        "100644",
+        6487
+      ],
+      [
+        "technical/native-reliability/NATIVE-5K-UI-AND-INTEGRATION-HANDOFF.md",
+        "e1077d0010d38424184054a964d7a9663d7bb67c",
+        "100644",
+        6523
+      ],
+      [
+        "technical/native-reliability/NATIVE-COORDINATION-CHECKPOINT-2026-12-07.md",
+        "2138546871ebd464f35c7e0dae36329b9650d2ba",
+        "100644",
+        6117
+      ],
+      [
+        "technical/native-reliability/NATIVE-FUNCTIONALITY-AND-SOURCE-RECONCILIATION.md",
+        "42f5b8a10c8039b218a11ff8cd383e01a11a4e63",
+        "100644",
+        6422
+      ],
+      [
+        "technical/native-reliability/NATIVE-SNAPSHOT-AND-5K-CHECKPOINT.md",
+        "4a6fc3da071c4292a183aaf88cf6ff6f58bdc713",
+        "100644",
+        5590
+      ],
+      [
+        "technical/native-reliability/NATIVE-UI-COMMIT-AND-5K-CHECKPOINT.md",
+        "efdbec4973894260a1b8d092987397508bca9945",
+        "100644",
+        5239
+      ],
+      [
+        "technical/native-reliability/PASS-7-NATIVE-RESTORE-CHECKPOINT.md",
+        "380c4c48c9739db5bc39de5f3e22747583b9ca55",
+        "100644",
+        4603
+      ],
+      [
+        "technical/native-reliability/PERSISTENT-ACTION-RECOVERY-CHECKPOINT.md",
+        "c5557eeba44f041e43c09b0342cdb814a7a0d57d",
+        "100644",
+        5548
+      ],
+      [
+        "technical/native-reliability/PISTOL-ADVANCED-ACTIONS-CHECKPOINT.md",
+        "b3340250877660a4d2a4b6487caf742692940738",
+        "100644",
+        2553
+      ],
+      [
+        "technical/native-reliability/PISTOL-REFERRAL-RETURN-CHECKPOINT.md",
+        "cb5850cafccb08543c6fed3b7b09678646ebcf2a",
+        "100644",
+        2551
+      ],
+      [
+        "technical/native-reliability/PISTOL-SAFETY-EDGE-AND-COMMERCIAL-HANDOFF.md",
+        "e2cdbd3a47e2aa6128644a10db8367f58e43dacb",
+        "100644",
+        3069
+      ],
+      [
+        "technical/native-reliability/PISTOL-TRANSACTION-AND-LEDGER-CHECKPOINT.md",
+        "2228ac75562b5857b51b49b26c77f39ae7859440",
+        "100644",
+        5948
+      ],
+      [
+        "technical/native-reliability/POST-ACHIEVEMENT-AND-PISTOL-CALENDAR-CHECKPOINT.md",
+        "240c42607cb5681e4b45a3984c0c80cebc7f4860",
+        "100644",
+        2699
+      ],
+      [
+        "technical/native-reliability/POST-SEO-AND-STRENGTH-INTEGRATION-CHECKPOINT.md",
+        "3742ffb959cf6e79834004ca6caabcbd8e7c721f",
+        "100644",
+        2933
+      ],
+      [
+        "technical/native-reliability/POST-WEB-SAFEGUARDS-AND-CATALOG-CHECKPOINT.md",
+        "80061f9c5c7f46898ad7aa892fdf2ece79646ec3",
+        "100644",
+        2603
+      ],
+      [
+        "technical/native-reliability/REMAINING-NATIVE-INTEGRATION-PASS.md",
+        "8e2b2fdf8fcb77d0529ff3f531cef672e1d5a79e",
+        "100644",
+        6211
+      ],
+      [
+        "technical/native-reliability/SNAPSHOT-UI-AND-5K-CHECKPOINT-PASS.md",
+        "b9cdbc29c23acc1f09e8430095c2dd005b4336e1",
+        "100644",
+        11171
+      ],
+      [
+        "technical/native-reliability/STRENGTH-MILESTONE-AND-RETURN-CHECKPOINT.md",
+        "9125caa843e66504eb2f7e66eb5c81e52ad94d3c",
+        "100644",
+        2821
+      ],
+      [
+        "technical/native-reliability/STRENGTH-REASSESSMENT-CHECKPOINT.md",
+        "5cc0aa90d961040371ddf23894dc0675c7238639",
+        "100644",
+        2543
+      ],
+      [
+        "technical/native-reliability/TRANSACTIONAL-STORAGE-CHECKPOINT-2026-12-07.md",
+        "6d96323496f4f1d5bf36857e1cbe1d1a514d7991",
+        "100644",
+        3189
+      ],
+      [
+        "technical/native-reliability/TRANSACTIONAL-V2-AND-RECOVERY-REUSE.md",
+        "4f588701a83e74d368d9ab566f83b7024ace7375",
+        "100644",
+        6999
+      ],
+      [
+        "technical/native-reliability/UNSUCCESSFUL-STRENGTH-ASSESSMENT-CHECKPOINT.md",
+        "3403a8ca9e2c397bab7ab9f0fe9905fadba31063",
+        "100644",
+        2773
+      ],
+      [
+        "technical/native-reliability/advanced-native-journal-browser.mjs",
+        "0b1f4e40aa57b00a3372adf7f895adbf144262b0",
+        "100644",
+        4859
+      ],
+      [
+        "technical/native-reliability/assemble-local-app.mjs",
+        "4ad39521cd2f079e342d2ad418e730a7999d47c5",
+        "100644",
+        9164
+      ],
+      [
+        "technical/native-reliability/assembled-app-assessment-browser.mjs",
+        "fc666b9677326b16bade06100031fcf81f2c12b3",
+        "100644",
+        8365
+      ],
+      [
+        "technical/native-reliability/assembled-app-browser.mjs",
+        "eddcbe6f0c0a972a44c272e81fce56baef339171",
+        "100644",
+        23439
+      ],
+      [
+        "technical/native-reliability/assembled-app-coaching-browser.mjs",
+        "3d4fdf4de17110d6d5d74baaf5f96d360fec536d",
+        "100644",
+        9106
+      ],
+      [
+        "technical/native-reliability/assembled-app-coaching.html.txt",
+        "7b23e3167d8b49e4d67aa4c6aaa249e4e0ccbe37",
+        "100644",
+        1711
+      ],
+      [
+        "technical/native-reliability/assembled-app-coaching.mjs",
+        "50b819021650ac8f2c5fe8843c439dc6bd8bb35e",
+        "100644",
+        12419
+      ],
+      [
+        "technical/native-reliability/assembled-app-cutover-browser.mjs",
+        "7f223e93541ced215531d69941f1a14363346dcc",
+        "100644",
+        3224
+      ],
+      [
+        "technical/native-reliability/assembled-app-durable-baseline-browser.mjs",
+        "8971c1828cf5b395163b39afdb9869104e021315",
+        "100644",
+        5802
+      ],
+      [
+        "technical/native-reliability/assembled-app-lean-browser.mjs",
+        "6d395d13d751255612e4a2cba8ed36656f0fa43d",
+        "100644",
+        5627
+      ],
+      [
+        "technical/native-reliability/assembled-app-local-record-browser.mjs",
+        "7c322640c4260e9414994984a8d8390786c7610f",
+        "100644",
+        11959
+      ],
+      [
+        "technical/native-reliability/assembled-app-milestone-browser.mjs",
+        "0eb8bcaeddbdb3dd66e8ac686e31eb24b1a1f184",
+        "100644",
+        11097
+      ],
+      [
+        "technical/native-reliability/assembled-app-offline-browser.mjs",
+        "5b41a34dfd73592dae1dfddb150e7a27e56e259f",
+        "100644",
+        5695
+      ],
+      [
+        "technical/native-reliability/assembled-app-personalized-transaction-browser.mjs",
+        "95560e8a6b550c2f31f9ce5eb72bee187d5ce4ee",
+        "100644",
+        6654
+      ],
+      [
+        "technical/native-reliability/assembled-app-personalized-ui-browser.mjs",
+        "d8e8e50effa278d14a5f587e83eee66322e05ed9",
+        "100644",
+        12207
+      ],
+      [
+        "technical/native-reliability/assembled-app-personalized.html.txt",
+        "fb46a08a1e28d7941c8081bac9958dfc6bf860fc",
+        "100644",
+        1719
+      ],
+      [
+        "technical/native-reliability/assembled-app-personalized.mjs",
+        "10f6eb3a151622c83615bc8095ad9f90b834e7f9",
+        "100644",
+        20385
+      ],
+      [
+        "technical/native-reliability/assembled-app-pistol-advanced-direct.mjs",
+        "57a1300c46ba16888de8e944fe56808dba55a0c5",
+        "100644",
+        4939
+      ],
+      [
+        "technical/native-reliability/assembled-app-pistol-browser.mjs",
+        "da0c4235740c5a29e21c978fe87fecdcbc61b281",
+        "100644",
+        16438
+      ],
+      [
+        "technical/native-reliability/assembled-app-pistol-safety-edges-browser.mjs",
+        "fabfa7811fe82a3bd4ee78490398ab7131860c53",
+        "100644",
+        8427
+      ],
+      [
+        "technical/native-reliability/assembled-app-presentation-browser.mjs",
+        "ed156ad79af4e064b374169b351e3e2528576108",
+        "100644",
+        4606
+      ],
+      [
+        "technical/native-reliability/assembled-app-reading-browser.mjs",
+        "3968d2e1567c28e2885b145102bee1df444c0bf5",
+        "100644",
+        3320
+      ],
+      [
+        "technical/native-reliability/assembled-app-shared-entry-browser.mjs",
+        "19ec4e20331d46b90666b309b9d427a56fe7127e",
+        "100644",
+        6937
+      ],
+      [
+        "technical/native-reliability/assembled-app-shell.html.txt",
+        "eb58070c2fa6fd75c45a69f9021def0271035303",
+        "100644",
+        4933
+      ],
+      [
+        "technical/native-reliability/assembled-app-shell.mjs",
+        "52da78a1158436480337d34e3b0b83f82ecf18b3",
+        "100644",
+        14089
+      ],
+      [
+        "technical/native-reliability/assembled-app-strength-return-browser.mjs",
+        "e537239ccb1e1f5dd1144bed5769389ec84c0805",
+        "100644",
+        6231
+      ],
+      [
+        "technical/native-reliability/assembled-app-video-browser.mjs",
+        "c248eb2604b94bfe6f11375afe8e6685a3e475ed",
+        "100644",
+        6844
+      ],
+      [
+        "technical/native-reliability/assembled-app-video.html.txt",
+        "4c926b356085e9eb09a7dfd3b87a44acf4a2716f",
+        "100644",
+        1706
+      ],
+      [
+        "technical/native-reliability/assembled-app-video.mjs",
+        "47330c5d1019492ee68b6e987c4a56dfb8c3548b",
+        "100644",
+        8543
+      ],
+      [
+        "technical/native-reliability/assembled-app-website-carryover-browser.mjs",
+        "bf5f1cf3a33c92a9f4d029c13951b1f5d678a53d",
+        "100644",
+        9693
+      ],
+      [
+        "technical/native-reliability/assembled-native-recovery-builder.mjs",
+        "523b45226fabd227cee65e7cad861b322573717d",
+        "100644",
+        4662
+      ],
+      [
+        "technical/native-reliability/assembled-reading-boundary.js",
+        "82f0191b9fd51aa881c38851668a9946380978c8",
+        "100644",
+        2141
+      ],
+      [
+        "technical/native-reliability/assembled-reading-builder.mjs",
+        "6ca45669906b974b23e91c3caf3f4d2467a3e2fc",
+        "100644",
+        4202
+      ],
+      [
+        "technical/native-reliability/assembled-reading-offline.mjs",
+        "018332c0095a60f4bf305e0d970c29b101ba0f99",
+        "100644",
+        7600
+      ],
+      [
+        "technical/native-reliability/audit-legacy-writer-inventory.mjs",
+        "2e2235d11ba522df159e2c60acbe0a818eb5a74b",
+        "100644",
+        2755
+      ],
+      [
+        "technical/native-reliability/audit-offline-training-dependencies.mjs",
+        "09c3a913c4c388da17f4d96e60985983518d9cbb",
+        "100644",
+        5406
+      ],
+      [
+        "technical/native-reliability/audit-resource-efficiency.mjs",
+        "d085849e6572e6fe4a8b4b971e1404f1609dd9a6",
+        "100644",
+        5472
+      ],
+      [
+        "technical/native-reliability/build-common-safety-center.mjs",
+        "aa95dca1ee0dc907d7e34b9ac487d7e7d5920484",
+        "100644",
+        1902
+      ],
+      [
+        "technical/native-reliability/build-consolidated-app-audit.mjs",
+        "54823d2545d214b9e3278ea5e1a7cf9d23021098",
+        "100644",
+        25018
+      ],
+      [
+        "technical/native-reliability/build-controller-integration.mjs",
+        "7581d4418747fe0cd299dcbaa72de9c867caf9f5",
+        "100644",
+        3113
+      ],
+      [
+        "technical/native-reliability/build-exact-route-transition.mjs",
+        "1acdc576ec0cea74cefd1de9e14554d588523c5d",
+        "100644",
+        2152
+      ],
+      [
+        "technical/native-reliability/build-handoff-guarded-writer.mjs",
+        "22352255158362c4d4d77374366d4cfe1ad012e5",
+        "100644",
+        6934
+      ],
+      [
+        "technical/native-reliability/build-migration-screen.mjs",
+        "ecaa301aed340c49d5897df422f676a749e05e73",
+        "100644",
+        1772
+      ],
+      [
+        "technical/native-reliability/build-production-authority.mjs",
+        "7524e7843e2ff4e349f6f848d8096ec4ace87296",
+        "100644",
+        7095
+      ],
+      [
+        "technical/native-reliability/build-production-release-candidate.mjs",
+        "e1b8ca0bbe86b1059063e459ccdc8d752dc28c61",
+        "100644",
+        5332
+      ],
+      [
+        "technical/native-reliability/build-production-writer.mjs",
+        "7028517cf7f2e9d9e9384250d2248bb731db6038",
+        "100644",
+        3669
+      ],
+      [
+        "technical/native-reliability/build-single-authority-launcher.mjs",
+        "12e0182589fb6799ba5f50a24b07b74a48fa1e1d",
+        "100644",
+        3646
+      ],
+      [
+        "technical/native-reliability/build-transactional-conditioning.mjs",
+        "0612ff641a458fc17546d213d93b43924ec0571f",
+        "100644",
+        5896
+      ],
+      [
+        "technical/native-reliability/build-transactional-glutes.mjs",
+        "5dc82bc3e0de5128c0481643b46781962124561c",
+        "100644",
+        2240
+      ],
+      [
+        "technical/native-reliability/build-transactional-guide-education.mjs",
+        "172e763b3466380a1b82bae89c928844005b1ca9",
+        "100644",
+        2103
+      ],
+      [
+        "technical/native-reliability/build-transactional-mobility.mjs",
+        "9f993642e30b81eec646b0e2a6c13705cfe65290",
+        "100644",
+        3889
+      ],
+      [
+        "technical/native-reliability/build-transactional-remaining-routines.mjs",
+        "d6b7307daaabeb625798eb72a5a9d7900381cbab",
+        "100644",
+        9895
+      ],
+      [
+        "technical/native-reliability/canonical-ledger-compatibility.mjs",
+        "e51fb021fa5160421f6231f0487face6be73667f",
+        "100644",
+        4158
+      ],
+      [
+        "technical/native-reliability/capture-completed-sync-fixture.mjs",
+        "6ca62148b33fb8f58314a99bacd6f680e1813d5a",
+        "100644",
+        2183
+      ],
+      [
+        "technical/native-reliability/check-app-beginner-journeys-browser.mjs",
+        "78d2b8d916bb9cc356415dec7fd26819ce32ffc5",
+        "100644",
+        5552
+      ],
+      [
+        "technical/native-reliability/check-captured-native-sync.mjs",
+        "62a41a0500e34059f1bbab9683f5b81e4e44d7fb",
+        "100644",
+        1636
+      ],
+      [
+        "technical/native-reliability/check-coaching-journal.mjs",
+        "9c86506e49fd3d14379de7679924fcbdac3d8600",
+        "100644",
+        3684
+      ],
+      [
+        "technical/native-reliability/check-common-safety-center-browser.mjs",
+        "fa3590a4135e9e910e51d0fc1e32455c25a6f0f3",
+        "100644",
+        4425
+      ],
+      [
+        "technical/native-reliability/check-consolidated-app-browser.mjs",
+        "b95231d2bd4856d997cf75e866f0fbef07badf0a",
+        "100644",
+        6603
+      ],
+      [
+        "technical/native-reliability/check-controller-integration.mjs",
+        "488bd46218acd83753707ed812843e80e4be81bc",
+        "100644",
+        2424
+      ],
+      [
+        "technical/native-reliability/check-exact-route-transition-browser.mjs",
+        "21e0b69604dfd3e0b5142d574885ae099df5f33a",
+        "100644",
+        3988
+      ],
+      [
+        "technical/native-reliability/check-handoff-guarded-writer-browser.mjs",
+        "85774159c22306420f14401c6b1f4f3e9494ad6d",
+        "100644",
+        4400
+      ],
+      [
+        "technical/native-reliability/check-independent-app-origin-browser.mjs",
+        "4f6afe0281836bc422a3ea1ff151a6050d43cbb6",
+        "100644",
+        5377
+      ],
+      [
+        "technical/native-reliability/check-local-package-paths.mjs",
+        "c9b6f0db02cfb41257b3d79d735fea2ba960eb86",
+        "100644",
+        3129
+      ],
+      [
+        "technical/native-reliability/check-local-package-seal.mjs",
+        "4ddf33e477a086a4890da4a0a29ae828e46a0890",
+        "100644",
+        2083
+      ],
+      [
+        "technical/native-reliability/check-migration-screen-browser.mjs",
+        "1ac0407ca2cf98c4dabc1ba3f8ae6c53646a6f8b",
+        "100644",
+        5061
+      ],
+      [
+        "technical/native-reliability/check-offline-cancellation-browser.mjs",
+        "52c3fff1de64d29362800bdec23f5336406f33fe",
+        "100644",
+        5736
+      ],
+      [
+        "technical/native-reliability/check-offline-training-install-browser.mjs",
+        "1f420ba1adf014ac8b70420180f7020905697f8e",
+        "100644",
+        55130
+      ],
+      [
+        "technical/native-reliability/check-offline-training-retention-policy.mjs",
+        "bdcb9ca06267d7429501628367c99bc489f582e7",
+        "100644",
+        2024
+      ],
+      [
+        "technical/native-reliability/check-offline-worker-coexistence-browser.mjs",
+        "6993edbda716ca9e15b07a61cd278d9a0ed62e0d",
+        "100644",
+        7794
+      ],
+      [
+        "technical/native-reliability/check-paid-restore-candidate.mjs",
+        "469b0247c2f8a7ff060fdbd1268ec95930043fc9",
+        "100644",
+        4993
+      ],
+      [
+        "technical/native-reliability/check-personalized-journal.mjs",
+        "9e4de53c86df341cfcb8d0b9fb3ffd92fb5d06b8",
+        "100644",
+        4185
+      ],
+      [
+        "technical/native-reliability/check-production-authority-browser.mjs",
+        "1da7fa434442bf6157c8b06a3cbb0b6c7f0d446f",
+        "100644",
+        3612
+      ],
+      [
+        "technical/native-reliability/check-production-release-candidate-browser.mjs",
+        "a08fc4714412331b0afb227c41fd2b53e83cfcd9",
+        "100644",
+        4586
+      ],
+      [
+        "technical/native-reliability/check-production-writer-browser.mjs",
+        "d8cae49fac5d6fd237048b8f1832643353cc3d24",
+        "100644",
+        4615
+      ],
+      [
+        "technical/native-reliability/check-public-reading-package.mjs",
+        "b16fcf77eb767d0520a8070141868d36b5c4b10a",
+        "100644",
+        2173
+      ],
+      [
+        "technical/native-reliability/check-pullup-sync-state.mjs",
+        "18548192b7e4070de36b1f4fc18edf61628e39f9",
+        "100644",
+        1183
+      ],
+      [
+        "technical/native-reliability/check-routine-interruption-browser.mjs",
+        "829d17c85964229178dd3e759e2a5007feff16eb",
+        "100644",
+        7598
+      ],
+      [
+        "technical/native-reliability/check-routine-migration-browser.mjs",
+        "a3ed529be83d0c12b1ca1254a39f4ba7b8f69124",
+        "100644",
+        25993
+      ],
+      [
+        "technical/native-reliability/check-routine-timer-ownership-browser.mjs",
+        "132f0762c7f652c6f0e4baa6b36a63d024aca5ea",
+        "100644",
+        3285
+      ],
+      [
+        "technical/native-reliability/check-scoped-routine-storage.mjs",
+        "1dd69dfa47e2c11a9b11d9dae615380cc30de34b",
+        "100644",
+        1939
+      ],
+      [
+        "technical/native-reliability/check-server-native-sync-review.mjs",
+        "d34b3b19824cdb0a85a6b5eddfcd3bc60c61cab7",
+        "100644",
+        2338
+      ],
+      [
+        "technical/native-reliability/check-single-authority-launcher-browser.mjs",
+        "e8aa80276d78bdeab548a7197bc27242f069c1fb",
+        "100644",
+        2563
+      ],
+      [
+        "technical/native-reliability/check-transactional-conditioning-browser.mjs",
+        "c94f7ac21ccf693477618fe0b8228dc87a7a932f",
+        "100644",
+        10480
+      ],
+      [
+        "technical/native-reliability/check-transactional-glutes-browser.mjs",
+        "e6167c79196c54baa55d05d26d30db88a2c4bc04",
+        "100644",
+        5734
+      ],
+      [
+        "technical/native-reliability/check-transactional-guide-education-browser.mjs",
+        "1ed94d8eee6685ee2964a295ab71acc42735a60e",
+        "100644",
+        3569
+      ],
+      [
+        "technical/native-reliability/check-transactional-mobility-browser.mjs",
+        "5362107e3d6a75992f42f5549f1d269c59c75374",
+        "100644",
+        5816
+      ],
+      [
+        "technical/native-reliability/check-transactional-remaining-routines-browser.mjs",
+        "a8794d299862b9f4c63a5f0f4ee4fc17eb751ee1",
+        "100644",
+        6573
+      ],
+      [
+        "technical/native-reliability/check-video-journal.mjs",
+        "a18f9c68404f61c85d9eac9fe92497ac95a6dd85",
+        "100644",
+        3753
+      ],
+      [
+        "technical/native-reliability/check-writer-handoff-review.mjs",
+        "715ca49b59f211378f44b2aece2e78cc6e5e3107",
+        "100644",
+        1463
+      ],
+      [
+        "technical/native-reliability/coalesced-draft-queue.fixture.mjs",
+        "ce50fc346c2fcae6ef8d0d5ef00a8941560f9abc",
+        "100644",
+        1923
+      ],
+      [
+        "technical/native-reliability/coalesced-draft-queue.test.mjs",
+        "43257cef2993bc302c6c346f2dbb695013b71b87",
+        "100644",
+        2493
+      ],
+      [
+        "technical/native-reliability/combined-strength-lifecycle-browser.mjs",
+        "c87d75b2b3cee114da62e41ce1a04f0ef52ada59",
+        "100644",
+        11162
+      ],
+      [
+        "technical/native-reliability/common-5k-lifecycle-browser.mjs",
+        "790db0d3aa8c7c32b9be9e7c49919b1e4f7e9bfd",
+        "100644",
+        8305
+      ],
+      [
+        "technical/native-reliability/common-5k-lifecycle.fixture.mjs",
+        "b004743194bc953c23010cc369a9976b34f8e3cc",
+        "100644",
+        11352
+      ],
+      [
+        "technical/native-reliability/common-coaching-adapter.fixture.mjs",
+        "8fcc89374d111bc59b9b83879d802f804bef3c37",
+        "100644",
+        6895
+      ],
+      [
+        "technical/native-reliability/common-cross-engine-browser.mjs",
+        "97d76ae3927f1c6c7413c33290454d1ee64cc080",
+        "100644",
+        5846
+      ],
+      [
+        "technical/native-reliability/common-paid-adapter.fixture.mjs",
+        "b9f5107508df2e65065c17ec9db4139615da1285",
+        "100644",
+        2016
+      ],
+      [
+        "technical/native-reliability/common-paid-browser.mjs",
+        "503003fd4b0199fb56085dc62424bf5066ced4c2",
+        "100644",
+        7007
+      ],
+      [
+        "technical/native-reliability/common-personalized-adapter.fixture.mjs",
+        "0165ebf2f98ade070808f1f11239af8a35c9943c",
+        "100644",
+        5774
+      ],
+      [
+        "technical/native-reliability/common-pistol-adapter.fixture.mjs",
+        "562b0026d1e14775380fc044452fc6990630efe7",
+        "100644",
+        10237
+      ],
+      [
+        "technical/native-reliability/common-pistol-browser.mjs",
+        "be0a3b994d3f2731be97297b5c6068fb89e02211",
+        "100644",
+        6849
+      ],
+      [
+        "technical/native-reliability/common-safety-actions.mjs",
+        "d5de91c61b06115699f914e03e4b3f632116eefa",
+        "100644",
+        1950
+      ],
+      [
+        "technical/native-reliability/common-snapshot-migration-browser.mjs",
+        "7cd98277aa3b651173a75627f32f5fc6d5030836",
+        "100644",
+        3137
+      ],
+      [
+        "technical/native-reliability/common-snapshot-migration-review.mjs",
+        "bb679d79234299d00c5d12e26c23de46ca10c6bb",
+        "100644",
+        2569
+      ],
+      [
+        "technical/native-reliability/common-transaction.fixture.mjs",
+        "d956379e4112e4a45edc2f822ed29d5889fe3289",
+        "100644",
+        7953
+      ],
+      [
+        "technical/native-reliability/common-video-adapter.fixture.mjs",
+        "7e12408a379c557aa66967aa218e9076d4701ff7",
+        "100644",
+        5819
+      ],
+      [
+        "technical/native-reliability/legacy-baseline.fixture.mjs",
+        "a6a8ffed0546fd2150feb5904374f965e7fa7aec",
+        "100644",
+        4466
+      ],
+      [
+        "technical/native-reliability/local-first-package.mjs",
+        "d3cedd8ae4a8aaf57047d4a29e152dbc4c3be2a3",
+        "100644",
+        5403
+      ],
+      [
+        "technical/native-reliability/local-record-backup.fixture.mjs",
+        "ac0c82a28656653c5a4621b1c8a71cd00033293c",
+        "100644",
+        6621
+      ],
+      [
+        "technical/native-reliability/migration-screen.mjs",
+        "8f958db123ca6c0ae98e910cf341669797013c9e",
+        "100644",
+        5046
+      ],
+      [
+        "technical/native-reliability/native-5k-checkpoint-browser.mjs",
+        "4024c4ac6904d29e5765edec720ae4e07b2ead30",
+        "100644",
+        7005
+      ],
+      [
+        "technical/native-reliability/native-5k-checkpoint-transform.mjs",
+        "d8670f8e43d580b904271c8e7cf350b6041ebd3f",
+        "100644",
+        4650
+      ],
+      [
+        "technical/native-reliability/native-5k-measured-ui-browser.mjs",
+        "44623568bf8349840b5414ff6bd0ca1db65cfea4",
+        "100644",
+        10905
+      ],
+      [
+        "technical/native-reliability/native-5k-measurement-browser.mjs",
+        "5242dffe4a7b7c55ccee4a57b4c80e06795881e2",
+        "100644",
+        7208
+      ],
+      [
+        "technical/native-reliability/native-5k-measurement-helper.mjs",
+        "0f1bfa0536ff231926a94de9abf38dd56de37afc",
+        "100644",
+        1201
+      ],
+      [
+        "technical/native-reliability/native-5k-owner-browser.mjs",
+        "8b17753fa447bd89cc8035959f9bcf301745fd4b",
+        "100644",
+        7896
+      ],
+      [
+        "technical/native-reliability/native-5k-return-browser.mjs",
+        "89040726c3bf1b6b03184f45279f85405f2fdfbd",
+        "100644",
+        13735
+      ],
+      [
+        "technical/native-reliability/native-5k-return-ui-browser.mjs",
+        "a5dcae1724739fda2f88533c4d6d37382ec433ec",
+        "100644",
+        8423
+      ],
+      [
+        "technical/native-reliability/native-5k-transaction-ui-browser.mjs",
+        "d3b5353ebd41bd9534016b200c1dbb7926994057",
+        "100644",
+        10084
+      ],
+      [
+        "technical/native-reliability/native-5k-transaction-ui-transform.mjs",
+        "a92fb6727345875db71216ffa10d70ade9f1bf4b",
+        "100644",
+        15289
+      ],
+      [
+        "technical/native-reliability/native-initial-assessment-browser.mjs",
+        "9875892088d30a3a24e4ac6cf3136a6942dbdd46",
+        "100644",
+        10006
+      ],
+      [
+        "technical/native-reliability/native-initial-assessment-transform.mjs",
+        "7a6303310ef5aef979b6c69c24c0cd99d0334798",
+        "100644",
+        7870
+      ],
+      [
+        "technical/native-reliability/native-pistol-ui-browser.mjs",
+        "5158ad225085ca782de4e2a7b18a684855c88988",
+        "100644",
+        7797
+      ],
+      [
+        "technical/native-reliability/native-pistol-ui-transform.mjs",
+        "ab405aa5a79bde87d65ad3c0ba79597f93138add",
+        "100644",
+        10406
+      ],
+      [
+        "technical/native-reliability/native-snapshot-autosave-browser.mjs",
+        "73c8e1084036a60becd69f9b2818fd6ac805a954",
+        "100644",
+        8539
+      ],
+      [
+        "technical/native-reliability/native-snapshot-autosave-transform.mjs",
+        "a11e3de42865caf5072eee2c020fbf62f2bf50c3",
+        "100644",
+        3172
+      ],
+      [
+        "technical/native-reliability/native-snapshot-draft-browser.mjs",
+        "6991370b5dfba9f3b60118dc20a4391df50ca3a7",
+        "100644",
+        10305
+      ],
+      [
+        "technical/native-reliability/native-snapshot-draft-transform.mjs",
+        "dd8ca7078dd0ea607afa38980024da8bfb55c872",
+        "100644",
+        3010
+      ],
+      [
+        "technical/native-reliability/native-snapshot-safety-browser.mjs",
+        "7b182b098feec97ac2f376e52500b50364fcb0a1",
+        "100644",
+        8570
+      ],
+      [
+        "technical/native-reliability/native-snapshot-safety-transform.mjs",
+        "9aace30c44deef71a63c25440c048c41db3d393a",
+        "100644",
+        1810
+      ],
+      [
+        "technical/native-reliability/native-snapshot-workout-browser.mjs",
+        "de004ccd88636fc51af181c13c2dd672ac4eaf07",
+        "100644",
+        10090
+      ],
+      [
+        "technical/native-reliability/native-snapshot-workout-runtime.mjs",
+        "9499581af872cda7f3e58e9d189af231494d2cbd",
+        "100644",
+        17230
+      ],
+      [
+        "technical/native-reliability/native-snapshot-workout-transform.mjs",
+        "d718d69d9062b96c2a77c5925154232b0319e2ec",
+        "100644",
+        9497
+      ],
+      [
+        "technical/native-reliability/native-strength-reassessment-transform.mjs",
+        "f3cf59b34a86ce357e694ba7166bcdfed3b5324c",
+        "100644",
+        23918
+      ],
+      [
+        "technical/native-reliability/native-sync-review.fixture.mjs",
+        "02871ec18c08c165f5b36e14e50c5f08634583ec",
+        "100644",
+        3350
+      ],
+      [
+        "technical/native-reliability/observed-snapshot-browser.mjs",
+        "2760a56d24c20722c7123dd15e8069c6c84a79ec",
+        "100644",
+        5808
+      ],
+      [
+        "technical/native-reliability/observed-snapshot-transaction.fixture.mjs",
+        "dd49cf09e2002f12266858a3e2500636a63cca80",
+        "100644",
+        3425
+      ],
+      [
+        "technical/native-reliability/offline-training-downloads-diagnostic.html",
+        "58e2b34144fbb78232bf51e948a28c725e7726e9",
+        "100644",
+        2156
+      ],
+      [
+        "technical/native-reliability/offline-training-downloads-diagnostic.mjs",
+        "af7ae778c5b06e01559ccd61b03924f0aa1572e2",
+        "100644",
+        6234
+      ],
+      [
+        "technical/native-reliability/offline-training-retention-policy.mjs",
+        "6d40ab0dcc2117419000f6c031ae627e178af500",
+        "100644",
+        2231
+      ],
+      [
+        "technical/native-reliability/paid-restore-candidate.mjs",
+        "c86239eb2e2e669dbc79aa74b6b33f0389cc54fa",
+        "100644",
+        1616
+      ],
+      [
+        "technical/native-reliability/personalized-journal.fixture.mjs",
+        "74a1b67f3f7d97d5694a5e7fc3cab1e37743c9a6",
+        "100644",
+        4915
+      ],
+      [
+        "technical/native-reliability/pinned-5k-restore-probe.mjs",
+        "411d2d9274b38a679fbab58102751911c2d4c3d6",
+        "100644",
+        4899
+      ],
+      [
+        "technical/native-reliability/pinned-offline-fetch-matrix.mjs",
+        "04eb0f901ff8754d57b6b1f875acb6129ecaa3b7",
+        "100644",
+        3130
+      ],
+      [
+        "technical/native-reliability/pistol-action-recovery.fixture.mjs",
+        "4560a180ea308bb2eb88cf3883dffd87671abd7a",
+        "100644",
+        4498
+      ],
+      [
+        "technical/native-reliability/pistol-recovery-ui-browser.mjs",
+        "e0851b050e73b872faff17e0bc6d6e07f3e0ca6b",
+        "100644",
+        9973
+      ],
+      [
+        "technical/native-reliability/pistol-recovery-ui-transform.mjs",
+        "94fba146c3fde1e9676ae71a457b7b3717449916",
+        "100644",
+        5800
+      ],
+      [
+        "technical/native-reliability/presentation-runtime-reconciliation.mjs",
+        "96196742239dbbcb655f5b320429062c90f96f6c",
+        "100644",
+        2769
+      ],
+      [
+        "technical/native-reliability/public-reading-package.mjs",
+        "d9f1b0ae4a42cd7e39fa004e43503c7a73e29d21",
+        "100644",
+        4255
+      ],
+      [
+        "technical/native-reliability/pullup-sync-state.mjs",
+        "b8051e89ab9e68630372676d728218111aa890ed",
+        "100644",
+        1201
+      ],
+      [
+        "technical/native-reliability/receipt-edge-browser.mjs",
+        "c1b2608dc9fe1b8f89496dfbb14c301e99cd6b8f",
+        "100644",
+        5615
+      ],
+      [
+        "technical/native-reliability/review-offline-runtime-closure.mjs",
+        "18fdc5224e383d9e844b8e7f5b6fd6a2e1a86079",
+        "100644",
+        2414
+      ],
+      [
+        "technical/native-reliability/routine-record-review.mjs",
+        "3ec1279bfc2a89fca78469367d56dd1b13453bf6",
+        "100644",
+        12969
+      ],
+      [
+        "technical/native-reliability/routine-transaction-runtime.mjs",
+        "5db41d49dafc8cd3313a971ed3e348e419ee050f",
+        "100644",
+        6537
+      ],
+      [
+        "technical/native-reliability/safety-center.mjs",
+        "f2cc08618db038766e9a84f67dfd72d964356a5f",
+        "100644",
+        3350
+      ],
+      [
+        "technical/native-reliability/server-native-sync-browser-reference.mjs",
+        "da32ac7fd1ecb2cad9350c46a3dc97ac59de8223",
+        "100644",
+        2198
+      ],
+      [
+        "technical/native-reliability/server-native-sync-review.mjs",
+        "306c3915ab6b3c67d50ebdc6dc1af9062a25163c",
+        "100644",
+        2169
+      ],
+      [
+        "technical/native-reliability/source-reconciliation-preflight.mjs",
+        "775316b857df4199ff7d4809a81ee85e5113b58f",
+        "100644",
+        2996
+      ],
+      [
+        "technical/native-reliability/training-offline-worker-diagnostic.js",
+        "9bc98b4e295b0a5ea809532d942f79f5985ce9b3",
+        "100644",
+        4666
+      ],
+      [
+        "technical/native-reliability/transactional-free-guide-education.mjs",
+        "99e32c62b289dc8ad61f9ef2e47b9c37d1dd814f",
+        "100644",
+        4589
+      ],
+      [
+        "technical/native-reliability/verify-source-archive.py",
+        "526c47d4259225b8dbdc138516b27b6a5fff17fa",
+        "100644",
+        1859
+      ],
+      [
+        "technical/native-reliability/website-carryover.fixture.mjs",
+        "cbeef22d2534fe381fbf519d8ee6c70e527c9371",
+        "100644",
+        3862
+      ],
+      [
+        "technical/native-reliability/website-cutover-monitor.fixture.mjs",
+        "001673f192ef8aac939f5fdfafa075df4d608485",
+        "100644",
+        1607
+      ],
+      [
+        "technical/native-reliability/website-entry-bridge.mjs",
+        "14636a622c60070bfad8f732df9c49c5268a9237",
+        "100644",
+        1705
+      ],
+      [
+        "technical/native-reliability/writer-handoff-review.mjs",
+        "b522c1532fe5677d1ae0618467c3566a2829e9f6",
+        "100644",
+        1881
+      ],
+      [
+        "technical/offline/APP-COACHING-INTEGRATION-CONTRACT-2026-12-07.md",
+        "a581dca5b61deee3039a3296c8228cf0332c8a9b",
+        "100644",
+        13288
+      ],
+      [
+        "technical/offline/APP-PASS-2-RECONCILIATION-2026-12-07.md",
+        "38fbbbd75a36553d557c457b527f3e7db9ee2fc8",
+        "100644",
+        5286
+      ],
+      [
+        "technical/offline/APP-PASS-3-EXPERIENCE-2026-12-07.md",
+        "706eb33b33100c9ef65deab7ca25cb126093245b",
+        "100644",
+        4695
+      ],
+      [
+        "technical/offline/app-coaching-policy.fixture.mjs",
+        "8d2c4383c05bceb4a6635e7a439eeaac497455fa",
+        "100644",
+        4776
+      ],
+      [
+        "technical/offline/app-experience-probe.py",
+        "f569c7dbcc61acc9cbdfed422b11f3f0e699dffa",
+        "100644",
+        4218
+      ],
+      [
+        "technical/offline/app-experience-prototype.html.txt",
+        "e0013d79847b7e8850f350d923dcba950cf724e3",
+        "100644",
+        13630
+      ],
+      [
+        "technical/offline/app-training-route.fixture.mjs",
+        "260f3487849b512e6c81f620e2ba670387086e6d",
+        "100644",
+        3426
+      ],
+      [
+        "technical/production/002_account_provider_candidate.sql",
+        "9a0998cf5cdef7fbdec75d82df26e8989290ccac",
+        "100644",
+        2333
+      ],
+      [
+        "technical/production/003_sync_storage_candidate.sql",
+        "10190a1b58a8f02a35d3a7972405dc94d733c7ad",
+        "100644",
+        2463
+      ]
+    ]
+  },
+  "routeMappings": [
+    {
+      "path": "guides/build-your-glutes/index.html",
+      "mainBlob": "daa82e6a697f3241732d87b9a5b9efa8bc7bdc9f",
+      "kind": "training",
+      "aliases": [
+        "/bfit/guides/build-your-glutes/index.html",
+        "/bfit/guides/build-your-glutes/"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/build-your-glutes/index.html"
+    },
+    {
+      "path": "guides/build-your-mobility/index.html",
+      "mainBlob": "7f8795b9787dd9feb3be28039b31009d22fccfb5",
+      "kind": "training",
+      "aliases": [
+        "/bfit/guides/build-your-mobility/index.html",
+        "/bfit/guides/build-your-mobility/"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/build-your-mobility/index.html"
+    },
+    {
+      "path": "guides/build-your-conditioning/index.html",
+      "mainBlob": "4826e02315ca9d334ca3520a2d1fbc3ccfa0a567",
+      "kind": "training",
+      "aliases": [
+        "/bfit/guides/build-your-conditioning/index.html",
+        "/bfit/guides/build-your-conditioning/"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/build-your-conditioning/index.html"
+    },
+    {
+      "path": "guides/50-plus/activities/index.html",
+      "mainBlob": "b749b37514b2f5ace4b68011ea84e585fa1c2891",
+      "kind": "training",
+      "aliases": [
+        "/bfit/guides/50-plus/activities/index.html",
+        "/bfit/guides/50-plus/activities/"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/50-plus/activities/index.html"
+    },
+    {
+      "path": "guides/weekend-warrior/index.html",
+      "mainBlob": "ef4ef2c1f3e82dcfb6ac5cea215bebd222ac1824",
+      "kind": "training",
+      "aliases": [
+        "/bfit/guides/weekend-warrior/index.html",
+        "/bfit/guides/weekend-warrior/"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/weekend-warrior/index.html"
+    },
+    {
+      "path": "guides/50-plus/index.html",
+      "mainBlob": "7bbc1fd6533a63af267d34be9c5ef007426a7aa3",
+      "kind": "training",
+      "aliases": [
+        "/bfit/guides/50-plus/index.html",
+        "/bfit/guides/50-plus/"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/50-plus/index.html"
+    },
+    {
+      "path": "guides/50-plus/plan/index.html",
+      "mainBlob": "ac6e0197636bb1b0127f256c80b67dcba7a1bc95",
+      "kind": "training",
+      "aliases": [
+        "/bfit/guides/50-plus/plan/index.html",
+        "/bfit/guides/50-plus/plan/"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/50-plus/plan/index.html"
+    },
+    {
+      "path": "guides/50-plus/progress/index.html",
+      "mainBlob": "bc53fee5cf5000259ddca93d8492cab30bc99b5a",
+      "kind": "training",
+      "aliases": [
+        "/bfit/guides/50-plus/progress/index.html",
+        "/bfit/guides/50-plus/progress/"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/50-plus/progress/index.html"
+    },
+    {
+      "path": "milestones/first-push-up/index.html",
+      "mainBlob": "dc8ed026b9191034f28d6eaa20ffa62e96c96071",
+      "kind": "training",
+      "aliases": [
+        "/bfit/milestones/first-push-up/index.html",
+        "/bfit/milestones/first-push-up/"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/milestones/first-push-up/index.html"
+    },
+    {
+      "path": "milestones/first-pull-up/index.html",
+      "mainBlob": "782eed8f2415d09ad2e2a54d98227e1733bc9561",
+      "kind": "training",
+      "aliases": [
+        "/bfit/milestones/first-pull-up/index.html",
+        "/bfit/milestones/first-pull-up/"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/milestones/first-pull-up/index.html"
+    },
+    {
+      "path": "milestones/first-pistol-squat/index.html",
+      "mainBlob": "05c7b4a70b7bff9f1c68c36d3fd22f046f5767ed",
+      "kind": "training",
+      "aliases": [
+        "/bfit/milestones/first-pistol-squat/index.html",
+        "/bfit/milestones/first-pistol-squat/"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/milestones/first-pistol-squat/index.html"
+    },
+    {
+      "path": "milestones/first-5k/index.html",
+      "mainBlob": "defe9bddc936f0b6a59f3ccdefa6566462f8a47d",
+      "kind": "training",
+      "aliases": [
+        "/bfit/milestones/first-5k/index.html",
+        "/bfit/milestones/first-5k/"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/milestones/first-5k/index.html"
+    },
+    {
+      "path": "guides/50-plus/example-week.html",
+      "mainBlob": "e5ed672531f45b0f263d78c1dafc92c52fe4ab8c",
+      "kind": "education-safety",
+      "aliases": [
+        "/bfit/guides/50-plus/example-week.html"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/50-plus/example-week.html"
+    },
+    {
+      "path": "guides/athleticism/example-week.html",
+      "mainBlob": "166ee45bb720de617cbd1089678fbe8b263c308f",
+      "kind": "education-safety",
+      "aliases": [
+        "/bfit/guides/athleticism/example-week.html"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/athleticism/example-week.html"
+    },
+    {
+      "path": "guides/conditioning/example-week.html",
+      "mainBlob": "c68e0ce0c35ba9acc7f5ad224b1e291bfc086300",
+      "kind": "education-safety",
+      "aliases": [
+        "/bfit/guides/conditioning/example-week.html"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/conditioning/example-week.html"
+    },
+    {
+      "path": "guides/foundation/example-week.html",
+      "mainBlob": "eed8dce2cc64843df729cff643782884edee59c5",
+      "kind": "education-safety",
+      "aliases": [
+        "/bfit/guides/foundation/example-week.html"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/foundation/example-week.html"
+    },
+    {
+      "path": "guides/gamer-fit/walkthrough.html",
+      "mainBlob": "849fb280af714a35b6b932ed3f7f5002558eff17",
+      "kind": "education-safety",
+      "aliases": [
+        "/bfit/guides/gamer-fit/walkthrough.html"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/gamer-fit/walkthrough.html"
+    },
+    {
+      "path": "guides/mobility/example-week.html",
+      "mainBlob": "737968b67db47b0b067d5c2bdce1975881dbcabd",
+      "kind": "education-safety",
+      "aliases": [
+        "/bfit/guides/mobility/example-week.html"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/mobility/example-week.html"
+    },
+    {
+      "path": "guides/run-strong/example-week.html",
+      "mainBlob": "f38aa47f51ddf32844773d66c78c44b270e6d711",
+      "kind": "education-safety",
+      "aliases": [
+        "/bfit/guides/run-strong/example-week.html"
+      ],
+      "rehearsalTarget": "/bfit/app-rehearsal/guides/run-strong/example-week.html"
+    }
+  ],
+  "navigationRules": [
+    {
+      "sourceAndMissingTarget": "guides/50-plus/plan/index.html|guides/mobility/index.html",
+      "replacement": "guides/mobility/example-week.html"
+    },
+    {
+      "sourceAndMissingTarget": "guides/build-your-glutes/index.html|guides/foundation/index.html",
+      "replacement": "guides/foundation/example-week.html"
+    },
+    {
+      "sourceAndMissingTarget": "guides/weekend-warrior/index.html|guides/foundation/index.html",
+      "replacement": "guides/foundation/example-week.html"
+    },
+    {
+      "sourceAndMissingTarget": "guides/build-your-mobility/index.html|",
+      "replacement": "https://vtrackstar.github.io/bfit/"
+    },
+    {
+      "sourceAndMissingTarget": "guides/gamer-fit/walkthrough.html|",
+      "replacement": "https://vtrackstar.github.io/bfit/"
+    },
+    {
+      "sourceAndMissingTarget": "guides/understanding-macros/index.html|",
+      "replacement": "https://vtrackstar.github.io/bfit/"
+    },
+    {
+      "sourceAndMissingTarget": "guides/foundation/example-week.html|coaching/index.html",
+      "replacement": "https://vtrackstar.github.io/bfit/coaching/"
+    }
+  ],
+  "sourcePinChecks": [
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "milestones/first-push-up/index.html",
+      "expected": "dc8ed026b9191034f28d6eaa20ffa62e96c96071",
+      "actual": "dc8ed026b9191034f28d6eaa20ffa62e96c96071",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "milestones/first-pull-up/index.html",
+      "expected": "782eed8f2415d09ad2e2a54d98227e1733bc9561",
+      "actual": "782eed8f2415d09ad2e2a54d98227e1733bc9561",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "milestones/first-pistol-squat/index.html",
+      "expected": "05c7b4a70b7bff9f1c68c36d3fd22f046f5767ed",
+      "actual": "05c7b4a70b7bff9f1c68c36d3fd22f046f5767ed",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "milestones/first-pistol-squat/guide-preview.js",
+      "expected": "2b8e305251c4e87698cc955b1baa0b2d66a10074",
+      "actual": "2b8e305251c4e87698cc955b1baa0b2d66a10074",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "milestones/first-5k/index.html",
+      "expected": "defe9bddc936f0b6a59f3ccdefa6566462f8a47d",
+      "actual": "defe9bddc936f0b6a59f3ccdefa6566462f8a47d",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "milestones/first-5k/workout.js",
+      "expected": "85de9f5035ce7b5990439f45c0ce6d9a5242cb07",
+      "actual": "85de9f5035ce7b5990439f45c0ce6d9a5242cb07",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "shared/guide-navigation.js",
+      "expected": "87ac0a58c091b62f49e558962757194b93d5001e",
+      "actual": "87ac0a58c091b62f49e558962757194b93d5001e",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "shared/safety-ledger.js",
+      "expected": "c248702c351b7c883d5daea35eed4e2417f894e4",
+      "actual": "c248702c351b7c883d5daea35eed4e2417f894e4",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "milestones/first-pistol-squat/engine.js",
+      "expected": "d767f270ab2d55462d60f1517b3656f98d24e06c",
+      "actual": "d767f270ab2d55462d60f1517b3656f98d24e06c",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "milestones/first-pistol-squat/adaptive-state.js",
+      "expected": "9c0b5eee445713c0c4dbdec50d8d7c8dde261537",
+      "actual": "9c0b5eee445713c0c4dbdec50d8d7c8dde261537",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "milestones/first-pistol-squat/journal.js",
+      "expected": "36b8278688925f416a2b2921b560ffcebabdf285",
+      "actual": "36b8278688925f416a2b2921b560ffcebabdf285",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "milestones/first-pistol-squat/reference-preview.js",
+      "expected": "02572a3545d1c2b7d3462339852a7caa8521ef3c",
+      "actual": "02572a3545d1c2b7d3462339852a7caa8521ef3c",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "milestones/first-5k/browser-engine.js",
+      "expected": "a3a4cd354b71dfc71aa1ea3bb0df2bff1db9322e",
+      "actual": "a3a4cd354b71dfc71aa1ea3bb0df2bff1db9322e",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "milestones/first-5k/workout.css",
+      "expected": "224c82b350867b2054f8d261bb6e6393dc5483c8",
+      "actual": "224c82b350867b2054f8d261bb6e6393dc5483c8",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "shared/running-calculator.js",
+      "expected": "52da41ce5d9066f5916b3e0d6d0b601c819ca03c",
+      "actual": "52da41ce5d9066f5916b3e0d6d0b601c819ca03c",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assemble-local-app.mjs",
+      "tree": "main",
+      "path": "shared/free-guide-book.css",
+      "expected": "dafad13d899546a4ad800a15db8958f6e9181186",
+      "actual": "dafad13d899546a4ad800a15db8958f6e9181186",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "guides/mobility/example-week.html",
+      "expected": "737968b67db47b0b067d5c2bdce1975881dbcabd",
+      "actual": "737968b67db47b0b067d5c2bdce1975881dbcabd",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "guides/run-strong/example-week.html",
+      "expected": "f38aa47f51ddf32844773d66c78c44b270e6d711",
+      "actual": "f38aa47f51ddf32844773d66c78c44b270e6d711",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "guides/understanding-macros/index.html",
+      "expected": "57250aa9d34bf91f1e1f52c95f22cfcb14ba0424",
+      "actual": "57250aa9d34bf91f1e1f52c95f22cfcb14ba0424",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "exercise-library/index.html",
+      "expected": "927a62754d1ded8090f4efcbef04fbd89934017a",
+      "actual": "927a62754d1ded8090f4efcbef04fbd89934017a",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "guides/foundation/example-week.html",
+      "expected": "eed8dce2cc64843df729cff643782884edee59c5",
+      "actual": "eed8dce2cc64843df729cff643782884edee59c5",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "guides/athleticism/example-week.html",
+      "expected": "166ee45bb720de617cbd1089678fbe8b263c308f",
+      "actual": "166ee45bb720de617cbd1089678fbe8b263c308f",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "guides/conditioning/example-week.html",
+      "expected": "c68e0ce0c35ba9acc7f5ad224b1e291bfc086300",
+      "actual": "c68e0ce0c35ba9acc7f5ad224b1e291bfc086300",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "guides/gamer-fit/walkthrough.html",
+      "expected": "849fb280af714a35b6b932ed3f7f5002558eff17",
+      "actual": "849fb280af714a35b6b932ed3f7f5002558eff17",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "guides/50-plus/example-week.html",
+      "expected": "e5ed672531f45b0f263d78c1dafc92c52fe4ab8c",
+      "actual": "e5ed672531f45b0f263d78c1dafc92c52fe4ab8c",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "shared/free-guide-book.js",
+      "expected": "2e8ec9f7b607671b91f429a445f8d1520d522dc5",
+      "actual": "2e8ec9f7b607671b91f429a445f8d1520d522dc5",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "shared/guide-navigation.js",
+      "expected": "87ac0a58c091b62f49e558962757194b93d5001e",
+      "actual": "87ac0a58c091b62f49e558962757194b93d5001e",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "exercise-library/app.js",
+      "expected": "a7af4df4bfab002f338bedb16273ed7e59329b05",
+      "actual": "a7af4df4bfab002f338bedb16273ed7e59329b05",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "exercise-library/catalog-feed.js",
+      "expected": "74db0d5875c39fbff4336c5fd1300f6e9c82b984",
+      "actual": "74db0d5875c39fbff4336c5fd1300f6e9c82b984",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "exercise-library/feed-config.js",
+      "expected": "09f0357ffa2589bffe97dbbe72c8b601c860f905",
+      "actual": "09f0357ffa2589bffe97dbbe72c8b601c860f905",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "exercise-library/glossary.js",
+      "expected": "fab523c5a1e1731074a056c7d812571ce38d74cd",
+      "actual": "fab523c5a1e1731074a056c7d812571ce38d74cd",
+      "match": true
+    },
+    {
+      "source": "technical/native-reliability/assembled-reading-builder.mjs",
+      "tree": "main",
+      "path": "guides/guide-pages.js",
+      "expected": "714b59d79fe188123eed4ad3a5b939fdddca4bb6",
+      "actual": "714b59d79fe188123eed4ad3a5b939fdddca4bb6",
+      "match": true
+    },
+    {
+      "source": "assemble-local-app.mjs",
+      "tree": "paid",
+      "path": "shared/safety-ledger.js",
+      "expected": "d057eff304eadd830d0c6828a9632b778447e73f",
+      "actual": "d057eff304eadd830d0c6828a9632b778447e73f",
+      "match": true
+    },
+    {
+      "source": "assemble-local-app.mjs",
+      "tree": "run",
+      "path": "milestones/first-5k/workout.js",
+      "expected": "daf6b3b6d2384020c418ef046276575fc399b500",
+      "actual": "daf6b3b6d2384020c418ef046276575fc399b500",
+      "match": true
+    },
+    {
+      "source": "assembled-reading-offline.mjs",
+      "tree": "offline",
+      "path": "technical/offline/native/engine.js",
+      "expected": "f36406ae61d259e01e2a78f6216112ca18b2f4ad",
+      "actual": "f36406ae61d259e01e2a78f6216112ca18b2f4ad",
+      "match": true
+    },
+    {
+      "source": "assembled-reading-offline.mjs",
+      "tree": "offline",
+      "path": "technical/offline/native/durable-store.js",
+      "expected": "b4c25a324021371f42d2f0299d6503dbc4275e37",
+      "actual": "b4c25a324021371f42d2f0299d6503dbc4275e37",
+      "match": true
+    },
+    {
+      "source": "assembled-reading-offline.mjs",
+      "tree": "offline",
+      "path": "technical/offline/native/navigation.js",
+      "expected": "6b5a5df00abb9c5a49a48c95a9be7042e8186732",
+      "actual": "6b5a5df00abb9c5a49a48c95a9be7042e8186732",
+      "match": true
+    },
+    {
+      "source": "assembled-reading-offline.mjs",
+      "tree": "offline",
+      "path": "technical/offline/native/maintenance.js",
+      "expected": "5fc7416fd14b83e82ca45d7cdff1f515c4083d6c",
+      "actual": "5fc7416fd14b83e82ca45d7cdff1f515c4083d6c",
+      "match": true
+    },
+    {
+      "source": "assembled-reading-offline.mjs",
+      "tree": "offline",
+      "path": "technical/offline/native/advanced-worker.js",
+      "expected": "95469582f8617b39a30a18afc28bf47ef513cbf7",
+      "actual": "95469582f8617b39a30a18afc28bf47ef513cbf7",
+      "match": true
+    },
+    {
+      "source": "assembled-reading-offline.mjs",
+      "tree": "offline",
+      "path": "technical/offline/native/pilot-ui.html",
+      "expected": "c38595ed69b2e408a810ddad1f3603468dbb3919",
+      "actual": "c38595ed69b2e408a810ddad1f3603468dbb3919",
+      "match": true
+    },
+    {
+      "source": "assembled-reading-offline.mjs",
+      "tree": "offline",
+      "path": "technical/offline/native/pilot-ui.js",
+      "expected": "e9e3129c108468daa63fc61de83dd0e2a16279c4",
+      "actual": "e9e3129c108468daa63fc61de83dd0e2a16279c4",
+      "match": true
+    },
+    {
+      "source": "assembled-reading-offline.mjs",
+      "tree": "main",
+      "path": "shared/free-guide-book.css",
+      "expected": "dafad13d899546a4ad800a15db8958f6e9181186",
+      "actual": "dafad13d899546a4ad800a15db8958f6e9181186",
+      "match": true
+    },
+    {
+      "source": "assembled-reading-offline.mjs",
+      "tree": "main",
+      "path": "guides/understanding-macros/BFit_Reader_Estimator_Starter.xlsx",
+      "expected": "8c540e32d592e1d0b60ed64c6e7cd0fafb55c60c",
+      "actual": "8c540e32d592e1d0b60ed64c6e7cd0fafb55c60c",
+      "match": true
+    }
+  ],
+  "workflowCommands": [
+    {
+      "path": "technical/native-reliability/check-scoped-routine-storage.mjs",
+      "arguments": "",
+      "blob": "1dd69dfa47e2c11a9b11d9dae615380cc30de34b"
+    },
+    {
+      "path": "technical/native-reliability/assemble-local-app.mjs",
+      "arguments": "",
+      "blob": "4ad39521cd2f079e342d2ad418e730a7999d47c5"
+    },
+    {
+      "path": "technical/native-reliability/build-production-writer.mjs",
+      "arguments": "",
+      "blob": "7028517cf7f2e9d9e9384250d2248bb731db6038"
+    },
+    {
+      "path": "technical/native-reliability/build-handoff-guarded-writer.mjs",
+      "arguments": "",
+      "blob": "22352255158362c4d4d77374366d4cfe1ad012e5"
+    },
+    {
+      "path": "technical/native-reliability/build-controller-integration.mjs",
+      "arguments": "",
+      "blob": "7581d4418747fe0cd299dcbaa72de9c867caf9f5"
+    },
+    {
+      "path": "technical/native-reliability/build-migration-screen.mjs",
+      "arguments": "",
+      "blob": "ecaa301aed340c49d5897df422f676a749e05e73"
+    },
+    {
+      "path": "technical/native-reliability/build-exact-route-transition.mjs",
+      "arguments": "",
+      "blob": "1acdc576ec0cea74cefd1de9e14554d588523c5d"
+    },
+    {
+      "path": "technical/native-reliability/build-common-safety-center.mjs",
+      "arguments": "",
+      "blob": "aa95dca1ee0dc907d7e34b9ac487d7e7d5920484"
+    },
+    {
+      "path": "technical/native-reliability/build-transactional-guide-education.mjs",
+      "arguments": "",
+      "blob": "172e763b3466380a1b82bae89c928844005b1ca9"
+    },
+    {
+      "path": "technical/native-reliability/build-transactional-glutes.mjs",
+      "arguments": "",
+      "blob": "5dc82bc3e0de5128c0481643b46781962124561c"
+    },
+    {
+      "path": "technical/native-reliability/build-transactional-mobility.mjs",
+      "arguments": "",
+      "blob": "9f993642e30b81eec646b0e2a6c13705cfe65290"
+    },
+    {
+      "path": "technical/native-reliability/build-transactional-conditioning.mjs",
+      "arguments": "",
+      "blob": "0612ff641a458fc17546d213d93b43924ec0571f"
+    },
+    {
+      "path": "technical/native-reliability/build-transactional-remaining-routines.mjs",
+      "arguments": "",
+      "blob": "d6b7307daaabeb625798eb72a5a9d7900381cbab"
+    },
+    {
+      "path": "technical/native-reliability/build-consolidated-app-audit.mjs",
+      "arguments": "",
+      "blob": "54823d2545d214b9e3278ea5e1a7cf9d23021098"
+    },
+    {
+      "path": "technical/native-reliability/check-local-package-seal.mjs",
+      "arguments": "consolidated-app-audit",
+      "blob": "4ddf33e477a086a4890da4a0a29ae828e46a0890"
+    },
+    {
+      "path": "technical/native-reliability/audit-offline-training-dependencies.mjs",
+      "arguments": "",
+      "blob": "09c3a913c4c388da17f4d96e60985983518d9cbb"
+    },
+    {
+      "path": "technical/native-reliability/audit-resource-efficiency.mjs",
+      "arguments": "consolidated-app-audit",
+      "blob": "d085849e6572e6fe4a8b4b971e1404f1609dd9a6"
+    },
+    {
+      "path": "technical/native-reliability/check-migration-screen-browser.mjs",
+      "arguments": "",
+      "blob": "1ac0407ca2cf98c4dabc1ba3f8ae6c53646a6f8b"
+    },
+    {
+      "path": "technical/native-reliability/check-exact-route-transition-browser.mjs",
+      "arguments": "",
+      "blob": "21e0b69604dfd3e0b5142d574885ae099df5f33a"
+    },
+    {
+      "path": "technical/native-reliability/check-common-safety-center-browser.mjs",
+      "arguments": "",
+      "blob": "fa3590a4135e9e910e51d0fc1e32455c25a6f0f3"
+    },
+    {
+      "path": "technical/native-reliability/check-transactional-guide-education-browser.mjs",
+      "arguments": "",
+      "blob": "1ed94d8eee6685ee2964a295ab71acc42735a60e"
+    },
+    {
+      "path": "technical/native-reliability/check-transactional-glutes-browser.mjs",
+      "arguments": "",
+      "blob": "e6167c79196c54baa55d05d26d30db88a2c4bc04"
+    },
+    {
+      "path": "technical/native-reliability/check-transactional-mobility-browser.mjs",
+      "arguments": "",
+      "blob": "5362107e3d6a75992f42f5549f1d269c59c75374"
+    },
+    {
+      "path": "technical/native-reliability/check-transactional-conditioning-browser.mjs",
+      "arguments": "",
+      "blob": "c94f7ac21ccf693477618fe0b8228dc87a7a932f"
+    },
+    {
+      "path": "technical/native-reliability/check-transactional-remaining-routines-browser.mjs",
+      "arguments": "",
+      "blob": "a8794d299862b9f4c63a5f0f4ee4fc17eb751ee1"
+    },
+    {
+      "path": "technical/native-reliability/check-routine-timer-ownership-browser.mjs",
+      "arguments": "",
+      "blob": "132f0762c7f652c6f0e4baa6b36a63d024aca5ea"
+    },
+    {
+      "path": "technical/native-reliability/check-routine-migration-browser.mjs",
+      "arguments": "",
+      "blob": "a3ed529be83d0c12b1ca1254a39f4ba7b8f69124"
+    },
+    {
+      "path": "technical/native-reliability/check-routine-interruption-browser.mjs",
+      "arguments": "",
+      "blob": "829d17c85964229178dd3e759e2a5007feff16eb"
+    },
+    {
+      "path": "technical/native-reliability/check-consolidated-app-browser.mjs",
+      "arguments": "",
+      "blob": "b95231d2bd4856d997cf75e866f0fbef07badf0a"
+    },
+    {
+      "path": "technical/native-reliability/review-offline-runtime-closure.mjs",
+      "arguments": "",
+      "blob": "18fdc5224e383d9e844b8e7f5b6fd6a2e1a86079"
+    },
+    {
+      "path": "technical/native-reliability/check-app-beginner-journeys-browser.mjs",
+      "arguments": "",
+      "blob": "78d2b8d916bb9cc356415dec7fd26819ce32ffc5"
+    },
+    {
+      "path": "technical/native-reliability/check-independent-app-origin-browser.mjs",
+      "arguments": "",
+      "blob": "4f6afe0281836bc422a3ea1ff151a6050d43cbb6"
+    },
+    {
+      "path": "technical/native-reliability/check-offline-training-install-browser.mjs",
+      "arguments": "",
+      "blob": "1f420ba1adf014ac8b70420180f7020905697f8e"
+    },
+    {
+      "path": "technical/native-reliability/check-offline-cancellation-browser.mjs",
+      "arguments": "",
+      "blob": "52c3fff1de64d29362800bdec23f5336406f33fe"
+    },
+    {
+      "path": "technical/native-reliability/check-offline-worker-coexistence-browser.mjs",
+      "arguments": "",
+      "blob": "6993edbda716ca9e15b07a61cd278d9a0ed62e0d"
+    },
+    {
+      "path": "technical/native-reliability/check-offline-training-retention-policy.mjs",
+      "arguments": "",
+      "blob": "bdcb9ca06267d7429501628367c99bc489f582e7"
+    }
+  ],
+  "workflow": {
+    "path": ".github/workflows/app-transition-focused.yml",
+    "blob": "ba48ebf16b3d4ce74becb5ee2329294abbcc7706",
+    "run": 48054110505,
+    "job": 147435030832
+  },
+  "closure": {
+    "scope": "review candidate; online navigation coverage only",
+    "engines": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ],
+    "staticFiles": 60,
+    "observedFiles": 70,
+    "runtimeOnly": [
+      "guides/50-plus/example-week.html",
+      "guides/athleticism/example-week.html",
+      "guides/conditioning/example-week.html",
+      "guides/foundation/example-week.html",
+      "guides/gamer-fit/walkthrough.html",
+      "guides/mobility/example-week.html",
+      "guides/run-strong/example-week.html",
+      "milestones/first-pull-up/native-transaction-controller.js",
+      "milestones/first-push-up/native-transaction-controller.js",
+      "shared/free-guide-book.css",
+      "shared/free-guide-book.js",
+      "shared/transactional-free-guide-education.mjs"
+    ],
+    "staticOnly": [
+      "app/reading-manifest.json",
+      "runtime/local-record-backup.fixture.mjs"
+    ],
+    "excluded": [],
+    "notAdmitted": [],
+    "queries": 0,
+    "files": 72,
+    "bytes": 1578650,
+    "releaseAdmission": false
+  },
+  "package": {
+    "scope": "sealed diagnostic package resource inventory",
+    "inventorySha256": "e42c427558943376b71c814425cebb5a8a56d3a6ea741cf042f849b1e41f5df7",
+    "totals": {
+      "files": 109,
+      "rawBytes": 2904554,
+      "gzipBytesEstimate": 822854,
+      "brotliBytesEstimate": 774440
+    },
+    "uniqueRawBytes": 2825651,
+    "potentialDuplicateRawBytes": 78903,
+    "byCategory": {
+      "app-shell": {
+        "files": 12,
+        "rawBytes": 71653,
+        "gzipBytesEstimate": 25990,
+        "brotliBytesEstimate": 24185
+      },
+      "exercise-library": {
+        "files": 5,
+        "rawBytes": 362050,
+        "gzipBytesEstimate": 74917,
+        "brotliBytesEstimate": 69534
+      },
+      "guides": {
+        "files": 32,
+        "rawBytes": 873345,
+        "gzipBytesEstimate": 273039,
+        "brotliBytesEstimate": 257727
+      },
+      "milestones": {
+        "files": 14,
+        "rawBytes": 576456,
+        "gzipBytesEstimate": 166319,
+        "brotliBytesEstimate": 158105
+      },
+      "offline-reading": {
+        "files": 27,
+        "rawBytes": 863787,
+        "gzipBytesEstimate": 230262,
+        "brotliBytesEstimate": 215689
+      },
+      "transaction-runtime": {
+        "files": 11,
+        "rawBytes": 80729,
+        "gzipBytesEstimate": 27705,
+        "brotliBytesEstimate": 26123
+      },
+      "shared": {
+        "files": 7,
+        "rawBytes": 54812,
+        "gzipBytesEstimate": 18633,
+        "brotliBytesEstimate": 17399
+      },
+      "inventory": {
+        "files": 1,
+        "rawBytes": 21722,
+        "gzipBytesEstimate": 5989,
+        "brotliBytesEstimate": 5678
+      }
+    },
+    "warnings": [],
+    "releaseAdmission": false
+  },
+  "limitations": [
+    "Snapshot difference is not PR diff or intentional removal.",
+    "Routes are private overlay targets, not production admission; alias test does not prove preservation of historical fragment/query semantics.",
+    "Source pin checks are limited to extracted explicit references, not all transitive inputs.",
+    "Exact package evidence is recovered from logs, not independently rebuilt.",
+    "No actual device, customer records, provider writes, deploy or old-tab exclusion."
+  ]
+}
