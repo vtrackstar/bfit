@@ -432,6 +432,8 @@ try {
   assert.equal(dailyPlanReview.days[59].week,8);
   assert.equal(dailyPlanReview.days.slice(4).length,56);
   assert.equal(dailyPlanResult.draft.sessions.length,60);
+  assert.ok(dailyPlanResult.draft.sourceNotes.some(note=>note.worksheet==="Training Plan"&&note.address==="A1"&&note.text==="Current Training Plan"));
+  assert.ok(dailyPlanResult.draft.sourceNotes.some(note=>note.worksheet==="Training Plan"&&note.address==="A2"&&note.text.includes("Current source of truth")));
   assert.equal(dailyPlanResult.draft.sessions[4].movements.length,2);
   assert.equal(dailyPlanResult.draft.sessions[4].movements[0].prescription.protocol.includes("STRENGTH A"),true);
   assert.equal(dailyPlanResult.draft.sessions[4].movements[0].sourceDetails.additionalFields.requiresHumanClassification,true);
@@ -496,6 +498,9 @@ try {
   assert.equal(capstoneReview.days[0].source[3].formula,'TEXT(B5,"ddd")');
   assert.equal(capstoneReview.days[0].source[3].raw,null);
   assert.equal(capstoneResult.draft.sessions.length,56);
+  assert.ok(capstoneResult.draft.sourceNotes.some(note=>note.worksheet==="Training Plan"&&note.address==="A1"&&note.text.includes("FICTIONAL EXAMPLE")));
+  assert.ok(capstoneResult.draft.sourceNotes.some(note=>note.worksheet==="Settings"&&note.address==="B11"&&note.text.includes("fictional")));
+  assert.ok(capstoneResult.draft.sourceNotes.some(note=>note.worksheet==="Settings"&&note.address==="B12"&&note.text.includes("Not actual client results")));
   assert.equal(capstoneResult.draft.sessions[0].movements[0].sourceDetails.additionalFields.source.length,8);
   assert.equal(capstoneResult.draft.sessions[0].movements[0].sourceDetails.additionalFields.source[1].formula,"Settings!$B$5+A5-1");
   assert.equal(capstoneResult.draft.sessions[0].movements[0].sourceDetails.additionalFields.source[3].formula,'TEXT(B5,"ddd")');
