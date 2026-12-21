@@ -221,12 +221,12 @@ try {
   let detailRow=5;
   for(let day=0;day<56;day++){
     const masterRow=5+day;
-    addFormula(masterRow,1,day);addText(masterRow,2,"Day "+(day+1));addNumber(masterRow,3,Math.floor(day/7)+1);
+    addText(masterRow,1,new Date(Date.UTC(2026,10,23+day)).toISOString().slice(0,10));addText(masterRow,2,new Intl.DateTimeFormat("en-US",{weekday:"long",timeZone:"UTC"}).format(new Date(Date.UTC(2026,10,23+day))));addNumber(masterRow,3,Math.floor(day/7)+1);
     addText(masterRow,4,"Phase "+(Math.floor(day/14)+1));addText(masterRow,5,"Strength");
     addText(masterRow,6,"Mobility");addText(masterRow,7,"Study");addText(masterRow,8,"Guardrail");
     const count=day<32?11:10;
     for(let order=1;order<=count;order++,detailRow++){
-      addFormula(detailRow,10,day);addNumber(detailRow,11,order);
+      addText(detailRow,10,new Date(Date.UTC(2026,10,23+day)).toISOString().slice(0,10));addNumber(detailRow,11,order);
       if(order===1){
         addText(detailRow,12,"Focus");addText(detailRow,13,"Session focus");
         addText(detailRow,16,"Main session focus");addNumber(detailRow,17,7000000+detailRow);
