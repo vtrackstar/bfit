@@ -175,7 +175,7 @@ try {
   assert.equal(personalResult.saveAuthorized, false);
   assert.equal(personalResult.executionAuthorized, false);
   const xmlEscape=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  const wideCell=paragraphs=>'<w:tc>'+paragraphs.map(text=>'<w:p><w:r><w:t xml:space="preserve">'+xmlEscape(text)+'</w:t></w:r></w:p>').join("")+'</w:tc>';
+  const wideCell=value=>{const paragraphs=Array.isArray(value)?value:[value];return '<w:tc>'+paragraphs.map(text=>'<w:p><w:r><w:t xml:space="preserve">'+xmlEscape(text)+'</w:t></w:r></w:p>').join("")+'</w:tc>';};
   const wideRow=cells=>'<w:tr>'+cells.map(wideCell).join("")+'</w:tr>';
   const wideTable=[
     wideRow(["D","Monday","Tuesday","Thursday","Friday","Wednesday/Saturday"]),
