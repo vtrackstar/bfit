@@ -99,7 +99,7 @@ const sourceNoteOK = note => obj(note) &&
   (note.column===undefined||note.column===null||integer(note.column,1,256)) &&
   (note.lineIndex===undefined||note.lineIndex===null||integer(note.lineIndex,0,10000)) &&
   (note.style === null || text(note.style,120)) &&
-  typeof note.text === "string" && note.text.trim().length > 0 && note.text.length <= 8192 && !/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/.test(note.text) &&
+  typeof note.text === "string" && note.text.trim().length > 0 && note.text.length <= 8192 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note.text) &&
   (note.paragraphIndex === undefined || note.paragraphIndex === null || integer(note.paragraphIndex,0,10000)) &&
   (note.numbering === undefined || note.numbering === null || keys(note.numbering,["id","level"]) &&
     [note.numbering.id,note.numbering.level].every(v=>v===null||text(v,32))) &&
