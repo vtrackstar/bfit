@@ -220,6 +220,7 @@ try {
   assert.ok(jumpRope);
   assert.ok(wideMovements.filter(movement=>movement.exercise==="Jump Rope").some(movement=>movement.prescription.time?.value===1&&movement.prescription.time?.unit==="min"));
   assert.ok(wideMovements.filter(movement=>movement.exercise==="Jump Rope").some(movement=>movement.prescription.time?.value===5&&movement.prescription.time?.unit==="min"));
+  assert.ok(wideMovements.filter(movement=>movement.exercise==="Jump Rope").every(movement=>movement.prescription.reps===undefined));
   assert.equal(wideResult.saveAuthorized,false);
   assert.equal(wideResult.executionAuthorized,false);
   console.log("PASS browser DOCX wide weekday table: multiple paragraphs split into separate movements with cell/paragraph provenance and section headings retained");
