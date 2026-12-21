@@ -40,6 +40,7 @@ const files = new Map([
   ["/technical/workout-import/interpret-weekly-matrix-xlsx.mjs", "technical/workout-import/interpret-weekly-matrix-xlsx.mjs"],
   ["/technical/workout-import/interpret-athlete-horizontal-xlsx.mjs", "technical/workout-import/interpret-athlete-horizontal-xlsx.mjs"],
   ["/technical/workout-import/interpret-daily-plan-xlsx.mjs", "technical/workout-import/interpret-daily-plan-xlsx.mjs"],
+  ["/technical/workout-import/interpret-daily-column-training-plan-xlsx.mjs", "technical/workout-import/interpret-daily-column-training-plan-xlsx.mjs"],
   ["/technical/workout-import/interpret-ethan-calendar-xlsx.mjs", "technical/workout-import/interpret-ethan-calendar-xlsx.mjs"],
   ["/technical/workout-import/interpret-legacy-merged-training-grid.mjs", "technical/workout-import/interpret-legacy-merged-training-grid.mjs"],
   ["/technical/workout-import/workout-engine-contract.mjs", "technical/workout-import/workout-engine-contract.mjs"],
@@ -263,6 +264,51 @@ try {
   assert.equal(programCandidate.candidate.days.length,56);
   assert.equal(programCandidate.candidate.scheduleSemantics,"planned-prescription-only");
   console.log("PASS browser XLSX reader → Training Plan interpreter and mapping candidate: 56 dates, 592 details, review-only, no save/execution authority");
+
+  const collegeStrings=[];
+  const collegeShared=value=>{const text=String(value);let index=collegeStrings.indexOf(text);if(index<0){index=collegeStrings.length;collegeStrings.push(text);}return index;};
+  const collegeRows=new Map();
+  const collegeCol=n=>{let out="";while(n){const rem=(n-1)%26;out=String.fromCharCode(65+rem)+out;n=Math.floor((n-1)/26);}return out;};
+  const collegeCell=(row,column,value)=>{
+    if(!collegeRows.has(row))collegeRows.set(row,[]);
+    const ref=collegeCol(column)+row;
+    if(typeof value==="number")collegeRows.get(row).push('<c r="'+ref+'"><v>'+value+'</v></c>');
+    else collegeRows.get(row).push('<c r="'+ref+'" t="s"><v>'+collegeShared(value)+'</v></c>');
+  };
+  ["Date","Day","Week","Phase","Primary Session","Ankle / Lower Leg","Sprint Work","Jump / Plyo","Optional Dunk","Recovery","Contacts","Guardrail"].forEach((value,index)=>collegeCell(4,index+1,value));
+  for(let day=0;day<58;day++){
+    const row=5+day;
+    const date=new Date(Date.UTC(2026,9,3+day)).toISOString().slice(0,10);
+    const label=day===0?"R1":day===1?"R2":String(day-1);
+    const week=day<2?0:Math.ceil((day-1)/7);
+    [date,label,week,day<2?"Re-entry / Week 0":"Phase "+Math.ceil((day-1)/14),
+      "Primary "+label,"Ankle "+label,"Sprint "+label,"Plyo "+label,"Dunk "+label,
+      "Recovery "+label,day===0?0:12,"Guardrail "+label].forEach((value,index)=>collegeCell(row,index+1,value));
+  }
+  const collegeSheetRows=[...collegeRows.entries()].sort((a,b)=>a[0]-b[0])
+    .map(([row,cells])=>'<row r="'+row+'">'+cells.join("")+'</row>').join("");
+  const collegeZip=zipStored({
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Training Plan" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    "xl/sharedStrings.xml":'<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+collegeStrings.map(value=>'<si><t>'+value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</t></si>').join("")+'</sst>',
+    "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+collegeSheetRows+'</sheetData></worksheet>'
+  });
+  const collegeResult=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"college-jumper-daily-column.xlsx"));
+  },collegeZip.toString("base64"));
+  const collegeReview=collegeResult.specializedReview;
+  assert.equal(collegeReview?.profile,"daily-column-training-plan-v1",JSON.stringify(collegeResult).slice(0,2000));
+  assert.equal(collegeReview.preparatoryDays.length,2);
+  assert.equal(collegeReview.masterSchedule.length,56);
+  assert.equal(collegeReview.dailyDetails.length,56);
+  assert.equal(collegeResult.programCandidate?.candidate?.preparatoryDays.length,2);
+  assert.equal(collegeResult.programCandidate?.candidate?.schedule.length,56);
+  assert.equal(collegeResult.programCandidate?.candidate?.days[0]?.unclassified[0]?.additionalFields?.["Jump / Plyo"],"Plyo 1");
+  assert.equal(collegeResult.programCandidate?.candidate?.days[0]?.unclassified[0]?.contactCounts?.total,12);
+  assert.equal(collegeResult.programCandidate?.saveAuthorized,false);
+  console.log("PASS browser XLSX reader → College Jumper daily-column interpreter and Personal program candidate: 2 re-entry days + 56 numbered days, 12 source fields retained, review-only");
 
 } finally {
   await browser.close();
