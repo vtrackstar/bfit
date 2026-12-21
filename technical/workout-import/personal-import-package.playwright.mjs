@@ -129,10 +129,10 @@ try{
  assert.equal(admission.status,"fresh-guest-ready");
  stage("select and review CSV");
  await page.locator("#program-name").fill("Personal Strength Plan");
+ const longSourceNote="coach-note-"+"N".repeat(760)+"-TAIL";
  await page.locator("#workout-file").setInputFiles({
   name:"strength.csv",mimeType:"text/csv",
-  const longSourceNote="coach-note-"+"N".repeat(760)+"-TAIL";
-  buffer:Buffer.from("id,day,session,exercise,sets,reps,load,load unit,load basis,side basis,rest,rest unit,coach notes\na,Monday,AM,Squat,3,5,100,lb,combined,total,90,sec,\""+longSourceNote+"\"\nb,Monday,AM,Push-up,2,8,,,,,60,sec,")
+    buffer:Buffer.from("id,day,session,exercise,sets,reps,load,load unit,load basis,side basis,rest,rest unit,coach notes\na,Monday,AM,Squat,3,5,100,lb,combined,total,90,sec,\""+longSourceNote+"\"\nb,Monday,AM,Push-up,2,8,,,,,60,sec,")
  });
  await page.locator("#review-file").click();
  await page.locator("#review-panel").waitFor({state:"visible"});
