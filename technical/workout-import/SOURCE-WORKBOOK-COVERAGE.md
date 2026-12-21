@@ -87,6 +87,17 @@ All recognized workout profiles can produce a review-only `bfit-workout-engine-p
 
 The common engine currently supports typed work targets including reps, contacts, distance, duration, distance-plus-time, and work/recovery interval metadata. Per-set horizontal workbook prescriptions retain each set's own load and repetition target. It preserves source-authored fields that are not yet executable in the runner.
 
+## DOCX layout handling added to the importer
+
+The current DOCX path distinguishes the two supplied weekly-table shapes rather than assuming every second row is a warm-up:
+
+- **M.C. layout:** the `W` row and slash-delimited warm-up labels are retained as section notes. Main-session cells split on top-level slash separators while slashes inside parentheses remain part of the exercise cue. Multi-paragraph and line-separated cells retain source row, column, paragraph, line and segment provenance.
+- **Circuit handling:** a circuit heading such as `Weight Room Circuit - 3 rounds of every station` becomes the group label `Weight Room Circuit`; the round instruction is retained separately as a circuit-prescription note. Work/rest/lap instructions remain source notes rather than becoming fake exercises.
+- **L.P. layout:** a blank-labeled AM/PM day-type overview row is retained as schedule context instead of being imported as warm-up movements. AM, AM(1), AM(2), and PM labels remain in movement source metadata. The weekly-grid route continues to assemble the separate AM/PM sessions for browser review.
+- **Prescription parsing:** leading `2x` ladder notation is treated as a set count, while leading `10x` drill notation is treated as repetitions. Parenthesized section names and trailing-hyphen labels are normalized without discarding the original source text.
+
+Synthetic parser and Chromium browser fixtures cover these structures. The current importer regression suite passed 373/373 on code head `462aab31dea186cf78d3ea2bee02c38d22d8011d`, and the current-head Chromium coaching/browser workflow passed XLSX extraction, DOCX extraction and explicit Personal import save. These fixture results do **not** complete the six exact-original upload/save/reload/offline qualification gate below.
+
 ## Review boundaries
 
 - Formulas are never evaluated. Only explicitly supported formula patterns may be interpreted using literal source values.
