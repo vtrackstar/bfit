@@ -279,7 +279,7 @@ try {
   assert.equal(specialized.dailyDetails.filter(row=>row.section==="Focus").length,56);
   assert.equal(specialized.dailyDetails.filter(row=>row.section==="Main").length,396);
   assert.equal(specialized.dailyDetails.filter(row=>row.section==="Hip / PM").length,140);
-  assert.ok(specialized.masterSchedule.every(day=>day.source[0].value===null&&day.source[0].formula));
+  assert.ok(specialized.masterSchedule.every(day=>day.source[0].raw===null&&day.source[0].formula));
   assert.ok(specialized.dailyDetails.every(row=>row.source[0].raw===null&&row.source[0].formula&&row.lookupKeyFormula&&row.source[7].raw===null));
   assert.equal(specialized.dailyDetails[1].date,"2026-11-23");
   assert.equal(specialized.masterSchedule[0].source[0].raw,null);
