@@ -1,6 +1,3 @@
-# Generated human-review queue from main catalog snapshot 947f10a9dd113a70e9cbb338e12ce066a929f0df
-# 199 unique exercises; flag fields are prompts for review, not defects or decisions.
-# reviewer_status and reviewer_decision intentionally blank.
 "exercise_id","exercise_name","review_flags","flagged_fields","last_reviewed_legacy","staged_candidate","reviewer_status","reviewer_decision","review_notes"
 "BFIT-00002","Incline Push-Up","short_progression_text","easier","2026-11-27","no","","",""
 "BFIT-00010","Bird Dog","short_progression_text","harder","2026-10-24","no","","",""
