@@ -49,6 +49,7 @@ const files = new Map([
   ["/technical/workout-import/interpret-weekly-matrix-xlsx.mjs", "technical/workout-import/interpret-weekly-matrix-xlsx.mjs"],
   ["/technical/workout-import/interpret-athlete-horizontal-xlsx.mjs", "technical/workout-import/interpret-athlete-horizontal-xlsx.mjs"],
   ["/technical/workout-import/interpret-daily-plan-xlsx.mjs", "technical/workout-import/interpret-daily-plan-xlsx.mjs"],
+  ["/technical/workout-import/interpret-daily-column-training-plan-xlsx.mjs", "technical/workout-import/interpret-daily-column-training-plan-xlsx.mjs"],
   ["/technical/workout-import/interpret-ethan-calendar-xlsx.mjs", "technical/workout-import/interpret-ethan-calendar-xlsx.mjs"],
   ["/technical/workout-import/interpret-legacy-merged-training-grid.mjs", "technical/workout-import/interpret-legacy-merged-training-grid.mjs"],
   ["/technical/workout-import/browser-xlsx-reader.mjs", "technical/workout-import/browser-xlsx-reader.mjs"],
