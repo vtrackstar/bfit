@@ -14,14 +14,14 @@ const cellMap = sheet => {
  return map;
 };
 const cellAt=(map,row,col)=>map.get(row+":"+col)??null;
-const isWeek=value=>/^(?:week\\s*)?\\d+(?:\\s*\\([^)]*\\))?$/i.test(text(value)) ||
- /^(?:nov|dec|jan|feb|mar|apr|may|jun|jul|aug|sep|oct)\\s*\\d/i.test(text(value)) ||
- /^\\d{4}-\\d{2}-\\d{2}$/.test(text(value)) ||
+const isWeek=value=>/^(?:week\s*)?\\d+(?:\s*\([^)]*\\))?$/i.test(text(value)) ||
+ /^(?:nov|dec|jan|feb|mar|apr|may|jun|jul|aug|sep|oct)\s*\d/i.test(text(value)) ||
+ /^\d{4}-\d{2}-\d{2}$/.test(text(value)) ||
  (value instanceof Date&&Number.isFinite(value.valueOf())) ||
  (typeof value==="number"&&Number.isFinite(value)&&value>=20000&&value<=80000);
 const weekDateLabel=value=>{
  if(value instanceof Date&&Number.isFinite(value.valueOf()))return value.toISOString().slice(0,10);
- const raw=text(value);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw))return raw;
+ const raw=text(value);if(/^\d{4}-\d{2}-\d{2}$/.test(raw))return raw;
  if(typeof value==="number"&&Number.isFinite(value)&&value>=20000&&value<=80000)return new Date(Date.UTC(1899,11,30)+Math.floor(value)*86400000).toISOString().slice(0,10);
  return "";
 };
@@ -78,7 +78,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
  }
  const headerCandidates=[];
  const summaryHeader=/^(?:mpw|weekly mileage|miles per week|weekly total(?: mileage)?|total miles|total mileage)$/i;
- const weekHeader=/^(?:week(?:\\s+(?:of|starting|start|beginning))?|week\\s*beginning)$/i;
+ const weekHeader=/^(?:week(?:\s+(?:of|starting|start|beginning))?|week\s*beginning)$/i;
  for(let row=1;row<=Math.min(10,sheet.rows.at(-1)?.row??0);row++){
   const headerCells=sheet.rows.find(item=>item.row===row)?.cells??[];
   const weekHeaderCell=headerCells.find(cell=>weekHeader.test(text(cell.value)));
