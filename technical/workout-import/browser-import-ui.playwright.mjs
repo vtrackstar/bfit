@@ -41,7 +41,7 @@ function trainingPlanFixture(extended=false){
  const numberCell=(r,c,v)=>put(r,c,'<c r="'+col(c)+r+'"><v>'+v+'</v></c>');
  const formulaCell=(r,c,d)=>put(r,c,'<c r="'+col(c)+r+'"><f>\'Training Plan\'!$S$2+'+d+'</f><v></v></c>');
  const lookupFormulaCell=(r,c)=>put(r,c,'<c r="'+col(c)+r+'"><f>J'+r+'*100+K'+r+'</f><v></v></c>');
- if(!extended)textCell(2,19,"2026-11-23");
+ if(!extended)numberCell(2,19,46349);
  ["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"].forEach((v,i)=>textCell(4,i+1,v));
  ["Date","Order","Section","Exercise / Drill","Prescription","Key cue","Purpose","Lookup key"].forEach((v,i)=>textCell(4,i+10,v));
  if(extended)["Plyometric Prescription","Primer / Low Contacts","Development Contacts","Bilateral Contacts","Unilateral Contacts","Moderate+ Contacts","Total Contacts"].forEach((v,i)=>textCell(4,i+18,v));
@@ -55,10 +55,10 @@ function trainingPlanFixture(extended=false){
    const count=day<32?11:10;
    for(let order=1;order<=count;order++,detail++){
     formulaCell(detail,10,day);numberCell(detail,11,order);
-    if(order===1){textCell(detail,12,"Focus");textCell(detail,13,"Session focus");textCell(detail,16,"Main session focus");numberCell(detail,17,7000000+detail);}
+    if(order===1){textCell(detail,12,"Focus");textCell(detail,13,"Session focus");textCell(detail,16,"Main session focus");lookupFormulaCell(detail,17);}
     else if(day===0&&order===2){textCell(detail,12,"Main");textCell(detail,13,"Mixed field instruction");textCell(detail,16,"Requires coach classification");lookupFormulaCell(detail,17);}
     else if(day===0&&order===3){textCell(detail,12,"Main");textCell(detail,13,"RPE instruction");textCell(detail,16,"Session instruction / progression detail");lookupFormulaCell(detail,17);}
-    else if(day<51&&order===count){textCell(detail,12,"Hip / PM");textCell(detail,13,"Hip flow");textCell(detail,14,"2×30 sec");textCell(detail,15,"Controlled range");textCell(detail,16,"Mobility");numberCell(detail,17,7000000+detail);}
+    else if(day<51&&order===count){textCell(detail,12,"Hip / PM");textCell(detail,13,"Hip flow");textCell(detail,14,"2×30 sec");textCell(detail,15,"Controlled range");textCell(detail,16,"Mobility");lookupFormulaCell(detail,17);}
     else{textCell(detail,12,"Main");textCell(detail,13,"Squat");textCell(detail,14,"3×5");textCell(detail,15,"Brace");textCell(detail,16,"Strength");lookupFormulaCell(detail,17);}
    }
   }else{
@@ -412,6 +412,12 @@ try{
  assert.match(await sixth.locator("#review-content").textContent(),/56-day master schedule/);
  assert.match(await sixth.locator("#review-content").textContent(),/592 daily detail rows/);
  assert.equal(await sixth.locator("#review-content section.panel").filter({hasText:"Daily detail source rows"}).locator("article.movement").count(),592);
+ const formulaReviewText=await sixth.locator("#review-content").textContent();
+ assert.ok(formulaReviewText.includes("Formula source cells are disclosed below"));
+ assert.ok(formulaReviewText.includes("Master date formula provenance (56)"));
+ assert.ok(formulaReviewText.includes("A5: ='Training Plan'!$S$2+0 · no cached result"));
+ assert.ok(formulaReviewText.includes("J5: ='Training Plan'!$S$2+0 · no cached result"));
+ assert.ok(formulaReviewText.includes("Q5: =J5*100+K5 · no cached result"));
  await sixth.locator("button").filter({hasText:"Approve source row for preservation"}).first().click();
  await sixth.locator("button").filter({hasText:"Approve all eligible source rows for preservation"}).click();
  await sixth.locator('[data-training-plan-review-select="8"]').check();
