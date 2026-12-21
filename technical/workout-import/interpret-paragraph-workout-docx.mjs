@@ -177,7 +177,6 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
       }
       }
      }
-     }
      day=savedDay;program=savedProgram;section=savedSection;
     }
    }
