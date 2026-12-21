@@ -277,8 +277,16 @@ try {
 
   const lpWide=makeWideDocx("Sample workout for college freshman female former athlete",[
     ["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
-    ["","AM: Full Body / PM: Running","AM: Running / PM: Upper Body","AM: Running / PM: Active Recovery","AM: Cardio / PM: Active Recovery","AM: Legs / PM: Active Recovery","AM: Full Body / PM: Running","AM: Long Run / PM: Active Recovery"],
-    ["Week 1","AM: Landmine Squat to Press (4x8) / Dumbbell Bent Over Row (3x8 per arm) / Dumbbell Reverse Lunges (3x5 per leg)","AM(1): Fartlek intervals / AM(2): Tempo Run","AM: Easy Run / PM: Yoga, Pilates, Swimming, etc","35 seconds work / 15 seconds rest / 3 sets per station / 2 laps","Heavy Sumo Squats (5x5) / Single Leg RDL (3x8 per leg)","Dumbbell Clean (6x3 per arm) / Dumbbell Upright Row (3x10)","AM: Long Run / PM: Active Recovery"]
+    ["",["AM: Full Body","PM: Running"],["AM: Running","PM: Upper Body"],["AM: Running","PM: Active Recovery"],["AM: Cardio","PM: Active Recovery"],["AM: Legs","PM: Active Recovery"],["AM: Full Body","PM: Running"],["AM: Long Run","PM: Active Recovery"]],
+    ["Week 1",
+      ["AM: Landmine Squat to Press (4x8)","Dumbbell Bent Over Row (3x8 per arm)","Dumbbell Reverse Lunges (3x5 per leg)","Eccentric Only Pull-ups (3x 5 down part only)","Dumbbell Lateral Lunges (3x6 per leg)","-","PM: Easy Run"],
+      ["AM(1): Fartlek intervals","-","AM(2): Tempo Run","-","PM: Dumbbell Chest Press (6x4)","Dumbbell Curl to Shoulder Press (3x8)","Barbell Underhanded Bent over Row (3x12)","Cable Tricep Pulldowns (3x12)"],
+      ["AM: Easy Run","-","PM: Yoga, Pilates, Swimming, etc"],
+      ["35 seconds of work per set","15 seconds of rest","3 sets of work per station","2 laps around room","45 second rest between laps","1.10x high knees to 10x mountain climbers","2. Alternating single leg glute bridges","3.5x jacknives to 10x bicycles","4. burpees","5. Alternating reverse lunges","6. 5x frog squats to 5x pulse squats","7. 2x Knee tuck to 6x ice skaters","8.push-ups","9.plank","-","PM: Yoga, Pilates, Swimming, etc"],
+      ["AM: Heavy Sumo Squats (5x5)","Single Leg RDL (3x8 per leg)","Dumbbell Heels Elevated Tempo Squats -5sec down/1sec up (3x4)","Dumbbell Curtsey Lunges (2x10 per leg)","Smith Machine Calf Raises (or dumbbell) (3x10)","-","PM: Yoga, Pilates, Swimming, etc"],
+      ["AM: Dumbbell Clean (6x3 per arm)","Dumbbell Upright Row (3x10)","Dumbbell Split Squat (3x5 per leg)","Eccentric Only Chin-ups (3x 5 down part only)","Dumbbell Step-Ups (3x6 per leg)","-","PM: Easy Run"],
+      ["AM: Long Run","-","PM: Yoga, Pilates, Swimming, etc"]
+    ]
   ]);
   const lpWideResult=await page.evaluate(async base64=>{
     const {assembleBrowserDocxReviewDraft}=await import("/technical/workout-import/browser-docx-review-bridge.mjs");
@@ -287,11 +295,15 @@ try {
   },lpWide.toString("base64"));
   assert.equal(lpWideResult.status,"REVIEW_REQUIRED",JSON.stringify(lpWideResult));
   assert.equal(lpWideResult.draft.unassignedRows.length,0);
-  assert.equal(lpWideResult.draft.sessions.length,10);
-  assert.equal(lpWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0),10);
+  assert.equal(lpWideResult.draft.sessions.length,15,JSON.stringify(lpWideResult.draft.sessions.map(session=>session.sourceSessionLabel)));
+  assert.ok(lpWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0)>=30);
   assert.ok(lpWideResult.draft.sourceNotes.some(note=>note.text.includes("college freshman")));
   assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday AM 1"));
   assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday AM 2"));
+  assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Monday PM"));
+  assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday PM"));
+  assert.ok(lpWideResult.draft.sourceNotes.some(note=>note.text.includes("35 seconds of work per set")));
+  assert.ok(lpWideResult.draft.sourceNotes.some(note=>note.text.includes("45 second rest between laps")));
   assert.ok(lpWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("Fartlek"))));
   assert.ok(lpWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("5x5"))));
   assert.ok(lpWideResult.draft.sessions.every(session=>session.sourceContext.date===null));
