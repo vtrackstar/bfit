@@ -5,7 +5,7 @@ const daySet=new Set(["monday","tuesday","wednesday","thursday","friday","saturd
 const headings=new Set(["hill sprints","weight room","pilates","barefoot in sand","pool jumps","weight room circuit","stadium runs","beach workout","med ball throws","partner takedowns"]);
 const tableSectionHeadings=new Set(["warm up","static / dynamic mobility","isometrics","core","jump rope","jump drills","jumps (explosive)","strength","jumps (reactive)","hip mobility"]);
 function isTableSectionHeading(raw){
- const normalized=clean(raw).replace(/[-–:]\s*$/,"").toLowerCase();
+ const normalized=clean(raw).replace(/^[([{]+|[)\]}]+$/g,"").replace(/[-–:]\s*$/,"").toLowerCase();
  return tableSectionHeadings.has(normalized)||/\bcircuit\s*[-–:]/i.test(raw)||/\bcircuit$/i.test(normalized)||/^circuit\s*\(/i.test(raw);
 }
 function kindOf(v,section=""){const s=(v+" "+section).toLowerCase();if(/jump rope/.test(s))return "conditioning";if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/sprint|run|acceleration|backpedal|stadium/.test(s))return "sprint";if(/iso|hold|wall sit/.test(s))return "isometric";if(/mobility|pilates|stretch|tibialis|yoga/.test(s))return "mobility";if(/circuit|hiit|interval|off work|seconds? rest|rounds/.test(s))return "conditioning";if(/throw|med ball/.test(s))return "throw";if(/deadlift|squat|press|snatch|clean|row|pull.?up|curl|lunge|push.?up/.test(s))return "strength";return "skill";}
@@ -36,6 +36,10 @@ function prescription(raw,kind){const p={protocol:raw};let m;
  m=/\b(\d+)\s+sets?\s+of\s+(\d+)\s+contacts?\b/i.exec(raw);if(m){p.sets=+m[1];p.contacts=+m[2];}
  m=/@\s*(\d+(?:\.\d+)?)\s*%/.exec(raw);if(m)p.effort={value:+m[1],unit:"%"};
  m=/@\s*(\d+(?:\.\d+)?)\s*(lb|lbs|kg)\b/i.exec(raw);if(m)p.load={value:+m[1],unit:/^k/i.test(m[2])?"kg":"lb"};
+ m=/\b(\d+)\s+sets?\b/i.exec(raw);if(m&&p.sets===undefined)p.sets=+m[1];
+ m=/\b(\d+)\s+rounds?\b/i.exec(raw);if(m)p.rounds=+m[1];
+ m=/\b(?:with|w\/)\s*(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|min)\s*(?:of\s*)?rest\b/i.exec(raw);
+ if(m&&!p.recovery)p.recovery={value:+m[1],unit:/^m/i.test(m[2])?"min":"sec"};
  m=/(\d+)\s*seconds?\s*(?:off\s*work|work)/i.exec(raw);const r=/\b(\d+)\s*seconds?\s*rest/i.exec(raw),n=/\b(\d+)\s*rounds?/i.exec(raw);
  if(m&&r&&n){p.work={value:+m[1],unit:"sec"};p.recovery={value:+r[1],unit:"sec"};p.rounds=+n[1];}
  if(Object.keys(p).length===1)p.notes="Coach-authored prescription retained as written; no numeric target inferred.";
@@ -151,6 +155,7 @@ export function paragraphWorkoutDocxTests(){
  check("retains typed timed holds and intensity",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="isometric"&&m.prescription.hold?.value===45&&m.prescription.effort?.value===70)));
  check("parses multiple sprint distances into reviewable ordered segments",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="sprint"&&m.prescription.protocolSegments?.length===2&&m.prescription.protocolSegments[0].reps===5&&m.prescription.protocolSegments[1].distance.value===20)));
  const recoveryDraft=assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"Combo Linebacker"),p(1,1,"Monday"),p(2,2,"Hill sprints"),p(3,3,"5x10m, 4x20m with 90 sec rest") ]});
+ check("retains plyometric circuit set count and recovery without flattening its drill sequence",()=>{const circuit=assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"Combo Linebacker"),p(1,1,"Monday"),p(2,2,"5-5-5 Elastic Plyo Circuit (5 Pogo Jumps, 5 Tuck Jumps, 5 Alternating Split Jumps) - 3 sets w/ 2 minute rest bw sets")]});const movement=circuit.draft.sessions.flatMap(s=>s.movements)[0];return movement.prescription.sets===3&&movement.prescription.recovery?.value===2&&movement.prescription.recovery?.unit==="min"&&movement.prescription.protocol.includes("5 Pogo Jumps");});
  check("preserves jump-rope duration as time instead of misreading it as repetitions",()=>{const timed=assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"Combo Linebacker"),p(1,1,"Monday"),p(2,2,"Jump Rope - 3x1 minute freestyle"),p(3,3,"Jump Rope - 5 minute freestyle")]});const movements=timed.draft.sessions.flatMap(s=>s.movements);return movements.length===2&&movements[0].kind==="conditioning"&&movements[0].prescription.sets===3&&movements[0].prescription.time?.value===1&&movements[0].prescription.time?.unit==="min"&&movements[1].prescription.time?.value===5&&movements[1].prescription.time?.unit==="min";});
  check("attaches explicit shared recovery to every sprint segment",()=>{const segments=recoveryDraft.draft.sessions[0].movements[0].prescription.protocolSegments;return segments.length===2&&segments.every(segment=>segment.rest?.value===90&&segment.rest?.unit==="sec");});
  check("holds weekly tables with populated content after the supported warm-up and main rows",()=>{const extra=structuredClone(document);extra.blocks.find(block=>block.kind==="table").table.rows.push({row:4,cells:[{row:4,column:1,text:""},{row:4,column:2,text:"Additional accessory work 3x8"},{row:4,column:3,text:""}]});return assembleParagraphWorkoutDocxReviewDraft(extra).status==="HOLD";});
