@@ -192,8 +192,8 @@ function readSheet(zip, path, sharedStrings, name, state, globalCount, dateSyste
 
 export async function readBrowserXlsxFile(file, options = {}) {
   try {
-    if (!file || typeof file.name !== "string" || !/\.xlsx$/i.test(file.name) ||
-        typeof file.size !== "number" || typeof file.arrayBuffer !== "function") fail("a local .xlsx file is required");
+    if (!file || typeof file.name !== "string" || !/\.(xlsx|xlsm)$/i.test(file.name) ||
+        typeof file.size !== "number" || typeof file.arrayBuffer !== "function") fail("a local .xlsx or .xlsm file is required");
     if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > BrowserXlsxLimits.maxFileBytes) fail("file size is outside the 2 MB limit");
     const raw = await file.arrayBuffer();
     if (!(raw instanceof ArrayBuffer) || raw.byteLength !== file.size || raw.byteLength > BrowserXlsxLimits.maxFileBytes) fail("file changed while being read");
@@ -221,7 +221,7 @@ export async function readBrowserXlsxFile(file, options = {}) {
     const metadataOnly = options.metadataOnly === true || (!requested && sheets.length > 1);
     if (metadataOnly) {
       return {
-        status:"REVIEW_REQUIRED",sourceKind:"xlsx",file:{name:file.name,bytes:raw.byteLength},sheets,dateSystem,
+        status:"REVIEW_REQUIRED",sourceKind:/\.xlsm$/i.test(file.name)?"xlsm":"xlsx",file:{name:file.name,bytes:raw.byteLength},sheets,dateSystem,
         warnings:[
           ...(sheets.some(sheet=>sheet.hidden)?["Workbook contains hidden or very-hidden sheets; review them before choosing import content."]:[]),
           "Worksheet contents are parsed only after a worksheet is selected; other worksheets remain unread."
