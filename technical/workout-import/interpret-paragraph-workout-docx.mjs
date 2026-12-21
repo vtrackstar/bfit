@@ -126,7 +126,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
    if(!day){if(program.startsWith("GPP")&&p.index>=3&&p.index<=10){day="General warm-up";section="Warm up";add(block,p,raw,kindOf(raw),"warmup");}else notes.push({sourceBlock:block.order,style:"Document context",text:raw,paragraphIndex:p.index});continue;}
    if(headings.has(raw.toLowerCase())||/^hiit weight room circuit/i.test(raw)){section=raw;continue;}
    if(isCircuitProtocolLine(raw)){if(!section)section="Circuit";notes.push({sourceBlock:block.order,style:"Circuit prescription",text:raw,paragraphIndex:p.index});continue;}
-   if(program.startsWith("GPP")&&day==="General warm-up"&&p.index>=3&&p.index<=10){
+   if(program.startsWith("GPP")&&day==="General warm-up"&&p.index<=10){
     const list=parseWarmupExerciseList(raw);
     if(list){
      const savedSection=section;section=list.category;
