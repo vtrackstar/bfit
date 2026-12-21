@@ -200,7 +200,7 @@ try {
   assert.equal(mondaySquat.sourceDetails.additionalFields.sourceTableRow,3);
   assert.equal(mondaySquat.sourceDetails.additionalFields.sourceColumn,2);
   assert.equal(mondaySquat.source[0].cellParagraphs.length,3);
-  assert.ok(wideResult.draft.sourceNotes.some(note=>note.text==="Isometrics"&&note.paragraphIndex===1&&note.column===2));
+  assert.ok(wideResult.draft.sourceNotes.some(note=>note.text==="Isometrics"&&note.paragraphIndex===2&&note.column===2));
   for(const label of ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)","Strength","Jumps (Reactive)","Hip Mobility"]){
     assert.ok(wideResult.draft.sourceNotes.some(note=>note.text===label), "M.C. warm-up/section label retained: "+label);
   }
