@@ -149,6 +149,10 @@ for(const width of [320,390,1366]){
 await integrated.goto(base+'/exercise-library/#BFIT-00229');
 await integrated.waitForFunction(()=>document.querySelector('#feed-status').textContent.startsWith('Exercise list checked'));
 assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount);
+const withheldCard=integrated.locator('#BFIT-00265');
+assert.equal(await withheldCard.getAttribute('data-publication-status'),'withheld');
+assert.equal(await withheldCard.getByRole('status',{name:'WITHHELD · NOT FOR SELF-GUIDED USE'}).count(),1);
+assert.match(await withheldCard.innerText(),/displayed for review only\. Do not use it as a self-guided workout/i);
 // Multiword search and equipment-free filter must not mistake a floor or bench for absence of required weights.
 await integrated.locator('#search').fill('goblet chest');
 assert.ok(await integrated.locator('#BFIT-00001').isVisible());
