@@ -241,8 +241,9 @@ try {
   // Real-program wide-table fixtures transcribed from the user's M.C. and L.P. Word programs.
   const xmlCell=value=>{const paragraphs=Array.isArray(value)?value:[value];return "<w:tc>"+paragraphs.map(text=>"<w:p><w:r><w:t>"+xmlEscape(text)+"</w:t></w:r></w:p>").join("")+"</w:tc>";};
   const xmlRow=values=>"<w:tr>"+values.map(xmlCell).join("")+"</w:tr>";
-  const makeWideDocx=(heading,rows)=>zipStored({
-    "word/document.xml":'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>'+xmlEscape(heading)+'</w:t></w:r></w:p><w:tbl>'+rows.map(xmlRow).join("")+'</w:tbl><w:sectPr/></w:body></w:document>'
+  const xmlParagraph=text=>text?"<w:p><w:r><w:t>"+xmlEscape(text)+"</w:t></w:r></w:p>":"<w:p/>";
+  const makeWideDocx=(heading,rows,paragraphs=[])=>zipStored({
+    "word/document.xml":'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>'+xmlEscape(heading)+'</w:t></w:r></w:p>'+paragraphs.map(xmlParagraph).join("")+'<w:tbl>'+rows.map(xmlRow).join("")+'</w:tbl><w:sectPr/></w:body></w:document>'
   });
   const mcWide=makeWideDocx("GPP - Phase I",[
     ["D","Monday","Tuesday","Thursday","Friday","Wednesday/Saturday"],
@@ -258,6 +259,14 @@ try {
       ["Multi-directional Single Leg Pogos 10 meters"],
       ["Single arm Dumbbell power snatch 6x2 per arm @ 60lb"],
       ["Hip Mobility -","Fire Hydrant Lifts 3x10 per leg"]]
+  ],[
+    "WARMUP",
+    "Static Mobility- big yes, big no, neck rotations, chest pumps,wrist circles, torso rotations, hip rotations, ankle rotations",
+    "Dynamic Mobility- walking RDLs, knee pulls, quad pulls, glute pulls, walking lunge w/ twist, monkey lunges, grass picks w/ skip, toe swings",
+    "Isometrics- 5 sets of 45 second holds @ 70% intensity (single leg wall sits, achilles single leg wall press)",
+    "Core- 3 sets of (45 second prone plank, 30 second per side side plank)",
+    "Jump Rope- 100 double foot contacts, 50 per leg single leg contacts",
+    "Jump Drills (20 meters one direction): double arm skips, double arm skips for height, gallops (LR then RL), Skips for distance, jogging TJ takeoff entry, Hopping (L then R), alternating bounding, continuous TJ"
   ]);
   const mcWideResult=await page.evaluate(async base64=>{
     const {assembleBrowserDocxReviewDraft}=await import("/technical/workout-import/browser-docx-review-bridge.mjs");
@@ -266,9 +275,17 @@ try {
   },mcWide.toString("base64"));
   assert.equal(mcWideResult.status,"REVIEW_REQUIRED",JSON.stringify(mcWideResult));
   assert.equal(mcWideResult.draft.unassignedRows.length,0);
-  assert.equal(mcWideResult.draft.sessions.length,5);
+  assert.equal(mcWideResult.draft.sessions.length,6);
   console.log("MC_WIDE_SESSION_CONTEXT "+JSON.stringify(mcWideResult.draft.sessions.map(session=>({label:session.sourceSessionLabel,context:session.sourceContext,movements:session.movements.map(movement=>movement.exercise)}))));
-  assert.equal(mcWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0),6,JSON.stringify(mcWideResult.draft.sessions.map(session=>({day:session.sourceContext.day,movements:session.movements.map(movement=>({exercise:movement.exercise,role:movement.role,section:movement.prescription?.section,protocol:movement.prescription?.protocol}))}))));
+  assert.equal(mcWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0),33,JSON.stringify(mcWideResult.draft.sessions.map(session=>({day:session.sourceContext.day,movements:session.movements.map(movement=>({exercise:movement.exercise,role:movement.role,section:movement.prescription?.section,protocol:movement.prescription?.protocol}))}))));
+  const mcWarmup=mcWideResult.draft.sessions.find(session=>session.sourceContext.day==="General warm-up");
+  assert.equal(mcWarmup?.movements.filter(movement=>movement.group==="Static Mobility").length,8);
+  assert.equal(mcWarmup?.movements.filter(movement=>movement.group==="Dynamic Mobility").length,8);
+  assert.equal(mcWarmup?.movements.filter(movement=>movement.group==="Jump Drills").length,8);
+  const mcJumpDrill=mcWarmup?.movements.find(movement=>movement.exercise==="double arm skips");
+  assert.equal(mcJumpDrill?.prescription.categoryCue,"20 meters one direction");
+  assert.equal(mcJumpDrill?.sourceDetails.additionalFields.sourceListIndex,0);
+  assert.ok(mcJumpDrill?.source[0].raw.includes("continuous TJ"));
   const mcAscending=mcWideResult.draft.sessions.flatMap(session=>session.movements).find(movement=>movement.exercise==="Ascending Plyo Ladder");
   assert.equal(mcAscending?.prescription.sets,2);
   assert.equal(mcAscending?.prescription.reps,undefined);
