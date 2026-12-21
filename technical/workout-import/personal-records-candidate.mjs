@@ -89,15 +89,22 @@ const movementOK = m => obj(m) &&
   (m.sourceDetails===undefined||sourceDetailsOK(m.sourceDetails)) &&
   ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
 const sourceNoteOK = note => obj(note) &&
-  ["sourceBlock","style","text"].every(k=>Object.hasOwn(note,k)) &&
-  Object.keys(note).every(k=>["sourceBlock","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
-  integer(note.sourceBlock,0,100000) && (note.style === null || text(note.style,120)) &&
-  typeof note.text === "string" && note.text.trim().length > 0 && note.text.length <= 8192 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note.text) &&
+  ["style","text"].every(k=>Object.hasOwn(note,k)) &&
+  Object.keys(note).every(k=>["sourceBlock","sourceRow","worksheet","address","column","lineIndex","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
+  (integer(note.sourceBlock,0,100000)||integer(note.sourceRow,1,100000)) &&
+  (note.sourceBlock===undefined||integer(note.sourceBlock,0,100000)) &&
+  (note.sourceRow===undefined||integer(note.sourceRow,1,100000)) &&
+  (note.worksheet===undefined||text(note.worksheet,120)) &&
+  (note.address===undefined||note.address===null||text(note.address,32)) &&
+  (note.column===undefined||note.column===null||integer(note.column,1,256)) &&
+  (note.lineIndex===undefined||note.lineIndex===null||integer(note.lineIndex,0,10000)) &&
+  (note.style === null || text(note.style,120)) &&
+  typeof note.text === "string" && note.text.trim().length > 0 && note.text.length <= 8192 && !/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/.test(note.text) &&
   (note.paragraphIndex === undefined || note.paragraphIndex === null || integer(note.paragraphIndex,0,10000)) &&
   (note.numbering === undefined || note.numbering === null || keys(note.numbering,["id","level"]) &&
     [note.numbering.id,note.numbering.level].every(v=>v===null||text(v,32))) &&
   (note.breaks === undefined || Array.isArray(note.breaks) && note.breaks.length<=100 &&
-    note.breaks.every(b=>keys(b,["type"])&&["page","column","line"].includes(b.type)));
+    note.breaks.every(b=>b&&Object.keys(b).sort().join(",")==="type"&&["page","column","line"].includes(b.type)));
 const nullableText = (value, max=500) => value === null || value === undefined || text(value,max);
 const dateOnlyOK = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
@@ -482,6 +489,7 @@ function runTests(){
  const program=createPersonalProgramRecord(candidate,{name:"My Personal Plan",createdAt:now,idFactory,executionMetricBySourceRow:mapping});
  const programs={schema:1,programs:[program]};
  const plan=prepareNativeSession(candidate.candidate.sessions[0],{executionMetricBySourceRow:mapping}).plan;
+ test("preserves DOCX table-cell row, column and line provenance in the Personal record",()=>{const draft=structuredClone(assembled.draft);draft.sourceNotes=[{sourceBlock:3,sourceRow:3,column:2,paragraphIndex:1,lineIndex:2,style:"Workout table section",text:"Isometrics"}];const noteCandidate=createProgramContractCandidate(draft,{name:"DOCX source notes"});const noteProgram=createPersonalProgramRecord(noteCandidate.candidate,{name:"DOCX source notes",createdAt:now,idFactory,executionMetricBySourceRow:mapping});return noteCandidate.status==="REVIEW_REQUIRED"&&validatePersonalProgramRecord(noteProgram)&&noteProgram.source.notes[0].sourceRow===3&&noteProgram.source.notes[0].column===2&&noteProgram.source.notes[0].lineIndex===2;});
  test("creates a versioned Personal program only from a reviewed candidate",()=>program.schema===1&&program.name==="My Personal Plan"&&program.sessions.length===1);
  test("allocates distinct program, session and movement IDs after save is invoked",()=>new Set([program.id,program.sessions[0].id,...program.sessions[0].movements.map(m=>m.id)]).size===4);
  test("preserves unsupported multi-quality sessions as source plus typed engine plan",()=>{
