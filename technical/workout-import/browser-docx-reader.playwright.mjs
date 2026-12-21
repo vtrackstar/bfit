@@ -289,14 +289,6 @@ try {
       ["AM: Long Run","-","PM: Yoga, Pilates, Swimming, etc"]
     ]
   ]);
-  const lpTableDebug=await page.evaluate(async base64=>{
-    const {readBrowserDocxFile}=await import("/technical/workout-import/browser-docx-reader.mjs");
-    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
-    const parsed=await readBrowserDocxFile(new File([bytes],"lp-debug.docx"));
-    const table=parsed.blocks.find(block=>block.kind==="table")?.table;
-    return table?.rows.slice(0,3).map(row=>row.cells.map(cell=>({text:cell.text,paragraphs:cell.paragraphs.map(paragraph=>paragraph.text)})));
-  },lpWide.toString("base64"));
-  console.log("LP_TABLE_DEBUG "+JSON.stringify(lpTableDebug));
   const lpWideResult=await page.evaluate(async base64=>{
     const {assembleBrowserDocxReviewDraft}=await import("/technical/workout-import/browser-docx-review-bridge.mjs");
     const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
