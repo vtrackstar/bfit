@@ -17,6 +17,27 @@ function splitTopLevelSlashSegments(raw){
  const tail=text.slice(start).trim();if(tail)segments.push(tail);
  return segments;
 }
+function splitTopLevelCommaSegments(raw){
+ const text=String(raw??"");const segments=[];let start=0,depth=0;
+ for(let i=0;i<text.length;i++){
+  const char=text[i];
+  if(char==="("||char==="["||char==="{"){depth++;continue;}
+  if(char===")"||char==="]"||char==="}"){depth=Math.max(0,depth-1);continue;}
+  if(char===","&&depth===0){const value=text.slice(start,i).trim();if(value)segments.push(value);start=i+1;}
+ }
+ const tail=text.slice(start).trim();if(tail)segments.push(tail);
+ return segments;
+}
+function parseWarmupExerciseList(raw){
+ const match=/^(.+?)\s*[-–:]\s*(.+)$/.exec(clean(raw));if(!match)return null;
+ let category=match[1].trim(),categoryCue=null;
+ const cue=/^(.+?)\s*\(([^()]*)\)\s*$/.exec(category);
+ if(cue){category=cue[1].trim();categoryCue=cue[2].trim();}
+ if(!/^(?:static mobility|dynamic mobility|jump drills)$/i.test(category))return null;
+ const items=splitTopLevelCommaSegments(match[2]).map(clean);
+ if(items.length<2||items.some(item=>!item||item.length>120))return null;
+ return {category,categoryCue,items};
+}
 function isCircuitProtocolLine(raw){
  const value=clean(raw);
  return /^(?:\d+\s+seconds?\s+(?:off work|of work per set|of rest)|\d+\s+minutes?\s+(?:of work|of rest)|\d+\s+sets?\s+of work per station|\d+\s+laps?\s+around\b|\d+\s+(?:second|minute)s?\s+rest\b|\d+\s+rounds?\s+(?:w\/|with\b|of\b|at\b))/i.test(value);
@@ -75,7 +96,7 @@ function paraCell(block,p){return {column:1,header:"Paragraph",raw:p.text,source
 function detail(program,section,block,p,raw,sourcePosition=null){return {section:section||null,sourceLabel:raw.slice(0,500),plannedPrescription:raw.slice(0,500),keyCue:null,
  purpose:section||program,lookupKey:null,plyometricPrescription:null,contactCounts:null,
  additionalFields:{sourceKind:"paragraph-workout-docx",program,section,sourceBlock:block.order,paragraphIndex:p.index,
-  sourceTableRow:sourcePosition?.row??null,sourceColumn:sourcePosition?.column??null,sourceLineIndex:sourcePosition?.lineIndex??null,sourceSegmentIndex:sourcePosition?.segmentIndex??null,timeBlock:sourcePosition?.timeBlock??null,
+  sourceTableRow:sourcePosition?.row??null,sourceColumn:sourcePosition?.column??null,sourceLineIndex:sourcePosition?.lineIndex??null,sourceSegmentIndex:sourcePosition?.segmentIndex??null,sourceListIndex:sourcePosition?.listIndex??null,categoryCue:sourcePosition?.categoryCue??null,timeBlock:sourcePosition?.timeBlock??null,
   style:p.style??null,numbering:p.numbering??null}};}
 export function assembleParagraphWorkoutDocxReviewDraft(document){
  const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
@@ -87,7 +108,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
   const movementName=(name??raw.replace(/^\d+\s*[.)]\s*/,"")).trim();
   if(!movementName)return;
   if(movementName.length>120){movementLabelOverflow=true;movementLabelOverflowDetail={length:movementName.length,sourceRow:sourcePosition?.row??null,sourceColumn:sourcePosition?.column??null,paragraphIndex:p.index,segmentIndex:sourcePosition?.segmentIndex??null};return;}
-  const target=prescription(raw,kind);target.kind=kind;target.role=role;target.group=group??null;
+  const target=prescription(raw,kind);target.kind=kind;target.role=role;target.group=group??null;if(sourcePosition?.categoryCue)target.categoryCue=sourcePosition.categoryCue;
   const period=sourcePosition?.timeBlock?.replace(/\((\d+)\)/g," $1")??null;
   const sessionDay=period?day+" "+period:day;
   const sessionLabel=weekLabel?weekLabel+" / "+sessionDay:sessionDay;
@@ -105,6 +126,20 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
    if(!day){if(program.startsWith("GPP")&&p.index>=3&&p.index<=10){day="General warm-up";section="Warm up";add(block,p,raw,kindOf(raw),"warmup");}else notes.push({sourceBlock:block.order,style:"Document context",text:raw,paragraphIndex:p.index});continue;}
    if(headings.has(raw.toLowerCase())||/^hiit weight room circuit/i.test(raw)){section=raw;continue;}
    if(isCircuitProtocolLine(raw)){if(!section)section="Circuit";notes.push({sourceBlock:block.order,style:"Circuit prescription",text:raw,paragraphIndex:p.index});continue;}
+   if(program.startsWith("GPP")&&day==="General warm-up"&&p.index>=3&&p.index<=10){
+    const list=parseWarmupExerciseList(raw);
+    if(list){
+     const savedSection=section;section=list.category;
+     if(list.categoryCue)notes.push({sourceBlock:block.order,style:"Warm-up category cue",text:list.categoryCue,paragraphIndex:p.index});
+     for(const [listIndex,item] of list.items.entries()){
+      const source=[{...paraCell(block,p),sourceListIndex:listIndex,sourceListItem:item,categoryCue:list.categoryCue??null}];
+      add(block,p,item,kindOf(item,list.category),"warmup",source,item,{listIndex,segmentIndex:listIndex,categoryCue:list.categoryCue},list.category);
+     }
+     section=savedSection??"Warm up";
+     continue;
+    }
+    section="Warm up";
+   }
    const kind=kindOf(raw,section),name=raw.replace(/^\d+\s*[.)]\s*/,"").replace(/^\d+\s*[x×]\s*(?=[A-Za-z])/,"").replace(/^\d+\s*[x×]\s*\d+\s*[-–:]\s*/,"");
    add(block,p,raw,kind,/warm.?up/i.test(section??"")?"warmup":"main",null,name);
   }else if(block.kind==="table"){
