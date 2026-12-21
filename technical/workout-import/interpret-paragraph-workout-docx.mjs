@@ -37,7 +37,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
  const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!document||document.status!=="REVIEW_REQUIRED"||document.sourceKind!=="docx"||!Array.isArray(document.blocks))return hold("Reviewed DOCX inventory required");
  if(document.blocks.some(block=>block.kind!=="paragraph"&&block.kind!=="table"))return hold("DOCX contains unclassified source blocks that require explicit review");
- const records=[],notes=[];let program="General training",day=null,section=null,row=2,movementLabelOverflow=false;
+ const records=[],notes=[];let program="General training",day=null,section=null,row=2,movementLabelOverflow=false,sourceNoteOverflow=false;
  const add=(block,p,raw,kind,role="main",source=null,name=null)=>{
   if(!day||!raw)return;
   const movementName=(name??raw.replace(/^\d+\s*[.)]\s*/,"")).trim();
@@ -51,7 +51,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
  for(const block of document.blocks){
   if(block.kind==="paragraph"){
    const p=block.paragraph,raw=clean(p?.text);if(!raw)continue;
-   if(/^GPP\s*[-–]/i.test(raw)||/^\d+\.\s*\(Weekend Warrior\)/i.test(raw)||/^Combo Linebacker\b/i.test(raw)){program=raw.slice(0,120);day=null;section=null;continue;}
+   if(/^GPP\s*[-–]/i.test(raw)||/^\d+\.\s*\(Weekend Warrior\)/i.test(raw)||/^Combo Linebacker\b/i.test(raw)){if(raw.length>120)movementLabelOverflow=true;else program=raw;day=null;section=null;continue;}
    if(daySet.has(raw.toLowerCase())){day=raw[0].toUpperCase()+raw.slice(1).toLowerCase();section=null;continue;}
    if(/^warm\s*up$/i.test(raw)){day=day??"General warm-up";section="Warm up";continue;}
    if(!day){if(program.startsWith("GPP")&&p.index>=3&&p.index<=10){day="General warm-up";section="Warm up";add(block,p,raw,kindOf(raw),"warmup");}else notes.push({sourceBlock:block.order,style:"Document context",text:raw,paragraphIndex:p.index});continue;}
@@ -74,10 +74,11 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
      add(block,p,raw,"other",role,source,role==="warmup"?"Warm-up":raw.split(/\r?\n/)[0]);
      day=savedDay;program=savedProgram;
     }}
-   }else if(block.table?.text)notes.push({sourceBlock:block.order,style:"Unmapped source table",text:block.table.text.slice(0,8192)});
+   }else if(block.table?.text){if(block.table.text.length>8192)sourceNoteOverflow=true;else notes.push({sourceBlock:block.order,style:"Unmapped source table",text:block.table.text});}
   }
  }
- if(movementLabelOverflow)return hold("DOCX contains a movement label longer than the supported 120-character limit; source text was not shortened into a saved movement name");
+ if(movementLabelOverflow)return hold("DOCX contains a movement or program label longer than the supported 120-character limit; source text was not shortened into a saved label");
+ if(sourceNoteOverflow)return hold("DOCX contains an unmapped table note longer than the supported 8192-character limit; source text was not truncated");
  if(!records.length)return hold("No day-grouped workout content found");
  const assembled=assembleReviewDraft({version:"bfit-import-preview-v1",mode:"prescription",authority:"none",disposition:"REVIEW_REQUIRED",records,blankRows:[],issues:[]});
  if(assembled.status!=="REVIEW_REQUIRED")return assembled;
@@ -111,6 +112,8 @@ export function paragraphWorkoutDocxTests(){
  check("attaches explicit shared recovery to every sprint segment",()=>{const segments=recoveryDraft.draft.sessions[0].movements[0].prescription.protocolSegments;return segments.length===2&&segments.every(segment=>segment.rest?.value===90&&segment.rest?.unit==="sec");});
  check("holds weekly tables with populated content after the supported warm-up and main rows",()=>{const extra=structuredClone(document);extra.blocks.find(block=>block.kind==="table").table.rows.push({row:4,cells:[{row:4,column:1,text:""},{row:4,column:2,text:"Additional accessory work 3x8"},{row:4,column:3,text:""}]});return assembleParagraphWorkoutDocxReviewDraft(extra).status==="HOLD";});
  check("holds unclassified DOCX source blocks instead of ignoring them",()=>assembleParagraphWorkoutDocxReviewDraft({...document,blocks:[...document.blocks,{order:99,kind:"unclassified",localName:"drawing",text:"Embedded workout diagram"}]}).status==="HOLD");
+ check("holds overlong program labels rather than shortening phase identity",()=>assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"A".repeat(121)),p(1,1,"Monday"),p(2,2,"Squat 3x5")]}).status==="HOLD");
+ check("holds overlong unmapped table notes rather than truncating source context",()=>assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[{order:0,kind:"table",table:{text:"N".repeat(8193)}}]}).status==="HOLD");
  check("holds paragraph movement labels beyond the saved-name limit before any truncation",()=>{const long="A".repeat(121);const result=assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"Monday"),p(1,1,long)]});return result.status==="HOLD"&&result.draft===null;});
  check("holds weekly-table movement labels beyond the saved-name limit before any truncation",()=>{const long="A".repeat(121);const table={order:1,kind:"table",table:{rows:[{row:1,cells:[{text:"Monday"},{text:"Tuesday"},{text:"Thursday"},{text:"Friday"}]},{row:2,cells:[{text:""},{text:""},{text:""},{text:""}]},{row:3,cells:[{text:long},{text:""},{text:""},{text:""}]}]}};const result=assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[table]});return result.status==="HOLD"&&result.draft===null;});
  check("builds a review-only shared-engine preview",()=>result.draft.enginePlanPreview?.schema==="bfit-workout-engine-plan-v1"&&result.draft.enginePlanPreview.executionAuthorized===false);
