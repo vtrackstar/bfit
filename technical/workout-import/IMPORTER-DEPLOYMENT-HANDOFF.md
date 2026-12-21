@@ -1,6 +1,6 @@
 ## December 21, 2026 — current importer release checkpoint (PR #238)
 
-PR [#238](https://github.com/vtrackstar/bfit/pull/238) remains draft/open/unmerged on `fix/import-save-engine-plan-date`. The latest importer application-code head is `75f2c9301c423e09f98f7935bcff4be7c6d5aa0b`; subsequent branch commits update documentation and the site-smoke test harness only. No production Worker mutation or deployment was performed.
+PR [#238](https://github.com/vtrackstar/bfit/pull/238) remains draft/open/unmerged on `fix/import-save-engine-plan-date`. The latest importer application-code head is `75f2c9301c423e09f98f7935bcff4be7c6d5aa0b`; subsequent branch commits update documentation and the site-smoke test harness only. No production Worker mutation or deployment was performed during this continuation. Current Cloudflare readback shows `bfit-app` Worker version 18 (`df3320fd-0607-4939-add2-b6ba125b378b`) receiving 100% of traffic under deployment `2a514ec0-67f5-462b-9c06-b2a53a04d886`, created December 20 at 16:00:09 UTC. That deployment predates PR #238's creation at 20:52 UTC, so the importer candidate is not live.
 
 ### Verified CI evidence
 
