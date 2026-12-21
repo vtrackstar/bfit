@@ -63,6 +63,15 @@ test("preserves per-set load and reps without guessing load units",()=>{
   return true;
 });
 
+test("keeps Total summary rows as source evidence instead of counting them as sets",()=>{
+ const sheet=makeSheet();let row=sheet.rows.find(item=>item.row===16);if(!row)sheet.rows.push(row={row:16,hidden:false,cells:[]});
+ row.cells.push({address:"L16",row:16,column:12,value:"total",rawType:"inlineStr",formula:null});sheet.rows.sort((a,b)=>a.row-b.row);
+ const result=interpretLegacyMergedTrainingGrid(sheet);
+ const source=result.rows.find(item=>item.fields.exercise==="KB Swing"&&item.fields.week==="1"&&item.sourceDetails.workoutBlock===1);
+ const assembled=assembleXlsxReviewDraft(result);
+ const saved=assembled.draft?.sessions.flatMap(session=>session.movements).find(movement=>movement.exercise==="KB Swing"&&movement.sourceDetails?.additionalFields?.summaryDetails?.length);
+ return source?.setDetails.length===1&&source.sourceDetails.summaryDetails.length===1&&source.sourceDetails.summaryDetails[0].repsRaw==="total"&&source.sourceCells.some(cell=>cell.address==="L16"&&cell.raw==="total")&&source.fields.sets==="1"&&source.fields.notes.includes("Total summary row")&&assembled.status==="REVIEW_REQUIRED"&&saved?.prescription.sets===1&&saved.sourceDetails.additionalFields.summaryDetails[0].repsRaw==="total"&&saved.source.some(cell=>cell.address==="L16"&&cell.raw==="total");
+});
 test("preserves each-side notation as a review issue",()=>{
  const result=interpretLegacyMergedTrainingGrid(makeSheet());
  const movement=result.rows.find(row=>row.fields.exercise==="Med Ball Throw");
