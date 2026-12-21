@@ -14,6 +14,23 @@ export function createTrainingPlanSourceDetails(document, trainingPlan) {
   };
   const details=element("details",undefined,"training-plan-source-details");
   details.append(element("summary","Original 56-day schedule, mobility and coaching notes"));
+  const masterFormulaCells=trainingPlan.schedule.flatMap(day=>(day.source??[]).filter(cell=>cell.formula!=null).map(cell=>({label:day.date+" · master schedule",...cell})));
+  const detailFormulaCells=(arguments.length>2&&Array.isArray(arguments[2])?arguments[2]:[]).flatMap(session=>(session.sourceRows??[]).flatMap(row=>(row.source??[]).filter(cell=>cell.formula!=null).map(cell=>({label:(session.sourceContext?.date??"Scheduled day")+" · source row "+row.sourceRow,...cell}))));
+  if(masterFormulaCells.length+detailFormulaCells.length){
+    const formulaDetails=element("details",undefined,"training-plan-formula-provenance");
+    formulaDetails.append(element("summary","Original formula provenance ("+(masterFormulaCells.length+detailFormulaCells.length)+")"));
+    if(masterFormulaCells.length){
+      const group=element("details");group.append(element("summary","Master schedule formulas ("+masterFormulaCells.length+")"));
+      for(const cell of masterFormulaCells)group.append(element("p",cell.label+" · "+(cell.address??"source cell")+": ="+String(cell.formula).replace(/^=/,"")+(cell.raw==null?" · no cached result":" · cached result: "+cell.raw),"source"));
+      formulaDetails.append(group);
+    }
+    if(detailFormulaCells.length){
+      const group=element("details");group.append(element("summary","Daily detail formulas ("+detailFormulaCells.length+")"));
+      for(const cell of detailFormulaCells)group.append(element("p",cell.label+" · "+(cell.address??"source cell")+": ="+String(cell.formula).replace(/^=/,"")+(cell.raw==null?" · no cached result":" · cached result: "+cell.raw),"source"));
+      formulaDetails.append(group);
+    }
+    details.append(formulaDetails);
+  }
   const notesByDate=new Map();
   for(const note of trainingPlan.nonExecutableRows){
     const list=notesByDate.get(note.date)??[];
