@@ -247,7 +247,7 @@ export async function readBrowserXlsxFile(file, options = {}) {
     const selectedSheet=parsedByName.get(selected.name);
     const parsedSheets=sheets.map(sheet=>parsedByName.get(sheet.name)??sheet);
     return {
-      status:"REVIEW_REQUIRED",sourceKind:"xlsx",file:{name:file.name,bytes:raw.byteLength},sheets:parsedSheets,dateSystem,
+      status:"REVIEW_REQUIRED",sourceKind:/\.xlsm$/i.test(file.name)?"xlsm":"xlsx",file:{name:file.name,bytes:raw.byteLength},sheets:parsedSheets,dateSystem,
       warnings:[
         ...(parsedSheets.some(sheet=>sheet.hidden)?["Workbook contains hidden or very-hidden sheets; review them before choosing import content."]:[]),
         ...(parsedSheets.some(sheet=>!sheet.unparsed&&sheet.hiddenColumns.length)?["A parsed worksheet contains hidden columns; their contents are preserved in the source inventory."]:[]),
