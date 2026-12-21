@@ -443,6 +443,67 @@ try {
   assert.equal(dailyPlanResult.executionAuthorized,false);
   console.log("PASS browser XLSX reader → 11-sheet All-in-One workbook: explicit Training Plan selection, 4 Week-0 re-entry days + 56 numbered days, 8-column source provenance, composite sessions review-only");
 
+  const capstoneNames=["Client Dashboard","Weekly Summary","Daily Data","Training Plan","Benchmarks","Settings","Read Me"];
+  const capstoneRows=[];
+  capstoneRows.push('<row r="1">'+inlineCell("A",1,"56-DAY TRAINING PLAN | FICTIONAL EXAMPLE")+'</row>');
+  capstoneRows.push('<row r="4">'+["Day #","Date","Week","Day","Type","Main Session","Mobility Focus","Coaching Cue"].map((value,index)=>inlineCell(String.fromCharCode(65+index),4,value)).join("")+'</row>');
+  for(let day=1;day<=56;day++){
+    const row=day+4,week=Math.ceil(day/7),type=day%2===1?"TRAIN":"RECOVERY";
+    const main=type==="TRAIN"?"Full body A: squat, row, push | Foundations":"Walk or active recovery (optional)";
+    const mobility=type==="TRAIN"?"Warm-up + 8 min movement control":"10 min comfortable mobility";
+    const cue=type==="TRAIN"?"Keep 1–3 good reps in reserve; quality over load":"Adjust to recovery and schedule";
+    const cells=['<c r="A'+row+'"><v>'+day+'</v></c>',
+      '<c r="B'+row+'"><f>Settings!$B$5+A'+row+'-1</f><v></v></c>',
+      '<c r="C'+row+'"><v>'+week+'</v></c>',
+      '<c r="D'+row+'"><f>TEXT(B'+row+',"ddd")</f><v></v></c>',
+      inlineCell("E",row,type),inlineCell("F",row,main),inlineCell("G",row,mobility),inlineCell("H",row,cue)];
+    capstoneRows.push('<row r="'+row+'">'+cells.join("")+'</row>');
+  }
+  const capstoneSheets=capstoneNames.map((name,index)=>'<sheet name="'+name+'" sheetId="'+(index+1)+'" r:id="rId'+(index+1)+'"/>').join("");
+  const capstoneRels=capstoneNames.map((name,index)=>'<Relationship Id="rId'+(index+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(index+1)+'.xml"/>').join("");
+  const capstoneFiles={
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+capstoneSheets+'</sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+capstoneRels+'</Relationships>',
+    "xl/styles.xml":'<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font/></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>',
+    "xl/worksheets/sheet4.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+capstoneRows.join("")+'</sheetData></worksheet>',
+    "xl/worksheets/sheet6.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="5">'+inlineCell("A",5,"Program start")+dateCell("B",5,Math.round(Date.parse("2026-07-06T00:00:00Z")/86400000+25569))+'</row><row r="6">'+inlineCell("A",6,"Program days")+'<c r="B6"><v>56</v></c></row><row r="11">'+inlineCell("A",11,"Client data policy")+inlineCell("B",11,"Sample / fictional only")+'</row><row r="12">'+inlineCell("A",12,"Marketing disclosure")+inlineCell("B",12,"Illustrative example. Not actual client results.")+'</row></sheetData></worksheet>'
+  };
+  for(let index=0;index<capstoneNames.length;index++)if(index!==3&&index!==5)capstoneFiles["xl/worksheets/sheet"+(index+1)+".xml"]='<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData></sheetData></worksheet>';
+  const capstoneZip=zipStored(capstoneFiles);
+  const capstoneNoSelection=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"washed-capstone-demo.xlsx"));
+  },capstoneZip.toString("base64"));
+  assert.equal(capstoneNoSelection.status,"HOLD");
+  assert.match(capstoneNoSelection.reason,/choose a worksheet explicitly/);
+  assert.equal(capstoneNoSelection.workbook.sheets.length,7);
+  const capstoneResult=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"washed-capstone-demo.xlsx"),{sheetName:"Training Plan"});
+  },capstoneZip.toString("base64"));
+  const capstoneReview=capstoneResult.workoutProfileReview;
+  assert.equal(capstoneResult.status,"REVIEW_REQUIRED",JSON.stringify(capstoneResult).slice(0,2500));
+  assert.equal(capstoneReview.profile,"daily-plan-56-day-v1");
+  assert.equal(capstoneReview.programStart,"2026-07-06");
+  assert.equal(capstoneReview.programDays,56);
+  assert.equal(capstoneReview.days.length,56);
+  assert.equal(capstoneReview.days[0].date,"2026-07-06");
+  assert.equal(capstoneReview.days[55].date,"2026-08-30");
+  assert.equal(capstoneReview.days[0].source[1].formula,"Settings!$B$5+A5-1");
+  assert.equal(capstoneReview.days[0].source[1].raw,null);
+  assert.equal(capstoneReview.days[0].source[3].formula,'TEXT(B5,"ddd")');
+  assert.equal(capstoneReview.days[0].source[3].raw,null);
+  assert.equal(capstoneResult.draft.sessions.length,56);
+  assert.equal(capstoneResult.draft.sessions[0].movements[0].sourceDetails.additionalFields.source.length,8);
+  assert.equal(capstoneResult.draft.sessions[0].movements[0].sourceDetails.additionalFields.source[1].formula,"Settings!$B$5+A5-1");
+  assert.equal(capstoneResult.draft.sessions[0].movements[0].sourceDetails.additionalFields.source[3].formula,'TEXT(B5,"ddd")');
+  assert.equal(capstoneResult.draft.sessions[0].movements[0].sourceDetails.additionalFields.requiresHumanClassification,true);
+  assert.equal(capstoneResult.saveAuthorized,false);
+  assert.equal(capstoneResult.executionAuthorized,false);
+  console.log("PASS browser XLSX reader → 7-sheet Capstone demo: explicit Training Plan selection, exact Settings-anchored date and weekday formulas, 56 composite sessions, no formula execution");
+
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
