@@ -46,3 +46,16 @@ Do not implement until the review and owner decision evidence is complete. Once 
 ## Release gate
 
 The implementation gate remains closed until the 242-record reconciliation has genuine reviewer evidence and owner decisions, and the 22 staged variations have separately completed their qualified review and guide-dependency decisions. Passing the existing broad site audit is not equivalent to passing this publication gate.
+
+## Follow-up structural verification — 2026-12-21
+
+The live main catalog and library source were re-read after the initial contract was drafted.
+
+- The catalog has 264 entries and 264 unique IDs. No duplicate exercise names were found.
+- Required core fields (id, name, domain, readiness, and steps) are present on every entry. The only blank last_reviewed values are the 22 staged variation candidates; the other 242 entries have a legacy date.
+- The embedded JSON catalog in exercise-library/index.html is the offline snapshot. The existing library audit script explicitly requires it to equal catalog.json.
+- The existing audit script checks stable anchor IDs, guide references, the 18 Build Your Mobility mappings, beginner card labels, script syntax, and hub/guide links. Its success criterion is integrity and link consistency, not approval evidence or approved-only publication.
+- The direct-ID route currently distinguishes an unresolved BFIT-* hash only by showing the generic not-found message quoted above. It has no separate known-withheld state.
+- The current browser cache uses the bfit-approved-feed-v1.1: key and can reuse a checked feed for up to 24 hours. Any future approved-only transition must test old cache entries and the embedded fallback together.
+
+These checks establish structural integrity only. They do not validate exercise technique, prove the accuracy of safety instructions, or approve any catalog entry. The existing audit must be deliberately redesigned as part of the future publication migration; simply removing staged entries would fail its current count and guide-reference expectations.
