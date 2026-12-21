@@ -92,5 +92,23 @@ export function runTests() {
     assert.throws(() => validatePersonalProgramRecord(invalid), /source metadata/i);
   });
 
+  const paragraphCell={
+    column:2,header:"Monday",raw:"AM: Squat 3x5\nPM: Easy run",sourceBlock:1,sourceTableRow:3,
+    cellParagraphs:[{index:0,text:"AM: Squat 3x5",style:null,numbering:null,breaks:[]}],
+    span:"1",verticalMerge:null,nestedTable:false,sourceParagraphIndex:0,sourceLineIndex:0,
+    sourceSegmentIndex:0,paragraphText:"AM: Squat 3x5",paragraphLine:"AM: Squat 3x5"
+  };
+  test("production accepts bounded paragraph and segment provenance without a field mapping",()=>{
+    const doc=structuredClone(program);doc.source.kind="docx";doc.sessions[0].sourceRows[0].cells=[paragraphCell];
+    assert.equal(validatePersonalProgramRecord(doc),doc);
+  });
+  test("production rejects unexpected DOCX provenance and invalid indices",()=>{
+    for(const extra of [{unexpected:true},{sourceParagraphIndex:-1},{paragraphLine:"x".repeat(8193)}]){
+      const doc=structuredClone(program);doc.source.kind="docx";
+      doc.sessions[0].sourceRows[0].cells=[{...paragraphCell,...extra}];
+      assert.throws(()=>validatePersonalProgramRecord(doc),/Invalid Personal program session/i);
+    }
+  });
+
   return results;
 }
