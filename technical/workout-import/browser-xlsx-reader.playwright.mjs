@@ -289,6 +289,7 @@ try {
   assert.equal(specialized.dailyDetails[1].source[7].raw,null);
   assert.equal(specialized.dailyDetails[1].source[7].formula,"J6*100+K6");
   assert.equal(specialized.dailyDetails[1].lookupKeyFormula,"J6*100+K6");
+  assert.equal(specialized.dailyDetails[1].lookupKey,null);
   assert.equal(specialized.dailyDetails[0].lookupKeyFormula,"J5*100+K5");
   assert.equal(specialized.dailyDetails[1].prescriptionText,"3×5");
   assert.equal(specialized.authority,"none");
