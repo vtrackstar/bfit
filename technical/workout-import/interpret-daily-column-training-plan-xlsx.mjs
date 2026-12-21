@@ -20,6 +20,12 @@ function sourceCell(sheet,row,column,index){
   const c=cell(sheet,row,column,index);
   return {address:c?.address??null,column,raw:c?.value??null,formula:c?.formula??null,kind:c?.formula!=null?"formula":c?.rawType==="e"?"error":"literal"};
 }
+export function isDailyColumnTrainingPlanSheet(sheet){
+  if(!sheet||!Array.isArray(sheet.rows))return false;
+  const index=new Map(sheet.rows.map(r=>[r.row,r]));
+  return sheet.rows.some(row=>row.row>=1&&row.row<=15&&
+    expected.every((header,i)=>clean(cell(sheet,row.row,i+1,index)?.value)===header));
+}
 export function interpretDailyColumnTrainingPlanSheet(sheet){
   if(!sheet||sheet.hidden||!Array.isArray(sheet.rows)) return hold("visible daily-column Training Plan worksheet required");
   if(sheet.rows.some(r=>r.hidden)) return hold("hidden rows require an explicit include/exclude decision");
