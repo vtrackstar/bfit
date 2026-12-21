@@ -1,3 +1,19 @@
+## December 21, 2026 — current importer release checkpoint (PR #238)
+
+Current branch: `fix/import-save-engine-plan-date`. Current code head at reconciliation: `3a8f3b72cd0705f09e547fb1aa9263f014b9ad93`. PR [#238](https://github.com/vtrackstar/bfit/pull/238) remains draft/open/unmerged. No production deployment or Worker mutation was performed.
+
+Automated exact-head evidence recorded in PR #238: importer regression 346/346; Personal core UI audit 0 findings; Personal app UI audit 15 checks across 5 pages and 3 viewports with 0 findings/0 hard failures; sealed Personal browser qualification passed Chromium and WebKit including import/review/save/reload/offline reopen and encrypted backup integrity; guest integration, sealed guest/offline rebuild, technical foundation/backend, first-5K browser, coaching regression 3/3, and site smoke passed (site smoke passed on retry after one unrelated app-guide hash-navigation assertion).
+
+**Do not confuse CI fixture coverage with the six exact private originals.** All six originals were recovered from the user's Library and their bytes were materialized locally for structural inspection on December 21. They have not yet completed the actual BFIT browser sequence: choose exact original → choose correct sheet/profile → inspect every source day and row → explicit save → reopen persisted BFIT record → reload/offline reopen → verify Week 1 rendered from the saved record. No exact-original browser pass is claimed. See [SOURCE-WORKBOOK-COVERAGE.md](SOURCE-WORKBOOK-COVERAGE.md) for file-by-file structures and required checks.
+
+The six originals are all below the current 2 MB browser file-size ceiling. The 37-sheet Fall 2012 workbook is below the 50-sheet ceiling; the 4-sheet Rickards workbook and 17-sheet Washed workbook are also within the sheet-count limit. This confirms only intake-size/count compatibility, not successful parsing or semantic fidelity. XLSM and PDF remain unsupported in the current browser picker.
+
+**Next qualification order:** (1) exact original browser roundtrip for the two DOCX files; (2) Rickards sheet-by-sheet profile checks; (3) College Jumper and Washed Training Plan master/detail checks; (4) Fall 2012 explicit athlete/group sheet selection and paired load/repetition checks; (5) compare saved Week 1 tables against the source, including rest/recovery and non-lifting sessions; (6) physical iPhone acceptance. If a source layout cannot be represented without losing meaning, keep it in review/HOLD and record the exact gap rather than weakening guards or guessing.
+
+Release boundary remains unchanged: guest Personal beta only; accounts/cloud sync, Client/Athlete/Coach/Team activation and paid entitlements remain disabled. Merge requires explicit owner approval. Production publication separately requires exact owner confirmation `DEPLOY-BFIT-GUEST-BETA` after final main validation.
+
+---
+
 ## December 20 follow-up — runner keyboard focus restoration
 
 The latest responsive Personal UI audit exposed inconsistent keyboard focus handling when opening/resuming workouts and returning from saved runner actions. Added shared `focusRunnerHeading()` and `focusRunnerNextControl()` helpers in `.github/bfit-private-app/programs.mjs`, covering native and typed starts/resumes, set/result saves, skips, unmeasured completion and exercise substitutions. Eight targeted source-contract checks pass. Latest commit: `346ac8489a353ddd534672d13c0ee3d88b1c9568`. The preceding revision passed Personal package and bounded parser jobs; the new exact-head package/parser and UI/importer browser jobs are still running/queued in [50572092924](https://github.com/vtrackstar/bfit/actions/runs/50572092924). Do not claim UI qualification until the responsive audit and importer Chromium/WebKit/backup steps complete. PR #230 remains draft/unmerged; no deployment.
