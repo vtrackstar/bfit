@@ -43,6 +43,10 @@ try{
   assert.equal(await page.locator('#BFIT-00001').count(),0,'Combined muscle and movement-pattern filters should narrow results');
   await page.locator('#reset').click();
   await page.locator('#muscle-filter').selectOption('chest');
+  assert.equal(await page.locator('#BFIT-00032').count(),0,'An optional push-up mentioned in burpee instructions must not classify burpees as a chest exercise');
+  await page.locator('#muscle-filter').selectOption('biceps');
+  assert.equal(await page.locator('#BFIT-00063').count(),0,'A cue mentioning a pelvic curl must not classify hanging knee raises as biceps exercises');
+  await page.locator('#muscle-filter').selectOption('chest');
   await page.locator('#pattern-filter').selectOption('push');
   assert.ok(await page.locator('#BFIT-00002').isVisible(),'Chest and push filters should find the incline push-up');
   await page.locator('#reset').click();
