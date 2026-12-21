@@ -105,6 +105,9 @@ const sourceNoteOK = note => obj(note) &&
   (note.breaks === undefined || Array.isArray(note.breaks) && note.breaks.length<=100 &&
     note.breaks.every(b=>keys(b,["type"])&&["page","column","line"].includes(b.type)));
 const nullableText = (value, max=500) => value === null || value === undefined || text(value,max);
+// Preserve ordinary multiline source text under the same bound as the XLSX reader.
+const nullableSourceText = (value, max=8192) => value === null || value === undefined ||
+  typeof value === "string" && value.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
 const dateOnlyOK = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
 const trainingPlanContextErrors = value => {
@@ -131,7 +134,7 @@ const trainingPlanContextErrors = value => {
     }
     if (!integer(day.sourceRow,1,100000) || !dateOnlyOK(day.date) || dates.has(day.date)) errors.push("schedule["+index+"] has invalid source row or date");
     dates.add(day.date);
-    if (!["day","trainingWeek","phase","plannedMainSession","plannedMobility","footballStudy","guardrail"].every(key=>nullableText(day[key],500))) errors.push("schedule["+index+"] has invalid text metadata");
+    if (!["day","trainingWeek","phase","plannedMainSession","plannedMobility","footballStudy","guardrail"].every(key=>nullableSourceText(day[key]))) errors.push("schedule["+index+"] has invalid text metadata");
     if (!Array.isArray(day.source) || day.source.length > 64 || !day.source.every(sourceCellOK)) errors.push("schedule["+index+"] has invalid source-cell provenance");
   });
   const rows = new Set();
@@ -143,7 +146,7 @@ const trainingPlanContextErrors = value => {
         !integer(row.order,1,10000) ||
         !["exercise-candidate","mobility-candidate","session-focus","session-guardrail","coaching-instruction","hip-pm-instruction","session-instruction","unclassified-session-content"].includes(row.kind) ||
         !["preserved-mobility-source","preserved-unmapped-source","preserved-unclassified-source","preserved-coaching-source"].includes(row.disposition) ||
-        !["section","label","prescriptionText","keyCue","purpose"].every(key=>nullableText(row[key],8192))) errors.push("nonExecutableRows["+index+"] has invalid source metadata");
+        !["section","label","prescriptionText","keyCue","purpose"].every(key=>nullableSourceText(row[key],8192))) errors.push("nonExecutableRows["+index+"] has invalid source metadata");
     rows.add(row.sourceRow);
   });
   return errors.slice(0,12);
@@ -164,7 +167,7 @@ const enginePlanProblem = value => {
     if(!text(session.label,120))return "enginePlan session "+index+" label";
     if(!["phase","week","day","date"].every(key=>session[key]===null||text(session[key],120)))return "enginePlan session "+index+" context";
     if(!(session.date===null||session.date===undefined||/^\d{4}-\d{2}-\d{2}$/.test(session.date)))return "enginePlan session "+index+" date";
-    if(!text(session.sessionType,60)||!integer(session.order,0,499)||session.order!==index)return "enginePlan session "+index+" order/type";
+    if(!text(session.sessionType,120)||!integer(session.order,0,499)||session.order!==index)return "enginePlan session "+index+" order/type";
     if(!Array.isArray(session.movements)||session.movements.length>100)return "enginePlan session "+index+" movements";
     for(let movementIndex=0;movementIndex<session.movements.length;movementIndex++){
       const movement=session.movements[movementIndex];
