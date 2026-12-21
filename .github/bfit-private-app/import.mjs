@@ -23,7 +23,7 @@ reviewButton.disabled=true;
 const reviewPanel=byId("review-panel"), savePanel=byId("save-panel");
 const reviewContent=byId("review-content"), statusNode=byId("status"), preparedSummary=byId("prepared-summary");
 const successPanel=byId("import-success"), successSummary=byId("import-success-summary");
-let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null;
+let selectedFile=null, workbook=null, documentInventory=null, currentDraft=null, currentPrepared=null, fileInspectionVersion=0;
 let sessionInputs=new Map(), sessionLabelInputs=new Map(), rowSessionInputs=new Map(), exerciseNameInputs=new Map(), metricInputs=new Map(), reviewItems=[], selectedReviewRows=new Set(), confirmButton=null, currentApprovedRows=[];
 let trainingPlanReviewItems=[], trainingPlanReviewConfirmed=false,trainingPlanMappingItems=[],trainingPlanMappingConfirmed=false,refreshTrainingPlanMappingReview=null;
 let trainingPlanProgramCandidate=null,trainingPlanPersonalProgramCandidate=null,trainingPlanExecutionMetricBySourceRow={},trainingPlanNativeNameInputs=new Map(),trainingPlanNativeMetricInputs=new Map(),trainingPlanNativeMappingGroups=new Map();
@@ -68,6 +68,7 @@ function showSessionInputs(blocks){
   }
 }
 async function inspectSelectedFile(){
+  const inspectionVersion=++fileInspectionVersion;
   reviewButton.disabled=true;
   selectedFile=fileInput.files?.[0]??null;workbook=null;documentInventory=null;clearReview();
   const selectedFileName=byId("selected-file-name");
@@ -79,7 +80,9 @@ async function inspectSelectedFile(){
   const ext=extension(selectedFile);
   try{
     if(ext===".xlsx"){
-      workbook=await readBrowserXlsxFile(selectedFile,{metadataOnly:true});
+      const inspectedWorkbook=await readBrowserXlsxFile(selectedFile,{metadataOnly:true});
+      if(inspectionVersion!==fileInspectionVersion||selectedFile!==fileInput.files?.[0])return;
+      workbook=inspectedWorkbook;
       if(workbook.status!=="REVIEW_REQUIRED"){status(workbook.reason??"Workbook could not be reviewed.");return;}
       sheetControls.classList.remove("hidden");
       if(workbook.sheets.length>1){
@@ -96,7 +99,9 @@ async function inspectSelectedFile(){
       else {sheetSelect.value=workbook.sheets[0]?.name??"";status("Workbook loaded. Press Review file to inspect its contents.");}
       reviewButton.disabled=false;
     }else if(ext===".docx"){
-      documentInventory=await readBrowserDocxFile(selectedFile);
+      const inspectedDocument=await readBrowserDocxFile(selectedFile);
+      if(inspectionVersion!==fileInspectionVersion||selectedFile!==fileInput.files?.[0])return;
+      documentInventory=inspectedDocument;
       if(documentInventory.status!=="REVIEW_REQUIRED"){status(documentInventory.reason??"Document could not be reviewed.");return;}
       showSessionInputs(documentInventory.blocks);
       status("Word document loaded. You can label whole tables now or assign ungrouped rows individually during review.");
@@ -107,7 +112,10 @@ async function inspectSelectedFile(){
     }else{
       status("This browser import screen currently accepts CSV, TSV, XLSX and DOCX files.");
     }
-  }catch(error){status("File could not be reviewed: "+String(error?.message??error));}
+  }catch(error){
+    if(inspectionVersion!==fileInspectionVersion||selectedFile!==fileInput.files?.[0])return;
+    status("File could not be reviewed: "+String(error?.message??error));
+  }
 }
 
 function renderRecreationalRunningReview(result){
