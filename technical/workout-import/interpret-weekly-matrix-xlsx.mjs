@@ -160,6 +160,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
 export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
  const hold = reason => ({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!review||review.status!=="REVIEW_REQUIRED"||review.authority!=="none"||!Array.isArray(review.sessions))return hold("weekly matrix is not cleared for review assembly");
+ if(!Array.isArray(review.sourceNotes??[])||(review.sourceNotes??[]).some(note=>String(note?.text??"").length>8192))return hold("weekly matrix source context exceeds the supported 8192-character note limit; source text was not truncated");
  const sourceKind=options.sourceKind==="docx"?"docx":"xlsx";
  const sourceLayout=options.sourceLayout??"weekly-matrix";
  const records=review.sessions.map((item,index)=>{
@@ -205,7 +206,7 @@ export function assembleWeeklyMatrixReviewDraft(review, options = {}) {
  assembled.draft.sourceNotes=(review.sourceNotes??[]).map(note=>({
   ...(Number.isSafeInteger(note.sourceRow)?{sourceRow:note.sourceRow}:{sourceBlock:0}),
   style:note.style??note.rowKind??"Schedule context",
-  text:String(note.text??"").slice(0,8192)
+  text:String(note.text??"")
 })).filter(note=>note.text.trim());
  assembled.draft.sourceRowCount=records.length;
  assembled.draft.requiresReview=true;
@@ -231,6 +232,7 @@ export function weeklyMatrixInterpreterTests(){
   {row:2,hidden:false,cells:["Week 1 (Nov6-12)","Teaching - Stance/Shots","Conditioning - Plyos","Teaching - Movement/Defense","Conditioning - Running","Off"].map((value,i)=>({address:String.fromCharCode(65+i)+"2",row:2,column:i+1,value,rawType:"inlineStr",formula:null}))}
  ]};const r=interpretWeeklyMatrixWorkbookSheet(wrestling);return r.status==="REVIEW_REQUIRED"&&r.sessions.length===5&&!r.sessions.some(item=>item.day==="Monday"&&item.description.startsWith("Week 1"));});
  check("holds populated columns outside the recognized week and weekday schedule",()=>{const extra=structuredClone(sheet);extra.rows[1].cells.push({address:"H2",row:2,column:8,value:"Coach note not mapped",rawType:"inlineStr",formula:null});return interpretWeeklyMatrixWorkbookSheet(extra).status==="HOLD";});
+ check("holds oversized source context instead of truncating schedule notes",()=>{const review=interpretWeeklyMatrixWorkbookSheet(sheet);review.sourceNotes=[{sourceRow:1,text:"N".repeat(8193)}];const draft=assembleWeeklyMatrixReviewDraft(review);return draft.status==="HOLD"&&draft.draft===null;});
  check("does not grant save or execution authority",()=>{const r=interpretWeeklyMatrixWorkbookSheet(sheet);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
  return tests;
 }
