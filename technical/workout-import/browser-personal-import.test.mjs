@@ -175,6 +175,27 @@ assert.equal(trainingPlanSaved.readback.programs.length,3);
 assert.equal(trainingPlanSaved.readback.programs[2].source.trainingPlan.schedule.length,56);
 assert.equal(trainingPlanSaved.readback.programs[2].source.trainingPlan.nonExecutableRows[0].sourceRow,101);
 
+// A successful write response and matching program ID are insufficient if the
+// subsequent local read returns a truncated or altered imported record.
+let readbackInspection=0;
+const alteredProgram={...prepared.program,name:"Truncated readback"};
+const mismatchedReadback=await savePreparedBrowserPersonalImport(prepared,{
+  idb:{},expectedRevision:0,
+  inspectAuthority:async()=>{
+    readbackInspection++;
+    return {status:"ready",snapshot:readbackInspection===1
+      ?{schema:1,revision:0,quarantined:false,rows:[]}
+      :{schema:1,revision:1,quarantined:false,rows:[
+        ["bfit-personal-programs-v1",JSON.stringify({schema:1,programs:[alteredProgram]})],
+        ["bfit-personal-session-history-v1",JSON.stringify({schema:1,attempts:[]})]
+      ]}};
+  },
+  mutateAuthority:async()=>({ok:true,revision:1,programId:prepared.program.id})
+});
+assert.equal(mismatchedReadback.ok,false);
+assert.equal(mismatchedReadback.status,"REVIEW_REQUIRED");
+assert.match(mismatchedReadback.error,/complete reviewed program/);
+
 const compositeRow={
   sourceRow:2,exercise:"Monday combined workout block",kind:"other",metric:null,
   prescription:{protocol:"AM: strength block / PM: conditioning block"},
