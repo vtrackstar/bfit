@@ -418,6 +418,7 @@ try{
  assert.ok(formulaReviewText.includes("A5: ='Training Plan'!$S$2+0 · no cached result"));
  assert.ok(formulaReviewText.includes("J5: ='Training Plan'!$S$2+0 · no cached result"));
  assert.ok(formulaReviewText.includes("Q5: =J5*100+K5 · no cached result"));
+ assert.equal(await sixth.locator("#review-content article.movement details").filter({hasText:"Formula provenance (2)"}).count(),592);
  await sixth.locator("button").filter({hasText:"Approve source row for preservation"}).first().click();
  await sixth.locator("button").filter({hasText:"Approve all eligible source rows for preservation"}).click();
  await sixth.locator('[data-training-plan-review-select="8"]').check();
