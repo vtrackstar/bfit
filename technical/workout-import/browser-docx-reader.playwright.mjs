@@ -219,15 +219,25 @@ try {
   console.log("PASS browser DOCX-to-Personal pipeline: session mapping, source note provenance and validated record preparation");
 
   // Real-program wide-table fixtures transcribed from the user's M.C. and L.P. Word programs.
-  const xmlCell=value=>"<w:tc><w:p><w:r><w:t>"+xmlEscape(value)+"</w:t></w:r></w:p></w:tc>";
+  const xmlCell=value=>{const paragraphs=Array.isArray(value)?value:[value];return "<w:tc>"+paragraphs.map(text=>"<w:p><w:r><w:t>"+xmlEscape(text)+"</w:t></w:r></w:p>").join("")+"</w:tc>";};
   const xmlRow=values=>"<w:tr>"+values.map(xmlCell).join("")+"</w:tr>";
   const makeWideDocx=(heading,rows)=>zipStored({
     "word/document.xml":'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>'+xmlEscape(heading)+'</w:t></w:r></w:p><w:tbl>'+rows.map(xmlRow).join("")+'</w:tbl><w:sectPr/></w:body></w:document>'
   });
   const mcWide=makeWideDocx("GPP - Phase I",[
     ["D","Monday","Tuesday","Thursday","Friday","Wednesday/Saturday"],
-    ["W","Warm up / static and dynamic mobility / isometrics / core / jump rope / jump drills","Warm up / mobility / strength","Warm up / reactive jumps","Warm up / strength","Warm up / hip mobility"],
-    ["","Explosive Plyo Circuit - 2x Ascending Plyo Ladder","Barbell Deadlift from Elevated Platform 3x6 @ 80% / Barbell Split Squat 3x6 per leg","Multi-directional Single Leg Pogos 10 meters","Single arm Dumbbell power snatch 6x2 per arm @ 60lb","Hip Mobility - Fire Hydrant Lifts 3x10 per leg"]
+    ["W",
+      ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)"],
+      ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Strength"],
+      ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Reactive)"],
+      ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Strength"],
+      ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Hip Mobility"]],
+    ["",
+      ["Explosive Plyo Circuit -","2x Ascending Plyo Ladder"],
+      ["Barbell Deadlift from Elevated Platform 3x6 @ 80%","Barbell Split Squat 3x6 per leg"],
+      ["Multi-directional Single Leg Pogos 10 meters"],
+      ["Single arm Dumbbell power snatch 6x2 per arm @ 60lb"],
+      ["Hip Mobility -","Fire Hydrant Lifts 3x10 per leg"]]
   ]);
   const mcWideResult=await page.evaluate(async base64=>{
     const {assembleBrowserDocxReviewDraft}=await import("/technical/workout-import/browser-docx-review-bridge.mjs");
@@ -237,7 +247,7 @@ try {
   assert.equal(mcWideResult.status,"REVIEW_REQUIRED",JSON.stringify(mcWideResult));
   assert.equal(mcWideResult.draft.unassignedRows.length,0);
   assert.equal(mcWideResult.draft.sessions.length,5);
-  assert.equal(mcWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0),10);
+  assert.equal(mcWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0),6);
   console.log("MC_WIDE_SESSION_CONTEXT "+JSON.stringify(mcWideResult.draft.sessions.map(session=>({label:session.sourceSessionLabel,context:session.sourceContext,movements:session.movements.length}))));
   assert.ok(mcWideResult.draft.sessions.every(session=>session.sourceContext.phase==="GPP - Phase I"&&session.sourceContext.date===null));
   assert.ok(mcWideResult.draft.sessions.some(session=>session.sourceContext.day==="Wednesday/Saturday"));
