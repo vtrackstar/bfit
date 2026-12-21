@@ -122,11 +122,12 @@ try {
     const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
     const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
     const result=await assembleBrowserXlsxReviewDraft(new File([bytes],"multi-sheet.xlsx"));
-    return {status:result.status,reason:result.reason,availableSheets:result.availableSheets?.map(sheet=>sheet.name)};
+    return {status:result.status,reason:result.reason,availableSheets:result.details?.availableSheets?.map(sheet=>sheet.name),workbookSheets:result.workbook?.sheets?.map(sheet=>sheet.name)};
   },multiSheetZip.toString("base64"));
   assert.equal(multiSheetCheck.status,"HOLD");
   assert.equal(multiSheetCheck.reason,"choose a worksheet explicitly; sheets are never selected silently");
   assert.deepEqual(multiSheetCheck.availableSheets,["Personal","Other"]);
+  assert.deepEqual(multiSheetCheck.workbookSheets,["Personal","Other"]);
 
   assert.equal(reviewResult.draft.sourceSheet, "Personal");
   assert.equal(reviewResult.draft.sessions.length, 1);
