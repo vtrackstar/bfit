@@ -296,7 +296,7 @@ try {
   },lpWide.toString("base64"));
   assert.equal(lpWideResult.status,"REVIEW_REQUIRED",JSON.stringify(lpWideResult));
   assert.equal(lpWideResult.draft.unassignedRows.length,0);
-  assert.equal(lpWideResult.draft.sessions.length,15,JSON.stringify(lpWideResult.draft.sessions.map(session=>session.sourceSessionLabel)));
+  assert.equal(lpWideResult.draft.sessions.length,15,JSON.stringify({sessions:lpWideResult.draft.sessions.map(session=>session.sourceSessionLabel),overview:lpWideResult.draft.sourceNotes.filter(note=>note.style==="Daily schedule overview")}));
   assert.ok(lpWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0)>=30);
   assert.ok(lpWideResult.draft.sourceNotes.some(note=>note.text.includes("college freshman")));
   assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday AM 1"));
