@@ -156,6 +156,23 @@ try {
   },multiSheetZip.toString("base64"));
   assert.equal(selectedSheetRead.status,"REVIEW_REQUIRED");
   assert.deepEqual(selectedSheetRead.sheets,[{name:"Personal",unparsed:false,rowCount:1,firstCell:"Personal sheet"},{name:"Other",unparsed:true,rowCount:0,firstCell:undefined}]);
+  const largeColumnName=number=>{let value=number,result="";while(value>0){const rem=(value-1)%26;result=String.fromCharCode(65+rem)+result;value=Math.floor((value-1)/26);}return result;};
+  const largeRows=Array.from({length:1040},(_,ri)=>'<row r="'+(ri+1)+'">'+Array.from({length:50},(_,ci)=>'<c r="'+largeColumnName(ci+1)+(ri+1)+'"><v>'+(ri*50+ci)+'</v></c>').join("")+'</row>').join("");
+  const largeUnselectedZip=zipStored({
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/><sheet name="Hidden Data" sheetId="2" state="hidden" r:id="rId2"/></sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>',
+    "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Selected workout</t></is></c></row></sheetData></worksheet>',
+    "xl/worksheets/sheet2.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+largeRows+'</sheetData></worksheet>'
+  });
+  assert.ok(largeUnselectedZip.byteLength<2_000_000,"large multi-sheet fixture must remain under the upload cap");
+  const boundedSheetRead=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    const result=await readBrowserXlsxFile(new File([bytes],"large-multi-sheet.xlsx"),{sheetName:"Personal"});
+    return {status:result.status,sheets:result.sheets.map(sheet=>({name:sheet.name,hidden:sheet.hidden,unparsed:sheet.unparsed,cellCount:sheet.cellCount,firstCell:sheet.rows[0]?.cells[0]?.value}))};
+  },largeUnselectedZip.toString("base64"));
+  assert.equal(boundedSheetRead.status,"REVIEW_REQUIRED");
+  assert.deepEqual(boundedSheetRead.sheets,[{name:"Personal",hidden:false,unparsed:false,cellCount:1,firstCell:"Selected workout"},{name:"Hidden Data",hidden:true,unparsed:true,cellCount:0,firstCell:undefined}]);
 
   assert.equal(reviewResult.draft.sourceSheet, "Personal");
   assert.equal(reviewResult.draft.sessions.length, 1);
