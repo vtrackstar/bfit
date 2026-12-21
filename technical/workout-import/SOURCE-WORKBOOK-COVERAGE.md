@@ -87,6 +87,10 @@ The exact workbook is 391,719 bytes, below the current 2 MB browser limit and 50
 
 Some repetition cells use E-suffixed shorthand such as `x10E`, `x8E`, `x6E`, and `x12E`. These remain verbatim review values rather than being guessed as a particular side/each convention. The synthetic athlete-horizontal tests now cover both the three-section 60-movement and four-section 80-movement variants, summary-row handling, and E-suffixed shorthand. This structural audit is not a browser import/save/reload qualification: each of the 37 tabs still requires an explicit selection and a documented review result, or a proven shared-profile equivalence with no held exceptions.
 
+### Rickards four-sheet schedule audit
+
+The exact workbook is 14,194 bytes with four populated, visible worksheets: Wrestling (15 week rows), Jumpers (11), Mid Distance (11), and Sheet for Mattie (14). The last sheet begins with three literal date-range week labels (`Nov6-12`, `Nov13-19`, `Nov20-26`) before Week 1; those rows are schedule content, not cover notes. The weekly-matrix interpreter recognizes month-range labels as week identities, and a regression fixture now verifies those three pre-Week-1 rows become sessions. Six merged ranges occur across the workbook; the interpreter expands merged event cells across the covered weekdays. Structural inspection found no hidden rows or columns, formulas, or external links. Each of the four tabs still requires explicit browser sheet selection and review; this is not an exact browser import/save qualification.
+
 ## Shared execution model
 
 All recognized workout profiles can produce a review-only `bfit-workout-engine-plan-v1` candidate where their structure supports it. The engine retains typed prescriptions, source details, and session context. The athlete-horizontal profile additionally carries individual set rows into execution queue candidates through `setDetails`, so ramping loads are not collapsed into one average or one guessed load.
