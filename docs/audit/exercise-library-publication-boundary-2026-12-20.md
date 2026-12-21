@@ -72,6 +72,19 @@ Six entries have explicit conditional equipment guidance: BFIT-00251, BFIT-00254
 
 The current implementation audit also treats the 22 staged references as required links and asserts that each exists in the catalog. That test must be replaced only as part of a coordinated migration: after an item is withheld, the guide dependency must have an explicit reviewed disposition and the browser must render a clear unavailable/withheld state rather than a misleading missing-exercise message or a silently substituted movement.
 
+## Runtime publication and deep-link mechanics verified on the baseline
+
+The runtime source confirms several implementation details that the migration must preserve:
+
+- `exercise-library/index.html` embeds the full JSON catalog in its `#catalog` script element. `app.js` validates and renders that embedded snapshot immediately; it is not merely a loading placeholder for the live feed.
+- `feed-config.js` points refreshes at the repository's `catalog.json`. The refresh path uses `catalog-feed.js` validation before replacing the in-memory list and writing the browser cache.
+- The validator currently checks schema version `1.1`, entry shape, unique IDs, required fields, URLs, and optional demo/source metadata. It does **not** check an approval decision, reviewer, reviewed content revision, or publication status. Its returned object is reconstructed from fixed field allowlists, so any future approval fields would be dropped unless the validator and CSV parser are deliberately extended.
+- The app cache key is `bfit-approved-feed-v1.1:<feed URL>`. Cached content is considered only when it was checked within 24 hours and then passes the same schema validator. The refresh code rejects an older publication date and rejects changed content with the same publication date. A coordinated snapshot/feed/cache migration must account for those rules rather than changing only the feed file.
+- The app's current direct-link handler resolves a hash by finding a rendered card with that ID. If a `BFIT-...` ID is absent, it displays: “We couldn’t find this exercise in the current list. Search the library to find another movement.” That is not an adequate publication-withheld state because it does not distinguish an intentionally withheld entry from a typo or stale link and may encourage an unreviewed substitution.
+- If an ID is present in the catalog but excluded by active filters, the app renders that exact exercise above the search results and preserves the filters. That behavior should remain for approved IDs.
+
+This confirms the publication fix must be more than a count assertion. The eventual migration needs an explicit disposition for every withheld stable ID, a deliberate direct-link response that does not imply a substitute, a validator that preserves and enforces the approved publication state, and a tested cache/snapshot transition. Keep the existing stable ID and deep-link behavior for approved exercises.
+
 ## Required target behavior
 
 1. The public JSON feed and embedded offline fallback must contain the same approved-only set.
