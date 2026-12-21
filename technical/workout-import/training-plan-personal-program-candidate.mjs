@@ -13,7 +13,7 @@ const safeSourceText = (value, max = 8_192) => value === null || value === undef
   typeof value === "string" && value.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/i.test(value) ||
   typeof value === "number" && Number.isFinite(value);
 const asText = value => value === null || value === undefined ? null : typeof value === "string" ? value.trim() ? value : null : typeof value === "number" && Number.isFinite(value) ? String(value) : null;
-const displaySessionLabel = value => { const text=asText(value); return text ? text.replace(/\\s+/g," ").slice(0,120) : null; };
+const displaySessionLabel = value => { const text=asText(value); return text ? text.replace(/\s+/g," ").slice(0,120) : null; };
 const clone = value => JSON.parse(JSON.stringify(value));
 const blocked = reason => ({
   status: "HOLD", reason, candidate: null,
@@ -428,8 +428,9 @@ export function runTests() {
     ["preserves unsupported prescriptions as source-only rows instead of blocking the 56-day import", (() => { const altered=clone(program);const row=altered.candidate.days[0].exerciseCandidates[0];row.prescriptionText="1–2×6/leg";row.prescriptionReview=interpretTrainingPlanPrescription(row.prescriptionText);const result=createTrainingPlanPersonalProgramCandidate(altered,{name:"Plan",sourceReviewByRow:sourceReview,categoryReviewBySourceRow:categoryReview,movementMappingBySourceRow:mappings});const pass=result.status==="REVIEW_REQUIRED"&&result.conversionSummary.unsupportedExerciseRows===1&&result.candidate.source.trainingPlan.nonExecutableRows.some(item=>item.sourceRow===100&&item.kind==="exercise-candidate"&&item.disposition==="preserved-unmapped-source");if(!pass)throw new Error(JSON.stringify({status:result.status,reason:result.reason,summary:result.conversionSummary,nonExecutableRows:result.candidate?.source?.trainingPlan?.nonExecutableRows,held:result.conversion?.candidate?.held}));return true;})()],
     ["preserves long multiline coach-authored schedule cells within the browser reader's source-cell limit", (() => {
       const altered=clone(program);
-      const main="STRENGTH A — RE-ENTRY\\n"+"Barbell split squat 2×4/leg\\n"+"Coach cue: keep every rep controlled. ".repeat(12);
-      const mobility="Supported 90/90 switches\\n"+"Adductor rockback and controlled Cossack work. ".repeat(8);
+      const lineBreak=String.fromCharCode(10);
+      const main="STRENGTH A — RE-ENTRY"+lineBreak+"Barbell split squat 2×4/leg"+lineBreak+"Coach cue: keep every rep controlled. ".repeat(12);
+      const mobility="Supported 90/90 switches"+lineBreak+"Adductor rockback and controlled Cossack work. ".repeat(8);
       altered.candidate.schedule[0].plannedMainSession=main;
       altered.candidate.schedule[0].plannedMobility=mobility;
       const result=createTrainingPlanPersonalProgramCandidate(altered,{name:"Plan",sourceReviewByRow:sourceReview,categoryReviewBySourceRow:categoryReview,movementMappingBySourceRow:mappings});
@@ -437,7 +438,7 @@ export function runTests() {
       return result.status==="REVIEW_REQUIRED"&&saved?.plannedMainSession===main&&saved?.plannedMobility===mobility;
     })()],
     ["rejects non-whitespace control characters in source schedule cells", (() => {
-      const altered=clone(program);altered.candidate.schedule[0].plannedMainSession="Unsafe\\u0000source";
+      const altered=clone(program);altered.candidate.schedule[0].plannedMainSession="Unsafe"+String.fromCharCode(0)+"source";
       return createTrainingPlanPersonalProgramCandidate(altered,{name:"Plan",sourceReviewByRow:sourceReview,categoryReviewBySourceRow:categoryReview,movementMappingBySourceRow:mappings}).status==="HOLD";
     })()],
     ["rejects source schedule cells larger than the browser reader's 8,192-character limit", (() => {
