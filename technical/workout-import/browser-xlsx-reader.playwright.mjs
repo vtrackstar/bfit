@@ -280,13 +280,13 @@ try {
   assert.equal(specialized.dailyDetails.filter(row=>row.section==="Main").length,396);
   assert.equal(specialized.dailyDetails.filter(row=>row.section==="Hip / PM").length,140);
   assert.ok(specialized.masterSchedule.every(day=>day.source[0].value===null&&day.source[0].formula));
-  assert.ok(specialized.dailyDetails.every(row=>row.source[0].value===null&&row.source[0].formula&&row.lookupKeyFormula&&row.source[7].value===null));
+  assert.ok(specialized.dailyDetails.every(row=>row.source[0].raw===null&&row.source[0].formula&&row.lookupKeyFormula&&row.source[7].raw===null));
   assert.equal(specialized.dailyDetails[1].date,"2026-11-23");
-  assert.equal(specialized.masterSchedule[0].source[0].value,null);
+  assert.equal(specialized.masterSchedule[0].source[0].raw,null);
   assert.equal(specialized.masterSchedule[0].source[0].formula,"\'Training Plan\'!$S$2+0");
-  assert.equal(specialized.dailyDetails[1].source[0].value,null);
+  assert.equal(specialized.dailyDetails[1].source[0].raw,null);
   assert.equal(specialized.dailyDetails[1].source[0].formula,"\'Training Plan\'!$S$2+0");
-  assert.equal(specialized.dailyDetails[1].source[7].value,null);
+  assert.equal(specialized.dailyDetails[1].source[7].raw,null);
   assert.equal(specialized.dailyDetails[1].source[7].formula,"J6*100+K6");
   assert.equal(specialized.dailyDetails[1].lookupKeyFormula,"J6*100+K6");
   assert.equal(specialized.dailyDetails[0].lookupKeyFormula,"J5*100+K5");
