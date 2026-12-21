@@ -37,6 +37,7 @@ try{
   await page.locator('#reset').click();
 
   await page.evaluate(()=>location.hash='BFIT-99999');
+  await page.locator('#route-status').waitFor({state:'visible'});
   assert.match(await page.locator('#route-status').innerText(),/ask Coach Bryan before choosing a replacement/i);
   assert.equal(await page.locator('#cards article').count(),expected,'Unavailable deep link must not substitute another exercise');
   await page.evaluate(()=>location.hash='BFIT-00265');
