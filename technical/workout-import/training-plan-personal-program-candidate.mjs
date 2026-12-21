@@ -6,6 +6,12 @@ const plainObject = value => !!value && typeof value === "object" && !Array.isAr
 const safeText = (value, max = 500) => value === null || value === undefined ||
   typeof value === "string" && value.length <= max && !/[\u0000-\u001f\u007f]/.test(value) ||
   typeof value === "number" && Number.isFinite(value);
+// Source schedule cells may legitimately contain multiline coach-authored notes.
+// Match the browser XLSX reader's 8,192-character cell bound while rejecting
+// non-whitespace control characters; never trim or rewrite the source text.
+const safeSourceText = (value, max = 8_192) => value === null || value === undefined ||
+  typeof value === "string" && value.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/i.test(value) ||
+  typeof value === "number" && Number.isFinite(value);
 const asText = value => value === null || value === undefined ? null : typeof value === "string" ? value.trim() ? value : null : typeof value === "number" && Number.isFinite(value) ? String(value) : null;
 const clone = value => JSON.parse(JSON.stringify(value));
 const blocked = reason => ({
@@ -153,10 +159,10 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
     if (!entry || typeof entry.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) ||
         !Number.isFinite(Date.parse(entry.date)) || new Date(entry.date).toISOString().slice(0,10) !== entry.date || !Number.isSafeInteger(entry.sourceRow) ||
         entry.sourceRow < 1 || scheduleDates.has(entry.date) || !Array.isArray(entry.source) ||
-        !safeText(entry.day, 120) || !safeText(entry.trainingWeek, 120) ||
-        !safeText(entry.phase, 120) || !safeText(entry.plannedMainSession, 240) ||
-        !safeText(entry.plannedMobility, 240) || !safeText(entry.footballStudy, 240) ||
-        !safeText(entry.guardrail, 500)) {
+        !safeSourceText(entry.day, 120) || !safeSourceText(entry.trainingWeek, 120) ||
+        !safeSourceText(entry.phase) || !safeSourceText(entry.plannedMainSession) ||
+        !safeSourceText(entry.plannedMobility) || !safeSourceText(entry.footballStudy) ||
+        !safeSourceText(entry.guardrail)) {
       return blocked("The 56-day master schedule contains invalid dates, fields or source provenance.");
     }
     scheduleDates.add(entry.date);
@@ -419,6 +425,24 @@ export function runTests() {
     ["holds mobility rows without an explicit category decision", (() => { const map = { ...categoryReview, "101": "pending" }; return createTrainingPlanPersonalProgramCandidate(program, { name: "Plan", sourceReviewByRow: sourceReview, categoryReviewBySourceRow: map, movementMappingBySourceRow: mappings }).status === "HOLD"; })()],
     ["maps explicit 30-inch plyometric qualifiers into the typed engine plan", (() => { const altered=clone(program); const row=altered.candidate.days[0].exerciseCandidates.find(item=>item.sourceRow===100); row.label="Box jump"; row.prescriptionText="3×4 @ 30in"; row.prescriptionReview=interpretTrainingPlanPrescription(row.prescriptionText); const result=createTrainingPlanPersonalProgramCandidate(altered,{name:"Plan",sourceReviewByRow:sourceReview,categoryReviewBySourceRow:categoryReview,movementMappingBySourceRow:mappings}); const movement=result.engineCandidate?.candidate.sessions[0].movements.find(item=>item.sourceDetails?.sourceRow===100); return result.status==="REVIEW_REQUIRED"&&movement?.kind==="plyometric"&&movement.prescription.height?.value===30&&movement.prescription.height?.unit==="in"; })()],
     ["preserves unsupported prescriptions as source-only rows instead of blocking the 56-day import", (() => { const altered=clone(program);const row=altered.candidate.days[0].exerciseCandidates[0];row.prescriptionText="1–2×6/leg";row.prescriptionReview=interpretTrainingPlanPrescription(row.prescriptionText);const result=createTrainingPlanPersonalProgramCandidate(altered,{name:"Plan",sourceReviewByRow:sourceReview,categoryReviewBySourceRow:categoryReview,movementMappingBySourceRow:mappings});const pass=result.status==="REVIEW_REQUIRED"&&result.conversionSummary.unsupportedExerciseRows===1&&result.candidate.source.trainingPlan.nonExecutableRows.some(item=>item.sourceRow===100&&item.kind==="exercise-candidate"&&item.disposition==="preserved-unmapped-source");if(!pass)throw new Error(JSON.stringify({status:result.status,reason:result.reason,summary:result.conversionSummary,nonExecutableRows:result.candidate?.source?.trainingPlan?.nonExecutableRows,held:result.conversion?.candidate?.held}));return true;})()],
+    ["preserves long multiline coach-authored schedule cells within the browser reader's source-cell limit", (() => {
+      const altered=clone(program);
+      const main="STRENGTH A — RE-ENTRY\\n"+"Barbell split squat 2×4/leg\\n"+"Coach cue: keep every rep controlled. ".repeat(12);
+      const mobility="Supported 90/90 switches\\n"+"Adductor rockback and controlled Cossack work. ".repeat(8);
+      altered.candidate.schedule[0].plannedMainSession=main;
+      altered.candidate.schedule[0].plannedMobility=mobility;
+      const result=createTrainingPlanPersonalProgramCandidate(altered,{name:"Plan",sourceReviewByRow:sourceReview,categoryReviewBySourceRow:categoryReview,movementMappingBySourceRow:mappings});
+      const saved=result.candidate?.source?.trainingPlan?.schedule?.[0];
+      return result.status==="REVIEW_REQUIRED"&&saved?.plannedMainSession===main&&saved?.plannedMobility===mobility;
+    })()],
+    ["rejects non-whitespace control characters in source schedule cells", (() => {
+      const altered=clone(program);altered.candidate.schedule[0].plannedMainSession="Unsafe\\u0000source";
+      return createTrainingPlanPersonalProgramCandidate(altered,{name:"Plan",sourceReviewByRow:sourceReview,categoryReviewBySourceRow:categoryReview,movementMappingBySourceRow:mappings}).status==="HOLD";
+    })()],
+    ["rejects source schedule cells larger than the browser reader's 8,192-character limit", (() => {
+      const altered=clone(program);altered.candidate.schedule[0].plannedMainSession="x".repeat(8193);
+      return createTrainingPlanPersonalProgramCandidate(altered,{name:"Plan",sourceReviewByRow:sourceReview,categoryReviewBySourceRow:categoryReview,movementMappingBySourceRow:mappings}).status==="HOLD";
+    })()],
     ["does not mutate the source candidate", JSON.stringify(program) === before]
   ];
   return tests.map(([name, pass]) => ({ name, pass }));
