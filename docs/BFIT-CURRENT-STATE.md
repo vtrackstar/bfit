@@ -1,3 +1,30 @@
+# BFIT current release readback — 2026-12-21
+
+This section supersedes older checkpoint statements below where they conflict. Historical notes are retained for traceability.
+
+## Repository and active work
+
+- Main branch readback: `947f10a9dd113a70e9cbb338e12ce066a929f0df`.
+- Personal UI/navigation PR #231 was merged on 2026-12-20. Its exact source head was `c04588b7c43fa68fefd0732630088c6fa4e025ac`; the merge commit was `5480f2cee2faa5e7ede34dc2cd483f3277ff015a`. The merged candidate's recorded exact-head site, coaching, technical, sealed guest/offline, importer foundation/regression and backend checks completed successfully. The separate physical-device acceptance remains a release gate.
+- Importer PR #238 remains open and draft, currently not mergeable, at `546c72bd2d0fd562068974728e43d624ac6d7846` (39 changed files). Its exact-head CI was queued or in progress at this readback; do not transfer the earlier 359/359 parser regression result from code head `83881319b1846dd7eba45b1cd3e45cf47f26313d` to this newer head. The PR's six-exact-original browser upload/review/save/readback/reload/offline qualification is still listed as outstanding.
+- Exercise Library publication audit PR #239 remains open, draft and unmerged at `422e5d43ecd303359fe5ff941fbf72b7a8f94673`. It is documentation-only. Its latest coaching and site-smoke runs were still running or queued; no exact-head pass is claimed.
+
+## Cloudflare Worker readback
+
+- The active `bfit-app` Worker deployment is `2a514ec0-67f5-462b-9c06-b2a53a04d886`, with version `df3320fd-0607-4939-add2-b6ba125b378b` (version 18) receiving 100% of Worker traffic. Cloudflare records its creation at `2026-12-20T16:00:09Z`. The earlier note below naming version 16 / `52d1651e-7763-4bc8-94bd-70ac0fd1b786` is historical and is no longer the current Worker readback.
+- This Worker version readback is not proof that the public guest beta has been activated or that physical acceptance and release gates are complete. Do not infer cloud sync is enabled solely from the presence of secret bindings.
+- Cloudflare's Git integration posts “Deployment successful” comments on some branch builds. For the current audit branch, the Cloudflare build API shows the non-production preview configuration whose deploy command is explicitly `echo 'BFit pull-request preview intentionally disabled; no deployment performed'`. The `bfit-app` production build configuration is set to manual/disabled auto-build and runs the live-readback check script, not a production deploy. The rehearsal Worker has a separate staging release command, while its preview configuration also uses the no-op command. Therefore a green Cloudflare bot comment on a branch build is not evidence of a new Worker deployment. Verify the Worker deployment/version API before claiming a release.
+- No production Worker mutation or deployment was initiated as part of this readback. The latest active `bfit-app` deployment remains the December 20 deployment above.
+
+## Release boundary
+
+- Guest/local-first Personal remains the only intended beta scope. Account activation, cloud sync, Client/Athlete/Coach/Team activation and paid entitlements remain outside this release.
+- The Personal UI baseline is merged, but the importer PR is not merged and its current exact-head qualification is not complete. The six original workout files still require the full browser round trip described in PR #238. Physical iPhone acceptance remains separate.
+- The Exercise Library publication discrepancy remains open: the 264-entry public/embedded catalog contains 22 IDs that the staging register marks as unpublished draft candidates. PR #239 documents the issue; it does not fix or authorize publication of those entries. Qualified review and per-guide dependency decisions are still required before a coordinated catalog/feed/cache/guide migration.
+- Production publication still requires final exact-head checks, owner approval and the exact confirmation phrase `DEPLOY-BFIT-GUEST-BETA`. A general “continue working towards deployment” request is not that release confirmation.
+
+---
+
 **December 20, 2026 · Current Personal guest UI release candidate — PR [#231](https://github.com/vtrackstar/bfit/pull/231).** The approved primary navigation is **Today | Train | Progress | More**. Today is the daily overview; Train is the workout gateway (continue/choose, create, import); Progress retains the existing full saved-training view and filters; More contains records/backup plus a separate Learn & resources route to the BFIT Hub. My Workouts returns to Train. Import terminology is consistent across the page and manual builder. The full progress view is no longer duplicated on Today.
 
 The implementation and qualification passed on exact code head `cf791917d885d226e1dbdedc31fbff61154ee9cc`: responsive Personal UI audit (mobile/tablet/desktop), manual workout save and offline reload, full importer Chromium and WebKit qualification (XLSX/DOCX, review/approval, save/reload/offline, running-plan review, guest authority and browser backup), sealed guest/offline qualification, parser/package/importer regressions, backend, coaching, first-5K, purpose journeys and the full public-site audit. Cloudflare branch builds for `bfit-app` and `bfit-host-rehearsal` succeeded. The later commits in this PR reconcile documentation only.
