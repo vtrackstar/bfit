@@ -15,7 +15,7 @@ export function createTrainingPlanSourceDetails(document, trainingPlan, sessions
   const details=element("details",undefined,"training-plan-source-details");
   details.append(element("summary","Original 56-day schedule, mobility and coaching notes"));
   const masterFormulaCells=trainingPlan.schedule.flatMap(day=>(day.source??[]).filter(cell=>cell.formula!=null).map(cell=>({label:day.date+" · master schedule",...cell})));
-  const detailFormulaCells=(Array.isArray(sessions)?sessions:[]).flatMap(session=>(session.sourceRows??[]).flatMap(row=>(row.source??[]).filter(cell=>cell.formula!=null).map(cell=>({label:(session.sourceContext?.date??"Scheduled day")+" · source row "+row.sourceRow,...cell}))));
+  const detailFormulaCells=(Array.isArray(sessions)?sessions:[]).flatMap(session=>(session.sourceRows??[]).flatMap(row=>(row.cells??row.source??[]).filter(cell=>cell.formula!=null).map(cell=>({label:(session.sourceContext?.date??"Scheduled day")+" · source row "+row.sourceRow,...cell}))));
   if(masterFormulaCells.length+detailFormulaCells.length){
     const formulaDetails=element("details",undefined,"training-plan-formula-provenance");
     formulaDetails.append(element("summary","Original formula provenance ("+(masterFormulaCells.length+detailFormulaCells.length)+")"));
