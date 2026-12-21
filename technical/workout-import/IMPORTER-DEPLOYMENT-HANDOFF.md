@@ -1,17 +1,47 @@
 ## December 21, 2026 — current importer release checkpoint (PR #238)
 
-Current branch: `fix/import-save-engine-plan-date`. Current code head at reconciliation: `3a8f3b72cd0705f09e547fb1aa9263f014b9ad93`. PR [#238](https://github.com/vtrackstar/bfit/pull/238) remains draft/open/unmerged. No production deployment or Worker mutation was performed.
+PR [#238](https://github.com/vtrackstar/bfit/pull/238) remains draft/open/unmerged on `fix/import-save-engine-plan-date`. The latest importer application-code head is `75f2c9301c423e09f98f7935bcff4be7c6d5aa0b`; subsequent branch commits update documentation and the site-smoke test harness only. No production Worker mutation or deployment was performed.
 
-Automated exact-head evidence recorded in PR #238: importer regression 346/346; Personal core UI audit 0 findings; Personal app UI audit 15 checks across 5 pages and 3 viewports with 0 findings/0 hard failures; sealed Personal browser qualification passed Chromium and WebKit including import/review/save/reload/offline reopen and encrypted backup integrity; guest integration, sealed guest/offline rebuild, technical foundation/backend, first-5K browser, coaching regression 3/3, and site smoke passed (site smoke passed on retry after one unrelated app-guide hash-navigation assertion).
+### Verified CI evidence
 
-**Do not confuse CI fixture coverage with the six exact private originals.** All six originals were recovered from the user's Library and their bytes were materialized locally for structural inspection on December 21. They have not yet completed the actual BFIT browser sequence: choose exact original → choose correct sheet/profile → inspect every source day and row → explicit save → reopen persisted BFIT record → reload/offline reopen → verify Week 1 rendered from the saved record. No exact-original browser pass is claimed. See [SOURCE-WORKBOOK-COVERAGE.md](SOURCE-WORKBOOK-COVERAGE.md) for file-by-file structures and required checks.
+- Workout importer regression: **384/384 checks passed across 23 suites** on the application-code head (run [50730064480](https://github.com/vtrackstar/bfit/actions/runs/50730064480)).
+- Personal importer browser qualification: passed on the application-code head, including real-layout XLSX/DOCX review, explicit worksheet selection, approval/save/readback, reload/offline, responsive/accessibility audit, WebKit extraction/review/save/offline, and browser backup export (run [50730064388](https://github.com/vtrackstar/bfit/actions/runs/50730064388)).
+- The importer foundation was rerun after the site-smoke test-harness correction on commit `9847e2dd07101e24026abc4ae6810feec469b0eb`; all Chromium and WebKit steps passed again, including extraction, review/approval, save/reload/offline, responsive/accessibility and backup export (run [50818656918](https://github.com/vtrackstar/bfit/actions/runs/50818656918)).
+- Guest sealed/offline, technical foundation, synthetic PostgreSQL backend, coaching regression and unified guest source checks passed on the application-code head (runs [50730064505](https://github.com/vtrackstar/bfit/actions/runs/50730064505), [50730064541](https://github.com/vtrackstar/bfit/actions/runs/50730064541), [50730064418](https://github.com/vtrackstar/bfit/actions/runs/50730064418), [50730064385](https://github.com/vtrackstar/bfit/actions/runs/50730064385), [50730064652](https://github.com/vtrackstar/bfit/actions/runs/50730064652)).
+- The first site-smoke run exposed a test timing race: the app-guide test pressed Enter and immediately asserted the `#updates` hash without waiting for navigation. The test now waits for the URL transition. The fresh site-smoke run [50818656339](https://github.com/vtrackstar/bfit/actions/runs/50818656339) remains in progress; do not mark the site audit green until it completes.
 
-The six originals are all below the current 2 MB browser file-size ceiling. The 37-sheet Fall 2012 workbook is below the 50-sheet ceiling; the 4-sheet Rickards workbook and 17-sheet Washed workbook are also within the sheet-count limit. This confirms only intake-size/count compatibility, not successful parsing or semantic fidelity. XLSM and PDF remain unsupported in the current browser picker.
+### Exact-source acceptance
 
-**Next qualification order:** (1) exact original browser roundtrip for the two DOCX files; (2) Rickards sheet-by-sheet profile checks; (3) College Jumper and Washed Training Plan master/detail checks; (4) Fall 2012 explicit athlete/group sheet selection and paired load/repetition checks; (5) compare saved Week 1 tables against the source, including rest/recovery and non-lifting sessions; (6) physical iPhone acceptance. If a source layout cannot be represented without losing meaning, keep it in review/HOLD and record the exact gap rather than weakening guards or guessing.
+**Do not confuse CI fixture coverage with exact private-original acceptance.** The six originals below were recovered from the user's Library and their original bytes were structurally inspected on December 21. None has completed the full BFIT browser sequence: exact file selection → correct sheet/profile → review every source day and row → explicit save → persisted-record readback → reload/offline reopen → Week 1 comparison.
 
-Release boundary remains unchanged: guest Personal beta only; accounts/cloud sync, Client/Athlete/Coach/Team activation and paid entitlements remain disabled. Merge requires explicit owner approval. Production publication separately requires exact owner confirmation `DEPLOY-BFIT-GUEST-BETA` after final main validation.
+- `L.P. (womens XC).docx`
+- `M.C. Workout (Mens T&F, TJ).docx`
+- `2017-2018 Rickards-1.xlsx`
+- `College_Jumper_56_Day_Foundation_Workbook_CONTACTS_CORRECTED.xlsx`
+- `Washed_to_Worldclass_PLYO_AUDITED.xlsx`
+- `Fall 2012 Phase 5 Peak One Indoor Arkansas Invite(1).xlsx`
 
+A separate Library workbook, `Washed_to_Worldclass_WARMUP_CONTACTS_UPDATED.xlsx`, was also structurally checked. Its 1,240 Training Plan formulas match the interpreter's narrow, non-executing grammar: 56 master dates and 592 detail dates resolve from the literal S2 date anchor, while 592 lookup formulas are retained as inert provenance. Static checks confirm 56 consecutive dates and 592 detail rows. It is a strong exact-browser qualification candidate, but its upload/review/save/readback/reload/offline/Week 1 journey is still outstanding. Do not generalize this support to arbitrary formulas or execute workbook macros.
+
+The FAU S&C Planner's exact raw bytes were not found in the accessible Library/current conversation files. Its previously inspected description (30 sheets, macro-enabled, approximately 69.6 MB expanded) is not source-byte qualification. Do not reconstruct it, execute macros, or claim compatibility. A bounded non-executing extraction path would be required before it can be accepted.
+
+The six primary originals are all below the 2 MB browser file-size ceiling. Fall 2012 has 37 sheets (below the 50-sheet ceiling); Rickards has 4 and the audited Washed workbook has 17. This confirms intake limits only, not successful parsing or semantic fidelity. XLSM and PDF remain unsupported in the current browser picker.
+
+### Next qualification order
+
+1. Complete exact-original browser roundtrips for both DOCX files, checking all paragraphs and table cells.
+2. Check all four Rickards tabs individually.
+3. Check College Jumper's explicit Training Plan selection, including R1/R2 plus Day 1–56.
+4. Check both Washed workbook versions; the updated version must exercise the exact bounded formula grammar and preserve lookup formulas as provenance.
+5. Check all 37 Fall 2012 tabs, or document tab-by-tab proof that every tab follows the same supported profile with no held exceptions. Verify each paired load/repetition value separately.
+6. Compare the persisted Week 1 view against every source date/session/detail, including rest/recovery and non-lifting sessions.
+7. Complete physical iPhone/PWA acceptance.
+
+If a source cannot be represented without losing meaning, keep it in review/HOLD and record the exact gap. Do not weaken guards or guess.
+
+### Release boundary
+
+Guest Personal beta only. Accounts/cloud sync, Client/Athlete/Coach/Team activation and paid entitlements remain disabled. PR #231 was merged into `main` on December 20 (merge commit `5480f2cee2faa5e7ede34dc2cd483f3277ff015a`), integrating the Personal UI; this did not authorize production deployment. PR #238 remains draft/open/unmerged. Merge requires explicit owner approval. Production publication separately requires exact owner confirmation `DEPLOY-BFIT-GUEST-BETA` after final main validation. Physical iPhone/PWA acceptance remains outstanding.
 ---
 
 ## December 20 follow-up — runner keyboard focus restoration
