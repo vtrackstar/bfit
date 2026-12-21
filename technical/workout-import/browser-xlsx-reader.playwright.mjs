@@ -246,7 +246,7 @@ try {
       addFormula(detailRow,10,day);addNumber(detailRow,11,order);
       if(order===1){
         addText(detailRow,12,"Focus");addText(detailRow,13,"Session focus");
-        addText(detailRow,16,"Main session focus");addNumber(detailRow,17,7000000+detailRow);
+        addText(detailRow,16,"Main session focus");addXmlCell(detailRow,17,'<c r="'+colName(17)+detailRow+'"><f>J'+detailRow+'*100+K'+detailRow+'</f><v></v></c>');
       }else{
         addText(detailRow,12,"Main");addText(detailRow,13,"Squat");addText(detailRow,14,"3×5");
         addText(detailRow,15,"Brace");addText(detailRow,16,"Strength");addXmlCell(detailRow,17,'<c r="'+colName(17)+detailRow+'"><f>J'+detailRow+'*100+K'+detailRow+'</f><v></v></c>');
@@ -277,6 +277,7 @@ try {
   assert.equal(specialized.dailyDetails[1].source[7].value,null);
   assert.equal(specialized.dailyDetails[1].source[7].formula,"J6*100+K6");
   assert.equal(specialized.dailyDetails[1].lookupKeyFormula,"J6*100+K6");
+  assert.equal(specialized.dailyDetails[0].lookupKeyFormula,"J5*100+K5");
   assert.equal(specialized.dailyDetails[1].prescriptionText,"3×5");
   assert.equal(specialized.authority,"none");
   const programCandidate=trainingPlanResult.programCandidate;
