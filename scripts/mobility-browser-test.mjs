@@ -148,6 +148,10 @@ for(const width of [320,390,1366]){
 }
 await integrated.goto(base+'/exercise-library/#BFIT-00229');
 await integrated.waitForFunction(()=>document.querySelector('#feed-status').textContent.startsWith('Exercise list checked'));
+await integrated.evaluate(()=>location.hash='BFIT-99999');
+assert.match(await integrated.locator('#route-status').innerText(),/ask Coach Bryan before choosing a replacement/i);
+assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount,'Unavailable deep link must not substitute another exercise');
+await integrated.evaluate(()=>location.hash='BFIT-00229');
 assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount);
 const withheldCard=integrated.locator('#BFIT-00265');
 assert.equal(await withheldCard.getAttribute('data-publication-status'),'withheld');
