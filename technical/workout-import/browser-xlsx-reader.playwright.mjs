@@ -148,6 +148,14 @@ try {
   assert.equal(multiSheetCheck.reason,"choose a worksheet explicitly; sheets are never selected silently");
   assert.deepEqual(multiSheetCheck.availableSheets,["Personal","Other"]);
   assert.deepEqual(multiSheetCheck.workbookSheets,["Personal","Other"]);
+  const selectedSheetRead=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    const result=await readBrowserXlsxFile(new File([bytes],"multi-sheet.xlsx"),{sheetName:"Personal"});
+    return {status:result.status,sheets:result.sheets.map(sheet=>({name:sheet.name,unparsed:sheet.unparsed,rowCount:sheet.rows.length,firstCell:sheet.rows[0]?.cells[0]?.value}))};
+  },multiSheetZip.toString("base64"));
+  assert.equal(selectedSheetRead.status,"REVIEW_REQUIRED");
+  assert.deepEqual(selectedSheetRead.sheets,[{name:"Personal",unparsed:false,rowCount:1,firstCell:"Personal sheet"},{name:"Other",unparsed:true,rowCount:0,firstCell:undefined}]);
 
   assert.equal(reviewResult.draft.sourceSheet, "Personal");
   assert.equal(reviewResult.draft.sessions.length, 1);
