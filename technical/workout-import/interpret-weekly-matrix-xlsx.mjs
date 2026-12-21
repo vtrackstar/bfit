@@ -88,6 +88,8 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
  const {headerRow,dayColumns}=headerCandidates[0];
  if((sheet.hiddenColumns??[]).some(range=>1>=range.min&&1<=range.max))return hold("week-label source column is hidden");
  if(dayColumns.some(item=>(sheet.hiddenColumns??[]).some(range=>item.column>=range.min&&item.column<=range.max)))return hold("weekday source column is hidden");
+ const recognizedColumns=new Set([1,...dayColumns.map(item=>item.column)]);
+ for(const row of sheet.rows)if(row.row>headerRow&&row.cells.some(cell=>!recognizedColumns.has(cell.column)&&(text(cell.value)!==""||cell.formula!=null)))return hold("unrecognized populated source column "+row.cells.find(cell=>!recognizedColumns.has(cell.column)&&(text(cell.value)!==""||cell.formula!=null)).address+" requires explicit mapping");
  const sessions=[],sourceNotes=[];
  const headerContext=text(cellAt(map,headerRow,1)?.value);
  if(headerContext)sourceNotes.push({sourceRow:headerRow,style:"Schedule header context",text:headerContext});
@@ -228,6 +230,7 @@ export function weeklyMatrixInterpreterTests(){
   {row:1,hidden:false,cells:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((value,i)=>({address:String.fromCharCode(65+i)+"1",row:1,column:i+1,value,rawType:"inlineStr",formula:null}))},
   {row:2,hidden:false,cells:["Week 1 (Nov6-12)","Teaching - Stance/Shots","Conditioning - Plyos","Teaching - Movement/Defense","Conditioning - Running","Off"].map((value,i)=>({address:String.fromCharCode(65+i)+"2",row:2,column:i+1,value,rawType:"inlineStr",formula:null}))}
  ]};const r=interpretWeeklyMatrixWorkbookSheet(wrestling);return r.status==="REVIEW_REQUIRED"&&r.sessions.length===5&&!r.sessions.some(item=>item.day==="Monday"&&item.description.startsWith("Week 1"));});
+ check("holds populated columns outside the recognized week and weekday schedule",()=>{const extra=structuredClone(sheet);extra.rows[1].cells.push({address:"H2",row:2,column:8,value:"Coach note not mapped",rawType:"inlineStr",formula:null});return interpretWeeklyMatrixWorkbookSheet(extra).status==="HOLD";});
  check("does not grant save or execution authority",()=>{const r=interpretWeeklyMatrixWorkbookSheet(sheet);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
  return tests;
 }
