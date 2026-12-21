@@ -17,7 +17,7 @@ try{
 
   const withheld=page.locator('#BFIT-00265');
   assert.equal(await withheld.getAttribute('data-publication-status'),'withheld');
-  assert.equal(await withheld.getByRole('status',{name:'WITHHELD · NOT FOR SELF-GUIDED USE'}).count(),1);
+  assert.equal(await withheld.locator('span.badge').filter({hasText:'WITHHELD · NOT FOR SELF-GUIDED USE'}).count(),1);
   assert.match(await withheld.innerText(),/displayed for review only\. Do not use it as a self-guided workout/i);
 
   await page.locator('#level').selectOption('Beginner');
