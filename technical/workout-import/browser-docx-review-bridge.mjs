@@ -233,6 +233,7 @@ export function assembleDocxReviewFromDocument(document, options = {}) {
     return hasGppPreamble&&/^d$/i.test(header)&&/^w$/i.test(context);
   });
   const paragraphDraft=(!hasWideWeekdayTable||hasGppWeekdayTable||hasAmPmDayOverview)?assembleParagraphWorkoutDocxReviewDraft(document):{status:"HOLD"};
+  if(hasAmPmDayOverview)console.log("DOCX_PARAGRAPH_ROUTE "+JSON.stringify({hasWideWeekdayTable,hasGppWeekdayTable,hasAmPmDayOverview,status:paragraphDraft.status,reason:paragraphDraft.reason,sessionCount:paragraphDraft.draft?.sessions?.length}));
   if(paragraphDraft.status==="REVIEW_REQUIRED")return {
     status:paragraphDraft.status,reason:null,document,normalized:null,assembly:paragraphDraft,
     sourceLayout:hasAmPmDayOverview?"docx-day-overview-weekly-table":"docx-paragraph-weekly-table",
