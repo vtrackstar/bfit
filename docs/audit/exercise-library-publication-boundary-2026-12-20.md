@@ -38,6 +38,40 @@ These are dependencies, not proof that the guide content itself has passed the r
 
 Therefore, do not describe the 242-record subset as fully approved solely on the basis of this count or its date fields. It is the candidate baseline for reconciliation, not a substitute for the editorial approval register.
 
+
+## Per-ID dependency and delegated disposition
+
+The following matrix joins the canonical staging register, delegated variation recommendations, and written-draft status. “Approve draft for implementation” is a technical recommendation for a draft, not the required qualified human signoff. Every row remains pending the E02 human review and canonical synchronization gate.
+
+| Stable ID | Exact staged movement | Guide dependency | Delegated disposition | Specific release note |
+| --- | --- | --- | --- | --- |
+| BFIT-00245 | Seated arm opening | 50+ | Approve draft for implementation | Seated movement; human review remains open. |
+| BFIT-00246 | Seated toe raise | 50+ | Approve draft for implementation | Seated movement; human review remains open. |
+| BFIT-00247 | Counter-supported split-stance step | 50+ | Approve draft for implementation | Fixed counter support; human review remains open. |
+| BFIT-00248 | Seated shoulder-blade squeeze | 50+ | Approve draft for implementation | Seated movement; human review remains open. |
+| BFIT-00249 | Standing arm opening | 50+ | Approve draft for implementation | Standing balance context; stable support nearby; human review remains open. |
+| BFIT-00250 | Supported forward step and return | 50+ | Approve draft for implementation | Fixed support; human review remains open. |
+| BFIT-00251 | Hip-thrust machine | Build Your Glutes | Approve conditional written guidance | Exact model entry, pad/belt setup, and release require staff demonstration; no model-specific demo approved. |
+| BFIT-00252 | Supported bodyweight reverse lunge | Build Your Glutes | Approve draft for implementation | Related existing ID BFIT-00044; do not treat relation as identity or automatic approval. |
+| BFIT-00253 | Side-lying straight-leg hip abduction | Build Your Glutes | Approve draft for implementation | Mat-based variation; human review remains open. |
+| BFIT-00254 | Cable pull-through | Build Your Glutes | Approve conditional written guidance | Familiar cable setup only after staff demonstrates attachment, entry, and safe exit. |
+| BFIT-00255 | Cable hip extension | Build Your Glutes | Approve conditional written guidance | Compatible ankle strap and exact attachment setup require staff confirmation. |
+| BFIT-00256 | Hands-and-knees bent-knee hip extension | Build Your Glutes | Approve draft for implementation | Mat-based variation; human review remains open. |
+| BFIT-00257 | Feet-elevated push-up | Weekend Warrior | Approve draft for implementation | Requires a low, secure step; related existing ID BFIT-00092 is not an automatic substitute. |
+| BFIT-00258 | Backpack-loaded split squat | Weekend Warrior | Approve draft for implementation | Secure close-fitting backpack and stable contents; human review remains open. |
+| BFIT-00259 | Offset-stance glute bridge | Weekend Warrior | Approve draft for implementation | Related existing ID BFIT-00058; variation identity must remain explicit. |
+| BFIT-00260 | Supported one-arm backpack row | Weekend Warrior | Approve draft for implementation | Sturdy zipped backpack and fixed counter support; human review remains open. |
+| BFIT-00261 | Chest-supported row machine | Weekend Warrior | Approve conditional written guidance | Exact machine seat, pad, handles, adjustment, and exit require staff demonstration. |
+| BFIT-00262 | Wall-touch bodyweight hinge | Weekend Warrior | Approve draft for implementation | Related existing ID BFIT-00028; relation does not establish identical movement. |
+| BFIT-00263 | Elliptical machine | Conditioning | Approve conditional written guidance | Familiar model only; entry, controls, and stop procedure require staff demonstration. |
+| BFIT-00264 | Stair-climbing machine | Conditioning | Approve conditional written guidance | Familiar model only; handrails, entry, start, and stop procedure require staff demonstration. |
+| BFIT-00265 | Easy recreational swimming | Conditioning and Weekend Warrior | Approve draft for implementation | Optional only for water-competent participants in a lifeguarded setting with a buddy; no automated swim mode. |
+| BFIT-00266 | Staggered-foot straight-leg side plank | Weekend Warrior | Approve draft for implementation | Related existing ID BFIT-00160; variation identity must remain explicit. |
+
+Six entries have explicit conditional equipment guidance: BFIT-00251, BFIT-00254, BFIT-00255, BFIT-00261, BFIT-00263, and BFIT-00264. Their written instructions are not a substitute for exact-model staff demonstration. BFIT-00265 has a separate water-competence, lifeguarded-setting, and buddy condition. These are not blanket approvals for all users or settings.
+
+The current implementation audit also treats the 22 staged references as required links and asserts that each exists in the catalog. That test must be replaced only as part of a coordinated migration: after an item is withheld, the guide dependency must have an explicit reviewed disposition and the browser must render a clear unavailable/withheld state rather than a misleading missing-exercise message or a silently substituted movement.
+
 ## Required target behavior
 
 1. The public JSON feed and embedded offline fallback must contain the same approved-only set.
