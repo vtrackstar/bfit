@@ -357,6 +357,7 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
       normalized:null,assembly,draft:assembly.draft??null,
       authority:"none",saveAuthorized:false,executionAuthorized:false};
   }
+  if(weeklyMatrixReview.status==="HOLD"&&/no explicit week\/date anchor/.test(weeklyMatrixReview.reason??""))return hold(weeklyMatrixReview.reason,{workbook,workoutProfileReview:weeklyMatrixReview});
   const normalized = normalizeBrowserXlsxSheet(sheet, options);
   if (normalized.disposition !== "REVIEW_REQUIRED") return hold(normalized.reason ?? "worksheet needs source review", { workbook, normalized, specializedReview: null });
   const assembly = assembleXlsxReviewDraft(normalized, options);
