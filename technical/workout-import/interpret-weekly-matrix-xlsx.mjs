@@ -32,14 +32,16 @@ const splitAmPmSegments=value=>{
  const source=String(value??"");
  const matches=[...source.matchAll(/\b(AM|PM)(?:\s*\((\d+)\))?\s*:\s*/gi)];
  if(!matches.length)return null;
- return matches.map((match,index)=>{
+ const leading=source.slice(0,matches[0].index).trim();
+ const parts=matches.map((match,index)=>{
   const start=match.index+match[0].length;
   const end=matches[index+1]?.index??source.length;
-  const raw=source.slice(start,end).replace(/^\s*(?:(?:\/\s*-\s*\/)|\/|-)\s*/,"").replace(/\s*(?:(?:\/\s*-\s*\/)|\/|-)\s*$/,"").trim();
+  const raw=source.slice(start,end).replace(/^\s*(?:(?:\/\s*-\s*\/)|\/|- )\s*/,"").replace(/\s*(?:(?:\/\s*-\s*\/)|\/|-)\s*$/,"").trim();
   const period=match[1].toUpperCase();
   const ordinal=match[2]?" "+match[2]:"";
   return {label:period+ordinal,text:raw};
  }).filter(part=>part.text.length>0);
+ return leading?[{label:null,text:leading},...parts]:parts;
 };
 
 export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
@@ -90,7 +92,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
  if(dayColumns.some(item=>(sheet.hiddenColumns??[]).some(range=>item.column>=range.min&&item.column<=range.max)))return hold("weekday source column is hidden");
  const recognizedColumns=new Set([1,...dayColumns.map(item=>item.column)]);
  for(const row of sheet.rows)if(row.row>headerRow&&row.cells.some(cell=>!recognizedColumns.has(cell.column)&&(text(cell.value)!==""||cell.formula!=null)))return hold("unrecognized populated source column "+row.cells.find(cell=>!recognizedColumns.has(cell.column)&&(text(cell.value)!==""||cell.formula!=null)).address+" requires explicit mapping");
- const sessions=[],sourceNotes=[];
+ const sessions=[],sourceNotes=[],dayOverviewPeriods=new Map();
  const headerContext=text(cellAt(map,headerRow,1)?.value);
  if(headerContext)sourceNotes.push({sourceRow:headerRow,style:"Schedule header context",text:headerContext});
  for(const row of sheet.rows){
@@ -107,7 +109,20 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
   }
   if(!week&&hasDefaultPeriod)week=defaultPeriodLabel;
   if(!week){
-   sourceNotes.push({sourceRow:row.row,rowKind:"unassigned-row-context",text:row.cells.map(cell=>cell.address+": "+text(cell.value)).filter(x=>!x.endsWith(": ")).join(" | ")});
+   const populatedDayCells=dayValues.filter(item=>text(item.cell?.value));
+   const isDayOverview=populatedDayCells.length>=4&&populatedDayCells.every(item=>
+    /^\s*(?:AM|PM)(?:\s*\(\d+\))?\s*:/i.test(text(item.cell?.value))
+   );
+   if(isDayOverview){
+    for(const item of populatedDayCells){
+     const labels=splitAmPmSegments(text(item.cell?.value))?.map(part=>part.label).filter(Boolean)??[];
+     dayOverviewPeriods.set(item.day,new Set(labels.map(label=>label.split(" ")[0])));
+    }
+    sourceNotes.push({sourceRow:row.row,rowKind:"day-type-overview",style:"Daily schedule overview",
+     text:populatedDayCells.map(item=>item.day+": "+text(item.cell?.value)).join(" | ")});
+   }else{
+    sourceNotes.push({sourceRow:row.row,rowKind:"unassigned-row-context",text:row.cells.map(cell=>cell.address+": "+text(cell.value)).filter(x=>!x.endsWith(": ")).join(" | ")});
+   }
    continue;
   }
   if(!isWeek(week)&&week!==defaultPeriodLabel)return hold("first column contains a non-week label at row "+row.row+"; layout needs explicit review");
@@ -126,12 +141,19 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
  }
  const expandedSessions=sessions.flatMap(item=>{
   const parts=splitAmPmSegments(item.description);
-  if(!parts?.length)return [item];
-  return parts.map(part=>({
-   ...item,day:item.day+" "+part.label,description:part.text,prescriptionText:part.text,
-   classification:classify(part.text),rowKind:isRest(part.text)?"rest-day":isEvent(part.text)?"event-day":"session-description",
-   source:{...item.source,sourcePartLabel:part.label,segmentRaw:part.text}
-  }));
+  const overviewPeriods=dayOverviewPeriods.get(item.day)??new Set();
+  if(!parts?.length){
+   if(!overviewPeriods.has("AM"))return [item];
+   return [{...item,day:item.day+" AM",source:{...item.source,sourcePartLabel:"AM (day overview)"}}];
+  }
+  return parts.map(part=>{
+   const label=part.label??(overviewPeriods.has("AM")?"AM":"Unassigned");
+   return {
+    ...item,day:item.day+" "+label,description:part.text,prescriptionText:part.text,
+    classification:classify(part.text),rowKind:isRest(part.text)?"rest-day":isEvent(part.text)?"event-day":"session-description",
+    source:{...item.source,sourcePartLabel:part.label??(label==="AM"?"AM (day overview)":"unassigned leading block"),segmentRaw:part.text}
+   };
+  });
  });
  if(!expandedSessions.length)return hold("weekly matrix contains no populated training-day cells");
  const weeks=[...new Set(expandedSessions.map(item=>item.weekLabel))];
