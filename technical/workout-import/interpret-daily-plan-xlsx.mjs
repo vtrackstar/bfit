@@ -73,6 +73,8 @@ export function interpretDailyPlanWorkbookSheet(sheet,workbook){
  if(!sheet||sheet.hidden||!Array.isArray(sheet.rows))return hold("daily plan sheet required");
  if(sheet.rows.some(row=>row.hidden))return hold("hidden source rows require explicit review");
  const headers=Array.from({length:8},(_,i)=>text(get(sheet,4,i+1)?.value));
+ const extraSourceCell=sheet.rows.filter(row=>row.row>4).flatMap(row=>row.cells).find(cell=>cell.column>8&&(text(cell.value)!==""||cell.formula!=null));
+ if(extraSourceCell)return hold("unrecognized populated daily-plan source column "+extraSourceCell.address+" requires explicit mapping");
  const bfitExpected=["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"];
  if(JSON.stringify(headers)===JSON.stringify(bfitExpected))return interpretBfitDailyProgramSheet(sheet);
  if(!workbook?.sheets)return hold("daily plan and workbook context required");
@@ -220,6 +222,7 @@ export function dailyPlanInterpreterTests(){
  check("assembles All-In-One daily schedule into separate main and Hip/PM review blocks",()=>bfitAssembly.status==="REVIEW_REQUIRED"&&bfitAssembly.draft.sessions.length===56&&bfitAssembly.draft.sessions.every(s=>s.movements.length===2)&&bfitAssembly.draft.sessions.every(s=>s.movements.every(m=>m.kind==="other"&&m.metric===null))&&bfitAssembly.draft.sourceLayout==="bfit-daily-program");
  check("preserves phase, skill task and guardrail without treating football IQ as exercise",()=>bfitReview.days[0].phase==="Re-entry"&&bfitReview.days[0].skillTask==="Optional skill review 5-10 min"&&bfitReview.days[0].guardrail==="Keep the session controlled and repeatable."&&bfitAssembly.draft.sourceNotes.some(n=>n.style==="Madden / Football IQ")&&bfitAssembly.draft.sourceNotes.some(n=>n.style==="Guardrail"));
  check("rejects a nonconsecutive source date in the All-In-One schedule",()=>{const bad=structuredClone(bfitSheet);bad.rows[5].cells[0].value="2026-10-03";return interpretDailyPlanWorkbookSheet(bad,{sheets:[]}).status==="HOLD";});
+ check("holds daily-plan content outside the recognized eight-column schema",()=>{const extra=structuredClone(bfitSheet);extra.rows[1].cells.push({address:"I5",row:5,column:9,value:"Unmapped coach note",rawType:"inlineStr",formula:null});return interpretDailyPlanWorkbookSheet(extra,{sheets:[]}).status==="HOLD";});
  check("All-In-One schedule remains review-only with no save or execution authority",()=>bfitReview.authority==="none"&&!bfitReview.saveAuthorized&&!bfitReview.executionAuthorized&&bfitAssembly.draft.requiresReview===true);
  return tests;
 }
