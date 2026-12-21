@@ -85,7 +85,8 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
  const add=(block,p,raw,kind,role="main",source=null,name=null,sourcePosition=null,group=null)=>{
   if(!day||!raw)return;
   const movementName=(name??raw.replace(/^\d+\s*[.)]\s*/,"")).trim();
-  if(!movementName||movementName.length>120){movementLabelOverflow=true;movementLabelOverflowDetail={length:movementName.length,sourceRow:sourcePosition?.row??null,sourceColumn:sourcePosition?.column??null,paragraphIndex:p.index,segmentIndex:sourcePosition?.segmentIndex??null};return;}
+  if(!movementName)return;
+  if(movementName.length>120){movementLabelOverflow=true;movementLabelOverflowDetail={length:movementName.length,sourceRow:sourcePosition?.row??null,sourceColumn:sourcePosition?.column??null,paragraphIndex:p.index,segmentIndex:sourcePosition?.segmentIndex??null};return;}
   const target=prescription(raw,kind);target.kind=kind;target.role=role;target.group=group??null;
   const period=sourcePosition?.timeBlock?.replace(/\((\d+)\)/g," $1")??null;
   const sessionDay=period?day+" "+period:day;
@@ -168,6 +169,10 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
         const timeMatch=/^(AM(?:\s*\(\d+\))?|PM)\s*:\s*/i.exec(segmentRaw);
         if(timeMatch)timeBlock=timeMatch[1].replace(/\s+/g,"").toUpperCase();
         if(timeMatch)segmentRaw=segmentRaw.slice(timeMatch[0].length).trim();
+        if(segmentRaw==="-"){
+         notes.push({sourceBlock:block.order,style:"Workout table section",text:segmentRaw,paragraphIndex:p.index,lineIndex,column:col.i+1,sourceRow:r.row});
+         continue;
+        }
         if(isTableSectionHeading(segmentRaw)){
          section=segmentRaw.replace(/[-–:]\s*$/,"").trim();
          notes.push({sourceBlock:block.order,style:"Workout table section",text:segmentRaw,
