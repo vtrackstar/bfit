@@ -61,7 +61,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
   if(!day||!raw)return;
   const movementName=(name??raw.replace(/^\d+\s*[.)]\s*/,"")).trim();
   if(!movementName||movementName.length>120){movementLabelOverflow=true;return;}
-  const target=prescription(raw,kind);target.kind=kind;target.role=role;
+  const target=prescription(raw,kind);target.kind=kind;target.role=role;target.group=group??null;
   records.push({sourceRow:row++,sourceId:null,source:source??[paraCell(block,p)],phase:program,week:null,day,date:null,session:day,
    exercise:movementName,
    metric:null,role,kind,group:group??null,dayType:"training",prescription:target,
