@@ -404,6 +404,9 @@ function renderTrainingPlanSourceReview(review,candidateResult){
       ?"Weeks "+summary.firstWeek+"–"+summary.lastWeek+" · Last week begins "+summary.lastWeekOf+" · Phase rows: "+Object.entries(summary.phaseCounts??{}).map(([name,count])=>name.replace(/\n/g," ")+" ("+count+")").join(", ")
       :"Focus: "+(summary.sessionFocusRows??0)+" · Guardrails: "+(summary.guardrailRows??0)+" · Coaching notes: "+(summary.coachingInstructionRows??0)+" · Exercise candidates: "+(summary.exerciseCandidates??0)+" · Mobility candidates: "+(summary.mobilityCandidates??0)+" · Unclassified: "+(summary.unclassifiedRows??0)+" · Contact-summary rows: "+(summary.contactSummaryRows??0),"source");
   overview.append(counts);
+  const masterFormulaCount=(review.masterSchedule??[]).reduce((count,day)=>count+(day.source??[]).filter(cell=>cell.formula!=null).length,0);
+  const detailFormulaCount=(review.dailyDetails??[]).reduce((count,row)=>count+(row.source??[]).filter(cell=>cell.formula!=null).length,0);
+  if(masterFormulaCount+detailFormulaCount)overview.append(element("p","Formula source cells are disclosed below. BFIT resolves only the supported date formula from the literal S2 start-date anchor; lookup formulas remain inert. Spreadsheet formulas are not executed.","muted"));
   const reviewCounts=element("p","Source rows: "+trainingPlanReviewItems.length+" · Accepted: 0 · Rejected: 0 · Pending: "+trainingPlanReviewItems.length,"source");
   overview.append(reviewCounts);reviewContent.append(overview);
   const schedule=element("section","","panel");schedule.append(element("h3",simpleWeekly?"Weekly schedule":weeklyCalendar?"Weekly master calendar":"56-day master schedule"));
@@ -413,6 +416,8 @@ function renderTrainingPlanSourceReview(review,candidateResult){
     if(simpleWeekly&&day.dayAnnotations&&Object.keys(day.dayAnnotations).length){const notes=element("details");notes.append(element("summary","Day categories"));for(const [dayName,values] of Object.entries(day.dayAnnotations))notes.append(element("p",dayName+": "+values.join(" · "),"source"));schedule.append(notes);}
     if(simpleWeekly&&day.weeklyMetadata?.length){const metadata=element("details");metadata.append(element("summary","Other weekly columns"));for(const field of day.weeklyMetadata)metadata.append(element("p",field.label+": "+(field.value??(field.formula?"formula "+field.formula:"unavailable")),"source"));schedule.append(metadata);}
   }
+  const masterFormulaCells=(review.masterSchedule??[]).flatMap(day=>(day.source??[]).filter(cell=>cell.formula!=null).map(cell=>({date:day.date,...cell})));
+  if(masterFormulaCells.length){const formulaDetails=element("details");formulaDetails.append(element("summary","Master date formula provenance ("+masterFormulaCells.length+")"));for(const cell of masterFormulaCells)formulaDetails.append(element("p",(cell.date??"Schedule date")+" · "+(cell.address??"source cell")+": ="+cell.formula+(cell.raw==null?" · no cached result":" · cached result: "+cell.raw),"source"));schedule.append(formulaDetails);}
   reviewContent.append(schedule);
   const details=element("section","","panel");details.append(element("h3",simpleWeekly?"Populated weekly schedule entries":weeklyCalendar?"Populated weekday source cells":"Daily detail source rows"));
   const actions=element("div","","source-review-actions");
@@ -463,6 +468,8 @@ function renderTrainingPlanSourceReview(review,candidateResult){
     if(row.keyCue)item.append(element("p","Key cue: "+row.keyCue,"source"));
     if(row.purpose)item.append(element("p","Purpose: "+row.purpose,"source"));
     if(row.lookupKey)item.append(element("p","Lookup key: "+row.lookupKey,"source"));
+    const formulaCells=(row.source??[]).filter(cell=>cell.formula!=null);
+    if(formulaCells.length){const formulaDetails=element("details");formulaDetails.append(element("summary","Formula provenance ("+formulaCells.length+")"));for(const cell of formulaCells)formulaDetails.append(element("p",(cell.address??"Source cell")+": ="+cell.formula+(cell.raw==null?" · no cached result":" · cached result: "+cell.raw),"source"));item.append(formulaDetails);}
     if(row.plyometricPrescription)item.append(element("p","Plyometric prescription: "+row.plyometricPrescription,"source"));
     if(row.contactCounts&&Object.values(row.contactCounts).some(value=>value!=null))item.append(element("p","Contacts · primer/low: "+(row.contactCounts.primerLow??"—")+" · development: "+(row.contactCounts.development??"—")+" · bilateral: "+(row.contactCounts.bilateral??"—")+" · unilateral: "+(row.contactCounts.unilateral??"—")+" · moderate+: "+(row.contactCounts.moderatePlus??"—")+" · total: "+(row.contactCounts.total??"—"),"source"));
     if(row.additionalFields&&typeof row.additionalFields==="object"){
