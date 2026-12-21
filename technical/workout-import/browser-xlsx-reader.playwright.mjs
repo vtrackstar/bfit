@@ -112,6 +112,22 @@ try {
   }, simpleBase64);
   assert.equal(reviewResult.status, "REVIEW_REQUIRED", JSON.stringify(reviewResult));
   assert.equal(reviewResult.draft.sourceKind, "xlsx");
+  const multiSheetZip=zipStored({
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/><sheet name="Other" sheetId="2" r:id="rId2"/></sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>',
+    "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Personal sheet</t></is></c></row></sheetData></worksheet>',
+    "xl/worksheets/sheet2.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Other sheet</t></is></c></row></sheetData></worksheet>'
+  });
+  const multiSheetCheck=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    const result=await assembleBrowserXlsxReviewDraft(new File([bytes],"multi-sheet.xlsx"));
+    return {status:result.status,reason:result.reason,availableSheets:result.availableSheets?.map(sheet=>sheet.name)};
+  },multiSheetZip.toString("base64"));
+  assert.equal(multiSheetCheck.status,"HOLD");
+  assert.equal(multiSheetCheck.reason,"choose a worksheet explicitly; sheets are never selected silently");
+  assert.deepEqual(multiSheetCheck.availableSheets,["Personal","Other"]);
+
   assert.equal(reviewResult.draft.sourceSheet, "Personal");
   assert.equal(reviewResult.draft.sessions.length, 1);
   assert.equal(reviewResult.draft.sessions[0].movements.length, 2);
