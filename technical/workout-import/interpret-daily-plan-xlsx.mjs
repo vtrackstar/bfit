@@ -15,6 +15,12 @@ function interpretBfitDailyProgramSheet(sheet){
  const dataRows=sheet.rows.filter(row=>row.row>4&&row.cells.some(cell=>text(cell.value)));
  if(!dataRows.length||dataRows.length>365)return hold("daily program must contain between 1 and 365 dated rows");
  if(dataRows[0].row!==5||dataRows.some((row,index)=>row.row!==index+5))return hold("daily program rows are missing or out of order");
+ const sourceNotes=sheet.rows.filter(row=>row.row<4).flatMap(row=>(row.cells??[]).filter(cell=>text(cell.value)).map(cell=>({sourceBlock:0,sourceRow:row.row,worksheet:sheet.name,address:cell.address??null,style:row.row===1?"Worksheet title":"Worksheet context",text:text(cell.value)})));
+ const sourceNotes=sheet.rows.filter(row=>row.row<4).flatMap(row=>(row.cells??[]).filter(cell=>text(cell.value)).map(cell=>({sourceBlock:0,sourceRow:row.row,worksheet:sheet.name,address:cell.address??null,style:row.row===1?"Worksheet title":"Worksheet context",text:text(cell.value)})));
+ const settingsNote=(row,label)=>{const cell=get(settings,row,2),value=text(cell?.value);if(value)sourceNotes.push({sourceBlock:1,sourceRow:row,worksheet:settings.name,address:cell.address??"B"+row,style:"Settings context",text:label+": "+value});};
+ sourceNotes.push({sourceBlock:1,sourceRow:5,worksheet:settings.name,address:get(settings,5,2)?.address??"B5",style:"Program setting",text:"Program start: "+startDate});
+ sourceNotes.push({sourceBlock:1,sourceRow:6,worksheet:settings.name,address:get(settings,6,2)?.address??"B6",style:"Program setting",text:"Program days: "+programDays});
+ settingsNote(11,"Client data policy");settingsNote(12,"Marketing disclosure");
  const days=[];
  let previousDate=null,previousWeek=-1;
  for(let index=0;index<dataRows.length;index++){
@@ -63,7 +69,7 @@ function interpretBfitDailyProgramSheet(sheet){
  const enginePlan=createWorkoutEnginePlan({name:"BFIT daily training plan",sessions:engineSessions,
   source:{kind:"xlsx",sheet:sheet.name,profile:"bfit-daily-program-v1",programStart:days[0].date,requiresHumanReview:true}});
  if(enginePlan.schema!=="bfit-workout-engine-plan-v1")return hold("daily program could not be represented in the shared workout engine review contract");
- return {status:"REVIEW_REQUIRED",profile:"bfit-daily-program-v1",sheetName:sheet.name,programStart:days[0].date,programDays:days.length,days,enginePlan,
+ return {status:"REVIEW_REQUIRED",profile:"bfit-daily-program-v1",sheetName:sheet.name,programStart:days[0].date,programDays:days.length,days,enginePlan,sourceNotes,
   summary:{trainingDays:days.filter(day=>day.dayType==="training").length,recoveryDays:days.filter(day=>day.dayType==="recovery").length,engineSessions:engineSessions.length},
   authority:"none",saveAuthorized:false,executionAuthorized:false};
 }
@@ -133,7 +139,7 @@ export function interpretDailyPlanWorkbookSheet(sheet,workbook){
  const enginePlan=createWorkoutEnginePlan({name:"56-day training plan",sessions:engineSessions,
   source:{kind:"xlsx",sheet:sheet.name,profile:"daily-plan-56-day-v1",programStart:startDate,requiresHumanReview:true}});
  if(enginePlan.schema!=="bfit-workout-engine-plan-v1")return hold("daily plan could not be represented in the shared workout engine review contract");
- return {status:"REVIEW_REQUIRED",profile:"daily-plan-56-day-v1",sheetName:sheet.name,programStart:startDate,programDays,days,enginePlan,
+ return {status:"REVIEW_REQUIRED",profile:"daily-plan-56-day-v1",sheetName:sheet.name,programStart:startDate,programDays,days,enginePlan,sourceNotes,
   summary:{trainingDays:days.filter(day=>day.dayType==="training").length,recoveryDays:days.filter(day=>day.dayType==="recovery").length,engineSessions:engineSessions.length},
   authority:"none",saveAuthorized:false,executionAuthorized:false};
 }
@@ -168,7 +174,8 @@ export function assembleDailyPlanReviewDraft(review){
  const assembled=assembleReviewDraft({version:"bfit-import-preview-v1",mode:"prescription",authority:"none",disposition:"REVIEW_REQUIRED",records,blankRows:[],issues:[]});
  if(assembled.status!=="REVIEW_REQUIRED")return assembled;
  assembled.draft.sourceKind="xlsx";assembled.draft.sourceLayout=bfitLayout?"bfit-daily-program":"daily-plan-56-day";
- assembled.draft.sourceNotes=[{sourceBlock:0,style:"Daily plan",text:"Program start "+review.programStart+" · "+review.programDays+" planned days"}];
+ assembled.draft.sourceNotes=[...(review.sourceNotes??[])];
+  if(!assembled.draft.sourceNotes.some(note=>note.style==="Program setting"&&note.address==="B5"))assembled.draft.sourceNotes.push({sourceBlock:0,style:"Daily plan",text:"Program start "+review.programStart+" · "+review.programDays+" planned days"});
  if(bfitLayout)for(const day of review.days){
   const sourceRow=day.dayNumber+4;
   if(day.skillTask)assembled.draft.sourceNotes.push({sourceRow,style:"Madden / Football IQ",text:day.skillTask});
