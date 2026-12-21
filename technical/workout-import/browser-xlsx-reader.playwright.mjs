@@ -368,6 +368,81 @@ try {
   assert.equal(collegeResult.programCandidate?.saveAuthorized,false);
   console.log("PASS browser XLSX reader → College Jumper daily-column interpreter and Personal program candidate: 2 re-entry days + 56 numbered days, 12 source fields retained, review-only");
 
+  const dailyPlanNames=["Today","Workout Plan","Diet Plan","Summary","Training Plan","Food Database","Nutrition Log","Meal Planner","Madden Study","Mobile","Movement Benchmarks"];
+  const escapeXml=value=>String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const inlineCell=(column,row,value)=>'<c r="'+column+row+'" t="inlineStr"><is><t xml:space="preserve">'+escapeXml(value)+'</t></is></c>';
+  const dateCell=(column,row,serial)=>'<c r="'+column+row+'" s="1"><v>'+serial+'</v></c>';
+  const dailyPlanHeaders=["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"];
+  const dailyPlanRows=[];
+  dailyPlanRows.push('<row r="1">'+inlineCell("A",1,"Current Training Plan — Re-entry, DB Build & Tryout Prep")+'</row>');
+  dailyPlanRows.push('<row r="2">'+inlineCell("A",2,"Current source of truth. Four re-entry days precede the 56 numbered training days.")+'</row>');
+  dailyPlanRows.push('<row r="4">'+dailyPlanHeaders.map((value,index)=>inlineCell(String.fromCharCode(65+index),4,value)).join("")+'</row>');
+  for(let day=0;day<60;day++){
+    const row=day+5,iso=new Date(Date.UTC(2026,9,1+day)).toISOString().slice(0,10);
+    const serial=Math.round(Date.parse(iso+"T00:00:00Z")/86400000+25569);
+    const weekday=new Intl.DateTimeFormat("en-US",{weekday:"long",timeZone:"UTC"}).format(new Date(iso+"T00:00:00Z"));
+    const week=day<4?0:Math.floor((day-4)/7)+1;
+    const phase=day<4?"Re-entry — stop the zero streak":"Week "+week+" — rebuild the habit";
+    const main=day===0?"Recovery only. No catch-up workout."
+      :day===1?"LIGHT FULL-BODY STRENGTH\nHang clean 3×3\nBarbell split squat 2×4/leg\nRDL 2×6"
+      :day===2?"DB CONTROL + OPTIONAL HANDLES\nStraight backpedal 3 easy passes\nShuffle 2 each direction\nControlled 45° open 2×3/side"
+      :day===3?"ACCELERATION RE-ENTRY\nWarm-up 10–15 min\n3×10 yd progressive\nFull rest 2–3 min"
+      :day%7===3?"RECOVERY / EASY DAY\nOptional easy walk and controlled handles. No hard conditioning."
+      :"STRENGTH A\nHang clean 4×3\nBarbell split squat 3×4/leg\nRDL 2×6–8\nStrict pull-ups 8 clean total";
+    const hip="Supported 90/90 switches 2×4/side\nAdductor rockback 2×6/side";
+    const skill="Optional 5–10 min: identify 2×2, 3×1/trips, bunch, empty.";
+    const guardrail="Stop if speed or coordination drops. No grinders.";
+    const cells=[dateCell("A",row,serial),inlineCell("B",row,weekday),'<c r="C'+row+'"><v>'+week+'</v></c>',
+      inlineCell("D",row,phase),inlineCell("E",row,main),inlineCell("F",row,hip),inlineCell("G",row,skill),inlineCell("H",row,guardrail)];
+    dailyPlanRows.push('<row r="'+row+'">'+cells.join("")+'</row>');
+  }
+  const dailyPlanSheets=dailyPlanNames.map((name,index)=>'<sheet name="'+name+'" sheetId="'+(index+1)+'" r:id="rId'+(index+1)+'"/>').join("");
+  const dailyPlanRels=dailyPlanNames.map((name,index)=>'<Relationship Id="rId'+(index+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(index+1)+'.xml"/>').join("");
+  const dailyPlanFiles={
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+dailyPlanSheets+'</sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+dailyPlanRels+'</Relationships>',
+    "xl/styles.xml":'<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font/></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>'
+  };
+  for(let index=0;index<dailyPlanNames.length;index++){
+    const sheetRows=index===4?dailyPlanRows.join(""):"";
+    dailyPlanFiles["xl/worksheets/sheet"+(index+1)+".xml"]='<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sheetRows+'</sheetData></worksheet>';
+  }
+  const dailyPlanZip=zipStored(dailyPlanFiles);
+  const dailyPlanNoSelection=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"all-in-one-audit-integrated.xlsx"));
+  },dailyPlanZip.toString("base64"));
+  assert.equal(dailyPlanNoSelection.status,"HOLD");
+  assert.match(dailyPlanNoSelection.reason,/choose a worksheet explicitly/);
+  assert.equal(dailyPlanNoSelection.workbook.sheets.length,11);
+  const dailyPlanResult=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"all-in-one-audit-integrated.xlsx"),{sheetName:"Training Plan"});
+  },dailyPlanZip.toString("base64"));
+  const dailyPlanReview=dailyPlanResult.workoutProfileReview;
+  assert.equal(dailyPlanResult.status,"REVIEW_REQUIRED",JSON.stringify(dailyPlanResult).slice(0,2500));
+  assert.equal(dailyPlanResult.workbook.sheets.length,11);
+  assert.equal(dailyPlanReview.profile,"bfit-daily-program-v1");
+  assert.equal(dailyPlanReview.programDays,60);
+  assert.equal(dailyPlanReview.days.length,60);
+  assert.equal(dailyPlanReview.days[0].week,0);
+  assert.equal(dailyPlanReview.days[4].week,1);
+  assert.equal(dailyPlanReview.days[59].week,8);
+  assert.equal(dailyPlanReview.days.slice(4).length,56);
+  assert.equal(dailyPlanResult.draft.sessions.length,60);
+  assert.equal(dailyPlanResult.draft.sessions[4].movements.length,2);
+  assert.equal(dailyPlanResult.draft.sessions[4].movements[0].prescription.protocol.includes("STRENGTH A"),true);
+  assert.equal(dailyPlanResult.draft.sessions[4].movements[0].sourceDetails.additionalFields.requiresHumanClassification,true);
+  assert.equal(dailyPlanResult.draft.sessions[4].movements[0].sourceDetails.additionalFields.source.length,8);
+  assert.equal(dailyPlanResult.draft.sessions[4].movements[0].sourceDetails.additionalFields.source[0].address,"A9");
+  assert.equal(dailyPlanResult.draft.sessions[4].movements[0].sourceDetails.additionalFields.source[4].address,"E9");
+  assert.equal(dailyPlanResult.draft.sessions[4].movements[0].sourceDetails.additionalFields.source[0].raw,"2026-10-05");
+  assert.equal(dailyPlanResult.saveAuthorized,false);
+  assert.equal(dailyPlanResult.executionAuthorized,false);
+  console.log("PASS browser XLSX reader → 11-sheet All-in-One workbook: explicit Training Plan selection, 4 Week-0 re-entry days + 56 numbered days, 8-column source provenance, composite sessions review-only");
+
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
