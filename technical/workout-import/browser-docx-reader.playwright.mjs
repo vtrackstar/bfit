@@ -213,7 +213,7 @@ try {
   assert.equal(pushupRow.sourceDetails.additionalFields.sourceLineIndex,1);
   assert.ok(assisted.source[0].cellParagraphs[3].breaks.some(item=>item.type==="line"));
   assert.equal(assisted.sourceDetails.additionalFields.sourceSegmentIndex,0);
-  assert.equal(pushupRow.sourceDetails.additionalFields.sourceSegmentIndex,1);
+  assert.equal(pushupRow.sourceDetails.additionalFields.sourceSegmentIndex,0); // segment index is scoped to sourceLineIndex=1
   assert.equal(assisted.prescription.reps,8);
   assert.equal(assisted.prescription.sideBasis,"per-leg");
   assert.equal(pushupRow.prescription.reps,8);
