@@ -215,3 +215,29 @@ PR #238 CI-qualified application-code head `fe5dc93b88edec8b646d10027d8be80a21b4
 - Site smoke tests, including the broad public-site audit: `50895699042`
 
 This closes the automated CI audit on the current PR head. It does not close exact-original browser upload/review/explicit-save/persisted-readback/reload/offline acceptance or physical iPhone/PWA acceptance. The exact newer Washed workbook remains qualified only through local original-byte conversion, Personal-record validation and a memory-backed save-helper roundtrip; do not describe that as a real browser IndexedDB roundtrip. The PR remains draft and unmerged; no production deployment is authorized by these CI results.
+
+
+### Exact-original browser and iPhone/PWA acceptance procedure
+
+These checks must be performed against the final combined release candidate, not the older published QA deploy. Keep the original workbook on the tester's device; do not upload it to the repository or attach it to CI artifacts.
+
+**Exact original workbook in the browser UI**
+
+1. Open the final candidate's Personal app and navigate to **My workouts → Add your workout**.
+2. Select `Washed_to_Worldclass_WARMUP_CONTACTS_UPDATED.xlsx` from the device file picker. Confirm the file name is shown and the visible Training Plan sheet is offered for review.
+3. Enter a program name and inspect the detected 56-day schedule. Verify all 56 dates appear and that source rows, notes, and formula-derived values are displayed as source content rather than executed formulas.
+4. Review the 592 detail rows. Explicitly approve source preservation; map only the 242 exercise candidates and 84 mobility candidates after reviewing each proposed classification. Explicitly retain all 15 unclassified candidates as source-only. Reject or correct anything the UI misread. Do not approve a row just to clear a blocker.
+5. Confirm the separate mapping review. Verify the preview reports 103 supported native movements and 139 held prescriptions; held items must remain non-executable and available for manual follow-up.
+6. Prepare the program, inspect the final summary, then explicitly choose **Save**. Confirm the success state and that the program appears in **My workouts**.
+7. Reload the app. Confirm the program remains present with 56 sessions and 103 native movements. Open several sessions, including Week 1, and compare dates and source details. Confirm the full 83 Week 1 detail rows are represented in preserved source detail, not silently dropped.
+8. Disconnect network access and reopen the app. Confirm the saved program and sessions remain available offline. Reconnect and verify no duplicate program or session records were created.
+
+**Physical iPhone/PWA acceptance**
+
+1. On iPhone Safari, open the final candidate URL and use Share → Add to Home Screen. Launch the installed BFIT icon.
+2. Check the importer at normal text size and with larger iOS text. Verify file selection, worksheet selection, long review lists, review navigation, mapping actions, explicit save, and success navigation remain usable without horizontal page overflow or controls hidden behind the keyboard.
+3. Import a non-sensitive test workbook first; verify save, force-close/reopen, and offline access. Then repeat with the original private workbook only if comfortable doing so.
+4. Verify existing local workouts and history remain intact. Do not clear Safari website data, uninstall the PWA, or reset local storage during this test.
+5. Record iOS version, Safari/PWA mode, result of each step, and any screenshots of UI issues (redact personal/workout data). Report failures before release; do not work around failed review or save guards.
+
+**Acceptance boundary:** CI currently qualifies Chromium/WebKit using representative fixtures, and the original workbook has passed local exact-source conversion and record validation. Neither proves that this exact private file has completed the browser UI + real IndexedDB roundtrip or that the installed iPhone PWA works. Mark these two sections passed only after the real-device checks above are observed.
