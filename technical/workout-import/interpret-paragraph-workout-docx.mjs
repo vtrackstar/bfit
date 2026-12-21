@@ -81,13 +81,16 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
  const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!document||document.status!=="REVIEW_REQUIRED"||document.sourceKind!=="docx"||!Array.isArray(document.blocks))return hold("Reviewed DOCX inventory required");
  if(document.blocks.some(block=>block.kind!=="paragraph"&&block.kind!=="table"))return hold("DOCX contains unclassified source blocks that require explicit review");
- const records=[],notes=[];let program="General training",day=null,section=null,row=2,movementLabelOverflow=false,sourceNoteOverflow=false;
+ const records=[],notes=[];let program="General training",weekLabel=null,day=null,section=null,row=2,movementLabelOverflow=false,sourceNoteOverflow=false;
  const add=(block,p,raw,kind,role="main",source=null,name=null,sourcePosition=null,group=null)=>{
   if(!day||!raw)return;
   const movementName=(name??raw.replace(/^\d+\s*[.)]\s*/,"")).trim();
   if(!movementName||movementName.length>120){movementLabelOverflow=true;return;}
   const target=prescription(raw,kind);target.kind=kind;target.role=role;target.group=group??null;
-  records.push({sourceRow:row++,sourceId:null,source:source??[paraCell(block,p)],phase:program,week:null,day,date:null,session:day,
+  const period=sourcePosition?.timeBlock?.replace(/\((\d+)\)/g," $1")??null;
+  const sessionDay=period?day+" "+period:day;
+  const sessionLabel=weekLabel?weekLabel+" / "+sessionDay:sessionDay;
+  records.push({sourceRow:row++,sourceId:null,source:source??[paraCell(block,p)],phase:program,week:weekLabel,day,date:null,session:sessionLabel,
    exercise:movementName,
    metric:null,role,kind,group:group??null,dayType:"training",prescription:target,
    sourceDetails:detail(program,section,block,p,raw,sourcePosition),reviewIssues:[]});
@@ -117,6 +120,9 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
      /^warm\s*up\b/i.test(segment.replace(/^(?:AM(?:\s*\(\d+\))?|PM)\s*:\s*/i,"").trim())
     ));
     const hasWarmupRow=/^(?:w|warm\s*up|warmup)$/i.test(warmupRowLabel)||rowHasWarmupSections;
+    const savedWeekLabel=weekLabel;
+    const tableWeekLabel=clean(rows[2]?.cells?.[0]?.text);
+    if(/^week\s*\d+/i.test(tableWeekLabel))weekLabel=tableWeekLabel;
     const unprocessedRows=rows.slice(3).filter(row=>(row.cells??[]).some(cell=>clean(cell.text)));
     if(unprocessedRows.length)return hold("weekly workout table contains populated rows beyond the supported warm-up/main-session rows at source row "+unprocessedRows[0].row);
     for(const col of cols){
@@ -142,7 +148,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
      if(!overviewLabels.length)overviewLabels.push(...clean(overviewCell?.text).split(/\r?\n|[|;]/).map(clean).filter(Boolean));
      const overviewText=[...overviewLabels,clean(overviewCell?.text)].join("\n");
      const overviewHasAM=/^AM(?:\s*\(\d+\))?\s*:/im.test(overviewText);
-     day=col.day;program="GPP - Phase I";section=role==="warmup"?"Warm up":"Main session";
+     day=col.day;section=role==="warmup"?"Warm up":"Main session";
      // L.P.-style day overviews explicitly identify the first unprefixed block as AM.
      let timeBlock=role==="main"&&overviewHasAM?"AM":null;
      for(const p of paragraphs){
@@ -205,6 +211,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
      day=savedDay;program=savedProgram;section=savedSection;
     }
    }
+   weekLabel=savedWeekLabel;
   }else if(block.table?.text){if(block.table.text.length>8192)sourceNoteOverflow=true;else notes.push({sourceBlock:block.order,style:"Unmapped source table",text:block.table.text});}
  }
  }
