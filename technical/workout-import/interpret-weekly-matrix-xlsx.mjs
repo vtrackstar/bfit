@@ -14,8 +14,17 @@ const cellMap = sheet => {
  return map;
 };
 const cellAt=(map,row,col)=>map.get(row+":"+col)??null;
-const isWeek=value=>/^(?:week\s*)?\d+(?:\s*\([^)]*\))?$/i.test(text(value)) ||
- /^(?:nov|dec|jan|feb|mar|apr|may|jun|jul|aug|sep|oct)\s*\d/i.test(text(value));
+const isWeek=value=>/^(?:week\\s*)?\\d+(?:\\s*\\([^)]*\\))?$/i.test(text(value)) ||
+ /^(?:nov|dec|jan|feb|mar|apr|may|jun|jul|aug|sep|oct)\\s*\\d/i.test(text(value)) ||
+ /^\\d{4}-\\d{2}-\\d{2}$/.test(text(value)) ||
+ (value instanceof Date&&Number.isFinite(value.valueOf())) ||
+ (typeof value==="number"&&Number.isFinite(value)&&value>=20000&&value<=80000);
+const weekDateLabel=value=>{
+ if(value instanceof Date&&Number.isFinite(value.valueOf()))return value.toISOString().slice(0,10);
+ const raw=text(value);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw))return raw;
+ if(typeof value==="number"&&Number.isFinite(value)&&value>=20000&&value<=80000)return new Date(Date.UTC(1899,11,30)+Math.floor(value)*86400000).toISOString().slice(0,10);
+ return "";
+};
 const isRest=value=>/^(off|rest|recovery|break|holiday|christmas break|thanksgiving break)$/i.test(text(value));
 const isEvent=value=>/\b(?:meet|invitational|classic|duals?|championship|districts|states|competition)\b/i.test(text(value));
 const classify=value=>{
@@ -68,37 +77,43 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
   }
  }
  const headerCandidates=[];
+ const summaryHeader=/^(?:mpw|weekly mileage|miles per week|weekly total(?: mileage)?|total miles|total mileage)$/i;
+ const weekHeader=/^(?:week(?:\\s+(?:of|starting|start|beginning))?|week\\s*beginning)$/i;
  for(let row=1;row<=Math.min(10,sheet.rows.at(-1)?.row??0);row++){
-  const dayColumns=[];
-  for(const [column,day] of DAYS){
-   // Find the column by scanning this row below; alias map is deliberately exact.
-  }
+  const headerCells=sheet.rows.find(item=>item.row===row)?.cells??[];
+  const weekHeaderCell=headerCells.find(cell=>weekHeader.test(text(cell.value)));
+  const weekColumn=weekHeaderCell?.column??1;
+  const summaryColumns=headerCells.filter(cell=>summaryHeader.test(text(cell.value))).map(cell=>({column:cell.column,label:text(cell.value)}));
   const found=[];
-  for(const cell of sheet.rows.find(item=>item.row===row)?.cells??[]){
-   const day=DAYS.get(text(cell.value).toLowerCase());
-   if(day)found.push({column:cell.column,day});
-  }
-  const weekEvidence=sheet.rows.some(candidate=>candidate.row>row&&isWeek(cellAt(map,candidate.row,1)?.value)) ||
+  for(const cell of headerCells){const day=DAYS.get(text(cell.value).toLowerCase());if(day)found.push({column:cell.column,day});}
+  const weekEvidence=sheet.rows.some(candidate=>candidate.row>row&&isWeek(cellAt(map,candidate.row,weekColumn)?.value)) ||
    (hasDefaultPeriod&&sheet.rows.some(candidate=>candidate.row>row&&candidate.cells.some(cell=>text(cell.value))));
-  const effectiveFound=weekEvidence&&found.some(item=>item.column===1)
-   ?found.filter(item=>item.column!==1):found;
+  const effectiveFound=weekColumn===1&&weekEvidence&&found.some(item=>item.column===1)?found.filter(item=>item.column!==1):found;
   if(effectiveFound.length>=4&&effectiveFound.length<=7&&weekEvidence&&effectiveFound.every((item,index)=>index===0||item.column>effectiveFound[index-1].column)){
-   headerCandidates.push({headerRow:row,dayColumns:effectiveFound,weekColumn:1});
+   headerCandidates.push({headerRow:row,dayColumns:effectiveFound,weekColumn,weekHeaderColumn:weekHeaderCell?.column??null,weekHeaderIsDate:!!weekHeaderCell&&/\\bof\\b|\\bbeginning\\b|\\bstart\\b/i.test(text(weekHeaderCell.value)),summaryColumns});
   }
  }
  if(headerCandidates.length!==1)return hold("weekly matrix header is ambiguous or unsupported");
- const {headerRow,dayColumns}=headerCandidates[0];
- if((sheet.hiddenColumns??[]).some(range=>1>=range.min&&1<=range.max))return hold("week-label source column is hidden");
+ const {headerRow,dayColumns,weekColumn,weekHeaderColumn,weekHeaderIsDate,summaryColumns}=headerCandidates[0];
+ if((sheet.hiddenColumns??[]).some(range=>weekColumn>=range.min&&weekColumn<=range.max))return hold("week-label source column is hidden");
  if(dayColumns.some(item=>(sheet.hiddenColumns??[]).some(range=>item.column>=range.min&&item.column<=range.max)))return hold("weekday source column is hidden");
- const recognizedColumns=new Set([1,...dayColumns.map(item=>item.column)]);
+ if(summaryColumns.some(item=>(sheet.hiddenColumns??[]).some(range=>item.column>=range.min&&item.column<=range.max)))return hold("weekly summary metric column is hidden");
+ const recognizedColumns=new Set([weekColumn,...dayColumns.map(item=>item.column),...summaryColumns.map(item=>item.column)]);
  for(const row of sheet.rows)if(row.row>headerRow&&row.cells.some(cell=>!recognizedColumns.has(cell.column)&&(text(cell.value)!==""||cell.formula!=null)))return hold("unrecognized populated source column "+row.cells.find(cell=>!recognizedColumns.has(cell.column)&&(text(cell.value)!==""||cell.formula!=null)).address+" requires explicit mapping");
  const sessions=[],sourceNotes=[],dayOverviewPeriods=new Map();
- const headerContext=text(cellAt(map,headerRow,1)?.value);
- if(headerContext)sourceNotes.push({sourceRow:headerRow,style:"Schedule header context",text:headerContext});
+ const headerCells=sheet.rows.find(item=>item.row===headerRow)?.cells??[];
+ for(const cell of headerCells){
+  const isDay=dayColumns.some(item=>item.column===cell.column),isWeekHeader=cell.column===weekHeaderColumn;
+  const isSummary=summaryColumns.some(item=>item.column===cell.column);
+  if(!isDay&&!isWeekHeader&&!isSummary&&text(cell.value))sourceNotes.push({sourceBlock:0,sourceRow:headerRow,worksheet:sheet.name,address:cell.address??null,style:"Schedule header context",text:text(cell.value)});
+ }
  for(const row of sheet.rows){
   if(row.row<=headerRow)continue;
-  const weekCell=cellAt(map,row.row,1);
+  const weekCell=cellAt(map,row.row,weekColumn);
   let week=text(weekCell?.value);
+  if(weekHeaderIsDate){const dateLabel=weekDateLabel(weekCell?.value);if(dateLabel)week=dateLabel;}
+  const weeklyMetrics=summaryColumns.map(item=>({label:item.label,cell:cellAt(map,row.row,item.column)})).filter(item=>text(item.cell?.value)!=="");
+  for(const metric of weeklyMetrics)sourceNotes.push({sourceBlock:0,sourceRow:row.row,worksheet:sheet.name,address:metric.cell.address??null,style:"Weekly summary metric",text:metric.label+": "+text(metric.cell.value)});
   const dayValues=dayColumns.map(item=>{const actual=cellAt(map,row.row,item.column);const merged=mergedDayCells.get(row.row+":"+item.column);return {day:item.day,column:item.column,cell:actual&&text(actual.value)!==""?merged??actual:merged??actual??null};});
   const hasContent=!!week||dayValues.some(item=>text(item.cell?.value));
   if(!hasContent)continue;
@@ -135,7 +150,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
     order:sessions.length,description,rowKind,classification:classify(description),
     requiresHumanClassification:!["rest-day","event-day"].includes(rowKind)||classify(description)==="unclassified-session-content",
     prescriptionText:description,structuredPrescription:null,
-    source:{sheet:sheet.name,row:row.row,column:item.column,cell:item.cell?.address??null,merged:item.cell?.merged===true,mergedFrom:item.cell?.mergedFrom??null,raw:item.cell?.value??null,rawType:item.cell?.rawType??null,formula:item.cell?.formula??null,sourceBlock:options.sourceBlock??null}
+    source:{sheet:sheet.name,row:row.row,column:item.column,cell:item.cell?.address??null,merged:item.cell?.merged===true,mergedFrom:item.cell?.mergedFrom??null,raw:item.cell?.value??null,rawType:item.cell?.rawType??null,formula:item.cell?.formula??null,weekSource:{address:weekCell?.address??null,raw:weekCell?.value??null,rawType:weekCell?.rawType??null,formula:weekCell?.formula??null},weeklyMetrics:weeklyMetrics.map(metric=>({label:metric.label,address:metric.cell.address??null,raw:metric.cell.value??null})),sourceBlock:options.sourceBlock??null}
    });
   }
  }
@@ -171,8 +186,8 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
   source:{kind:sourceKind,sheet:sheet.name,profile:"weekly-matrix-v1",requiresHumanReview:true}});
  if(enginePlan.schema!=="bfit-workout-engine-plan-v1")return hold("weekly calendar could not be represented in the shared workout engine review contract");
  return {
-  status:"REVIEW_REQUIRED",profile:"weekly-matrix-v1",sheetName:sheet.name,headerRow,
-  dayColumns:dayColumns.map(item=>({day:item.day,column:item.column})),weeks,sessions:expandedSessions,sourceNotes,enginePlan,
+  status:"REVIEW_REQUIRED",profile:"weekly-matrix-v1",sheetName:sheet.name,headerRow,weekColumn,
+  summaryColumns:summaryColumns.map(item=>({label:item.label,column:item.column})),dayColumns:dayColumns.map(item=>({day:item.day,column:item.column})),weeks,sessions:expandedSessions,sourceNotes,enginePlan,
   summary:{weeks:weeks.length,sessionCells:expandedSessions.length,engineSessions:engineSessions.length,
    restDays:expandedSessions.filter(item=>item.rowKind==="rest-day").length,eventDays:expandedSessions.filter(item=>item.rowKind==="event-day").length,
    unclassified:expandedSessions.filter(item=>item.requiresHumanClassification).length},
