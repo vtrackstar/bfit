@@ -14,7 +14,7 @@ const cellMap = sheet => {
  return map;
 };
 const cellAt=(map,row,col)=>map.get(row+":"+col)??null;
-const isWeek=value=>/^(?:week\s*)?\\d+(?:\s*\([^)]*\\))?$/i.test(text(value)) ||
+const isWeek=value=>/^(?:week\s*)?\d+(?:\s*\([^)]*\))?$/i.test(text(value)) ||
  /^(?:nov|dec|jan|feb|mar|apr|may|jun|jul|aug|sep|oct)\s*\d/i.test(text(value)) ||
  /^\d{4}-\d{2}-\d{2}$/.test(text(value)) ||
  (value instanceof Date&&Number.isFinite(value.valueOf())) ||
@@ -90,7 +90,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
    (hasDefaultPeriod&&sheet.rows.some(candidate=>candidate.row>row&&candidate.cells.some(cell=>text(cell.value))));
   const effectiveFound=weekColumn===1&&weekEvidence&&found.some(item=>item.column===1)?found.filter(item=>item.column!==1):found;
   if(effectiveFound.length>=4&&effectiveFound.length<=7&&weekEvidence&&effectiveFound.every((item,index)=>index===0||item.column>effectiveFound[index-1].column)){
-   headerCandidates.push({headerRow:row,dayColumns:effectiveFound,weekColumn,weekHeaderColumn:weekHeaderCell?.column??null,weekHeaderIsDate:!!weekHeaderCell&&/\\bof\\b|\\bbeginning\\b|\\bstart\\b/i.test(text(weekHeaderCell.value)),summaryColumns});
+   headerCandidates.push({headerRow:row,dayColumns:effectiveFound,weekColumn,weekHeaderColumn:weekHeaderCell?.column??null,weekHeaderIsDate:!!weekHeaderCell&&/\bof\b|\bbeginning\b|\bstart\b/i.test(text(weekHeaderCell.value)),summaryColumns});
   }
  }
  if(headerCandidates.length!==1)return hold("weekly matrix header is ambiguous or unsupported");
